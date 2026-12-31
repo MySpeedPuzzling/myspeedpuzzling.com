@@ -1,0 +1,13 @@
+{# The face of somebody in the two windows. person (PersonToChoose or StopwatchPersonOnList), size (int, px) #}
+{%- if person.isGuest -%}
+    <span class="copuzzler-avatar copuzzler-avatar--icon swp-face" aria-hidden="true"><i class="bi bi-person"></i></span>
+{%- else -%}
+    {{- include('_player_avatar.html.twig', {
+        player_id: person.playerId,
+        name: person.label,
+        avatar: person.avatar,
+        country_code: person.countryCode,
+        hidden: person.isHidden,
+        avatar_pixels: size,
+    }, with_context = false) -}}
+{%- endif -%}

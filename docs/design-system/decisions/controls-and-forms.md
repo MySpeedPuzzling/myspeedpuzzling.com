@@ -357,6 +357,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Not in the add and edit form:** ours. There the search picks one date of a series. After the choice the page stayed up, and
   the line that says what was chosen stood under the head.
 
+### The page goes back at once, then one pixel for Safari (31 December, ours)
+
+- **What:** the page goes back in one move with the keyboard, as everywhere. Safari on an iPhone gets one pixel and back once the keyboard has gone.
+  [forms.md](../forms.md) "On a phone the list goes down to the keyboard"
+- **The problem:** after our move back Safari gave the page's head the taps of a strip in the middle of the page, on the add form in 6 of 6 rounds on an
+  iPhone simulator. A tap on Brand opened Home.
+- **Why this one:** nobody sees it, and the fault was gone in every round on the three pages tried (add form, Edit profile, new event).
+- **Turned down:** going back only when the keyboard has gone. It repairs the fault too, but the page jumps a second time, a third of a second later.
+
 ## Forms
 
 ### Fields (`fld`, 23 December, live)

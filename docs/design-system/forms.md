@@ -175,6 +175,10 @@ field is left the page is back where it was, unless somebody has scrolled or wri
 goes on to Puzzle, and that one comes up in the same way: only for this step the focus does not scroll (`focusNextField()`), as Safari would move
 the page for it a second time and leave Puzzle too low.
 
+Safari on an iPhone: a page moved while the keyboard is still leaving has its head drawn at the top, but the head takes the taps of a strip further
+down, until the page is moved again (a tap on Brand opened Home). So once the keyboard has gone the page moves by one pixel and back
+(`settle()` in `assets/list_over_keyboard.js`): nobody sees it, nothing is put into the page, and a page that somebody has scrolled since stays where it is.
+
 - **It ends inside a row**, a third to a half of it showing, whatever the rows' height (`listHeight()` in `assets/list_end.js`). So the end of the
   list moves a little while somebody types.
 - "Add as a new …" stays in view. With little room it gets lower (`is-low`), in the lowest list it comes after the last row

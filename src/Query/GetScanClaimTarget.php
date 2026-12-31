@@ -37,6 +37,7 @@ SELECT EXISTS (
         WHERE listed.id = :participantId
             AND listed.competition_id = :competitionId
             AND listed.player_id IS NULL
+            AND listed.name_hidden_at IS NULL
             AND {$listedGoing}
     )
     AND NOT EXISTS (

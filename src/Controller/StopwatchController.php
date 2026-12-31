@@ -11,9 +11,12 @@ use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetStopwatch;
 use SpeedPuzzling\Web\Query\GetStopwatchMilestones;
+use SpeedPuzzling\Web\Query\GetStopwatchPeople;
+use SpeedPuzzling\Web\Results\StopwatchDetail;
 use SpeedPuzzling\Web\Services\LiveCard\StopwatchCards;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\StopwatchTogether;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,6 +38,8 @@ final class StopwatchController extends AbstractController
         readonly private SecretPuzzleRefusalMessage $secretPuzzleRefusalMessage,
         readonly private PlatformDetector $platformDetector,
         readonly private StopwatchCards $stopwatchCards,
+        readonly private GetStopwatchPeople $getStopwatchPeople,
+        readonly private StopwatchTogether $stopwatchTogether,
     ) {
     }
 
@@ -92,6 +97,15 @@ final class StopwatchController extends AbstractController
             }
         }
 
+        $stopwatches = $this->getStopwatch->allForPlayer($player->playerId);
+
+        // Who solves with the player, of this stopwatch and of every other one on the page (one query)
+        $people = $this->getStopwatchPeople->ofStopwatches(array_values(array_unique(array_filter([
+            $activeStopwatch?->stopwatchId,
+            ...array_map(static fn (StopwatchDetail $stopwatch): string => $stopwatch->stopwatchId, $stopwatches),
+        ]))));
+        $isAlone = $activeStopwatch === null || isset($people[$activeStopwatch->stopwatchId]) === false;
+
         $secretPuzzleNotice = null;
 
         if ($puzzleId !== null) {
@@ -104,18 +118,17 @@ final class StopwatchController extends AbstractController
 
             $activePuzzle = $this->getPuzzleOverview->byId($puzzleId);
 
-            // The rank and the names to catch up with are for members: nobody else gets them, not even in the page's source
-            if ($player->activeMembership) {
+            // The rank and the names to catch up with are for members: nobody else gets them, not even in the page's source.
+            // They are solo times, so a stopwatch for several people has none
+            if ($player->activeMembership && $isAlone) {
                 $milestones = $this->getStopwatchMilestones->forPuzzleAndPlayer($puzzleId, $player->playerId);
                 $soloTimes = $this->getStopwatchMilestones->allSoloTimesForPuzzle($puzzleId);
             }
         }
 
-        $stopwatches = $this->getStopwatch->allForPlayer($player->playerId);
-
         // The list names each stopwatch's puzzle - never one a competition keeps secret from this player (one query)
         $hiddenPuzzleIds = $this->secretPuzzleAccess->hiddenFromViewerAmong(array_values(array_filter(
-            array_map(static fn ($stopwatch): null|string => $stopwatch->puzzleId, $stopwatches),
+            array_map(static fn (StopwatchDetail $stopwatch): null|string => $stopwatch->puzzleId, $stopwatches),
         )));
 
         // The Stopwatch tab opens the running stopwatch, a puzzle's stopwatch the one running for that puzzle. "New
@@ -138,8 +151,11 @@ final class StopwatchController extends AbstractController
             'solo_times' => $soloTimes,
             'secret_puzzle_notice' => $secretPuzzleNotice,
             'hidden_puzzle_ids' => $hiddenPuzzleIds,
+            'people' => $people,
+            'is_alone' => $isAlone,
+            'together' => $this->stopwatchTogether->isOn(),
             'live_card' => $this->platformDetector->hasBridgeComponent(PlatformDetector::LIVE_CARD_COMPONENT)
-                ? $this->stopwatchCards->forPage($player->playerId, $activeStopwatch !== null ? [...$stopwatches, $activeStopwatch] : $stopwatches, $activePuzzle)
+                ? $this->stopwatchCards->forPage($player->playerId, $activeStopwatch !== null ? [...$stopwatches, $activeStopwatch] : $stopwatches, $activePuzzle, $isAlone)
                 : null,
         ]);
     }

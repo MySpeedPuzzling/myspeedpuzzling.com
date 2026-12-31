@@ -14,6 +14,9 @@ enum PushCategory: string
     case Messages = 'messages';
     case Marketplace = 'marketplace';
     case Together = 'together';
+    // Somebody saved a pair or team result with the player in it (docs/features/mobile-apps/push-notifications.md "A result added
+    // with you"): its own switch, on by default - the followed puzzlers' times it came from are off
+    case AddedWithYou = 'added_with_you';
     case Events = 'events';
     // A spot from the waitlist: its own switch, so that nobody misses it for having switched the other event news off
     // (docs/features/competitions-management/registration.md "A spot from the waitlist")
@@ -52,6 +55,27 @@ enum PushCategory: string
     }
 
     /**
+     * On for a player whose stored switches these are. "Puzzling together" said "results others add with you" before that had a
+     * switch of its own: whoever switched it off has the new one off too, until they touch it
+     *
+     * @param array<mixed> $stored PushCategory value => on; one missing here was never touched
+     */
+    public function isOnIn(array $stored): bool
+    {
+        $own = $stored[$this->value] ?? null;
+
+        if (is_bool($own)) {
+            return $own;
+        }
+
+        if ($this === self::AddedWithYou && ($stored[self::Together->value] ?? null) === false) {
+            return false;
+        }
+
+        return $this->enabledByDefault();
+    }
+
+    /**
      * Shown on the Push notifications page only while its feature is shown to the viewer - a hidden category keeps its
      * stored value when the page is saved: "reactions" while applause is shown (not opted out), "comments" while
      * comments are shown (docs/features/home-feed/phase-4-comments.md), "questions" while puzzle Q&A is visible
@@ -72,7 +96,7 @@ enum PushCategory: string
     public function tab(): string
     {
         return match ($this) {
-            self::Messages, self::Marketplace, self::WishlistOffers, self::Together, self::Followed => 'community',
+            self::Messages, self::Marketplace, self::WishlistOffers, self::Together, self::AddedWithYou, self::Followed => 'community',
             self::Events, self::Waitlist, self::RoundSoon, self::EventTomorrow, self::StopwatchRunning, self::Reactions, self::Faster, self::Comments, self::Questions, self::MonthReady, self::YearAgo => 'home',
             self::Catalogue => 'puzzles',
         };
@@ -87,6 +111,7 @@ enum PushCategory: string
         return match ($this) {
             self::Waitlist, self::RoundSoon, self::EventTomorrow, self::StopwatchRunning, self::MonthReady, self::YearAgo => self::Events->value,
             self::WishlistOffers => self::Marketplace->value,
+            self::AddedWithYou => self::Together->value,
             default => $this->value,
         };
     }
@@ -194,8 +219,8 @@ enum PushCategory: string
             NotificationType::ModeratorRoleRevoked,
             NotificationType::ModeratorInvitationReceived => self::Catalogue,
 
-            NotificationType::SubscribedPlayerAddedTime,
-            NotificationType::TimeAddedWithYou => self::Followed,
+            NotificationType::TimeAddedWithYou => self::AddedWithYou,
+            NotificationType::SubscribedPlayerAddedTime => self::Followed,
 
             NotificationType::ResultReactions => self::Reactions,
             NotificationType::FasterThanYou => self::Faster,

@@ -20,10 +20,16 @@ Shipped: *a puzzle from your wishlist*, *your month is ready*, *a year ago today
 - **From 8 to 22** by the player's own clock (`Value\DayHours`, `TimezoneIdentifier::daysOf()`: their time zone, else their country's main
   one, else UTC). The push ends at 22:00 of that day too: a phone switched on at night stays quiet (`DeliverPushHandler`).
 - Sent by `myspeedpuzzling:send-reminders` (every five minutes, lily). A message that fails there keeps no other back.
+- **The bell's number does not pay for them**: it is counted on every page of everybody, and planning what a quiet notice asks takes longer than
+  the count itself. So the count only sees whether such a line is among the unread ones, and asks again with their conditions
+  (`GetNotifications::quietRowsShown()`) once there is one. The list always asks.
+- **Many yeses**: a job that asks about each person reads outside a transaction, 200 people at a time (`GetUntoldReaders::PORTION`), and writes each
+  portion in a short one of its own, under a lock and asked again who was not told yet - no deploy waits behind the reading, a run that stops
+  midway keeps what it told, and two runs side by side tell nobody twice (`TellMonthReady` → `TellPortionOfMonthReady`).
 - The apps in use have no Android channel for them: they borrow one (`PushCategory::androidChannel()`).
 
 A new one: a case of `QuietNotice`, `NotificationKind`, `PushCategory` and `NotificationType`, its switch, `quiet_notice.<kind>.*` in six
-languages, and the place of its offer.
+languages, the place of its offer, and when its line is still there (`GetNotifications::quietRowsShown()`).
 
 ## A puzzle from your wishlist
 
@@ -96,10 +102,6 @@ puzzle ever, a result at an event, a photo, 1000 pieces or more, a first try.
 **Once a week at most, and of the nicest day of the seven that begin today**: somebody with a result for every day of the year is not told of the
 first one that comes. As nice as a later one: today. Several on one day: the nicest, then the latest year. Each result once, so next year it
 is another one's turn.
-
-**With thousands of yeses** the results are read in portions of 200 people, outside a transaction (`TellYearAgo`), and each portion is written in
-a short one of its own (`TellPortionOfYearAgo`): no deploy waits behind the reading, and a run that stops midway keeps what it told. The
-portions take one lock and ask again who is still to be told, so a second run beside the first one tells nobody twice.
 
 **Where else it is said**: nowhere.
 

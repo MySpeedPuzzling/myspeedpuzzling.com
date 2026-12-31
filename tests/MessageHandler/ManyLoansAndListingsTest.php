@@ -11,6 +11,10 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Services\LiveCard\LiveCardPushSwitch;
+use SpeedPuzzling\Web\Repository\NotificationRepository;
+use SpeedPuzzling\Web\Query\GetRoundCardPhones;
+use SpeedPuzzling\Web\Query\GetRoundCard;
 use SpeedPuzzling\Web\Events\NotificationCreated;
 use SpeedPuzzling\Web\MessageHandler\PushOnNotificationCreated;
 use SpeedPuzzling\Web\Message\BorrowPuzzleFromPlayer;
@@ -698,6 +702,10 @@ SQL) as $row
             $limiter('e', 100),
             $clock,
             self::getContainer()->get(MessageBusInterface::class),
+            $container->get(NotificationRepository::class),
+            $container->get(GetRoundCard::class),
+            $container->get(GetRoundCardPhones::class),
+            $container->get(LiveCardPushSwitch::class),
         );
     }
 

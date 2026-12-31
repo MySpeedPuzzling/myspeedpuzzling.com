@@ -41,6 +41,17 @@ readonly final class NotificationRepository
         return $this->entityManager->find(Notification::class, $notificationId);
     }
 
+    /**
+     * "Your round starts soon", the last one if the round was put off
+     */
+    public function findRoundReminder(string $playerId, string $roundId): null|Notification
+    {
+        return $this->entityManager->getRepository(Notification::class)->findOneBy(
+            ['player' => $playerId, 'targetCompetitionRound' => $roundId, 'type' => NotificationType::RoundStartsSoon],
+            ['notifiedAt' => 'DESC'],
+        );
+    }
+
     public function save(Notification $notification): void
     {
         $this->entityManager->persist($notification);
@@ -93,13 +104,16 @@ readonly final class NotificationRepository
      * Runs immediately in the current transaction, like the flush of the persisted entities would.
      *
      * @param array<string> $playerIds
+     * @return array<string, string> player id => the id of their row
      */
     public function addForSolvingTime(
         array $playerIds,
         NotificationType $type,
         UuidInterface $solvingTimeId,
         DateTimeImmutable $notifiedAt,
-    ): void {
+    ): array {
+        $ids = [];
+
         foreach (array_chunk($playerIds, self::INSERT_CHUNK_SIZE) as $chunk) {
             $rows = [];
             $params = [];
@@ -108,7 +122,7 @@ readonly final class NotificationRepository
             foreach ($chunk as $playerId) {
                 $rows[] = '(?, ?, ?, ?, ?)';
 
-                $params[] = Uuid::uuid7()->toString();
+                $params[] = $ids[$playerId] = Uuid::uuid7()->toString();
                 $params[] = $playerId;
                 $params[] = $type->value;
                 $params[] = $notifiedAt;
@@ -132,6 +146,8 @@ readonly final class NotificationRepository
         foreach ($playerIds as $playerId) {
             $this->notificationCountChanges->changedOnWorker($playerId);
         }
+
+        return $ids;
     }
 
     public function hasUnreadGroupEditNotification(Player $player, PuzzleSolvingTime $solvingTime, Player $editedBy): bool

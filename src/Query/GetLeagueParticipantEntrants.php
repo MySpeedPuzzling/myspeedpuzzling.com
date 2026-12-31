@@ -55,8 +55,9 @@ readonly final class GetLeagueParticipantEntrants
             // The shared guest view: the raw setting, no viewer's blocklist (OfficialEntrantsView::forRounds(asGuest: true))
             $isPrivate = $asGuest ? 'p.is_private' : $this->privateProfileAccess->sqlIsPrivate('p');
             $notHidden = $asGuest ? '' : $this->hiddenPlayers->sqlExclude('cp.player_id');
+            $nameHidden = GetPublicParticipantNames::sqlIsHidden('cp');
             $person = <<<SQL
-CASE WHEN {$going} AND {$public}{$notHidden} THEN json_build_object('name', cp.name, 'country', cp.country, 'competition_id', cp.competition_id, 'names_shown', c.participant_names, 'player_name', p.name, 'player_code', p.code, 'player_country', p.country, 'player_is_private', COALESCE({$isPrivate}, false))::text END
+CASE WHEN {$going} AND {$public}{$notHidden} THEN json_build_object('name', cp.name, 'name_hidden', {$nameHidden}, 'country', cp.country, 'competition_id', cp.competition_id, 'names_shown', c.participant_names, 'player_name', p.name, 'player_code', p.code, 'player_country', p.country, 'player_is_private', COALESCE({$isPrivate}, false))::text END
 SQL;
             $personJoins = <<<SQL
 INNER JOIN competition c ON c.id = cp.competition_id
@@ -135,7 +136,7 @@ SQL, [
             };
 
             if ($row['kind'] === 'participant' && $row['g'] !== null) {
-                /** @var array{name: string, country: null|string, competition_id: string, names_shown: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_is_private: bool} $facts */
+                /** @var array{name: string, name_hidden: bool, country: null|string, competition_id: string, names_shown: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_is_private: bool} $facts */
                 $facts = json_decode($row['g'], true, flags: JSON_THROW_ON_ERROR);
                 $people[$a] = new LeagueParticipantPerson(
                     $facts['name'],
@@ -146,11 +147,12 @@ SQL, [
                     $facts['player_is_private'],
                     $this->getPublicParticipantNames->forEvent($facts['competition_id'], $facts['names_shown']),
                     $facts['player_name'],
+                    $facts['name_hidden'],
                 );
             }
         }
 
-        uasort($people, static fn (LeagueParticipantPerson $one, LeagueParticipantPerson $other): int => [mb_strtolower($one->name), $one->name] <=> [mb_strtolower($other->name), $other->name]);
+        uasort($people, static fn (LeagueParticipantPerson $one, LeagueParticipantPerson $other): int => [$one->isNameHidden, ...($one->isNameHidden ? [] : [mb_strtolower($one->name), $one->name])] <=> [$other->isNameHidden, ...($other->isNameHidden ? [] : [mb_strtolower($other->name), $other->name])]);
 
         // Deterministic whatever order the statement returns: teams by name then id, links by participant then team
         uksort($teamsShown, static fn (int|string $one, int|string $other): int => [mb_strtolower($teamsShown[$one]['name']), $teamsShown[$one]['name'], (string) $one] <=> [mb_strtolower($teamsShown[$other]['name']), $teamsShown[$other]['name'], (string) $other]);

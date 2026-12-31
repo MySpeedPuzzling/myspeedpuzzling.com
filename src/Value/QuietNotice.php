@@ -19,6 +19,11 @@ enum QuietNotice: string
         return NotificationKind::from($this->value);
     }
 
+    public function line(): NotificationType
+    {
+        return NotificationType::from($this->name);
+    }
+
     public function push(): PushCategory
     {
         return PushCategory::from($this->value);

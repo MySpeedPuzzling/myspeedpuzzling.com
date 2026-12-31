@@ -9,7 +9,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Message\HideMonthRecapCard;
 use SpeedPuzzling\Web\Message\MarkMonthRecapShared;
 use SpeedPuzzling\Web\Message\TellMonthReady;
+use SpeedPuzzling\Web\Message\TellPortionOfMonthReady;
 use SpeedPuzzling\Web\Controller\MonthRecap\MonthRecapController;
+use SpeedPuzzling\Web\Services\MessengerMiddleware\HandledOutsideTransaction;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\MonthRecapSeeding;
 use SpeedPuzzling\Web\Tests\PushPhoneSeeding;
@@ -98,6 +100,26 @@ final class TellMonthReadyTest extends WebTestCase
         yield 'no zone: the country\'s' => ['2027-01-01 08:00', null, 'cz', 1];
         yield 'nothing known, still December somewhere' => ['2027-01-01 11:59', null, null, 0];
         yield 'nothing known, January everywhere' => ['2027-01-01 12:00', null, null, 1];
+    }
+
+    /**
+     * A second run beside the first one read the same people before the first one told them
+     */
+    public function testNobodyTwiceByTwoRuns(): void
+    {
+        self::assertContains(HandledOutsideTransaction::class, class_implements(TellMonthReady::class));
+        $this->itIs('2027-01-01 08:00');
+        self::assertSame(1, $this->runJob(new TellPortionOfMonthReady([$this->reader])));
+        self::assertSame(0, $this->runJob(new TellPortionOfMonthReady([$this->reader])));
+        self::assertSame(0, $this->runJob(new TellMonthReady()));
+        self::assertSame(1, $this->unread());
+    }
+
+    public function testNotToldOnceItWasSwitchedOffMeanwhile(): void
+    {
+        $this->itIs('2027-01-01 08:00');
+        $this->answer(QuietNotice::MonthReady, false);
+        self::assertSame(0, $this->runJob(new TellPortionOfMonthReady([$this->reader])));
     }
 
     public function testNextTimeIsTheNextMonth(): void

@@ -30,6 +30,8 @@ import {
     FILTERS,
     HIDDEN_WHEN_EMPTY,
     answerOptionsHtml,
+    hiddenBadgeHtml,
+    isNameHidden,
     requestedBy,
     filterCounts,
     notify,
@@ -511,6 +513,7 @@ export class PeopleListView {
 
         const flag = person.country ? ` <span class="fi fi-${escapeHtml(person.country)} shadow-custom" role="img" aria-label="${escapeHtml(this.context.countries[person.country] ?? person.country.toUpperCase())}"></span>` : '';
         const removed = person.removedAt !== null ? ` <span class="sheet-badge sheet-badge-removed">${escapeHtml(this.say('badge_removed'))}</span>` : '';
+        const hidden = isNameHidden(person) ? ` ${hiddenBadgeHtml((key) => this.say(key))}` : '';
         const joined = person.source === 'self_joined' ? ` <span class="sheet-fact-joined">${escapeHtml(isGuest(person) ? this.say('badge_guest') : this.t('people_badge_joined'))}</span>` : '';
         // Pending link requests (participant-linking.md §7.1) - decided in the person editor the card opens
         const requests = person.removedAt === null && typeof this.model.pendingRequests === 'function' ? this.model.pendingRequests(id) : [];
@@ -524,7 +527,7 @@ export class PeopleListView {
         const saving = marks.some((mark) => mark.state === 'saving' || mark.state === 'waiting');
 
         return `<button type="button" class="sheet-pcard${person.removedAt !== null ? ' is-removed' : ''}" data-open="${escapeHtml(id)}">
-                <span class="sheet-pcard-name">${person.removedAt !== null ? `<s>${escapeHtml(person.name)}</s>` : escapeHtml(person.name)}${flag}${removed}${joined}${asks}</span>
+                <span class="sheet-pcard-name">${person.removedAt !== null ? `<s>${escapeHtml(person.name)}</s>` : escapeHtml(person.name)}${flag}${removed}${hidden}${joined}${asks}</span>
                 <span class="sheet-pcard-summary">${escapeHtml(this.roundsText(summary))}</span>
                 ${this.answerLineHtml(person)}
                 ${suggestion !== null ? `<span class="sheet-pcard-suggestion" data-pcard-suggestion><i class="bi bi-person-check" aria-hidden="true"></i> ${escapeHtml(suggestion)}</span>` : ''}

@@ -100,6 +100,7 @@ import { prefersReducedMotion } from './reduced_motion.js';
 import { installLazyImageReveal, revealLoadedLazyImages } from './lazy_image_reveal.js';
 import { installLiveLostRequest } from './live_lost_request.js';
 import { installShowMoreLate } from './show_more_late.js';
+import { installFrameMore } from './frame_more.js';
 import { installPushOpenMarkerCleanup } from './push_open_marker.js';
 import { useLettersOfThePage } from './chart_letters.js';
 import { installChartTooltipDismiss } from './chart_tooltip_dismiss.js';
@@ -187,6 +188,8 @@ document.addEventListener('turbo:frame-render', revealCachedLazyImages);
 installLiveLostRequest(document);
 // "Show more" that takes long says so (show_more_late.js)
 installShowMoreLate(document);
+// ... and a link that brings a list's next rows into a frame shows that it works and what went wrong (frame_more.js)
+installFrameMore(document);
 // A Turbo Stream that morphs a part of the page (`method="morph"`) takes "loaded" off the pictures it keeps too
 document.addEventListener('turbo:morph-element', function (event) {
     var img = event.target;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Controller\Native\RegisterPushDeviceController;
 use SpeedPuzzling\Web\Controller\PushNotificationSettingsController;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\PushPhoneSeeding;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
 use SpeedPuzzling\Web\Value\EmailNotificationFrequency;
@@ -36,6 +38,8 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
  */
 final class NotificationSettingsTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     use PushPhoneSeeding;
 
     private const string URL = '/en/notification-settings';
@@ -52,6 +56,13 @@ final class NotificationSettingsTest extends WebTestCase
         TestingLogin::asPlayer($browser, $playerId);
 
         return $browser;
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+
+        parent::tearDown();
     }
 
     public function testAGuestIsSentToSignIn(): void
@@ -136,7 +147,7 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertSame(self::URL, $crawler->filter('.settings-back.is-always.web-back a')->attr('href'));
         self::assertCount(1, $crawler->filter('form[data-controller="settings-autosave"]'));
         self::assertSame(
-            ['Messages', 'Puzzling together', 'Marketplace and lending', 'A puzzle from your wishlist is offered', 'Someone was faster than you', 'New times from people you follow'],
+            ['Messages', 'Puzzling together', 'Results added with you', 'Marketplace and lending', 'A puzzle from your wishlist is offered', 'Someone was faster than you', 'New times from people you follow'],
             $crawler->filter('h2.ns-kind-name')->each(static fn (Crawler $node): string => $node->text()),
         );
 
@@ -157,7 +168,7 @@ final class NotificationSettingsTest extends WebTestCase
 
         self::seedPhone(PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', self::URL . '/puzzlers');
-        self::assertCount(6, $crawler->filter('[name^="categories"][role="switch"]'));
+        self::assertCount(7, $crawler->filter('[name^="categories"][role="switch"]'));
         self::assertCount(1, $crawler->filter('[name="phone_shown"]'));
         self::assertCount(0, $crawler->filter('input[disabled]'), 'a disabled checkbox is missing from the POST');
         // Off in the bell = no push: the phone's line of the same card can say so (CSS :has())
@@ -180,6 +191,51 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertSame('Applause on your results', $reactions->filter('.ns-kind-help')->text());
         self::assertStringNotContainsString('3 hours', $reactions->filter('.ns-row-way')->eq(0)->text());
         self::assertStringContainsString('At most once every 3 hours.', $reactions->filter('.ns-row-way')->eq(1)->text());
+    }
+
+    /**
+     * "Puzzling together" said "results others add with you" until that got a switch of its own: whoever switched it off sees the new
+     * one off, and from the first tap on either of them each is on its own
+     */
+    public function testResultsAddedWithYouFollowPuzzlingTogetherUntilOneOfThemIsTouched(): void
+    {
+        $browser = $this->signedIn();
+        self::seedPhone(PlayerFixture::PLAYER_REGULAR);
+        $database = self::getContainer()->get(Connection::class);
+        $states = function () use ($browser): array {
+            $crawler = $browser->request('GET', self::URL . '/puzzlers');
+
+            return [
+                $crawler->filter('[name="categories[together]"][checked]')->count() === 1,
+                $crawler->filter('[name="categories[added_with_you]"][checked]')->count() === 1,
+            ];
+        };
+        $flip = static fn (string $kind, bool $on): mixed => self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditPushSettings(PlayerFixture::PLAYER_REGULAR, [$kind => $on]));
+        $startsWith = static function (null|string $categories) use ($database): void {
+            $database->executeStatement('DELETE FROM push_settings');
+
+            if ($categories !== null) {
+                $database->insert('push_settings', ['player_id' => PlayerFixture::PLAYER_REGULAR, 'categories' => $categories]);
+            }
+
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+        };
+
+        $startsWith(null);
+        self::assertSame([true, true], $states());
+
+        $startsWith('{"together": false}');
+        self::assertSame([false, false], $states(), 'switched off before there were two');
+        $flip('added_with_you', true);
+        self::assertSame([false, true], $states());
+
+        $startsWith('{"together": false}');
+        $flip('together', true);
+        self::assertSame([true, false], $states(), 'nobody touched the new one');
+
+        $startsWith(null);
+        $flip('together', false);
+        self::assertSame([false, true], $states(), 'the page showed the new one on');
     }
 
     /**
@@ -218,7 +274,7 @@ final class NotificationSettingsTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::URL . '/lock-screen');
         self::assertResponseIsSuccessful();
-        // "Your competitions" is stored and shown once there is such a card
+        // "Your competitions" is stored and shown while our server sends such cards
         self::assertSame(['lock_screen[stopwatch]', 'lock_screen[best_time]'], $crawler->filter('main input[type="checkbox"][checked]')->extract(['name']));
         self::assertCount(1, $crawler->filter('[data-testid="lock-screen-forbidden"][hidden]'), 'only the app knows whether the phone allows it');
         self::assertCount(0, $crawler->filter('[data-testid="push-state"]'));
@@ -239,6 +295,29 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertResponseRedirects(self::URL . '/lock-screen');
         self::assertSame(
             ['stopwatch' => true, 'competitions' => false, 'best_time' => false],
+            self::getContainer()->get(GetLockScreenSettings::class)->ofPlayer(PlayerFixture::PLAYER_REGULAR)->all(),
+        );
+    }
+
+    public function testTheCompetitionsHaveTheirSwitchWhileOurServerSendsTheirCards(): void
+    {
+        $this->overrideFeatureFlagEnv('LIVE_CARD_PUSHES', true);
+        $browser = $this->signedIn(self::IOS_CARDS);
+
+        $topic = $browser->request('GET', self::URL)->filter('[data-testid="notification-topic-lock-screen"]');
+        self::assertStringContainsString('your competitions', $topic->text());
+
+        $crawler = $browser->request('GET', self::URL . '/lock-screen');
+        self::assertSame(
+            ['lock_screen[stopwatch]', 'lock_screen[competitions]', 'lock_screen[best_time]'],
+            $crawler->filter('main input[type="checkbox"][checked]')->extract(['name']),
+        );
+
+        $values = [...$crawler->filter('form[name="notification_topic"]')->form()->getPhpValues(), 'lock_screen' => ['stopwatch' => '1', 'best_time' => '1']];
+        $browser->request('POST', self::URL . '/lock-screen', [...$values, 'changed' => ['lock_screen[competitions]']], server: ['HTTP_X_SETTINGS_AUTOSAVE' => '1', 'HTTP_ACCEPT' => 'application/json']);
+        self::assertSame('{"saved":true}', (string) $browser->getResponse()->getContent());
+        self::assertSame(
+            ['stopwatch' => true, 'competitions' => false, 'best_time' => true],
             self::getContainer()->get(GetLockScreenSettings::class)->ofPlayer(PlayerFixture::PLAYER_REGULAR)->all(),
         );
     }

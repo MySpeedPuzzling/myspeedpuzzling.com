@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Stopwatch;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
@@ -27,6 +28,7 @@ use SpeedPuzzling\Web\Message\LendPuzzleToPlayer;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Message\MarkPuzzlesSolved;
 use SpeedPuzzling\Web\Message\MovePuzzleToCollection;
+use SpeedPuzzling\Web\Message\PrepareStopwatch;
 use SpeedPuzzling\Web\Message\StartStopwatch;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
@@ -132,16 +134,25 @@ final class SecretPuzzleWritesTest extends KernelTestCase
     {
         $puzzleId = $this->secretPuzzle(PuzzleHideMode::Entirely);
 
-        try {
-            $this->messageBus->dispatch(new StartStopwatch(Uuid::uuid7(), PlayerFixture::PLAYER_PRIVATE_USER_ID, $puzzleId));
-            self::fail('A stopwatch shows its puzzle - not on somebody else\'s secret one');
-        } catch (PuzzleNotFound) {
-        }
+        $write = static fn (string $userId, UuidInterface $id, bool $prepared): object => $prepared
+            ? new PrepareStopwatch($id, $userId, $puzzleId, ['Aunt Zoe'])
+            : new StartStopwatch($id, $userId, $puzzleId);
 
-        // Its organiser may time it (nothing is recorded until the time is saved)
-        $stopwatchId = Uuid::uuid7();
-        $this->messageBus->dispatch(new StartStopwatch($stopwatchId, PlayerFixture::PLAYER_REGULAR_USER_ID, $puzzleId));
-        self::assertNotNull($this->entityManager->find(Stopwatch::class, $stopwatchId->toString()));
+        foreach ([false, true] as $prepared) {
+            $stopwatchId = Uuid::uuid7();
+
+            try {
+                $this->messageBus->dispatch($write(PlayerFixture::PLAYER_PRIVATE_USER_ID, $stopwatchId, $prepared));
+                self::fail('A stopwatch shows its puzzle - not on somebody else\'s secret one');
+            } catch (PuzzleNotFound) {
+            }
+
+            self::assertNull($this->entityManager->find(Stopwatch::class, $stopwatchId->toString()));
+
+            // Its organiser may time it (nothing is recorded until the time is saved)
+            $this->messageBus->dispatch($write(PlayerFixture::PLAYER_REGULAR_USER_ID, $stopwatchId, $prepared));
+            self::assertNotNull($this->entityManager->find(Stopwatch::class, $stopwatchId->toString()));
+        }
     }
 
     public function testAnEanIsNotLinkedToAPuzzleWhosePictureIsSecret(): void

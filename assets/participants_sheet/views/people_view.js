@@ -55,6 +55,7 @@ import {
     linkProfile,
     newTeamRow,
     refusalDetails,
+    hideName,
     removePeople,
     restorePeople,
     setAnswers,
@@ -182,11 +183,13 @@ export const FILTERS = [
     { key: 'checked_in', managed: true, inPerson: true },
     { key: 'not_checked_in', managed: true, inPerson: true },
     { key: 'duplicates' },
+    // The public sees "Hidden Puzzler" (hidden-names.md)
+    { key: 'hidden' },
     { key: 'removed' },
 ];
 
 // Optional filters that would show nobody stay out of the way (All and the active one are always there)
-export const HIDDEN_WHEN_EMPTY = ['joined', 'multi_solo', 'duplicates', 'removed', 'checked_in', 'asks', 'linked_themselves', 'suggestions'];
+export const HIDDEN_WHEN_EMPTY = ['joined', 'multi_solo', 'duplicates', 'hidden', 'removed', 'checked_in', 'asks', 'linked_themselves', 'suggestions'];
 
 /** The link methods that are the player's own act (ParticipantLinkMethod::isThePlayersOwn()) - "Linked by themselves". */
 export const LINKED_BY_THEMSELVES = ['self_join', 'claim', 'claim_approved', 'claim_link', 'online_link', 'join_link', 'join_invite', 'venue_match'];
@@ -313,6 +316,11 @@ export function soloRoundCount(model, personId) {
     return count;
 }
 
+/** The organisers hid the name from the public (hidden-names.md) - here it always stays readable. */
+export const isNameHidden = (person) => (person.nameHidden ?? null) !== null;
+
+export const hiddenBadgeHtml = (say) => `<span class="sheet-badge sheet-badge-hidden"><i class="bi bi-eye-slash" aria-hidden="true"></i> ${escapeHtml(say('badge_name_hidden'))}</span>`;
+
 /**
  * A person under a filter (contract §5 stream E). `duplicateKeys` = the name keys shared by 2+ active people.
  */
@@ -346,6 +354,8 @@ export function matchesFilter(model, person, filter, duplicateKeys = null) {
             return (person.player ?? null) === null && isSuggested(model, person.id);
         case 'duplicates':
             return (duplicateKeys ?? new Set(model.duplicateNames().keys())).has(nameKey(person.name));
+        case 'hidden':
+            return isNameHidden(person);
         case 'waitlist':
         case 'not_paid':
         case 'paid':
@@ -1788,6 +1798,10 @@ export class PeopleView {
             badges.push(`<span class="sheet-badge sheet-badge-removed">${escapeHtml(this.say('badge_removed'))}</span>`);
         }
 
+        if (isNameHidden(person)) {
+            badges.push(hiddenBadgeHtml((key) => this.say(key)));
+        }
+
         // Of the selected round where people choose their rounds, as the cards of the phone (people_list_view.js)
         if (registrationStatus(this.reg(person)) === 'waitlisted') {
             badges.push(`<span class="sheet-badge sheet-badge-waitlist">${escapeHtml(this.t('people_badge_waitlisted'))}</span>`);
@@ -1803,7 +1817,7 @@ export class PeopleView {
             badges.push(`<span class="sheet-badge sheet-badge-duplicate" title="${escapeHtml(text)}"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ${escapeHtml(this.say('badge_same_name'))}<span class="visually-hidden">: ${escapeHtml(text)}</span></span>`);
         }
 
-        const marker = this.marker(`person:${person.id}:name`) ?? this.marker(`person:${person.id}:removed`);
+        const marker = this.marker(`person:${person.id}:name`) ?? this.marker(`person:${person.id}:nameHidden`) ?? this.marker(`person:${person.id}:removed`);
         const name = person.removedAt !== null ? `<s>${escapeHtml(person.name)}</s>` : escapeHtml(person.name);
 
         return {
@@ -2974,6 +2988,18 @@ export class PeopleView {
         this.announceRefused(action.errors);
     }
 
+    /** Hide the name from the public, or show it again (hidden-names.md): at once, Undo takes it back. */
+    hideName(personId, hidden) {
+        const person = this.model.person(personId);
+        const action = hideName(this.model, personId, hidden, this.options());
+
+        if (person !== null && this.context.act(action, { quiet: true }).performed) {
+            this.context.announce(this.say(hidden ? 'name_hidden_done' : 'name_shown_done', { name: person.name }));
+        }
+
+        this.announceRefused(action.errors);
+    }
+
     // ---------------------------------------------------------------- row actions, registration menu
 
     rowAction(personId, kind, cell) {
@@ -3042,6 +3068,9 @@ export class PeopleView {
             });
         }
 
+        items.push(isNameHidden(person)
+            ? { label: this.say('row_show_name'), icon: 'bi-eye', run: () => this.hideName(personId, false) }
+            : { label: this.say('row_hide_name'), description: this.say('row_hide_name_help'), icon: 'bi-eye-slash', run: () => this.hideName(personId, true) });
         items.push({ label: this.say('row_remove'), icon: 'bi-person-x', danger: true, run: () => this.removeWithCheck([personId]) });
         this.openMenu(cell, items, this.say('row_actions_label', { name: person.name }));
     }

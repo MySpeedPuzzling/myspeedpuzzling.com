@@ -17,7 +17,7 @@ use SpeedPuzzling\Web\Value\League\Ranking\RankingMatch;
  * published, of a public event of the home, not left out) whose participant is still on the list, and those of a list whose
  * names the organiser may show - `$asOrganiser` = of every list. Raw: whom this viewer may see, and under which name, is RankingReader's - never read it directly.
  *
- * @phpstan-type Person array{personId: string, name: string, shownName: null|string, country: null|string, playerId: null|string, playerIsPrivate: bool, shorteningEvents: list<string>, lines: list<RankingLineInput>}
+ * @phpstan-type Person array{personId: string, name: string, shownName: null|string, country: null|string, playerId: null|string, playerIsPrivate: bool, nameHidden: bool, shorteningEvents: list<string>, lines: list<RankingLineInput>}
  */
 readonly final class GetRankingTable
 {
@@ -36,11 +36,12 @@ readonly final class GetRankingTable
     {
         $isPrivate = $asGuest ? 'pl.is_private' : $this->privateProfileAccess->sqlIsPrivate('pl');
         $rounds = self::sqlRounds();
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('cp');
 
-        /** @var list<array{id: string, name: string, shown_name: null|string, country: null|string, player_id: null|string, player_country: null|string, player_is_private: null|bool, shortening: null|string, lines: string}> $rows */
+        /** @var list<array{id: string, name: string, name_hidden: null|bool, shown_name: null|string, country: null|string, player_id: null|string, player_country: null|string, player_is_private: null|bool, shortening: null|string, lines: string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 WITH rounds AS MATERIALIZED ({$rounds})
-SELECT rp.id, rp.name, rp.shown_name, pl.id AS player_id, pl.country AS player_country, {$isPrivate} AS player_is_private,
+SELECT rp.id, rp.name, bool_or({$nameHidden}) AS name_hidden, rp.shown_name, pl.id AS player_id, pl.country AS player_country, {$isPrivate} AS player_is_private,
     (array_agg(COALESCE(pt.country, cp.country) ORDER BY pt.day DESC, pt.id DESC) FILTER (WHERE COALESCE(pt.country, cp.country) IS NOT NULL))[1] AS country,
     json_agg(DISTINCT r.competition_id) FILTER (WHERE r.shortens) AS shortening,
     json_agg(json_build_array(pt.id, pt.day, pt.points, pt.events, COALESCE(r.count_key, ''), pt.double_key, pt.double_rank, pt.import_id IS NOT NULL) ORDER BY pt.day DESC, pt.id DESC) AS lines
@@ -65,13 +66,16 @@ SQL, ['leagueId' => $leagueId, 'asOrganiser' => $asOrganiser ? 'true' : 'false']
             /** @var list<string> $shortening */
             $shortening = $row['shortening'] !== null ? json_decode($row['shortening'], true, flags: JSON_THROW_ON_ERROR) : [];
             $private = $row['player_is_private'] === true;
+            // Hidden by the organisers of one of their events (hidden-names.md): nobody but the organiser learns whose line it is
+            $isHidden = $asOrganiser === false && $row['name_hidden'] === true;
             $people[] = [
                 'personId' => strtolower($row['id']),
-                'name' => $row['name'],
-                'shownName' => $row['shown_name'],
+                'name' => $isHidden ? '' : $row['name'],
+                'nameHidden' => $isHidden,
+                'shownName' => $isHidden ? null : $row['shown_name'],
                 // The organiser's word first; the profile's only of somebody who shows it to everybody
-                'country' => CountryCode::fromCode($row['country'] ?? ($private ? null : $row['player_country']))?->name,
-                'playerId' => $row['player_id'] !== null ? strtolower($row['player_id']) : null,
+                'country' => $isHidden ? null : CountryCode::fromCode($row['country'] ?? ($private ? null : $row['player_country']))?->name,
+                'playerId' => $row['player_id'] !== null && $isHidden === false ? strtolower($row['player_id']) : null,
                 'playerIsPrivate' => $private,
                 'shorteningEvents' => array_map(strtolower(...), $shortening),
                 'lines' => array_map(static fn (array $line): RankingLineInput => new RankingLineInput(...$line), $lines),

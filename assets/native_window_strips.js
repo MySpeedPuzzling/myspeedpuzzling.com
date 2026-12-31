@@ -257,7 +257,13 @@ export class WindowStrips {
         };
         const sheet = (element) => {
             dimWith(element);
-            bottom = groundOf(this.sheetOf(element)) ?? bottom;
+            const surface = this.sheetOf(element);
+
+            // In the middle of a wide window (_filters.scss: at most 640 px) the dimmed page is at both its sides, and the strip has
+            // one colour from edge to edge
+            if (surface === null || !this.isNarrow(surface)) {
+                bottom = groundOf(surface) ?? bottom;
+            }
         };
 
         this.all(SHEET_DIMS).forEach(sheet);
@@ -281,6 +287,10 @@ export class WindowStrips {
         const beside = [...dim.parentElement.querySelectorAll(SHEETS)].filter((sheet) => sheet.checkVisibility());
 
         return beside.pop() ?? (dim.matches(BOOTSTRAPS_DIM) ? this.all(BOOTSTRAPS_SHEET).pop() : null) ?? null;
+    }
+
+    isNarrow(sheet) {
+        return sheet.offsetWidth > 0 && sheet.offsetWidth < this.win.innerWidth * .9;
     }
 
     /** The ground of `element` as [red, green, blue]; null when something shows through it */

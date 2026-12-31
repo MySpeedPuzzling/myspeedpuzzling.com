@@ -9,13 +9,7 @@ use Doctrine\DBAL\Connection;
 use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
-use Psr\Clock\ClockInterface;
-use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Message\TellPortionOfYearAgo;
 use SpeedPuzzling\Web\Message\TellYearAgo;
-use SpeedPuzzling\Web\Query\GetYearAgoToTell;
-use SpeedPuzzling\Web\Results\YearAgoToTell;
-use SpeedPuzzling\Web\Services\MessengerMiddleware\HandledOutsideTransaction;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -107,38 +101,6 @@ final class TellYearAgoTest extends WebTestCase
 
         self::assertSame(1, $this->tell());
         self::assertSame(['On 10 June 2025 you finished Harbour <b>lights</b>. A nice one to remember.'], $this->said(NotificationType::YearAgo));
-    }
-
-    /**
-     * Thousands may have said yes: read in portions outside a transaction, each written in its own, and a second run beside the first
-     * one, which read the same people, tells nobody again
-     */
-    public function testInPortionsAndNobodyTwiceByTwoRuns(): void
-    {
-        self::assertContains(HandledOutsideTransaction::class, class_implements(TellYearAgo::class));
-        $other = PlayerFixture::PLAYER_REGULAR;
-        $this->database()->executeStatement("UPDATE player SET timezone = 'Europe/Prague' WHERE id = ?", [$other]);
-        $this->database()->insert('quiet_notice_answer', ['id' => Uuid::uuid7()->toString(), 'player_id' => $other, 'notice' => QuietNotice::YearAgo->value, 'is_on' => 'true', 'answered_at' => '2026-01-01 00:00:00']);
-        $this->finished('2025-06-10', ['first_attempt' => true]);
-        $this->finished('2025-06-10', ['first_attempt' => true, 'player_id' => $other]);
-        $this->itIs(self::TODAY);
-
-        $query = self::getContainer()->get(GetYearAgoToTell::class);
-        $now = self::getContainer()->get(ClockInterface::class)->now();
-        $portions = [...$query->inPortions($now, 1)];
-        self::assertSame([1, 1], array_map(count(...), $portions));
-        self::assertEquals([array_merge(...$portions)], [...$query->inPortions($now)]);
-
-        self::assertSame(1, $this->runJob(new TellPortionOfYearAgo($portions[0])));
-        self::assertSame(1, $this->tell(), 'the one left');
-        self::assertSame(0, $this->runJob(new TellPortionOfYearAgo(array_merge(...$portions))));
-        self::assertSame(2, $this->database()->fetchOne("SELECT COUNT(*) FROM notification WHERE type = 'YearAgo'"));
-    }
-
-    public function testGoneBetweenTheReadingAndTheWriting(): void
-    {
-        $this->itIs(self::TODAY);
-        self::assertSame(0, $this->runJob(new TellPortionOfYearAgo([new YearAgoToTell($this->reader, Uuid::uuid7()->toString())])));
     }
 
     public function testMoreYearsAgoTheYearIsNamed(): void

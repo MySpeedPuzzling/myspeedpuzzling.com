@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use Symfony\Component\DomCrawler\Crawler;
+use SpeedPuzzling\Web\Services\LiveCard\RoundCards;
+use SpeedPuzzling\Web\Services\LiveCard\StopwatchCards;
+use SpeedPuzzling\Web\Entity\Stopwatch;
+use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Entity\Player;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetBorrowedPuzzles;
@@ -12,6 +19,7 @@ use SpeedPuzzling\Web\Query\GetCollectionsSharedWithViewer;
 use SpeedPuzzling\Web\Query\GetLentPuzzles;
 use SpeedPuzzling\Web\Query\GetPlayerCollectionsWithCounts;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Query\GetRoundCard;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetWishListItems;
@@ -90,18 +98,14 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
                 }
             }
 
-            // What the page of a big list fetches, and the list on paper. The wishlist's are its owner's alone (Services\WishlistWindow)
+            // What the page of a big list fetches, and the list on paper
             $this->assertRows(CollectionListAnswers::everything($browser, '/en/unsolved-puzzles/' . self::OWNER, array_keys(self::WORDS)), $viewer === self::OWNER, true, "what the unsolved puzzles fetch for {$who}");
-            $wishes = CollectionListAnswers::everything($browser, '/en/wish-list/' . self::OWNER, array_keys(self::WORDS));
+            $this->assertRows(CollectionListAnswers::everything($browser, '/en/wish-list/' . self::OWNER, array_keys(self::WORDS)), $viewer === self::OWNER, true, "what the wishlist fetches for {$who}");
 
             if ($viewer === self::OWNER) {
-                $this->assertRows($wishes, true, true, 'what the wishlist fetches');
-
                 foreach (['/en/unsolved-puzzles-print', '/en/wish-list-print'] as $print) {
                     $this->assertRows($this->page($browser, $print), true, false, $print);
                 }
-            } else {
-                self::assertSame('', $wishes, "the wishlist for {$who}");
             }
         }
 
@@ -425,6 +429,67 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
             $asked[$choice->event->competitionId] = $choice->askCount;
         }
         self::assertSame(1, $asked[$event] ?? null);
+    }
+
+    /**
+     * The card on the phone's lock screen (docs/features/mobile-apps/lock-screen.md): whoever holds the phone reads it, so there
+     * not even the owner's stopwatch names a puzzle a competition keeps hidden - in what the page hands the app and in a push.
+     * (One hidden by hand is no secret of a competition, its box link shows it to everybody: SecretPuzzleAccess.)
+     */
+    public function testTheLockScreenNamesAHiddenPuzzleToNobody(): void
+    {
+        $browser = self::createClient();
+        $this->seedPuzzles();
+        $this->hideInARound();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $owner = $entityManager->find(Player::class, self::OWNER);
+        self::assertNotNull($owner);
+        $stopwatches = [];
+
+        foreach ([self::OPEN, self::WHOLE] as $puzzleId) {
+            $stopwatch = new Stopwatch(Uuid::uuid7(), $owner, $entityManager->find(Puzzle::class, $puzzleId));
+            $stopwatch->start(TestClock::now()->modify('-20 minutes'));
+            $entityManager->persist($stopwatch);
+            $stopwatches[$puzzleId] = $stopwatch->id->toString();
+        }
+        $entityManager->flush();
+
+        $this->signIn($browser, self::OWNER);
+
+        foreach ($stopwatches as $puzzleId => $stopwatchId) {
+            $browser->request('GET', '/en/stopwatch/' . $stopwatchId, server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.6.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [live-card]']);
+            self::assertResponseIsSuccessful();
+            $handed = $browser->getCrawler()->filter('[data-controller~="native-live-card"]')->each(static fn (Crawler $element): string => $element->outerHtml());
+            self::assertNotSame([], $handed);
+            $push = (string) json_encode(self::getContainer()->get(StopwatchCards::class)->push($stopwatchId, self::OWNER, 'en', 2, false));
+
+            foreach (['the page' => implode('', $handed), 'a push' => $push] as $where => $said) {
+                self::assertStringNotContainsString(self::WORDS[self::WHOLE][0], $said, $where);
+            }
+            self::assertSame($puzzleId === self::OPEN, str_contains($push, self::WORDS[self::OPEN][0]), 'the control');
+        }
+    }
+
+    /**
+     * The card of a competition round is read by the whole hall: it never names what is solved there, revealed or not
+     */
+    public function testTheCardOfARoundNamesNoPuzzle(): void
+    {
+        self::createClient();
+        $this->seedPuzzles();
+        $this->hideInARound();
+        $this->database()->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = ? WHERE id = ?", [TestClock::now()->format('Y-m-d H:i:s'), CompetitionRoundFixture::ROUND_WJPC_FINAL]);
+        $getRoundCard = self::getContainer()->get(GetRoundCard::class);
+        $facts = $getRoundCard->facts(CompetitionRoundFixture::ROUND_WJPC_FINAL);
+        $people = $getRoundCard->people(CompetitionRoundFixture::ROUND_WJPC_FINAL);
+        self::assertNotNull($facts);
+        self::assertNotSame([], $people);
+
+        foreach ($people as $person) {
+            $card = self::getContainer()->get(RoundCards::class)->compose($facts, $person, null, 1);
+            self::assertNotNull($card);
+            self::assertStringNotContainsString(self::WORDS[self::WHOLE][0], (string) json_encode($card));
+        }
     }
 
     private function hideInARound(): void

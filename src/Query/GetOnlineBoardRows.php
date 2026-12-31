@@ -140,6 +140,8 @@ SQL,
 
         $going = CompetitionParticipantGoing::sql('cp');
         $memberGoing = CompetitionParticipantGoing::sql('mp');
+        // The board's order of a team's members: a hidden name must not tell its place in the alphabet (hidden-names.md)
+        $memberOrder = GetPublicParticipantNames::sqlOrder('mp');
 
         if ($teams) {
             $entrants = <<<SQL
@@ -160,7 +162,7 @@ SELECT
     oe.reported_measure,
     oe.reported_pieces,
     (
-        SELECT json_agg(m.participant_id ORDER BY mp.name, mp.id)
+        SELECT json_agg(m.participant_id ORDER BY {$memberOrder}, mp.id)
         FROM competition_participant_round m
         INNER JOIN competition_participant mp ON mp.id = m.participant_id
         WHERE m.team_id = e.team_id

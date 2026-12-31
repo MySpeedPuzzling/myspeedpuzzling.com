@@ -21,6 +21,7 @@ enum NotificationKind: string
 
     case Messages = 'messages';
     case Together = 'together';
+    case AddedWithYou = 'added_with_you';
     case Marketplace = 'marketplace';
     case WishlistOffers = 'wishlist_offers';
     case Faster = 'faster';
@@ -48,7 +49,7 @@ enum NotificationKind: string
     {
         return match ($this) {
             self::EventTomorrow, self::RoundSoon, self::Waitlist, self::Events => NotificationTopic::Events,
-            self::Messages, self::Together, self::Marketplace, self::WishlistOffers, self::Faster, self::Followed => NotificationTopic::Puzzlers,
+            self::Messages, self::Together, self::AddedWithYou, self::Marketplace, self::WishlistOffers, self::Faster, self::Followed => NotificationTopic::Puzzlers,
             self::Reactions, self::Comments, self::StopwatchRunning, self::ResultsTwice, self::ActivityEmail, self::MonthReady, self::YearAgo => NotificationTopic::Puzzling,
             self::Questions, self::Catalogue => NotificationTopic::Puzzles,
             self::Newsletter, self::FeatureRequests => NotificationTopic::News,

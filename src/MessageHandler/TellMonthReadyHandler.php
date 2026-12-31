@@ -6,24 +6,23 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
-use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Message\TellMonthReady;
+use SpeedPuzzling\Web\Message\TellPortionOfMonthReady;
 use SpeedPuzzling\Web\Query\GetMonthReadyToTell;
 use SpeedPuzzling\Web\Query\GetMonthRecapCardAnswers;
 use SpeedPuzzling\Web\Query\GetPlayerMonthRecap;
-use SpeedPuzzling\Web\Repository\NotificationRepository;
-use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Query\GetUntoldReaders;
 use SpeedPuzzling\Web\Results\MonthReadyToTell;
 use SpeedPuzzling\Web\Value\DayHours;
 use SpeedPuzzling\Web\Value\MonthRecapCalendar;
-use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * Once a month, on its first days (docs/features/quiet-notices.md "Your month is ready"): only with a month to show, and only while
- * nobody hid or shared its card on Home.
+ * nobody hid or shared its card on Home. Only reads: a run that stops midway keeps what its portions committed.
  */
 #[AsMessageHandler]
 readonly final class TellMonthReadyHandler
@@ -34,8 +33,7 @@ readonly final class TellMonthReadyHandler
         private GetMonthReadyToTell $getMonthReadyToTell,
         private GetMonthRecapCardAnswers $getMonthRecapCardAnswers,
         private GetPlayerMonthRecap $getPlayerMonthRecap,
-        private NotificationRepository $notificationRepository,
-        private PlayerRepository $playerRepository,
+        private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
     }
@@ -53,28 +51,61 @@ readonly final class TellMonthReadyHandler
             return 0;
         }
 
-        foreach ($this->getMonthReadyToTell->all($now) as $reader) {
-            if ($this->isToTell($reader, $now)) {
-                $player = $this->playerRepository->get($reader->playerId);
-                $this->notificationRepository->save(new Notification(id: Uuid::uuid7(), player: $player, type: NotificationType::MonthReady, notifiedAt: $now));
-                $told++;
-            }
+        $readers = array_filter($this->getMonthReadyToTell->all(), fn (MonthReadyToTell $reader): bool => $this->isTheHour($reader, $now));
+
+        foreach (array_chunk($readers, GetUntoldReaders::PORTION) as $portion) {
+            $told += $this->tell($portion, $now);
         }
 
         return $told;
     }
 
-    private function isToTell(MonthReadyToTell $reader, DateTimeImmutable $now): bool
+    /**
+     * @param list<MonthReadyToTell> $portion
+     */
+    private function tell(array $portion, DateTimeImmutable $now): int
     {
-        $month = MonthRecapCalendar::at($now, $reader->timezone, $reader->country)->noticeMonth();
+        $untold = array_flip($this->getMonthReadyToTell->untold(array_map(static fn (MonthReadyToTell $reader): string => $reader->playerId, $portion), $now));
+        $readerIds = [];
+
+        foreach ($portion as $reader) {
+            if (isset($untold[$reader->playerId]) && $this->isThereAMonthToShow($reader, $now)) {
+                $readerIds[] = $reader->playerId;
+            }
+        }
+
+        if ($readerIds === []) {
+            return 0;
+        }
+
+        $told = $this->messageBus->dispatch(new TellPortionOfMonthReady($readerIds))->last(HandledStamp::class)?->getResult();
+
+        return is_int($told) ? $told : 0;
+    }
+
+    private function isTheHour(MonthReadyToTell $reader, DateTimeImmutable $now): bool
+    {
+        $month = $this->month($reader, $now);
         $zone = TimezoneIdentifier::daysOf($reader->timezone, $reader->country?->name);
 
         return $month !== null
             && DayHours::isDay($now, $zone)
             && (int) $now->setTimezone($zone)->format('G') >= self::HOUR_FROM
             // "Next time" is the next month: whoever said yes on the 1st has just seen this one
-            && $reader->saidYesAt->setTimezone($zone)->format('Y-m') <= $month->format('Y-m')
+            && $reader->saidYesAt->setTimezone($zone)->format('Y-m') <= $month->format('Y-m');
+    }
+
+    private function isThereAMonthToShow(MonthReadyToTell $reader, DateTimeImmutable $now): bool
+    {
+        $month = $this->month($reader, $now);
+
+        return $month !== null
             && $this->getMonthRecapCardAnswers->isMonthOver($reader->playerId, $month) === false
             && $this->getPlayerMonthRecap->hasSolve($reader->playerId, $month);
+    }
+
+    private function month(MonthReadyToTell $reader, DateTimeImmutable $now): null|DateTimeImmutable
+    {
+        return MonthRecapCalendar::at($now, $reader->timezone, $reader->country)->noticeMonth();
     }
 }

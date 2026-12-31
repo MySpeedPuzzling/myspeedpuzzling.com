@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
 use SpeedPuzzling\Web\Message\AnswerQuietNotice;
 use SpeedPuzzling\Web\Message\TellWishlistOffers;
 use SpeedPuzzling\Web\MessageHandler\RecordListingInFeedWhenListed;
+use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
 use SpeedPuzzling\Web\Tests\PushPhoneSeeding;
 use SpeedPuzzling\Web\Tests\QuietNoticeTesting;
@@ -140,6 +141,40 @@ final class TellWishlistOffersTest extends KernelTestCase
 
         $asked = array_filter(array_column($statements->getData()['default'], 'sql'), static fn (mixed $sql): bool => is_string($sql) && preg_match('/^\s*(?:"?START TRANSACTION|"?COMMIT|SAVEPOINT|RELEASE)/i', $sql) !== 1);
         self::assertCount(1, $asked, implode("\n", $asked));
+    }
+
+    /**
+     * The bell stands on every page of everybody: what a quiet notice asks is planned only for whoever has one unread
+     */
+    public function testTheBellAsksAboutOffersOnlyWithSuchALineUnread(): void
+    {
+        $this->database->insert('notification', ['id' => Uuid::uuid7()->toString(), 'player_id' => $this->reader, 'type' => NotificationType::ModeratorRoleGranted->value, 'notified_at' => '2026-01-01 00:00:00']);
+        $listing = $this->offer($this->puzzle);
+        $this->later(minutes: 11);
+        self::assertSame([1, 1, 0], $this->bellAndItsStatements());
+
+        self::assertSame(1, $this->tell());
+        self::assertSame([2, 2, 1], $this->bellAndItsStatements());
+
+        // Gone, and the other line still counts
+        $this->database->update('sell_swap_list_item', ['reserved' => true], ['id' => $listing]);
+        self::assertSame([1, 2, 1], $this->bellAndItsStatements());
+
+        $this->read();
+        self::assertSame([0, 1, 0], $this->bellAndItsStatements());
+    }
+
+    /**
+     * @return array{int, int, int} the number, the statements it took, those of them that ask about offers
+     */
+    private function bellAndItsStatements(): array
+    {
+        $statements = self::getContainer()->get('doctrine.debug_data_holder');
+        $statements->reset();
+        $number = self::getContainer()->get(GetNotifications::class)->bellForReader($this->reader)->aboutYou;
+        $asked = array_filter(array_column($statements->getData()['default'] ?? [], 'sql'), is_string(...));
+
+        return [$number, count($asked), count(array_filter($asked, static fn (string $sql): bool => str_contains($sql, 'told_wishlist_offer')))];
     }
 
     public function testNobodyIsWokenUp(): void

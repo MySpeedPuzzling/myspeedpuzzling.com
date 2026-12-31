@@ -85,6 +85,13 @@ final class NativeWindowStripsScriptTest extends TestCase
         ], $dark);
     }
 
+    public function testASheetInTheMiddleOfAWideWindowLeavesTheDimmedPageBehindTheBar(): void
+    {
+        [$wide] = $this->scenarios(['wideWindow']);
+
+        self::assertSame(['across' => [self::DIMMED, self::WHITE], 'middle' => [self::DIMMED, self::DIMMED]], $wide, 'An iPad: the strip was white from edge to edge under a sheet of 640 px');
+    }
+
     public function testNoBoxIsEverLeftBehind(): void
     {
         [$leftovers] = $this->scenarios(['leftovers']);

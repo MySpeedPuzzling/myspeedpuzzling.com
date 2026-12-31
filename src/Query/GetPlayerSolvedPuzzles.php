@@ -267,6 +267,7 @@ SELECT
     puzzle_solving_time.competition_series_id AS series_pick_id,
     (competition.series_id IS NOT NULL) AS competition_is_edition,
     (puzzle_solving_time.created_via = 'event_import') AS imported_from_event,
+    puzzle_solving_time.created_via,
     -- Its round, while its event is public: the recap of an unfinished result links the round's results
     CASE WHEN {$publicCompetition} THEN round.name END AS round_name,
     CASE WHEN {$publicCompetition} THEN round.generated_name END AS round_generated_name,
@@ -333,6 +334,7 @@ SQL;
          *     competition_id: null|string,
          *     series_pick_id: null|string,
          *     competition_is_edition: bool,
+         *     created_via: null|string,
          *     round_id: null|string,
          * } $row
          */

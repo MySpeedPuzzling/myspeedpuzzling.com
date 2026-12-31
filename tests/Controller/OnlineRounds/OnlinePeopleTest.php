@@ -669,6 +669,26 @@ final class OnlinePeopleTest extends WebTestCase
         self::assertSame([], $this->asOlivia()['hosts']);
     }
 
+    /** hidden-names.md: the round's others and the watch page read no name, the hosts go on reading it */
+    public function testANameTheOrganisersHidIsReadByTheHostsOnly(): void
+    {
+        $this->start();
+        $this->database->executeStatement('UPDATE competition_participant SET name_hidden_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => self::ARTHUR]);
+        $this->forget();
+
+        $answer = $this->asOlivia();
+        self::assertStringNotContainsString('Arthur', json_encode($answer, JSON_THROW_ON_ERROR));
+        $arthur = self::people($answer)[self::ARTHUR];
+        self::assertSame(['Hidden Puzzler', null, null, false], [$arthur['name'], $arthur['country'], $arthur['avatar'], $arthur['card']]);
+
+        $this->database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::EVENT]);
+        self::assertStringNotContainsString('Arthur', json_encode($this->asSpectator(), JSON_THROW_ON_ERROR));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', '/en/online-rounds/' . self::ROUND . '/people.json', server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertSame('Arthur Anonymous', self::people(self::answer($this->browser))[self::ARTHUR]['name']);
+    }
+
     public function testTheHostsSeeEverybodyByTheOrganisersNames(): void
     {
         $this->start();

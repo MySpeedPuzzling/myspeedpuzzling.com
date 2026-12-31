@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Message\RemoveOwnPushDevice;
+use SpeedPuzzling\Web\Repository\LiveCardTokenRepository;
 use SpeedPuzzling\Web\Repository\PushDeviceRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -13,6 +14,7 @@ readonly final class RemoveOwnPushDeviceHandler
 {
     public function __construct(
         private PushDeviceRepository $pushDeviceRepository,
+        private LiveCardTokenRepository $liveCardTokenRepository,
     ) {
     }
 
@@ -26,5 +28,9 @@ readonly final class RemoveOwnPushDeviceHandler
         }
 
         $this->pushDeviceRepository->delete($device);
+
+        foreach ($this->liveCardTokenRepository->findAllOfInstallation($device->installationId) as $token) {
+            $this->liveCardTokenRepository->delete($token);
+        }
     }
 }

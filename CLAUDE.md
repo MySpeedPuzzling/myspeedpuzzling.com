@@ -151,8 +151,8 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Hidden results | `.claude/rules/features/hidden-results.md` | "Don't show this result yet": the `hidden_result` row, save before any dispatch, delayed release + 15-min safety net, owner block, canary + coverage tests |
 | Result page | `.claude/rules/features/result-page.md` | the page after a saved result: first screen complete in the first answer, board and month frames, words, who sees what |
 | Result picture | `.claude/rules/features/result-picture.md` | "Share your result": the browser-drawn editor, a photo joining the result, the apps' temporary picture address |
-| Stopwatch | `.claude/rules/features/stopwatch.md` | own stopwatch: names, puzzle, offline taps |
-| Result badges | `.claude/rules/features/result-badges.md` | the shared pill for a result's attributes (1st try, Unboxed, Relax, attempts, team, photos, verification) and the facts as text after it, their order, colours and icons |
+| Stopwatch | `.claude/rules/features/stopwatch.md`; `.claude/rules/features/puzzle-chess.md` | own stopwatch: names, puzzle, offline taps; puzzle chess |
+| Result badges | `.claude/rules/features/result-badges.md` | the shared pill for a result's attributes and the facts as text after it, their order, colours and icons |
 | My data | `.claude/rules/features/my-data.md` | custom fields ("My fields"), spreadsheet / Google Sheets data import, My data pages |
 | Events | `.claude/rules/features/events.md` | events page, series/editions, organizations + drafts, management, participants sheet, round results, partner finder, results import, events via internal API; registration: `.claude/rules/features/registration.md` |
 | Online competitions | `.claude/rules/features/online-competitions.md` | online timing per round, personal links + compete page, simple timer vs camera, automatic results, pairs/teams captain, join link + team invites, venue check-in, puzzle at GO, review |
@@ -164,7 +164,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Puzzle database start | `.claude/rules/features/puzzle-overview.md` | `/puzzle`: popular now, secret rule |
 | Puzzle page | `.claude/rules/features/puzzle-page.md` | its top |
 | Boxes | `.claude/rules/features/multi-box.md` | one box, several puzzles |
-| Artists | `.claude/rules/features/artists.md` | a puzzle's artists (0..5), `ArtistResolver`, the picker, moderator artist tools, phases P1-P6 |
+| Artists | `.claude/rules/features/artists.md` | a puzzle's artists (0..5), `ArtistResolver`, the picker, moderator tools, phases P1-P6 |
 | Galleries | `.claude/rules/features/galleries.md` | sharing a player's photos (photo wall, albums, chosen people, `/g/` links), an event's Official and Community photos, `GalleryAccess`, the preview card |
 | Insights | `.claude/rules/features/insights.md` | difficulty/skill batch, predictions, MSP rating, Puzzle Picker, difficulty on lists |
 | Month recap | `.claude/rules/features/month-recap.md` | the "Your December is ready" card (Home, own profile), the month's carousel editor |
@@ -182,7 +182,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Frontend | `.claude/rules/frontend.md`; `.claude/rules/components.md` | Turbo, Stimulus, LCP/CLS; shared components |
 | Service worker | `.claude/rules/service-worker.md` | `CACHE_VERSION` rules, caching strategies, asset/stale-document self-heal |
 | Database | `.claude/rules/database.md` | custom `custom_*` indexes, `immutable_unaccent()`, `gen_uuid_v7()` for ids created in SQL |
-| Testing | `.claude/rules/testing.md` | useful tests that stay fast: what a test costs on CI, the level that sees the behaviour, cheap page walks and combinations (one render many assertions, the kept kernel, each axis where it varies), splitting slow classes, script tests without real waits |
+| Testing | `.claude/rules/testing.md` | useful tests that stay fast: what a test costs on CI, the level that sees the behaviour, cheap page walks and combinations, splitting slow classes, script tests without real waits |
 | Translations | `.claude/rules/translations.md` | locales and the words features fixed on purpose (never "suspicious", never "rival", Brand code…) |
 
 Other references: `.claude/fixtures.md` (test fixtures), `.claude/symfony-ux-hotwire-architecture-guide.md` (modal patterns + Gotchas), `.claude/postgres-puzzle-query-optimization.md`, `docs/features/` (one design doc per feature), `docs/ci-pipeline.md`, `docs/TODO.md`, `docs/features/feature_flags.md`.

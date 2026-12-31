@@ -23,6 +23,8 @@ readonly final class LeagueParticipantPerson
         // How the person's event shows names publicly (participant-names-privacy.md) and their MSP name
         public PublicNames $names,
         public null|string $playerName,
+        // The event's organisers hid the name (hidden-names.md)
+        public bool $isNameHidden,
     ) {
     }
 }

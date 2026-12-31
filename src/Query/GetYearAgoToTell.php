@@ -27,8 +27,6 @@ readonly final class GetYearAgoToTell
 
     private const int DAYS_AHEAD = 6;
 
-    private const int PORTION = 200;
-
     /** Seven days less half a day: the hour above moves with summer time */
     private const string A_WEEK = '156 hours';
 
@@ -39,30 +37,16 @@ readonly final class GetYearAgoToTell
     }
 
     /**
-     * Read one portion after the other, as they are asked for: no statement holds the results of thousands of people
-     *
-     * @param positive-int $people
-     *
-     * @return iterable<non-empty-list<YearAgoToTell>> only portions with somebody to tell
-     */
-    public function inPortions(DateTimeImmutable $now, int $people = self::PORTION): iterable
-    {
-        foreach (array_chunk($this->today($now), $people, true) as $days) {
-            $readers = $this->of($days);
-
-            if ($readers !== []) {
-                yield $readers;
-            }
-        }
-    }
-
-    /**
-     * @param array<string, string> $days their today, by the reader's id
-     *
      * @return list<YearAgoToTell>
      */
-    private function of(array $days): array
+    public function all(DateTimeImmutable $now): array
     {
+        $days = $this->today($now);
+
+        if ($days === []) {
+            return [];
+        }
+
         $isNice = $this->yearAgoRules->sqlIsNiceFor('pst', 'puzzle', 'asked.reader_id');
         $columns = 'result.id, result.puzzle_id, result.player_id, result.team, result.finished_at, result.finished_at_precision, result.suspicious, result.pieces_placed, result.relay_result_id, '
             . 'result.finished_puzzle_photo, result.first_attempt, result.pieces_count_snapshot, result.competition_id, result.competition_round_id, result.competition_series_id';
@@ -134,13 +118,10 @@ SQL,
     /**
      * Whoever said yes, was not told within a week and is in the hour now
      *
-     * @param null|list<string> $readerIds only these
-     *
      * @return array<string, string> their today, by the reader's id
      */
-    public function today(DateTimeImmutable $now, null|array $readerIds = null): array
+    private function today(DateTimeImmutable $now): array
     {
-        $onlyThese = $readerIds === null ? '' : 'AND answer.player_id = ANY(CAST(:readers AS UUID[]))';
         $utc = new DateTimeZone('UTC');
 
         /** @var list<array{player_id: string, timezone: null|string, country: null|string, answered_at: string}> $rows */
@@ -151,18 +132,16 @@ FROM quiet_notice_answer answer
 INNER JOIN player ON player.id = answer.player_id
 WHERE answer.notice = :notice
     AND answer.is_on = true
-    {$onlyThese}
     AND NOT EXISTS (
         SELECT 1 FROM notification told
         WHERE told.player_id = answer.player_id AND told.type = :told AND told.notified_at > :toldAfter
     )
-ORDER BY answer.player_id
 SQL,
             [
                 'notice' => QuietNotice::YearAgo->value,
                 'told' => NotificationType::YearAgo->value,
                 'toldAfter' => $now->setTimezone($utc)->modify('-' . self::A_WEEK)->format('Y-m-d H:i:s'),
-            ] + ($readerIds === null ? [] : ['readers' => '{' . implode(',', $readerIds) . '}']),
+            ],
         );
 
         $days = [];

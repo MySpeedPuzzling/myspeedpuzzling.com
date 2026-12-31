@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { setupDom, tick } from '../participants-sheet-core/dom.mjs';
 import { person, place, smallState } from '../participants-sheet-core/fixture.mjs';
+import { matchesFilter } from '../../assets/participants_sheet/views/people_view.js';
 
 const BASE_URL = 'https://example.test/en/participants-sheet/c1';
 
@@ -1011,6 +1012,35 @@ export default function (test) {
         assert.equal(calls[2].body.participant, 'p-jo');
         assert.equal(document.querySelector('[data-claim-link-url]').value, 'https://example.test/claim/Tok3');
         document.querySelector('[data-claim-link-close]').click();
+    });
+
+    test('hidden from the public (hidden-names.md): from the row menu and the panel, marked and found by the filter, the name stays readable', async () => {
+        const { view, editor, acted, announced, model } = await setup({ confirm: true });
+        const pick = (label) => {
+            view.rowAction('p-ana', 'menu', null);
+            [...document.querySelectorAll('.sheet-cell-menu [role="menuitem"]')].find((item) => item.textContent.startsWith(label)).click();
+        };
+
+        pick('row_hide_name');
+        assert.equal(model.person('p-ana').nameHidden, 'yes');
+        assert.ok(announced.at(-1).startsWith('name_hidden_done'), announced.at(-1));
+        assert.equal(view.cell('p-ana', 'name').text, 'Ana Example');
+        assert.match(view.cell('p-ana', 'name').html, /^Ana Example.*badge_name_hidden/);
+        assert.ok(matchesFilter(model, model.person('p-ana'), 'hidden'));
+        assert.ok(!matchesFilter(model, model.person('p-jo'), 'hidden'));
+
+        const panel = editor();
+        panel.open('p-ana', {});
+        assert.match(panel.dialog.querySelector('[data-section="remove"]').textContent, /badge_name_hidden/);
+        panel.dialog.querySelector('[data-hide-name]').click();
+        assert.equal(model.person('p-ana').nameHidden, null);
+        assert.equal(panel.dialog.querySelector('[data-hide-name]').dataset.hideName, '1');
+        panel.dialog.querySelector('[data-hide-name]').click();
+        assert.equal(model.person('p-ana').nameHidden, 'yes');
+
+        pick('row_show_name');
+        assert.equal(model.person('p-ana').nameHidden, null);
+        assert.equal(acted.length, 4);
     });
 
     test('participant linking L4a: a refused claim link is said, nothing opens', async () => {

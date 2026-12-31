@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\LiveResults;
 
+use SpeedPuzzling\Web\Services\OfflineCopyFiles;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Asset\Packages;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\WebpackEncoreBundle\Asset\EntrypointLookupInterface;
 
 /**
  * The live result entry page's offline copy - the "shell" (competition toolkit C3,
@@ -28,8 +27,7 @@ use Symfony\WebpackEncoreBundle\Asset\EntrypointLookupInterface;
 final class LiveResultsShellController extends AbstractController
 {
     public function __construct(
-        private readonly EntrypointLookupInterface $entrypointLookup,
-        private readonly Packages $packages,
+        private readonly OfflineCopyFiles $offlineCopyFiles,
     ) {
     }
 
@@ -55,7 +53,7 @@ final class LiveResultsShellController extends AbstractController
             'entry' => null,
             'auto_picked' => false,
             'unknown_tag' => false,
-            'live_shell_assets' => $this->shellAssets(),
+            'live_shell_assets' => $this->offlineCopyFiles->ofEntry('live_entry'),
         ]);
 
         $response->setPublic();
@@ -63,30 +61,5 @@ final class LiveResultsShellController extends AbstractController
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
         return $response;
-    }
-
-    /**
-     * The layout's own files: the `live_entry` entry's scripts, the site stylesheet and the fonts the layout preloads
-     * or declares inline. The lookup hands each file out once per request, so it is reset for the layout's own tags.
-     *
-     * @return list<string>
-     */
-    private function shellAssets(): array
-    {
-        $files = [];
-
-        foreach ([...$this->entrypointLookup->getJavaScriptFiles('live_entry'), ...$this->entrypointLookup->getCssFiles('app')] as $file) {
-            if (is_string($file)) {
-                $files[] = $file;
-            }
-        }
-
-        $this->entrypointLookup->reset();
-
-        foreach (['fonts/rubik/rubik-latin.woff2', 'fonts/rubik/rubik-latin-ext.woff2', 'build/fonts/bootstrap-icons.woff2?'] as $font) {
-            $files[] = $this->packages->getUrl($font);
-        }
-
-        return array_values(array_unique($files));
     }
 }

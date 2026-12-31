@@ -29,6 +29,8 @@ readonly final class PublishedRoundEntrant
         public string $recordedName,
         // The linked player's MySpeedPuzzling name, shown next to a shortened name - only when the viewer may see them
         public null|string $profileName = null,
+        // The organisers hid the name (hidden-names.md): `playerName` is "Hidden Puzzler", `recordedName` empty, no country
+        public bool $isNameHidden = false,
     ) {
     }
 }

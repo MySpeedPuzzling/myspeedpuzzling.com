@@ -148,6 +148,7 @@ at_event AS (
     WHERE participant.player_id IS NOT NULL
         AND participant.player_id <> :viewerId
         AND {$participantGoing}
+        AND participant.name_hidden_at IS NULL
         AND {$competitionVisible}
     ORDER BY participant.player_id, c.date_from DESC NULLS LAST, c.id
 ),

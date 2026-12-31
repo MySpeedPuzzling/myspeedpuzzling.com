@@ -39,6 +39,7 @@ import {
     linkProfile,
     newTeamRow,
     putInTeam,
+    hideName,
     removePeople,
     restorePeople,
     setAnswers,
@@ -51,7 +52,7 @@ import { canMerge, candidateHtml, ensureSuggestions, onSuggested, suggestionActi
 import { askedOf } from '../ask_for_answers.js';
 import { NOT_KNOWN_YET_VALUE, answerValue, chosenIds, cleanAnswer, valueOfIds, valueText } from '../answer_values.js';
 import { IN_TEAM, QUESTION_COLUMN, answerHtml, answerOf, questionLabel, questionOfColumn, questionsOf, answerNow } from '../registration_answers.js';
-import { askDecline, askNotThisPerson, formatDate, linkedViaText, notify, reasonFor, phonesOffered, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
+import { askDecline, askNotThisPerson, formatDate, hiddenBadgeHtml, isNameHidden, linkedViaText, notify, reasonFor, phonesOffered, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
 
 const PHONE_QUERY = '(max-width: 767.98px)';
 const TEXT_FIELDS = ['name', 'phone', 'externalId', 'note'];
@@ -1057,7 +1058,13 @@ export class PersonEditor {
                 <button type="button" class="btn btn-outline-secondary" data-restore data-focus-key="restore"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> ${escapeHtml(this.say('row_restore'))}</button>${error}${this.markerHtml(`person:${person.id}:removed`)}`;
         }
 
-        return `<button type="button" class="btn btn-delete" data-remove data-focus-key="remove"><i class="bi bi-person-x" aria-hidden="true"></i> ${escapeHtml(this.say('row_remove'))}</button>${error}${this.markerHtml(`person:${person.id}:removed`)}`;
+        // Hidden from the public (hidden-names.md): what it does stands under the button, as in the row's menu
+        const hidden = isNameHidden(person);
+        const hide = `<div class="mb-3">${hidden ? `<p class="mb-2">${hiddenBadgeHtml((key) => this.say(key))}</p>` : ''}
+            <button type="button" class="btn btn-outline-secondary" data-hide-name="${hidden ? '0' : '1'}" data-focus-key="hide-name"><i class="bi ${hidden ? 'bi-eye' : 'bi-eye-slash'}" aria-hidden="true"></i> ${escapeHtml(this.say(hidden ? 'row_show_name' : 'row_hide_name'))}</button>
+            ${hidden ? '' : `<p class="form-text mb-0">${escapeHtml(this.say('row_hide_name_help'))}</p>`}${this.markerHtml(`person:${person.id}:nameHidden`)}</div>`;
+
+        return `${hide}<button type="button" class="btn btn-delete" data-remove data-focus-key="remove"><i class="bi bi-person-x" aria-hidden="true"></i> ${escapeHtml(this.say('row_remove'))}</button>${error}${this.markerHtml(`person:${person.id}:removed`)}`;
     }
 
     // ---------------------------------------------------------------- saving
@@ -1489,6 +1496,25 @@ export class PersonEditor {
 
         if (registration) {
             performRegistrationAction(this.context, person.id, registration.dataset.registration, { anchor: registration, round: registration.dataset.registrationRound ?? null, ahead: 'registrationAhead' in registration.dataset });
+
+            return;
+        }
+
+        const hide = target.closest('[data-hide-name]');
+
+        if (hide) {
+            const hidden = hide.dataset.hideName === '1';
+            const action = hideName(this.model, person.id, hidden, this.builderOptions());
+            const error = this.perform(action);
+
+            if (error !== null) {
+                this.notify(error, hide);
+            } else if (action.groups.length > 0) {
+                this.context.announce(this.say(hidden ? 'name_hidden_done' : 'name_shown_done', { name: person.name }));
+            }
+
+            this.renderSection('remove', this.removeHtml(this.model.person(person.id)));
+            this.dialog.querySelector('[data-hide-name]')?.focus({ preventScroll: true });
 
             return;
         }

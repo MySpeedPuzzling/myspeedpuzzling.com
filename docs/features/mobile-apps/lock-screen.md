@@ -116,6 +116,15 @@ corrected rule needs no new app. Native code decides nothing about privacy and n
 | app to page | `tap` | as in the answer of `connect`, for a page that is already open |
 | app to page | `token` | `{"installationId", "environment", "cardId": null or id, "token"}`; `cardId` null = the iPhone's push-to-start token. The page registers it like a push device |
 
+**How the app reaches an open page**: a shell can only answer a message of the page. So the page also sends `tap` `{}` and `token` `{}`; the
+app keeps each and answers it whenever it has something, as often as needed. No answer = nothing happens.
+
+- Only a page that acts on it sends `connect` and `tap`: the stopwatch's, and Settings (for `allowed`). The answer to `connect` hands the tap out.
+- Every other signed-in page sends only `token`, and `end` when it knows that a stopwatch is over. The app takes `end` and `token` on a
+  page that never sent `connect`.
+- The app answers `token` only with a token the server does not have yet (new, changed, or another player signed in), not on every page.
+- A tap given out once is gone: never both in the answer of `connect` and in one of `tap`.
+
 The page knows from the user agent whether the app has `live-card`; older apps and the website notice nothing.
 
 ### Rules for the cases nobody asks about

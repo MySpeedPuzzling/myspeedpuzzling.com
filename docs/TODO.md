@@ -219,6 +219,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] At 200 % letters the arrow of a long word ("Achievements", German "Bibliothek") stands past the end of its line in the player's
       card (`players/_card_shortcuts.html.twig`, `card-button-line` in `assets/styles/players/_card.scss`): 320 px German, 390 px
       English. No word is cut.
+- [ ] The marketplace in German at 200 % letters: the button "Schätzungen für: Du" above the offers breaks its words, at 320 px "Du" stands as
+      "D" over "u", at 412 px its first word is broken too. It takes the whole width of the line, and a line ends only between words
+      (`templates/insights/line_up/_estimates_for_control.html.twig`).
+- [ ] An offer at 320 px and 200 % letters: a short name and the price almost touch ("Puzzle 8", "35 £"). At least 12 px between them, else
+      the name goes to a second line (`.offer-top` in `assets/styles/_offer-card.scss`).
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
 

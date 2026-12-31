@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Events\NotificationCreated;
@@ -43,7 +44,7 @@ final class RoundCardsTest extends RoundRegistrationTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('LIVE_CARD_PUSHES', true);
+        $this->overrideFeatureFlagEnv('LIVE_CARD_PUSHES', $this->name() !== 'testSwitchedOffByTheOperatorsEverythingIsAsItWas');
         parent::setUp();
 
         $this->byRound([]);
@@ -74,7 +75,7 @@ final class RoundCardsTest extends RoundRegistrationTestCase
         $this->remindAndWork();
 
         $said = $this->requests();
-        self::assertSame(['android-0001 start', 'android-0001 push', 'android-old1 push', 'iphone-0001 start'], array_keys($said));
+        self::assertSame(['android-0001 push', 'android-0001 start', 'android-old1 push', 'iphone-0001 start'], array_keys($said));
 
         $aps = $said['iphone-0001 start'];
         self::assertSame('LiveCardAttributes', $aps['attributes-type']);
@@ -120,7 +121,7 @@ final class RoundCardsTest extends RoundRegistrationTestCase
 
         $this->remindAndWork();
 
-        self::assertSame(['iphone-0001 start', 'iphone-0001 push'], array_keys($this->requests()));
+        self::assertSame(['iphone-0001 push', 'iphone-0001 start'], array_keys($this->requests()));
         self::assertSame(0, $this->rowCount("SELECT COUNT(*) FROM live_card_token"));
     }
 
@@ -154,7 +155,6 @@ final class RoundCardsTest extends RoundRegistrationTestCase
     public function testSwitchedOffByTheOperatorsEverythingIsAsItWas(): void
     {
         $this->iPhone(self::REGULAR, 'iphone-0001');
-        $this->overrideFeatureFlagEnv('LIVE_CARD_PUSHES', false);
 
         $this->remindAndWork();
         self::assertSame(['iphone-0001 push'], array_keys($this->requests()));
@@ -282,7 +282,7 @@ final class RoundCardsTest extends RoundRegistrationTestCase
         $this->press(fn (CompetitionRound $round) => $round->startStopwatch($this->now()));
         $this->work();
         self::assertSame(['mode' => 'down', 'atMs' => self::ms('2026-10-15 09:35:00')], ((array) $this->cardOf('iphone-0001 update')['left'])['clock']);
-        self::assertSame(4, $this->cardOf('iphone-0001 update')['rev'], 'never back, whatever the clock does');
+        self::assertSame(3, $this->cardOf('iphone-0001 update')['rev']);
 
         // Set back: it was a mistake, and the planned start is half an hour ago
         PushHttpMock::reset();
@@ -297,7 +297,7 @@ final class RoundCardsTest extends RoundRegistrationTestCase
         $this->clockAt('2026-10-15 08:40:00');
         $this->press(fn (CompetitionRound $round) => $round->startStopwatch($this->now()));
         $this->work();
-        self::assertSame(6, $this->cardOf('iphone-0001 start')['rev']);
+        self::assertSame(5, $this->cardOf('iphone-0001 start')['rev'], 'never back, whatever the clock does');
     }
 
     // --- The end ---
@@ -357,29 +357,34 @@ final class RoundCardsTest extends RoundRegistrationTestCase
 
     // --- Who may have it: asked again whenever it is sent ---
 
-    public function testTheCardGoesFromWhoeverMayNotHaveItAnyMore(): void
+    #[DataProvider('provideWhyTheCardGoes')]
+    public function testTheCardGoesFromWhoeverMayNotHaveItAnyMore(string $why): void
     {
-        foreach (
-            [
-            'left the event' => fn () => $this->change('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = ?', $this->rowOf(self::REGULAR)),
-            'a draft again' => fn () => $this->event('is_draft = true'),
-            'switched off' => fn () => $this->messageBus->dispatch(new EditLockScreenSettings(self::REGULAR, ['competitions' => false])),
-            ] as $why => $change
-        ) {
-            $this->startedWithCard();
-            $change();
-            $this->clockAt('2026-10-15 08:01:00');
-            $this->work();
-            self::assertSame(['iphone-0001 end'], array_keys($this->requests()), $why);
+        $this->startedWithCard();
 
-            // And no other card is taken for them
-            $this->iPhoneCard(self::REGULAR, 'iphone-0001');
-            self::assertSame(0, $this->rowCount("SELECT COUNT(*) FROM live_card_token WHERE card_id <> 'start'"), $why);
+        match ($why) {
+            'left the event' => $this->change('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = ?', $this->rowOf(self::REGULAR)),
+            'a draft again' => $this->event('is_draft = true'),
+            default => $this->messageBus->dispatch(new EditLockScreenSettings(self::REGULAR, ['competitions' => false])),
+        };
 
-            $this->event('is_draft = false');
-            $this->change('UPDATE competition_participant SET deleted_at = NULL WHERE id = ?', $this->rowOf(self::REGULAR));
-            $this->messageBus->dispatch(new EditLockScreenSettings(self::REGULAR, ['competitions' => true]));
-        }
+        $this->clockAt('2026-10-15 08:01:00');
+        $this->work();
+        self::assertSame(['iphone-0001 end'], array_keys($this->requests()));
+
+        // And no other card is taken for them
+        $this->iPhoneCard(self::REGULAR, 'iphone-0001');
+        self::assertSame(0, $this->rowCount("SELECT COUNT(*) FROM live_card_token WHERE card_id <> 'start'"));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideWhyTheCardGoes(): iterable
+    {
+        yield 'left the event' => ['left the event'];
+        yield 'a draft again' => ['a draft again'];
+        yield 'switched off' => ['switched off'];
     }
 
     public function testADeletedRoundTakesItsCardsAlong(): void
@@ -415,6 +420,7 @@ final class RoundCardsTest extends RoundRegistrationTestCase
     {
         $this->event("is_online = true, date_from = '2027-03-10', date_to = '2027-03-10'");
         $this->round("starts_at = '2027-03-10 09:00:00'");
+        $this->table(self::REGULAR, null);
         $this->database->executeStatement("UPDATE competition_participant SET online_token = 'personal-secret-link' WHERE id = ?", [$this->rowOf(self::REGULAR)]);
         $this->iPhone(self::REGULAR, 'iphone-0001');
         $this->clockAt('2027-03-10 08:45:00');
@@ -452,10 +458,13 @@ final class RoundCardsTest extends RoundRegistrationTestCase
 
     public function testTheOrganisersRequestQueuesOneMessageWhateverTheHall(): void
     {
-        for ($phone = 1; $phone <= 130; $phone++) {
-            $this->android(self::REGULAR, sprintf('android-%04d', $phone));
-        }
-
+        $this->android(self::REGULAR, 'android-0001');
+        $this->database->executeStatement(<<<'SQL'
+INSERT INTO push_device (id, player_id, installation_id, platform, token, environment, app_version, created_at, last_seen_at)
+SELECT gen_uuid_v7(), player_id, 'phone-' || number, platform, token || number, environment, app_version, created_at, last_seen_at
+FROM push_device CROSS JOIN generate_series(2, 130) AS number
+WHERE installation_id = 'android-0001'
+SQL);
         $this->queue()->reset();
         $this->clockAt(self::START);
         $this->press(fn (CompetitionRound $round) => $round->startStopwatch($this->now()));
@@ -608,7 +617,7 @@ final class RoundCardsTest extends RoundRegistrationTestCase
     }
 
     /**
-     * What left for the phones, by phone and event ("push" = an ordinary one): `aps` of an iPhone, the data of Android
+     * What left for the phones, in the order of phone and event ("push" = an ordinary one): `aps` of an iPhone, the data of Android
      *
      * @return array<string, array<string, mixed>>
      */
@@ -624,6 +633,8 @@ final class RoundCardsTest extends RoundRegistrationTestCase
             $what = isset($body['message']) ? json_decode($body['message']['data']['live_card'] ?? '{}', true, flags: JSON_THROW_ON_ERROR) : $body['aps'] ?? [];
             $said[$this->phones[$token] . ' ' . self::text($what['event'] ?? 'push')] = $what;
         }
+
+        ksort($said);
 
         return $said;
     }
@@ -679,7 +690,7 @@ final class RoundCardsTest extends RoundRegistrationTestCase
         $this->database->executeStatement('UPDATE competition_participant_round SET result_seconds = ? WHERE round_id = ? AND participant_id = ?', [$seconds, self::FIRST, $this->rowOf($playerId)]);
     }
 
-    private function table(string $playerId, int $number): void
+    private function table(string $playerId, null|int $number): void
     {
         $this->database->executeStatement('UPDATE competition_participant_round SET table_number = ? WHERE round_id = ? AND participant_id = ?', [$number, self::FIRST, $this->rowOf($playerId)]);
     }

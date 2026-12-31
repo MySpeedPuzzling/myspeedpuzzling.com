@@ -47,11 +47,11 @@
                     {% set options %}
                         <option value="">{{ 'puzzles_needing_improvement.all_brands'|trans }}</option>
                         {% for brand in brands %}
-                            <option value="{{ brand.manufacturerId }}" {% if brand.manufacturerId == brand_id %}selected{% endif %}{% if brand.manufacturerLogo is not null %} data-data="{{ {logo: brand.manufacturerLogo|thumbnail('puzzle_small')}|json_encode|e('html_attr') }}"{% endif %}>{{ brand.manufacturerName }} ({{ brand.puzzlesCount|plain_number }})</option>
+                            <option value="{{ brand.manufacturerId }}" {% if brand.manufacturerId == brand_id %}selected{% endif %} data-data="{{ {name: brand.manufacturerName, count: brand.puzzlesCount, logo: brand.manufacturerLogo is null ? null : brand.manufacturerLogo|thumbnail('puzzle_small')}|json_encode|e('html_attr') }}">{{ brand.manufacturerName }} ({{ brand.puzzlesCount|plain_number }})</option>
                         {% endfor %}
                     {% endset %}
                     {{ include('filters/_select.html.twig', {
-                        attributes: {id: 'improvement-brand', name: 'brand', 'aria-label': 'forms.brand'|trans, 'data-controller': 'tomselect-sync'},
+                        attributes: {id: 'improvement-brand', name: 'brand', 'aria-label': 'forms.brand'|trans, 'data-controller': 'tomselect-sync', 'data-tomselect-sync-kind-value': 'brand', 'data-tomselect-sync-count-value': browser_translation('puzzle_box.count')|json_encode},
                         options: options,
                     }, with_context = false) }}
                 {% endset %}

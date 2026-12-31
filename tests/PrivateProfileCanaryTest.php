@@ -988,6 +988,48 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * "Lend to" in the scanner's tray: somebody the player lent to before is named there, as in the history of lending; a
+     * favourite by the code. Her photo and her flag are the friend's alone, the others get the hat and glasses.
+     */
+    public function testLendToShowsHerFaceToTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE player SET avatar = 'players/portrait-of-jane-canary.jpg', country = 'is' WHERE id = :owner", ['owner' => self::OWNER]);
+
+        // The scanner is for members
+        $database->executeStatement(
+            "INSERT INTO membership (id, player_id, created_at, granted_until) VALUES (:id, :player, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . " + INTERVAL '1 year')",
+            ['id' => Uuid::uuid7()->toString(), 'player' => self::FRIEND],
+        );
+
+        foreach (['lent to before' => true, 'favourite' => false] as $where => $isLent) {
+            foreach ([PlayerFixture::PLAYER_WITH_STRIPE => false, self::FRIEND => true] as $viewerId => $isFriend) {
+                $database->executeStatement('DELETE FROM lent_puzzle_transfer WHERE from_player_id = :viewer OR to_player_id = :viewer', ['viewer' => $viewerId]);
+                $database->executeStatement('UPDATE player SET favorite_players = :favorites WHERE id = :viewer', ['favorites' => json_encode($isLent ? [] : [self::OWNER], JSON_THROW_ON_ERROR), 'viewer' => $viewerId]);
+
+                if ($isLent) {
+                    $database->insert('lent_puzzle_transfer', ['id' => Uuid::uuid7()->toString(), 'transferred_at' => TestClock::sqlParameter(), 'transfer_type' => 'initial_lend', 'from_player_id' => $viewerId, 'to_player_id' => self::OWNER, 'owner_player_id' => $viewerId, 'puzzle_id' => PuzzleFixture::PUZZLE_9000]);
+                }
+
+                TestingLogin::asPlayer($browser, $viewerId);
+                $tray = $this->createLiveComponent('MultiscanTray', [], $browser);
+                $tray->setRouteLocale('en');
+                $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+                $tray->set('action', 'lend');
+                $her = $tray->render()->crawler()->filter('#multiscan-person option[value="#PLAYER2"]');
+                self::assertCount(1, $her, "No canary: {$where}");
+                /** @var array{avatar: null|string, country: null|string, hidden: bool} $face */
+                $face = json_decode((string) $her->attr('data-data'), true, flags: JSON_THROW_ON_ERROR);
+
+                self::assertSame($isLent || $isFriend ? self::OWNER_NAME : '#PLAYER2', $her->text(), $where);
+                self::assertSame([!$isFriend, $isFriend ? 'is' : null], [$face['hidden'], $face['country']], $where);
+                self::assertSame($isFriend, str_contains((string) $face['avatar'], 'portrait-of-jane-canary'), $where);
+            }
+        }
+    }
+
+    /**
      * Lists between two people - who borrowed, who bought, whose offer it is, who judges - name her to the other side all
      * the same. Her card opens for her friend only; for anybody else the name stays the link it was.
      */

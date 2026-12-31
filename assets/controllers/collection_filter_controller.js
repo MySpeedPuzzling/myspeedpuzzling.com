@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
+import { filterOptionRow } from '../filter_option_row.js';
 import { ListFilterPills, sayWhyNothing, writeCount, writeCountOf } from '../list_filter_pills.js';
 import { FarRows } from '../far_rows.js';
 import { holdRow } from '../held_row.js';
@@ -792,6 +793,7 @@ export default class extends Controller {
             const option = document.createElement('option');
             option.value = manufacturer;
             option.textContent = `${manufacturer} (${count})`;
+            option.dataset.data = JSON.stringify({ name: manufacturer, count });
             this.manufacturerTarget.appendChild(option);
         });
 
@@ -802,6 +804,7 @@ export default class extends Controller {
         if (emptyOption) emptyOption.remove();
 
         this.tomSelect = new TomSelect(this.manufacturerTarget, {
+            ...this.rowsOf('brand', this.manufacturerTarget),
             placeholder: placeholder,
             plugins: { clear_button: { title: '' } },
         });
@@ -815,6 +818,16 @@ export default class extends Controller {
         });
     }
 
+    // The shared rows (filter_option_row.js). The page's rows know no logo, so a brand has the sign
+    rowsOf(kind, select) {
+        const words = JSON.parse(select.dataset.countWords ?? '{}');
+
+        return {
+            dataAttr: 'data',
+            render: { option: (data, escape) => filterOptionRow(kind, data, words, escape) ?? `<div>${escape(data.text)}</div>` },
+        };
+    }
+
     populateArtists(artists) {
         if (!this.hasArtistTarget || artists.size === 0) return;
 
@@ -825,6 +838,7 @@ export default class extends Controller {
             const option = document.createElement('option');
             option.value = id;
             option.textContent = `${artist.name} (${artist.count})`;
+            option.dataset.data = JSON.stringify(artist);
             this.artistTarget.appendChild(option);
         });
 
@@ -835,6 +849,7 @@ export default class extends Controller {
         if (emptyOption) emptyOption.remove();
 
         this.artistTomSelect = new TomSelect(this.artistTarget, {
+            ...this.rowsOf('artist', this.artistTarget),
             placeholder: placeholder,
             plugins: { clear_button: { title: '' } },
         });

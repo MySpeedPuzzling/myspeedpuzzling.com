@@ -329,6 +329,7 @@ final class GetMarketplaceListingsTest extends KernelTestCase
 
     public function testGetManufacturersWithActiveListings(): void
     {
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE manufacturer SET logo = 'logos/' || id || '.png'");
         $manufacturers = $this->query->getManufacturersWithActiveListings();
 
         self::assertNotEmpty($manufacturers);
@@ -336,6 +337,7 @@ final class GetMarketplaceListingsTest extends KernelTestCase
         foreach ($manufacturers as $mfr) {
             self::assertNotEmpty($mfr['manufacturer_id']);
             self::assertNotEmpty($mfr['manufacturer_name']);
+            self::assertSame("logos/{$mfr['manufacturer_id']}.png", $mfr['manufacturer_logo']);
             self::assertGreaterThan(0, $mfr['listing_count']);
         }
     }

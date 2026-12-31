@@ -316,6 +316,8 @@ final class MultiscanTrayTest extends WebTestCase
 
         $tray->call('scan', ['ean' => PuzzleFixture::EAN_UNKNOWN]);
         $tray->call('toggleQuickAdd');
+        $form = $tray->render()->crawler();
+        self::assertSame('Everybody will see it: it goes into the puzzle database.', $form->filter('#' . $form->filter('#multiscan-new-name')->attr('aria-describedby'))->text());
         $tray->call('createPuzzle');
         $html = $tray->render()->toString();
         self::assertStringContainsString('Name, pieces and brand are needed.', $html);
@@ -1244,12 +1246,12 @@ final class MultiscanTrayTest extends WebTestCase
 
         self::assertStringContainsString('People you lend to and borrow from', $html);
         self::assertStringContainsString('<option value="Jane Doe"', $html, 'a name without an account is offered as plain text');
-        self::assertStringContainsString('<option value="#player1"', $html, 'a registered borrower is offered by code');
+        self::assertStringContainsString('<option value="#PLAYER1"', $html, 'a registered borrower is offered by code');
         self::assertStringContainsString('data-controller="multiscan-picker"', $html);
         self::assertStringContainsString('data-multiscan-picker-mode-value="person"', $html);
         self::assertStringContainsString('/en/player-search-autocomplete/?format=co-puzzler', $html);
 
-        $regularPosition = strpos($html, '<option value="#player1"');
+        $regularPosition = strpos($html, '<option value="#PLAYER1"');
         $janePosition = strpos($html, '<option value="Jane Doe"');
         self::assertNotFalse($regularPosition);
         self::assertNotFalse($janePosition);

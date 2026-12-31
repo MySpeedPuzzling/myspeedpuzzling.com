@@ -356,7 +356,7 @@
                                     <optgroup label="{{ 'multiscan.field.people_recent'|trans }}">
                                         {% for person in suggestions.recent %}
                                             {% if person.value != this.person %}
-                                                <option value="{{ person.value }}" data-data="{{ {code: person.code, avatar: person.avatar ? person.avatar|thumbnail('puzzle_small') : null, country: person.country}|json_encode }}">{{ person.label }}</option>
+                                                <option value="{{ person.value }}" data-data="{{ {code: person.code, avatar: person.avatar ? person.avatar|thumbnail('puzzle_small') : null, country: person.country, hidden: person.isHidden}|json_encode }}">{{ person.label }}</option>
                                             {% endif %}
                                         {% endfor %}
                                     </optgroup>
@@ -364,7 +364,7 @@
                                 {% if suggestions.favorites|length > 0 %}
                                     <optgroup label="{{ 'multiscan.field.people_favorites'|trans }}">
                                         {% for favorite in suggestions.favorites %}
-                                            <option value="#{{ favorite.playerCode }}" data-data="{{ {code: favorite.playerCode, id: favorite.playerId, avatar: favorite.playerAvatar ? favorite.playerAvatar|thumbnail('puzzle_small') : null, country: favorite.playerCountry ? favorite.playerCountry.name : null}|json_encode }}">{{ player_display_name(favorite.playerName, favorite.playerCode) }}</option>
+                                            <option value="#{{ favorite.playerCode|upper }}" data-data="{{ {code: favorite.playerCode, id: favorite.playerId, avatar: favorite.playerAvatar ? favorite.playerAvatar|thumbnail('puzzle_small') : null, country: favorite.playerCountry ? favorite.playerCountry.name : null, hidden: favorite.isPrivate}|json_encode }}">{{ player_display_name(favorite.playerName, favorite.playerCode) }}</option>
                                         {% endfor %}
                                     </optgroup>
                                 {% endif %}
@@ -560,7 +560,9 @@
                         {{ include('_part_head.html.twig', {title: 'multiscan.resolve.add_new'|trans, level: 3, aside: back_to_search, class: rejected_puzzles is empty ? '' : 'mt-3'}, with_context = false) }}
                         <div class="field">
                             {{ include('form/_label.html.twig', {words: 'multiscan.resolve.field.name'|trans, for: 'multiscan-new-name'}, with_context: false) }}
-                            <input type="text" id="multiscan-new-name" class="form-control" data-model="on(change)|newName" value="{{ this.newName }}" maxlength="255" autocomplete="off">
+                            <input type="text" id="multiscan-new-name" class="form-control" data-model="on(change)|newName" value="{{ this.newName }}" maxlength="255" autocomplete="off" aria-describedby="multiscan-new-name-help">
+                            {# Said, not asked: only the add form has "Only me" #}
+                            {{ include('form/_help.html.twig', {words: 'multiscan.resolve.who_sees'|trans, id: 'multiscan-new-name-help'}, with_context: false) }}
                         </div>
                         {# One searchable brand field: every brand (most puzzles first, with logos) is fetched once by the
                            picker; a typed name that is no brand becomes a new one. Kept by data-live-ignore so Tom Select

@@ -450,7 +450,7 @@ SQL;
     /**
      * The brand filter's options with the number of offers each finds - an offer once per brand, a box under every brand in it.
      *
-     * @return array<array{manufacturer_id: string, manufacturer_name: string, listing_count: int}>
+     * @return array<array{manufacturer_id: string, manufacturer_name: string, manufacturer_logo: null|string, listing_count: int}>
      */
     public function getManufacturersWithActiveListings(): array
     {
@@ -461,6 +461,7 @@ SQL;
 SELECT
     m.id AS manufacturer_id,
     m.name AS manufacturer_name,
+    m.logo AS manufacturer_logo,
     COUNT(DISTINCT ssli.id) AS listing_count
 FROM sell_swap_list_item ssli
 JOIN {$pairs} offered ON offered.listing_id = ssli.id
@@ -472,7 +473,7 @@ HAVING COUNT(*) > 0
 ORDER BY listing_count DESC, m.name ASC
 SQL;
 
-        /** @var array<array{manufacturer_id: string, manufacturer_name: string, listing_count: int}> $rows */
+        /** @var array<array{manufacturer_id: string, manufacturer_name: string, manufacturer_logo: null|string, listing_count: int}> $rows */
         $rows = $this->database
             ->executeQuery($query)
             ->fetchAllAssociative();

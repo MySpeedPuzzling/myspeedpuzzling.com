@@ -31,7 +31,6 @@ const ROWS = {
     puzzle: (name, fact) => pickRow({ kind: 'puzzle', picture: square, name: bar(name), lines: [[bar(fact)]] }),
     player: (name, fact) => pickRow({ kind: 'player', picture: face, name: bar(name), lines: [[bar(fact)]] }),
     artist: (name, fact) => pickRow({ kind: 'artist', name: bar(name), lines: [[bar(fact)]] }),
-    logo: (name) => `<div class="ts-waiting__logo">${square}${bar(name)}</div>`,
     words: (name) => `<div>${bar(name)}</div>`,
     person: (name) => `<div class="ts-waiting__person">${face}${bar(name)}</div>`,
     compared: (name, fact) => `<div class="cmp-option cmp-option--result">${face}<span class="ts-waiting__two">${bar(name)}${bar(fact)}</span></div>`,

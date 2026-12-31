@@ -171,8 +171,9 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [], bran
     const tom = select.tomselect;
     tom.focus();
     await pause(20);
-    // A brand has the row of the add form (assets/pick_row.js)
-    const nameOf = brands ? '.pick-row__name' : '.text-truncate';
+    // Brands and people have the shared row (assets/pick_row.js); chosen, a person is a line of text
+    const nameOf = collections ? '.text-truncate' : '.pick-row__name';
+    const chosenName = brands ? '.pick-row__name' : '.text-truncate';
     const people = () => Array.from(tom.dropdown_content.querySelectorAll('[data-selectable]')).map((row) => (row.classList.contains('active') ? '*' : '')
         + (row.classList.contains('create') ? '+' + row.querySelector('.create__name').textContent : row.querySelector(nameOf).textContent));
     const beforeTyping = people();
@@ -198,7 +199,7 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [], bran
     await pause(20);
     document.body.append(select);
     await pause(20);
-    const afterMove = { rebuilt: select.tomselect !== tom, value: select.value, shown: select.tomselect.control.querySelector(`.item ${nameOf}`)?.textContent ?? null };
+    const afterMove = { rebuilt: select.tomselect !== tom, value: select.value, shown: select.tomselect.control.querySelector(`.item ${chosenName}`)?.textContent ?? null };
     application.stop();
     select.remove();
 

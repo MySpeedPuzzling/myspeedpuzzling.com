@@ -28,7 +28,7 @@ final class BrandFilterPickerScriptTest extends TestCase
         $process->setInput(json_encode(['chosen' => $chosen, 'leftFirst' => $leftFirst], JSON_THROW_ON_ERROR));
         $process->mustRun();
 
-        /** @var array{before: array<string, mixed>, restored: array{value: string, first: string}, after: array{value: string, shown: null|string, placeholder: string, offered: list<string>}} $result */
+        /** @var array{before: array<string, mixed>, restored: array{value: string, first: string}, after: array{value: string, shown: null|string, placeholder: string, offered: list<string>}, listed: list<array{string, string, null|string}>} $result */
         $result = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertSame($result['before'], $result['after']);
@@ -37,5 +37,7 @@ final class BrandFilterPickerScriptTest extends TestCase
         self::assertSame($shown, $result['after']['shown']);
         self::assertSame('Search by name...', $result['after']['placeholder']);
         self::assertEqualsCanonicalizing(['Trefl', 'Harbour Press'], $result['after']['offered'], 'the empty option is no row of the list');
+        // The list has the shared rows, the chosen brand above stays a line of text
+        self::assertEqualsCanonicalizing([['Trefl', '6 offers', '/trefl.png'], ['Harbour Press', '2 offers', null]], $result['listed']);
     }
 }

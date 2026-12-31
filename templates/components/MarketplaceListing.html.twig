@@ -70,12 +70,12 @@
             {% set lines %}
                 <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
                 {% for mfr in this.manufacturers %}
-                    <option value="{{ mfr.manufacturer_id }}"{{ this.manufacturer == mfr.manufacturer_id ? ' selected' }}>{{ mfr.manufacturer_name }} ({{ mfr.listing_count }})</option>
+                    <option value="{{ mfr.manufacturer_id }}"{{ this.manufacturer == mfr.manufacturer_id ? ' selected' }} data-data="{{ {name: mfr.manufacturer_name, count: mfr.listing_count, logo: mfr.manufacturer_logo is null ? null : mfr.manufacturer_logo|thumbnail('puzzle_small')}|json_encode|e('html_attr') }}">{{ mfr.manufacturer_name }} ({{ mfr.listing_count }})</option>
                 {% endfor %}
             {% endset %}
             {{ include('filters/_select.html.twig', {
                 kept: true,
-                attributes: {id: 'marketplace-brand', 'data-model': 'on(change)|manufacturer', 'data-controller': 'marketplace-brand-filter', 'aria-label': 'marketplace.filter.brand'|trans},
+                attributes: {id: 'marketplace-brand', 'data-model': 'on(change)|manufacturer', 'data-controller': 'marketplace-brand-filter', 'data-marketplace-brand-filter-kind-value': 'brand', 'data-marketplace-brand-filter-count-value': browser_translation('puzzler_offers.badge')|json_encode, 'aria-label': 'marketplace.filter.brand'|trans},
                 options: lines,
             }, with_context = false) }}
         {% endset %}
@@ -86,12 +86,12 @@
             {% set lines %}
                 <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
                 {% for option in artist_options %}
-                    <option value="{{ option.artist_id }}"{{ this.artist == option.artist_id ? ' selected' }}>{{ option.artist_name }} ({{ option.listing_count }})</option>
+                    <option value="{{ option.artist_id }}"{{ this.artist == option.artist_id ? ' selected' }} data-data="{{ {name: option.artist_name, count: option.listing_count}|json_encode|e('html_attr') }}">{{ option.artist_name }} ({{ option.listing_count }})</option>
                 {% endfor %}
             {% endset %}
             {{ include('filters/_select.html.twig', {
                 kept: true,
-                attributes: {id: 'marketplace-artist', 'data-model': 'on(change)|artist', 'data-controller': 'marketplace-brand-filter', 'aria-label': 'artists.filter.label'|trans},
+                attributes: {id: 'marketplace-artist', 'data-model': 'on(change)|artist', 'data-controller': 'marketplace-brand-filter', 'data-marketplace-brand-filter-kind-value': 'artist', 'data-marketplace-brand-filter-count-value': browser_translation('puzzler_offers.badge')|json_encode, 'aria-label': 'artists.filter.label'|trans},
                 options: lines,
             }, with_context = false) }}
         {% endset %}

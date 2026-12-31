@@ -22,6 +22,9 @@ logo, plain-text part, preheaders, document semantics, bulletproof buttons, one-
 - Texts in `translations/emails.{cs,de,en,es,fr,ja}.yml` - **all six locales** for every user-facing e-mail. Send
   with `->locale($locale)`: the body renderer then translates *and* `email_document` takes `lang` from it.
 - Internal e-mails (`feedback`, `competition_submitted`, `oauth2_client_request`) skip the preheader.
+- **What somebody typed** (how to pay, a reason, a comment) stands in `typed-words`, on the `<p>` or the `<columns>`: a long
+  address breaks at the end of the line instead of making the e-mail wider than a phone, and gets no hyphen. It is never a
+  link: what others typed stays text. `TypedWordsWrapGuardTest`; a note in a card has it inline (`card/_note`).
 
 ## Header and footer
 

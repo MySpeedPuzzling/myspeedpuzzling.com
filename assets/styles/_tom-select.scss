@@ -560,14 +560,32 @@
 }
 // A finger needs 44px for a row, and its words stand in the middle of them
 @media (pointer: coarse) {
-    :is(.ts-create-last, .ts-long-list) .ts-dropdown [data-selectable].option {
+    // Every list, and it weighs nothing: a picker with taller rows keeps them
+    :where(body:not(.links-as-before, .desk-as-before) .ts-dropdown) .option {
         min-height: 44px;
         align-content: center;
     }
 
     // What Android asks for a row
-    html.platform-android .ts-long-list .ts-dropdown [data-selectable].option {
+    :where(html.platform-android body:not(.links-as-before, .desk-as-before) .ts-dropdown) .option {
         min-height: 48px;
+    }
+
+    // The pages that wait for March 2027 (docs/TODO.md) have it only here, as before. In the Android app too it is 44 px, the one
+    // exception: with 48 px less of the third row shows above "Add as a new …" (below)
+    .ts-create-last .ts-dropdown [data-selectable].option {
+        min-height: 44px;
+        align-content: center;
+    }
+
+    // Four such rows and more: a list of four is seen whole, and in a longer one the last row is cut, with a heading over the rows or
+    // without. Where a script knows the room (keyboard, bar at the bottom), its height counts
+    :where(body:not(.links-as-before, .desk-as-before) .ts-wrapper:not(.ts-create-last)) .ts-dropdown-content {
+        max-height: 236px;
+    }
+
+    :where(html.platform-android body:not(.links-as-before, .desk-as-before) .ts-wrapper:not(.ts-create-last)) .ts-dropdown-content {
+        max-height: 256px;
     }
 
     // 49 px, room for a finger on both systems

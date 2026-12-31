@@ -105,6 +105,8 @@ The same card, lines and own row with three cells: place, name, number (`.times-
   name and a number are all a row has. "My months" and the lists of puzzles in Insights end there too.
 - **The second fact** (the rating's change, "Lv 34", "12 achievements") stands under the number (`leaderboards/_value.html.twig`).
 - **The place's movement** (▲ 3, ▼ 2, New) is on the MSP Rating only (`.board-table-moves`): a line of its own under the place. Its column fits the longest "New" of the languages (French). The other boards' places are as wide as their digits.
+- **"You" goes under one's own name by itself** where the line has no room for both, as in the lists of times (the mixin
+  `you-goes-under`). So do the public standings, those of online events after 28 February 2027.
 - A lost place or a falling rating is `$text-soft`: grey, never red, and readable on the coral row too.
 - **The unit** ("XP", "AP", "karma") stands with every number on a phone, where the names of the columns are for screen readers only.
   From a screen of 576 px the head of the column says it and the row keeps it for screen readers.

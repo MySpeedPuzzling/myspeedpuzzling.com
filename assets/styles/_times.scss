@@ -224,15 +224,9 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
         margin: 7px 2px 0 0;
     }
 
-    // One's own name: "You" goes under it by itself where the line has no room for both. The face stands in the edge of the line,
-    // so what goes under begins under the name; name and tier sign stay together, only a name longer than the line alone is cut
     .lb-player-you {
-        --you-face: calc(28px + 2px + .375rem);
-        flex-wrap: wrap;
-        row-gap: 2px;
-        height: auto;
+        @include you-goes-under(calc(28px + 2px + .375rem), .375rem);
         min-height: $times-name;
-        padding-left: calc(var(--you-face) + .25px);
 
         &.lb-player-sm {
             --you-face: calc(22px + 2px + .375rem);
@@ -241,16 +235,6 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
         > .lb-avatar {
             // The line is as high as the name, the face reaches over it
             margin-bottom: -20px;
-            // The quarter of a pixel is for the browsers' rounding: a name as wide as the line would go under its own face
-            margin-left: calc(-1 * var(--you-face) - .25px);
-        }
-
-        > .lb-name {
-            max-width: 100%;
-        }
-
-        > .rank-icon + .lb-name {
-            max-width: calc(100% - 16px - .375rem);
         }
     }
 
@@ -1750,6 +1734,12 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     .lb-avatar {
         align-self: center;
         margin: 0 2px 0 0;
+    }
+
+    // The face reaches over the name's line, so the row grows by "You" alone where it stands under the name
+    .lb-player-you > .lb-avatar {
+        margin-block: -3px;
+        margin-left: calc(-1 * var(--you-face) - .25px);
     }
 }
 

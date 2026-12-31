@@ -1041,7 +1041,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 ### "You" goes under one's own name by itself (31 December, designer and coordinator)
 
-- **What:** "You" stands beside one's own name in a list of times. Where the line has no room for the name, its tier sign and "You", "You" stands
+- **What:** "You" stands beside one's own name in a list of times, on a board of players and in the public standings. Where the line has no room for the name, its tier sign and "You", "You" stands
   on the next line, under the name. The browser decides it row by row.
 - **The problem:** the template counted letters and moved "You" away from 15 on. Names of 14 letters were cut on a computer ("Sarah Willia…"),
   names of 12 on a small phone, and names of 20 lost "You" from their side although there was room.

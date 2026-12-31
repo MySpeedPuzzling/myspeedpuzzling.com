@@ -55,6 +55,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertStringContainsString('is-own', (string) $crawler->filter('#board-row-' . self::VIEWER)->attr('class'));
         self::assertStringContainsString('1739 XP', $crawler->filter('#board-row-' . self::VIEWER)->text());
         self::assertStringContainsString('Lv ', $crawler->filter('#board-row-' . self::VIEWER)->text());
+        self::assertCount(1, $crawler->filter('.lb-player-you'), '"You" goes under the name where there is no room beside it');
 
         $position = $crawler->filter('[data-testid="lb-position"]');
         self::assertStringContainsString('#132 of 151 worldwide', $position->text());

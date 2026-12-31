@@ -39,6 +39,7 @@ use SpeedPuzzling\Web\Message\UndoParticipantCheckIn;
 use SpeedPuzzling\Web\Message\UnmarkParticipantPaid;
 use SpeedPuzzling\Web\Message\UpdateOnlineVenue;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
+use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
 use SpeedPuzzling\Web\Query\GetRegistrationRounds;
@@ -181,8 +182,10 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
         $record->add('registrations', $container->get(GetRoundRegistrations::class)->ofCompetition(self::EVENT));
         $record->add('sheet', $container->get(GetParticipantsSheetState::class)->forCompetition(self::EVENT, null));
 
-        foreach (self::PLAYERS as $name => $playerId) {
-            $record->add('page of ' . $name, $container->get(GetEventAttendance::class)->forPlayer(self::EVENT, $playerId, withClaimMatch: true, withOwnParticipant: true));
+        $event = $container->get(GetCompetitionEvents::class)->byId(self::EVENT);
+
+        foreach ([...self::PLAYERS, 'a visitor' => null] as $name => $playerId) {
+            $record->add('page of ' . $name, $container->get(GetEventAttendance::class)->forEvent($event, $playerId, true, withClaimMatch: true));
         }
 
         foreach (array_slice(self::getMailerMessages(), $mailsBefore) as $mail) {

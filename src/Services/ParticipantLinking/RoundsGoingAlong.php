@@ -44,6 +44,7 @@ readonly final class RoundsGoingAlong
      */
     public function take(CompetitionParticipant $from, CompetitionParticipant $to, array $goingAlong): void
     {
+        $this->roundRegistrations->goOnInTeamsAs($from, $to);
         $there = $this->roundsOf($to);
         $entries = [];
 
@@ -70,7 +71,7 @@ readonly final class RoundsGoingAlong
         // First: what pays for a place is told by the places the old row still has
         $this->roundRegistrations->movePlacesOfBegunRounds($from, $to, array_map(static fn (CompetitionParticipantRound $entry): string => $entry->round->id->toString(), $entries));
 
-        $this->roundRegistrations->entriesRemoved(...$entries);
+        $this->roundRegistrations->entriesChanged([], $entries, teamsStay: true);
 
         foreach ($entries as $entry) {
             $entry->handOverTo($to);
@@ -129,7 +130,7 @@ readonly final class RoundsGoingAlong
             }
 
             foreach (array_diff_key($theirs->rounds, array_flip($alongOf[$row->id->toString()] ?? [])) as $registrant) {
-                if ($registrant->isPaid() && ($row->source === ParticipantSource::SelfJoined || $registrant->registeredAt !== null)) {
+                if ($registrant->payment !== null && ($row->source === ParticipantSource::SelfJoined || $registrant->registeredAt !== null)) {
                     return true;
                 }
             }

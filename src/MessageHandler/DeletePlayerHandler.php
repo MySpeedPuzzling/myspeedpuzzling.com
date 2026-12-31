@@ -278,6 +278,8 @@ final class DeletePlayerHandler
         // Rounds they chose themselves on a name of an organiser's list go with them - while the rows still say who they are
         $this->roundRegistrations->releaseOwnChoicesOf($this->participantRepository->choosingTheirRounds($player));
         $this->entityManager->flush();
+        $this->roundRegistrations->accountIsGoing($player);
+        $this->entityManager->flush();
         $erasedParticipantIds = $this->participantLinksOfDeletedAccount->release($playerId);
         $this->anonymizeBulkSimpleFks($playerId);
         // The address lives on the account row, which goes below - read it while it is still there

@@ -12,11 +12,13 @@ use DateTimeImmutable;
 readonly final class RoundPayment
 {
     public function __construct(
-        // The CompetitionRoundRegistration that holds it
+        // The CompetitionRoundRegistration that holds it - or the CompetitionTeamRegistration ($isOfTeam)
         public string $id,
         // The round it was noted for - null: that round was deleted, or they had none yet
         public null|string $roundId,
         public DateTimeImmutable $paidAt,
+        // Paid once for a whole pair or team (CompetitionRound::$registersWholeTeams), nobody's own
+        public bool $isOfTeam = false,
     ) {
     }
 }

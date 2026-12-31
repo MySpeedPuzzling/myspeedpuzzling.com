@@ -87,6 +87,16 @@ Docs: `docs/features/event-reminders.md`, `docs/features/event-changed.md` - rea
   or one being given back, the bar says what the button does ("Not saved yet: …" once registered) and holds the question about a paid round; leaving after a tick of their own asks (`_leave_question.html.twig`), ticks from an e-mail's link are no change, a first choice asks nothing. Words on these pages:
   "places", never "spots".
 
+## One person registers the whole pair or team (`competition_round.registers_whole_teams`, off by default, offered on no page yet)
+
+- Doc section of that name. The round's limit then counts teams, the event's limit people with the seats nobody sits on yet: take
+  every count from `CompetitionRegistrationCounts` / `RegistrationRound` / `TeamPlaces`, never `COUNT(*)` of entries.
+- `TeamRegistrations` alone writes `competition_team_registration`, called only by `RoundRegistrations`. **Whoever deletes a
+  `CompetitionTeam` tells `RoundRegistrations` first** (`WholeTeamDeletersTest`), else the team's payment goes with it.
+- The names of a waiting team are on its registration only, shown to nobody but the organisers and the captain.
+- A payment of a team is `RoundPayment::$isOfTeam`; everybody in it "has paid". The setting changes only through `WholeTeamRounds`.
+- A new way in or out joins the steps of `WholeTeamSequencesTest` too.
+
 ## "Allow registration without an account" (`competition.registration_without_account`, off by default)
 
 - A request lives in `guest_registration`, outside `competition_participant`: nothing of the event reads it before the e-mailed

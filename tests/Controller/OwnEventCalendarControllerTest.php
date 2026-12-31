@@ -91,6 +91,28 @@ final class OwnEventCalendarControllerTest extends WebTestCase
         }
     }
 
+    public function testTheDayAndTheClockAreThoseOfThePlace(): void
+    {
+        $this->signIn();
+        // The evening of the 19th there is the 20th in UTC; the morning of the 22nd there is still the 21st
+        $this->set('competition_round', "starts_at = '2026-10-20 03:00', timezone = 'America/Los_Angeles'", self::FIRST);
+        $this->set('competition_round', "starts_at = '2026-10-21 23:00', timezone = 'Asia/Tokyo'", self::SECOND);
+        $file = str_replace("\r\n ", '', $this->file());
+
+        self::assertStringContainsString("DTSTART:20261020T030000Z\r\nDTEND:20261020T043000Z\r\n", $file);
+        self::assertStringContainsString('DESCRIPTION:Mon 19 Oct\, 20:00 Pacific Time\n', $file);
+        self::assertStringContainsString("DTSTART:20261021T230000Z\r\nDTEND:20261022T000000Z\r\n", $file);
+        self::assertStringContainsString('DESCRIPTION:Thu 22 Oct\, 08:00 Japan', $file);
+
+        $google = implode(' ', array_map(rawurldecode(...), $this->googleLinks($this->browser->request('GET', self::PAGE))));
+        self::assertStringContainsString('20261020T030000Z/20261020T043000Z', $google);
+        self::assertStringContainsString('20261021T230000Z/20261022T000000Z', $google);
+
+        // Only the day is known: the day there, not the one in UTC
+        $this->set('competition_round', 'start_time_known = false', self::FIRST);
+        self::assertStringContainsString("DTSTART;VALUE=DATE:20261019\r\nDTEND;VALUE=DATE:20261020\r\n", $this->file());
+    }
+
     public function testASecretPuzzleAndThePartnerAreNotInIt(): void
     {
         $puzzle = $this->database->fetchAssociative('SELECT id, name FROM puzzle ORDER BY id LIMIT 1');

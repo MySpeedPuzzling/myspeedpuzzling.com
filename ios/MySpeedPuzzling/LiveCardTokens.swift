@@ -10,6 +10,10 @@ final class LiveCardTokens {
 
     private var desk = LiveCardTokenDesk()
     private var sending = false
+    /// Somebody asked while a token was on its way
+    private var askedAgain = false
+    /// Goes up with every sign-out or other player
+    private var owner = 0
 
     /// The server gave it to the page when it took the start token; it is this app's word for its own calls
     private let secret = KeychainValue(service: "com.myspeedpuzzling.app.live-card-secret")
@@ -30,21 +34,31 @@ final class LiveCardTokens {
     }
 
     func forgetOwner() {
+        owner += 1
         secret.delete()
         desk.forgetGiven()
     }
 
     /// To an open page, which registers it under the player's session. With no page in front the app sends it itself
     func handOver() {
-        guard !sending, !desk.waiting.isEmpty else { return }
+        guard !sending else {
+            askedAgain = true
+            return
+        }
+        guard !desk.waiting.isEmpty else { return }
         sending = true
         Task {
-            defer { sending = false }
-            // Read again each time: another token may arrive meanwhile
-            while let next = desk.waiting.first {
-                guard await give(next) else { return }
-                desk.given(next)
-            }
+            repeat {
+                askedAgain = false
+                // Read again each time: another token may arrive meanwhile
+                while let next = desk.waiting.first {
+                    let toldOwner = owner
+                    guard await give(next) else { break }
+                    // Told for the player before: the next one's page has to hear it too
+                    if toldOwner == owner { desk.given(next) } else { break }
+                }
+            } while askedAgain
+            sending = false
         }
     }
 

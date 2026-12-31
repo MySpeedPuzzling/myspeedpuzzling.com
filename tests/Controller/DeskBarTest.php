@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -254,11 +255,23 @@ final class DeskBarTest extends WebTestCase
 
     public function testNothingIsDrawnBeforeItIsKnownWhatFits(): void
     {
-        $page = self::createClient()->request('GET', '/en/faq');
+        $browser = self::createClient();
 
-        self::assertSame('#desk-fitted', $page->filter('head > link[rel="expect"][blocking="render"]')->attr('href'));
-        // The browser waits for the element behind the script, not for the script
-        self::assertCount(1, $page->filter('body > header + script + template#desk-fitted'));
+        // The second page has no header: nothing there may wait for one
+        foreach (['/en/faq' => 1, '/en/round-stopwatch/' . CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION => 0] as $address => $headers) {
+            $page = $browser->request('GET', $address);
+            $html = (string) $browser->getResponse()->getContent();
+
+            self::assertCount($headers, $page->filter('body > header'), $address);
+            self::assertSame('#desk-fitted', $page->filter('head > link[rel="expect"][blocking="render"]')->attr('href'));
+            self::assertCount(1, $page->filter('body > template#desk-fitted'), $address);
+            // Behind the script that decides, and before the page's own content
+            self::assertLessThan(strpos($html, '<main'), strpos($html, 'id="desk-fitted"'));
+
+            if ($headers === 1) {
+                self::assertLessThan(strpos($html, 'id="desk-fitted"'), strpos($html, 'window.fitDeskBar();'));
+            }
+        }
     }
 
     public function testTheAppsKeepTheirHeader(): void

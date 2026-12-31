@@ -441,6 +441,7 @@ filters:
         switch: "Remember my filters"
         switch_hint: "This list opens the way you left it."
         hint_times: "The times of every puzzle open the way you left them."
+        hint_records: "Your filters stay on for all records."
         hint_page: "This page opens the way you left it."
         opened: "Opened with your filters from last time."
         still_on: "[0,1]It is on from last time.|]1,Inf[They are on from last time."

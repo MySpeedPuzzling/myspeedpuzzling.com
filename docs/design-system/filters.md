@@ -170,19 +170,19 @@ a private one is kept elsewhere, see below. On a list of one's own a fresh visit
 Jan's pick of 2026-12-29. The last line of the sheet of a list of one's own is a switch, off at first. Switched on, this list opens the way it
 was left: the filters and, where the address has it, the order. One switch per list: every collection of one's own, the
 wishlist, solved and unsolved puzzles, one's offers (`_remember.html.twig`, `assets/remembered_filters.js`), one's results, and for whoever is
-signed in the marketplace, the puzzle database and Insights; for members, who have the filters there, a puzzle's times and the MSP Rating.
+signed in the marketplace, the puzzle database and Insights; for members, who have the filters there, a puzzle's times and the MSP Rating. For whoever is
+signed in also Players, Records and the boards of Level, Achievement Points and Karma.
 
 His pick was for every list with filters. A sheet without the switch has its reason in `FilterPartsGuardTest` (`REMEMBERS_NOTHING`):
 
 - **Not somebody else's list, a club's or a shared collection**, nor the comparison: another thing is looked at each time.
+- **Not one achievement's holders, the chart of average times or somebody's statistics**: they are looked at once, and the last two are of any player.
 - **Not what belongs to one event** (its participants, the partner finder), and no page of an online event.
 - **Not a list to work through** (a data import, My data, puzzles that need improving, the organisers' and moderators' lists): it opens whole.
 - **Not feature requests, nor the players of one country:** they have no "Filters" sheet, only a few one-tap choices, so there is no
   place where the switch would stand.
 - **Not the Puzzle Picker** (Jan, 19 August 2026, `docs/features/puzzle-picker/README.md`): the address alone holds its filters, the presets
   cover the common moods, and the plain address sets everything back.
-- Players, Records and the boards of Level, Achievement Points and Karma are pages of their own for every filter and come
-  next (`docs/TODO.md`).
 
 - **Kept in this browser only** (localStorage, `msp-filters:<player>:<list>`). The server is told only where it filters the list (below), and stores nothing. Another player or a guest on the
   same device never reads it, so it stays after signing out. At most 50 lists, the oldest go. Blocked storage: the switch stays off.
@@ -234,9 +234,21 @@ His pick was for every list with filters. A sheet without the switch has its rea
     has its own rule for that. **Fewer than five times are always all there** (`MANY_TIMES`): that list has no filters.
   - Insights keeps the period too. A typed search on the MSP Rating is not kept.
   - The filters of a membership that ended drop out without a word: nobody asked for them just now.
+- **Players, Records and the boards of Level, Achievement Points and Karma** have no Live component: every filter there is an address
+  (`Services\RememberedPages`, `remembered_page_controller.js`, `_remembered_page.html.twig`). They say so like a puzzle's times, always.
+  - A visit without a filter in its address hands over what was kept, and the server reads it as if the address had said it: same checks, same
+    rows. Then the address says it too, as a link of the page would. A page the browser loaded itself is asked for once more.
+  - **Only what the person taps in the page changes what is kept.** A link with a filter that somebody sent keeps nothing. "Clear all" leads to
+    the plain address, and there nothing is added to it.
+  - One switch per page, for Records one for every type and piece count: these two stand in the address and are not kept. A country's board has its country in
+    the path, so it is a filter of the address.
+  - The line goes along to Pairs or to 1000 pieces while the filters stay the same ones.
+  - **The tabs between the boards carry only filters chosen now** (`leaderboards_nav_controller.js`). One from last time stays with its board: the
+    next board opens with its own, or whole. Carried along in the address, a country would be on there and nothing would say why.
+  - Guests and search engines get the page as its address says; what is indexed has not changed.
 - Its shape has a version (`VERSION`): change the shape and the version goes up, older entries are then ignored.
 
-Tests: `RememberedFiltersScriptTest`, `CollectionFilterScriptTest`, `FarRowsScriptTest`, `RememberMyFiltersTest`, `RememberedResultsTest`, `RememberedListsTest`, `RememberedBoardsTest`, `RememberedListsScriptTest`.
+Tests: `RememberedFiltersScriptTest`, `CollectionFilterScriptTest`, `FarRowsScriptTest`, `RememberMyFiltersTest`, `RememberedResultsTest`, `RememberedListsTest`, `RememberedBoardsTest`, `RememberedPagesTest`, `RememberedListsScriptTest`, `RememberedPagesScriptTest`.
 
 ## Members only
 

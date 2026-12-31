@@ -314,8 +314,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Collections and own fields never stand in the address** (ours): an address gets copied and sent, and they are nobody else's business.
 - **An event chosen in the marketplace is not kept** (ours): it is for one trip, and after it the marketplace would open nearly empty.
 - **The marketplace and the puzzle database say "12 puzzles", not "12 of 214"** (ours): the whole is not yours, so its number says nothing to you.
-- **On a puzzle's times, the MSP Rating and Insights too** (30 December; ours, Jan's question said "every list with filters"). We had left them out, as a
+- **On a puzzle's times, the MSP Rating, Insights, Players, Records and the boards of Level, Achievement Points and Karma too** (30 December; ours, Jan's question said "every list with filters"). We had left them out, as a
   board that is not whole gives a wrong picture. The line about last time answers that: there it stands at every visit and after every reload.
+- **Records keep neither the type nor the pieces** (ours): Solo, Pair or Team and 500 or 1000 are other boards, and links lead to one of them.
 - **A puzzle with one to four times is always whole** (ours): there are no filters to take one away with.
 - **Not in the Puzzle Picker** (Jan, 19 August 2026): its presets do the job, and the plain address sets everything back.
 - **Not on an event, a comparison, a club's or somebody else's list, nor a list to work through** (ours): another thing each time, or it has to be whole.

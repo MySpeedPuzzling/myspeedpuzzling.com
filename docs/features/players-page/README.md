@@ -292,6 +292,9 @@ The directory's filters are the shared pills (2026-12-24, `docs/design-system/fi
 Country and the four yes/no filters, the count and the order. "Clear all" takes the country away too; the order and the period
 stay. A country's own page has no "Filters" sheet, its four filters are all in sight.
 
+"Remember my filters" (30 December 2026, off at first, for whoever is signed in) opens the directory the way it was left: country, yes/no filters,
+order, period and Solo, not how many cards. A country's own page has no such switch (`docs/design-system/filters.md`).
+
 ### Section notes
 
 - **Scope switch.** World + home country (the profile's; for guests a guess from `navigator.languages` in

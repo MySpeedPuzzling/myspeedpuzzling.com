@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayersPerCountry;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
+use SpeedPuzzling\Web\Services\RememberedPages;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\CountryFilterOptions;
 use SpeedPuzzling\Web\Value\CountryCode;
@@ -32,6 +33,7 @@ final class RecordsController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private EventsPageDates $eventsPageDates,
         readonly private ClockInterface $clock,
+        readonly private RememberedPages $rememberedPages,
     ) {
     }
 
@@ -75,10 +77,13 @@ final class RecordsController extends AbstractController
 
         $profile = $this->retrieveLoggedUserProfile->getProfile();
         $isMember = $profile !== null && $profile->activeMembership;
-        $filter = RecordsFilter::fromRequest($request, $isMember, $pathType, $pathPieces, $pathCountry);
+        // A country in the path is a filter of the address like the others
+        $asked = $pathCountry === null ? $this->rememberedPages->asked($request, 'records') : $request;
+        $filter = RecordsFilter::fromRequest($asked, $isMember, $pathType, $pathPieces, $pathCountry);
+        $remembered = $this->rememberedPages->page($request, $asked, 'records', $filter->filterParams(), $this->address($filter), $this->placesWithoutAFilter());
 
         // /records naming a preset board is that board, its filters with it (the sheet's form is sent to /records)
-        if ($route === 'records' && $filter->presetRoute() !== null && $filter->lockedAsked === []) {
+        if ($route === 'records' && $filter->presetRoute() !== null && ($filter->lockedAsked === [] || $asked !== $request)) {
             return $this->redirect($this->address($filter));
         }
 
@@ -88,6 +93,9 @@ final class RecordsController extends AbstractController
 
         $response = $this->render('records/index.html.twig', [
             'records_filter' => $filter,
+            'remembered' => $remembered,
+            // Nobody asked for the filters of a membership that ended: they came from last time
+            'locked_asked' => $asked === $request ? $filter->lockedAsked : [],
             'board_filter_params' => $filter->filterParams(withCountry: false),
             'canonical_url' => $this->generateUrl($canonical['route'], $canonical['params'], 0),
             // Only members pick a country
@@ -119,6 +127,24 @@ final class RecordsController extends AbstractController
         }
 
         return CountryFilterOptions::withCounts($playersByCode, $locale);
+    }
+
+    /**
+     * One switch for every type and piece count
+     *
+     * @return list<string>
+     */
+    private function placesWithoutAFilter(): array
+    {
+        $places = [$this->generateUrl('records')];
+
+        foreach (RecordsFilter::PRESETS as $type => $pieces) {
+            foreach ($pieces as $count) {
+                $places[] = $this->generateUrl("ladder_{$type}_{$count}_pieces");
+            }
+        }
+
+        return $places;
     }
 
     private function address(RecordsFilter $filter): string

@@ -109,6 +109,7 @@
             </span>
         </div>
     {% else %}
+        <div {{ include('filters/_remembered_page.html.twig', {page: remembered}, with_context = false) }}>
         {# The period - a choice of two, sent at once. A new choice is a new list, so neither this form nor the
            filters under it carry the revealed rows (limit, below) #}
         {% if tab.hasKarmaFilters() or tab.showsLevel() %}
@@ -169,8 +170,16 @@
             {% if viewer is not null %}
                 {{ include('filters/_part.html.twig', {key: 'favorites', icon: 'fav', label: 'xp.leaderboard.favorites_only'|trans, switch: {id: 'favorites-only', name: 'favorites', on: favorites_only}}, with_context = false) }}
             {% endif %}
+            {% if remembered is not null %}
+                {{ include('filters/_remember.html.twig', {
+                    id: 'board-remember',
+                    remember: remembered.switch,
+                    attributes: {'data-remembered-page-target': 'switch', 'data-action': 'change->remembered-page#remember'},
+                }, with_context = false) }}
+            {% endif %}
         {% endset %}
         {% set board_sheet %}
+            {% if remembered is not null %}{{ include('filters/_remembered_page_note.html.twig', {page: remembered}, with_context = false) }}{% endif %}
             {{ include('filters/_sheet.html.twig', {
                 id: 'board-filters',
                 parts: filter_parts,
@@ -192,6 +201,8 @@
             }, with_context = false),
             sheet: board_sheet,
         }, with_context = false) }}
+
+        {{ include('filters/_remembered_rows.html.twig', {remember: remembered is null ? null : remembered.switch, shapes: include('times/_rows_waiting.html.twig', with_context = false), always_said: true}, with_context = false) }}
 
         {% if xp_period.value == 'month' %}
             <p class="text-body-secondary fs-sm mb-3" data-testid="xp-month-since">{{ 'xp.leaderboard.month_since'|trans({'%date%': xp_period.since(now())|events_date('MMMMd')}) }}</p>
@@ -299,5 +310,6 @@
                 {% endif %}
             </turbo-frame>
         {% endif %}
+        </div>
     {% endif %}
 {% endblock %}

@@ -9,18 +9,27 @@ import { Controller } from '@hotwired/stimulus';
  * On the MSP Rating page (liveFilters) the filters change without a reload (its Live Component keeps them in the URL),
  * so the tabs built by the server may be stale: at the click, each tab takes the country and favorites from the
  * current URL again - only those its data attributes say the target accepts for this viewer.
+ *
+ * Filters from last time ("Remember my filters", docs/design-system/filters.md) stay with their board on every page: the next one has a
+ * switch of its own, and with somebody else's country in its address it would say nothing of where that came from.
  */
 export default class extends Controller {
     static values = { liveFilters: Boolean };
 
     carryFilters(event) {
-        if (!this.liveFiltersValue) {
-            return;
-        }
-
         const tab = event.target.closest('a.leaderboards-nav-pill');
 
         if (!tab || !tab.dataset.base) {
+            return;
+        }
+
+        if ([...document.querySelectorAll('[data-testid="remembered-note"]')].some((line) => line.closest('[hidden]') === null)) {
+            tab.href = tab.dataset.base;
+
+            return;
+        }
+
+        if (!this.liveFiltersValue) {
             return;
         }
 

@@ -22,7 +22,7 @@
     if (document.readyState === 'loading') {
         ((shapes) => {
             const { kept, order, seen, alwaysSaid } = shapes.dataset;
-            const list = shapes.closest('[data-controller~="collection-filter"], [data-controller~="remembered-list"]');
+            const list = shapes.closest('[data-controller~="collection-filter"], [data-controller~="remembered-list"], [data-controller~="remembered-page"]');
             let waits = order !== undefined && location.search !== '';
             let told = false;
             try {
@@ -31,7 +31,13 @@
                 // A list the server filters says what its address brought: with a filter in it the rows are right already, but for the private ones
                 const said = JSON.parse(list.querySelector('[data-state]')?.dataset.state ?? '{}').chosen ?? '';
                 const again = sessionStorage.getItem('msp-last-page') === location.pathname || ['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type);
-                const lacksTheLine = alwaysSaid !== undefined && again && said !== '' && entry?.chosen === said;
+                let lacksTheLine = alwaysSaid !== undefined && again && said !== '' && entry?.chosen === said;
+                // A page whose address is its filters has the line here already, out of sight
+                const line = list.querySelector('[data-remembered-page-target="note"]');
+                if (lacksTheLine && line) {
+                    line.hidden = false;
+                    lacksTheLine = false;
+                }
                 waits ||= lacksTheLine || (said === '' ? !!(entry?.chosen || entry?.private) : !!entry?.private && entry.chosen === said);
                 // As the scripts decide it: a new visit, the address says nothing, no puzzle was added - and more is kept than an order
                 const now = JSON.parse(seen ?? 'null');

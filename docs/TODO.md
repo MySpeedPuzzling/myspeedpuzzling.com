@@ -23,6 +23,7 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] Walk the add form with `LISTS_TO_KEYBOARD` on real phones: Safari, Chrome, both apps; Brand → Puzzle → save, the ×, "Done" and Back
 - [ ] The brand field of the scanner's "Puzzle not found" sheet in a real Safari: the list above the keyboard, the page behind back in its place
+- [ ] Left as it is: on a very short Android phone (450 px of page) Brand moves a second time in the app, by 27 px, and its × shows for half a second
 - [ ] Then `LISTS_TO_KEYBOARD=everybody`, a few weeks later the switch goes
 - [ ] After 28 February: the pink ground of typed letters on online events' pages (`.links-as-before` in `_tom-select.scss`) and
   `staysAsItIs()` in `ListsToKeyboard` go

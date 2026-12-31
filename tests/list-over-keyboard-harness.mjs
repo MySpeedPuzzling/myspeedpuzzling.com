@@ -53,10 +53,11 @@ async function phone({ body = 'lists-to-keyboard', touch = true, app = false, ro
     const { document } = window;
     const viewport = Object.assign(new window.EventTarget(), { height: PAGE, offsetTop: 0, scale: 1 });
     let scrollY = 0;
+    const turned = { onItsSide: false, run: () => {} };
     Object.defineProperty(viewport, 'pageTop', { get: () => scrollY });
     Object.defineProperties(window, {
         visualViewport: { value: viewport }, innerHeight: { value: PAGE }, isNativeApp: { value: app },
-        scrollY: { get: () => scrollY }, matchMedia: { value: () => ({ matches: touch, addEventListener() {} }) },
+        scrollY: { get: () => scrollY }, matchMedia: { value: (query) => ({ matches: touch && !(turned.onItsSide && query.includes('max-width')), addEventListener: (type, run) => { if (query.includes('orientation')) turned.run = run; } }) },
     });
     document.hasFocus = () => true;
     document.documentElement.style.setProperty('--header-height', `${HEAD}px`);
@@ -126,6 +127,16 @@ async function phone({ body = 'lists-to-keyboard', touch = true, app = false, ro
             tom.control_input.dispatchEvent(new window.Event('input', { bubbles: true }));
             tom.refreshOptions(true);
             await wait(10);
+        },
+        // Another head, and the browser holds on to what it likes: the page is somewhere else
+        turn: async (onItsSide, head, to) => {
+            turned.onItsSide = onItsSide;
+            turned.run();
+            await wait(100);
+            document.documentElement.style.setProperty('--header-height', `${head}px`);
+            scrollY = to;
+            viewport.height = onItsSide ? 304 : PAGE;
+            viewport.dispatchEvent(new window.Event('resize'));
         },
         scrollTo: (to) => { scrollY = to; window.dispatchEvent(new window.Event('scroll')); },
         page: () => scrollY,
@@ -264,6 +275,42 @@ const scenarios = {
         first.blur();
         await wait(150);
         assert.equal(page(), 460);
+    },
+    async 'the phone is turned with the list open: the field comes up again, its words and the × clear of the head'() {
+        const { first, tap, keyboard, page, close, turn, wait, height } = await phone();
+        await tap(first.control_input);
+        keyboard(true);
+        const up = 476 - HEAD - 8;
+        assert.equal(page(), up);
+        // On its side it is wider than a phone's page, and lower: no room for the words
+        await turn(true, 100, up + 45);
+        await wait(140);
+        assert.equal(page(), up + 45, 'not before the page stands still');
+        await wait(20);
+        assert.equal(page(), 500 - 100 - 8);
+        assert.equal(close(first), null);
+        assert.equal(first.control_input.placeholder, 'Brand');
+        assert.ok(108 + FIELD + 4 + Number.parseInt(height(first), 10) <= 304);
+        await turn(false, HEAD, up + 45);
+        await wait(200);
+        assert.equal(page(), up, 'also down, and by less than a tap would move it');
+        assert.notEqual(close(first), null);
+        first.blur();
+        await wait(150);
+        assert.equal(page(), up, 'where it stood before is no place on a turned page');
+    },
+    async 'a phone that is turned without a field that is up moves nothing'() {
+        const { first, tap, page, scrollTo, turn, wait } = await phone();
+        scrollTo(120);
+        await turn(true, 100, 140);
+        await wait(2000);
+        assert.equal(page(), 140);
+        await tap(first.control_input);
+        first.blur();
+        await wait(150);
+        await turn(false, HEAD, 130);
+        await wait(2000);
+        assert.equal(page(), 130);
     },
     async 'little room: the card gets lower, then it comes after the last row, and below 64 px the list is as before'() {
         for (const [seen, look] of [[SEEN, ''], [250, 'is-low'], [244, 'is-low is-lowest']]) {

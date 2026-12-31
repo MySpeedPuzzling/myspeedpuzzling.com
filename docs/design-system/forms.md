@@ -159,10 +159,13 @@ goes on to Puzzle, and that one comes up in the same way.
 - "Add as a new …" stays in view. With little room it gets lower (`is-low`), in the lowest list it comes after the last row
   (`is-lowest`). Where the card comes after the last row or stands alone it has only its dashed frame, no line around it.
 - **The help line** at the foot of the list (`.ts-list-help`) is left out when fewer than two whole rows would stand above it
-  (`roomBesideHelp()`): by the room, whatever the size of the letters. The card says the same as soon as somebody types.
+  (`roomBesideHelp()`): by the room, whatever the size of the letters. The card says the same as soon as somebody types. It does not scroll, so a
+  swipe that starts on it does nothing (`touch-action`), or the page would move behind the list.
 - **The words over the field and the ×** stay as long as one row and a third of the next fit under it (7 rem). With less they make
   room; a field without a placeholder (Brand) then has its name inside until it is left (`nameInField()`). The list closes with a tap
   beside it or the keyboard's own key.
+- **A turned phone** (the website; the apps are portrait only): once the page stands still the field is put under the head again, up or down
+  (`bringUpAgain()`), with its words and × where they fit. After that the page stays there when the field is left.
 - **The website** (`assets/list_over_keyboard.js`): asks `visualViewport`, as Safari and Chrome lay the keyboard over the page. Until it is there the
   list keeps clear of where the last one was. Less than 64 px of room: 200 px as before. The page moves with `bringUp()` of
   `assets/search_to_top.js`: phones only, never in a window, a sheet or a box that scrolls by itself; there only the list's end changes.
@@ -170,7 +173,8 @@ goes on to Puzzle, and that one comes up in the same way.
   (`bringUpInSheet()`); the page behind stays. No × beside the words there: a sheet with an × of its own has no second one under it, one of them
   closes everything (2026-12-30).
 - **The apps** (`native_keyboard_fields_controller.js`): they moved the field already. New are the end inside a row, up to 480 px, the words on Android
-  too, and the ×. After a choice the page stays where it is, as before.
+  too, and the ×. After a choice the page stays where it is, as before. A search whose list waits for letters ("Somebody else?") comes up
+  with the tap as well (`awaitsLetters()`), or the page would move under the typing. The × is there only while the words are in sight.
 - With a mouse: `fitToRoom()` in `tom_select_create_option.js`, no switch.
 
 Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKeyboardTest`.

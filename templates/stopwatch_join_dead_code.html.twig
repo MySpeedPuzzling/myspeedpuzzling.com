@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'stopwatch.join.dead_code.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_one_thing.html.twig', {
+        glyph: 'bi bi-exclamation-triangle',
+        tone: 'warn',
+        title: 'stopwatch.join.dead_code.title'|trans,
+        text: 'stopwatch.join.dead_code.text'|trans,
+        test_id: 'stopwatch-code-dead',
+    }) }}
+{% endblock %}

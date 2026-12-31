@@ -26,6 +26,8 @@ use Symfony\Component\Messenger\Exception\WrappedExceptionsInterface;
  * - every e-mailed account link's token: the account deletion `/delete-account/<token>`, the password reset
  *   `/password-reset/<token>` and `/undo-email-change/<token>` (64 hex, each a power over an account for an hour or days; `send_default_pii` sends the URL and the
  *   Referer) - by the routes' loose shape, so a truncated token or one with junk appended goes too;
+ * - every shared stopwatch's code (docs/features/stopwatch.md "The join address": whoever has it may join): `/s/<token>`, the
+ *   same way as the account links;
  * - every gallery link's token (docs/features/galleries.md §3.4: whoever has it sees the gallery): the short link
  *   `/g/<token>` and the card `/g/<token>/card-<version>.jpg`, the page at every localised path (`/galerie/`,
  *   `/<locale>/galerie/`, `/en/gallery/`, `/es/galeria/`, `/ja/ギャラリー/` - the Japanese one also percent-encoded);
@@ -62,11 +64,12 @@ final readonly class OnlineTokenRedactor
     private const int MAX_CHAIN = 30;
 
     /**
-     * The e-mailed account links whose path carries a token (AccountDeletionToken, PasswordResetToken: 64 hex). Matched by
+     * The e-mailed account links whose path carries a token (AccountDeletionToken, PasswordResetToken: 64 hex), and the code
+     * of a shared stopwatch (32 hex). Matched by
      * the routes' own loose shape (`[0-9a-zA-Z]{1,128}`, so a wrapped or truncated link still reaches them) from 16
      * characters on - a token cut short or with junk appended is still most of a secret; shorter paths (`sent`) are not.
      */
-    private const array ACCOUNT_LINK_ROUTES = ['confirm_account_deletion', 'password_reset', 'undo_email_change'];
+    private const array ACCOUNT_LINK_ROUTES = ['confirm_account_deletion', 'password_reset', 'undo_email_change', 'stopwatch_join'];
     private const string ACCOUNT_TOKEN_SHAPE = '[0-9a-zA-Z]{16,}';
     private const string ACCOUNT_TOKEN = '/^' . self::ACCOUNT_TOKEN_SHAPE . '$/';
 
@@ -406,7 +409,11 @@ final readonly class OnlineTokenRedactor
     {
         return stripos($text, 'delete-account') !== false
             || stripos($text, 'password-reset') !== false
-            || stripos($text, 'undo-email-change') !== false;
+            || stripos($text, 'undo-email-change') !== false
+            // `/s/` as it stands, with JSON-escaped slashes, URL-encoded once or twice
+            || stripos($text, '/s/') !== false
+            || stripos($text, '/s\\/') !== false
+            || stripos($text, '2Fs%2') !== false;
     }
 
     /**
@@ -428,7 +435,7 @@ final readonly class OnlineTokenRedactor
     {
         $slash = self::ACCOUNT_SLASH;
 
-        return '~(' . $slash . '(?:delete-account|password-reset|undo-email-change)' . $slash . ')(' . self::ACCOUNT_TOKEN_SHAPE . ')(?![0-9a-zA-Z])~i';
+        return '~(' . $slash . '(?:delete-account|password-reset|undo-email-change|s)' . $slash . ')(' . self::ACCOUNT_TOKEN_SHAPE . ')(?![0-9a-zA-Z])~i';
     }
 
     /**

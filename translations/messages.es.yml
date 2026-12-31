@@ -4631,7 +4631,7 @@ badges:
 "pending_proposals":
   "badge": "Propuesta pendiente"
   "go_to_admin": "Ir a administración"
-  "no_proposals": "No hay propuestas pendientes para este puzzle."
+  "no_proposals": "No hay propuestas pendientes para este puzzle"
   "reported_by": "Reportado por"
   "title": "Propuestas pendientes"
   "type":
@@ -8399,7 +8399,8 @@ guides:
     "location": "Lugar"
     "dates": "Fechas"
     "event_link": "Evento y resultados"
-    "empty": "Las páginas de los eventos del WJPC están en preparación. Mientras tanto, puedes explorar todas las competiciones en nuestro <a href=\"%events_link%\">calendario de eventos</a>."
+    "empty": "Las páginas de los eventos del WJPC están en preparación"
+    "empty_text": "Mientras tanto, puedes explorar todas las competiciones en nuestro <a href=\"%events_link%\">calendario de eventos</a>."
   "puzzles":
     "heading": "Todos los puzzles del Campeonato Mundial de Puzzles"
     "intro": "Todos los puzzles que se han montado en el Campeonato Mundial de Puzzles, edición a edición y empezando por la más reciente, con la mediana y el tiempo individual más rápido que los puzzleros han registrado en MySpeedPuzzling. Abre un puzzle para ver su clasificación completa."
@@ -12479,8 +12480,9 @@ my_activity:
         two_weeks: "Dos semanas siguientes"
         month: "Mes siguiente"
     numbers_label: "En cifras"
-    empty: "Nada registrado en este periodo."
-    empty_in_progress: "Aún no hay nada registrado – todavía hay tiempo."
+    empty: "Nada registrado en este periodo"
+    empty_in_progress: "Aún no hay nada registrado"
+    empty_in_progress_text: "Todavía hay tiempo."
     add_time: "Añadir un tiempo"
     pick_puzzle: "Elige mi próximo puzzle"
     level: "Nivel %level%"
@@ -15153,7 +15155,7 @@ insights:
         question: "¿Qué de mi estantería me va bien?"
         title: "Prueba ahora de tu estantería"
         predictions_off: "Las predicciones de tiempo están desactivadas en tus ajustes. La selección de tu estantería está hecha de ellas, así que queda vacía."
-        empty: "En esta selección no hay nada sin armar en tu estantería."
+        empty: "En esta selección no hay nada sin armar en tu estantería"
         lock:
             title: "{0}Puzzles de tu estantería elegidos para ti|{1}1 puzzle sin armar en tu estantería: mira si te va bien|[0,Inf[%count% puzzles sin armar en tu estantería: mira cuáles te van bien"
             text: "Los que mejor te van, con tu tiempo probable y a cuántos de sus puzzleros probablemente superarías."
@@ -15853,7 +15855,8 @@ my_fields:
     private_note: "Tus campos y lo que escribes en ellos solo los ves tú, también en un resultado que hiciste en pareja o en equipo."
     manage_link: "Gestionar mis campos"
     in_use_title: "Campos en uso (%count% de %limit%)"
-    empty: "Aún no tienes campos. Añade abajo uno ya preparado o crea el tuyo."
+    empty: "Aún no tienes campos"
+    empty_text: "Añade abajo uno ya preparado o crea el tuyo."
     for_results: "Resultados"
     for_collection_items: "Puzzles de la colección"
     move_up: "Subir"
@@ -16318,7 +16321,7 @@ data_import:
         nothing_why:
             repeats: "Filas que repiten otra fila del archivo: %number%"
             not_imported: "Filas que elegiste no importar: %number%"
-        none_on_profile: "Ninguna fila de este archivo está ya en tu perfil."
+        none_on_profile: "Ninguna fila de este archivo está ya en tu perfil"
         button_hint: "Se añade todo lo que esté listo cuando lo pulses. Se hace en segundo plano - puedes salir de la página."
         ready:
             adding: "Ahora mismo se están añadiendo filas de esta importación a tu perfil."
@@ -16438,7 +16441,7 @@ data_import:
         title: "Lo que añadió esta importación"
         intro: "Filas añadidas por esta importación: %number%. Puedes deshacer cualquier fila - se quita de tu perfil y se puede volver a añadir más adelante."
         intro_batch: "Filas añadidas esta vez: %number%. Puedes deshacer cualquier fila - se quita de tu perfil y se puede volver a añadir más adelante."
-        none: "Ahora mismo no hay nada de esta importación en tu perfil."
+        none: "Ahora mismo no hay nada de esta importación en tu perfil"
         made:
             result: "Resultado"
             collection: "En tu colección"
@@ -16462,7 +16465,7 @@ data_import:
             saved_not_added: "Tu respuesta está guardada. Las filas no se han podido añadir ahora; inténtalo de nuevo dentro de un rato."
         title: "Filas que esperan tu respuesta"
         intro: "Filas que esperan aquí: %number%. Cada una dice por qué; el resto de tu importación no se ve afectado."
-        none: "Aquí no espera ninguna fila."
+        none: "Aquí no espera ninguna fila"
         right: "Es correcto: añadirlo"
         anyway: "Añadir igualmente"
         again: "Intentar de nuevo"
@@ -17324,7 +17327,7 @@ data_import:
         bar:
             will_add: "{0}No se añadirá nada|{1}Se añadirá 1|[2,Inf[Se añadirán %number%"
             done: "Hecho - volver a la revisión"
-        empty: "Todavía no hay nada listo para añadir."
+        empty: "Todavía no hay nada listo para añadir"
         reading_again: "Tus filas se están leyendo: un momento. No se cuentan aquí hasta que estén leídas."
         reading_again_file: "Se está leyendo de nuevo tu archivo - un momento. Sus filas no cuentan aquí hasta que esté leído."
         taking_longer: "Está tardando más."
@@ -20490,7 +20493,8 @@ artists:
         search_placeholder: "Nombre del artista"
         search_button: "Buscar"
         show_all: "Ver todos los artistas"
-        empty: "Todavía no hay artistas: un artista aparece aquí en cuanto un puzzle lo menciona."
+        empty: "Todavía no hay artistas"
+        empty_text: "Un artista aparece aquí en cuanto un puzzle lo menciona."
         letters: "Artistas por inicial"
         all_link: "Todos los artistas de puzzles A–Z"
         for_artists_question: "¿Eres artista de puzzles?"
@@ -23989,7 +23993,8 @@ home_feed:
         following: "Inicia sesión para ver a la gente que sigues"
         sign_in: "Iniciar sesión"
     following:
-        empty: "Todavía no sigues a nadie. Sigue a puzzlers para ver aquí sus puzzles terminados."
+        empty: "Todavía no sigues a nadie"
+        empty_text: "Sigue a puzzlers para ver aquí sus puzzles terminados."
         find: "Buscar puzzlers"
     context:
         following: "Siguiendo"

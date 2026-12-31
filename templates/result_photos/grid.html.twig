@@ -33,7 +33,9 @@
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 
 {% block content %}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: back_url, fallbackTitle: back_title}) }}
+    {% if kind == 'player' %}<twig:PlayerHeader player="{{ player }}" :compact="true" />{% endif %}
+    {# The strip above leads to the player already: "Back to" only to where one came from #}
+    {{ include('_return_back_button.html.twig', kind == 'player' ? {} : {fallbackUrl: back_url, fallbackTitle: back_title}) }}
 
     {% set count %}<span data-testid="result-photos-count">{{ 'result_photos.grid.count'|trans({'%count%': summary.count}) }}</span>{% endset %}
     {{ include('_page_head.html.twig', {

@@ -8,11 +8,12 @@
     <div class="mx-auto" style="max-width: 500px;">
         {{ include('_page_head.html.twig', {title: 'pending_proposals.title'|trans}, with_context = false) }}
 
-        <div class="card">
-            <div class="card-body">
-                {% if proposals is empty %}
-                    <p class="text-muted mb-3">{{ 'pending_proposals.no_proposals'|trans }}</p>
-                {% else %}
+        {% if proposals is empty %}
+            {{ include('_nothing_here.html.twig', {icon: 'puzzle', title: 'pending_proposals.no_proposals'|trans, test_id: 'pending-proposals-none'}, with_context = false) }}
+        {% endif %}
+        <div{% if proposals is not empty %} class="card"{% endif %}>
+            <div{% if proposals is not empty %} class="card-body"{% endif %}>
+                {% if proposals is not empty %}
                     {% for proposal in proposals %}
                         <div class="pb-3 mb-3 border-bottom" data-testid="pending-proposal">
                             <div class="d-flex justify-content-between align-items-start mb-2">

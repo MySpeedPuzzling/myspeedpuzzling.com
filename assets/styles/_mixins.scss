@@ -281,19 +281,23 @@ $letter-steps: 115, 130, 165, 200;
   }
 }
 
-// A row that slides, inside an element with scroll_tabs_controller.js: the edge that hides more fades, and only while it hides something.
+// A row that slides, with scroll_tabs_controller.js on it or on the element around it: the edge that hides more fades, and only while it
+// hides something.
 // A mask, never a colour painted over the end: that one is a patch as soon as the row stands on another ground (RowFadeGuardTest)
 
 @mixin fades-where-it-goes-on($fade) {
-  .can-scroll-end > & {
+  .can-scroll-end > &,
+  &.can-scroll-end {
     mask-image: linear-gradient(to right, #000 calc(100% - #{$fade}), transparent);
   }
 
-  .can-scroll-start > & {
+  .can-scroll-start > &,
+  &.can-scroll-start {
     mask-image: linear-gradient(to left, #000 calc(100% - #{$fade}), transparent);
   }
 
-  .can-scroll-start.can-scroll-end > & {
+  .can-scroll-start.can-scroll-end > &,
+  &.can-scroll-start.can-scroll-end {
     mask-image: linear-gradient(to right, transparent, #000 $fade, #000 calc(100% - #{$fade}), transparent);
   }
 }
@@ -312,6 +316,14 @@ $goes-on-below: 28px;
       animation-timeline: scroll(self);
       animation-range: calc(100% - #{$goes-on-below}) 100%;
     }
+  }
+}
+
+// The filters above a list (_filters.scss). Online events' pages follow after 28 February 2027 (docs/TODO.md)
+
+@mixin filter-bar-fades {
+  :where(body:not(.links-as-before)) & {
+    @include fades-where-it-goes-on(2.5rem);
   }
 }
 

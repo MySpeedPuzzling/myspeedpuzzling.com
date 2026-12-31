@@ -4710,7 +4710,7 @@ recap_progress:
 "pending_proposals":
   "badge": "Čekající návrh"
   "go_to_admin": "Přejít do administrace"
-  "no_proposals": "Žádné čekající návrhy pro toto puzzle."
+  "no_proposals": "Žádné čekající návrhy pro toto puzzle"
   "reported_by": "Nahlásil"
   "title": "Čekající návrhy"
   "type":
@@ -8478,7 +8478,8 @@ guides:
     "location": "Místo"
     "dates": "Termín"
     "event_link": "Event a výsledky"
-    "empty": "Stránky eventů WJPC připravujeme. Mezitím můžeš procházet všechny soutěže ve skládání puzzle v našem <a href=\"%events_link%\">kalendáři eventů</a>."
+    "empty": "Stránky eventů WJPC připravujeme"
+    "empty_text": "Mezitím můžeš procházet všechny soutěže ve skládání puzzle v našem <a href=\"%events_link%\">kalendáři eventů</a>."
   "puzzles":
     "heading": "Puzzle ze všech ročníků mistrovství světa"
     "intro": "Všechna puzzle, která se skládala na mistrovství světa ve skládání puzzle, ročník po ročníku od nejnovějšího — s mediánem a nejrychlejším sólo časem, které puzzleři zapsali na MySpeedPuzzling. Otevři puzzle a uvidíš celý žebříček."
@@ -12478,8 +12479,9 @@ my_activity:
         two_weeks: "Další dva týdny"
         month: "Další měsíc"
     numbers_label: "V číslech"
-    empty: "V tomto období nejsou žádné záznamy."
-    empty_in_progress: "Zatím tu nic není – ještě je čas."
+    empty: "V tomto období nejsou žádné záznamy"
+    empty_in_progress: "Zatím tu nic není"
+    empty_in_progress_text: "Ještě je čas."
     add_time: "Přidat čas"
     pick_puzzle: "Vyber mi další puzzle"
     level: "Úroveň %level%"
@@ -15152,7 +15154,7 @@ insights:
         question: "Co z mé poličky mi sedne?"
         title: "Zkus z poličky"
         predictions_off: "Predikce časů máš v nastavení vypnuté. Výběr z poličky je z nich složený, takže zůstává prázdný."
-        empty: "V tomto výběru nemáš na poličce nic nesloženého."
+        empty: "V tomto výběru nemáš na poličce nic nesloženého"
         lock:
             title: "{0}Puzzle z tvojí poličky vybraná pro tebe|{1}1 nesložené puzzle na poličce – podívej se, jestli ti sedne|[2,4]%count% nesložená puzzle na poličce – podívej se, která ti sednou|[5,Inf[%count% nesložených puzzlí na poličce – podívej se, která ti sednou"
             text: "Ta, která ti sednou nejlépe, s tvým pravděpodobným časem a s tím, kolik jejich puzzlerů bude nejspíš pomalejších."
@@ -15852,7 +15854,8 @@ my_fields:
     private_note: "Svoje pole a to, co do nich napíšeš, vidíš jen ty - i u výsledku, který jsi skládal(a) ve dvojici nebo v týmu."
     manage_link: "Spravovat moje pole"
     in_use_title: "Používaná pole (%count% z %limit%)"
-    empty: "Zatím žádná pole. Přidej hotové pole níže, nebo si vytvoř vlastní."
+    empty: "Zatím žádná pole"
+    empty_text: "Přidej hotové pole níže, nebo si vytvoř vlastní."
     for_results: "Výsledky"
     for_collection_items: "Puzzle ve sbírce"
     move_up: "Posunout nahoru"
@@ -16317,7 +16320,7 @@ data_import:
         nothing_why:
             repeats: "Řádky, které opakují jiný řádek souboru: %number%"
             not_imported: "Řádky, které se podle tebe neimportují: %number%"
-        none_on_profile: "Žádný řádek tohoto souboru na svém profilu zatím nemáš."
+        none_on_profile: "Žádný řádek tohoto souboru na svém profilu zatím nemáš"
         button_hint: "Přidá se vše, co je ve chvíli stisknutí připravené. Běží to na pozadí - stránku můžeš opustit."
         ready:
             adding: "Řádky tohoto importu se právě přidávají na tvůj profil."
@@ -16437,7 +16440,7 @@ data_import:
         title: "Co tento import přidal"
         intro: "Řádky přidané tímto importem: %number%. Kterýkoli řádek můžeš vrátit zpět - odebere se z tvého profilu a později ho lze přidat znovu."
         intro_batch: "Řádky přidané tentokrát: %number%. Kterýkoli řádek můžeš vrátit zpět - odebere se z tvého profilu a později ho lze přidat znovu."
-        none: "Z tohoto importu teď na tvém profilu nic není."
+        none: "Z tohoto importu teď na tvém profilu nic není"
         made:
             result: "Výsledek"
             collection: "Ve tvé sbírce"
@@ -16461,7 +16464,7 @@ data_import:
             saved_not_added: "Tvoje odpověď je uložena. Řádky se teď nepodařilo přidat - zkus to za chvíli znovu."
         title: "Řádky, které čekají na tvoji odpověď"
         intro: "Řádky, které tu čekají: %number%. U každého je uvedeno proč - zbytku importu se to netýká."
-        none: "Nečeká tu žádný řádek."
+        none: "Nečeká tu žádný řádek"
         right: "Je to správně - přidat"
         anyway: "Přesto přidat"
         again: "Zkusit znovu"
@@ -17323,7 +17326,7 @@ data_import:
         bar:
             will_add: "{0}Nepřidá se nic|[0,Inf[Přidá se: %number%"
             done: "Hotovo - zpět na kontrolu"
-        empty: "Zatím není nic připraveno k přidání."
+        empty: "Zatím není nic připraveno k přidání"
         reading_again: "Tvoje řádky se čtou - okamžik. Dokud nebudou přečtené, tady se nepočítají."
         reading_again_file: "Tvůj soubor se právě čte znovu - chviličku. Jeho řádky se tu nepočítají, dokud není přečtený."
         taking_longer: "Trvá to déle."
@@ -20486,7 +20489,8 @@ artists:
         search_placeholder: "Jméno autora"
         search_button: "Hledat"
         show_all: "Zobrazit všechny autory"
-        empty: "Zatím tu nejsou žádní autoři – autor se tu objeví, jakmile ho uvede nějaké puzzle."
+        empty: "Zatím tu nejsou žádní autoři"
+        empty_text: "Autor se tu objeví, jakmile ho uvede nějaké puzzle."
         letters: "Autoři podle počátečního písmene"
         all_link: "Všichni autoři obrázků A–Z"
         for_artists_question: "Jsi autor obrázků na puzzle?"
@@ -23985,7 +23989,8 @@ home_feed:
         following: "Přihlas se a uvidíš lidi, které sleduješ"
         sign_in: "Přihlásit se"
     following:
-        empty: "Zatím nikoho nesleduješ. Sleduj puzzlery a uvidíš tu jejich složení."
+        empty: "Zatím nikoho nesleduješ"
+        empty_text: "Sleduj puzzlery a uvidíš tu jejich složení."
         find: "Najít puzzlery"
     context:
         following: "Sleduješ"

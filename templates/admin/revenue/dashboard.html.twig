@@ -33,7 +33,7 @@
 
     {{ include('filters/_one_of_few.html.twig', {
         slides: true,
-        attributes: {class: 'mb-3', 'aria-label': 'Period', 'data-testid': 'revenue-periods', 'data-controller': 'scroll-tabs', 'data-scroll-tabs-target': 'scroller'},
+        attributes: {class: 'mb-3', 'aria-label': 'Period', 'data-testid': 'revenue-periods'},
         pills: periods|map(item => {words: item.label, url: path('admin_revenue', {period: item.value, month: month|date('Y-m')}), chosen: item == period}),
     }, with_context = false) }}
 

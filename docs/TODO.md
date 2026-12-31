@@ -396,6 +396,8 @@ On both phones with an app 1.4.0:
   `_page_section.html.twig`, what the three event pages hand it and the second half of its test in `PageSectionsOnPagesTest` go
 - [ ] After 28 February: a scanner in a browser without a camera says "Another app may be using it" (`_showCameraProblem(null)`). A text of its own changes
   `_barcode_scanner_viewfinder.html.twig`, which every page with a search has, online events' too
+- [ ] After 28 February 2027: the competitors' list (`competitor_page/list.html.twig`), an event without puzzles (`event_parts/_more_puzzles.html.twig`), an empty bracket (`bracket.html.twig`) and an empty ranking in its embed (`league/ranking/_table.html.twig`) say it with `_nothing_here.html.twig`, then off the list in `NothingHereGuardTest`
+- [ ] After 28 February 2027: the row of filter pills fades at its edge on the pages of online events too: `body:not(.links-as-before)` in the mixin `filter-bar-fades` and the condition in `revealFocused()` of `scroll_tabs_controller.js` go, and the places of the registration (`_registration_rounds_choice.html.twig`) get `scroll-tabs`, then off the list in `RowFadeGuardTest`
 - [ ] After 28 February: the tabs of the organiser pages (`.mng-tabs`) and of the public standings (`data-standing-tabs`) get the smaller, closer
   words of a phone too: the `:not()` in `assets/styles/_tabs.scss` goes
 - [ ] After 28 February: the state of a round on a competitor's page ("Running", "Scheduled", "Stopped", "Time's up" in

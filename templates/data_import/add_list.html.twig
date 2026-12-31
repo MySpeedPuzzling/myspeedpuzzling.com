@@ -70,7 +70,7 @@
         {% elseif rows is empty and filters is not empty %}
             {{ include('data_import/_list_nothing_found.html.twig', {route: 'data_import_add_list', import_id: import.importId, filters: filters, test_id: 'import-add-list-none'}, with_context = false) }}
         {% elseif rows is empty %}
-            <p class="text-muted" data-testid="import-add-list-none">{{ 'data_import.add_list.empty'|trans }}</p>
+            {{ include('_nothing_here.html.twig', {icon: 'puzzle', title: 'data_import.add_list.empty'|trans, test_id: 'import-add-list-none'}, with_context = false) }}
         {% else %}
             {# A search that narrowed the list to the rows of one puzzle: one tap for all of them #}
             {% if one_puzzle is not null %}

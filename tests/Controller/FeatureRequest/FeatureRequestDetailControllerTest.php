@@ -12,6 +12,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class FeatureRequestDetailControllerTest extends WebTestCase
 {
+    private const string APP_THAT_SELLS_NOTHING = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.3.1; build/1300; Hotwire Native iOS; bridge-components: [button top-bar nav-badges]';
+
     public function testDetailPageLoadsForAnonymousUser(): void
     {
         $browser = self::createClient();
@@ -42,6 +44,32 @@ final class FeatureRequestDetailControllerTest extends WebTestCase
         $browser->request('GET', '/en/feature-requests/' . FeatureRequestFixture::FEATURE_REQUEST_POPULAR);
 
         $this->assertResponseIsSuccessful();
+    }
+
+    /**
+     * In place of the field for a comment: the members' lock. The window it opens lets a guest sign in, an app that sells nothing offers nothing
+     */
+    public function testWhoIsNoMemberFindsTheLockInPlaceOfTheField(): void
+    {
+        $browser = self::createClient();
+        $url = '/en/feature-requests/' . FeatureRequestFixture::FEATURE_REQUEST_POPULAR;
+        $lock = 'button[data-testid="feature-request-comment-lock"][data-bs-target="#membersExclusiveModal"]';
+
+        $guest = $browser->request('GET', $url);
+        self::assertCount(1, $guest->filter($lock));
+        self::assertCount(1, $guest->filter('#membersExclusiveModal a[href^="/login"]'));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(1, $browser->request('GET', $url)->filter($lock));
+
+        $app = $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => self::APP_THAT_SELLS_NOTHING]);
+        self::assertCount(1, $app->filter($lock));
+        self::assertCount(0, $app->filter('a[href="/en/membership"]'));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $member = $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => 'Mozilla/5.0']);
+        self::assertCount(0, $member->filter('[data-testid="feature-request-comment-lock"]'));
+        self::assertCount(1, $member->filter('textarea[name="feature_request_comment_form[content]"]'));
     }
 
     /**

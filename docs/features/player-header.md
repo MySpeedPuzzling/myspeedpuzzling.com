@@ -185,7 +185,7 @@ the MSP Rating place (`GetPlayerRatingRanking::sqlRankOf()`; it counts the ladde
 | `puzzle_library` | `tab="library"` (its own H1, visually hidden) |
 | list views: `collections/detail`, `wishlist/detail`, `unsolved_puzzles/detail`, `solved_puzzles/detail`, `sell-swap/detail`, `lend-borrow/detail` | `tab="library"` (`aria-current="true"`, not `"page"`) |
 | owner-only: `collections/{create,edit,edit_system,edit-item-comment}`, `wishlist/edit`, `unsolved_puzzles/edit`, `solved_puzzles/edit`, `sell-swap/{edit_settings,history}`, `lend-borrow/{edit_settings,history}` | `tab="library" :compact="true"` (strip) |
-| `export-puzzler-data` | `:compact="true"` (strip without a section) |
+| `export-puzzler-data`, `result_photos/grid` (a player's photos, for visitors too: a private player's page is a 404 for strangers before it) | `:compact="true"` (strip without a section, no query) |
 
 `tab` is validated into `Value\PlayerHeaderTab` (`from()`: a typo fails the page), which owns each tab's route,
 label key, owner-only flag and nofollow.

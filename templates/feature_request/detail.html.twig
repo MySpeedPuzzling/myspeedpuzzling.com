@@ -115,21 +115,7 @@
             </div>
         </div>
     {% elseif logged_user.profile is null or not logged_user.profile.activeMembership %}
-        <div class="card mb-3 position-relative">
-            <div class="card-body">
-                <textarea class="form-control mb-2" rows="3" disabled placeholder="{{ 'feature_requests.comment_placeholder'|trans }}"></textarea>
-                <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(var(--cz-body-bg-rgb), .8); border-radius: inherit;">
-                    <button
-                        class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm text-wrap"
-                        data-bs-toggle="modal"
-                        data-bs-target="#membersExclusiveModal"
-                    >
-                        {{ own_icon('lock', 'line', 'bi me-1') -}}
-                        {{ 'feature_requests.comment_members_only'|trans }}
-                    </button>
-                </div>
-            </div>
-        </div>
+        <div class="mb-3">{{ include('members_only/_glass.html.twig', {feature: 'request_comment', size: 'low', testid: 'feature-request-comment-lock'}, with_context = false) }}</div>
     {% endif %}
 
     {# Comments List #}

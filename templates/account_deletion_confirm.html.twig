@@ -31,34 +31,13 @@
             {% if summary is not null and not summary.isEmpty %}
                 {# The concrete stakes: what exactly disappears with the account #}
                 <p class="fw-bold mb-2">{{ 'account_deletion.confirm.summary_title'|trans }}</p>
-                <div class="row g-2 mb-4" id="deletion-summary">
-                    <div class="col-6 col-md-3">
-                        <div class="card card-body py-2 px-3 text-center h-100">
-                            <div class="h4 mb-0">{{ own_icon('time', 'line', 'bi me-1') }}{{ summary.solvingTimesCount|plain_number }}</div>
-                            <div class="fs-sm text-muted">{{ 'account_deletion.confirm.summary_solving_times'|trans }}</div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="card card-body py-2 px-3 text-center h-100">
-                            <div class="h4 mb-0">{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ summary.totalPieces|plain_number }}</div>
-                            <div class="fs-sm text-muted">{{ 'account_deletion.confirm.summary_pieces'|trans }}</div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="card card-body py-2 px-3 text-center h-100">
-                            <div class="h4 mb-0">
-                                {{ own_icon('time', 'line', 'bi me-1') }}{% if summary.totalSeconds|daysElapsed > 0 %}{{ summary.totalSeconds|daysElapsed }}d {% endif %}{{ summary.totalSeconds|hoursElapsed(false) }}h {{ summary.totalSeconds|minutesElapsed }}m
-                            </div>
-                            <div class="fs-sm text-muted">{{ 'account_deletion.confirm.summary_time'|trans }}</div>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="card card-body py-2 px-3 text-center h-100">
-                            <div class="h4 mb-0">{{ own_icon('list', 'line', 'bi me-1') }}{{ summary.collectionPuzzlesCount|plain_number }}</div>
-                            <div class="fs-sm text-muted">{{ 'account_deletion.confirm.summary_collections'|trans }}</div>
-                        </div>
-                    </div>
-                </div>
+                {% set time_spent %}{% if summary.totalSeconds|daysElapsed > 0 %}{{ summary.totalSeconds|daysElapsed }}d {% endif %}{{ summary.totalSeconds|hoursElapsed(false) }}h {{ summary.totalSeconds|minutesElapsed }}m{% endset %}
+                {{ include('_numbers.html.twig', {items: [
+                    {icon: 'puzzle', label: 'account_deletion.confirm.summary_solving_times'|trans, value: summary.solvingTimesCount|plain_number},
+                    {icon: 'pieces', label: 'account_deletion.confirm.summary_pieces'|trans, value: summary.totalPieces|plain_number},
+                    {icon: 'time', label: 'account_deletion.confirm.summary_time'|trans, value: time_spent},
+                    {label: 'account_deletion.confirm.summary_collections'|trans, value: summary.collectionPuzzlesCount|plain_number},
+                ], by_two: true, class: 'mb-4', attributes: {id: 'deletion-summary'}}, with_context = false) }}
                 {% if summary.hiddenResultsCount > 0 %}
                     <p class="fs-sm text-muted mt-n2 mb-4">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'hidden_results.account_deletion'|trans({'%count%': summary.hiddenResultsCount}) }}</p>
                 {% endif %}

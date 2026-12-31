@@ -3,11 +3,6 @@
     {% set monthFirstDay = date(this.year ~ '-' ~ ('%02d'|format(this.month)) ~ '-01') %}
     {% set currentMonthLabel = monthFirstDay|format_datetime(pattern='LLLL yyyy') %}
     {% set canGoForward = not this.isCurrentMonth %}
-    {% set categoryColors = {
-        'solo': '#fe4042',
-        'duo':  '#2ab8c4',
-        'team': '#7c6cf2'
-    } %}
 
     {# Nothing to draw: the line alone, with the month switch. A month may have solves without a day: they are in the list below,
        never in the grid #}
@@ -82,13 +77,13 @@
                                     {% if day is not null %}
                                         <span class="activity-calendar-cell-markers">
                                             {% if day.soloCount > 0 %}
-                                                <span class="activity-calendar-pill" style="background-color: {{ categoryColors.solo }};" title="{{ 'activity_calendar.solo_count'|trans({'%count%': day.soloCount}) }}">{{ day.soloCount }}</span>
+                                                <span class="activity-calendar-pill is-solo" title="{{ 'activity_calendar.solo_count'|trans({'%count%': day.soloCount}) }}">{{ day.soloCount }}</span>
                                             {% endif %}
                                             {% if day.duoCount > 0 %}
-                                                <span class="activity-calendar-pill" style="background-color: {{ categoryColors.duo }};" title="{{ 'activity_calendar.duo_count'|trans({'%count%': day.duoCount}) }}">{{ day.duoCount }}</span>
+                                                <span class="activity-calendar-pill is-duo" title="{{ 'activity_calendar.duo_count'|trans({'%count%': day.duoCount}) }}">{{ day.duoCount }}</span>
                                             {% endif %}
                                             {% if day.teamCount > 0 %}
-                                                <span class="activity-calendar-pill" style="background-color: {{ categoryColors.team }};" title="{{ 'activity_calendar.team_count'|trans({'%count%': day.teamCount}) }}">{{ day.teamCount }}</span>
+                                                <span class="activity-calendar-pill is-team" title="{{ 'activity_calendar.team_count'|trans({'%count%': day.teamCount}) }}">{{ day.teamCount }}</span>
                                             {% endif %}
                                             {# Unfinished competition results: an active day without a solve - never a "0" pill #}
                                             {% if day.unfinishedCount > 0 %}
@@ -105,9 +100,9 @@
                     </div>
 
                     <div class="d-flex flex-wrap gap-3 mt-3 small text-muted">
-                        <span><span class="activity-calendar-dot me-1" style="background-color: {{ categoryColors.solo }};"></span>{{ 'activity_calendar.legend_solo'|trans }} <strong class="text-body">{{ this.monthTotalSolo }}</strong></span>
-                        <span><span class="activity-calendar-dot me-1" style="background-color: {{ categoryColors.duo }};"></span>{{ 'activity_calendar.legend_duo'|trans }} <strong class="text-body">{{ this.monthTotalDuo }}</strong></span>
-                        <span><span class="activity-calendar-dot me-1" style="background-color: {{ categoryColors.team }};"></span>{{ 'activity_calendar.legend_team'|trans }} <strong class="text-body">{{ this.monthTotalTeam }}</strong></span>
+                        <span><span class="activity-calendar-dot is-solo me-1"></span>{{ 'activity_calendar.legend_solo'|trans }} <strong class="text-body">{{ this.monthTotalSolo }}</strong></span>
+                        <span><span class="activity-calendar-dot is-duo me-1"></span>{{ 'activity_calendar.legend_duo'|trans }} <strong class="text-body">{{ this.monthTotalDuo }}</strong></span>
+                        <span><span class="activity-calendar-dot is-team me-1"></span>{{ 'activity_calendar.legend_team'|trans }} <strong class="text-body">{{ this.monthTotalTeam }}</strong></span>
                         <span>{{ own_icon('first', 'line', 'bi activity-calendar-first-attempt me-1') }}{{ 'activity_calendar.legend_first_attempt'|trans }} <strong class="text-body">{{ this.monthTotalFirstAttempt }}</strong></span>
                     </div>
 
@@ -138,7 +133,7 @@
                     {% set card_lines = puzzle_card_lines(this.selectedDaySolvings|map(solve => solve.puzzleId)) %}
                     <ul class="result-rows result-rows-small list-unstyled mb-0" data-testid="calendar-day-results">
                         {% for solve in this.selectedDaySolvings %}
-                            {{ include('activity_calendar/_solve.html.twig', {solve: solve, tiers: this.difficultyTiers, position: loop.index, card_lines: card_lines[solve.puzzleId] ?? null, colours: categoryColors, viewer: logged_user.profile.playerId ?? null}, with_context = false) }}
+                            {{ include('activity_calendar/_solve.html.twig', {solve: solve, tiers: this.difficultyTiers, position: loop.index, card_lines: card_lines[solve.puzzleId] ?? null, viewer: logged_user.profile.playerId ?? null}, with_context = false) }}
                         {% endfor %}
                     </ul>
                 {% endif %}
@@ -149,7 +144,7 @@
                 {% set card_lines = puzzle_card_lines(this.shownMonthSolves|map(solve => solve.puzzleId)) %}
                 <ul class="result-rows result-rows-small list-unstyled mb-0" id="calendar-month-solves" data-testid="calendar-month-solves">
                     {% for solve in this.shownMonthSolves %}
-                        {{ include('activity_calendar/_solve.html.twig', {solve: solve, tiers: this.difficultyTiers, position: loop.index, card_lines: card_lines[solve.puzzleId] ?? null, colours: categoryColors, viewer: logged_user.profile.playerId ?? null, with_date: true}, with_context = false) }}
+                        {{ include('activity_calendar/_solve.html.twig', {solve: solve, tiers: this.difficultyTiers, position: loop.index, card_lines: card_lines[solve.puzzleId] ?? null, viewer: logged_user.profile.playerId ?? null, with_date: true}, with_context = false) }}
                     {% endfor %}
                 </ul>
                 {% if this.showMoreCount > 0 %}

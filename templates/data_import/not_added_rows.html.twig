@@ -65,7 +65,7 @@
     {{ include('data_import/_group_cards.html.twig', {import_id: import.importId, batch_id: batch_id, reasons: reasons, group_request_ids: group_request_ids, csrf: csrf}) }}
 
     {% if rows is empty %}
-        <p class="text-muted" data-testid="import-not-added-none">{{ 'data_import.not_added.none'|trans }}</p>
+        {{ include('_nothing_here.html.twig', {icon: 'puzzle', title: 'data_import.not_added.none'|trans, test_id: 'import-not-added-none'}, with_context = false) }}
     {% else %}
         <div class="card list-group list-group-flush import-rows">
             {% for row in rows %}

@@ -17,13 +17,14 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * A player's achievements page - the "Achievements" tab of the player pages (PlayerAchievementsController,
- * docs/features/player-header.md). Only members have achievements; a non-member owner gets the member tease.
+ * docs/features/player-header.md). Only members have achievements; a non-member owner gets the members' lock.
  */
 final class PlayerAchievementsPageTest extends WebTestCase
 {
     use QueryCountAssertions;
 
     private const string MEMBER_PAGE = '/en/player-achievements/' . PlayerFixture::PLAYER_WITH_STRIPE;
+    private const string APP_THAT_SELLS_NOTHING = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.3.1; build/1300; Hotwire Native iOS; bridge-components: [button top-bar nav-badges]';
 
     public function testOwnerSeesTheirAchievementsWithTheRevealForAnUnrevealedTier(): void
     {
@@ -235,8 +236,15 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // A page behind the profile: that is where its way in stands
         self::assertSelectorTextContains('.page-tab.active', 'Profile');
-        self::assertSelectorExists('a.btn[href="/en/membership"]');
+        self::assertSelectorExists('[data-members-glass="achievements"] [data-bs-target="#membersExclusiveModal"]');
+        self::assertSame('Try it free for 10 days', $crawler->filter('[data-members-glass="achievements"] .members-glass__button')->text());
+        self::assertSelectorTextContains('main', 'Your achievements are kept and come back with membership.');
         self::assertCount(0, $crawler->filter('.achievement-cell'));
+
+        // An app that sells nothing says what members get, no more
+        $app = $browser->request('GET', '/en/player-achievements/' . PlayerFixture::PLAYER_REGULAR, server: ['HTTP_USER_AGENT' => self::APP_THAT_SELLS_NOTHING]);
+        self::assertSame('What members get', $app->filter('[data-members-glass="achievements"] .members-glass__button')->text());
+        self::assertCount(0, $app->filter('a[href="/en/membership"]'));
 
         // Their XP history opens for them, without a membership
         $browser->click($crawler->filter('[data-testid="xp-history"]')->link());

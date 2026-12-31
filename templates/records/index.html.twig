@@ -68,8 +68,7 @@
         {# Pieces: the common counts as chips, any other count typed in. On phones one line that scrolls sideways, the
            chosen count scrolled into view (scroll_tabs_controller.js), the hidden edge fading #}
         {% set chips = constant('SpeedPuzzling\\Web\\Value\\RecordsFilter::PIECES_CHIPS') %}
-        <div class="records-scroll" data-controller="scroll-tabs">
-        <div class="filter-bar{{ is_android() ? ' filter-bar--android' }}" role="group" aria-label="{{ 'records.filters.pieces'|trans }}" data-scroll-tabs-target="scroller">
+        <div class="filter-bar{{ is_android() ? ' filter-bar--android' }}" role="group" aria-label="{{ 'records.filters.pieces'|trans }}" data-controller="scroll-tabs" data-scroll-tabs-target="scroller">
             {% for chip_pieces in chips %}
                 {% set target = f.withPieces(chip_pieces) %}
                 <a class="filter-pill" {{ _self.filter_link(target) }}{{ is_native_app() ? ' data-turbo-action="replace"' }}{% if pieces == chip_pieces %} aria-current="page"{% endif %}>
@@ -86,7 +85,6 @@
                        placeholder="{{ 'records.other_pieces'|trans }}" value="{{ pieces not in chips ? pieces }}">
                 <button type="submit" class="records-chip-go" aria-label="{{ 'records.show'|trans }}"><i class="bi bi-arrow-right-short" aria-hidden="true"></i></button>
             </form>
-        </div>
         </div>
 
         {# The other filters, each a pill, and the sheet with all of them (docs/design-system/filters.md). Their links are

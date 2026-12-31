@@ -29,6 +29,10 @@ $chart-hint-plain:       rgba(0, 0, 0, .8) !default;        // Chart.js's own
 $chart-card:             $raised !default;                  // a hint that looks like a list: its ground, line and words
 $chart-card-line:        $line !default;
 $chart-card-ink:         $ink !default;
+$calendar-solo:          #fe4042 !default;                  // the month calendar: alone, in a pair, in a team
+$calendar-duo:           #2ab8c4 !default;
+$calendar-team:          #7c6cf2 !default;
+$calendar-team-word:     #fff !default;                     // the number on a team's
 
 :root {
     --chart-ink: #{$chart-ink};
@@ -59,3 +63,11 @@ $chart-card-ink:         $ink !default;
 .chart-key-ink { background-color: $chart-ink; }
 .chart-key-other { background-color: $chart-other; }
 .chart-key-rest { background-color: $chart-rest; }
+
+// The month calendar: a day's numbers, the legend's dots and those of the list under it
+.activity-calendar {
+    .is-solo { background-color: $calendar-solo; }
+    .is-duo { background-color: $calendar-duo; }
+    .is-team { background-color: $calendar-team; }
+    .activity-calendar-pill.is-team { color: $calendar-team-word; }
+}

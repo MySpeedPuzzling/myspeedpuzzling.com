@@ -21,6 +21,9 @@ for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'HTML
     Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
 }
 
+// jsdom lays nothing out, no list gets another height
+globalThis.ResizeObserver = class { observe() {} };
+
 // jsdom does not say it has the focus, and Tom Select then ignores that a field was left
 document.hasFocus = () => true;
 

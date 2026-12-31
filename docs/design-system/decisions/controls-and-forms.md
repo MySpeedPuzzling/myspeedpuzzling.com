@@ -380,6 +380,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   country, and what you typed came after it. Now it is grey and goes away while you type, as in the other country fields.
   A chosen country goes away too while you type: on a computer the field is narrow and cut the name to "G…". It is back as
   soon as the field is empty, because Backspace there removes the country, and nobody should lose it unseen.
+- **Nationality and Time zone open their list at the tap** (31 December): they were the only two fields to choose from that
+  waited for a letter, and a tap that shows nothing looks broken. Why they waited is written nowhere (looked for it). The list
+  opens only at the person's own tap or key: open, it would cover the words when a link or a refused form puts the cursor
+  there. What is chosen is marked and in view, and the first row, "Choose your country", is grey: it takes the choice away.
 - **One grey for the hint in every field you choose from** (28 December, live): the colour of the other fields' hints. It
   was the browser's own, a little lighter. The pages of online events follow after 28 February.
 - **Turned down:** the word only while the field is in use. The field gets lower when you leave it, so the next tap can miss.

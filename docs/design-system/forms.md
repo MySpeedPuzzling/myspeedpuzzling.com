@@ -184,6 +184,8 @@ the page for it a second time and leave Puzzle too low.
   too, and the ×. After a choice the page stays where it is, as before. A search whose list waits for letters ("Somebody else?") comes up
   with the tap as well (`awaitsLetters()`), or the page would move under the typing. The × is there only while the words are in sight.
 - With a mouse: `fitToRoom()` in `tom_select_create_option.js`, no switch.
+- **A long list of its own** (Nationality, Time zone: `installLongList()` in `assets/long_list.js`): what is chosen is marked and
+  stays in view while the list gets its height. Rows are 44 px on a touch screen, 48 px in the Android app.
 
 Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKeyboardTest`.
 

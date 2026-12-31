@@ -549,11 +549,20 @@
 .ts-create-last .ts-dropdown-content:not(:has(.option ~ .option)) > .create.create--new {
     position: static;
 }
+// "Choose your country" in the list is the hint that takes the choice away, no country (assets/long_list.js)
+.ts-long-list .ts-dropdown [data-selectable].option[data-value=""] {
+    color: $text-soft;
+}
 // A finger needs 44px for a row, and its words stand in the middle of them
 @media (pointer: coarse) {
-    .ts-create-last .ts-dropdown [data-selectable].option {
+    :is(.ts-create-last, .ts-long-list) .ts-dropdown [data-selectable].option {
         min-height: 44px;
         align-content: center;
+    }
+
+    // What Android asks for a row
+    html.platform-android .ts-long-list .ts-dropdown [data-selectable].option {
+        min-height: 48px;
     }
 
     // 49 px, room for a finger on both systems

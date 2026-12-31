@@ -150,10 +150,13 @@ export default class extends Controller {
 
     /** Whether the page's first rows are not what the person asked for */
     isAnythingChosen() {
+        return this.sortBy !== '' || this.isFiltered() || this.isSearched();
+    }
+
+    isFiltered() {
         const params = new URLSearchParams(window.location.search);
 
-        return this.sortBy !== '' || this.chosen().length > 0 || this.isSearched()
-            || (!this.ready && ['brand', 'artist'].some((name) => (params.get(name) ?? '') !== ''));
+        return this.chosen().length > 0 || (!this.ready && ['brand', 'artist'].some((name) => (params.get(name) ?? '') !== ''));
     }
 
     isSearched() {
@@ -1040,6 +1043,8 @@ export default class extends Controller {
         // Of a list nobody knows (yet) no number is said, and never "nothing found": the pills alone
         if (this.fetchesRows && !this.far?.known) {
             if (this.hasVisibleCountTarget) this.visibleCountTarget.style.visibility = this.isAnythingChosen() ? 'hidden' : '';
+            // Its room is kept since the first paint, and a kept brand has no pill yet
+            if (this.hasRememberedNoteTarget) this.rememberedNoteTarget.hidden = !this.tellsLastTime || !this.isFiltered();
             this.pills?.show(on, { found: null });
 
             return;

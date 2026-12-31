@@ -210,7 +210,7 @@ async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage =
         <form id="print" data-action="submit->collection-filter#listToPrint"><input type="hidden" name="puzzles"></form>
         <div class="filter-place"${remember === null ? '' : ' data-collection-filter-target="place"'}><div class="filter-bar"><button id="filter-all"><span class="filter-pill-count"></span><span data-filters-on ${words('%count% on')}></span></button></div><input id="list-search" data-collection-filter-target="search" data-action="input->collection-filter#typed">
             <span data-collection-filter-target="visibleCount" ${words('%count% puzzle|%count% puzzles')} data-filter-words-of="%found% of %count%[ puzzles]">${puzzles.length} puzzles</span></div>
-        ${remember === null ? '' : `<input type="checkbox" data-remembers='${JSON.stringify(remember)}' data-collection-filter-target="remember">`}
+        ${remember === null ? '' : `<p hidden data-collection-filter-target="rememberedNote"></p><input type="checkbox" data-remembers='${JSON.stringify(remember)}' data-collection-filter-target="remember">`}
         <select data-collection-filter-target="manufacturer" data-action="change->collection-filter#filter"><option value="">Any</option></select>
         ${['', '1', '0'].map((value) => `<input type="radio" name="solved" value="${value}" ${value === '' ? 'checked' : ''} data-collection-filter-target="solvedChip" data-filter-of="solved" data-url-param="solved" data-action="change->collection-filter#filter">`).join('')}
         ${['', 'name', 'easiest'].map((value, index) => `<button type="button" data-collection-filter-target="sortChoice" data-sort="${value}" data-action="collection-filter#sort"${index === 0 ? ' aria-current="true"' : ''}><span class="action-list-icon"></span>${value}</button>`).join('')}
@@ -356,12 +356,13 @@ const scenarios = {
         const kept = () => JSON.parse(localStorage.getItem(key)).chosen;
         answers.takes = 30;
         await page({ storage, isHiddenByThePage: true, remember });
-        const before = { ...state(), listIsSeen: $('.opens-later') === null, address: location.search };
+        const saysLastTime = () => !$('[data-collection-filter-target="rememberedNote"]').hidden;
+        const before = { ...state(), listIsSeen: $('.opens-later') === null, address: location.search, saysLastTime: saysLastTime() };
         const firstRows = new Set();
         const watch = setInterval(() => { if (!part('rows').hidden) firstRows.add(here().slice(0, 3).join()); }, 1);
         await settle();
         clearInterval(watch);
-        const after = { ...state(), brand: $('select').value, kept: kept() };
+        const after = { ...state(), brand: $('select').value, kept: kept(), saysLastTime: saysLastTime() };
 
         // A redirect: Turbo puts the page's own address back before the list is known
         await page({ storage, remember });

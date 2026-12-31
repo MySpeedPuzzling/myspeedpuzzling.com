@@ -24,7 +24,7 @@ final class RememberedListsScriptTest extends TestCase
      * @var array{
      *     request: mixed, opened: mixed, off: mixed, address: string, left: int, failed: bool, noAnswer: bool, path: bool, quiet: mixed, showMore: mixed, lateAnswer: mixed,
      *     everybodys: mixed, database: mixed, boards: array<string, mixed>, cleared: mixed, gone: mixed, switchedOn: mixed, switchedOff: mixed, fullLoad: mixed,
-     *     room: mixed, pulled: mixed, pulledWithTheAddress: mixed, linkAfterAPull: mixed, fromAnotherPage: mixed, afterAPausePrivate: Look, afterAPauseWithTheAddress: mixed, changed: Look, fullLoadAnswered: Look, reloaded: mixed, reloadedElse: Look, back: Look, linkWithAFilter: Look, added: Look,
+     *     room: mixed, inVain: mixed, pulled: mixed, pulledWithTheAddress: mixed, linkAfterAPull: mixed, fromAnotherPage: mixed, afterAPausePrivate: Look, afterAPauseWithTheAddress: mixed, changed: Look, fullLoadAnswered: Look, reloaded: mixed, reloadedElse: Look, back: Look, linkWithAFilter: Look, added: Look,
      * }
      */
     private static array $facts;
@@ -198,6 +198,11 @@ final class RememberedListsScriptTest extends TestCase
             'cleared' => '',
             'off' => '',
         ], self::$facts['room'], 'Room for the line about last time only where it will come');
+        self::assertSame([
+            'browser' => ['after' => [3000], 'waits' => false],
+            'asked' => ['after' => [3000], 'waits' => true],
+            'nothingKept' => ['after' => [], 'waits' => false],
+        ], self::$facts['inVain'], 'The scripts never came');
         self::assertSame(41, self::$facts['added']['kept']['rows'] ?? null, 'A result was added: whole once, filtered the next time');
     }
 }

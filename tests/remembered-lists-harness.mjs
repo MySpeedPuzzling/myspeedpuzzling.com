@@ -213,14 +213,14 @@ facts.linkWithAFilter = { ...look(live), kept: kept() };
 live = await opens(state(), { visit: null, rows: 41 });
 facts.added = { ...look(live), kept: kept() };
 
-// The page's own line before the rows, while the browser loads it: do the rows wait, and with room for the line about last time?
-const [, line] = /<script>([\s\S]*?)<\/script>/.exec(readFileSync(new URL('../templates/filters/_remembered_rows.html.twig', import.meta.url), 'utf8'));
+// The page's own line before the pills or the rows, while the browser loads it: do the rows wait, and with room for the line about last time?
+const [, line] = /<script[^>]*>([\s\S]*?)<\/script>/.exec(readFileSync(new URL('../templates/filters/_remembered_opens.html.twig', import.meta.url), 'utf8'));
 const loads = ({ type = 'navigate', search = '', rows = 40, said = '', left = '/en/faq', always = false } = {}) => {
-    w.document.body.innerHTML = `<div data-controller="collection-filter"><span data-state="${JSON.stringify(state(said)).replaceAll('"', '&quot;')}"></span><div></div></div>`;
-    const shapes = list().lastElementChild;
-    Object.assign(shapes.dataset, { kept: KEY, seen: JSON.stringify(seen(rows)), ...(always ? { alwaysSaid: '' } : {}) });
-    new Function('document', 'localStorage', 'sessionStorage', 'location', 'performance', 'setTimeout', line)(
-        { readyState: 'loading', currentScript: { previousElementSibling: shapes } }, w.localStorage, { getItem: (key) => (key === 'msp-last-page' ? left : null) }, { search, pathname: PATH }, { getEntriesByType: () => [{ type }] }, () => {},
+    w.document.body.innerHTML = `<div data-controller="collection-filter"><span data-state="${JSON.stringify(state(said)).replaceAll('"', '&quot;')}"></span><i></i></div>`;
+    const script = list().lastElementChild;
+    Object.assign(script.dataset, { kept: KEY, seen: JSON.stringify(seen(rows)), ...(always ? { alwaysSaid: '' } : {}) });
+    new Function('document', 'localStorage', 'sessionStorage', 'location', 'performance', line)(
+        { readyState: 'loading', currentScript: script }, w.localStorage, { getItem: (key) => (key === 'msp-last-page' ? left : null) }, { search, pathname: PATH }, { getEntriesByType: () => [{ type }] },
     );
 
     return [...list().classList].join(' ');
@@ -243,6 +243,18 @@ keep({ chosen: '' });
 facts.room.cleared = loads();
 keep(null);
 facts.room.off = loads();
+
+// The scripts never came: the whole list after three seconds, but not while it is asked for with the filters
+const [, clock] = /<script>([\s\S]*?)<\/script>/.exec(readFileSync(new URL('../templates/filters/_remembered_rows.html.twig', import.meta.url), 'utf8'));
+const waitsInVain = (attributes) => {
+    w.document.body.innerHTML = `<div data-controller="collection-filter" ${attributes}><i></i></div>`;
+    const later = [];
+    new Function('document', 'setTimeout', clock)({ readyState: 'loading', currentScript: list().firstElementChild }, (then, after) => later.push([then, after]));
+    later.forEach(([then]) => then());
+
+    return { after: later.map(([, after]) => after), waits: list().classList.contains('opens-later') };
+};
+facts.inVain = { browser: waitsInVain('class="opens-later"'), asked: waitsInVain('class="opens-later" data-asks'), nothingKept: waitsInVain('') };
 
 // --- The puzzle database: its window is picked without a wheel, a search takes the window away, and an address with filters brings the
 // list only after the page

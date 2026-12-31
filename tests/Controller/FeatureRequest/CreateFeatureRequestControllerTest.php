@@ -90,7 +90,9 @@ final class CreateFeatureRequestControllerTest extends WebTestCase
         ]);
 
         $this->assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('the limit of 3 feature suggestions this month', $crawler->filter('main [role=alert]')->text());
+        $sentence = $crawler->filter('main [role=alert]')->text();
+        self::assertStringContainsString('the limit of 3 feature suggestions this month', $sentence);
+        self::assertStringContainsString('copy your text, it stays here for one day only', $sentence, 'As long as assets/kept_words.js keeps it');
         self::assertSame('One more', $crawler->filter('#feature_request_form_title')->attr('value'));
         self::assertSame('Written for a long time.', $crawler->filter('#feature_request_form_description')->text());
         self::assertSame('new-request-title', $crawler->filter('#feature_request_form_title')->attr('data-kept-words-refused-at-value'));

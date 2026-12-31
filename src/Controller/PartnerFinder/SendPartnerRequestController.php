@@ -84,7 +84,7 @@ final class SendPartnerRequestController extends AbstractController
         } catch (PartnerRequestLimitReached) {
             return $this->refused($request, $listingId, $back, 'warning', 'partner_finder.request.flash.limit_reached');
         } catch (PartnerRequestNotPossible) {
-            return $this->refused($request, $listingId, $back, 'warning', 'partner_finder.request.flash.not_possible');
+            return $this->refused($request, $listingId, $back, 'warning', 'partner_finder.request.flash.not_possible', isOver: true);
         }
 
         // Also when nothing was sent because of a block - the sender must not be able to tell. So the row says it itself: on
@@ -107,9 +107,10 @@ final class SendPartnerRequestController extends AbstractController
 
     /**
      * The form stands in the frame of its row (partner_finder/_listing_action.html.twig): a redirect would draw only the row
-     * anew, without the note, and nobody would see the message of the page. The form stays and says it.
+     * anew, without the note, and nobody would see the message of the page. The form stays and says it. `$isOver`: a second
+     * try can never work, the form loses its button.
      */
-    private function refused(Request $request, string $listingId, Response $back, string $type, string $message): Response
+    private function refused(Request $request, string $listingId, Response $back, string $type, string $message, bool $isOver = false): Response
     {
         $words = $this->translator->trans($message);
 
@@ -121,9 +122,10 @@ final class SendPartnerRequestController extends AbstractController
 
         $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
-        return $this->render('form/_refused_stream.html.twig', [
-            'target' => 'partner-refused-' . $listingId,
+        return $this->render('partner_finder/_refused_stream.html.twig', [
+            'listing_id' => $listingId,
             'words' => $words,
+            'is_over' => $isOver,
         ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 }

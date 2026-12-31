@@ -5171,6 +5171,7 @@ feature_requests:
         description_placeholder: "何を見たいですか、なぜそれが価値がありますか？"
         description_help: "「なぜ」に焦点を当ててください — どんな問題を解決しますか、どんな価値をもたらしますか？最大2000文字。"
         submit: "提案を送信"
+        limit_reached: "今月の提案上限（3件）に達しました。この提案は来月送信できます。入力した文章がここに残るのは1日だけですので、コピーしておいてください。"
         save: "変更を保存"
 
 puzzle_intelligence:

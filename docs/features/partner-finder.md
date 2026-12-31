@@ -363,8 +363,9 @@ notification, no e-mail, no exception. Otherwise: `PartnerFinderAttendance::ensu
 `Notification` (`PartnerRequest`, `targetPartnerRequest`, actor = sender) and `SendPartnerRequestEmail(requestId)` with
 `DispatchAfterCurrentBusStamp` (after the commit). The controller answers what was sent in the row itself: "Sent" takes
 the place of the form (`_sent_stream.html.twig`), the same bytes whatever was stored. `.limit_reached` and `.not_possible` are about the senders themselves:
-from the row's frame they answer 422 and stand above the note, which stays (`form/_refused_stream.html.twig`; a redirect drew
-only the row anew, without the note and without the sentence). Without a frame every answer is a flash after a 303 to `return` (`partner_finder.request.flash.sent`, also for a block). The
+from the row's frame they answer 422 and stand above the note, which stays (`partner_finder/_refused_stream.html.twig`; a
+redirect drew only the row anew, without the note and without the sentence). `.not_possible` can never be sent from this form, so
+it also takes away the button and the line about what they will be told. Without a frame every answer is a flash after a 303 to `return` (`partner_finder.request.flash.sent`, also for a block). The
 page itself shows "Sent" from its `EXISTS` on `partner_request`; nothing is stored for a block.
 
 **E-mail** - `SendPartnerRequestEmail` is routed to `async` (`config/packages/messenger.php`, like the digest).

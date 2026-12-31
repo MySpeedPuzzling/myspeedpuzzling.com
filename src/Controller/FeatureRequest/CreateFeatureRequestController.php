@@ -76,8 +76,9 @@ final class CreateFeatureRequestController extends AbstractController
             } catch (HandlerFailedException $e) {
                 $previous = $e->getPrevious();
                 if ($previous instanceof FeatureRequestLimitReached) {
-                    // The words stay for next month: the page comes back as they were typed, with 422
-                    $form->addError(new FormError($this->translator->trans('feature_requests.limit_reached')));
+                    // The page comes back as it was typed, with 422. This device keeps the words for a day only
+                    // (assets/kept_words.js), so the sentence asks to copy them
+                    $form->addError(new FormError($this->translator->trans('feature_requests.form.limit_reached')));
                 } else {
                     throw $e;
                 }

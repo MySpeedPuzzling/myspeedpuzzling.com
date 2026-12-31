@@ -75,7 +75,7 @@
             <details class="pf-contact" id="partner-contact-{{ row.listingId }}">
                 <summary class="btn btn-outline-secondary btn-sm pf-contact-toggle">{{ 'partner_finder.listing.contact'|trans }}</summary>
                 <form class="pf-contact-panel" method="post" action="{{ path('partner_request_send', {listingId: row.listingId}) }}">
-                    {# Why it was not sent (form/_refused_stream.html.twig): the note stays under it. Empty it is no row of the
+                    {# Why it was not sent (_refused_stream.html.twig): the note stays under it. Empty it is no row of the
                        grid, so it takes no gap #}
                     <div id="partner-refused-{{ row.listingId }}" style="display: contents"></div>
                     <input type="hidden" name="_token" value="{{ csrf_token('partner_request') }}">
@@ -103,7 +103,7 @@
                         <textarea class="form-control" id="pf-note-{{ row.listingId }}" name="note" rows="2" maxlength="200" placeholder="{{ 'partner_finder.listing.contact_note_placeholder'|trans }}" aria-describedby="pf-note-{{ row.listingId }}-help"></textarea>
                         {{ include('form/_help.html.twig', {words: 'partner_finder.listing.contact_help'|trans, id: 'pf-note-' ~ row.listingId ~ '-help'}, with_context: false) }}
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">{{ 'partner_finder.listing.contact_send'|trans }}</button>
+                    <button type="submit" class="btn btn-primary w-100" id="partner-send-{{ row.listingId }}">{{ 'partner_finder.listing.contact_send'|trans }}</button>
                 </form>
             </details>
         {% endif %}

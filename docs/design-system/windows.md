@@ -40,7 +40,9 @@ Until 28 February 2027 the pages of online events, the results desk and the part
   that was typed and chosen, never a message over the page the window left behind: `form/_refused.html.twig` as the first thing in the
   form, 422. A window a script has changed since it was opened (who is asked for what, what is offered) is not drawn anew, only the
   sentence comes into its empty first element: `form/_refused_stream.html.twig`. The same in a form inside a row's frame (the partner
-  finder), where a message of the page would not be seen at all. Only what can never be sent again closes the window.
+  finder), where a message of the page would not be seen at all. In a window the sentence is the first thing, so the window goes to its very
+  top: its name and × stay in sight. Only what can never be sent again closes the window. In a row's form it takes the button away
+  instead, the typed words stay to be copied.
 - **A window with a wrong field** shows its topmost mistake by itself, like every refused form ([forms.md](forms.md), `refused_form.js`): the
   field, or the sentence about the whole form when that stands higher. The shared window then leaves the scroll and the focus alone.
 

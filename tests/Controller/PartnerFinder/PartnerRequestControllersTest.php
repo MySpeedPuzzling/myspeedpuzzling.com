@@ -114,6 +114,15 @@ final class PartnerRequestControllersTest extends WebTestCase
         self::assertSame($answers['not blocked'], $answers['blocked']);
         self::assertStringContainsString('may have been closed', $answers['blocked']['closed']);
         self::assertStringContainsString('try again tomorrow', $answers['blocked']['over the limit']);
+
+        // Closed is for good: the button goes, the note stays to be copied. Tomorrow it can be sent
+        $noButton = 'action="remove" target="partner-send-' . PartnerFinderFixture::LISTING_REGULAR_PAIR . '"';
+        self::assertStringContainsString($noButton, $answers['blocked']['closed']);
+        self::assertStringNotContainsString($noButton, $answers['blocked']['over the limit']);
+        $connection->executeStatement('DELETE FROM user_block WHERE blocked_id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]);
+        $page = $browser->request('GET', self::RETURN_PATH . '/partners');
+        self::assertCount(1, $page->filter('button#partner-send-' . PartnerFinderFixture::LISTING_REGULAR_PAIR), 'It is on the page under this id');
+        self::assertCount(1, $page->filter('#pf-note-' . PartnerFinderFixture::LISTING_REGULAR_PAIR . '-help'));
     }
 
     /**

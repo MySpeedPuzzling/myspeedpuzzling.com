@@ -5,6 +5,7 @@ import { haptic } from '../haptics.js';
 import { disposeBootstrapInstance } from '../left_page_release.js';
 import { ask } from '../question.js';
 import { dateLocale } from '../date_locale.js';
+import { ScreenWakeLock } from '../online/wake_lock.js';
 import {
     browserRandomBytes,
     elapsedAt,
@@ -96,13 +97,20 @@ export default class extends Controller {
         newUrl: String,
         lastEnd: String,
         whenTexts: Object,
+        // The player switched "Display always on" off here: Start and Continue leave it off (kept by Turbo's Back)
+        screenMaySleep: Boolean,
     };
 
     connect() {
         this._outbox = stopwatchOutbox();
         this._serverOffset = this._calculateServerOffset();
         this._rafId = null;
-        this._wakeLock = null;
+        this._wakeLock = new ScreenWakeLock({ onChange: () => this._showWakeLock() }).attach();
+        this._askedOnceMore = false;
+        this._onAwayOrBack = () => { this._askedOnceMore = false; };
+        this._onTap = (event) => this._askWithTap(event);
+        document.addEventListener('visibilitychange', this._onAwayOrBack);
+        document.addEventListener('pointerup', this._onTap);
         this._currentMilestoneIndex = 0;
         this._lastRank = null;
         this._asking = false;
@@ -129,7 +137,7 @@ export default class extends Controller {
 
         if (this.statusValue === 'running') {
             this._startRaf();
-            this._requestWakeLock();
+            this._keepScreenOn();
         } else {
             this._renderTime(this._totalPreviousMs);
         }
@@ -160,15 +168,6 @@ export default class extends Controller {
         document.addEventListener('live-card:tap', this._onNotedTap);
         this._tellWhatIsShown();
 
-        this._visibilityHandler = () => {
-            if (document.visibilityState === 'visible' && this.statusValue === 'running' && this._wakeLock === null) {
-                if (this.hasWakeLockCheckboxTarget && this.wakeLockCheckboxTarget.checked) {
-                    this._requestWakeLock();
-                }
-            }
-        };
-        document.addEventListener('visibilitychange', this._visibilityHandler);
-
         this._swallowSpaceKeyUp = false;
         this._keyDownHandler = (event) => this._onKeyDown(event);
         this._keyUpHandler = (event) => this._onKeyUp(event);
@@ -178,14 +177,16 @@ export default class extends Controller {
 
     disconnect() {
         this._stopRaf();
-        this._releaseWakeLock();
+        this._wakeLock.release();
+        this._wakeLock.detach();
+        document.removeEventListener('visibilitychange', this._onAwayOrBack);
+        document.removeEventListener('pointerup', this._onTap);
         this._unsubscribeSync?.();
         this._clearSyncTimers();
         window.clearTimeout(this._noteTimer);
         window.clearInterval(this._rowsTick);
         window.removeEventListener('online', this._onOnlineChange);
         window.removeEventListener('offline', this._onOnlineChange);
-        document.removeEventListener('visibilitychange', this._visibilityHandler);
         document.removeEventListener('live-card:ready', this._onCardReady);
         document.removeEventListener('live-card:tap', this._onNotedTap);
         document.removeEventListener('keydown', this._keyDownHandler);
@@ -313,7 +314,7 @@ export default class extends Controller {
         this._updateFinishLink();
         this._updateButtons();
         this._startRaf();
-        this._requestWakeLock();
+        this._keepScreenOn();
         this._saveAnchor(at);
 
         this._outbox.add({ action: 'start', stopwatchId, at, body: { puzzleId: this.puzzleIdValue || null } });
@@ -335,7 +336,7 @@ export default class extends Controller {
         this._applyState({ status: 'paused', laps: lap, totalMs: shownTotalMs, lastStartAt: null });
         this._updateButtons();
         this._renderTime(shownTotalMs);
-        this._releaseWakeLock();
+        this._wakeLock.release();
         this._saveAnchor(at);
 
         this._outbox.add({ action: 'pause', stopwatchId: this.stopwatchIdValue, at, body: { shownTotalMs, lap } });
@@ -348,7 +349,7 @@ export default class extends Controller {
         this._applyState({ status: 'running', laps: lap + 1, totalMs: this._totalPreviousMs, lastStartAt: at });
         this._updateButtons();
         this._startRaf();
-        this._requestWakeLock();
+        this._keepScreenOn();
         this._saveAnchor(at);
 
         this._outbox.add({ action: 'resume', stopwatchId: this.stopwatchIdValue, at, body: { lap } });
@@ -386,7 +387,7 @@ export default class extends Controller {
         const url = event.params.then ?? this.resetUrlValue;
 
         this._stopRaf();
-        this._releaseWakeLock();
+        this._wakeLock.release();
 
         saveAnchor(localStorage, stopwatchId, null, Date.now());
         this._outbox.add({ action: 'reset', stopwatchId, at: Date.now(), body: {} });
@@ -931,13 +932,13 @@ export default class extends Controller {
         }
     }
 
-    async toggleWakeLock() {
-        if (!this.hasWakeLockCheckboxTarget) return;
+    toggleWakeLock() {
+        this.screenMaySleepValue = !this.wakeLockCheckboxTarget.checked;
 
-        if (this.wakeLockCheckboxTarget.checked) {
-            await this._requestWakeLock();
+        if (this.screenMaySleepValue) {
+            this._wakeLock.release();
         } else {
-            this._releaseWakeLock();
+            this._keepScreenOn();
         }
     }
 
@@ -1245,7 +1246,7 @@ export default class extends Controller {
     }
 
     _hideWakeLockIfUnsupported() {
-        if (!('wakeLock' in navigator) && this.hasWakeLockToggleTarget) {
+        if (!this._wakeLock.isSupported() && this.hasWakeLockToggleTarget) {
             this.wakeLockToggleTarget.classList.add('d-none');
         }
     }
@@ -1372,30 +1373,46 @@ export default class extends Controller {
 
     // --- Wake Lock ---
 
-    async _requestWakeLock() {
-        if (!('wakeLock' in navigator)) return;
-        try {
-            this._wakeLock = await navigator.wakeLock.request('screen');
-            this._wakeLock.addEventListener('release', () => {
-                this._wakeLock = null;
-                this._syncWakeLockCheckbox();
-            });
-            this._syncWakeLockCheckbox();
-        } catch {
-            this._syncWakeLockCheckbox();
+    // While the clock runs, unless the player switched it off here
+    _keepScreenOn() {
+        if (!this.screenMaySleepValue) {
+            this._askedOnceMore = false;
+            this._wakeLock.request();
         }
     }
 
-    _releaseWakeLock() {
-        if (this._wakeLock) {
-            this._wakeLock.release();
-            this._wakeLock = null;
-            this._syncWakeLockCheckbox();
+    // Safari grants the first lock only from a tap, and choosing the puzzle loads the page again: the next tap anywhere asks.
+    // The switch asks for itself - granted before its own click, the click would turn it off
+    _askWithTap(event) {
+        const { state, wanted } = this._wakeLock;
+
+        if (wanted && ['denied', 'released'].includes(state) && !(this.hasWakeLockToggleTarget && this.wakeLockToggleTarget.contains(event.target))) {
+            this._wakeLock.request();
         }
     }
 
-    _syncWakeLockCheckbox() {
+    /**
+     * The switch says what the player wants, not what the browser holds just now: every browser takes the lock from a hidden page
+     * (the phone locked, another tab) and ScreenWakeLock asks again on the way back, so nothing changes here meanwhile. It is off
+     * only when nobody wants it (Stop, switched off) or when a page in sight gets none.
+     *
+     * A lock that goes while the page is in sight is asked for once more: a phone that froze the page tells it "visible" first and
+     * of the lost lock after that. Lost again without having been away, it stays off - a browser that grants and takes at once is
+     * not asked for ever
+     */
+    _showWakeLock() {
         if (!this.hasWakeLockCheckboxTarget) return;
-        this.wakeLockCheckboxTarget.checked = this._wakeLock !== null;
+
+        const { state, wanted } = this._wakeLock;
+        const isLostInSight = wanted && state === 'released' && document.visibilityState === 'visible';
+
+        if (state === 'active') {
+            this.wakeLockCheckboxTarget.checked = true;
+        } else if (isLostInSight && !this._askedOnceMore) {
+            this._askedOnceMore = true;
+            this._wakeLock.request();
+        } else if (!wanted || state === 'denied' || isLostInSight) {
+            this.wakeLockCheckboxTarget.checked = false;
+        }
     }
 }

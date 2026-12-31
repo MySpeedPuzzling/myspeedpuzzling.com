@@ -136,6 +136,7 @@ function page({ own = null, rows = [], facts = {}, shown = true, element = true,
         ${together ? `<button id="zero" data-action="stopwatch#backToZero" data-stopwatch-confirm-param="Back to 0:00?" data-native-confirm-button="Back"></button>
             <div data-stopwatch-target="people"><a id="people" data-stopwatch-target="peopleLink" data-url="/en/stopwatch-people/00000000-0000-0000-0000-000000000000" data-new-url="/en/stopwatch-people/new" data-action="stopwatch#openPeople" href="#"><small data-stopwatch-target="peopleWhen"></small></a></div>
             <p class="d-none" data-stopwatch-target="prepared"></p>` : ''}
+        <label data-stopwatch-target="wakeLockToggle"><input type="checkbox" id="awake" data-stopwatch-target="wakeLockCheckbox" data-action="stopwatch#toggleWakeLock"></label>
         <div class="d-none" data-stopwatch-target="syncStatus"><span data-stopwatch-target="syncText"></span></div>
         <ul>${rows.map(row).join('')}</ul>
         <div id="question" data-stopwatch-target="switchDialog"><b data-stopwatch-target="switchTitle"></b>
@@ -208,6 +209,49 @@ const isAsked = () => document.getElementById('question').classList.contains('sh
 const stopped = (id, more = {}) => ({ id, title: 'Winter Village', running: false, laps: 1, totalMs: 10 * MINUTE, lastStartAt: null, ...more });
 const running = (id, more = {}) => ({ id, title: 'Winter Village', running: true, laps: 1, totalMs: 0, lastStartAt: clock.now() - 10 * MINUTE, ...more });
 
+// The browser's screen lock: how often it was asked for, how many are held. It takes them from a page that is hidden
+function screenLock() {
+    const lock = { asked: 0, refuses: false, takesAtOnce: false, held: new Set() };
+    const letGo = (sentinel) => {
+        if (!sentinel.released) {
+            sentinel.released = true;
+            lock.held.delete(sentinel);
+            sentinel.dispatchEvent(new window.Event('release'));
+        }
+    };
+    lock.takeAll = () => [...lock.held].forEach(letGo);
+    device.wakeLock = {
+        async request() {
+            lock.asked += 1;
+            if (lock.refuses) {
+                throw new window.DOMException('Power saving', 'NotAllowedError');
+            }
+            const sentinel = Object.assign(new window.EventTarget(), { released: false, release: async () => letGo(sentinel) });
+            lock.held.add(sentinel);
+            if (lock.takesAtOnce) {
+                window.setTimeout(() => letGo(sentinel), 1);
+            }
+
+            return sentinel;
+        },
+    };
+
+    return lock;
+}
+
+let isHidden = false;
+Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (isHidden ? 'hidden' : 'visible') });
+
+async function hide(lock, hidden) {
+    isHidden = hidden;
+    if (hidden) {
+        lock.takeAll();
+    }
+    document.dispatchEvent(new window.Event('visibilitychange'));
+    await clock.advance(20);
+}
+const isAwakeOn = () => document.getElementById('awake').checked;
+
 // A whole session with the thumb, the network gone for its second half: what is kept, sent and shown
 async function session(element) {
     const from = clock.now();
@@ -248,6 +292,172 @@ const START_TOKEN = { installationId: 'install-0001', environment: 'sandbox', ca
 const SECRET = 'cd'.repeat(32);
 
 const scenarios = {
+    // --- "Display always on": what the player wants, not what the browser holds just now ---
+
+    async 'the phone locked and back: asked for again, the switch stays on all the time'() {
+        const lock = screenLock();
+        await open(page());
+        assert.deepEqual([lock.asked, isAwakeOn()], [0, false]);
+        await click('start');
+        assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [1, 1, true]);
+
+        for (const asked of [2, 3]) {
+            await hide(lock, true);
+            assert.deepEqual([lock.held.size, isAwakeOn()], [0, true]);
+            await hide(lock, false);
+            assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [asked, 1, true]);
+        }
+    },
+
+    async 'switched on before Start it stays on over a locked phone too'() {
+        const lock = screenLock();
+        await open(page());
+        await click('awake');
+        await hide(lock, true);
+        await hide(lock, false);
+        assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [2, 1, true]);
+        await click('start');
+        assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [2, 1, true]);
+    },
+
+    async 'Stop lets it go, Continue asks again, also right after Stop'() {
+        const lock = screenLock();
+        await open(page({ own: running(FIRST) }));
+        assert.deepEqual([lock.asked, isAwakeOn()], [1, true]);
+        await click('stop');
+        assert.deepEqual([lock.held.size, isAwakeOn()], [0, false]);
+        await hide(lock, true);
+        await hide(lock, false);
+        assert.equal(lock.asked, 1, 'a stopped clock lets the screen sleep');
+        await click('continue');
+        assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [2, 1, true]);
+        document.getElementById('stop').click();
+        await click('continue');
+        assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [3, 1, true]);
+    },
+
+    async 'switched off it stays off: over a locked phone, Stop, Continue and Back, until it is switched on'() {
+        const lock = screenLock();
+        await open(page({ own: running(FIRST) }));
+        await click('awake');
+        assert.deepEqual([lock.held.size, isAwakeOn()], [0, false]);
+        await hide(lock, true);
+        await hide(lock, false);
+        await click('stop');
+        await click('continue');
+        // Turbo's Back puts a copy of the page there
+        const copy = document.querySelector('[data-controller="stopwatch"]').cloneNode(true);
+        await open('');
+        document.body.append(copy);
+        await clock.advance(20);
+        assert.deepEqual([lock.asked, isAwakeOn()], [1, false]);
+        await click('awake');
+        await click('stop');
+        await click('continue');
+        assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [3, 1, true]);
+    },
+
+    async 'refused: the switch says off, the clock runs, and the way back asks once more'() {
+        const lock = screenLock();
+        lock.refuses = true;
+        await open(page());
+        const tappedAt = clock.now();
+        await click('start');
+        assert.equal(server.sent[0].body.tappedMsAgo, 0);
+        assert.deepEqual([lock.asked, isAwakeOn()], [1, false]);
+        await click('awake');
+        assert.deepEqual([lock.asked, isAwakeOn()], [2, false]);
+        await clock.advance(1000 - (clock.now() - tappedAt) + 20);
+        assert.equal(digits(), '00:00:01');
+        lock.refuses = false;
+        await hide(lock, true);
+        await hide(lock, false);
+        assert.deepEqual([lock.asked, isAwakeOn()], [3, true]);
+    },
+
+    async 'a phone that froze the page says "visible" first and tells of the lost lock after it: asked for again, every time'() {
+        const lock = screenLock();
+        await open(page({ own: running(FIRST) }));
+
+        for (const asked of [2, 3, 4]) {
+            await hide(lock, false);
+            assert.deepEqual([lock.asked, isAwakeOn()], [asked - 1, true], 'the lost one still looks held');
+            lock.takeAll();
+            assert.equal(isAwakeOn(), true);
+            await clock.advance(20);
+            assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [asked, 1, true]);
+        }
+    },
+
+    async 'power saving in the middle: asked once more, refused, off'() {
+        const lock = screenLock();
+        await open(page({ own: running(FIRST) }));
+        lock.refuses = true;
+        lock.takeAll();
+        await clock.advance(5000);
+        assert.deepEqual([lock.asked, isAwakeOn()], [2, false]);
+    },
+
+    async 'granted and taken at once: asked once more, then off, never for ever'() {
+        const lock = screenLock();
+        lock.takesAtOnce = true;
+        await open(page({ own: running(FIRST) }));
+        await clock.advance(5000);
+        assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [2, 0, false]);
+        lock.takesAtOnce = false;
+        await hide(lock, true);
+        await hide(lock, false);
+        assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [3, 1, true]);
+    },
+
+    async 'refused after a reload: the next tap on the page asks, not after it was switched off'() {
+        const lock = screenLock();
+        const tap = async (selector) => {
+            document.querySelector(selector).dispatchEvent(new window.Event('pointerup', { bubbles: true }));
+            await clock.advance(20);
+        };
+        lock.refuses = true;
+        await open(page({ own: running(FIRST) }));
+        assert.deepEqual([lock.asked, isAwakeOn()], [1, false]);
+        lock.refuses = false;
+        await tap('#awake');
+        assert.deepEqual([lock.asked, isAwakeOn()], [1, false], 'its own click would turn it off again');
+        await tap('h2');
+        assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [2, 1, true]);
+        await tap('h2');
+        assert.equal(lock.asked, 2, 'held: nothing to ask for');
+        await click('awake');
+        await tap('h2');
+        assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [2, 0, false]);
+        await click('awake');
+        await click('stop');
+        await tap('h2');
+        assert.deepEqual([lock.asked, lock.held.size], [3, 0], 'a stopped clock lets the screen sleep');
+    },
+
+    async 'a page that was left holds nothing and asks for nothing'() {
+        const lock = screenLock();
+        await open(page({ own: running(FIRST) }));
+        const copy = document.querySelector('[data-controller="stopwatch"]').cloneNode(true);
+        await open('');
+        assert.equal(lock.held.size, 0);
+        await hide(lock, true);
+        await hide(lock, false);
+        assert.equal(lock.asked, 1);
+        document.body.append(copy);
+        await clock.advance(20);
+        await hide(lock, true);
+        await hide(lock, false);
+        assert.deepEqual([lock.asked, lock.held.size, isAwakeOn()], [3, 1, true], 'after Back one page asks, not two');
+    },
+
+    async 'a browser without it: no switch, and Start as ever'() {
+        await open(page());
+        await click('start');
+        assert.equal(document.querySelector('[data-stopwatch-target="wakeLockToggle"]').classList.contains('d-none'), true);
+        assert.equal(server.sent.length, 1);
+    },
+
     // --- A stopwatch for several people (docs/features/stopwatch.md "Together") ---
 
     async 'a prepared one starts under its own id, and the server gets the same request as from any Start'() {
@@ -748,6 +958,8 @@ async function fresh() {
     server.answer = { ok: true };
     server.status = 200;
     device.onLine = true;
+    delete device.wakeLock;
+    isHidden = false;
     globalThis.visits = [];
 }
 

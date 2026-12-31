@@ -6780,6 +6780,16 @@ registration_answers:
     write_to_them: "主催者に問い合わせる"
     closed_meanwhile: "変更できる期限が過ぎています。何も変更されていません。"
 
+# "Add to my calendar" (docs/features/event-calendar.md)
+event_calendar:
+    add: "カレンダーに追加"
+    google: "Googleカレンダー"
+    google_round: "Googleカレンダー：%round%"
+    file: "Appleカレンダー、Outlookなど"
+    file_note: "{0,1}ファイルで追加|[2,Inf[参加する全ラウンドを1つのファイルで"
+    time_not_known: "時間はまだ決まっていません"
+    look_again: "変更があった場合はこちらでご確認ください：%url%"
+
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
     spot_given:

@@ -51,6 +51,7 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
         'src/Query/GetAdvanceMediaPastRetention.php' => 'A solve in advance (venue-parts.md §7): its pictures go a number of days after the round\'s end (start + limit) - a prune, no reveal moment.',
         'src/Services/OnlineAdvance/AdvanceRunRelease.php' => 'A solve in advance (venue-parts.md §7): whether a round that never ran on the clock is over by its plan (start + limit), so a host may release its results by hand - no reveal moment.',
         'src/Services/Sandbox/SandboxResultPlanner.php' => 'Sandbox only: when a made-up result was solved and saved - no round, no reveal moment.',
+        'src/Services/Calendar/OwnEventCalendars.php' => '"Add to my calendar" (event-calendar.md): when a round ends (start + limit) - no reveal moment, nothing of a puzzle.',
     ];
 
     /**

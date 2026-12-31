@@ -435,6 +435,9 @@ final readonly class NativePathConfiguration
         // The picture editor's temporary address (docs/features/result-picture.md): the same, and the editor's own pictures
         'shared_picture',
         'result_picture_source',
+        // "Add to my calendar" (docs/features/event-calendar.md): a WebView shows such a file as text, the phone's browser hands it to
+        // the calendar
+        'own_event_calendar',
     ];
 
     /**

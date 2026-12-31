@@ -6861,6 +6861,16 @@ registration_answers:
     write_to_them: "Écrivez aux organisateurs"
     closed_meanwhile: "Le dernier jour pour les modifications est passé. Rien n'a été modifié."
 
+# "Add to my calendar" (docs/features/event-calendar.md)
+event_calendar:
+    add: "Ajouter à mon agenda"
+    google: "Google Agenda"
+    google_round: "Google Agenda : %round%"
+    file: "Calendrier Apple, Outlook et autres"
+    file_note: "{0,1}Dans un fichier|[2,Inf[Toutes vos manches dans un fichier"
+    time_not_known: "L'heure n'est pas encore connue"
+    look_again: "Si quelque chose change, vous le trouverez ici : %url%"
+
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
     spot_given:

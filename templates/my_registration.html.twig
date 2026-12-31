@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {# "Your registration" (MyRegistrationController): somebody registered with their account - where they stand, their rounds, their
-   answers to the organiser's own questions. Variables: competition, competition_url, attendance, registration (EventRegistration),
+   answers to the organiser's own questions. Variables: competition, competition_url, attendance, own_calendar (null|OwnEventCalendar), registration (EventRegistration),
    is_registered (false: only named as a teammate so far), named_by (list of NamedTeammate), change (RegistrationChangeWindow), first_round (null|RegistrationRound), teams (round id => PersonsTeam), answers
    (null|OwnRegistrationAnswers), contact_url (OrganisersContactUrl), errors (field => translation key), csrf_id #}
 
@@ -48,6 +48,7 @@
                 {% if change.isOpen %}
                     {{ include('_registration_actions.html.twig', {competition_id: competition.id, attendance: attendance, registration: registration}, with_context: false) }}
                 {% endif %}
+                {% if own_calendar %}<div class="mt-2">{{ include('event_parts/_add_to_calendar.html.twig', {own_calendar: own_calendar}, with_context: false) }}</div>{% endif %}
                 {# Until when, and what is closed #}
                 <p class="small text-muted mt-2 mb-0" data-registration-until>
                     {%- if not change.isOpen %}{{ 'registration_answers.registration_closed'|trans }}

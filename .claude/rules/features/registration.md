@@ -27,6 +27,11 @@ paths:
   - "assets/controllers/round_places_controller.js"
   - "assets/styles/_registration-rounds.scss"
   - "docs/features/competitions-management/registration.md"
+  - "src/Services/Calendar/**"
+  - "src/**/*OwnEventCalendar*"
+  - "src/**/*OwnEventToPlan*"
+  - "templates/event_parts/_add_to_calendar.html.twig"
+  - "docs/features/event-calendar.md"
 ---
 
 # Registration of an event
@@ -157,3 +162,12 @@ Docs: `docs/features/event-reminders.md`, `docs/features/event-changed.md` - rea
   back, the place in a begun round goes along as the same entry (`RoundsGoingAlong`), a recorded result never moves. Which round is which says
   only `GetRoundsUnderAnotherName`; a new way to take over a name shows `Component\RoundsGivenBack` in its form and passes `ToldRounds` on.
 - A new form that registers somebody: its path into `RegistrationSentryScrubber`, its message into `GenericObjectSerializer`.
+
+## "Add to my calendar"
+
+Doc: `docs/features/event-calendar.md`.
+
+- `OwnEventCalendars` decides what stands there (rounds not over, else the whole event); `CalendarFile` writes it, `GoogleCalendarLink`
+  is the same for Google. Something new goes into `CalendarEntry::$lines`, so both have it.
+- Never the puzzle, a team's name or a partner; the table by `PersonsTableSql`. Not at online events, whose pages do not change.
+- Every value goes through `CalendarFile::text()`. The answer is whole (`Response`), private and `no-store`: the apps open it by a ticket.

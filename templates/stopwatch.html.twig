@@ -120,11 +120,11 @@
                     maxlength="100"
                     enterkeyhint="done"
                 >
-                <div class="stopwatch-subline">
+                <div class="stopwatch-subline{{ active_puzzle is null ? ' stopwatch-subline--ask' }}">
                     {% if active_puzzle is not null %}
                         {# The puzzle's words shorten, "· Change" always stays whole #}
-                        <span class="text-truncate">{% if active_stopwatch is not null and active_stopwatch.name is not null %}{{ active_puzzle.puzzleName }} &middot; {% endif %}{{ active_puzzle.manufacturerName }} &middot; {{ 'pieces_count'|trans({ '%count%': active_puzzle.piecesCount })|raw }}</span>
-                        <span class="flex-shrink-0{{ has_run or together ? '' : ' d-none' }}" data-stopwatch-target="puzzleChange">&nbsp;&middot; <button type="button" class="link-button link-button--quiet stopwatch-puzzle-change" data-action="stopwatch#openPuzzlePicker">{{ 'stopwatch.puzzle.change'|trans }}</button></span>
+                        <span class="text-truncate stopwatch-puzzle-facts">{% if active_stopwatch is not null and active_stopwatch.name is not null %}{{ active_puzzle.puzzleName }} &middot; {% endif %}{{ active_puzzle.manufacturerName }} &middot; {{ 'pieces_count'|trans({ '%count%': active_puzzle.piecesCount })|raw }}</span>
+                        <span class="flex-shrink-0{{ has_run or together ? '' : ' d-none' }}" data-stopwatch-target="puzzleChange"><span class="stopwatch-dot">&nbsp;&middot; </span><button type="button" class="link-button link-button--quiet stopwatch-puzzle-change" data-action="stopwatch#openPuzzlePicker">{{ 'stopwatch.puzzle.change'|trans }}</button></span>
                     {% else %}
                         <button type="button" class="link-button link-button--quiet stopwatch-pick-compact{{ stopwatch_status == 'running' or (together and not has_run) ? '' : ' d-none' }}" data-stopwatch-target="pickCompact" data-action="stopwatch#openPuzzlePicker">
                             {{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'stopwatch.puzzle.pick_short'|trans }}
@@ -138,7 +138,7 @@
         </div>
 
         {# Card wraps timer + buttons #}
-        <div class="card mt-2">
+        <div class="card mt-2 stopwatch-timer-card">
             <div class="card-body text-center">
                 {# Timer display #}
                 <div class="stopwatch-timer-wrap py-3">

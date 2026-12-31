@@ -32,6 +32,13 @@ start (from the puzzle's page) or at Finish.
   while the page is in sight it is asked for once more (a frozen iPhone page hears "visible" before it hears of the lost lock);
   refused, or lost again without having been away: off, never a false "on". Safari may refuse without a tap, and choosing the puzzle
   loads the page again: the next tap anywhere on the page asks. Pinned in `tests/live-card-harness.mjs`.
+- **With large letters, and on the narrowest phones (up to 328 px)** the block is as tall as its words, but still one height
+  before Start, running and stopped: what a state hides keeps its place there (`visibility`), so the clock and its button
+  stand still. Brand and pieces stay whole, "Change" takes a line of its own when there is no room. With large letters only:
+  the title takes up to three lines (the rename field lies over it) and the big buttons have less room at their sides, so no
+  word breaks. On every screen the digits
+  are never wider than the card (`cqi`): a browser's own letter size makes the rem in their size grow past the screen, and the
+  first and last digit were cut off.
 - **The picker** is the site's puzzle search (name, brand code, EAN; a scanner's digits + Enter pick the one
   result), the results in the dialog right under the field (item 04): a phone's web a tall sheet
   (`modal-sheet-sm-down`, the site's `data-modal-sheet`: 12px of the page above it) so the first results fit

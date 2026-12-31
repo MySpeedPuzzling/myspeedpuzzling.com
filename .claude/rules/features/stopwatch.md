@@ -33,7 +33,8 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   `StopwatchAccessTest`. A stopwatch may have no lap (`not_started`): a query never drops it, Start starts it.
 - **Running screen stays compact** (Jan): time, members' rank/milestones, one small "Which puzzle?" link. After Stop a
   quiet line, never a pop-up. **The block above the clock is always there and always 4rem** - never show, hide
-  or resize anything above the clock or its button on a tap (the button must not move under the thumb).
+  or resize anything above the clock or its button on a tap (the button must not move under the thumb). With large letters and
+  up to 328 px it is as tall as its words, the same in every state: what is hidden keeps its place (`stopwatch-header-in-lines`).
 - **Shelf**: other unsaved stopwatches with picture, title, time, last activity, round Continue / Stop (a running row
   stops at the tap, `_pauseRowAt()`), grey Delete; buttons named after their stopwatch; running first; >30 days
   under "Older". `?new=1` = a fresh stopwatch while another runs; `/puzzle-stopwatch/{id}` redirects only to a stopwatch

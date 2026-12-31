@@ -151,10 +151,10 @@ SELECT encode(sha256(convert_to(concat_ws(E'\n',
     -- event without questions
     (
         SELECT '#q' || json_build_array(
-            c.date_from, c.date_to,
+            c.date_from, c.date_to, c.registration_answers_until,
             (
                 SELECT json_agg(json_build_array(
-                    q.id, q.position, q.kind, q.preset, q.label, q.options, q.only_chosen_rounds, q.put_aside_at IS NOT NULL,
+                    q.id, q.position, q.kind, q.preset, q.label, q.options, q.only_chosen_rounds, q.put_aside_at IS NOT NULL, q.is_required, q.may_stay_open,
                     (SELECT json_agg(qr.round_id ORDER BY qr.round_id) FROM competition_registration_question_round qr WHERE qr.question_id = q.id)
                 ) ORDER BY q.id)
                 FROM competition_registration_question q
@@ -175,6 +175,12 @@ SELECT encode(sha256(convert_to(concat_ws(E'\n',
                 INNER JOIN competition_team team ON team.round_id = wished.id
                 INNER JOIN competition_team_wish wish ON wish.team_id = team.id
                 WHERE wished.competition_id = c.id
+            ),
+            (
+                SELECT json_agg(json_build_array(asked.id, asked.answers_reminded_at, asked.answer_reminders_refused_at) ORDER BY asked.id)
+                FROM competition_participant asked
+                WHERE asked.competition_id = c.id
+                    AND (asked.answers_reminded_at IS NOT NULL OR asked.answer_reminders_refused_at IS NOT NULL)
             )
         )::text
         FROM competition c

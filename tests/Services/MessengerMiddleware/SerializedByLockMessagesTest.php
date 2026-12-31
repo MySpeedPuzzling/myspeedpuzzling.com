@@ -218,6 +218,7 @@ use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Message\ScheduleRoundStart;
 use SpeedPuzzling\Web\Message\SendOnlineHostMessage;
 use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
+use SpeedPuzzling\Web\Message\SendAnswerReminder;
 use SpeedPuzzling\Web\Message\SendParticipantClaimInvitation;
 use SpeedPuzzling\Web\Message\SendParticipantClaimInvitations;
 use SpeedPuzzling\Web\Message\SetCompetitionDivisions;
@@ -983,6 +984,7 @@ final class SerializedByLockMessagesTest extends TestCase
         RevealRoundPuzzleNow::class => 'a round puzzle\' reveal - SecretPuzzleHides takes its own row locks; entries and results are not touched',
         RevealPuzzlesTheStopwatchMissed::class => 'the round puzzles\' reveal after a publish - SecretPuzzleHides takes its own row locks (the round, its secret puzzles); entries and results are not touched',
         EraseParticipantEmails::class => 'the daily erasure of the organisers\' participant addresses (participant-linking.md D15) - many ended events in one bulk statement (one lock key per message), only `email`, a column no spot, entry or result depends on',
+        SendAnswerReminder::class => 'one e-mail about missing answers, async (registration.md "Asking by e-mail"): it reads the person again and sends, and writes nothing but the hash of a guest\'s own link; that they were asked was recorded under the lock by AskForMissingAnswers',
         SendParticipantClaimInvitation::class => 'one claim invitation e-mail, async (participant-linking.md §5.5): reads the participant again and sends - writes nothing (NameTagQrCode only builds the claim link); the invitation was recorded under the lock by SendParticipantClaimInvitations, and the event\'s lock held across the mail call would hold up every participant write',
         // Leagues (docs/features/leagues/README.md "Write model"): the league side only, under LeagueLock
         PlanLeaguePuzzles::class => 'a league\'s puzzle plan: reads the nights and their results, writes only league_planned_puzzle under the league\'s lock - never an entry, team or result (docs/features/leagues/puzzle-plan.md)',

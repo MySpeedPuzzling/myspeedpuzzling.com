@@ -48,6 +48,7 @@ import {
 import { parsePlace } from '../sheet_model.js';
 import { allowedActions, byRound, inRound, isGuest, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
 import { canMerge, candidateHtml, ensureSuggestions, onSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
+import { askedOf } from '../ask_for_answers.js';
 import { NOT_KNOWN_YET_VALUE, answerValue, chosenIds, cleanAnswer, valueOfIds, valueText } from '../answer_values.js';
 import { IN_TEAM, QUESTION_COLUMN, answerHtml, answerOf, questionLabel, questionOfColumn, questionsOf, answerNow } from '../registration_answers.js';
 import { askDecline, askNotThisPerson, formatDate, linkedViaText, notify, reasonFor, phonesOffered, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
@@ -573,9 +574,11 @@ export class PersonEditor {
         }
 
         endOfRead();
+        const asked = askedOf(this.model, this.personId, say, this.context.locale);
 
         return parts.length === 0 ? '' : `<div class="sheet-person-questions" role="group" aria-labelledby="${this.id}-answers">
                 <span class="sheet-person-questions-title" id="${this.id}-answers">${escapeHtml(this.say('answers_title'))}</span>
+                ${asked === null ? '' : `<p class="small text-body-secondary mb-2">${escapeHtml(asked)}</p>`}
                 ${parts.join('')}
             </div>`;
     }

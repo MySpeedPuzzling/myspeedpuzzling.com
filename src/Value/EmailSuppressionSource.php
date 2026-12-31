@@ -29,6 +29,15 @@ enum EmailSuppressionSource: string
      */
     case InvitationComplaint = 'invitation_complaint';
 
+    /** The same with an e-mail about answers an event still waits for (EmailSuppression::$answerRemindersComplainedAt) */
+    case AnswerReminderComplaint = 'answer_reminder_complaint';
+
     /** Put there by hand through the internal API, with a reason the player reads: nothing at all is sent */
     case Manual = 'manual';
+
+    /** The address works, the person only wants none of one kind of mail: nothing else is held back */
+    public function isComplaint(): bool
+    {
+        return $this === self::InvitationComplaint || $this === self::AnswerReminderComplaint;
+    }
 }

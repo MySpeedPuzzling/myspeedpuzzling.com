@@ -118,7 +118,10 @@ SET deleted_at = COALESCE(cp.deleted_at, CAST(:now AS timestamp)),
     online_token_created_at = NULL,
     claim_token = NULL,
     claim_invited_at = NULL,
-    claim_invitations_refused_at = NULL
+    claim_invitations_refused_at = NULL,
+    answers_reminded_at = NULL,
+    answer_reminders = 0,
+    answer_reminders_refused_at = NULL
 WHERE cp.player_id = :p
     AND cp.source = :selfJoined
     AND NOT {$holdsOfficialData}
@@ -139,7 +142,7 @@ SQL,
         // connected_via is cleared in the same statement (Postgres reads the old row on the right-hand side); the
         // person's time-lapse consent (venue.md §5) and what they answered when they registered go with the account
         $conn->executeStatement(
-            'UPDATE competition_participant SET claim_token = CASE WHEN connected_via = :claimLink THEN NULL ELSE claim_token END, player_id = NULL, connected_at = NULL, connected_via = NULL, online_link_confirmed_at = NULL, online_timelapse_consent_at = NULL, privacy_ticked_at = NULL, phone = NULL WHERE player_id = :p',
+            'UPDATE competition_participant SET claim_token = CASE WHEN connected_via = :claimLink THEN NULL ELSE claim_token END, player_id = NULL, connected_at = NULL, connected_via = NULL, online_link_confirmed_at = NULL, online_timelapse_consent_at = NULL, privacy_ticked_at = NULL, phone = NULL, answers_reminded_at = NULL, answer_reminders = 0, answer_reminders_refused_at = NULL WHERE player_id = :p',
             ['p' => $playerId, 'claimLink' => ParticipantLinkMethod::ClaimLink->value],
         );
 

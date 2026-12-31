@@ -258,9 +258,9 @@ readonly final class ProcessSesEventHandler
             function (string $recipient) use ($since, $auditLog): bool {
                 $existing = $this->emailSuppressionRepository->findByEmail($recipient);
 
-                // Already suppressed for a stronger reason - a full inbox changes nothing there. A complaint about an
-                // invitation is no stronger: notifications pause too (the complaint is kept, invitationsComplainedAt)
-                if ($existing !== null && !in_array($existing->source, [EmailSuppressionSource::MailboxFull, EmailSuppressionSource::InvitationComplaint], true)) {
+                // Already suppressed for a stronger reason - a full inbox changes nothing there. A complaint about one
+                // kind of mail is no stronger: notifications pause too (the complaint is kept beside it)
+                if ($existing !== null && $existing->source !== EmailSuppressionSource::MailboxFull && $existing->source->isComplaint() === false) {
                     return false;
                 }
 
@@ -315,6 +315,19 @@ readonly final class ProcessSesEventHandler
                     // On the list for another reason (a full inbox that expires or is lifted later): the complaint is
                     // kept beside it
                     $existing->complainedAboutInvitation($event->occurredAt);
+                }
+
+                continue;
+            }
+
+            // An event's e-mail about missing answers, with an account or without: no such mail from any event, nothing else
+            if ($emailType === SendAnswerReminderHandler::EMAIL_TYPE) {
+                $existing = $this->emailSuppressionRepository->findByEmail($recipient);
+
+                if ($existing === null) {
+                    $this->emailSuppressionRepository->save(EmailSuppression::answerReminderComplaint(Uuid::uuid7(), $recipient, $event->occurredAt, $emailType));
+                } else {
+                    $existing->complainedAboutAnswerReminder($event->occurredAt);
                 }
 
                 continue;

@@ -24,6 +24,7 @@ import { searchFieldHtml } from '../sheet_search.js';
 import { isGuest, performRegistrationAction, registrationStatus } from '../registration_actions.js';
 import { answerHtml, namelessTeam, parseAnswerFilter, questionLabel, questionsOf, answerNow } from '../registration_answers.js';
 import { changedAnswersHtml, openChangedAnswers } from '../changed_answers.js';
+import { askForAnswersHtml, openAskForAnswers } from '../ask_for_answers.js';
 import { currentSuggestions, loadSuggestions, openSuggestionsDialog, rememberSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
 import {
     FILTERS,
@@ -116,6 +117,7 @@ export class PeopleListView {
                     <select class="form-select sheet-plist-round" data-plist-round aria-label="${escapeHtml(this.say('round_filter_label'))}" hidden></select>
                     ${questionsOf(this.competition).length > 0 ? this.answerSelectHtml() : ''}
                     <span class="sheet-plist-changed" data-plist-changed></span>
+                    <span class="sheet-plist-changed" data-plist-ask></span>
                 </div>
                 <div class="sheet-people-registration" data-plist-registration${this.managed ? '' : ' hidden'}></div>
                 <form class="sheet-plist-add" data-plist-add novalidate>
@@ -185,6 +187,15 @@ export class PeopleListView {
                     formatDate: (at) => formatDate(at, this.context.locale, true),
                     onPerson: (personId, field) => this.openEditor(personId, field),
                     onLooked: () => this.renderChanged(),
+                });
+            }
+        });
+        this.listen(root.querySelector('[data-plist-ask]'), 'click', (event) => {
+            if (event.target.closest('[data-ask-for-answers]')) {
+                openAskForAnswers(this.context, {
+                    say: (key, params) => this.say(key, params),
+                    sayCount: (key, count) => this.sayCount(key, count),
+                    notify: (text) => notify(this.context, text, { kind: 'info' }),
                 });
             }
         });
@@ -347,7 +358,7 @@ export class PeopleListView {
         this.registrationElement.hidden = !this.managed;
 
         if (this.managed) {
-            const summary = registrationSummaryHtml(this.model, this.competition, (key, params) => this.say(key, params), (key, count, params) => this.sayCount(key, count, params), this.roundFilter);
+            const summary = registrationSummaryHtml(this.model, this.competition, (key, params) => this.say(key, params), (key, count, params) => this.sayCount(key, count, params), this.roundFilter, this.context.locale);
             replaceKeepingFocus(this.registrationElement, summary);
         } else if (this.registrationElement.dataset.html) {
             this.registrationElement.innerHTML = '';
@@ -357,6 +368,7 @@ export class PeopleListView {
 
     renderChanged() {
         replaceKeepingFocus(this.context.root.querySelector('[data-plist-changed]'), changedAnswersHtml(this.model, (key, count) => this.sayCount(key, count)));
+        replaceKeepingFocus(this.context.root.querySelector('[data-plist-ask]'), askForAnswersHtml(this.model, (key, count) => this.sayCount(key, count)));
     }
 
     answerSelectHtml() {

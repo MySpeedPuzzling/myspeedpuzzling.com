@@ -680,6 +680,18 @@ participant_claim_invitation:
     opt_out: "Du erhältst diese E-Mail, weil der Veranstalter von %event% deine Adresse hinzugefügt hat. <a href=\"%refusalUrl%\">Keine weiteren Einladungen für diese Veranstaltung senden</a>"
     privacy: "Wie wir mit den Daten umgehen, die der Veranstalter über dich eingetragen hat: <a href=\"%privacyUrl%\">unsere Datenschutzerklärung</a> (Abschnitt 21)."
 
+answer_reminder:
+    subject: "%event%: %count% Frage an dich|%event%: %count% Fragen an dich"
+    preheader: "Vor der Veranstaltung möchten die Veranstalter noch ein paar Dinge wissen."
+    title: "Die Veranstalter haben eine Frage an dich|Die Veranstalter haben %count% Fragen an dich"
+    intro: "Du bist für <strong>%event%</strong> (%date%) angemeldet. Für ihre Planung möchten die Veranstalter noch wissen:"
+    until: "Du kannst bis zum <strong>%date%</strong> antworten."
+    not_known_yet: "Noch nicht sicher? Dann wähle einfach „Weiß ich noch nicht“."
+    button: "Frage beantworten|Fragen beantworten"
+    reply: "Bitte antworte auf dieser Seite: Antworten auf diese E-Mail kommen bei den Veranstaltern nicht an."
+    why: "Die Veranstalter von %event% haben uns gebeten, dir diese E-Mail zu schicken, weil du dort angemeldet bist."
+    refuse: "Keine Erinnerungen mehr von dieser Veranstaltung"
+
 artist_claim_approved:
     subject: "Deine Künstlerseite ist freigegeben"
     preheader: "%artistName% – füge jetzt Foto, Biografie und Links hinzu."

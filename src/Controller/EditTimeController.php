@@ -46,6 +46,7 @@ use SpeedPuzzling\Web\Value\PuzzleAddMode;
 use SpeedPuzzling\Web\Value\ResultEntryCheck;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
+use SpeedPuzzling\Web\Value\TeamComposition;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -253,7 +254,7 @@ final class EditTimeController extends AbstractController
         }
 
         if ($editTimeForm->isSubmitted() && PuzzlersGrouping::hasTooLongName($groupPlayers)) {
-            $editTimeForm->addError(new FormError($this->translator->trans('forms.puzzler_name_too_long', ['%max%' => PuzzlersGrouping::LONGEST_GUEST_NAME])));
+            $editTimeForm->addError(new FormError($this->translator->trans('forms.puzzler_name_too_long', ['%max%' => TeamComposition::LONGEST_GUEST_NAME])));
         }
 
         // docs/features/first-try-integrity.md + docs/features/duplicate-results.md (Layer 2)

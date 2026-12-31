@@ -12,12 +12,10 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\PuzzlersGroup;
+use SpeedPuzzling\Web\Value\TeamComposition;
 
 readonly final class PuzzlersGrouping
 {
-    /** Characters of a co-puzzler typed by name, as in a spreadsheet import */
-    public const int LONGEST_GUEST_NAME = 200;
-
     public function __construct(
         private PlayerRepository $playerRepository,
     ) {
@@ -144,7 +142,7 @@ readonly final class PuzzlersGrouping
      */
     public static function hasTooLongName(array $teamPlayers): bool
     {
-        return array_any(self::splitInputs($teamPlayers), static fn (string $input): bool => mb_strlen($input) > self::LONGEST_GUEST_NAME);
+        return array_any(self::splitInputs($teamPlayers), static fn (string $input): bool => mb_strlen($input) > TeamComposition::LONGEST_GUEST_NAME);
     }
 
     private function getPuzzlerFromUserInput(string $playerCodeOrName): Puzzler

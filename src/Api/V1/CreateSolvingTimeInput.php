@@ -10,6 +10,7 @@ use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
 use ApiPlatform\OpenApi\Model\Parameter;
 use ApiPlatform\OpenApi\Model\Response as OpenApiResponse;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
+use SpeedPuzzling\Web\Value\TeamComposition;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -157,7 +158,7 @@ final class CreateSolvingTimeInput
     public function validateGroupPlayers(ExecutionContextInterface $context): void
     {
         if (PuzzlersGrouping::hasTooLongName($this->groupPlayers)) {
-            $context->buildViolation(sprintf('A name in group_players can have at most %d characters.', PuzzlersGrouping::LONGEST_GUEST_NAME))
+            $context->buildViolation(sprintf('A name in group_players can have at most %d characters.', TeamComposition::LONGEST_GUEST_NAME))
                 ->atPath('group_players')
                 ->addViolation();
         }

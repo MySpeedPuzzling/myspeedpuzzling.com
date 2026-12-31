@@ -455,7 +455,7 @@ The favorites link (`player.favorite_players`, a JSON array of player ids - no j
 ```
 
 - `time` format: `HH:MM:SS` or `MM:SS`
-- `group_players`: player codes prefixed with `#`, or plain names for unregistered players - at most 200 characters each, a longer one
+- `group_players`: player codes prefixed with `#`, or plain names for unregistered players - at most 250 characters each, a longer one
   is a 422 on `group_players`
 - `finished_at` (optional): the calendar day of the solve. Without it a **new** result gets today's day in the owner's time zone (`timezone` of `GET /me`, else UTC) and the answer names it (since 2026-12-28; before, it stayed without a day); a result with `round_id`, `competition_id` or `series_id` stays without one. A retry with the same `Idempotency-Key` keeps the first request's day, also after midnight.
 - **What a `PUT` leaves out stays as it is** (since 2026-12-28; before, leaving out `time`, `comment`, `finished_at`, `first_attempt`, `unboxed` or `group_players` removed what was stored - a pair's result became a solo one). Only what is sent changes: `null` removes the `time`, the `comment` and the day; `first_attempt: false` and `unboxed: false` take the mark off (`null` is refused); `group_players: []` makes it a solo result (`null` is refused). `Api\V1\TellsWhatWasSent`. One consequence on purpose: a result whose time is removed is no first try any more, unless the request sends `first_attempt: true`.

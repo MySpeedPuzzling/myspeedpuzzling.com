@@ -92,6 +92,7 @@ use SpeedPuzzling\Web\Value\SolveDate;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
+use SpeedPuzzling\Web\Value\TeamComposition;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
@@ -466,7 +467,7 @@ final class PuzzleAddController extends AbstractController
         }
 
         if ($addTimeForm->isSubmitted() && $data->mode !== PuzzleAddMode::Collection && PuzzlersGrouping::hasTooLongName($groupPlayers)) {
-            $addTimeForm->addError(new FormError($this->translator->trans('forms.puzzler_name_too_long', ['%max%' => PuzzlersGrouping::LONGEST_GUEST_NAME])));
+            $addTimeForm->addError(new FormError($this->translator->trans('forms.puzzler_name_too_long', ['%max%' => TeamComposition::LONGEST_GUEST_NAME])));
         }
 
         // "Add to my profile" of an official pair/team result saves that pair's/team's time - never a solo time (nobody

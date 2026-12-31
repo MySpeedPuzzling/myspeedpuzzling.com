@@ -26,7 +26,7 @@
             {{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'my_data.who_solved.nothing_selected'|trans}, with_context = false) }}
         {% else %}
             {% if problem is not null %}
-                <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: problem == 'name_too_long' ? 'forms.puzzler_name_too_long'|trans({'%max%': constant('SpeedPuzzling\\Web\\Services\\PuzzlersGrouping::LONGEST_GUEST_NAME')}) : ('my_data.who_solved.problem.' ~ problem)|trans, testid: 'who-solved-problem'}, with_context = false) }}</div>
+                <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: problem == 'name_too_long' ? 'forms.puzzler_name_too_long'|trans({'%max%': constant('SpeedPuzzling\\Web\\Value\\TeamComposition::LONGEST_GUEST_NAME')}) : ('my_data.who_solved.problem.' ~ problem)|trans, testid: 'who-solved-problem'}, with_context = false) }}</div>
             {% endif %}
 
             <form method="post" action="{{ action }}" data-turbo-frame="modal-frame" data-result-selection-form data-testid="who-solved-form">

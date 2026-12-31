@@ -120,14 +120,14 @@ final class CoPuzzlerPickerTest extends WebTestCase
     {
         $browser = self::pickerClient(PlayerFixture::PLAYER_WITH_STRIPE);
         $data = $this->formData($this->requestAddForm($browser), puzzle: PuzzleFixture::PUZZLE_1500_01);
-        $longest = str_repeat('é', 200);
+        $longest = str_repeat('é', 250);
 
         $crawler = $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $data, 'group_players' => [$longest . 'é']]);
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('form[name="puzzle_add_form"]', 'use at most 200 characters');
+        $this->assertSelectorTextContains('form[name="puzzle_add_form"]', 'use at most 250 characters');
         self::assertSame([$longest . 'é'], $crawler->filter('input[name="group_players[]"]')->each(static fn(Crawler $input): null|string => $input->attr('value')));
 
-        $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $data, 'group_players' => [$longest . ', ' . str_repeat('b', 200)]]);
+        $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $data, 'group_players' => [$longest . ', ' . str_repeat('b', 250)]]);
         $this->assertResponseRedirects();
         self::assertSame(1, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM puzzling_team_member WHERE guest_name = :name', ['name' => $longest]));
     }

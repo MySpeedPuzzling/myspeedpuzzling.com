@@ -567,9 +567,9 @@ final class EditTimeControllerTest extends WebTestCase
         self::assertNull($this->linkedCompetitionId($database));
 
         // A name longer than a pair can keep is the same kind of mistake, never a failed save
-        $browser->request('POST', self::EDIT_URL, ['edit_puzzle_solving_time_form' => $submission, 'group_players' => [str_repeat('é', 201)]]);
+        $browser->request('POST', self::EDIT_URL, ['edit_puzzle_solving_time_form' => $submission, 'group_players' => [str_repeat('é', 251)]]);
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('form[name="edit_puzzle_solving_time_form"]', 'use at most 200 characters');
+        $this->assertSelectorTextContains('form[name="edit_puzzle_solving_time_form"]', 'use at most 250 characters');
         self::assertNull($this->linkedCompetitionId($database));
     }
 

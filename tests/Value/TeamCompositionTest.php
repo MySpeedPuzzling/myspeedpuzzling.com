@@ -51,7 +51,7 @@ final class TeamCompositionTest extends TestCase
     }
 
     /**
-     * Longer than anything a form takes (PuzzlersGrouping::LONGEST_GUEST_NAME) - a name of an organiser's list. "ﬄ" is three
+     * Longer than anything a form takes - a name of an organiser's list. "ﬄ" is three
      * letters once decomposed
      */
     public function testTheLongestNamesFitTheirColumnsAndStayTwoPeople(): void

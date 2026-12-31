@@ -67,6 +67,7 @@ final class ParticipantsSheetPlacesOfNameController extends AbstractController
                 'url' => $this->generateUrl('player_profile', ['playerId' => $account['id']]),
             ], $found->accounts),
             'inPageText' => $found->isInPageText,
+            'oneWord' => $found->isOneWord,
         ]);
     }
 }

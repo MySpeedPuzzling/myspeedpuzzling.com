@@ -25,7 +25,7 @@ function refused(answer) {
 }
 
 /**
- * @returns {Promise<{ok: true, places: {ref: string, name: string, where: string, theirs: boolean}[], accounts: {name: string, url: string}[], inPageText: boolean}|{ok: false, message: string|null}>}
+ * @returns {Promise<{ok: true, places: {ref: string, name: string, where: string, theirs: boolean}[], accounts: {name: string, url: string}[], inPageText: boolean, oneWord: boolean}|{ok: false, message: string|null}>}
  */
 export async function requestPlacesOfName({ url, request = officialResultsRequest }, participantId) {
     const answer = await request(url.replace(PARTICIPANT, encodeURIComponent(participantId)), {});
@@ -34,7 +34,7 @@ export async function requestPlacesOfName({ url, request = officialResultsReques
         return refused(answer);
     }
 
-    return { ok: true, places: answer.data.places, accounts: answer.data.accounts ?? [], inPageText: answer.data.inPageText === true };
+    return { ok: true, places: answer.data.places, accounts: answer.data.accounts ?? [], inPageText: answer.data.inPageText === true, oneWord: answer.data.oneWord === true };
 }
 
 /**
@@ -56,12 +56,12 @@ function escape(text) {
 }
 
 /**
- * Everything ticked: a place left behind by mistake is worse than one asked about twice. What is certainly the person's
- * cannot be unticked.
+ * Everything ticked: a place left behind by mistake is worse than one asked about twice. Not so a name of one word
+ * ("Anna"), which is many people's: only what is certainly the person's is ticked, and that cannot be unticked.
  */
-export function placesHtml({ places, accounts, inPageText }, say, id = 'delete-name') {
+export function placesHtml({ places, accounts, inPageText, oneWord = false }, say, id = 'delete-name') {
     const rows = places.map((place, index) => `<div class="form-check mb-2">
-            <input class="form-check-input" type="checkbox" id="${id}-${index}" value="${escape(place.ref)}" checked${place.theirs ? ' disabled' : ''} data-delete-name-place>
+            <input class="form-check-input" type="checkbox" id="${id}-${index}" value="${escape(place.ref)}"${place.theirs || !oneWord ? ' checked' : ''}${place.theirs ? ' disabled' : ''} data-delete-name-place>
             <label class="form-check-label" for="${id}-${index}">${escape(place.name)}<span class="d-block small text-body-secondary">${escape(place.where)}</span></label>
         </div>`).join('');
     const notes = [
@@ -89,7 +89,7 @@ export function askDeleteName(host, { found, say, cancelLabel, closeLabel }) {
             title: say('delete_name_title'),
             closeLabel,
             closeAttributes: 'data-delete-name-cancel',
-            body: `<p id="delete-name-text">${escape(say('delete_name_text'))}</p>${placesHtml(found, say)}`,
+            body: `<p id="delete-name-text">${escape(say(found.oneWord ? 'delete_name_text_one_word' : 'delete_name_text'))}</p>${placesHtml(found, say)}`,
             end: windowEndHtml({
                 main: { words: say('delete_name_confirm'), attributes: 'type="submit" data-delete-name-ok', remove: true },
                 cancel: { words: cancelLabel, attributes: 'data-delete-name-cancel' },

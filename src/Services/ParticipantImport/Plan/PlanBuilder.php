@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Value\ParticipantImportRowAction;
 use SpeedPuzzling\Web\Value\ParticipantImportRowData;
 use SpeedPuzzling\Web\Value\ParticipantImportRows;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
+use SpeedPuzzling\Web\Value\ParticipantNames\PersonalExternalId;
 use SpeedPuzzling\Web\Value\PlayerReference;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundNameChoices;
@@ -513,10 +514,10 @@ final class PlanBuilder
             // The list still has somebody whose name was deleted: their place and rounds follow it, who they are does not
             if ($person->nameDeleted) {
                 $row->messages[] = self::message('name_deleted', ['%row%' => $rowNum, '%name%' => $person->name]);
+                // Some lists have the name or the address in place of a number
+                $externalId = PersonalExternalId::saysWhoItIs($externalId, $name) ? '' : $externalId;
                 $name = $person->name;
                 [$countryCode, $email, $validPlayerId] = [null, null, null];
-                // Some lists have the address in place of a number
-                $externalId = is_string(ParticipantEmail::read($externalId)) ? '' : $externalId;
             }
 
             // A spelling matched by the name key renames the person once - a further row of theirs written another

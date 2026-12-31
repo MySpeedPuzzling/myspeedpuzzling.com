@@ -37,20 +37,41 @@ readonly final class GetPlacesOfName
         $participantId = strtolower($participantId);
         $name = $this->deletedNameKey->finder($deletedNameKey);
 
+        $places = [
+            ...$this->participants($participantId, $name),
+            ...$this->teams($participantId, $name),
+            ...$this->importedResults($name),
+            ...$this->partnersOnResults($name),
+            ...$this->unofficialResults($participantId, $name),
+            ...$this->rankings($participantId, $name),
+            ...$this->checkIns($participantId, $name),
+            ...$this->others($participantId, $name),
+        ];
+
         return new PlacesOfName(
-            [
-                ...$this->participants($participantId, $name),
-                ...$this->teams($participantId, $name),
-                ...$this->importedResults($name),
-                ...$this->partnersOnResults($name),
-                ...$this->unofficialResults($participantId, $name),
-                ...$this->rankings($participantId, $name),
-                ...$this->checkIns($participantId, $name),
-                ...$this->others($participantId, $name),
-            ],
+            $places,
             $this->accounts($name),
             $this->isInPageText($participantId, $name),
+            $this->isOneWord($places, $name),
         );
+    }
+
+    /**
+     * Read from the places: of a name deleted before, the row itself has only its hash. A single letter is no word.
+     *
+     * @param list<NamePlace> $places
+     */
+    private function isOneWord(array $places, NameInText $name): bool
+    {
+        foreach ($places as $place) {
+            $written = $name->foundIn($place->name);
+
+            if ($written !== null) {
+                return preg_match_all('/\p{L}[\p{L}\p{M}\'’-]+/u', $written) < 2;
+            }
+        }
+
+        return false;
     }
 
     /**

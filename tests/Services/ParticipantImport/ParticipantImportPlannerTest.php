@@ -115,6 +115,25 @@ final class ParticipantImportPlannerTest extends KernelTestCase
         self::assertSame(['Hidden Puzzler 4F2A & Blake Newcomer'], $this->database->fetchFirstColumn('SELECT DISTINCT ct.name FROM competition_team ct WHERE ct.round_id = :id AND ct.name IS NOT NULL', ['id' => self::TEAM]));
     }
 
+    public function testAnExternalIdMadeOfADeletedNameDoesNotComeBackAndANamesakeIsLeftAlone(): void
+    {
+        $deleted = $this->participant('Alex', [self::SOLO]);
+        $deleted->updateExternalId('alex-us');
+        $deleted->deleteName('Hidden Puzzler 4F2A', self::getContainer()->get(DeletedNameKey::class)->of('Alex'), new DateTimeImmutable('2026-01-01'));
+        $namesake = $this->participant('Alex', [self::SOLO]);
+        $namesake->updateExternalId('A17');
+        $this->entityManager->flush();
+        self::assertNull($deleted->externalId);
+
+        $plan = $this->planner->plan(self::EVENT, $this->rows([
+            self::row(2, 'Alex', externalId: 'A17', roundNames: 'Solo Round'),
+            self::row(3, 'Alex', externalId: 'alex-us', roundNames: 'Solo Round'),
+        ]), ParticipantImportMode::Sync);
+
+        self::assertSame([$namesake->id->toString(), $deleted->id->toString()], array_column($plan->rows, 'participantId'));
+        self::assertStringNotContainsStringIgnoringCase('alex', print_r($plan->operations, true));
+    }
+
     public function testUpdateOnlyListsWhatFullSyncWouldRemoveAndKeepsIt(): void
     {
         $alex = $this->participant('Alex Example', [self::SOLO]);

@@ -137,7 +137,8 @@ readonly final class StoredNames
                     break;
 
                 case NamePlaceKind::Stopwatch:
-                    ($this->stopwatchPersonRepository->find($place->id) ?? throw self::isGone($place))->deleteName($deletedName);
+                    ($this->stopwatchPersonRepository->find($place->id) ??
+                    throw self::isGone($place))->deleteName($deletedName);
                     break;
 
                 case NamePlaceKind::ChampionshipList:

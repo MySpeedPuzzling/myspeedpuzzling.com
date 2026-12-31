@@ -11454,6 +11454,7 @@ participants_sheet_people:
     row_delete_name_help: "Na základě oficiální žádosti. Jméno už neuvidí nikdo, ani pořadatel."
     delete_name_title: "Smazat tohle jméno natrvalo?"
     delete_name_text: "Jméno jsme našli na těchto místech. Odškrtni, co patří někomu jinému se stejným jménem. Časy a pořadí ve výsledcích zůstanou. Nejde to vzít zpět."
+    delete_name_text_one_word: "Jméno jsme našli na těchto místech. Jedno slovo je jméno mnoha lidí, proto je zaškrtnuté jen to, co jistě patří tomuto člověku. Ostatní zaškrtni, jen když víš, že je to taky on nebo ona. Časy a pořadí ve výsledcích zůstanou. Nejde to vzít zpět."
     delete_name_confirm: "Smazat jméno"
     delete_name_by_hand: "Tohle zkontroluj ručně"
     delete_name_account: "Účet hráče s tímhle jménem:"

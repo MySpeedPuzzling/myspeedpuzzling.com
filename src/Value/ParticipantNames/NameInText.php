@@ -29,6 +29,26 @@ readonly final class NameInText
     }
 
     /**
+     * As it is written there, without the people around it; null when it is not there
+     */
+    public function foundIn(null|string $text): null|string
+    {
+        $found = null;
+        $asked = new self(function (string $piece) use (&$found): bool {
+            $isTheirs = ($this->isTheirs)($piece);
+
+            if ($isTheirs) {
+                $found ??= trim($piece);
+            }
+
+            return $isTheirs;
+        });
+        $asked->replacedIn($text ?? '', '');
+
+        return $found;
+    }
+
+    /**
      * The text with the replacement where the name was; the very same text when it is not there
      */
     public function replacedIn(string $text, string $replacement): string

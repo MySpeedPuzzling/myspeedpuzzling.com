@@ -91,6 +91,20 @@ export default function (test) {
         assert.ok(!placesHtml({ places: FOUND.places, accounts: [], inPageText: false }, (key) => key).includes('delete_name_by_hand'));
     });
 
+    test('a name of one word: only what is certainly theirs is ticked, and the window says why', async () => {
+        const found = { ...FOUND, oneWord: true };
+        const html = placesHtml(found, (key) => key);
+        assert.equal(html.match(/ checked/g).length, 1);
+        assert.ok(/value="participant:p-ana" checked disabled/.test(html), html);
+
+        const { calls, pick } = await opened({ found });
+        await pick();
+        assert.equal(document.querySelector('#delete-name-text').textContent, 'delete_name_text_one_word');
+        submit();
+        await wait();
+        assert.deepEqual(calls[1].body.places, ['participant:p-ana']);
+    });
+
     test('the ticked places are sent, the undo steps go and the sheet is read again', async () => {
         const { calls, undone, pick, refetched, shown, acted } = await opened();
         await pick();

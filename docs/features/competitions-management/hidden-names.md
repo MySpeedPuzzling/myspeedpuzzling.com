@@ -53,7 +53,8 @@ undone.** Time, place, rounds and team mates stay.
 1. "Delete name…" in the row's ⋯ or the person's panel of the participants sheet. The page has the two addresses
    (`placesOfName`, `deleteName`) only for an admin, and both answer 403 to anybody else.
 2. `GetPlacesOfName` looks through every event and everything else that keeps somebody's name, and lists what it found. All
-   ticked; what belongs to a namesake is unticked. The person's own row and what is tied to it cannot be unticked. Below the
+   ticked; what belongs to a namesake is unticked. **A name of one word** ("Anna", "Anna K.") is many people's: only what is
+   certainly theirs is ticked, the rest is listed unticked (`PlacesOfName::$isOneWord`). The person's own row and what is tied to it cannot be unticked. Below the
    list stands what only a person can deal with: a player account of that name, the event page's own text.
 3. `DeletePersonName` (locks of every event and ranking among the places) looks again and deletes through `StoredNames`, one
    way per `NamePlaceKind`. It is not one of the sheet's changes: no receipt, no Undo.
@@ -61,7 +62,8 @@ undone.** Time, place, rounds and team mates stay.
 **What stands there afterwards**: "Hidden Puzzler 4F2A". The four characters are made up for each deletion, so two deleted
 people stay two people for a judge, a ranking and an import. The public pages of the event say "Hidden Puzzler"
 (`name_hidden_at` is set too). Results the person had with other players, and results imported from a sheet, show it with
-the characters. The row is no longer linked to a player and has no country: the player's account itself is not touched.
+the characters. An External ID made of the name, or an address, goes too; a number or a code stays
+(`PersonalExternalId`). The row is no longer linked to a player and has no country: the player's account itself is not touched.
 
 **How a name is compared**: folded, words in any order ("Doe, Jane" = "JANE DOE"), alone, after "Team" / "Team of", or in a
 list of people ("Jane Doe & Ann Bee"). A name inside any other text is not found, and "Jane Doe Junior" is somebody else.
@@ -71,14 +73,15 @@ the name is recognised, and nobody can read or guess the name from the database:
 
 | The list again | What happens |
 |---|---|
-| Participants file | The row is the same person; only rounds and pairs/teams are taken. The preview says that the name was deleted (`DeletedNamesInFile`). |
+| Participants file | The row is the same person; only rounds and pairs/teams are taken. The preview says that the name was deleted, and an External ID made of the name is not taken. A row whose External ID or participant ID is somebody else's of the same name is left alone (`DeletedNamesInFile`). |
 | Results sheet | The row is the same result, times are updated (`DeletedNamesInResultsSheet`, team key `deleted:<hash>`). |
 | List of ranking points | The line stays exactly as it is (`RankingListDiff::$nameless`). |
 | Participants sheet | Name, country, e-mail, phone, "show the name" and linking a profile are refused (`name_deleted`). Note and External ID stay open. |
 
 Also deleted: the person's country, e-mail, phone, note, registration answers, links, the change trail of the sheet and the
 link log, the organiser's stored read of the results sheet (read again by "Check sheet"), and the partner's name in kept copies
-of results (`NamesInKeptCopies`) unless one of the partner places was unticked.
+of results (`NamesInKeptCopies`) unless one of the partner places was unticked. In those copies only a guest loses the name: a
+player with an account of the same name keeps theirs.
 
 **Not deleted, on purpose**: a player account (its owner deletes it), what players keep for themselves (messages, imported
 files, notes, whom they lent a puzzle to), and the organiser's own spreadsheet. Backups lose the name as they expire.

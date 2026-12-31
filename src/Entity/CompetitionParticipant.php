@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Events\RegistrationPlacesChanged;
 use SpeedPuzzling\Web\Value\ClaimInvitationSkip;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
+use SpeedPuzzling\Web\Value\ParticipantNames\PersonalExternalId;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
@@ -524,13 +525,17 @@ class CompetitionParticipant implements EntityWithEvents
 
     /**
      * The name and everything else that says who it is, for good. The place in the rounds and the results stay. An external
-     * id stays as well, so the organiser's next import finds this row and not a new person - unless it is an address.
+     * id stays as well, so the organiser's next import finds this row and not a new person - unless it says who they are.
      *
      * @param string $deletedName DeletedName::withTag()
      * @param string $deletedNameKey DeletedNameKey::of() of the name that goes
      */
     public function deleteName(string $deletedName, string $deletedNameKey, DateTimeImmutable $at): void
     {
+        if ($this->externalId !== null && PersonalExternalId::saysWhoItIs($this->externalId, $this->name)) {
+            $this->externalId = null;
+        }
+
         $this->name = $deletedName;
         $this->deletedNameKey ??= $deletedNameKey;
         $this->nameHiddenAt ??= $at;
@@ -542,10 +547,6 @@ class CompetitionParticipant implements EntityWithEvents
         $this->claimToken = null;
         $this->claimInvitedAt = null;
         $this->forgetRegistrationAnswers();
-
-        if ($this->externalId !== null && is_string(ParticipantEmail::read($this->externalId))) {
-            $this->externalId = null;
-        }
     }
 
     public function updateCountry(null|string $country): void

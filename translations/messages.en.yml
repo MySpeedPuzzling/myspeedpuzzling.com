@@ -11984,6 +11984,7 @@ participants_sheet_people:
     row_delete_name_help: "For a formal request. Nobody sees it any more, the organiser included."
     delete_name_title: "Delete this name for good?"
     delete_name_text: "We found the name in these places. Untick what belongs to somebody else of the same name. Times and places in the results stay. This cannot be undone."
+    delete_name_text_one_word: "We found the name in these places. A name of one word belongs to many people, so only what is certainly this person's is ticked. Tick the rest only if you know it is theirs. Times and places in the results stay. This cannot be undone."
     delete_name_confirm: "Delete name"
     delete_name_by_hand: "Look at these yourself"
     delete_name_account: "A player account of this name:"

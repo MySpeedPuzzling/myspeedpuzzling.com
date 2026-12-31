@@ -11446,6 +11446,7 @@ participants_sheet_people:
   row_delete_name_help: "Pour une demande officielle. Plus personne ne le voit ensuite, pas même l'organisateur."
   delete_name_title: "Supprimer ce nom définitivement ?"
   delete_name_text: "Nous avons trouvé le nom à ces endroits. Décochez ce qui appartient à une autre personne du même nom. Les temps et les places des résultats restent. Cette action est irréversible."
+  delete_name_text_one_word: "Nous avons trouvé le nom à ces endroits. Un nom d’un seul mot est porté par beaucoup de monde : seul ce qui appartient à coup sûr à cette personne est coché. Cochez le reste uniquement si vous savez qu’il s’agit d’elle. Les temps et les places des résultats restent. Cette action est irréversible."
   delete_name_confirm: "Supprimer le nom"
   delete_name_by_hand: "À vérifier vous-même"
   delete_name_account: "Un compte de joueur à ce nom :"

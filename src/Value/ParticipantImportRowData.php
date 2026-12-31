@@ -64,6 +64,11 @@ readonly final class ParticipantImportRowData
         ]);
     }
 
+    public function withoutExternalId(): self
+    {
+        return clone($this, ['externalId' => null]);
+    }
+
     /**
      * The rounds the row's ticket type stands for - none for a skipped or unchosen one.
      *

@@ -11365,6 +11365,7 @@ participants_sheet_people:
   row_delete_name_help: "Para una solicitud formal. Después no lo ve nadie, tampoco el organizador."
   delete_name_title: "¿Borrar este nombre para siempre?"
   delete_name_text: "Hemos encontrado el nombre en estos lugares. Desmarca lo que sea de otra persona con el mismo nombre. Los tiempos y los puestos de los resultados se mantienen. No se puede deshacer."
+  delete_name_text_one_word: "Hemos encontrado el nombre en estos lugares. Un nombre de una sola palabra lo tienen muchas personas, por eso solo está marcado lo que seguro es de esta persona. Marca el resto solo si sabes que también es suyo. Los tiempos y los puestos de los resultados se mantienen. No se puede deshacer."
   delete_name_confirm: "Borrar el nombre"
   delete_name_by_hand: "Revisa esto a mano"
   delete_name_account: "Una cuenta de jugador con este nombre:"

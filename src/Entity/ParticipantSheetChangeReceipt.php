@@ -98,14 +98,14 @@ class ParticipantSheetChangeReceipt
                 }
 
                 $aboutThem[$group['id'] . '|' . $index] = true;
-                $field = SheetChangeField::tryFrom((string) ($change['field'] ?? ''));
 
-                if ($field?->saysWhoItIs() === true || $field === SheetChangeField::Note) {
+                // Every field: an External ID can be the name as well
+                if (SheetChangeField::tryFrom((string) ($change['field'] ?? '')) !== null) {
                     $change['from'] = $change['to'] = null;
                 }
 
                 if ($change['op'] === SheetChangeOp::NewParticipant->value) {
-                    $change['name'] = $change['country'] = null;
+                    $change['name'] = $change['country'] = $change['externalId'] = null;
                 }
 
                 $group['changes'][$index] = $change;

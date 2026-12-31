@@ -11362,6 +11362,7 @@ participants_sheet_people:
   row_delete_name_help: "Auf formelle Anfrage. Danach sieht ihn niemand mehr, auch der Veranstalter nicht."
   delete_name_title: "Diesen Namen endgültig löschen?"
   delete_name_text: "Wir haben den Namen an diesen Stellen gefunden. Entferne das Häkchen bei allem, was jemand anderem mit demselben Namen gehört. Zeiten und Plätze in den Ergebnissen bleiben. Das lässt sich nicht rückgängig machen."
+  delete_name_text_one_word: "Wir haben den Namen an diesen Stellen gefunden. Einen Namen aus nur einem Wort haben viele, deshalb ist nur angehakt, was sicher zu dieser Person gehört. Hake den Rest nur an, wenn du weißt, dass es dieselbe Person ist. Zeiten und Plätze in den Ergebnissen bleiben. Das lässt sich nicht rückgängig machen."
   delete_name_confirm: "Namen löschen"
   delete_name_by_hand: "Das bitte selbst prüfen"
   delete_name_account: "Ein Spielerkonto mit diesem Namen:"

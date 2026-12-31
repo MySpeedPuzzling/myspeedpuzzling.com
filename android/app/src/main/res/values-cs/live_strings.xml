@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_tile_stopwatch">Spustit stopky</string>
+    <string name="live_channel_stopwatch">Běžící stopky</string>
+    <string name="live_channel_stopwatch_description">Tvoje běžící stopky na zamčené obrazovce, bez zvuku</string>
+    <string name="live_channel_round">Moje soutěže</string>
+    <string name="live_channel_round_description">Tvůj stůl, odpočet a zbývající čas na zamčené obrazovce, bez zvuku</string>
+</resources>

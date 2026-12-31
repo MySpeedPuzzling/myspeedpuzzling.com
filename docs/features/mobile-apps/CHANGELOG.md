@@ -16,6 +16,9 @@ request moves its item from here to the version's lines below when it merges; a 
   below): tried on a real phone before the review
 - **1.6.0 (after 1.5.0; Jan, 2026-12-30):** the running stopwatch and the competition one is in on the lock screen and in the Dynamic
   Island, start by voice or button, a switch for each *(both)* - [lock-screen.md](lock-screen.md)
+  - Android, in a draft: the card as a quiet ongoing notification with a running clock, on Android 16 a Live Update with the clock in
+    the status bar; back after a restart of the phone; "Start stopwatch" in the quick settings, and the icon's quick action "Start the
+    stopwatch" really starts it *(Android)* - [lock-screen.md](lock-screen.md) "As built on Android"
 - **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
   there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
   else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first

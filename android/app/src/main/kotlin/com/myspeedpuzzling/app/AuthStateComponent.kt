@@ -1,5 +1,7 @@
 package com.myspeedpuzzling.app
 
+import com.myspeedpuzzling.app.live.LiveCardTaps
+import com.myspeedpuzzling.app.live.LiveCards
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
 import dev.hotwire.core.bridge.Message
@@ -53,10 +55,14 @@ class AuthStateComponent(
             // keep the icon
         }
 
+        // Every report, not only a change: the account may have changed while the app was closed (LiveCards.account)
+        LiveCards.of(activity).account(signedIn, account)
+
         val change = AuthStateTracker.recordChange(signedIn, account)
         if (change != AuthStateTracker.Change.NONE) {
             // Another bar now (Sign in vs Messages and Bell): no screen starts with the old one
             NavBarPrefill.forget()
+            LiveCardTaps.shared.forgetContinue()
             // The WebView writes its cookies to disk on its own schedule: an app closed right after signing in came
             // back signed out (seen on the emulator) - store the new session now
             // flush() writes to disk: off the main thread

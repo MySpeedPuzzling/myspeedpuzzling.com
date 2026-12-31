@@ -167,3 +167,63 @@ priority 5 for counts and 10 for a start, stop or end. Android: an FCM data mess
 Planned apart from 1.6.0. The card already fits: it changes without a tap on this phone (pushes, `rev`), and who takes part or who
 stopped it are words in `note`. A phone whose owner did not start it hears of it by an ordinary push; its card comes when they open the
 stopwatch: Google does not allow a Live Update that somebody else set off.
+
+## As built on Android
+
+Code: `android/app/src/main/kotlin/com/myspeedpuzzling/app/live/`. `LiveCard` (the format), `LiveCardFace` (what shows at one moment),
+`LiveCards` (the rules, over `LiveCardStore` on disk), `LiveCardNotifications` (drawing), `LiveCardComponent` (bridge), `LiveCardPush` (FCM),
+`LiveCardTaps` (start and continue), `LiveCardReceiver`, `StopwatchTileService`. Not yet seen on a phone (2026-12-31).
+
+**The notification.** Google's layout with `line.title` and `line.text`; `title`, `right` and `note` are not drawn. The chip and the top line
+show the first clock of `left`, then `right`, else the text of `left`. `androidx.core` 1.17.0 (1.18.0 wants compileSdk 36.1): it asks for a
+Live Update with `setRequestPromotedOngoing` and `POST_PROMOTED_NOTIFICATIONS` (no prompt). Older phones show the same notification without
+the chip. Google's metric style is not in 1.17.0 and is not used.
+
+**The clock runs in the system**: no foreground service, no wake lock, nothing to keep alive. Two things need the app for a moment:
+
+- *A countdown at zero.* Android's clock would go on to "-0:01". So the notification gets a timeout at that moment; the system takes it
+  away and tells the app, which draws it again with "0:00" standing still. No permission for exact alarms is needed.
+- *The bar.* Android does not move it by itself. It is drawn again in fifty steps, at most once a minute, by an alarm that never wakes a
+  sleeping phone: the bar may be some minutes behind, the clock never is. Without a running clock no bar is drawn.
+
+**Channels** `live-stopwatch` and `live-round`: importance DEFAULT without sound, vibration or light. LOW would be the "Silent" section, which
+some phones keep off the lock screen. They exist also in a build without Firebase, and are never a category of the pushes.
+
+**Gone, and back again**
+
+| What happens | The card |
+|---|---|
+| The app is closed, or ended by the system | stays, the clock runs |
+| The phone is restarted, the app is updated | comes back by itself (`BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`), without those whose time is over |
+| Force-stopped by the person or by a maker's battery saver | gone, and the app hears nothing, no push either. Back when the app is opened |
+| Swiped away | gone until `tapped`. On Android 9-13 an ongoing notification cannot be swiped away |
+| Swiped away on a phone whose maker keeps closed apps from starting | the app may not hear of it: the card can come back when the app is opened |
+| Notifications are off | nothing is shown or kept; `allowed` is false, and the app never asks by itself |
+
+The system tells a swipe and a timeout the same way (`setDeleteIntent`); the stored end of the card tells them apart. Signed out or another
+account: compared with the account on disk at every page's auth-state, so also after the app was closed.
+
+**FCM.** The contract names no fields, so this is what the app reads. A data message **without** `notification` (with one the system shows it
+itself and never wakes the app), one key `live_card` whose value is JSON as text:
+
+```json
+{"event": "update", "card": {"v": 1, "id": "round-<uuid>", "kind": "round", "rev": 12, "title": "…"}}
+{"event": "end", "id": "round-<uuid>", "rev": 13}
+```
+
+`start` and `update` mean the same (FCM may drop the first for the second). An `end` with a lower `rev` than the card's is ignored. After an
+end or a swipe no push brings that id back. Priority `high` for a start, stop and end, `normal` for counts.
+
+**Taps.** The card, its button, the tile and the icon's quick action go through the pushes' non-exported alias, so no other app can start a
+stopwatch. The path is checked like a push's; without a tab in the path configuration a stopwatch opens in Add, a round in Home. A page
+already in front is not loaded again. The moment of "Continue" and of the quick action is noted as the app opens, the tile's at the tap,
+before the phone is unlocked. A `start` is handed out only after the app has sent the Add tab to `/native/shortcut/stopwatch`, so an open page
+(Settings) never takes it. It waits in memory: an app the system ends meanwhile forgets it.
+
+**Start by button.** The quick settings tile "Start stopwatch" (the person puts it there), and the icon's quick action "Start the stopwatch",
+which only opened the page before: most launchers show four, so a fifth would not be seen. The quick-add widget still only opens the page.
+
+**Start by voice: not built** (checked 2026-12-31). "Open MySpeedPuzzling" works without us. More is not possible without a review:
+[App Actions](https://developer.android.com/develop/devices/assistant/get-started) work for people only after Google approved them, there is no
+intent for a stopwatch, and Assistant is being replaced by Gemini. [AppFunctions](https://developer.android.com/ai/appfunctions), Gemini's way,
+is experimental, from Android 16, and needs the Connected Apps developer preview.

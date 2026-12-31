@@ -87,7 +87,8 @@ only) - without a `tab`, nothing is opened.
   link on our host goes to the browser. Launch intent in `onCreate` (not when restored, not when relaunched from Recents
   - `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`), later ones in `onNewIntent`; a handled intent is replaced (`setIntent`).
 - Quick actions: dynamic shortcuts set at every start (`ShortcutManagerCompat`, labels follow the phone's language -
-  `res/values*/shortcuts.xml`, 6 locales, short labels ≤ 10 characters), explicit intents to `MainActivity`.
+  `res/values*/shortcuts.xml`, 6 locales, short labels ≤ 10 characters), explicit intents to `MainActivity`. "Start the
+  stopwatch" goes through the pushes' non-exported alias instead and also starts it ([lock-screen.md](lock-screen.md)).
 - The quick-add widget (`widget/QuickAddWidget.kt`) sends the very intent of a dynamic shortcut (`AppShortcuts.ACTION` +
   `EXTRA_NAME` = add / stopwatch / scan, `QuickAddActions.intent`), so `openIncoming` and `IncomingLinks.shortcutUrl`'s
   whitelist route it unchanged.

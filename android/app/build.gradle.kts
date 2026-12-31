@@ -187,6 +187,10 @@ val hotwireLibrary: Configuration by configurations.creating { isTransitive = fa
 tasks.withType<Test>().configureEach {
     inputs.dir(rootProject.file("../assets/styles")).withPropertyName("siteStyles").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(rootProject.file("../ios/MySpeedPuzzling")).withPropertyName("iosSources").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The lock screen card's example, the manifest and the texts (LiveCardTest)
+    inputs.file(rootProject.file("../docs/features/mobile-apps/lock-screen.md")).withPropertyName("liveCardContract").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file("src/main/AndroidManifest.xml").withPropertyName("ownManifest").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("src/main/res").withPropertyName("ownResources").withPathSensitivity(PathSensitivity.RELATIVE)
     // Hotwire's library as it is packed: AnswerStaysInPageTest reads the script we add to
     val library = hotwireLibrary
     inputs.files(library).withPropertyName("hotwireLibrary").withPathSensitivity(PathSensitivity.NAME_ONLY)
@@ -235,6 +239,9 @@ dependencies {
     hotwireLibrary("dev.hotwire:core:1.4.1@aar")
     // The version Hotwire brings; the error screen asks whether it is being pulled down (ErrorScreen.kt)
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    // Live Updates and the progress bar of the lock screen cards (docs/features/mobile-apps/lock-screen.md): from 1.17.0 on.
+    // 1.18.0 wants compileSdk 36.1
+    implementation("androidx.core:core-ktx:1.17.0")
     // Auth Tab for social sign-in (docs/features/mobile-apps/social-sign-in.md)
     implementation("androidx.browser:browser:1.9.0")
     // Launch splash (Android 12+ API, backported below 12): tools/store-assets/icon/build_splash.py

@@ -60,7 +60,8 @@ CPUS="${WORKTREE_CPUS:-4}"
 MEMORY="${WORKTREE_MEMORY:-4g}"
 TEST_PROCESSES="${WORKTREE_TEST_PROCESSES:-$CPUS}"
 # Every ParaTest worker has an opcache of its own, which a CLI process can never empty: with the image's 192 MB it fills up
-# and the worker then compiles into its own memory until it crashes (docs/ci-pipeline.md "Worker memory", same in test.yml)
+# and the worker then compiles into its own memory until it crashes (docs/ci-pipeline.md "Worker memory"). CI has 640;
+# here four workers share the container's 4 GB
 OPCACHE_MB=512
 SLOT_DIR="$MAIN/var/worktree-slots"
 NAME="$(basename "$WORKTREE")"

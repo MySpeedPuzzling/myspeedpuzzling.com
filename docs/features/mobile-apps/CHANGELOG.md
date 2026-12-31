@@ -16,6 +16,8 @@ request moves its item from here to the version's lines below when it merges; a 
   below): tried on a real phone before the review
 - **1.6.0 (after 1.5.0; Jan, 2026-12-30):** the running stopwatch and the competition one is in on the lock screen and in the Dynamic
   Island, start by voice or button, a switch for each *(both)* - [lock-screen.md](lock-screen.md)
+  - The bundled path configuration knows the file of "Add to my calendar": it opens in the phone's browser, which hands it to the
+    calendar. A copy of the server's, which reaches every installed version *(both)* - [event-calendar.md](../event-calendar.md)
 - **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
   there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
   else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first
@@ -93,8 +95,6 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
   [links-and-quick-actions.md](links-and-quick-actions.md)
 - The bundled path configuration knows that the editor of a display stays light, as the other pages of the displays do: the bars
   around it are light too. A copy of the server's, which reaches every installed version *(both)* - [dark-mode.md](dark-mode.md)
-- The bundled path configuration knows the file of "Add to my calendar": it opens in the phone's browser, which hands it to the calendar.
-  A copy of the server's, which reaches every installed version *(both)* - [event-calendar.md](../event-calendar.md)
 - The bundled path configuration knows the page "Use at another event" of a display: light, as the other pages of the displays. A copy
   of the server's, which reaches every installed version *(both)*
 - A dark page no longer turns white when its word on the look comes late or gets lost (a slow line, a page that changes its address

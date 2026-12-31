@@ -146,6 +146,7 @@ final readonly class NativeSnapshotPolicy
         // Clocks and live competition pages
         'stopwatch' => 'a running clock',
         'stopwatch_puzzle' => 'a running clock',
+        'puzzle_chess' => 'two running clocks',
         'compete_page' => 'an online competition in progress',
         'compete_advance' => 'a solve being recorded, its clock and camera',
         'online_advance_wait' => 'waits for the host\'s answer',

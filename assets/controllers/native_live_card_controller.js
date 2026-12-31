@@ -4,6 +4,7 @@ import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 import { visit } from '@hotwired/turbo';
 import { sendToNative } from '../native_bridge.js';
 import { carriedTap, carryTap, createLiveCard, endOfShownCard, readTap, shownCardWithoutBest } from '../live_card.js';
+import { createCardTokens } from '../live_card_tokens.js';
 
 /*
  * The running stopwatch on the lock screen (docs/features/mobile-apps/lock-screen.md "The contract", bridge component
@@ -12,7 +13,8 @@ import { carriedTap, carryTap, createLiveCard, endOfShownCard, readTap, shownCar
  *  - `stopwatch` (the stopwatch page): hears `stopwatch:changed` of stopwatch_controller.js and sends the card; hands a tap the
  *    app noted (voice, a tile, the card's Continue) to the page as `live-card:tap`, which goes the way of a finger
  *  - `settings` (Settings, "On the lock screen"): whether the phone allows it, and what a switch turned off takes away
- *  - `page` (the layout of every page of a signed-in player): ends the cards of the stopwatches this answer saved
+ *  - `page` (the layout of every page of a signed-in player): ends the cards of the stopwatches this answer saved, and gives
+ *    our server the tokens an iPhone has for its cards, so that a change made elsewhere reaches them
  *
  * The tap's clock, the outbox and the screen never wait for any of it: the stopwatch only tells (an event), everything here
  * runs in a later turn, and an app that throws or never answers is ignored.
@@ -32,6 +34,8 @@ export default class extends BridgeComponent {
         pageUrlTemplate: String,
         newUrl: String,
         ended: Array,
+        registerUrl: String,
+        csrfToken: String,
     };
 
     connect() {
@@ -44,6 +48,10 @@ export default class extends BridgeComponent {
 
         if (this.modeValue === 'page') {
             this.endedValue.forEach((id) => this.tell([{ event: 'end', data: { id } }]));
+
+            if (this.registerUrlValue !== '') {
+                this.takeTokens();
+            }
 
             return;
         }
@@ -121,6 +129,44 @@ export default class extends BridgeComponent {
             this.send(event, {}, (message) => onAnswer(message.data ?? {}));
         } catch {
             // As above
+        }
+    }
+
+    // --- An iPhone's tokens (lock-screen.md "Tokens"), registered under the player's session ---
+
+    takeTokens() {
+        const tokens = createCardTokens({
+            storage: window.localStorage,
+            playerId: this.playerIdValue,
+            now: () => Date.now(),
+            setTimer: (callback, ms) => window.setTimeout(callback, ms),
+            send: (body) => this.register(body),
+            onSecret: (secret) => {
+                if (!this.element.isConnected) {
+                    return false;
+                }
+
+                this.tell([{ event: 'secret', data: { secret } }]);
+
+                return true;
+            },
+        });
+        tokens.sendWaiting();
+        this.ask('token', (data) => tokens.take(data));
+    }
+
+    async register(body) {
+        try {
+            const response = await window.fetch(this.registerUrlValue, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': this.csrfTokenValue },
+                body: JSON.stringify(body),
+            });
+
+            return { status: response.status, secret: response.ok ? (await response.json()).secret : undefined };
+        } catch {
+            return { status: 0 };
         }
     }
 

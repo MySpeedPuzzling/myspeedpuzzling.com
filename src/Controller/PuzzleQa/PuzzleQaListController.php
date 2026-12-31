@@ -78,12 +78,13 @@ final class PuzzleQaListController extends AbstractController
         /** @var list<PuzzleQaEntryView>|list<PuzzleQaGuestEntry> $entries */
         $entries = array_slice($entries, 0, GetPuzzleQa::LIST_PAGE);
 
-        $template = $request->headers->get('Turbo-Frame') === 'qa-list-more' ? 'puzzle_qa/_list_more.html.twig' : 'puzzle_qa/list.html.twig';
+        $template = $request->headers->get('Turbo-Frame') === 'qa-list-from-' . $offset ? 'puzzle_qa/_list_more.html.twig' : 'puzzle_qa/list.html.twig';
         $response = $this->render($template, [
             'puzzle' => $puzzle,
             'section' => $section,
             'kind' => $kind === PuzzleQaKind::Tip ? 'tips' : 'questions',
             'entries' => $entries,
+            'offset' => $offset,
             'next_offset' => $hasMore ? $offset + GetPuzzleQa::LIST_PAGE : null,
             'guest' => $viewer === null,
             'viewer_solved' => $section->viewerSolved === true,

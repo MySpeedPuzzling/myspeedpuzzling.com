@@ -6,11 +6,13 @@ namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Results\CollectionPageRows;
+use SpeedPuzzling\Web\Results\OpenedLibraryList;
 use SpeedPuzzling\Web\Results\WishListItemOverview;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Which rows the wishlist comes with: every one, or - a big list, for its owner - a part (Services\ListWindow)
+ * Which rows the wishlist comes with: every one, or - a big list - a part (Services\ListWindow). One switch for its owner,
+ * another one for everybody else who may see it
  */
 readonly final class WishlistWindow
 {
@@ -18,15 +20,18 @@ readonly final class WishlistWindow
         private GetWishListItems $getWishListItems,
         private ListWindow $listWindow,
         private string $wishlistWindowAudience,
+        private string $visitorListsWindowAudience,
     ) {
     }
 
     /**
      * @return CollectionPageRows<WishListItemOverview>
      */
-    public function rowsOf(string $ownerId, bool $isOwn, Request $request): CollectionPageRows
+    public function rowsOf(OpenedLibraryList $opened, Request $request): CollectionPageRows
     {
-        if ($isOwn && $this->listWindow->isOpenFor($this->wishlistWindowAudience)) {
+        $ownerId = $opened->owner->playerId;
+
+        if ($this->listWindow->isOpenFor($opened->isOwn() ? $this->wishlistWindowAudience : $this->visitorListsWindowAudience)) {
             $rows = $this->listWindow->rowsOf(
                 $this->getWishListItems->puzzleIdsOf($ownerId),
                 fn (array $ids): array => $this->getWishListItems->byPlayerId($ownerId, $ids),

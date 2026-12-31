@@ -1,0 +1,29 @@
+{#
+    The names, and a × for everybody but the player. player (PlayerProfile), people (list<StopwatchPersonOnList>), stopwatch_id,
+    can_add, was_removed: the list after a tap on ×, whose button is gone - the next thing to tap takes the focus, in_window
+#}
+<ul class="swp-list" data-testid="stopwatch-people">
+    <li class="swp-line">
+        <div class="swp-row">
+            {{ include('_player_avatar.html.twig', {player_id: player.playerId, name: player_display_name(player.playerName, player.code), avatar: player.avatar, country_code: player.country, avatar_pixels: 44}, with_context = false) }}
+            <span class="swp-row__words"><span class="swp-row__name">{{ 'copuzzler_picker.you'|trans }}</span></span>
+        </div>
+    </li>
+    {%- for person in people -%}
+        <li class="swp-line">
+            <div class="swp-row">
+                {{ include('stopwatch_people/_face.html.twig', {person: person, size: 44}, with_context = false) }}
+                <span class="swp-row__words"><span class="swp-row__name">{{ person.label }}</span></span>
+                <form method="post" action="{{ path('stopwatch_people_remove', {stopwatchId: stopwatch_id, personId: person.personId}) }}"{% if in_window %} data-turbo-frame="modal-frame"{% endif %}>
+                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\StopwatchPeopleWindow::CSRF_TOKEN_ID')) }}">
+                    <button type="submit" class="swp-remove" aria-label="{{ 'copuzzler_picker.remove'|trans({'%name%': person.label}) }}"{{ was_removed and not can_add and loop.first ? ' autofocus' }}><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                </form>
+            </div>
+        </li>
+    {%- endfor -%}
+    {%- if can_add -%}
+        <li class="swp-line">
+            <a class="swp-row swp-row--add" href="{{ path('stopwatch_people_add', {stopwatchId: stopwatch_id}) }}"{% if in_window %} data-turbo-frame="modal-frame"{% endif %}{{ was_removed ? ' autofocus' }}><span class="swp-add" aria-hidden="true">{{ own_icon('plus', 'line', 'bi') }}</span>{{ 'stopwatch_people.add_somebody'|trans }}</a>
+        </li>
+    {%- endif -%}
+</ul>

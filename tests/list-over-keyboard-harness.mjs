@@ -46,13 +46,16 @@ const HEAD = 56;
 const CARD = 49;
 const FIELD = 48;
 
-async function phone({ body = 'lists-to-keyboard', touch = true, app = false, row = 56, seen = SEEN, words = true, help = 0 } = {}) {
+async function phone({ body = 'lists-to-keyboard', touch = true, app = false, row = 56, seen = SEEN, words = true, help = 0, iphone = false } = {}) {
     clock.timers.clear();
     const { window } = new JSDOM(`<!doctype html><body class="${body}" data-list-close="Close"><main><div id="content">
         ${words ? '<label for="first" id="words"><span class="field-label-text">Brand <span class="field-star">*</span></span></label>' : ''}<input type="text" id="first"><input type="text" id="second"><button type="button" id="other">Other</button></div></main></body>`, { url: 'https://msp.test/', pretendToBeVisual: true });
     const { document } = window;
+    if (iphone) Object.defineProperty(window.navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)' });
     const viewport = Object.assign(new window.EventTarget(), { height: PAGE, offsetTop: 0, scale: 1 });
     let scrollY = 0;
+    // Every place a script moved the page to
+    const moves = [];
     const turned = { onItsSide: false, run: () => {} };
     Object.defineProperty(viewport, 'pageTop', { get: () => scrollY });
     Object.defineProperties(window, {
@@ -62,11 +65,12 @@ async function phone({ body = 'lists-to-keyboard', touch = true, app = false, ro
     document.hasFocus = () => true;
     document.documentElement.style.setProperty('--header-height', `${HEAD}px`);
     Object.defineProperty(document, 'scrollingElement', { value: document.documentElement });
-    Object.defineProperties(document.documentElement, { scrollTop: { get: () => scrollY, set: (to) => { scrollY = to; } }, scrollHeight: { get: () => 3000 } });
+    Object.defineProperties(document.documentElement, { scrollTop: { get: () => scrollY, set: (to) => { scrollY = Math.min(to, 3000 - PAGE); moves.push(scrollY); } }, scrollHeight: { get: () => 3000 } });
     document.elementsFromPoint = () => [];
     for (const name of ['window', 'document', 'Element', 'HTMLElement', 'MutationObserver', 'KeyboardEvent', 'MouseEvent', 'FocusEvent', 'Event', 'navigator']) {
         Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
     }
+    globalThis.requestAnimationFrame = (run) => setTimeout(() => run(clock.now), 16);
     const { getComputedStyle } = window;
     globalThis.getComputedStyle = window.getComputedStyle = (element) => (element.matches?.('.create')
         ? { position: element.parentElement.classList.contains('is-lowest') || element.parentElement.querySelectorAll('.option').length < 2 ? 'static' : 'sticky', marginTop: '5px', marginBottom: '0px' }
@@ -142,6 +146,7 @@ async function phone({ body = 'lists-to-keyboard', touch = true, app = false, ro
         },
         scrollTo: (to) => { scrollY = to; window.dispatchEvent(new window.Event('scroll')); },
         page: () => scrollY,
+        moves,
         height: (tom) => tom.dropdown_content.style.maxHeight,
         close: (tom) => tom.wrapper.querySelector('.ts-list-close'),
     };
@@ -527,6 +532,73 @@ const scenarios = {
         first.blur();
         await wait(150);
         assert.equal(link.style.visibility, '');
+    },
+    async 'Safari on an iPhone: one pixel and back once the keyboard has gone, so that the head takes its own taps'() {
+        const { first, tap, keyboard, page, moves, close, wait, scrollTo } = await phone({ iphone: true });
+        scrollTo(120);
+        await tap(first.control_input);
+        keyboard(true);
+        await tap(first.dropdown_content.querySelector('.option'));
+        first.blur();
+        await wait(150);
+        assert.deepEqual([first.items[0], close(first), page()], ['Garden at Noon', null, 120], 'back at once, as everywhere');
+
+        moves.length = 0;
+        keyboard(false);
+        await wait(50);
+        assert.deepEqual(moves, [121, 120]);
+
+        // At the page's end there is no pixel below
+        scrollTo(3000 - PAGE);
+        await tap(first.control_input);
+        keyboard(true);
+        first.blur();
+        await wait(150);
+        moves.length = 0;
+        keyboard(false);
+        await wait(50);
+        assert.deepEqual(moves.slice(-2), [3000 - PAGE - 1, 3000 - PAGE]);
+        scrollTo(120);
+
+        // Only once, and nothing where no keyboard was there, one connected by Bluetooth
+        keyboard(false);
+        await tap(first.control_input);
+        first.blur();
+        await wait(150);
+        moves.length = 0;
+        keyboard(false);
+        await wait(50);
+        assert.deepEqual([moves, page()], [[], 120]);
+    },
+    async 'Safari on an iPhone: no pixel for a page scrolled by hand or a tap back into the field, nor on any other phone'() {
+        const { first, tap, keyboard, page, moves, wait, scrollTo } = await phone({ iphone: true });
+        const leave = async () => { await tap(first.control_input); keyboard(true); first.blur(); await wait(150); };
+
+        await leave();
+        scrollTo(500);
+        moves.length = 0;
+        keyboard(false);
+        await wait(50);
+        assert.deepEqual([moves, page()], [[], 500], 'moved already: it stays there');
+
+        scrollTo(100);
+        await leave();
+        await tap(first.control_input);
+        moves.length = 0;
+        keyboard(false);
+        await wait(50);
+        assert.deepEqual([moves, page()], [[], 476 - HEAD - 8], 'the page is up for the field again');
+
+        const other = await phone();
+        other.scrollTo(120);
+        await other.tap(other.first.control_input);
+        other.keyboard(true);
+        other.first.blur();
+        await other.wait(150);
+        other.moves.length = 0;
+        other.keyboard(false);
+        await other.wait(50);
+        assert.deepEqual([other.moves, other.page()], [[], 120]);
     },
     async 'nothing with the switch off, with a mouse or in an app'() {
         for (const off of [{ body: '' }, { touch: false }, { app: true }]) {

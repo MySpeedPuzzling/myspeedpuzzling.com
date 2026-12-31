@@ -4,6 +4,7 @@
  * and the page is back where it was once the field is left. It only moves the page and sizes the list: what is typed, chosen or
  * added stays with Tom Select and the pickers' controllers. The apps have native_keyboard_fields_controller.js for it.
  */
+import { isAppleTouch } from './apple_touch.js';
 import { fitList, LIST_AT_MOST, listsFillTheScreen, roomBesideHelp, WINDOW_FIELDS } from './list_end.js';
 import { closeList, giveCloseButton, nameInField, takeCloseButton, wordsAbove } from './list_words.js';
 import { isTextField, KEYBOARD_UP, MARGIN, visibleClientTop } from './native_keyboard_keep.js';
@@ -65,6 +66,8 @@ export function installListOverKeyboard() {
     // sheet: the scanner's sheet moved instead}
     let up = null;
     isUp = () => up !== null;
+    // Safari on an iPhone: where the page went back to while the keyboard was still leaving
+    let settles = null;
     let tallest = window.innerHeight;
     // The share of the page the last keyboard left, and until when one is expected
     let left = LEFT_BY_KEYBOARD;
@@ -143,6 +146,34 @@ export function installListOverKeyboard() {
         }
     };
 
+    const keyboardIsUp = () => Math.max(window.innerHeight, tallest) - viewport.height >= KEYBOARD_UP;
+
+    /**
+     * A page moved while the keyboard is still leaving: Safari on an iPhone draws the page's head at the top, but gives it the taps of a
+     * strip further down until the page is moved again. One pixel and back, once the keyboard has gone; nobody sees it
+     */
+    const settle = () => {
+        const there = settles;
+        settles = null;
+
+        if (Math.abs(window.scrollY - there) >= 2) {
+            return;
+        }
+
+        goBackTo(there + 1);
+
+        // The page ends here
+        if (window.scrollY <= there) {
+            goBackTo(there - 1);
+        }
+
+        requestAnimationFrame(() => {
+            if (Math.abs(window.scrollY - there) < 2) {
+                goBackTo(there);
+            }
+        });
+    };
+
     /** The page is back where it was, unless somebody has scrolled it since or writes in another field already */
     const down = () => {
         const was = up;
@@ -161,6 +192,7 @@ export function installListOverKeyboard() {
             was.sheet.back(isLeft && Math.abs(was.sheet.at() - was.at) < 2);
         } else if (was.from !== null && isLeft && Math.abs(window.scrollY - was.at) < 2) {
             goBackTo(was.from);
+            settles = isAppleTouch() && keyboardIsUp() ? window.scrollY : null;
         }
     };
 
@@ -176,6 +208,8 @@ export function installListOverKeyboard() {
         if (sheet === null && !bringUp(input, wrapper, above(head))) {
             return;
         }
+
+        settles = null;
 
         if (up && up.wrapper !== wrapper) {
             takeCloseButton(up.wrapper);
@@ -285,6 +319,10 @@ export function installListOverKeyboard() {
     viewport.addEventListener('resize', () => {
         fit();
 
+        if (settles !== null && !keyboardIsUp()) {
+            settle();
+        }
+
         if (performance.now() - turned < TURNS) {
             onceStill();
         }
@@ -294,12 +332,14 @@ export function installListOverKeyboard() {
     window.matchMedia('(orientation: portrait)').addEventListener?.('change', () => {
         tallest = window.innerHeight;
         turned = performance.now();
+        settles = null;
         onceStill();
     });
     document.addEventListener('turbo:before-cache', () => {
         clearTimeout(leaving);
         clearTimeout(later);
         clearTimeout(turning);
+        settles = null;
         watch(null);
 
         if (up !== null) {

@@ -4,6 +4,16 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Puzzle chess (`docs/features/puzzle-chess.md`, 2026-12-31)
+
+- [ ] A whole game on a real iPhone and a real Android phone, in the browser and in both apps: two hands at once, the locked phone, Back in the app's
+  bar, a pull to refresh, large letters
+- [ ] The whole screen in the apps: `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` and the bundled lists of `ios/` and `android/`, with the room
+  over Android's three buttons
+- [ ] Without a signal the apps show their own "no connection" screen instead of the page: they run no service worker
+- [ ] Before `everybody`, on the sandbox: the page without a signal on a real iPhone and Android phone (open, play, reload, play on)
+- [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
+
 ## Reminders of rounds and events (`docs/features/event-reminders.md`, 2026-12-30)
 
 - [ ] After 28 February 2027: online events are reminded of by themselves from 1 March (`GetDueEventReminders::ONLINE_EVENTS_FROM`).
@@ -210,6 +220,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] At 200 % letters the arrow of a long word ("Achievements", German "Bibliothek") stands past the end of its line in the player's
       card (`players/_card_shortcuts.html.twig`, `card-button-line` in `assets/styles/players/_card.scss`): 320 px German, 390 px
       English. No word is cut.
+- [ ] The marketplace in German at 200 % letters: the button "Schätzungen für: Du" above the offers breaks its words, at 320 px "Du" stands as
+      "D" over "u", at 412 px its first word is broken too. It takes the whole width of the line, and a line ends only between words
+      (`templates/insights/line_up/_estimates_for_control.html.twig`).
+- [ ] An offer at 320 px and 200 % letters: a short name and the price almost touch ("Puzzle 8", "35 £"). At least 12 px between them, else
+      the name goes to a second line (`.offer-top` in `assets/styles/_offer-card.scss`).
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
 
@@ -710,6 +725,11 @@ On both phones with an app 1.4.0:
 - [ ] Walk "Which puzzle is this?" inside both apps with the keyboard up (iOS: the app's own bottom sheet; Android: the
       full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
       desktop Chrome.
+
+- [ ] Together (docs "Together", `STOPWATCH_TOGETHER` off): the row with the people on the stopwatch's page, "Prepared" among the
+      other ones, "Back to 0:00", the people in the save form. `GetStopwatchPeople::ofStopwatches()` is there for the list of all.
+- Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
+  list of the other stopwatches will show it.
 
 ## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
 

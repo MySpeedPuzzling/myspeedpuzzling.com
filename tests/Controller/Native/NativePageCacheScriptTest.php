@@ -21,7 +21,7 @@ final class NativePageCacheScriptTest extends TestCase
         . '<div class="dropdown"><button data-bs-toggle="dropdown" class="show" aria-expanded="true">More</button>'
         . '<ul class="dropdown-menu show" data-bs-popper="static" style="position: absolute; inset: 0px auto auto 0px; transform: translate(0px, 40px);"><li>x</li></ul></div>'
         . '<div class="dropdown"><ul class="dropdown-menu action-list" popover="manual" data-closing><li class="action-list-head">x</li></ul><div class="action-list-shade" popover="manual"></div></div>'
-        . '<div id="answer" class="collapse show">an open answer</div><div id="toast-container"><div class="toast show">t</div></div>'
+        . '<div id="answer" class="collapse show">an open answer</div><p class="ls-words show-more-late">This did not load.</p><div id="toast-container"><div class="toast show">t</div></div>'
         // A full Times board's announcer after a reveal (focus the first new row, a live region): said once
         . '<div id="times-board-announcer"><div hidden data-controller="leaderboard-window" data-leaderboard-window-focus-value="row-2"></div></div>'
         . '<div id="leaderboard-window-live" class="visually-hidden" role="status" aria-live="polite">Rows 3-8</div>'
@@ -550,6 +550,7 @@ final class NativePageCacheScriptTest extends TestCase
         self::assertSame('false', $this->value($restored, 'toggleExpanded'));
         self::assertFalse($this->value($restored, 'flash'), 'a flash message says it once');
         self::assertSame(0, $this->value($restored, 'toasts'));
+        self::assertSame(0, $this->value($restored, 'didNotLoad'), 'its "Try again" does nothing in the copy');
         self::assertSame([0, 0, true], $this->value($restored, 'announcers'), 'an announcer says it once - Back would jump to the row it focuses');
         self::assertSame(0, $this->value($restored, 'playerCard'), 'Back shows the list without the card');
         self::assertTrue($this->value($restored, 'faqAnswerOpen'), 'what the player opened stays open');

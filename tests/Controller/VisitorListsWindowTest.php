@@ -21,8 +21,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * Somebody else's big "Solved puzzles" and "Unsolved puzzles" with a part of their rows (Services\SolvedWindow, UnsolvedWindow,
- * docs/design-system/long-lists.md "Somebody else's solved and unsolved puzzles"). The owner's own: SolvedWindowTest, UnsolvedWindowTest.
+ * Somebody else's big "Solved puzzles", "Unsolved puzzles" and wishlist with a part of their rows (Services\SolvedWindow, UnsolvedWindow,
+ * WishlistWindow, docs/design-system/long-lists.md "Somebody else's solved and unsolved puzzles"). The owner's own: SolvedWindowTest,
+ * UnsolvedWindowTest, WishlistWindowTest. What a visitor is told of the wishes: VisitorsWishlistTest.
  */
 final class VisitorListsWindowTest extends WebTestCase
 {
@@ -56,6 +57,8 @@ final class VisitorListsWindowTest extends WebTestCase
     #[TestWith(['solved', 'everybody', null], 'solved: a guest')]
     #[TestWith(['unsolved', null, self::ADMIN], 'unsolved: an admin, as the site is set up')]
     #[TestWith(['unsolved', 'everybody', null], 'unsolved: a guest')]
+    #[TestWith(['wishlist', null, self::ADMIN], 'wishlist: an admin, as the site is set up')]
+    #[TestWith(['wishlist', 'everybody', null], 'wishlist: a guest')]
     public function testABigListComesWithItsFirstRows(string $list, null|string $audience, null|string $viewer): void
     {
         $this->switchTo($audience);
@@ -111,14 +114,14 @@ final class VisitorListsWindowTest extends WebTestCase
     #[TestWith(['everybody', 300, self::OWNER], 'the owner')]
     public function testEverybodyElseHasEveryRowInThePage(null|string $audience, int $puzzles, null|string $viewer): void
     {
-        foreach (['SOLVED_WINDOW', 'UNSOLVED_WINDOW'] as $own) {
+        foreach (['SOLVED_WINDOW', 'UNSOLVED_WINDOW', 'WISHLIST_WINDOW'] as $own) {
             $this->overrideFeatureFlagEnvValue($own, $viewer === self::OWNER ? 'nobody' : 'everybody');
         }
 
         $this->switchTo($audience);
         $this->signIn($viewer);
 
-        foreach (['solved', 'unsolved'] as $list) {
+        foreach (['solved', 'unsolved', 'wishlist'] as $list) {
             $this->fill($list, $puzzles);
             // An address with a part is the whole page to them, and still no page of its own for a search engine
             $page = $this->browser->request('GET', self::pageOf($list) . '?part=2');
@@ -137,6 +140,7 @@ final class VisitorListsWindowTest extends WebTestCase
      */
     #[TestWith(['solved'])]
     #[TestWith(['unsolved'])]
+    #[TestWith(['wishlist'])]
     public function testNothingOfAViewerIsKeptForTheNext(string $list): void
     {
         $this->switchTo('everybody');
@@ -250,7 +254,7 @@ final class VisitorListsWindowTest extends WebTestCase
      */
     public function testOnlyWhoTheSwitchIsOpenForPaysForIt(): void
     {
-        foreach (['solved', 'unsolved'] as $list) {
+        foreach (['solved', 'unsolved', 'wishlist'] as $list) {
             $this->fill($list, 10);
         }
 
@@ -262,7 +266,7 @@ final class VisitorListsWindowTest extends WebTestCase
             $this->browser = self::createClient();
             $this->browser->disableReboot();
 
-            foreach (['solved', 'unsolved'] as $list) {
+            foreach (['solved', 'unsolved', 'wishlist'] as $list) {
                 foreach ([self::OWNER, self::PLAYER, null] as $viewer) {
                     $this->signIn($viewer);
                     $this->browser->request('GET', self::pageOf($list));
@@ -274,7 +278,7 @@ final class VisitorListsWindowTest extends WebTestCase
             }
         }
 
-        self::assertSame([0, 1, 1, 0, 1, 1], array_values(array_map(static fn (array $counts): int => $counts[1] - $counts[0], $statements)));
+        self::assertSame([0, 1, 1, 0, 1, 1, 0, 1, 1], array_values(array_map(static fn (array $counts): int => $counts[1] - $counts[0], $statements)));
     }
 
     /**
@@ -325,7 +329,7 @@ final class VisitorListsWindowTest extends WebTestCase
 
     private static function pageOf(string $list): string
     {
-        return "/en/{$list}-puzzles/" . self::OWNER;
+        return ($list === 'wishlist' ? '/en/wish-list/' : "/en/{$list}-puzzles/") . self::OWNER;
     }
 
     /**
@@ -341,18 +345,22 @@ final class VisitorListsWindowTest extends WebTestCase
      */
     private function fill(string $list, int $puzzles): void
     {
-        $this->database->update('player', [$list . '_puzzles_visibility' => 'public'], ['id' => self::OWNER]);
+        $this->database->update('player', [($list === 'wishlist' ? 'wish_list' : $list . '_puzzles') . '_visibility' => 'public'], ['id' => self::OWNER]);
 
         if ($list === 'solved') {
             $this->database->executeStatement("DELETE FROM puzzle_solving_time WHERE player_id = :id OR (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:id AS UUID)))", ['id' => self::OWNER]);
+        } elseif ($list === 'wishlist') {
+            $this->database->delete('wish_list_item', ['player_id' => self::OWNER]);
         } else {
             $this->database->executeStatement('DELETE FROM collection_item WHERE player_id = :id', ['id' => self::OWNER]);
             $this->database->executeStatement('DELETE FROM lent_puzzle WHERE current_holder_player_id = :id OR owner_player_id = :id', ['id' => self::OWNER]);
         }
 
-        $rows = $list === 'solved'
-            ? 'INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified) SELECT gen_uuid_v7(), :owner, made_up.id, 3600, ' . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ', true FROM made_up'
-            : 'INSERT INTO collection_item (id, player_id, puzzle_id, collection_id, added_at) SELECT gen_uuid_v7(), :owner, made_up.id, NULL, ' . TestClock::SQL_NOW . ' FROM made_up';
+        $rows = match ($list) {
+            'solved' => 'INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified) SELECT gen_uuid_v7(), :owner, made_up.id, 3600, ' . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ', true FROM made_up',
+            'wishlist' => 'INSERT INTO wish_list_item (id, player_id, puzzle_id, added_at) SELECT gen_uuid_v7(), :owner, made_up.id, ' . TestClock::SQL_NOW . ' FROM made_up',
+            default => 'INSERT INTO collection_item (id, player_id, puzzle_id, collection_id, added_at) SELECT gen_uuid_v7(), :owner, made_up.id, NULL, ' . TestClock::SQL_NOW . ' FROM made_up',
+        };
         $this->database->executeStatement(
             "WITH made_up AS (INSERT INTO puzzle SELECT (json_populate_record(p, json_build_object('id', gen_uuid_v7(), 'ean', null, 'identification_number', null, 'name', 'Made up ' || (:count - number)))).* FROM puzzle p, generate_series(1, :count) number WHERE p.id = :source RETURNING id) {$rows}",
             ['source' => PuzzleFixture::PUZZLE_500_01, 'count' => $puzzles, 'owner' => self::OWNER],

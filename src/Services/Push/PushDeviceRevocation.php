@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Push;
 
+use SpeedPuzzling\Web\Repository\LiveCardTokenRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PushDeviceRepository;
 
@@ -18,6 +19,7 @@ final readonly class PushDeviceRevocation
     public function __construct(
         private PlayerRepository $playerRepository,
         private PushDeviceRepository $pushDeviceRepository,
+        private LiveCardTokenRepository $liveCardTokenRepository,
     ) {
     }
 
@@ -31,6 +33,10 @@ final readonly class PushDeviceRevocation
 
         foreach ($this->pushDeviceRepository->findAllOfPlayer($player->id->toString()) as $device) {
             $this->pushDeviceRepository->delete($device);
+        }
+
+        foreach ($this->liveCardTokenRepository->findAllOfPlayer($player->id->toString()) as $token) {
+            $this->liveCardTokenRepository->delete($token);
         }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Message\PrepareStopwatch;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use DateTimeImmutable;
@@ -4793,5 +4794,39 @@ final class BlocklistCanaryTest extends WebTestCase
 
         $this->blockBetween(self::BLOCKED, self::BLOCKER);
         $named(self::BLOCKER);
+    }
+
+    /**
+     * The people of a stopwatch (docs/features/stopwatch.md "Together"): the window does not offer a blocked player. Who was put on
+     * the list before stays there, as in the form of a result - the owner did it themselves
+     */
+    public function testAStopwatchOffersNoBlockedPlayer(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $database = self::getContainer()->get(Connection::class);
+            $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::BLOCKED]);
+            self::assertIsString($code);
+            $database->executeStatement('UPDATE player SET favorite_players = :people WHERE id = :id', ['people' => json_encode([self::BLOCKED]), 'id' => self::BLOCKER]);
+            $stopwatchId = Uuid::uuid7();
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new PrepareStopwatch($stopwatchId, PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID, null, ['#' . $code]));
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+
+            $browser->request('GET', '/en/stopwatch-people/new');
+            self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'Not offered before the block either - no canary.');
+
+            $this->block();
+            $browser->request('GET', '/en/stopwatch-people/new');
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+            self::assertStringNotContainsString('#' . strtoupper($code), (string) $browser->getResponse()->getContent());
+
+            $browser->request('GET', '/en/stopwatch-people/' . $stopwatchId->toString());
+            self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 }

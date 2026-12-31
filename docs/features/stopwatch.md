@@ -118,7 +118,8 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
 The running or just stopped stopwatch as a card on the phone's lock screen, with the player's own best time for the puzzle: the page tells the app after
 every change, and does what was tapped on the card or said to the phone, with the moment of that tap. The contract, the cases and what is where:
 docs/features/mobile-apps/lock-screen.md. For the stopwatch page two things matter: the tap, the outbox and the screen come first (the page only says
-`stopwatch:changed`), and a stopwatch is started or continued in one place, whoever asks for it.
+`stopwatch:changed`), and a stopwatch is started or continued in one place, whoever asks for it. A change made on another device reaches the
+card by a push (docs/features/mobile-apps/push-notifications.md "Lock screen cards"), once `LIVE_CARD_PUSHES` is on.
 
 ## Pins
 
@@ -129,3 +130,21 @@ labels, the live region, web "device" / app "phone", sheet on the web / full-scr
 (node harness `tests/stopwatch-sync-harness.mjs`: order after a flaky reconnect, nothing lost, redirect never sent,
 backoff, timeout, duplicates, reload without a jump, a page one tap behind, the switch at the answer), `ApiStopwatchControllersTest` (Start
 with the page's id twice = one stopwatch, 409 for another player, a lost Stop/Continue sent again skipped, owner checks).
+
+## Together
+
+A stopwatch for several people is being prepared (switch `STOPWATCH_TOGETHER`, off). What is there, linked from no page yet:
+
+- **The list** (`stopwatch_person`): a player or a guest by name, in the order they were added. The owner has no row. It is read exactly
+  as the add form reads its people (`PuzzlersGrouping`: "#CODE", a name, "Anna, Ben" are two), and as many
+  (`PuzzlersGrouping::MOST_CO_PUZZLERS`), because it becomes the people of the result. Goes with the stopwatch; a deleted account
+  leaves it.
+- **Prepared** = `not_started` with people: `PrepareStopwatch`. The window makes the id, a second tap finds the same one.
+- **Added and taken off** any time before the result is saved, by the owner (`AddStopwatchPeople`, `RemoveStopwatchPerson`).
+- **Back to 0:00** (`SetStopwatchBackToZero`, `POST /api/stopwatch/{id}/back-to-zero` `{"newStopwatchId": "…"}`): a new stopwatch that
+  never ran, with the same puzzle, name and people. A new id, so a tap of the old one still in the outbox changes nothing.
+- **Two windows** (`StopwatchPeopleWindow`, `templates/stopwatch_people/`): "Who is solving with you?" with the teams and people the
+  add form's picker offers (`StopwatchPeopleSuggestions`; a pair is its one person, nothing archived) and the players' search
+  (`stopwatch_people_controller.js`), and "Who is solving" with a × for everybody but the player.
+- **Who sees what:** only the owner sees the list. A private player is their code, hat and glasses; a blocked one is not offered. Who
+  was on the list before a block stays there: the owner put them there, and a result being edited keeps them too.

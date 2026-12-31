@@ -6,22 +6,24 @@ namespace SpeedPuzzling\Web\Controller\Wishlist;
 
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Results\WishListItemOverview;
+use SpeedPuzzling\Web\Services\OpenLibraryList;
 use SpeedPuzzling\Web\Services\ResolveWishlistRows;
-use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\AskedRows;
+use SpeedPuzzling\Web\Value\LibraryList;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Some rows of one's own wishlist, as they stand on its page (docs/design-system/long-lists.md): `ids` = puzzles, comma
- * separated. They come in the order asked; what is not on the list (any more) is left out. Anybody else gets an empty 404.
+ * Some rows of a wishlist, as they stand on its page (docs/design-system/long-lists.md): `ids` = puzzles, comma
+ * separated. They come in the order asked; what is not on the list (any more) is left out. Somebody who may not see the page
+ * gets an empty 404.
  */
 final class WishlistRowsController extends AbstractController
 {
     public function __construct(
-        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private OpenLibraryList $openLibraryList,
         readonly private GetWishListItems $getWishListItems,
         readonly private ResolveWishlistRows $resolveWishlistRows,
     ) {
@@ -30,11 +32,11 @@ final class WishlistRowsController extends AbstractController
     #[Route(path: '/{_locale}/wishlist-list/{playerId}/rows', name: 'wishlist_rows', methods: ['GET'])]
     public function __invoke(Request $request, string $playerId): Response
     {
-        // The owner's own view of the list: never kept by a browser or anything between, nor by a search engine
+        // The viewer's own view of the list: never kept by a browser or anything between, nor by a search engine
         $neverKept = ['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow'];
-        $player = $this->retrieveLoggedUserProfile->getProfile();
+        $opened = $this->openLibraryList->forAnswer(LibraryList::Wishlist, $playerId);
 
-        if ($player === null || $player->playerId !== $playerId) {
+        if ($opened === null) {
             return new Response('', Response::HTTP_NOT_FOUND, $neverKept);
         }
 
@@ -44,12 +46,13 @@ final class WishlistRowsController extends AbstractController
             return new Response('', Response::HTTP_BAD_REQUEST, $neverKept);
         }
 
-        $byPuzzle = array_column($this->getWishListItems->byPlayerId($player->playerId, $ids), null, 'puzzleId');
+        $ownerId = $opened->owner->playerId;
+        $byPuzzle = array_column($this->getWishListItems->byPlayerId($ownerId, $ids), null, 'puzzleId');
         $items = array_values(array_filter(array_map(static fn (string $id): null|WishListItemOverview => $byPuzzle[$id] ?? null, $ids)));
 
         return $this->render(
             'wishlist/_rows_answer.html.twig',
-            $this->resolveWishlistRows->templateParameters($player, $player, $items, $this->getWishListItems->puzzleIdsOf($player->playerId)),
+            $this->resolveWishlistRows->templateParameters($opened, $items, $opened->isOwn() ? $this->getWishListItems->puzzleIdsOf($ownerId) : array_column($items, 'puzzleId')),
             new Response(headers: $neverKept),
         );
     }

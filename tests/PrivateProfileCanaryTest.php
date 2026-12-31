@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Message\PrepareStopwatch;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
@@ -5502,6 +5503,43 @@ final class PrivateProfileCanaryTest extends WebTestCase
                     self::assertStringContainsStringIgnoringCase(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), "No canary: {$who}, the data of {$url}");
                 }
             }
+        }
+    }
+
+    /**
+     * The people of a stopwatch (docs/features/stopwatch.md "Together"): who prepares one with her reads her code, hat and glasses,
+     * in the list and in what the window offers - the friend her name
+     */
+    public function testThePeopleOfAStopwatchNameHerForTheFriendOnly(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $database = self::getContainer()->get(Connection::class);
+            $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+            self::assertIsString($code);
+
+            foreach ([...self::STRANGERS, 'friend' => self::FRIEND] as $who => $viewer) {
+                $userId = $database->fetchOne('SELECT user_id FROM player WHERE id = :id', ['id' => $viewer]);
+                self::assertIsString($userId);
+                $stopwatchId = Uuid::uuid7();
+                self::getContainer()->get(MessageBusInterface::class)->dispatch(new PrepareStopwatch($stopwatchId, $userId, null, ['#' . $code]));
+                $database->executeStatement('UPDATE player SET favorite_players = :people WHERE id = :id', ['people' => json_encode([self::OWNER]), 'id' => $viewer]);
+                TestingLogin::asPlayer($browser, $viewer);
+
+                foreach (['the list' => $stopwatchId->toString(), 'the window' => 'new'] as $surface => $address) {
+                    $html = $this->get($browser, '/en/stopwatch-people/' . $address);
+                    self::assertStringContainsString($who === 'friend' ? self::OWNER_NAME : '#' . strtoupper($code), $html, "{$surface}, {$who}: she is not there - no canary.");
+
+                    if ($who !== 'friend') {
+                        self::assertStringNotContainsString(self::OWNER_NAME, $html, "{$surface}, {$who}");
+                        self::assertStringNotContainsString(self::OWNER, $html, "{$surface}, {$who}: her id");
+                    }
+                }
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
         }
     }
 }

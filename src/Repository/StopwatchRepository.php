@@ -21,12 +21,11 @@ readonly final class StopwatchRepository
      */
     public function get(string $stopwatchId): Stopwatch
     {
-        if (!Uuid::isValid($stopwatchId)) {
-            throw new StopwatchNotFound();
-        }
+        return $this->find($stopwatchId) ?? throw new StopwatchNotFound();
+    }
 
-        $puzzle = $this->entityManager->find(Stopwatch::class, $stopwatchId);
-
-        return $puzzle ?? throw new StopwatchNotFound();
+    public function find(string $stopwatchId): null|Stopwatch
+    {
+        return Uuid::isValid($stopwatchId) ? $this->entityManager->find(Stopwatch::class, $stopwatchId) : null;
     }
 }

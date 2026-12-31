@@ -255,7 +255,7 @@ phone's switch (push category `followed`) is off by default, so the choices are:
 time is not shown to who switched them off (`followed_times_in_bell()`). An "off" that is stored for the phone is left as it is: whether it was
 meant or came with an older form cannot be told, and guessing would send somebody a push for every time.
 
-**"On the lock screen"** (apps from 1.6.0, bridge component `live-card`, docs/features/mobile-apps/lock-screen.md "The website's side"): not a
+**"On the lock screen"** (apps from 1.6.0, bridge component `live-card`, docs/features/mobile-apps/lock-screen.md "The website's side"; our pushes ask it too, `StopwatchCards::push()`): not a
 notification, but this is where a player looks for it. `NotificationTopic::LockScreen` has no push category and no field of the bell: its
 switches are `LockScreenSwitch` (Running stopwatch, Your competitions, Your best time beside the clock), all on by default, stored in
 `push_settings.lock_screen` by `EditLockScreenSettings` with "only what was flipped" as everywhere (`PostedSwitches`). "Your competitions" is

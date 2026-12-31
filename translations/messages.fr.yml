@@ -6875,7 +6875,7 @@ round_registration:
     changed:
         event: "%event% : %what%"
         day: "Nouveau jour : %day%"
-        round_time: "%round% commence maintenant à %time%"
+        round_time: "%round% a un nouvel horaire : %time%"
         round_day_and_time: "%round% a une nouvelle date : %when%"
         round_day: "%round% a un nouveau jour : %day%"
         round_online: "%round% a un nouvel horaire"

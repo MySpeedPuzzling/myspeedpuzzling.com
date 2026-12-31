@@ -73,7 +73,7 @@ final class EventChangedTest extends RoundRegistrationTestCase
         $push = self::getContainer()->get(PushComposer::class)->forNotification($this->lines()[0], '018d0000-0000-7000-8000-0000000000aa', 'de');
         self::assertNotNull($push);
         self::assertSame('Bei deiner Veranstaltung hat sich etwas geändert', $push->title);
-        self::assertSame(self::EVENT_NAME . ': Final Round beginnt jetzt um 10:45', $push->body);
+        self::assertSame(self::EVENT_NAME . ': Final Round hat eine neue Startzeit: 10:45', $push->body);
         self::assertSame(PushCategory::EventTomorrow, $push->category);
         self::assertSame('events', $push->category->androidChannel());
     }

@@ -8,6 +8,7 @@ on:
         paths:
             - 'assets/controllers/times_board_controller.js'
             - 'assets/controllers/leaderboard_window_controller.js'
+            - 'assets/button_ring.js'
             - 'assets/live_region.js'
             - 'composer.lock'
             - 'package-lock.json'

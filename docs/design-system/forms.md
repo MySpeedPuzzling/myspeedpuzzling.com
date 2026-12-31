@@ -32,6 +32,7 @@ and until 28 February 2027 the pages of online events, the Results desk and the 
 The button stands where the fields end, not at the far edge of the page: a form with one column of fields and nothing else gets
 `form-one-column` around it, with `form-one-column-group` where the fields stand in the white card of `_section.html.twig` and
 `form-one-column-card` on a page's column with a card in it. A form with wider things in it (cards to choose from, a table) ends with those.
+Words above a form that is the whole page stand inside that wrapper too and end with it.
 
 ## Star or "optional"
 

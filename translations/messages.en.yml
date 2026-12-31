@@ -440,7 +440,7 @@ filters:
     remembered:
         switch: "Remember my filters"
         switch_hint: "This list opens the way you left it."
-        hint_times: "The times of every puzzle open the way you left them."
+        hint_times: "Your filters stay on for every puzzle."
         hint_records: "Your filters stay on for all records."
         hint_page: "This page opens the way you left it."
         opened: "Opened with your filters from last time."

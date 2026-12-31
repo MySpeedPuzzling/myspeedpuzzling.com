@@ -430,7 +430,7 @@ sending:
   "remembered":
     "switch": "Garder mes filtres"
     "switch_hint": "Cette liste s’ouvre comme vous l’avez laissée."
-    "hint_times": "Les temps de chaque puzzle s’ouvrent comme vous les avez laissés."
+    "hint_times": "Vos filtres restent actifs pour chaque puzzle."
     "hint_records": "Vos filtres restent actifs pour tous les records."
     "hint_page": "Cette page s’ouvre comme vous l’avez laissée."
     "opened": "Ouverte avec vos filtres de la dernière fois."

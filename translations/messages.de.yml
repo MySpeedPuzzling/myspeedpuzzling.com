@@ -411,7 +411,7 @@ sending:
   "remembered":
     "switch": "Meine Filter merken"
     "switch_hint": "Diese Liste öffnet sich so, wie du sie verlassen hast."
-    "hint_times": "Die Zeiten bei jedem Puzzle öffnen sich so, wie du sie verlassen hast."
+    "hint_times": "Deine Filter bleiben bei jedem Puzzle an."
     "hint_records": "Deine Filter bleiben bei allen Rekorden an."
     "hint_page": "Diese Seite öffnet sich so, wie du sie verlassen hast."
     "opened": "Mit deinen Filtern vom letzten Mal geöffnet."

@@ -38,11 +38,11 @@ readonly final class TellPortionOfYearAgoHandler
     public function __invoke(TellPortionOfYearAgo $message): int
     {
         $now = $this->clock->now();
-        $waiting = $this->getYearAgoToTell->today($now, array_map(static fn (YearAgoToTell $reader): string => $reader->playerId, $message->readers));
+        $untold = array_flip($this->getYearAgoToTell->untold(array_map(static fn (YearAgoToTell $reader): string => $reader->playerId, $message->readers), $now));
         $told = 0;
 
         foreach ($message->readers as $reader) {
-            if (isset($waiting[$reader->playerId]) === false) {
+            if (isset($untold[$reader->playerId]) === false) {
                 continue;
             }
 

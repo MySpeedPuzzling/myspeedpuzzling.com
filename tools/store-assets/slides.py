@@ -161,7 +161,7 @@ class Locale:
         top = next(y for y in range(900, 1500) if all(abs(np.median(grey[y + k]) - 240) < 3 for k in range(3)))
         code = "".join(f'<rect x="{x}" width="{w}" height="150"/>' for x, w in BARS)
         return f'''<div class="t"><h1 style="font-size:{self.size([t["h"]], 190, 1180)}px">{t["h"]}</h1></div><div class="b">
-<div class="w"><h3 style="font-size:{wide}px">{t["track"]}</h3><img src="{self.crop("cmp-d", (64, 490, 1256, 1030))}" style="width:1090px;margin:36px auto 0"></div>
+<div class="w"><h3 style="font-size:{wide}px">{t["track"]}</h3><img src="{self.crop("cmp-d", (64, 505, 1256, 1096))}" style="width:1090px;margin:36px auto 0"></div>
 <div><h3 style="font-size:{half}px">{t["prediction"]}</h3><div class="time">{t["time"]}</div><div class="range"><i></i><i></i></div></div>
 <div><h3 style="font-size:{half}px">{t["scan"]}</h3><svg viewBox="-24 -18 320 186" fill="{NAVY}">{code}<g fill="none" stroke="{RED}" stroke-width="7" stroke-linecap="round"><path d="M-18 16V-12H14M258-12h32v28M290 134v28h-32M14 162H-18v-28"/><path d="M-8 75H280"/></g></svg></div>
 <div class="w"><h3 style="font-size:{wide}px">{t["stats"]}</h3><img src="{self.crop("progress", (80, top - 26, 1250, top + 660))}" style="width:950px;margin:-14px auto 0"></div>

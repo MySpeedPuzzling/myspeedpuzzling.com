@@ -191,7 +191,10 @@ that would otherwise be forgotten. Newest section on top.
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
-  `@media (max-width: 18.75rem)`): until then the header of an online event's page is wider than a phone with large letters
+  `@media (max-width: 18.75rem)`), in the number of messages and the bell and in `.navbar-tool-icon-box` below them: until then the header
+  of an online event's page is wider than a phone with large letters (an organiser at 320 px from 165 %, up to 390 px at 200 %)
+- [ ] The number of messages in the header from 100 on: "99+" in the wide shape, like the bell (three digits fill the round one to its edges;
+  `messaging/_unread_badge.html.twig`). Look at 320 px then: the bell beside it has to be seen
 - [ ] After 28 February 2027: `online-event-rounds` goes (`_times.scss`, `_event-rounds.scss`, `page_body_class` of five pages): the rows of a round
   and of a standing stand on two storeys with large letters at online events too, and "You" goes under one's own name there
 - [ ] A round at 320 px and normal letters: a long word in somebody's name still breaks ("Christophe / r"). The two gaps keep their column

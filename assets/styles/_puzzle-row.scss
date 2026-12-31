@@ -1037,6 +1037,25 @@ $puzzle-row-two-storeys: 15.5rem;
     }
 }
 
+// A small button beside the heart at the end of a puzzle's row ("Ask to borrow"). Large letters: below it where both have no room beside the
+// picture
+.puzzle-row-side {
+    @include any-large-letters {
+        flex-wrap: wrap;
+
+        > * {
+            margin-left: auto;
+        }
+    }
+
+    // The puzzle's name begins right under it
+    @include large-letters($puzzle-row-two-storeys, puzzle-list) {
+        > * + * {
+            margin-bottom: 8px;
+        }
+    }
+}
+
 // Inside a card the next row follows closely: a line says where it begins
 .puzzle-rows-compact > :not(:first-child) .puzzle-row.puzzle-row-compact {
     @include large-letters($puzzle-row-two-storeys, puzzle-list) {

@@ -247,6 +247,19 @@ $window-list-typed-in: '.modal-body .ts-wrapper.focus.dropdown-active';
     to { box-shadow: 0 1px 0 $line; }
 }
 
+// The mixin `fades-where-it-goes-on-below`. The size moves, not the colours: Chromium keeps a gradient as it was at the start
+@keyframes goes-on-below {
+    from {
+        mask-image: linear-gradient(#000 calc(100% - #{$goes-on-below}), transparent);
+        mask-size: 100% 100%;
+    }
+
+    to {
+        mask-image: linear-gradient(#000 calc(100% - #{$goes-on-below}), transparent);
+        mask-size: 100% calc(100% + #{$goes-on-below});
+    }
+}
+
 // Phones, in a browser as in the apps: a window comes from the bottom over the whole width, as high as its content. A tall
 // one opens below a strip of the dimmed page. Without `modal-dialog-scrollable` the .modal itself scrolls, so a tall window
 // rises to the top as the player scrolls and nothing in it is clipped (pickers' lists, the time form). A question is a card in

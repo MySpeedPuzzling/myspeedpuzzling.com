@@ -595,6 +595,7 @@
 
 .ev-sheet-list {
     padding-top: .25rem;
+    @include fades-where-it-goes-on-below;
 }
 
 // On phones the window keeps its height while a search makes the list short (in the iPhone app, where it is no tall sheet)

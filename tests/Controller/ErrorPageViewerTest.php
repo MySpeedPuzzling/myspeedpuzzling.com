@@ -64,6 +64,30 @@ final class ErrorPageViewerTest extends WebTestCase
         self::assertCount(1, $player->filter(self::PLAYER));
     }
 
+    /** The words of the page, of the bar and the addresses in it. Our Czech addresses begin without a language: those stay English */
+    public function testItSpeaksTheLanguageItsAddressBeginsWith(): void
+    {
+        $browser = $this->browser();
+        $languages = [
+            '/de/gibt-es-nicht' => ['de', 'Seite nicht gefunden', '/de/zentrale'],
+            '/ja/nothing' => ['ja', 'ページが見つかりません', '/ja/%E3%83%8F%E3%83%96'],
+            '/cs/neni' => ['cs', 'Stránka nenalezena', '/hub'],
+            '/en/there-is-no-such-page' => ['en', 'Page not found', '/en/hub'],
+            '/takova-stranka-neni' => ['en', 'Page not found', '/en/hub'],
+            '/design/nothing' => ['en', 'Page not found', '/en/hub'],
+        ];
+
+        foreach ($languages as $url => [$language, $title, $home]) {
+            $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => 'Mozilla/5.0', 'HTTP_ACCEPT_LANGUAGE' => 'fr']);
+
+            self::assertSame(404, $browser->getResponse()->getStatusCode(), $url);
+            $page = $browser->getCrawler();
+            self::assertSame($language, $page->filter('html')->attr('lang'), $url);
+            self::assertSame($title, trim($page->filter('h1')->text()), $url);
+            self::assertSame($home, $page->filter('header .desk-words > .desk-word')->attr('href'), $url);
+        }
+    }
+
     /** "Signed out" would start every other tab over and drop what was typed there; the bar still gets the page's name */
     public function testTheAppsAreNotToldThatSomebodySignedOut(): void
     {

@@ -55,7 +55,8 @@ Jan does not type design commands: pick the step by the size of the change and j
   signed-in player too. What the frame says to guests only ("Sign in", the newsletter) or tells the apps about the sign-in
   (`auth-state`, `widget`, `msp-native-auth`) asks `viewer_is_known()` first (`ViewerIsKnown`, `ErrorPageViewerTest`); in place of the face
   or "Sign in" stands a plain "Me", the phone bar's address (`desk_bar/_me_unknown`). The sign-in is
-  not read for it: mostly bots ask for such addresses, their page costs no session and no query.
+  not read for it: mostly bots ask for such addresses, their page costs no session and no query. Its language is the beginning of the
+  address (`/de/…`, `UnknownAddressLocaleSubscriber`), never the visitor's; without one (our Czech addresses too) it is English.
 - **A form that leads to a place** (`redirectToRoute(…, ['_fragment' => 'hidden-results'])`) needs nothing more: `fetch()` drops the
   `#…` of a redirect, so `AnchorAfterFormSubscriber` names the place in the header `X-Page-Anchor` of the page the redirect ends at
   (session, only for the request that follows, known by Turbo's `Accept` of a form), and `anchor_after_form.js` goes there in

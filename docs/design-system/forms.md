@@ -152,7 +152,8 @@ Behind `LISTS_TO_KEYBOARD` (admins, 30 December 2026). A tap into the field move
 page's head with its words above it and an × beside them (`closeList()`: what was typed goes first, or leaving the field would add it). A link in that place
 ("Change default") steps aside while the list is open. When the
 field is left the page is back where it was, unless somebody has scrolled or writes in another field already. From Brand the cursor
-goes on to Puzzle, and that one comes up in the same way.
+goes on to Puzzle, and that one comes up in the same way: only for this step the focus does not scroll (`focusNextField()`), as Safari would move
+the page for it a second time and leave Puzzle too low.
 
 - **It ends inside a row**, a third to a half of it showing, whatever the rows' height (`listHeight()` in `assets/list_end.js`). So the end of the
   list moves a little while somebody types.
@@ -161,6 +162,9 @@ goes on to Puzzle, and that one comes up in the same way.
 - **The help line** at the foot of the list (`.ts-list-help`) is left out when fewer than two whole rows would stand above it
   (`roomBesideHelp()`): by the room, whatever the size of the letters. The card says the same as soon as somebody types. It does not scroll, so a
   swipe that starts on it does nothing (`touch-action`), or the page would move behind the list.
+- **A swipe on the rows never moves the page behind them** (website and apps, a finger only): at its top or end a list that scrolls keeps the swipe by
+  `overscroll-behavior`; where every row is in sight browsers do not ask that style and `assets/list_swipe.js` stops the finger. Taps,
+  a held finger, two fingers and a swipe sideways are left alone.
 - **The words over the field and the ×** stay as long as one row and a third of the next fit under it (7 rem). With less they make
   room; a field without a placeholder (Brand) then has its name inside until it is left (`nameInField()`). The list closes with a tap
   beside it or the keyboard's own key.

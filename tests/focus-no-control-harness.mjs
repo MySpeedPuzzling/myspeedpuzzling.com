@@ -60,12 +60,18 @@ const scenarios = {
             assert.equal(isReached(html), false, html);
         }
     },
-    'the pages of organisers and of online events stay as they are until March 2027'() {
+    'the pages of online events, the Results desk and the participants sheet stay as they are until March 2027, an ordinary organiser page does not'() {
         const line = '<p tabindex="-1" data-here></p>';
 
         assert.equal(isReached(line, 'links-as-before'), false);
 
-        for (const page of ['mng', 'participants-sheet', 'compete', 'online-join', 'online-stage']) {
+        assert.equal(isReached(`<div class="mng">${line}</div>`), true, 'an ordinary organiser page');
+
+        for (const layout of ['links-as-before', 'desk-as-before']) {
+            assert.equal(isReached(`<div class="mng">${line}</div>`, layout), false, layout);
+        }
+
+        for (const page of ['participants-sheet', 'compete', 'online-join', 'online-stage']) {
             assert.equal(isReached(`<div class="${page}">${line}</div>`), false, page);
         }
     },

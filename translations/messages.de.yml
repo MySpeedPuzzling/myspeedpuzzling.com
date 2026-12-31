@@ -9670,6 +9670,8 @@ multiscan:
         apply: "Anwenden"
         to: "nach"
         from: "aus"
+        to_person: "an"
+        from_person: "von"
         add_note: "Notiz hinzufügen"
         nothing: "Nichts zu tun: %reason%"
         when: "wann"
@@ -9707,7 +9709,7 @@ multiscan:
         mark_solved: "%count% markieren"
     field:
         collection_choose: "Sammlung wählen"
-        person_placeholder: "Spieler suchen oder Namen eingeben"
+        person_placeholder: "Spieler oder Name"
         person_create: "Als Namen verwenden"
         person_no_results: "Kein Spieler gefunden – gib einen Namen für jemanden ohne Konto ein"
         people_recent: "Leute, denen du leihst und von denen du leihst"

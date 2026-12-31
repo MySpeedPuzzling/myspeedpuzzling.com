@@ -9660,6 +9660,8 @@ multiscan:
         apply: "適用"
         to: "宛先"
         from: "元"
+        to_person: "相手"
+        from_person: "相手"
         add_note: "メモを追加"
         nothing: "できることがありません：%reason%"
         when: "いつ"
@@ -9697,7 +9699,7 @@ multiscan:
         mark_solved: "%count%個を完成済みに"
     field:
         collection_choose: "コレクションを選ぶ"
-        person_placeholder: "プレイヤーを検索するか名前を入力"
+        person_placeholder: "プレイヤーか名前"
         person_create: "名前として使う"
         person_no_results: "プレイヤーが見つかりません – アカウントのない人の名前を入力してください"
         people_recent: "貸し借りした相手"

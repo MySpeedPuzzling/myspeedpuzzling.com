@@ -101,7 +101,7 @@
                 {% endif %}
                 {#- Back to this very address (`?view=` only when it had one): every form of the tab comes back here, `replace` -#}
                 {%- set back = path(route, route_parameters|merge(app.request.query.has('view') ? {view: view.value} : {})|merge(page.number > 1 ? {page: page.number} : {})) -%}
-                <div class="rp-grid" data-testid="event-photos-grid">
+                <div class="rp-grid{{ is_team ? ' ep-team-grid' }}" data-testid="event-photos-grid">
                     {%- for item in items -%}
                         {%- if item.uploadedAt is defined -%}
                             {{ include('event_photos/_community_upload_tile.html.twig', {photo: item}) }}

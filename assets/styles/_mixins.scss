@@ -204,6 +204,22 @@ $letter-steps: 115, 130, 165, 200;
   }
 }
 
+// Words of `$size` px at normal letters, on every width, that grow with the reader's own letters beyond it. The root is larger from 768
+// and from 1200 px (`html` in app.scss, the same limits here; xl is 1280), so a plain rem would be larger there at normal letters too
+@mixin px-that-grows($size) {
+  $rem: $size * .0625rem;
+
+  font-size: max(#{$size}px, #{$rem});
+
+  @media (min-width: 768px) {
+    font-size: max(#{$size}px, #{$rem} / 1.0625);
+  }
+
+  @media (min-width: 1200px) {
+    font-size: max(#{$size}px, #{$rem} / 1.125);
+  }
+}
+
 // Every step, whatever room there is
 @mixin any-large-letters {
   @media (max-width: 19.98rem) {

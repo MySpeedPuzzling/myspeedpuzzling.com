@@ -45,6 +45,13 @@
     filter: grayscale(.6);
 }
 
+// Large letters: three photos in a row leave the button under each less than one word, so they are as many as have room for it
+.ep-team-grid {
+    @include any-large-letters {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(6rem * var(--letters, 1))), 1fr));
+    }
+}
+
 .ep-team-action {
     margin-top: 2px;
     font-size: .75rem;

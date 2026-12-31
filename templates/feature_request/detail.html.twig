@@ -10,7 +10,7 @@
     {% set is_open = feature_request.status.value == 'open' %}
     <div class="card mb-4">
         <div class="card-body">
-            <div class="d-flex align-items-start gap-3">
+            <div class="vote-beside d-flex align-items-start gap-3">
                 {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
                 {% set no_votes_left = is_open and is_member and not is_mine and votes_used_this_month >= 3 %}
                 {{ include('feature_request/_vote.html.twig', {

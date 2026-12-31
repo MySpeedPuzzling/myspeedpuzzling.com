@@ -27,6 +27,8 @@ final class SharePopover: UIActivityViewController, UIPopoverPresentationControl
     /// `screen`: whose page asked; its web view knows where it was touched last
     @MainActor static func make(_ items: [Any], for screen: UIViewController, web: WKWebView?) -> SharePopover {
         let sheet = SharePopover(activityItems: items, applicationActivities: nil)
+        // A tab has one web view for all its screens: one that is not on the screen now is no source either
+        let web = web?.window == nil ? nil : web
         let source: UIView = web ?? screen.view
         let touch = (web as? MspWebView)?.lastTouch
         let place = Place.of(touch: touch?.point, age: touch.map { ProcessInfo.processInfo.systemUptime - $0.at } ?? 0, in: source.bounds)

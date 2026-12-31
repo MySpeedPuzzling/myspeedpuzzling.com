@@ -52,10 +52,11 @@ final class IPadTests: XCTestCase {
         screen.view.addSubview(web)
         defer { window.isHidden = true }
 
-        for webView in [web, nil] {
+        // The third one is in no window
+        for webView in [web, nil, WKWebView()] {
             let sheet = SharePopover.make(["A text"], for: screen, web: webView)
             if isPad {
-                XCTAssertIdentical(sheet.popoverPresentationController?.sourceView, webView ?? screen.view)
+                XCTAssertIdentical(sheet.popoverPresentationController?.sourceView, webView === web ? web : screen.view)
                 XCTAssertEqual(sheet.popoverPresentationController?.permittedArrowDirections, [])
             }
             await withCheckedContinuation { done in screen.present(sheet, animated: false) { done.resume() } }

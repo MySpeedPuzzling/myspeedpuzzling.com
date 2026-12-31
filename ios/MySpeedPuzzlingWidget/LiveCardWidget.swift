@@ -80,7 +80,8 @@ private enum LiveCardIsland {
             }
             DynamicIslandExpandedRegion(.bottom) { IslandBottom(card: card) }
         } compactLeading: {
-            LiveCardMark(size: 22)
+            // The other side says only a time
+            LiveCardMark(size: 22).accessibilityHidden(false).accessibilityLabel(Text(verbatim: card.title))
         } compactTrailing: {
             IslandGlance(card: card)
         } minimal: {

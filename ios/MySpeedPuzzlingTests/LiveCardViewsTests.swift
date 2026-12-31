@@ -62,13 +62,19 @@ final class LiveCardViewsTests: XCTestCase {
     /// and its ground is in the picture, not only named to iOS
     func testACardIsTheSameInBothLooks() throws {
         for (name, card) in try moments() {
-            let pictures = try [ColorScheme.light, .dark].map { look -> UIImage in
-                let renderer = ImageRenderer(content: LiveCardLockScreen(card: card).frame(width: 359).environment(\.colorScheme, look))
-                return try XCTUnwrap(renderer.uiImage, name)
+            var light = try picture(of: card, in: .light), dark = try picture(of: card, in: .dark)
+            // A clock that went on by a second between the two: the pair once more
+            for _ in 0..<5 where light.pngData() != dark.pngData() {
+                light = try picture(of: card, in: .light)
+                dark = try picture(of: card, in: .dark)
             }
-            XCTAssertEqual(pictures[0].pngData(), pictures[1].pngData(), name)
-            XCTAssertEqual(try corner(of: pictures[0]), [0x1C, 0x24, 0x3A, 0xFF], name)
+            XCTAssertEqual(light.pngData(), dark.pngData(), name)
+            XCTAssertEqual(try corner(of: light), [0x1C, 0x24, 0x3A, 0xFF], name)
         }
+    }
+
+    private func picture(of card: LiveCard, in look: ColorScheme) throws -> UIImage {
+        try XCTUnwrap(ImageRenderer(content: LiveCardLockScreen(card: card).frame(width: 359).environment(\.colorScheme, look)).uiImage)
     }
 
     private func corner(of picture: UIImage) throws -> [UInt8] {

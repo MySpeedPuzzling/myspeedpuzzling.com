@@ -3,7 +3,7 @@ import { session } from '@hotwired/turbo';
 import { showFold } from '../notification_fold.js';
 import { OFFER_DISMISSED_KEY, offerAllowed } from '../push_soft_ask.js';
 
-// Shared by the tabs of the app, each its own web view: ids of the reader's own notifications, one number and
+// Shared by the tabs of the app, each its own web view: ids of the reader's own notifications, names of folds, one number and
 // whether the offer of this phone's notifications stood above the list, no more
 const KEY = 'msp-notifications-place';
 // The line the reader was at may be gone meanwhile: the next one that is still there takes its place
@@ -99,12 +99,12 @@ export default class extends Controller {
 
         window.clearTimeout(this.timer);
         const rows = [...this.element.querySelectorAll('.ntf-row')];
-        const open = rows.filter((row) => row.matches('.ntf-fold.is-open')).map((row) => row.dataset.ntf);
+        const open = rows.filter((row) => row.matches('.ntf-fold.is-open')).map((row) => row.dataset.fold ?? row.dataset.ntf);
         const first = rows.findIndex((row) => row.getBoundingClientRect().bottom > 0);
         // At the very top the head of the page is seen, and what comes in belongs there
         const at = window.scrollY <= 0 || first < 0
             ? null
-            : { y: Math.round(rows[first].getBoundingClientRect().top), lines: rows.slice(first, first + NEXT_LINES).map((row) => row.dataset.ntf) };
+            : { y: Math.round(rows[first].getBoundingClientRect().top), lines: rows.slice(first, first + NEXT_LINES).map((row) => row.dataset.fold ?? row.dataset.ntf) };
 
         try {
             window.localStorage.setItem(KEY, JSON.stringify({ since: this.sinceValue, lists: { ...this.kept(), [this.listValue]: { open, at, newest: this.newest(), offer: document.querySelector(OFFER)?.hidden === false } } }));
@@ -154,8 +154,13 @@ export default class extends Controller {
         return null;
     }
 
-    /** The row of a notification, alone or folded with others by now */
+    /**
+     * The row of a notification, alone or folded with others by now - or a fold of applause by its own name: its newest
+     * notification is another one as soon as somebody applauds again
+     */
     line(id) {
-        return this.element.querySelector(`[data-ntf="${window.CSS.escape(String(id))}"]`)?.closest('.ntf-row') ?? null;
+        const name = window.CSS.escape(String(id));
+
+        return this.element.querySelector(`[data-fold="${name}"], [data-ntf="${name}"]`)?.closest('.ntf-row') ?? null;
     }
 }

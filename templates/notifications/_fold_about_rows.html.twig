@@ -1,0 +1,41 @@
+{#
+    The finishes of an opened fold of applause or "faster than you": picture, puzzle, who (or both times), when. A big fold
+    brings its newest ones, the rest comes when the reader has scrolled to their end.
+      - finishes (list<PlayerNotification>), fold_key, next_offset (null|int: null = nothing more), since (DateTimeImmutable)
+#}
+{%- for n in finishes -%}
+    <li class="ntf-fold-row" data-ntf="{{ n.id }}" data-controller="row-link" data-action="click->row-link#open">
+        <span class="ntf-fold-picture">{% if n.puzzleImage is not null %}{{ include('notifications/_picture.html.twig', {image: n.puzzleImage, ratio: n.puzzleImageRatio, position: 99, size: 40}) }}{% endif %}</span>
+        <div class="ntf-main">
+            <div class="ntf-line">
+                <span class="ntf-puzzle"><a href="{{ path('puzzle_result_detail', {timeId: n.resultTimeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-row-link-target="link">{{ n.puzzleName }}</a></span>
+                {{ include('home_feed/_when.html.twig', {at: n.notifiedAt}) }}
+            </div>
+            <div class="ntf-fold-who">
+                {%- if n.isResultReactionsNotification -%}
+                    {%- set name = n.reactionNamedPlayerDisplayName -%}
+                    {%- if name is null -%}
+                        {{ 'notifications.fold.applause.by_anonymous'|trans({'%count%': n.reactionApplause}) }}
+                    {%- elseif n.reactionApplause > 1 -%}
+                        {{ 'notifications.fold.applause.by'|trans({'%name%': name, '%count%': n.reactionApplause - 1}) }}
+                    {%- else -%}
+                        {{ name }}
+                    {%- endif -%}
+                {%- else -%}
+                    {{ player_display_name(n.targetPlayerName, null) }}
+                    {%- if n.time is not null %} · <span class="ntf-time">{{ n.time|puzzlingTime }}</span>
+                        {%- if n.fasterYourSeconds is not null and n.fasterYourSeconds > n.time %} <span class="ntf-muted">{{ 'notifications.faster.vs_yours'|trans({'%yours%': n.fasterYourSeconds|puzzlingTime}) }}</span>{% endif -%}
+                    {%- endif -%}
+                {%- endif -%}
+            </div>
+        </div>
+    </li>
+{%- endfor -%}
+{%- if next_offset is not null -%}
+    <li class="ntf-fold-more">
+        <turbo-frame id="ntf-{{ fold_key }}-from-{{ next_offset }}" src="{{ path('notifications_fold', {fold: fold_key, offset: next_offset, since: since.timestamp}) }}" loading="lazy" target="_top" data-controller="loading-place">
+            {%- set shapes %}{% for width in [58, 44, 66] %}<div class="ntf-fold-row"><i class="ls-block"></i><span><i class="ls-bar" style="width: {{ width }}%"></i><i class="ls-bar" style="width: 36%"></i></span></div>{% endfor %}{% endset -%}
+            {{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}
+        </turbo-frame>
+    </li>
+{%- endif -%}

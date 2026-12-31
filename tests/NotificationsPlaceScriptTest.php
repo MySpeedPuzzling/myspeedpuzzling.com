@@ -27,7 +27,7 @@ final class NotificationsPlaceScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertCount(13, $results);
+        self::assertCount(14, $results);
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

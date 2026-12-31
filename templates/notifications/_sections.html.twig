@@ -2,6 +2,7 @@
     The list under its headings (docs/features/notifications.md "The headings"), the same on the page and in the dropdown.
       - sections (list<NotificationListSection>), look (NotificationLook)
       - position_offset (int): rows before these - the first rows load their pictures eagerly
+      - fold_people (array<string, NotificationFoldPeople>): who is behind each fold of applause or "faster than you"
       - times (null|FollowedTimesLine), times_url: the line for the followed puzzlers' times, right under "New for you"
 #}
 {%- set finishes = [] -%}
@@ -29,8 +30,10 @@
         <ul class="ntf-list{{ is_android() ? ' is-android' }}">
             {%- for group in section.groups -%}
                 {%- set position = position + 1 -%}
-                {%- set is_new = look.isNew(group.first.readAt) -%}
-                {%- if group.isFold -%}
+                {%- set is_new = group.countNew(look) > 0 -%}
+                {%- if group.fold is not null -%}
+                    {{ include('notifications/_fold_about.html.twig', {group: group, people: fold_people[group.fold.key]|default(null), look: look, position: position, is_new: is_new}, with_context = false) }}
+                {%- elseif group.isFold -%}
                     {{ include('notifications/_fold.html.twig', {group: group, position: position, is_new: is_new, social: social}) }}
                 {%- elseif group.first.notificationType is not null -%}
                     {#- A type this release does not know (a newer one still writing during a deploy) is left out -#}

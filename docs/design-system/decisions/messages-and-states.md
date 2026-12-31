@@ -105,6 +105,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** icon and word without a box ("Draft" is easy to miss, several look like a sentence); soft colours (four to
   learn, and beside "1st try" and Unboxed a row is colourful again).
 
+### Applause in the bell is one row (`bellapp`, 30 December)
+
+- **What:** from two results on, the applause under one heading is one row: up to two faces, "Anna, Petr and 5 others applauded 4
+  of your finishes", the puzzles' names, two pictures. A tap opens the results in place, each with who applauded. "Was faster than
+  you" folds the same way in a row of its own.
+- **The problem:** whoever gets a lot of applause saw nothing else in the bell, and what needs an answer was pushed out.
+- **Why this one:** ours: the row of a followed puzzler's day looks and opens like this already, so there is nothing to learn. The
+  names stay in sight, which is the joy of it, and the bell's few places show different things again.
+- **Turned down:** one line for all applause that leads to a list of its own, like the times of followed puzzlers (the names are a
+  tap away; applause is about you, their times are not); a row for each result (as it was).
+- **Always:** comments keep a row each and stand before the applause: somebody wrote words. One result alone keeps its sentence.
+
 ## When there is nothing, or not yet
 
 ### Nothing here yet (`none`, 23 December, taken back on 29 December; now `empty`, live)

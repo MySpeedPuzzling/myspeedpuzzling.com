@@ -185,6 +185,7 @@ readonly final class PlayerNotification
         public null|EventReminderFacts $reminder = null,
         // StopwatchStillRunning
         public null|NotifiedStopwatch $stopwatch = null,
+        public NotificationPlace $place = new NotificationPlace(),
     ) {
     }
 
@@ -371,6 +372,7 @@ readonly final class PlayerNotification
             id: is_string($row['notification_id'] ?? null) ? $row['notification_id'] : null,
             reminder: ($row['reminder'] ?? null) instanceof EventReminderFacts ? $row['reminder'] : null,
             stopwatch: ($row['stopwatch'] ?? null) instanceof NotifiedStopwatch ? $row['stopwatch'] : null,
+            place: NotificationPlace::fromDatabaseRow($row),
         );
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\SendEventReminders;
@@ -12,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\NotificationLook;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PushCategory;
 use Symfony\Component\DomCrawler\Crawler;
@@ -240,6 +242,49 @@ final class EventRemindersTest extends RoundRegistrationTestCase
         $this->clockAt('2026-10-15 09:46:00');
         $this->remind();
         self::assertNotNull($this->lines()[0]->readAt);
+    }
+
+    public function testItStandsFirstOnlyWhileItIsNewAndStillToCome(): void
+    {
+        $this->clockAt('2026-10-14 13:00:00');
+        $this->remind();
+        $this->clockAt('2026-10-15 07:45:00');
+        $this->remind();
+        $this->database->executeStatement(
+            "INSERT INTO notification (id, player_id, type, notified_at) VALUES (gen_uuid_v7(), ?, 'ModeratorRoleGranted', '2026-10-15 07:50:00')",
+            [self::REGULAR],
+        );
+        $round = NotificationType::RoundStartsSoon;
+        $event = NotificationType::EventTomorrow;
+        $newer = NotificationType::ModeratorRoleGranted;
+
+        self::assertSame([$round, $event, $newer], $this->orderAt('2026-10-15 07:55:00'), 'Both above what came after them');
+        self::assertSame([$newer, $round, $event], $this->orderAt('2026-10-15 08:05:00'), 'The round has started: by their time');
+
+        $this->database->executeStatement("UPDATE notification SET read_at = '2026-10-15 07:52:00' WHERE player_id = ? AND type = 'RoundStartsSoon'", [self::REGULAR]);
+        self::assertSame([$event, $newer, $round], $this->orderAt('2026-10-15 07:55:00'), 'A read one: by its time');
+
+        // An event without a round of theirs: until its day begins for the reader
+        $this->database->executeStatement("UPDATE notification SET target_competition_round_id = NULL WHERE player_id = ? AND type = 'EventTomorrow'", [self::REGULAR]);
+        self::assertSame([$round, $event, $newer], $this->orderAt('2026-10-14 21:30:00'));
+        self::assertSame([$round, $newer, $event], $this->orderAt('2026-10-14 22:30:00'));
+    }
+
+    /**
+     * @return list<null|NotificationType> the two reminders and the other row, as a look begun then shows them
+     */
+    private function orderAt(string $utc): array
+    {
+        $look = new NotificationLook(new DateTimeImmutable($utc . ' UTC'), new DateTimeZone('Europe/Prague'));
+        $types = array_map(
+            static fn (PlayerNotification $line): null|NotificationType => $line->notificationType,
+            self::getContainer()->get(GetNotifications::class)->forPlayer(self::REGULAR, 50, look: $look),
+        );
+
+        return array_values(array_filter(
+            $types,
+            static fn (null|NotificationType $type): bool => in_array($type, [NotificationType::RoundStartsSoon, NotificationType::EventTomorrow, NotificationType::ModeratorRoleGranted], true),
+        ));
     }
 
     private function clockAt(string $utc): void

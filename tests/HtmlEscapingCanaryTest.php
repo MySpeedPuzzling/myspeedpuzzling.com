@@ -484,6 +484,51 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The "faster than you" row does not name its puzzle - no canary.');
     }
 
+    /**
+     * Applause and "faster than you" of several finishes in one row (docs/features/notifications.md "Folding"): the
+     * sentence with the names, the puzzles' names under it and the finishes inside
+     */
+    public function testBellRowsThatFoldApplauseAndFasterThanYou(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $reader = PlayerFixture::PLAYER_WITH_STRIPE;
+        $connection->executeStatement('UPDATE player SET name = :name WHERE id = :id', ['name' => self::PAYLOAD, 'id' => PlayerFixture::PLAYER_REGULAR]);
+        /** @var list<string> $puzzles */
+        $puzzles = $connection->fetchFirstColumn('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) AND p.hide_until IS NULL ORDER BY id LIMIT 2');
+        self::assertCount(2, $puzzles);
+
+        foreach ($puzzles as $puzzle) {
+            $connection->executeStatement('UPDATE puzzle SET name = :name WHERE id = :id', ['name' => 'Puzzle ' . self::PAYLOAD, 'id' => $puzzle]);
+            $mine = $this->insertTime($connection, $reader, $puzzle, 3000, 60 * 24 * 3);
+            $theirs = $this->insertTime($connection, PlayerFixture::PLAYER_REGULAR, $puzzle, 2500, 30);
+            $connection->executeStatement(
+                "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at) VALUES (:id, :time, :player, 'applause', " . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'time' => $mine, 'player' => PlayerFixture::PLAYER_REGULAR],
+            );
+
+            foreach (['ResultReactions' => $mine, 'FasterThanYou' => $theirs] as $type => $time) {
+                $connection->executeStatement(
+                    'INSERT INTO notification (id, type, notified_at, player_id, target_solving_time_id, actor_player_id) VALUES (:id, :type, ' . TestClock::SQL_NOW . ', :player, :time, :actor)',
+                    ['id' => Uuid::uuid7()->toString(), 'type' => $type, 'player' => $reader, 'time' => $time, 'actor' => $type === 'FasterThanYou' ? PlayerFixture::PLAYER_REGULAR : null],
+                );
+            }
+        }
+
+        TestingLogin::asPlayer($browser, $reader);
+        $list = $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+
+        foreach (['applause', 'faster'] as $kind) {
+            $fold = $list->filter('[data-fold^="' . $kind . '-you-"]');
+            self::assertCount(1, $fold, $kind . ': no fold - no canary.');
+            self::assertStringContainsString(self::PAYLOAD, $fold->filter('.ntf-fold-line')->text(), $kind . ' does not name the player - no canary.');
+            self::assertStringContainsString('Puzzle ' . self::PAYLOAD, $fold->text(), $kind . ' does not name its puzzles - no canary.');
+        }
+
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the folded rows');
+    }
+
     public function testPuzzleDatabaseStartingView(): void
     {
         $browser = self::createClient();

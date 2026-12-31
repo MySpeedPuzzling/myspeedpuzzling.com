@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\NotificationLook;
+
 /**
- * One row of the notifications list: a notification, or one puzzler's finishes of one day folded together (newest first)
+ * One row of the notifications list: a notification, or several folded together, the newest first: one puzzler's finishes of one
+ * day, or the applause of a heading and month ($fold)
  */
 final readonly class NotificationGroup
 {
@@ -20,6 +23,7 @@ final readonly class NotificationGroup
      */
     public function __construct(
         public array $notifications,
+        public null|NotificationFold $fold = null,
     ) {
         $this->first = $notifications[0];
         $this->isFold = count($notifications) > 1;
@@ -30,8 +34,15 @@ final readonly class NotificationGroup
         ));
         $names = [];
         foreach ($times as $name => $count) {
-            $names[] = $count > 1 ? "{$name} ×{$count}" : (string) $name;
+            // Two people faster on one puzzle: ×2 would say that it was solved twice
+            $names[] = $count > 1 && $fold?->isApplause() !== false ? "{$name} ×{$count}" : (string) $name;
         }
         $this->puzzleNames = $names;
+    }
+
+    public function countNew(NotificationLook $look): int
+    {
+        // What a big fold did not bring along counts too
+        return $this->fold->new ?? count(array_filter($this->notifications, static fn (PlayerNotification $notification): bool => $look->isNew($notification->readAt)));
     }
 }

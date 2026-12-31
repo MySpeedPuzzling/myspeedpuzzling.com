@@ -750,14 +750,32 @@ final class SerializedByLockMessagesTest extends TestCase
     }
 
     /**
-     * A name found in no ranking: only the events are locked - the person's own and every other one among the places
+     * The person's own event, every other one among the places and every ranking - in the one order of all locks
      */
     public function testDeletingANameLocksEveryEventItIsFoundIn(): void
     {
-        $message = new DeletePersonName('018d0060-0000-0000-0000-000000000001', 'participant', 'player', [], ['018d0060-0000-0000-0000-000000000002']);
+        [$first, $second] = ['018d0060-0000-0000-0000-000000000001', '018d0060-0000-0000-0000-000000000002'];
+        [$league, $ranking] = ['018d0060-0000-0000-0000-000000000401', '018d0060-0000-0000-0000-000000000402'];
+        // As LockUntilCommittedMiddleware takes them
+        $taken = static function (DeletePersonName $message): array {
+            $more = array_diff(array_unique($message->moreLockKeys()), [$message->lockKey()]);
+            sort($more);
 
-        self::assertSame(CompetitionParticipantsLock::key('018d0060-0000-0000-0000-000000000001'), $message->lockKey());
-        self::assertContains(CompetitionParticipantsLock::key('018d0060-0000-0000-0000-000000000002'), $message->moreLockKeys());
+            return [$message->lockKey(), ...$more];
+        };
+        $events = [CompetitionParticipantsLock::key($first), CompetitionParticipantsLock::key($second)];
+
+        // The same order whoever's event it is, and every ranking before the events
+        self::assertSame($events, $taken(new DeletePersonName($first, 'participant', 'player', [], [$second])));
+        self::assertSame($events, $taken(new DeletePersonName($second, 'participant', 'player', [], [$first])));
+        $both = new DeletePersonName($second, 'participant', 'player', [], [$first], [$ranking, $league]);
+        self::assertSame([LeagueLock::key($league), LeagueLock::key($ranking), ...$events], $taken($both));
+
+        // A place found since in an event or a ranking that is not locked is not written
+        self::assertTrue($both->locks($first, $ranking));
+        self::assertTrue($both->locks(null, null));
+        self::assertFalse($both->locks('018d0060-0000-0000-0000-000000000003', null));
+        self::assertFalse($both->locks($first, '018d0060-0000-0000-0000-000000000403'));
     }
 
     /**

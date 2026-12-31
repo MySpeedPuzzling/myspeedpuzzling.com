@@ -61,7 +61,7 @@ undone.** Time, place, rounds and team mates stay.
 **What stands there afterwards**: "Hidden Puzzler 4F2A". The four characters are made up for each deletion, so two deleted
 people stay two people for a judge, a ranking and an import. The public pages of the event say "Hidden Puzzler"
 (`name_hidden_at` is set too). Results the person had with other players, and results imported from a sheet, show it with
-the characters.
+the characters. The row is no longer linked to a player and has no country: the player's account itself is not touched.
 
 **How a name is compared**: folded, words in any order ("Doe, Jane" = "JANE DOE"), alone, after "Team" / "Team of", or in a
 list of people ("Jane Doe & Ann Bee"). A name inside any other text is not found, and "Jane Doe Junior" is somebody else.
@@ -82,6 +82,10 @@ of results (`NamesInKeptCopies`) unless one of the partner places was unticked.
 
 **Not deleted, on purpose**: a player account (its owner deletes it), what players keep for themselves (messages, imported
 files, notes, whom they lent a puzzle to), and the organiser's own spreadsheet. Backups lose the name as they expire.
+
+**Copies outside the database**: the guests' answers of standings and leagues start anew (`HiddenNamesLiveUpdates`,
+`LeagueLiveUpdates`); every other cached answer ends by itself within the hour, an uploaded participants file and the memo
+of an unconfirmed registration within 24 hours, a drawn share picture within 48.
 
 ## Not covered
 

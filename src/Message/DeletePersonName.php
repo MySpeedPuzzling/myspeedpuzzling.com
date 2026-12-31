@@ -31,19 +31,37 @@ readonly final class DeletePersonName implements SerializedByLocks
     }
 
     /**
-     * League first, then the events - the one lock order (LeagueLock)
+     * The first of all the keys, the others follow sorted (LockUntilCommittedMiddleware): the leagues, then the events - the
+     * one lock order (LeagueLock) - and two deletions never wait for each other crosswise
      */
     public function lockKey(): string
     {
-        return $this->leagueIds !== [] ? LeagueLock::key(min($this->leagueIds)) : CompetitionParticipantsLock::key($this->competitionId);
+        return min($this->keys());
     }
 
     public function moreLockKeys(): array
     {
+        return $this->keys();
+    }
+
+    /**
+     * Whether what is stored of this event or ranking may be written: its lock is held
+     */
+    public function locks(null|string $competitionId, null|string $leagueId): bool
+    {
+        return ($competitionId === null || in_array(CompetitionParticipantsLock::key($competitionId), $this->keys(), true))
+            && ($leagueId === null || in_array(LeagueLock::key($leagueId), $this->keys(), true));
+    }
+
+    /**
+     * @return non-empty-list<string>
+     */
+    private function keys(): array
+    {
         return [
-            CompetitionParticipantsLock::key($this->competitionId),
-            ...array_map(CompetitionParticipantsLock::key(...), $this->competitionIds),
             ...array_map(LeagueLock::key(...), $this->leagueIds),
+            ...array_map(CompetitionParticipantsLock::key(...), $this->competitionIds),
+            CompetitionParticipantsLock::key($this->competitionId),
         ];
     }
 }

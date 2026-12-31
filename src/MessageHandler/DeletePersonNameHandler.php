@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
+use SpeedPuzzling\Web\Exceptions\PlacesOfNameChangedMeanwhile;
 use SpeedPuzzling\Web\Message\DeletePersonName;
 use SpeedPuzzling\Web\Message\RecalculateRankingRound;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
@@ -43,6 +44,7 @@ readonly final class DeletePersonNameHandler
 
     /**
      * @throws CompetitionParticipantNotFound
+     * @throws PlacesOfNameChangedMeanwhile
      *
      * @return list<string> the events whose people changed
      */
@@ -52,6 +54,10 @@ readonly final class DeletePersonNameHandler
         $key = $participant->deletedNameKey ?? $this->deletedNameKey->of($participant->name);
         $places = $this->getPlacesOfName->ofParticipant($message->participantId, $key);
         $ticked = $places->ticked($message->places);
+
+        if (!array_all($ticked, static fn (NamePlace $place): bool => $message->locks($place->competitionId, $place->leagueId))) {
+            throw new PlacesOfNameChangedMeanwhile();
+        }
 
         // Deleted before and found somewhere else since: it stays the same person
         $deletedName = $participant->isNameDeleted() ? $participant->name : DeletedName::withTag(DeletedName::newTag());

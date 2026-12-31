@@ -24,6 +24,14 @@ final class DeletedName
         return strtoupper(bin2hex(random_bytes(2)));
     }
 
+    /**
+     * A text for the public, without the tags: "Hidden Puzzler 4F2A & Ann" is "Hidden Puzzler & Ann" in the page's language
+     */
+    public static function withoutTags(string $text, string $hiddenName): string
+    {
+        return preg_replace_callback('/\b' . self::WORDS . ' [0-9A-F]{4}\b/', static fn (): string => $hiddenName, $text) ?? $text;
+    }
+
     public static function is(null|string $name): bool
     {
         return $name !== null && preg_match('/^' . self::WORDS . ' [0-9A-F]{4}( \d+)?$/', $name) === 1;

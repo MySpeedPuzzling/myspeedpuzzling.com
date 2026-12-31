@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Controller\ParticipantsSheet;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
+use SpeedPuzzling\Web\Exceptions\PlacesOfNameChangedMeanwhile;
+use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Message\DeletePersonName;
 use SpeedPuzzling\Web\Query\GetParticipantsSheetVersion;
 use SpeedPuzzling\Web\Query\GetPlacesOfName;
@@ -43,6 +45,7 @@ final class ParticipantsSheetDeleteNameController extends AbstractController
         private readonly ParticipantsSheetLiveUpdates $liveUpdates,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
         private readonly HiddenNamesLiveUpdates $hiddenNamesLiveUpdates,
+        private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -91,14 +94,22 @@ final class ParticipantsSheetDeleteNameController extends AbstractController
             ->ofParticipant($participantId, $participant->deletedNameKey ?? $this->deletedNameKey->of($participant->name))
             ->ticked($references);
 
-        $envelope = $this->messageBus->dispatch(new DeletePersonName(
-            competitionId: $competitionId,
-            participantId: $participantId,
-            actingPlayerId: $adminId,
-            places: $references,
-            competitionIds: array_values(array_unique(array_filter(array_column($ticked, 'competitionId')))),
-            leagueIds: array_values(array_unique(array_filter(array_column($ticked, 'leagueId')))),
-        ));
+        $leagueIds = array_values(array_unique(array_filter(array_column($ticked, 'leagueId'))));
+
+        try {
+            $envelope = $this->messageBus->dispatch(new DeletePersonName(
+                competitionId: $competitionId,
+                participantId: $participantId,
+                actingPlayerId: $adminId,
+                places: $references,
+                competitionIds: array_values(array_unique(array_filter(array_column($ticked, 'competitionId')))),
+                leagueIds: $leagueIds,
+            ));
+        } catch (PlacesOfNameChangedMeanwhile) {
+            return OfficialResultsApi::error('changed_meanwhile', JsonResponse::HTTP_CONFLICT, [
+                'message' => $this->translator->trans('participants_sheet_server.changed_meanwhile'),
+            ]);
+        }
 
         /** @var list<string> $changedIds */
         $changedIds = $envelope->last(HandledStamp::class)?->getResult() ?? [];
@@ -108,6 +119,11 @@ final class ParticipantsSheetDeleteNameController extends AbstractController
             $this->liveUpdates->changed($changedId, $this->getVersion->ofCompetition($changedId));
             $this->displayLiveUpdates->resultsChangedInCompetition($changedId);
             $this->hiddenNamesLiveUpdates->changed($changedId);
+        }
+
+        // Also a league or a ranking that counts no round of these events: a team's name, a list somebody imported
+        foreach ($leagueIds as $leagueId) {
+            $this->leagueLiveUpdates->changed($leagueId);
         }
 
         return OfficialResultsApi::json(['deleted' => count($ticked)]);

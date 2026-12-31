@@ -255,10 +255,14 @@ final class OfficialRoundResultsPageTest extends WebTestCase
         $offered = static fn (Crawler $page): bool => str_contains(implode(' ', $page->filter('[data-official-add-to-profile]')->each(static fn (Crawler $link): string => (string) $link->attr('href'))), OfficialResultsFixture::TEAM_EDGES);
 
         // The organiser typed only the pair's name: it may be the viewer's
-        self::assertTrue($offered($browser->request('GET', $url)));
+        $page = $browser->request('GET', $url);
+        self::assertTrue($offered($page));
+        self::assertCount(0, $page->filter('[data-nobody]'));
 
         $database->executeStatement('UPDATE competition_team SET name = NULL WHERE id = :id', ['id' => OfficialResultsFixture::TEAM_EDGES]);
-        self::assertFalse($offered($browser->request('GET', $url)));
+        $page = $browser->request('GET', $url);
+        self::assertFalse($offered($page));
+        self::assertSame('(no name)', $page->filter('[data-nobody]')->text());
     }
 
     public function testNobodyLinkedToTheRoundIsAskedToConnect(): void

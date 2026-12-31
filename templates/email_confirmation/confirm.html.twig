@@ -46,7 +46,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ResendEmailVerificationController::CSRF_TOKEN_ID')) }}">
                 {% if return_path is not null %}<input type="hidden" name="return" value="{{ return_path }}">{% endif %}
                 <button type="submit" class="btn {{ code_sent ? 'btn-outline-primary' : 'btn-primary' }} w-100" data-resend-countdown-target="button">
-                    <i class="bi {{ code_sent ? 'bi-arrow-clockwise' : 'bi-envelope' }} me-2" aria-hidden="true"></i><span data-resend-countdown-target="label">{{ (code_sent ? 'auth.check_email.resend_code' : 'email_confirmation.send')|trans }}</span>
+                    {% if code_sent %}<i class="bi bi-arrow-clockwise me-2" aria-hidden="true"></i>{% else %}{{ own_icon('mail', 'line', 'bi me-1') }}{% endif %}<span data-resend-countdown-target="label">{{ (code_sent ? 'auth.check_email.resend_code' : 'email_confirmation.send')|trans }}</span>
                 </button>
             </form>
         </div>

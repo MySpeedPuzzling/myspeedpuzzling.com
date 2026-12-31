@@ -9009,7 +9009,7 @@ puzzle_picker:
         not_solved_yet: "Dieses Puzzle hast du noch nicht gelegt"
         first_time: "Erste Zeit:"
         community: "Community:"
-        community_stats: "Ø %average% · %count% Solo-Zeiten"
+        community_stats: "{0}Ø %average% · %count% Solo-Zeiten|{1}Ø %average% · 1 Solo-Zeit|]1,Inf[Ø %average% · %count% Solo-Zeiten"
         community_none: "noch keine Solo-Zeiten – mach den Anfang"
         sign_in_for_times: "Nach der Anmeldung siehst du hier deine eigenen Zeiten."
         sign_in_to_solve: "Anmelden und lospuzzeln"

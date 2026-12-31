@@ -17,6 +17,7 @@
       - with_card (bool, optional, default true): a tap on the name opens the player card (player_card()); off where the row
                 around the name opens a card of its own (the MSP Rating ladder)
       - says_you (bool, optional): the pill "You" after the viewer's own name (times/_row.html.twig)
+      - marks_you (bool, optional): with "You" the line has the class `lb-player-you` too, for a list that places the pill itself
       - wraps (bool, optional): the name goes on on the next line instead of ending in "…" - the people of one result, in a
                 holder `lb-people` (_people.scss), and the rows of a round's results
       - player.profileName (optional): a linked player's MySpeedPuzzling name, shown after an event's shortened name
@@ -32,7 +33,8 @@
 {%- set name = player_display_name(player.playerName, player.playerCode ?? null) -%}
 {%- set linked = not hidden and player.playerId is not null -%}
 {%- set cut = not (wraps ?? false) -%}
-<span class="lb-player{{ small|default(false) ? ' lb-player-sm' }}{{ linked ? ' lb-player-linked' }}">
+{%- set with_you = linked and is_viewer and says_you|default(false) -%}
+<span class="lb-player{{ small|default(false) ? ' lb-player-sm' }}{{ linked ? ' lb-player-linked' }}{{ with_you and marks_you|default(false) ? ' lb-player-you' }}">
     {{- include('_player_avatar.html.twig', {
         player_id: player.playerId,
         name: name,
@@ -62,7 +64,7 @@
         {%- if player.profileName ?? null -%}
             <span class="lb-profile-name text-muted small ms-1" data-profile-name>({{ player.profileName }})</span>
         {%- endif -%}
-        {%- if is_viewer and says_you|default(false) -%}{{ include('_label.html.twig', {kind: 'you', label: 'result_row.you'|trans}, with_context = false) }}{%- endif -%}
+        {%- if with_you -%}{{ include('_label.html.twig', {kind: 'you', label: 'result_row.you'|trans}, with_context = false) }}{%- endif -%}
     {%- else -%}
         <span class="lb-name lb-name-guest"{% if cut %} title="{{ name }}"{% endif %}>{{ name }}</span>
     {%- endif -%}

@@ -9,6 +9,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: online events are reminded of by themselves from 1 March (`GetDueEventReminders::ONLINE_EVENTS_FROM`).
   Take the constant and its condition out, and look at the first online event with it.
 
+## The number next to the name (`docs/features/list-of-times.md`, 2026-12-31)
+
+- [ ] After 28 February 2027: an event's lists too (`times-list-event`: a round's results, the latest results, the participants) - the time right after
+  the name, as in Records. Then the event's own columns from 560 and 1100 px in `_times.scss` go
+- [ ] Small tables of rules (name and number) end at 480 px as well
+
 ## The hint for a start in the early hours (`templates/competition/_start_time_hint.html.twig`, 2026-12-31)
 
 - [ ] On a phone it says "Starting at 12 AM … choose 12 PM" while the field above it may show "00:00". Look on a real iPhone and
@@ -43,9 +49,6 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] Forms that catch only `HandlerFailedException` still end on the 500 page when the database refuses at the flush or the commit: that
   error comes after the handler and is not wrapped (`doctrine_transaction`). The first message catches both; one answer for all forms is open.
-
-## The site search in dark (`docs/features/site-search.md`, 2026-12-30)
-- [ ] The marked word, "Your copy" and "Show all" take the colour links have everywhere in dark (`#bcaeff`, 6.4 : 1), today `#9d8bff` (4.6 : 1)
 
 ## Remember my filters (`docs/design-system/filters.md`, 2026-12-29)
 
@@ -191,6 +194,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Remove the kill switch `ADD_FORM_KEEPS_TYPED` once it has been live a few weeks without trouble.
 
 ## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
+- [ ] The language gets the sign `lang` there too, not the globe (`world`): `desk_bar/_tools` and `desk_bar/_words`, on every page, those of online events too
 - [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
 
 ## The website's bar on a phone (`docs/design-system/phone-bar.md`, 2026-12-28)
@@ -352,6 +356,11 @@ On both phones with an app 1.4.0:
   them, `OnlineEventPages`, its Twig function and its test too
 - [ ] After 28 February: the line of a scrolled window stands .5rem below its title on those pages, the Results desk and the participants
   sheet too: the rule with `--window-title-room: 0px` in `_window.scss` goes
+- [ ] After 28 February: the footer's language button and the header's messages have our own signs on those pages too: `links_as_before` in
+  `_footer.html.twig` and `messaging/_unread_badge.html.twig` goes, with `in_stream` and its two rules in `_own-icons.scss`
+- [ ] After 28 February: check-in gets `checkin` in `event_manage/more`, `event_manage/overview` and `events/_manage_items`, a team in
+  `standing/_public_table` and `_stages_table` (the embeds print them) gets `team`, the participants in
+  `official_results/_round_tool_links` and `seating/round_seating` get `participants`; the places leave `OwnIconMeaningsTest`
 - [ ] After 28 February: no grey 0 on the letter of the phone's header on those pages either: `#messages-number` under `links-as-before`
   in `app.scss` goes
 - [ ] After 28 February: the pages of online events get the ring in the button too: `body.links-as-before` in `assets/sending.js`, `inMiddle` in

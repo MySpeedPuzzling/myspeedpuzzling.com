@@ -179,7 +179,8 @@
 
         <div class="footer-language dropup">
             <button class="footer-language-toggle dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'footer.language'|trans }}: {{ current_language }}">
-                <i class="bi-globe" aria-hidden="true"></i>
+                {% if links_as_before|default(false) %}<i class="bi-globe" aria-hidden="true"></i>{% else %}{{ own_icon('lang', 'line', 'bi') }}{% endif %}
+
                 {{ current_language }}
             </button>
             {{ include('_language_menu.html.twig') }}

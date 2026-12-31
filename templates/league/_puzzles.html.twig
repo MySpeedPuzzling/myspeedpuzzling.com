@@ -42,7 +42,9 @@
                                 <a class="name-link lg-puzzle-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"{{ opens_card|raw }} data-league-puzzle-name>{{ puzzle.name }}</a>
                             {% endif %}
                             {# Pieces · brand, as every puzzle line of the site (_pieces_brand.html.twig) #}
-                            <span class="lg-puzzle-meta">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% if puzzle.manufacturerName %} · {{ puzzle.manufacturerName }}{% endif %}</span>
+                            <span class="lg-puzzle-meta"><span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>{% if puzzle.manufacturerName %} · {{ puzzle.manufacturerName }}{% endif %}</span>
+                            {# The same for everybody: guests share this part, so no own time, tick or heart #}
+                            <span class="puzzle-row-facts mt-0">{{ include('puzzle/_row_facts.html.twig', {my_time: null, usual_time: puzzle.usualTime, solved_times: puzzle.solvedTimes}, with_context = false) }}</span>
                             {%- set night = puzzle.roundIds|map(id => nights[id] ?? null)|filter(n => n is not null and (division_id is null or n.round.divisionIds is empty or division_id in n.round.divisionIds or null in n.round.divisionIds))|first -%}
                             {%- if night %}
                                 <span class="lg-puzzle-when" data-league-puzzle-when>

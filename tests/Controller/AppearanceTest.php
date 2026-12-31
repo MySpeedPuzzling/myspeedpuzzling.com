@@ -229,6 +229,14 @@ final class AppearanceTest extends WebTestCase
             self::assertSame('light', $browser->getCrawler()->filter('[data-controller="native-appearance"]')->attr('data-native-appearance-page-value'));
         }
 
+        // The messages and the language have one sign, there the one of before
+        foreach (['/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/settings' => [1, 0, 1], '/en/faq' => [0, 1, 0]] as $page => $signs) {
+            $crawler = $browser->request('GET', $page);
+            self::assertResponseIsSuccessful();
+            $counts = array_map(static fn (string $sign): int => $crawler->filter($sign)->count(), ['#unread-badge-container .ci-mail', '#unread-badge-container .own-icon', 'footer .bi-globe']);
+            self::assertSame($signs, $counts, $page);
+        }
+
         $this->assertCarries($browser, '/en/faq', self::APP, self::FOLLOWS_THE_DEVICE);
         self::assertSame('', $browser->getCrawler()->filter('[data-controller="native-appearance"]')->attr('data-native-appearance-page-value'));
     }

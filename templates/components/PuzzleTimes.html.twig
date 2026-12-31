@@ -441,7 +441,7 @@
             </div>
         {% endif %}
         <div class="times-list mt-2 {{ rowsBelowCount > 0 ? 'mb-3' : list_space }}">
-            <table class="times-table" role="table" id="puzzle-times" style="--times-digits: {{ this.times|length|plain_number|length }}">
+            <table class="times-table{{ this.category != 'solo' ? ' times-table-teams' }}" role="table" id="puzzle-times" style="--times-digits: {{ this.times|length|plain_number|length }}">
                 {{ include('times/_head.html.twig', {explains: this.times|length > 1, social: true}, with_context = false) }}
 
                 <tbody role="rowgroup">

@@ -144,6 +144,8 @@ As built (`marketplace/_listing_card.html.twig`, styles `_offer-card.scss`), fro
   them. The event's name is cut, the words around it and the days are not; the whole text is in the `title`. "Show more" stands at
   the end of the comment's line - `offer_comment_controller.js` adds it to a comment of up to 80 characters that does not fit - and
   opening it may make that card taller. On a phone both wrap.
+- **Two cards in a row from 768 px, three from 992 px, fewer with large letters**: under 62rem of the reader's own letters two,
+  under 40rem one (`_offer-card.scss`, the grey shapes too). Else a card at 200 % holds about ten letters in a line.
 - **On a phone (below 576 px) the offers run edge to edge** (DESIGN.md "The Edge to Edge Rule", mixin `list-edge-to-edge` with
   `$gap` on `.offer-grid`): no side gap, border or round corners, a grey gap between two offers. Not a line: an offer has one of
   its own under the puzzle, so a line would not say where it ends.

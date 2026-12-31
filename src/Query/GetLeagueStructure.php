@@ -23,12 +23,13 @@ use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
  * "Puzzles this season" (league-division-puzzles) rides along: each round's puzzles in the organiser's order with what the
  * site shows of them now - `hidden` = the round still keeps it secret entirely or the puzzle's site-wide hide_until
  * holds; `image_hidden` = its picture is kept back (a secret not revealed yet in either hide mode, an unboxed round or
- * puzzle before its results, hide_image_until) and the image is then not read at all. The same rule as
+ * puzzle before its results, hide_image_until) and the image is then not read at all; `usual_time` (solo) and `solved_times`
+ * are the site's facts of a puzzle in a list. The same rule as
  * RoundPuzzlesVisibleNow (RoundPuzzleReveal::sqlHidden() / sqlImageHidden()); the organiser's choices per division
  * (`division_puzzles`) and the league's top-times setting. Divisions from the event (moving-divisions.md Part 1): each
  * league division's short mark and the league's map of event divisions (`event_divisions`).
  *
- * @phpstan-type LeagueStructurePuzzle array{round_puzzle_id: string, puzzle_id: string, name: string, pieces: int, brand: null|string, image: null|string, hidden: bool, image_hidden: bool}
+ * @phpstan-type LeagueStructurePuzzle array{round_puzzle_id: string, puzzle_id: string, name: string, pieces: int, brand: null|string, image: null|string, hidden: bool, image_hidden: bool, usual_time: null|int, solved_times: int}
  * @phpstan-type LeagueStructureRound array{week_id: string, round_id: string, division_id: null|string, make_up: bool, place: null|string, side_id: null|string, competition_id: string, competition_name: string, competition_slug: null|string, public: bool, in_home: bool, round_name: string, starts_at: DateTimeImmutable, timezone: string, timezone_assumed: bool, time_known: bool, day_known: bool, stopwatch_started_at: null|DateTimeImmutable, minutes_limit: null|int, category: string, puzzle_format: string, puzzles_to_solve: null|int, published: bool, recorded: bool, pieces_total: null|int, pieces_by_round_puzzle: array<string, int>, puzzle_by_round_puzzle: array<string, string>, puzzles: list<LeagueStructurePuzzle>}
  * @phpstan-type LeagueStructure array{id: string, name: string, slug: string, category: string, description: null|string, rules: array<mixed>, published: bool, series_id: null|string, organization_id: null|string, home_name: string, home_slug: null|string, home_organization_name: null|string, home_organization_public: bool, home_public: bool, divisions: list<array{id: string, name: string, short_name: null|string}>, event_divisions: array<string, string>, groups: list<array{id: string, name: string}>, weeks: list<array{id: string, position: int, name: null|string, starts_on: null|DateTimeImmutable, counts: bool}>, rounds: list<LeagueStructureRound>, show_top_times: bool, plan_visibility: LeaguePlanVisibility, division_puzzles: array<string, bool>}
  */
@@ -114,11 +115,14 @@ SELECT
                     'brand', m.name,
                     'image', CASE WHEN {$imageHidden} THEN NULL ELSE p.image END,
                     'hidden', {$hidden},
-                    'image_hidden', {$imageHidden}
+                    'image_hidden', {$imageHidden},
+                    'usual_time', NULLIF(ps.median_time_solo, ps.fastest_time_solo),
+                    'solved_times', ps.solved_times_count
                 ) ORDER BY crp.position NULLS LAST, p.name, crp.id)
                 FROM competition_round_puzzle crp
                 INNER JOIN puzzle p ON p.id = crp.puzzle_id
                 LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
+                LEFT JOIN puzzle_statistics ps ON ps.puzzle_id = p.id
                 WHERE crp.round_id = r.id
             )
         ) ORDER BY w.position, r.starts_at, r.id, night_division.position NULLS FIRST, lwr.id)
@@ -226,6 +230,8 @@ SQL, [
             // Fails closed: anything but a plain false hides
             'hidden' => ($item['hidden'] ?? true) !== false,
             'image_hidden' => ($item['image_hidden'] ?? true) !== false,
+            'usual_time' => self::int($item['usual_time'] ?? null),
+            'solved_times' => self::int($item['solved_times'] ?? null) ?? 0,
         ];
     }
 

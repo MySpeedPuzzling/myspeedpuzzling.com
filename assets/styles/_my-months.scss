@@ -5,6 +5,8 @@ $my-months-picture: 34px;
 
 // The name, the pictures, the number, the ›. On a phone "September 2025" takes a second line, the number never
 .my-months-rows {
+    @include name-and-number-list;
+
     > .ns-row-open {
         display: grid;
         grid-template-columns: minmax(min-content, 5.5rem) max-content minmax(max-content, 1fr) max-content;

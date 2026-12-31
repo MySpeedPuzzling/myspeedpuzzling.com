@@ -9010,7 +9010,7 @@ puzzle_picker:
         not_solved_yet: "Aún no has armado este puzzle"
         first_time: "Primer tiempo:"
         community: "Comunidad:"
-        community_stats: "media %average% · %count% tiempos en solitario"
+        community_stats: "{0}media %average% · %count% tiempos en solitario|{1}media %average% · 1 tiempo en solitario|]1,Inf[media %average% · %count% tiempos en solitario"
         community_none: "aún sin tiempos en solitario – sé el primero"
         sign_in_for_times: "Inicia sesión y aquí verás tus propios tiempos."
         sign_in_to_solve: "Inicia sesión para empezar a armar"

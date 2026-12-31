@@ -8,7 +8,7 @@ goes, the row "Calendar" stays. Why it is so, and what was turned down: `docs/de
 
 - **On the own profile only:** "My months", the three newest months with a solve. Each row has the month's name (the year only when it
   is another one), up to three pictures of its newest puzzles (two under 360 px) and "9 solves". It opens the Calendar on that month,
-  "All months" opens the Calendar.
+  "All months" opens the Calendar. From a tablet on the list ends at 480 px, so the number stays near its month.
 - **On the Calendar**, on everybody's: under the grid "December 2026, 9 solves" and every solve of that month, the newest first: ten,
   then "Show more", 50 at a time, the same at every width. The heading has the full number. The grid is what it was. A chosen day
   takes the list's place, with all its rows; its × brings the month back.

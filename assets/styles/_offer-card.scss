@@ -8,6 +8,7 @@ $offer-line:      $line;
 $offer-star:      #e8a400;
 $offer-picture:   84px;
 $offer-avatar:    28px; // _player_avatar in its default size
+$offer-rating:    max(24px, 1.3em); // the line of the rating: as high as its words where letters are large
 $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the room of the paddings
 
 .offer-grid,
@@ -21,6 +22,16 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 
   @include list-edge-to-edge('> * > .offer-card, > * > .offer-waiting', $gap: true);
+
+  // Large letters: a card needs the words' room, so fewer of them stand in a row than the width in px would hold. At normal
+  // letters 62rem is 992 px and 40rem is under 768 px: never here
+  @each $from, $limit, $width in (lg 61.98rem 50%, md 39.98rem 100%) {
+    @media (min-width: map-get($grid-breakpoints, $from)) and (max-width: $limit) {
+      > .col {
+        width: $width;
+      }
+    }
+  }
 }
 
 // Grey shapes of offers (marketplace/_offers_waiting.html.twig)
@@ -573,7 +584,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 .offer-seller {
   display: grid;
   grid-template-columns: $offer-avatar minmax(0, 1fr) auto;
-  grid-template-rows: minmax(22px, auto) 24px;
+  grid-template-rows: minmax(22px, auto) $offer-rating;
   column-gap: var(--offer-gap);
   margin-top: auto;
   padding-top: .5rem;
@@ -593,7 +604,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   grid-area: 1 / 1 / 3 / 3;
   display: grid;
   grid-template-columns: $offer-avatar minmax(0, 1fr);
-  grid-template-rows: minmax(22px, auto) 24px;
+  grid-template-rows: minmax(22px, auto) $offer-rating;
   column-gap: var(--offer-gap);
   color: $offer-ink;
   text-decoration: none;
@@ -628,7 +639,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
   &::after {
     right: 0;
-    bottom: 24px;
+    bottom: $offer-rating;
     left: calc(#{$offer-avatar} + var(--offer-gap));
   }
 }

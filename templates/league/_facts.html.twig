@@ -27,7 +27,7 @@
     {% endif %}
     {% if season.places is not empty %}
         <li data-league-fact="places">
-            <i class="bi bi-geo-alt" aria-hidden="true"></i>
+            {{ own_icon('pin', 'line', 'bi') }}
             <span class="text-break">{{ season.places|join(', ') }}{{ season.morePlaces ? ' …' }}</span>
         </li>
     {% endif %}

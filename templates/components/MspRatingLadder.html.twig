@@ -70,6 +70,7 @@
         {% set active_country = this.activeCountry %}
         {{ include('leaderboards/_position_line.html.twig', {
             position: viewer_position,
+            board: true,
             scope: this.onlyFavorites
                 ? 'leaderboards.position.in_favorites'|trans
                 : (active_country is not null ? 'leaderboards.position.in_country'|trans({'%country%': active_country.name|country_label}) : null),

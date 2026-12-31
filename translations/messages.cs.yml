@@ -9089,7 +9089,7 @@ puzzle_picker:
         not_solved_yet: "Tohle puzzle ještě nemáš složené"
         first_time: "První čas:"
         community: "Komunita:"
-        community_stats: "průměr %average% · %count% sólo časů"
+        community_stats: "{0}průměr %average% · %count% sólo časů|{1}průměr %average% · 1 sólo čas|[2,4]průměr %average% · %count% sólo časy|[5,Inf[průměr %average% · %count% sólo časů"
         community_none: "zatím žádné sólo časy – první může být tvůj"
         sign_in_for_times: "Po přihlášení tu uvidíš své vlastní časy."
         sign_in_to_solve: "Přihlásit se a skládat"

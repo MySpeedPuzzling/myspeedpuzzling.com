@@ -5200,6 +5200,7 @@ feature_requests:
         description_placeholder: "Was würdest du gerne sehen und warum wäre es wertvoll?"
         description_help: "Konzentriere dich auf das 'Warum' — welches Problem löst es oder welchen Wert bringt es? Max 2000 Zeichen."
         submit: "Vorschlag einreichen"
+        limit_reached: "Du hast diesen Monat schon 3 Vorschläge eingereicht, mehr geht nicht. Diesen kannst du nächsten Monat einreichen. Bitte kopiere deinen Text, er bleibt hier nur einen Tag."
         save: "Änderungen speichern"
 
 puzzle_intelligence:

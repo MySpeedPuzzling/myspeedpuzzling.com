@@ -6,9 +6,8 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-{% include '_return_back_button.html.twig' with {fallbackUrl: path('puzzle_result_detail', {timeId: time_id}), fallbackTitle: 'my_fields.values.back'|trans} %}
-
 <div class="mx-auto" style="max-width: 720px;">
+    {% include '_return_back_button.html.twig' with {fallbackUrl: path('puzzle_result_detail', {timeId: time_id}), fallbackTitle: 'my_fields.values.back'|trans} %}
     <h1 class="page-title mb-3">{{ 'my_fields.values.title'|trans }}</h1>
 
     <div class="card card-body">

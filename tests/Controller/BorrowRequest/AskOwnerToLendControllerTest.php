@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\UsedUpLimits;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\RouterInterface;
@@ -19,6 +20,7 @@ use Symfony\Component\Routing\RouterInterface;
 final class AskOwnerToLendControllerTest extends WebTestCase
 {
     use BorrowSeeding;
+    use UsedUpLimits;
 
     private const array MODAL = ['HTTP_ORIGIN' => 'http://localhost', 'HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html'];
 
@@ -122,6 +124,23 @@ final class AskOwnerToLendControllerTest extends WebTestCase
 
         self::assertCount(1, array_unique($answers));
         self::assertStringContainsString("can't be asked for", html_entity_decode($answers[0], ENT_QUOTES));
+        self::assertSame(0, $this->requests());
+    }
+
+    public function testOverTheHourlyLimitTheWindowStaysWithWhatWasTyped(): void
+    {
+        $this->useUp('limiter.borrow_request', $this->asker);
+        $sendId = Uuid::uuid7()->toString();
+
+        foreach ([self::MODAL, ['HTTP_ORIGIN' => 'http://localhost']] as $server) {
+            $crawler = $this->browser->request('POST', $this->url(), ['_token' => 'csrf-token', 'sendId' => $sendId, 'note' => 'Someday <b>?'], server: $server);
+
+            self::assertResponseStatusCodeSame(422);
+            self::assertStringContainsString('a lot of borrow requests in the last hour', $crawler->filter('[role=alert]')->text());
+            self::assertSame('Someday <b>?', $crawler->filter('textarea[name=note]')->text());
+            self::assertSame($sendId, $crawler->filter('input[name=sendId]')->attr('value'));
+        }
+
         self::assertSame(0, $this->requests());
     }
 

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestEmailsUnsubscribeUrl
 use SpeedPuzzling\Web\Tests\ListingRequestSeeding;
 use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\UsedUpLimits;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -23,6 +24,7 @@ final class ListingRequestControllersTest extends WebTestCase
 {
     use OneThingPageAssertions;
     use ListingRequestSeeding;
+    use UsedUpLimits;
 
     private const string SAME_ORIGIN = 'http://localhost';
 
@@ -156,6 +158,32 @@ final class ListingRequestControllersTest extends WebTestCase
         $this->browser->request('GET', '/en/notifications');
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('answered your request', (string) $this->browser->getResponse()->getContent());
+    }
+
+    /**
+     * The sheet holds a note for each seller, what is offered in exchange and what was left out: it stays, only the sentence is
+     * put into it.
+     */
+    public function testOverTheHourlyLimitTheSheetStays(): void
+    {
+        TestingLogin::asPlayer($this->browser, $this->buyer);
+        $sheet = $this->browser->request('POST', '/en/sell-swap-requests/ask', ['_token' => 'csrf-token', 'listingIds' => [$this->lighthouse]], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN, 'HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertCount(1, $sheet->filter('.modal-body > #listing-ask-refused:first-child'));
+
+        $this->useUp('limiter.listing_request', $this->buyer);
+        $this->browser->request('POST', '/en/sell-swap-requests/send', [
+            '_token' => 'csrf-token',
+            'sendId' => Uuid::uuid7()->toString(),
+            'listings' => [$this->seller => [$this->lighthouse]],
+            'notes' => [$this->seller => 'Ship to Brno?'],
+        ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN, 'HTTP_TURBO_FRAME' => 'modal-frame']);
+
+        $this->assertResponseStatusCodeSame(422);
+        $stream = (string) $this->browser->getResponse()->getContent();
+        self::assertSame(1, substr_count($stream, '<turbo-stream'), 'Nothing but the sentence: the sheet is neither closed nor drawn anew');
+        self::assertStringContainsString('action="update" target="listing-ask-refused"', $stream);
+        self::assertStringContainsString('role="alert"', $stream);
+        self::assertStringContainsString('a lot of requests in the last hour', $stream);
     }
 
     public function testOnlyAPuzzleAnsweredGoneWithItsTickLeavesTheList(): void

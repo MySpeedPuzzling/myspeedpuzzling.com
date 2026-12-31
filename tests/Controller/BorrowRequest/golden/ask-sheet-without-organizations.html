@@ -5,7 +5,8 @@
     </div>
 
     <div class="modal-body">
-                    <form method="post" action="/en/borrow-requests/send" data-turbo-frame="modal-frame"
+                                <div id="borrow-ask-refused"></div>
+            <form method="post" action="/en/borrow-requests/send" data-turbo-frame="modal-frame"
                   data-collection-selection-form
                   data-controller="borrow-ask-sheet"
                   data-borrow-ask-sheet-send-text-value="{&quot;message&quot;:&quot;{0}Send requests|{1}Send 1 request|]1,Inf[Send %count% requests&quot;,&quot;locale&quot;:&quot;en&quot;}">

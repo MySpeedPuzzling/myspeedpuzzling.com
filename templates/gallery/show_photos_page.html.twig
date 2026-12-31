@@ -5,8 +5,8 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('my_gallery', {galleryId: gallery.galleryId}), fallbackTitle: gallery.title}) }}
     <div class="mx-auto" style="max-width: 32rem;">
+        {{ include('_return_back_button.html.twig', {fallbackUrl: path('my_gallery', {galleryId: gallery.galleryId}), fallbackTitle: gallery.title}) }}
         {{ include('_page_head.html.twig', {title: 'gallery.show_photos.title'|trans}, with_context = false) }}
 
         <div class="card">

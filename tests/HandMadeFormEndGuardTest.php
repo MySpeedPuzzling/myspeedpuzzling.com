@@ -33,7 +33,6 @@ final class HandMadeFormEndGuardTest extends TestCase
         'templates/membership/_plan_switch.html.twig' => 'a line that says the plan, with a small button at its end',
         'templates/my_data/_selection_bar.html.twig' => 'the bar of chosen rows: tools, not an end',
         'templates/native/confirm_sign_in.html.twig' => 'signing in: one button over the whole width, as on its other pages',
-        'templates/puzzle-report/_report_duplicate_form.html.twig' => '"Same picture?" becomes `.two-answers` with the next change of this window',
         'templates/result_comments/_edit_form.html.twig' => 'a comment corrected in its place: small buttons under the text',
         'templates/settings/edit_profile.html.twig' => 'the bar that says "Not saved yet" and stays in sight',
     ];

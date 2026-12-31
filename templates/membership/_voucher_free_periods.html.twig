@@ -11,10 +11,7 @@
 {% set active_until = membership.activeUntil(now) ?? (periods|last).endsAt %}
 
 <div class="{{ last|default(false) ? 'mb-0' : 'mb-3' }}">
-    <h2 class="h6 d-flex align-items-center mb-2">
-        {{ own_icon('voucher', 'line', 'bi d-flex fs-5 text-success me-2') }}
-        {{ 'membership.voucher.title'|trans }}
-    </h2>
+    <h2 class="h6 mb-2">{{ 'membership.voucher.title'|trans }}</h2>
 
     <p class="mb-3">
         {% if current_period_ahead %}

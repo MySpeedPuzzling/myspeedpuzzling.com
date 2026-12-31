@@ -21,6 +21,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Symfony\UX\Turbo\TurboBundle;
 
 /**
  * "I'd like to puzzle with you" on a finder row (docs/features/partner-finder.md, D6): a stateless-CSRF POST that always
@@ -65,9 +66,7 @@ final class SendPartnerRequestController extends AbstractController
             : $this->redirectToRoute('events', status: Response::HTTP_SEE_OTHER);
 
         if ($this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
-            $this->addFlash('danger', $this->translator->trans('partner_finder.listing.flash_expired'));
-
-            return $back;
+            return $this->refused($request, $listingId, $back, 'danger', 'partner_finder.listing.flash_expired');
         }
 
         $kind = PartnerKind::tryFrom($request->request->getString('kind')) ?? $listing->lookingFor()[0];
@@ -83,18 +82,50 @@ final class SendPartnerRequestController extends AbstractController
                 note: $note === '' ? null : $note,
             ));
         } catch (PartnerRequestLimitReached) {
-            $this->addFlash('warning', $this->translator->trans('partner_finder.request.flash.limit_reached'));
-
-            return $back;
+            return $this->refused($request, $listingId, $back, 'warning', 'partner_finder.request.flash.limit_reached');
         } catch (PartnerRequestNotPossible) {
-            $this->addFlash('warning', $this->translator->trans('partner_finder.request.flash.not_possible'));
+            return $this->refused($request, $listingId, $back, 'warning', 'partner_finder.request.flash.not_possible', isOver: true);
+        }
+
+        // Also when nothing was sent because of a block - the sender must not be able to tell. So the row says it itself: on
+        // the page a redirect leads to, it may be missing
+        if ($this->isSentFromItsRow($request, $listingId)) {
+            $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+            return $this->render('partner_finder/_sent_stream.html.twig', ['listing_id' => $listingId]);
+        }
+
+        $this->addFlash('success', $this->translator->trans('partner_finder.request.flash.sent'));
+
+        return $back;
+    }
+
+    private function isSentFromItsRow(Request $request, string $listingId): bool
+    {
+        return $request->headers->get('Turbo-Frame') === 'partner-listing-' . $listingId;
+    }
+
+    /**
+     * The form stands in the frame of its row (partner_finder/_listing_action.html.twig): a redirect would draw only the row
+     * anew, without the note, and nobody would see the message of the page. The form stays and says it. `$isOver`: a second
+     * try can never work, the form loses its button.
+     */
+    private function refused(Request $request, string $listingId, Response $back, string $type, string $message, bool $isOver = false): Response
+    {
+        $words = $this->translator->trans($message);
+
+        if ($this->isSentFromItsRow($request, $listingId) === false) {
+            $this->addFlash($type, $words);
 
             return $back;
         }
 
-        // Also when nothing was sent because of a block - the sender must not be able to tell
-        $this->addFlash('success', $this->translator->trans('partner_finder.request.flash.sent'));
+        $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
-        return $back;
+        return $this->render('partner_finder/_refused_stream.html.twig', [
+            'listing_id' => $listingId,
+            'words' => $words,
+            'is_over' => $isOver,
+        ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 }

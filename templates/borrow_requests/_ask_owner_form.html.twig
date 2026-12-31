@@ -1,4 +1,5 @@
-{# Variables: puzzle, owner_id, owner_name, may_ask, asked, send_id, in_modal #}
+{# Variables: puzzle, owner_id, owner_name, may_ask, asked, send_id, in_modal; note (what was typed), refused (null|string: why it was not sent) #}
+{% if refused is not null %}{{ include('form/_refused.html.twig', {words: refused}, with_context = false) }}{% endif %}
 <p class="fw-semibold mb-1">{{ puzzle.puzzleName }}</p>
 
 {% if may_ask %}
@@ -9,7 +10,7 @@
         <input type="hidden" name="sendId" value="{{ send_id }}">
         <div class="field">
             {{ include('form/_label.html.twig', {words: 'borrow_request.sheet.note_label'|trans({'%name%': owner_name}), for: 'ask-owner-note', mark: 'optional'}, with_context: false) }}
-            <textarea class="form-control" id="ask-owner-note" name="note" rows="3" maxlength="200"></textarea>
+            <textarea class="form-control" id="ask-owner-note" name="note" rows="3" maxlength="200">{{ note }}</textarea>
         </div>
         {{ include('form/_end.html.twig', {main: 'borrow_request.sheet.send'|trans({'%count%': 1}), main_attributes: {'data-testid': 'ask-owner-submit'}, cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : null}, with_context: false) }}
     </form>

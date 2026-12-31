@@ -266,32 +266,6 @@ $ns-android-outline: #79747e !default;
     }
 }
 
-// "Saved" - a quiet pill above the bottom edge
-.ns-toast {
-    position: fixed;
-    left: 50%;
-    bottom: calc(1rem + var(--page-end));
-    z-index: $zindex-fixed;
-    padding: .5rem .875rem;
-    border-radius: 2rem;
-    background: $toast;
-    color: $white;
-    font-size: .875rem;
-    opacity: 0;
-    transform: translate(-50%, .5rem);
-    transition: opacity .2s ease-out, transform .2s ease-out;
-    pointer-events: none;
-
-    &.is-shown {
-        opacity: 1;
-        transform: translate(-50%, 0);
-    }
-
-    .bi {
-        margin-right: .375rem;
-    }
-}
-
 // --- iOS: inset grouped -------------------------------------------------------------------------------------------
 body.ns-body-ios {
     background: $ns-ios-grouped;
@@ -516,17 +490,6 @@ body.ns-body-ios {
 
         &:focus-visible {
             @include focus-ring;
-        }
-    }
-
-    .ns-toast {
-        border-radius: .25rem;
-        left: 1rem;
-        right: 1rem;
-        transform: translateY(.5rem);
-
-        &.is-shown {
-            transform: translateY(0);
         }
     }
 }

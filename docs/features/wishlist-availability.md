@@ -125,6 +125,9 @@ not be asked for. The line names the first of the organization's collections in 
   wishlist under it stays at the row, its filters too (`_refresh_in_place_stream.html.twig`); what was not asked for is said in the
   window, and after too many requests in an hour what was typed stays there. With `?return=` whatever can no longer be asked for (`mayBeAsked()`) answers one sentence instead of a 404.
 
+- Refused as a whole (too many requests in an hour, too many people or puzzles at once), every window that asks stays open with what
+  was typed and chosen and says why at its top (`docs/design-system/windows.md`): one owner, the sheet, an organization.
+
 ## Cost
 
 Wishlist page: +1 statement for everybody (offers), +4 for its owner (offers, candidates, own open asks, organizations they follow). Marketplace:

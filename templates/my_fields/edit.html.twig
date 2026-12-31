@@ -6,9 +6,8 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-{% include '_return_back_button.html.twig' with {fallbackUrl: path('my_fields'), fallbackTitle: 'my_fields.title'|trans} %}
-
 <div class="mx-auto" style="max-width: 720px;">
+    {% include '_return_back_button.html.twig' with {fallbackUrl: path('my_fields'), fallbackTitle: 'my_fields.title'|trans} %}
     <h1 class="page-title mb-3">{{ 'my_fields.edit_page.title'|trans }}</h1>
 
     <div class="card card-body">

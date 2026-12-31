@@ -254,7 +254,7 @@ final class OrganizationsOnWishlistTest extends WebTestCase
 
         $window = $this->browser->submit($form, serverParameters: self::FRAME);
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('a lot of borrow requests', $window->filter('turbo-frame#modal-frame #ask-error')->text());
+        self::assertStringContainsString('a lot of borrow requests', $window->filter('turbo-frame#modal-frame [role=alert]')->text());
         self::assertSame('For the holidays <3', $window->filter('#ask-note')->text());
         self::assertSame(0, $this->database()->fetchOne('SELECT COUNT(*) FROM borrow_request WHERE asker_id = :wisher', ['wisher' => $this->wisher]));
     }

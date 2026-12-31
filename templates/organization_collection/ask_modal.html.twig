@@ -11,6 +11,7 @@
     </div>
 
     <div class="modal-body">
+        {% if error is not null %}{{ include('form/_refused.html.twig', {words: error}, with_context = false) }}{% endif %}
         <p class="fw-semibold mb-1">{{ puzzle.puzzleName }}</p>
         <p class="small text-muted mb-3">{{ (librarians_read ? 'organization_collection.ask.lead_librarians' : 'organization_collection.ask.lead')|trans({'%organization%': organization_name}) }}</p>
 
@@ -23,7 +24,6 @@
                 {{ include('form/_label.html.twig', {words: 'organization_collection.ask.note'|trans, for: 'ask-note', mark: 'optional'}, with_context: false) }}
                 <textarea class="form-control" id="ask-note" name="note" rows="3" maxlength="200">{{ note }}</textarea>
             </div>
-            {% if error is not null %}{{ include('form/_error.html.twig', {words: error, id: 'ask-error', class: 'mb-2', attributes: {role: 'alert'}}, with_context: false) }}{% endif %}
             {{ include('form/_end.html.twig', {main: 'organization_collection.ask.send'|trans, main_attributes: {'data-testid': 'organization-collection-ask-submit'}, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
         </form>
     </div>

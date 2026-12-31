@@ -29,12 +29,11 @@
 {% endmacro %}
 
 {% block content %}
-{{ include('_page_crumbs.html.twig', {levels: [
-    {name: 'puzzle_add.title'|trans, url: path('puzzle_add')},
-    {name: heading, url: path('only_a_puzzle', {for: for})},
-]}) }}
-
 <div class="mx-auto" style="max-width: 624px;" data-controller="only-a-puzzle" data-testid="only-a-puzzle-new-page">
+    {{ include('_page_crumbs.html.twig', {levels: [
+        {name: 'puzzle_add.title'|trans, url: path('puzzle_add')},
+        {name: heading, url: path('only_a_puzzle', {for: for})},
+    ]}) }}
     {{ include('_page_head.html.twig', {title: heading}, with_context = false) }}
 
     {% if notice is not null %}

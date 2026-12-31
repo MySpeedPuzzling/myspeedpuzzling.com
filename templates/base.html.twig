@@ -530,6 +530,10 @@
             {% for added in app.request.hasPreviousSession ? app.flashes(comparison_added_flash) : [] %}
                 {% set floating_flashes = floating_flashes|merge([{type: 'success', message: added.message, link_url: path('comparison', added.kind ? {kind: added.kind} : {}), link_label: 'comparison_entry.flash.open'|trans}]) %}
             {% endfor %}
+            {#- "Row 14 is saved": the import's screen is scrolled to the row, so it always floats (SaveImportRowController) -#}
+            {% for saved in app.request.hasPreviousSession and app.request.isMethodSafe ? app.flashes(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\SaveImportRowController::SAVED_FLASH')) : [] %}
+                {% set floating_flashes = floating_flashes|merge([{type: 'success', message: saved}]) %}
+            {%- endfor %}
             {#- "Kateřina is no longer in your favorites" + Undo, after a redirect (UndoOffer::flash()) -#}
             {% for gone in app.request.hasPreviousSession and app.request.isMethodSafe ? app.flashes(constant('SpeedPuzzling\\Web\\Value\\UndoOffer::FLASH')) : [] %}
                 {% set undo_form %}{{ include('_undo_form.html.twig', {undo: gone.undo}, with_context = false) }}{% endset %}

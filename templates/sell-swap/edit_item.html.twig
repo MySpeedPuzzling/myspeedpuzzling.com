@@ -6,10 +6,9 @@
 
 {% block content %}
     {% form_theme form 'form/fields.html.twig' %}
-    {% include '_return_back_button.html.twig' with {fallbackUrl: cancelUrl, fallbackTitle: 'sell_swap_list.title'|trans} %}
-
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-6">
+            {% include '_return_back_button.html.twig' with {fallbackUrl: cancelUrl, fallbackTitle: 'sell_swap_list.title'|trans} %}
             {{ include('_page_head.html.twig', {title: 'sell_swap_list.edit_item.title'|trans}, with_context = false) }}
 
             {% import '_leave_question.html.twig' as leave_question %}

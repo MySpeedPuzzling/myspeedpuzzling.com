@@ -4,9 +4,7 @@
 // and the chart rows (puzzle/_popular_row.html.twig). Direction "A · Chart" (Jan 2026-12-07): quiet, compact, pictures
 // at their own shape, no shadows, no washes.
 
-// Words on a tint of their own colour
-$popular-coral-word: mix($primary, $black, 70%) !default;
-$popular-green-word: mix($success, $black, 60%) !default;
+// Initials on a tint of their own colour
 $popular-initials-word: mix($primary, $black, 78%) !default;
 $popular-muted: $text-soft;
 $popular-hairline: $line;
@@ -39,48 +37,6 @@ $popular-hairline: $line;
     @include media-breakpoint-down(md) {
         flex: 1 1 auto;
     }
-}
-
-// ---- the row's chip ---------------------------------------------------------------------------------------------------
-
-.popular-chip {
-    display: inline-block;
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    padding: 0 .5rem;
-    border-radius: 50rem;
-    background: $fill;
-    color: $text;
-    font-size: .6875rem;
-    font-weight: $font-weight-medium;
-    line-height: 1.125rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-decoration: none;
-    vertical-align: middle;
-
-    i {
-        margin-right: .25rem;
-        font-size: .625rem;
-    }
-}
-
-.popular-chip-event {
-    background: mix($primary, $card, 12%);
-    color: $popular-coral-word;
-
-    &:hover {
-        background: mix($primary, $card, 20%);
-        color: $popular-coral-word;
-    }
-}
-
-.popular-chip-trending,
-.popular-chip-new-this-week {
-    background: mix($success, $card, 14%);
-    color: $popular-green-word;
 }
 
 // ---- the strips -------------------------------------------------------------------------------------------------------
@@ -463,14 +419,9 @@ a.popular-event-link:hover .popular-event-name {
     font-weight: $font-weight-semibold;
 }
 
-.popular-row .popular-chip {
-    position: relative;
+// The event of the row's label is a link: above the one stretched over the row
+.popular-row .label-link {
     z-index: 2;
-
-    // The chip's words only - the icon took a third of a short event name
-    i {
-        display: none;
-    }
 }
 
 // Only where there is room (desktop)
@@ -485,9 +436,4 @@ a.popular-event-link:hover .popular-event-name {
     @include media-breakpoint-down(lg) {
         display: none;
     }
-}
-
-// Android: chips with 6 dp corners
-.popular-rows-android .popular-chip {
-    border-radius: 6px;
 }

@@ -5271,6 +5271,7 @@ feature_requests:
         description_placeholder: "Que souhaitez-vous voir et pourquoi serait-ce utile ?"
         description_help: "Concentrez-vous sur le 'pourquoi' — quel problème cela résout ou quelle valeur cela apporte ? Max 2000 caractères."
         submit: "Soumettre la suggestion"
+        limit_reached: "Vous avez atteint la limite de 3 suggestions ce mois-ci. Vous pourrez envoyer celle-ci le mois prochain. Copiez votre texte, il ne reste ici qu'un jour."
         save: "Enregistrer les modifications"
 
 puzzle_intelligence:

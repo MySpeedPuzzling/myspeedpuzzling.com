@@ -143,7 +143,7 @@ export function showTopmostMistake(root, { about = [], focus = null } = {}) {
         const found = whole.includes(mistake) ? (isSeen(mistake) ? { field: null, place: mistake } : null) : seenPlaceOf(mistake);
 
         if (found) {
-            isInSight(found.place) || moveTo(found);
+            isInSight(found.place) || (whole.includes(mistake) && toTopOfWindow(found.place)) || moveTo(found);
             focus !== null && !hasFocus(root, found.place) && (focus === 'field' && found.field && takesFocus(found.field) || focusPlace(found.place));
             shown = new WeakRef(found.place);
 
@@ -152,6 +152,31 @@ export function showTopmostMistake(root, { about = [], focus = null } = {}) {
     }
 
     return null;
+}
+
+/** A sentence that is the first thing in its window: the window goes to its very top, so that its name and its × stay in sight too */
+function toTopOfWindow(place) {
+    const body = place.closest('.modal-body');
+    const view = place.closest('.modal');
+
+    if (body === null || view === null) {
+        return false;
+    }
+
+    for (let part = place; part !== body; part = part.parentElement) {
+        for (let above = part.previousElementSibling; above; above = above.previousElementSibling) {
+            if (isSeen(above) && above.getBoundingClientRect().height > 0) {
+                return false;
+            }
+        }
+    }
+
+    // Which part of a window scrolls depends on its shape (_window.scss)
+    for (let part = body; part !== view.parentElement; part = part.parentElement) {
+        part.scrollTop = 0;
+    }
+
+    return true;
 }
 
 // Given by the page (`autofocus`), by the window, or by the first of two looks

@@ -5,7 +5,7 @@
 <turbo-frame id="modal-frame">
     <div data-modal-size="" data-modal-scrollable>
         <div class="modal-header">
-            <h5 class="modal-title">{{ own_icon('box', 'line', 'bi me-2') }}{{ (copy.countsAsOwned ? 'your_copy.title' : 'your_copy.list_title')|trans }}</h5>
+            <h5 class="modal-title">{{ (copy.countsAsOwned ? 'your_copy.title' : 'your_copy.list_title')|trans }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
         </div>
         <div class="modal-body">

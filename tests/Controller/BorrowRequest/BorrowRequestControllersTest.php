@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\BorrowSeeding;
 use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\UsedUpLimits;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -27,6 +28,7 @@ final class BorrowRequestControllersTest extends WebTestCase
 {
     use OneThingPageAssertions;
     use BorrowSeeding;
+    use UsedUpLimits;
 
     private const string SAME_ORIGIN = 'http://localhost';
 
@@ -175,6 +177,32 @@ final class BorrowRequestControllersTest extends WebTestCase
         $this->browser->request('GET', '/en/borrow-requests');
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('To Anna', (string) $this->browser->getResponse()->getContent());
+    }
+
+    /**
+     * The sheet holds a note for each person and who is asked for which puzzle: it stays, only the sentence is put into it.
+     */
+    public function testOverTheHourlyLimitTheSheetStays(): void
+    {
+        TestingLogin::asPlayer($this->browser, $this->asker);
+        $sheet = $this->browser->request('POST', '/en/borrow-requests/ask', ['_token' => 'csrf-token', 'puzzleIds' => [$this->lighthouse]], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN, 'HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertCount(1, $sheet->filter('.modal-body > #borrow-ask-refused:first-child'));
+
+        $this->useUp('limiter.borrow_request', $this->asker);
+        $this->browser->request('POST', '/en/borrow-requests/send', [
+            '_token' => 'csrf-token',
+            'sendId' => Uuid::uuid7()->toString(),
+            'assignments' => [$this->owner => [$this->lighthouse]],
+            'notes' => [$this->owner => 'Saturday?'],
+        ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN, 'HTTP_TURBO_FRAME' => 'modal-frame']);
+
+        $this->assertResponseStatusCodeSame(422);
+        $stream = (string) $this->browser->getResponse()->getContent();
+        self::assertSame(1, substr_count($stream, '<turbo-stream'), 'Nothing but the sentence: the sheet is neither closed nor drawn anew');
+        self::assertStringContainsString('action="update" target="borrow-ask-refused"', $stream);
+        self::assertStringContainsString('role="alert"', $stream);
+        self::assertStringContainsString('a lot of borrow requests in the last hour', $stream);
+        self::assertSame(0, $this->connection()->fetchOne('SELECT COUNT(*) FROM borrow_request WHERE asker_id = :asker', ['asker' => $this->asker]));
     }
 
     public function testOnlyAPuzzleAnsweredNotOwnedWithItsTickLeavesTheCollection(): void

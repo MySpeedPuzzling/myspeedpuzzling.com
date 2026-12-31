@@ -361,10 +361,12 @@ override 100000) → `Exceptions\PartnerRequestLimitReached` (429) - counted bef
 hits the limit like anybody else. A block either way (`GetUserBlocks::isBlocked()` both directions) = nothing saved, no
 notification, no e-mail, no exception. Otherwise: `PartnerFinderAttendance::ensureGoing()`, the `PartnerRequest`, the
 `Notification` (`PartnerRequest`, `targetPartnerRequest`, actor = sender) and `SendPartnerRequestEmail(requestId)` with
-`DispatchAfterCurrentBusStamp` (after the commit). The controller answers every outcome with the same 303 to `return`;
-flashes: `partner_finder.request.flash.sent` (also for a block), `.limit_reached`, `.not_possible` - the last two are
-about the sender himself. Part A's row shows "Sent" from its `EXISTS` on `partner_request`, so a blocked sender's row
-keeps its button after the redirect (only the flash says "Sent") - accepted, nothing is stored for a block.
+`DispatchAfterCurrentBusStamp` (after the commit). The controller answers what was sent in the row itself: "Sent" takes
+the place of the form (`_sent_stream.html.twig`), the same bytes whatever was stored. `.limit_reached` and `.not_possible` are about the senders themselves:
+from the row's frame they answer 422 and stand above the note, which stays (`partner_finder/_refused_stream.html.twig`; a
+redirect drew only the row anew, without the note and without the sentence). `.not_possible` can never be sent from this form, so
+it also takes away the button and the line about what they will be told. Without a frame every answer is a flash after a 303 to `return` (`partner_finder.request.flash.sent`, also for a block). The
+page itself shows "Sent" from its `EXISTS` on `partner_request`; nothing is stored for a block.
 
 **E-mail** - `SendPartnerRequestEmail` is routed to `async` (`config/packages/messenger.php`, like the digest).
 `SendPartnerRequestEmailHandler` reads fresh and skips a gone request/listing, a closed listing, `partner_finder_emails`

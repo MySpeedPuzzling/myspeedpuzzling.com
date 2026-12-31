@@ -317,10 +317,38 @@ final class PushNotificationsTest extends WebTestCase
         self::assertIsArray($saved);
         ksort($saved);
         self::assertSame(
-            // The questions category is hidden while FEED_QA is off for this player: saving keeps its stored value - none
-            // yet, so its default (D-push-keep); "faster" is off until the player turns it on
-            ['catalogue' => true, 'comments' => true, 'event_tomorrow' => true, 'events' => true, 'faster' => false, 'followed' => true, 'marketplace' => false, 'messages' => true, 'questions' => true, 'reactions' => true, 'round_soon' => true, 'stopwatch_running' => true, 'together' => true, 'waitlist' => true],
+            // Only the two that were changed: whoever left the others alone has not chosen anything about them
+            ['followed' => true, 'marketplace' => false],
             $saved,
+        );
+    }
+
+    /**
+     * The script sends the whole form and names what was flipped. A page kept open since before a change on another phone
+     * must not undo that change, and a kind it does not show or know is left alone
+     */
+    public function testOneFlipChangesOneCategory(): void
+    {
+        $browser = $this->signedInApp();
+        $database = self::getContainer()->get(Connection::class);
+        $token = $browser->request('GET', '/en/notification-settings')->filter('[data-testid="push-settings-form"] input[name="_token"]')->attr('value');
+        $database->executeStatement(
+            'INSERT INTO push_settings (player_id, categories) VALUES (:player, :categories)',
+            ['player' => PlayerFixture::PLAYER_REGULAR, 'categories' => '{"messages": false, "faster": true, "questions": false}'],
+        );
+
+        $browser->request('POST', '/en/notification-settings', [
+            '_token' => $token,
+            'categories' => ['messages' => '1', 'events' => '1', 'together' => '1'],
+            'changed' => ['categories[marketplace]', 'categories[questions]', 'categories[nothing_we_know]'],
+        ], server: ['HTTP_X_SETTINGS_AUTOSAVE' => '1']);
+
+        self::assertResponseIsSuccessful();
+        $categories = $database->fetchOne('SELECT categories FROM push_settings WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertIsString($categories);
+        self::assertEquals(
+            ['messages' => false, 'faster' => true, 'questions' => false, 'marketplace' => false],
+            json_decode($categories, true),
         );
     }
 

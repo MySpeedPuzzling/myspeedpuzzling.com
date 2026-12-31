@@ -9,6 +9,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: online events are reminded of by themselves from 1 March (`GetDueEventReminders::ONLINE_EVENTS_FROM`).
   Take the constant and its condition out, and look at the first online event with it.
 
+## The hint for a start in the early hours (`templates/competition/_start_time_hint.html.twig`, 2026-12-31)
+
+- [ ] On a phone it says "Starting at 12 AM … choose 12 PM" while the field above it may show "00:00". Look on a real iPhone and
+  Android phone, set to 12 and to 24 hours, how the field shows the time, then let the hint say it the same way.
+
 ## The list under a field on a phone (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard", 2026-12-30)
 
 - [ ] Walk the add form with `LISTS_TO_KEYBOARD` on real phones: Safari, Chrome, both apps; Brand → Puzzle → save, the ×, "Done" and Back
@@ -229,7 +234,6 @@ On both phones with an app 1.4.0:
 - [ ] The page where an app asks for access (`oauth2/consent.html.twig`) has the device's typeface: it is a document of its own and never loads Rubik (`base.html.twig` does)
 - [ ] After 28 February 2027: no Cancel on the apps' pages of online events, the Results desk, the participants sheet, leagues and an event's own registration questions either: `staysAsBefore()` in `CancelOnPages` goes
 - [ ] A walk in both apps: a few forms without Cancel (edit a collection, lend, add a round), Back with something typed, "Later" on "Finish your profile"
-- [ ] "Same picture?" in "Report a duplicate" (`puzzle-report/_report_duplicate_form.html.twig`) gets `.two-answers`
 
 ## A refused form shows its topmost mistake (`docs/design-system/forms.md`, 2026-12-30)
 - [ ] A refused field keeps its red edge and the sentence under it while it is being filled in again, until the form is sent once more. The cards
@@ -4638,7 +4642,7 @@ What goes is taken off the list in `BrowserBoxGuardTest`.
   - [x] the text of a transaction's rating, without the stars
   - [x] "The time is correct": the message, per result
 - [ ] Forms of many fields or over a saved text ask before leaving instead (`assets/back_question.js`, `assets/organizer_leave_guard.js`), a change of its own: a listing and the list's settings, editing a result and a hidden result (its handlers stay as they are), the artist page's editing, the request for API access
-- As they are, on purpose: the short notes (asking to borrow, the partner finder), a collection, a gallery, lending, the moderators' notes. The add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
+- As they are, on purpose: the short notes (asking to borrow, the partner finder; a refusal leaves them in the open window), a collection, a gallery, lending, the moderators' notes. The add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
 
 ## Ask only when something is lost (`docs/features/undo.md`, 2026-12-26)
 

@@ -29,7 +29,11 @@ the apps have their own Back (`web-back`).
 - **A switch saves at once, typed text waits for Save.** Switches and choices: `settings_autosave_controller.js` +
   `Services/SettingsAutosave` (header `X-Settings-Autosave` → `{"saved": true}`; without JavaScript the same form posts and
   redirects). `changed[]` names what was flipped: Features changes only that and keeps the rest as stored, so a page opened
-  before a change on the phone does not undo it. "✓ Saved" stands next to the switch; a failure puts the switch back and says so under it until a save works.
+  before a change on the phone does not undo it; the kinds of phone
+  notifications do the same (`PushSettings::change()`: a kind that is missing stays as it is). "✓ Saved" stands next to the switch, only the ✓ where the name leaves no room (the rows below never move); a failure
+  puts the switch back and says so under it until a save works. Screen readers hear both from an invisible line
+  (`settings/_saved_line.html.twig`). A control without a row says "Saved" in the page's floating message, its failure stands at the end
+  of the form, because that message leaves by itself.
 - **Every row says what it does in one short line.** The line may depend on the switch (`data-ns-when="on|off"`); the long
   explanation is behind ⓘ.
 - **A feature the player is not shown keeps its stored value**: a switch that is not on the page (XP before its launch) is

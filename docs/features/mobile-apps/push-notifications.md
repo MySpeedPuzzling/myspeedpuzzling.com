@@ -271,8 +271,9 @@ registration exactly like the card) and **Not now**.
      handlers are untouched. **Allow there also switches on the `followed` category** (off by default - the sheet
      promised it): `POST /native/push/followed-on` (`SwitchOnFollowedPushController`, `#[OnlyInNativeApp('push')]`, the
      page's `push_device` CSRF token) → `SwitchOnPushCategory` → `PushSettings::switchOnUnlessTurnedOff()` (the other
-     switches stay; a `followed` the player stored as off stays off - saving the categories stores every
-     switch, so a player who ever saved it keeps their `followed` choice). Jan confirmed the switch-on 2026-12-03.
+     switches stay; a `followed` the player stored as off stays off; since 2026-12-30 a save stores only the
+     switches that were flipped, before it stored all of them as shown.
+     Whoever saved any of them before that has "off" stored for `followed`, and it is kept: nothing tells it from a choice). Jan confirmed the switch-on 2026-12-03.
 - **"Not now"**: localStorage `msp-push-ask-snoozed-at` (per installation, every access in try/catch), stamped when the
   sheet is **shown** - every way out (Not now, backdrop, swipe, leaving the page) counts, and nothing shows again for 30
   days (`assets/push_soft_ask.js`, tests `PushSoftAskScriptTest`). Granted / denied is never stored - `status` says it.

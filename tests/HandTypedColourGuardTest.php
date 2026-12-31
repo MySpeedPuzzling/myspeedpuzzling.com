@@ -67,6 +67,7 @@ final class HandTypedColourGuardTest extends TestCase
         'templates/emails/' => 'an e-mail, its styles are inline',
         'templates/base.html.twig' => 'critical CSS and the browser\'s own bar',
         'templates/_dark_look.html.twig' => 'the same two, for the dark look',
+        'templates/puzzle_chess/copy.html.twig' => 'the browser\'s own bar',
         'templates/phone_bar/_critical.html.twig' => 'critical CSS, in both looks',
         'templates/league/_viewer_rows_style.html.twig' => 'the viewer\'s rows in a page\'s own style, in both looks',
         'templates/native/' => 'works without our styles',

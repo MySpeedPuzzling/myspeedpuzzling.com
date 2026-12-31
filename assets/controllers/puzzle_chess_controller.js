@@ -5,6 +5,7 @@ import { haptic } from '../haptics.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { isShownTo, leftOf, limitsOf, newGame, standingOf, withEntry } from '../puzzle_chess/game.js';
 import { forgetGame, keepGame, KEY, readGame } from '../puzzle_chess/kept_game.js';
+import { askForCopy } from '../puzzle_chess/offline_copy.js';
 import { readClocks, Stretch } from '../puzzle_chess/stretch.js';
 import { faces, limitText, nameOf } from '../puzzle_chess/words.js';
 import { prefersReducedMotion } from '../reduced_motion.js';
@@ -26,7 +27,7 @@ const storage = () => window.localStorage;
  */
 export default class extends Controller {
     static targets = ['setup', 'name', 'limitSummary', 'limitGroup', 'limitOwner', 'different', 'broken', 'game', 'half', 'tap', 'words', 'face', 'shownName', 'big', 'line', 'small', 'goOn', 'on', 'tossed', 'seats', 'window', 'asked', 'goBack', 'again', 'said', 'wholeScreen'];
-    static values = { texts: Object, player: Object };
+    static values = { texts: Object, player: Object, copy: String };
 
     connect() {
         this.game = null;
@@ -72,6 +73,10 @@ export default class extends Controller {
         this.wholeScreenTarget.hidden = document.fullscreenEnabled !== true;
         this.limitChanged();
         this.open();
+
+        if (this.copyValue !== '') {
+            askForCopy(navigator.serviceWorker, this.copyValue);
+        }
     }
 
     disconnect() {

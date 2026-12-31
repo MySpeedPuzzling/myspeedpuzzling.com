@@ -10,7 +10,8 @@ that would otherwise be forgotten. Newest section on top.
   bar, a pull to refresh, large letters
 - [ ] The whole screen in the apps: `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` and the bundled lists of `ios/` and `android/`, with the room
   over Android's three buttons
-- [ ] The page without a signal: a copy in the service worker, on the website
+- [ ] Without a signal the apps show their own "no connection" screen instead of the page: they run no service worker
+- [ ] Before `everybody`, on the sandbox: the page without a signal on a real iPhone and Android phone (open, play, reload, play on)
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
 
 ## Reminders of rounds and events (`docs/features/event-reminders.md`, 2026-12-30)

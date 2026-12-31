@@ -132,8 +132,8 @@ final class NotificationsControllerTest extends WebTestCase
 
         foreach ($queriesByConnection as $queries) {
             foreach ($queries as $query) {
-                // GetNotifications::bellForPlayer(), countUnreadForPlayer(), countNewSince()
-                if (str_contains($query['sql'], 'FROM notification') && str_contains($query['sql'], 'COUNT(*)')) {
+                // GetNotifications::bellForPlayer(), countUnreadForPlayer(), countNewSince(); the list itself counts what is in its folds
+                if (str_contains($query['sql'], 'FROM notification') && str_contains($query['sql'], 'COUNT(*)') && !str_contains($query['sql'], 'places AS MATERIALIZED')) {
                     $count++;
                 }
             }

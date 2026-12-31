@@ -9,6 +9,7 @@ use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\FollowedTimesPerson;
+use SpeedPuzzling\Web\Results\NotificationFoldPeople;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\BorrowRequest\ClubsAskSql;
 use SpeedPuzzling\Web\Services\CollectionAccess;
@@ -20,7 +21,6 @@ use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
 use SpeedPuzzling\Web\Value\BellCount;
 use SpeedPuzzling\Web\Value\NotificationList;
 use SpeedPuzzling\Web\Value\NotificationLook;
-use SpeedPuzzling\Web\Value\NotificationSection;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
@@ -47,6 +47,9 @@ readonly final class GetNotifications
     /** The bell's line shows so many faces, of the people behind so many of the newest times */
     private const int FACES = 3;
     private const int FACES_FROM = 20;
+
+    /** So many of a fold's rows come with it, the rest once it is opened and scrolled to */
+    public const int FOLD_ROWS = 20;
 
     /** NotificationLook::isNew() in SQL */
     private const string IS_NEW = '(notification.read_at IS NULL OR notification.read_at >= :since::timestamp)';
@@ -203,22 +206,14 @@ SQL;
      * finishes, then the rest (docs/features/notifications.md "The headings"). NotificationListBuilder puts them
      * under their headings.
      *
+     * With a look the limit and the offset count places: a fold is one, however many rows it brings (places()).
+     *
      * @param null|NotificationList $list one of the two lists alone, null = everything
      * @return array<PlayerNotification>
      */
     public function forPlayer(string $playerId, int $limit, int $offset = 0, null|NotificationLook $look = null, null|NotificationList $list = null): array
     {
-        $notifications = $this->page($playerId, $limit, $offset, null, $look, $list);
-
-        if ($look !== null) {
-            // The union gives the picked rows back by time alone: in the order they were picked again (a stable sort),
-            // or the last row would not be the page's last
-            $order = array_flip(array_column(NotificationSection::cases(), 'value'));
-            $place = static fn (PlayerNotification $notification): int => $order[$look->sectionOf($notification->isFollowedFinish(), $notification->readAt, $notification->notifiedAt)->value];
-            usort($notifications, static fn (PlayerNotification $a, PlayerNotification $b): int => $place($a) <=> $place($b));
-        }
-
-        return $notifications;
+        return $this->page($playerId, $limit, $offset, null, $look, $list);
     }
 
     /**
@@ -291,9 +286,19 @@ SQL;
     }
 
     /**
+     * The rows of one fold from the offset on: what it did not bring along (FOLD_ROWS)
+     *
      * @return array<PlayerNotification>
      */
-    private function page(string $playerId, int $limit, int $offset, null|string $notificationId, null|NotificationLook $look = null, null|NotificationList $list = null): array
+    public function ofFold(string $playerId, string $foldKey, int $offset, NotificationLook $look): array
+    {
+        return $this->page($playerId, self::FOLD_ROWS, $offset, null, $look, NotificationList::AboutYou, $foldKey);
+    }
+
+    /**
+     * @return array<PlayerNotification>
+     */
+    private function page(string $playerId, int $limit, int $offset, null|string $notificationId, null|NotificationLook $look = null, null|NotificationList $list = null, null|string $foldKey = null): array
     {
         // Lending and rating notifications are left alone: bilateral history stays readable
         // A private solver stays masked for a reader who is not on their allow list. The editor of a
@@ -312,6 +317,7 @@ SQL;
             . ' AND NOT ' . CollectionAccess::sqlOnTeam('borrow_request.organization_id', ':playerId') . ')';
         $isForLibrarian = ClubsAskSql::isForLibrarian('item', ':playerId');
         $reactorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('np');
+        $applauderNotBlocked = HiddenPlayers::sqlExcludeBlockedBy('rr.player_id', 'notification.player_id');
         $commenterIsPrivate = $this->privateProfileAccess->sqlIsPrivate('cp');
         $commentsForReader = self::commentsForReader('c', 'puzzle_solving_time');
         $qaAnswersForReader = self::qaAnswersForReader('qa_ans', 'qa_question');
@@ -334,25 +340,14 @@ SQL;
         $insideIsHidden = PuzzleArtists::sqlHidden('inside_puzzle');
         $onlyOne = $notificationId !== null ? 'AND notification.id = :notificationId' : '';
         $onlyThese = $list === null ? '' : 'AND ' . $list->sql('notification.type');
-        $firstOfTheLook = $look === null ? '' : self::firstOfTheLook();
+        $page = $look === null ? self::rowsByTime($onlyOne . $onlyThese . $notHidden . $socialShown) : self::places($onlyThese . $notHidden . $socialShown, $foldKey);
 
         // The page is picked from the reader's notifications alone, then only its rows are joined: a branch never reads
         // the reader's whole history (up to 22k rows), and the planner never starts a branch from another index of the
         // 4.5M-row table - a new target_* column has no statistics for weeks (docs/features/notifications.md)
         $query = <<<SQL
-WITH page AS MATERIALIZED (
-    SELECT *
-    FROM notification
-    WHERE notification.player_id = :playerId
-        {$onlyOne}
-        {$onlyThese}
-        {$notHidden}
-        {$socialShown}
-    ORDER BY {$firstOfTheLook}notification.notified_at DESC, notification.id DESC
-    LIMIT :limit
-    OFFSET :offset
-)
-SELECT * FROM (
+{$page}
+SELECT combined_notifications.*, page.position, page.fold, page.fold_size, page.fold_new, page.fold_ids FROM (
     -- Puzzle solving notifications
     SELECT
         notification.id AS notification_id,
@@ -483,7 +478,7 @@ SELECT * FROM (
         -- ResultReactions (docs/features/home-feed/phase-3-reactions-share.md): the applause count NOW and the newest applauder the reader may name - not private to the reader and no block either
         -- way (the worker reveals nobody, so a push never names a private applauder)
         CASE WHEN notification.type = 'ResultReactions' THEN (
-            SELECT COUNT(rr.id) FROM result_reaction rr WHERE rr.solving_time_id = puzzle_solving_time.id AND rr.kind = 'applause'
+            SELECT COUNT(rr.id) FROM result_reaction rr WHERE rr.solving_time_id = puzzle_solving_time.id AND rr.kind = 'applause'{$applauderNotBlocked}
         ) END AS reaction_applause,
         named.id AS reaction_named_player_id,
         named.name AS reaction_named_player_name,
@@ -3635,9 +3630,10 @@ SELECT * FROM (
     WHERE notification.target_puzzle_qa_entry_id IS NOT NULL
 
 ) AS combined_notifications
--- The page's own order: notified_at alone ties (a burst of notifications in one second), and a tie must not move a row
--- past the one more asked for "Show more"
-ORDER BY notified_at DESC, notification_id DESC
+INNER JOIN page ON page.id = combined_notifications.notification_id
+-- The order they were picked in: notified_at alone ties (a burst of notifications in one second), and a tie must not move
+-- a row past the one more asked for "Show more"
+ORDER BY page.position, combined_notifications.notified_at DESC, combined_notifications.notification_id DESC
 SQL;
 
         $parameters = [
@@ -3654,6 +3650,12 @@ SQL;
         if ($look !== null) {
             $parameters['since'] = self::utc($look->since);
             $parameters['today'] = self::utc($look->today);
+            $parameters['week'] = self::utc($look->today->modify('-6 days'));
+            $parameters['zone'] = $look->zone->getName();
+        }
+
+        if ($foldKey !== null) {
+            $parameters['fold'] = $foldKey;
         }
 
         $data = $this->database
@@ -3716,21 +3718,203 @@ SQL;
     }
 
     /**
-     * The order of the list's top in SQL: the same two rules as NotificationLook::sectionOf()
+     * The reader's rows, the newest first
      */
-    private static function firstOfTheLook(): string
+    private static function rowsByTime(string $where): string
+    {
+        return <<<SQL
+WITH page AS MATERIALIZED (
+    SELECT notification.*, ROW_NUMBER() OVER (ORDER BY notification.notified_at DESC, notification.id DESC) AS position,
+        NULL::text AS fold, 1::bigint AS fold_size, 0::bigint AS fold_new, NULL::uuid[] AS fold_ids
+    FROM notification
+    WHERE notification.player_id = :playerId
+        {$where}
+    ORDER BY notification.notified_at DESC, notification.id DESC
+    LIMIT :limit
+    OFFSET :offset
+)
+SQL;
+    }
+
+    /**
+     * What a look shows is picked in places, not in rows (docs/features/notifications.md "Folding"): all applause of one
+     * heading and month is one place, "was faster than you" too, any other row is its own. So the bell's eight places are
+     * eight different things, and "Show more" never cuts a fold in two. The headings are those of
+     * NotificationLook::sectionOf(), comments stand first under theirs - under "Earlier", which has no end, first in their
+     * month. Above them only a reminder that is new and whose round or event has not started; any other stands by its time. A place brings its FOLD_ROWS newest rows, and how many there are.
+     *
+     * With `$foldKey` the rows of this one fold, `:limit` from `:offset` on ("Show more" inside it).
+     */
+    private static function places(string $where, null|string $foldKey): string
     {
         $isNew = self::IS_NEW;
         $aboutYou = NotificationList::AboutYou->sql('notification.type');
-        $followedTimes = NotificationList::FollowedTimes->sql('notification.type');
+        $foldRows = self::FOLD_ROWS;
+        // Their round, else the event's first day as the reader counts days. Seen from the look's beginning, so "Show more"
+        // goes on in the same order when the round starts in between
+        $roundStart = RoundStartSql::start('about_round');
+        $startsAt = <<<SQL
+COALESCE(
+    (SELECT {$roundStart} FROM competition_round about_round WHERE about_round.id = notification.target_competition_round_id),
+    (
+        SELECT about_event.date_from AT TIME ZONE :zone AT TIME ZONE 'UTC'
+        FROM competition_participant listed
+        INNER JOIN competition about_event ON about_event.id = listed.competition_id
+        WHERE listed.id = notification.target_competition_participant_id
+    )
+)
+SQL;
+        $mine = <<<SQL
+WITH mine AS MATERIALIZED (
+    SELECT row.*,
+        -- A reminder still to come, then comments: they stand at the end of their month, or after everything there is
+        CASE
+            WHEN row.is_ahead THEN 'infinity'::timestamp
+            WHEN row.type NOT IN ('ResultComments', 'ResultCommentReplies') THEN row.notified_at
+            WHEN row.heading = 4 THEN (date_trunc('month', row.notified_at AT TIME ZONE 'UTC' AT TIME ZONE :zone) + INTERVAL '1 month') AT TIME ZONE :zone AT TIME ZONE 'UTC'
+            ELSE row.notified_at + INTERVAL '100 years'
+        END AS stands_at,
+        CASE
+            WHEN row.type NOT IN ('ResultReactions', 'FasterThanYou') THEN NULL
+            ELSE CASE row.type WHEN 'ResultReactions' THEN 'applause-' ELSE 'faster-' END
+                || CASE row.heading WHEN 0 THEN 'you-' WHEN 3 THEN 'week' ELSE 'earlier-' END
+                || CASE WHEN row.heading = 3 THEN '' ELSE to_char(row.notified_at AT TIME ZONE 'UTC' AT TIME ZONE :zone, 'YYYY-MM') END
+        END AS fold
+    FROM (
+        SELECT notification.id, notification.type, notification.notified_at, {$isNew} AS is_new,
+            {$isNew} AND CASE
+                WHEN notification.type = 'StopwatchStillRunning' THEN true
+                WHEN notification.type IN ('RoundStartsSoon', 'EventTomorrow') THEN {$startsAt} > :since::timestamp
+                ELSE false
+            END AS is_ahead,
+            CASE
+                WHEN {$aboutYou} AND ({$isNew} OR notification.notified_at >= :today::timestamp) THEN 0
+                WHEN {$isNew} THEN 1
+                WHEN notification.notified_at >= :today::timestamp THEN 2
+                WHEN notification.notified_at >= :week::timestamp THEN 3
+                ELSE 4
+            END AS heading
+        FROM notification
+        WHERE notification.player_id = :playerId
+            {$where}
+    ) row
+)
+SQL;
 
-        return <<<SQL
-CASE
-        WHEN {$aboutYou} AND ({$isNew} OR notification.notified_at >= :today::timestamp) THEN 0
-        WHEN {$followedTimes} AND {$isNew} THEN 1
-        ELSE 2
-    END,
-SQL . ' ';
+        if ($foldKey !== null) {
+            return $mine . <<<SQL
+, page AS MATERIALIZED (
+    SELECT notification.*, 1::bigint AS position, picked.fold, 1::bigint AS fold_size, 0::bigint AS fold_new, NULL::uuid[] AS fold_ids
+    FROM (
+        SELECT id, fold FROM mine WHERE fold = :fold ORDER BY notified_at DESC, id DESC LIMIT :limit OFFSET :offset
+    ) picked
+        INNER JOIN notification ON notification.id = picked.id
+)
+SQL;
+        }
+
+        return $mine . <<<SQL
+, places AS MATERIALIZED (
+    SELECT place.*, ROW_NUMBER() OVER (ORDER BY heading, stands_at DESC, notified_at DESC, newest DESC) AS position
+    FROM (
+        SELECT * FROM (
+            SELECT heading, stands_at, notified_at, id AS newest, NULL::text AS fold, NULL::uuid[] AS ids, 1::bigint AS size, 0::bigint AS new
+            FROM mine
+            WHERE fold IS NULL
+            UNION ALL
+            SELECT heading, MAX(notified_at), MAX(notified_at), (ARRAY_AGG(id ORDER BY notified_at DESC, id DESC))[1], fold,
+                ARRAY_AGG(id ORDER BY notified_at DESC, id DESC), COUNT(*), COUNT(*) FILTER (WHERE is_new)
+            FROM mine
+            WHERE fold IS NOT NULL
+            GROUP BY heading, fold
+        ) every
+        ORDER BY heading, stands_at DESC, notified_at DESC, newest DESC
+        LIMIT :limit
+        OFFSET :offset
+    ) place
+), page AS MATERIALIZED (
+    SELECT notification.*, places.position, places.fold, places.size AS fold_size, places.new AS fold_new,
+        CASE WHEN notification.id = places.newest THEN places.ids END AS fold_ids
+    FROM places
+        CROSS JOIN LATERAL UNNEST(COALESCE(places.ids[1:{$foldRows}], ARRAY[places.newest])) AS picked(id)
+        INNER JOIN notification ON notification.id = picked.id
+)
+SQL;
+    }
+
+    /**
+     * Who applauded the finishes of a fold, or was faster on its puzzles: everybody once however many of them they applauded, the newest first,
+     * two of them with their name. Whoever the reader blocks is left out; whoever is private to the reader, or blocks
+     * them, is counted and never named.
+     *
+     * @param array<string, list<string>> $folds a fold's key => all its notifications (NotificationFold::$ids)
+     * @return array<string, NotificationFoldPeople>
+     */
+    public function peopleOfFolds(string $playerId, array $folds): array
+    {
+        if ($folds === []) {
+            return [];
+        }
+
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('person');
+        $notBlocked = HiddenPlayers::sqlExcludeBlockedBy('person.id', ':playerId');
+        $query = <<<SQL
+WITH fold_row AS (
+    SELECT folded.fold, notification.id, notification.type, notification.actor_player_id, notification.target_solving_time_id
+    FROM UNNEST(string_to_array(:folds, ','), string_to_array(:ids, ',')::uuid[]) AS folded(fold, id)
+        INNER JOIN notification ON notification.id = folded.id AND notification.player_id = :playerId
+), did AS (
+    SELECT fold_row.fold, reaction.id, reaction.player_id, reaction.created_at AS at, NULL::uuid AS puzzle_id
+    FROM fold_row
+        INNER JOIN result_reaction reaction ON reaction.solving_time_id = fold_row.target_solving_time_id AND reaction.kind = 'applause'
+    WHERE fold_row.type = 'ResultReactions'
+    UNION ALL
+    SELECT fold_row.fold, fold_row.id, COALESCE(fold_row.actor_player_id, result.player_id), result.tracked_at, result.puzzle_id
+    FROM fold_row
+        INNER JOIN puzzle_solving_time result ON result.id = fold_row.target_solving_time_id
+    WHERE fold_row.type = 'FasterThanYou'
+), person_of_fold AS (
+    SELECT did.fold, person.id, person.name, person.code, person.avatar, person.country, MAX(did.at) AS at,
+        -- Two at the same moment: in the order of the single rows
+        (ARRAY_AGG(did.id ORDER BY did.at DESC, did.id DESC))[1] AS newest,
+        ({$isPrivate} OR EXISTS (SELECT 1 FROM user_block ub WHERE ub.blocker_id = person.id AND ub.blocked_id = :playerId)) AS unnamed
+    FROM did
+        INNER JOIN player person ON person.id = did.player_id
+    WHERE true{$notBlocked}
+    GROUP BY did.fold, person.id
+), numbered AS (
+    SELECT person_of_fold.*, COUNT(*) OVER (PARTITION BY fold) AS people, ROW_NUMBER() OVER (PARTITION BY fold ORDER BY unnamed, at DESC, newest DESC) AS number
+    FROM person_of_fold
+)
+SELECT fold, people, unnamed, id AS player_id, name AS player_name, code AS player_code, avatar AS player_avatar, country AS player_country,
+    -- Two may have been faster on the same one
+    (SELECT COUNT(DISTINCT did.puzzle_id) FROM did WHERE did.fold = numbered.fold) AS puzzles
+FROM numbered
+WHERE number <= 2
+ORDER BY fold, number
+SQL;
+
+        $keys = [];
+        $ids = [];
+
+        foreach ($folds as $fold => $ofFold) {
+            foreach ($ofFold as $id) {
+                $keys[] = $fold;
+                $ids[] = $id;
+            }
+        }
+
+        /** @var list<array{fold: string, people: int, unnamed: bool, player_id: string, player_name: null|string, player_code: string, player_avatar: null|string, player_country: null|string, puzzles: int}> $rows */
+        $rows = $this->database
+            ->executeQuery($query, ['playerId' => $playerId, 'folds' => implode(',', $keys), 'ids' => implode(',', $ids)])
+            ->fetchAllAssociative();
+        $people = [];
+
+        foreach ($rows as $row) {
+            $people[$row['fold']] = ($people[$row['fold']] ?? new NotificationFoldPeople($row['people'], $row['puzzles']))->with($row);
+        }
+
+        return $people;
     }
 
     /**
@@ -3767,6 +3951,7 @@ SQL . ' ';
     private function socialRowsShown(): string
     {
         $finisherPublic = PrivateProfileAccess::sqlPublicByOwnSetting('finisher');
+        $applauderNotBlocked = HiddenPlayers::sqlExcludeBlockedBy('rr.player_id', ':playerId');
         $eventIsPublic = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $commentsForReader = self::commentsForReader('sc', 'spst');
         // A reply row stays only while its reader may still open the result (a tracker gone private, an allow list
@@ -3790,7 +3975,7 @@ SQL . ' ';
             FROM puzzle_solving_time rpst
                 INNER JOIN result_reaction rr ON rr.solving_time_id = rpst.id
             WHERE rpst.id = notification.target_solving_time_id
-                AND rr.kind = 'applause'
+                AND rr.kind = 'applause'{$applauderNotBlocked}
         ))
         AND (notification.type <> 'FasterThanYou' OR EXISTS (
             SELECT 1

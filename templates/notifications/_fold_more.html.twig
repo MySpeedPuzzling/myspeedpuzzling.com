@@ -1,0 +1,6 @@
+{#- The next finishes of an opened fold, in place of the frame that asked for them (_fold_about_rows.html.twig) -#}
+<turbo-frame id="ntf-{{ fold_key }}-from-{{ offset }}" target="_top">
+    <ul class="ntf-fold-list">
+        {{- include('notifications/_fold_about_rows.html.twig') -}}
+    </ul>
+</turbo-frame>

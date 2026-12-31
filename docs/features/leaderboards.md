@@ -9,7 +9,7 @@ Until that is decided nothing on these pages talks about seasons.
 - `templates/_leaderboards_nav.html.twig`: one row of the shared tabs (`_tabs.html.twig`). It sticks under the site header (`top: var(--header-height)`, 0 in the apps that have
   the button bridge). Tabs: **MSP Rating · Records**, then Level / Achievements / Karma behind
   `xp_system_visible()` (short tab names, Jan 2026-12-10; each page's heading still names what it ranks). In the apps a tab replaces the page (`data-turbo-action="replace"`) instead of stacking.
-- A tab carries the filters its board accepts (`leaderboards_nav_controller.js` `carryFilters`). The country goes to
+- A tab carries the filters its board accepts (`leaderboards_nav_controller.js` `carryFilters`), but none from last time: each board has its own "Remember my filters". The country goes to
   Records only for members.
 - `/ladder` answers **301 → MSP Rating**. `/ladder/country/{cc}` answers **301 → that country's 500-piece solo Records**
   (a preset board's country is a path open to everybody). The site menu, the footer, the apps' More tile and every
@@ -50,6 +50,9 @@ The former Times boards, as one page with filters. `RecordsController` → `temp
   wrapping. Period and the members' filters are pills with the shared sheet (`docs/design-system/filters.md`,
   `RecordsFilterPills`): a choice under one pill counts at once, the sheet with all of them has "Show"; the members' dates
   appear once "Custom dates" is chosen.
+- **"Remember my filters"** (30 December 2026, off at first, for whoever is signed in): period, country, first tries and unboxed, one switch
+  for every type and piece count; Level, Achievement Points and Karma have one each. A guest's page and what is indexed stay as they
+  were (`docs/design-system/filters.md`).
 - **Lenient query.** `RecordsFilter::fromRequest()` reads every value leniently: an empty or odd value is the default,
   never a 400 (the "Other" count submitted empty gave an error page, 2026-12-11; the field is `required` too).
 

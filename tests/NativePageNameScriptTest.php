@@ -58,6 +58,14 @@ final class NativePageNameScriptTest extends TestCase
         self::assertSame([], self::$facts['hiddenByAScript']);
     }
 
+    public function testAPagesShortNameStandsForItsLongHeading(): void
+    {
+        self::assertSame(self::said('Insights', false), self::$facts['shortName']);
+        self::assertSame(self::said('Insights', true), self::$facts['shortNameGone'], 'the heading decides when');
+        self::assertSame([], self::$facts['shortNameStays']);
+        self::assertSame([], self::$facts['shortNameNoHeading']);
+    }
+
     public function testTheNameIsWhatCanBeReadInTheHeading(): void
     {
         self::assertSame([

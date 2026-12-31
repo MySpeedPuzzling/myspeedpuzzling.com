@@ -133,6 +133,9 @@ even when a puzzle is named "Ravensburger" too.
   **"Your copy"** (a puzzle the player has; with more of them "· 2 copies") is a line of its own close under the facts, its icon under
   theirs; on a wide list (36 rem) it stands at the end of the facts' line. One place in every language: put in the line wherever it
   fits, one list had both. It is a link beside the row's, never inside it. "In your collection" is said to screen readers.
+  **Side room:** the rows stand 16 px from the edge of a phone everywhere. In the overlay the list brings them itself, on the
+  search page and in the apps the page's column has them already (`.ss-mode-page`, `.ss-mode-native`); there the filter chips
+  and their line run out of the screen (`edge-to-edge`).
 - **Players**: `SearchPlayers::fulltext()` - blocked players never (`HiddenPlayers`), a private player only by the exact
   code and then masked (`PrivateProfileAccess`); a leading `#` is dropped (codes are shown as `#CODE`). Names via
   `player_display_name()`.

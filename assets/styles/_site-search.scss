@@ -681,21 +681,38 @@
     font-weight: 500;
 }
 
-// The search page: the panel in the page's column
+// The search page and the apps' search screen: the panel in the page's column, which has the side room already
 .ss-page .ss {
     max-width: 42rem;
 }
 
-.ss-page .ss-bar {
-    padding-left: 0;
-    padding-right: 0;
-}
+.ss-mode-page,
+.ss-mode-native {
+    .ss-bar,
+    .ss-section,
+    .ss-repair,
+    .ss-filters-row {
+        padding-left: 0;
+        padding-right: 0;
+    }
 
-.ss-page .ss-section,
-.ss-page .ss-repair,
-.ss-page .ss-filters-row {
-    padding-left: 0;
-    padding-right: 0;
+    .ss-camera,
+    .ss-camera ~ .barcode-scanner-problem {
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    // On a phone the chips and their line run out of the screen, as in the overlay
+    @media (max-width: 575.98px) {
+        .ss-filters {
+            @include edge-to-edge;
+        }
+
+        .ss-filters-row {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+    }
 }
 
 // The page scrolls under the sticky site header: the chips dock right below it

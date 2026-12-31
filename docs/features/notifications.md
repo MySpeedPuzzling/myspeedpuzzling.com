@@ -99,8 +99,10 @@ of `Value\NotificationSection`, in this order:
 2. **New finishes**. Only in the times' list.
 3. **Today**, **This week** (the last 7 days), **Earlier** - the rest. The reader's own days (`HomeFeedReader::zoneOf()`).
 
-- **The page is picked in that order in SQL** (`firstOfTheLook()`, the same two rules). The union gives the rows back by
-  time; `forPlayer()` sorts them again.
+- **The page is picked in that order in SQL** (`GetNotifications::places()`, the same rules; `ApplauseFoldsTest` compares the
+  two). Under a heading comments stand first - somebody wrote words -, under "Earlier", which has no end, first in their month.
+  A reminder (a round, an event, a stopwatch still running) stands above them while it is new and its round or event has not
+  started (`EventRemindersTest`); once read or started it stands by its time like any other row.
 - "Show more" reads one row before its offset: a section that goes on gets no second heading (`is-continued`). It is cut
   from the order of the page before, **however late it is asked** (an app's tab stays open for hours): for a further page
   `NotificationsSeen::since()` takes the look of any age, and "today" is the look's day, not the request's.
@@ -108,7 +110,9 @@ of `Value\NotificationSection`, in this order:
   line every frame). The list closed = "New for you" turns into "For you" and the line into the one without anything new
   (`data-new-heading`, `data-only-new`).
 
-## Folding (2026-12-17)
+## Folding (2026-12-17, applause 2026-12-30)
+
+### A followed puzzler's day
 
 One puzzler's finishes of one day in one section are **one row from three on** (`NotificationListBuilder::FOLD_FROM`; on
 production 39 % fewer rows, and two finishes keep their own applause in sight): how many, the puzzles' names, two
@@ -116,6 +120,30 @@ pictures (a puzzle solved twice = "Rolling Hills ×2"). A click on the row or it
 `notification_fold_controller.js`), each finish with its time, pills, applause and comments. **Never folded**: pairs and
 teams, a Hidden Puzzler's (a folded row would say that the three are one person), a secret puzzle. Everything is in the
 answer already - opening asks for nothing.
+
+### Applause, and "was faster than you"
+
+A puzzler whose finishes many people applaud saw nothing but applause. From two finishes on, the applause under one heading is one
+row: "Anna, Petr and 5 others applauded 4 of your finishes", the puzzles' names, two faces, two pictures. "Was faster than you"
+folds the same way in a row of its own (`_fold_about.html.twig`, `NotificationFold`). One finish alone keeps its sentence.
+
+- **A place, not a row.** The limit and the offset of a look count places: a fold is one, however many finishes it has. So the
+  bell's eight places are eight different things, "Show more" never cuts a fold in two, and nothing comes twice. Folding after
+  the picking would have turned eight rows into one or two.
+- **Under "For you" and "Earlier" one per month** (the reader's months): "Earlier" has no end, and a fold that grew for ever would
+  say nothing. Its name (`applause-earlier-2026-11`, `data-fold`) stays the same however much comes in, so an open one is found
+  again after Back (`notifications_place_controller.js`).
+- **The newest 20 finishes come with it** (`GetNotifications::FOLD_ROWS`), the next ones when the reader has scrolled to their end
+  (`notifications_fold`, a lazy frame that knows the look of its list; one that fails says so, `docs/design-system/loading.md`).
+- **Everybody is counted once**, however many finishes they applauded (`peopleOfFolds()`, one statement for all folds of the
+  answer). The two newest have their name and face. Whom the reader blocks is left out, of the count too, and applause of theirs alone
+  makes no row. Whoever is private to the reader, or blocks them, is a number.
+- "Faster than you on 2 puzzles" counts each puzzle once, whoever was faster on it, and writes no "×2" after a name: that means
+  "solved twice".
+- **New** = one new finish in it is enough. "Show all, 3 more new" counts the finishes inside as shown.
+- The bell's number is unchanged: it counts finishes with news, not folds.
+- The followed puzzlers' times, the push note and the counts read the same rows as before: `forPlayer()` without a look and
+  `oneForPlayer()` pick by time.
 
 ## New and seen (2026-12-17)
 

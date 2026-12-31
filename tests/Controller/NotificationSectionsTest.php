@@ -230,8 +230,8 @@ final class NotificationSectionsTest extends WebTestCase
         self::assertCount(3, $rows);
         $fold = $list->filter('.ntf-fold');
         self::assertCount(1, $fold);
-        self::assertStringContainsString('John Doe', $fold->filter('.ntf-line')->text());
-        self::assertStringContainsString('3 puzzles', $fold->filter('.ntf-line')->text());
+        self::assertStringContainsString('John Doe', $fold->filter('.ntf-fold-line')->text());
+        self::assertStringContainsString('3 puzzles', $fold->filter('.ntf-fold-line')->text());
         self::assertSame('John Doe: show all 3 puzzles', $fold->filter('button')->attr('aria-label'));
         self::assertSame($fold->filter('.ntf-fold-list')->attr('id'), $fold->filter('button')->attr('aria-controls'));
         self::assertNotNull($fold->filter('.ntf-fold-list')->attr('hidden'));

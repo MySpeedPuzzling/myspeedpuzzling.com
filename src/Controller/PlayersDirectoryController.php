@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Services\RememberedPages;
 use SpeedPuzzling\Web\Value\CommunityScope;
 use SpeedPuzzling\Web\Value\PlayersDirectoryCriteria;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -18,6 +19,11 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class PlayersDirectoryController extends AbstractController
 {
+    public function __construct(
+        readonly private RememberedPages $rememberedPages,
+    ) {
+    }
+
     #[Route(
         path: [
             'cs' => '/puzzleri/vsichni',
@@ -31,11 +37,22 @@ final class PlayersDirectoryController extends AbstractController
     )]
     public function __invoke(Request $request): Response
     {
-        $scope = CommunityScope::fromQuery($request->query->get('scope'));
+        $asked = $this->rememberedPages->asked($request, 'players');
+        $scope = CommunityScope::fromQuery($asked->query->get('scope'));
+        $criteria = PlayersDirectoryCriteria::fromQuery($asked->query->all(), $scope);
+        $address = ['scope' => $scope->queryValue(), ...$criteria->queryParameters()];
 
         return $this->render('players/directory.html.twig', [
             'scope' => $scope,
-            'criteria' => PlayersDirectoryCriteria::fromQuery($request->query->all(), $scope),
+            'criteria' => $criteria,
+            'remembered' => $this->rememberedPages->page(
+                $request,
+                $asked,
+                'players',
+                [...$address, 'limit' => null],
+                $this->generateUrl('players_directory', array_filter($address, static fn (null|int|string $value): bool => $value !== null)),
+                [$this->generateUrl('players_directory')],
+            ),
         ]);
     }
 }

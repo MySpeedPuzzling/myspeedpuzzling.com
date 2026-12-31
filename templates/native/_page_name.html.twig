@@ -7,6 +7,8 @@
     Nothing either on a page with a strip of its own that docks under the bar and shows the name (the puzzle page's
     .compact-bar): the strip has room for the whole name, and the same name twice, one above the other, helps nobody. A page
     whose heading itself stays in sight (player pages, a chat, the participants sheet) needs no exception: it is never gone.
+    A page whose heading is too long for the bar gives its short name as `bar_name` (`{% set %}` beside its blocks): the bar says
+    that one, the heading still decides when. Never on a page whose heading is a player's name (it may be masked).
     Uses currentRoute / routeParams / native_modal_page from base.html.twig.
 #}
 {%- set name_route = app.request.attributes.get('_canonical_route') ?? currentRoute ?? '' -%}
@@ -14,5 +16,5 @@
     and name_route not in ['hub', 'native_welcome', 'native_signed_out', 'puzzles', 'players', 'native_you', 'native_sign_in_gate', 'native_search']
     and name_route not in ['puzzle_detail']
     and not (name_route == 'puzzle_add' and routeParams.puzzleId|default(null) is null) -%}
-    <div hidden data-controller="native-page-name"></div>
+    <div hidden data-controller="native-page-name"{% if bar_name|default %} data-native-page-name-short-value="{{ bar_name }}"{% endif %}></div>
 {%- endif -%}

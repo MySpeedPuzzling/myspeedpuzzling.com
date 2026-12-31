@@ -75,6 +75,7 @@ final class NotificationsDropdownController extends AbstractController
 
         $response = $this->render('notifications/_dropdown.html.twig', [
             'sections' => $sections,
+            'fold_people' => $this->getNotifications->peopleOfFolds($player->playerId, NotificationListBuilder::folds($sections)),
             'look' => $look,
             'times' => $times,
             'new_since' => $isLook ? $since : null,

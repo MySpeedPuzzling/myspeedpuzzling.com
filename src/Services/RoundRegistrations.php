@@ -167,10 +167,12 @@ readonly final class RoundRegistrations
         $hasSpot = $isGoing || $counts->hasRoomPastTheWaitlist($competition->capacity, 1, $participant !== null ? 1 : 0) === true;
         $teamsWithSpots = $counts !== null && $hasSpot ? self::teamsWithSpots($wanted, $had, $counts, $competition->capacity, $isGoing, $participant !== null) : [];
 
-        if (array_any($wanted, static fn (RegistrationRound $round): bool => $round->teamPlaces !== null
+        if (
+            array_any($wanted, static fn (RegistrationRound $round): bool => $round->teamPlaces !== null
             && isset($had[$round->id])
             && $had[$round->id]->isWaiting() === false
-            && ($hasSpot === false || (self::isAPlaceInNoTeam($had[$round->id]) && in_array($round->id, $teamsWithSpots, true) === false)))) {
+            && ($hasSpot === false || (self::isAPlaceInNoTeam($had[$round->id]) && in_array($round->id, $teamsWithSpots, true) === false)))
+        ) {
             // Their pair or team has its places, and there is none at the event for the captain under another name: a team
             // never waits with half of its people in the round. The same where they had only their own place, and the event
             // has no room for the rest of a team

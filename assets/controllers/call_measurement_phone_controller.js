@@ -2,8 +2,9 @@
 import { Controller } from '@hotwired/stimulus';
 import { MeasurementLog, TYPED, measurementPlan, resultText, resultToSave, stepAt } from '../online/call_measurement.js';
 import { ResultOutbox } from '../online/call_measurement_outbox.js';
-import { hookPeers, limitSending, readPeers } from '../online/call_measurement_peers.js';
+import { hookPeers, limitSending, readPeers, signsBetween } from '../online/call_measurement_peers.js';
 import { MeasurementApi, joinMeasurement } from '../online/call_measurement_room.js';
+import { CallPictures, StepLadder } from '../online/call_plan.js';
 import { Camera } from '../online/camera.js';
 import { createFrameBuffer } from '../online/frame_buffer.js';
 import { FrameGrabber } from '../online/frame_grabber.js';
@@ -45,6 +46,8 @@ export default class extends Controller {
         });
         this.tiles = new Map();
         this.participants = [];
+        this.ladder = new StepLadder();
+        this.callPictures = new CallPictures();
         this.timers = [];
         this.lagMs = 0;
         this.onVisibility = () => this.visibilityChanged();
@@ -434,6 +437,7 @@ export default class extends Controller {
         }
 
         this.shownBefore = shown === null ? null : { frames: shown, at };
+        this.lookAtRules(at, groups);
 
         this.log.sample(at, {
             groups,
@@ -450,6 +454,30 @@ export default class extends Controller {
         this.lagMs = 0;
         this.save();
         await this.beat({ step: this.stepKey });
+    }
+
+    /** The step that follows our own rules (call_plan.js): what this reading says, and what they do about it */
+    lookAtRules(at, groups) {
+        const step = stepAt(this.plan, at - this.log.data.startedAtMs)?.step;
+        const tracks = new Set([...this.tiles.values()].map((tile) => tile.track.mediaStreamTrack?.id));
+
+        if (step?.ownRules) {
+            const wanted = new Set([...tracks].filter((id) => this.tracksBefore?.has(id)));
+            const signs = signsBetween(this.groupsBefore ?? null, groups, at - this.groupsAt, wanted);
+            const changed = this.ladder.look(signs, at);
+            const big = groups.filter((group) => group.kind === 'received' && group.track === this.tiles.get(this.bigKey)?.track.mediaStreamTrack?.id)
+                .map((group) => `${group.values.size}, ${group.counters.framesDecoded - (this.groupsBefore?.find((one) => one.id === group.id)?.counters.framesDecoded ?? group.counters.framesDecoded)} pictures`);
+            this.log.moment(at, 'reading', `big: ${big.join(' / ') || 'none'}; signs: ${JSON.stringify(signs)}`);
+
+            if (changed !== null) {
+                this.log.moment(at, 'step', `STEP ${changed.down ? 'down' : 'back'}: ${changed.step}${changed.sign === null ? '' : ` (${changed.sign})`}`);
+                this.receive(step);
+            }
+        }
+
+        this.groupsBefore = groups;
+        this.groupsAt = at;
+        this.tracksBefore = tracks;
     }
 
     save() {
@@ -503,9 +531,9 @@ export default class extends Controller {
         const cameras = this.participants.filter((entry) => entry.camera && this.pictures?.includes(entry.identity));
         const host = cameras.find((entry) => entry.identity.startsWith('h:'));
         const small = cameras.filter((entry) => entry !== host).slice(0, step.small);
-        const wanted = new Map(small.map((entry) => [entry.identity, SMALL]));
+        const wanted = step.ownRules ? this.wantedByRules(cameras, step) : new Map(small.map((entry) => [entry.identity, SMALL]));
 
-        if (step.big && host) {
+        if (step.big && host && !step.ownRules) {
             wanted.set(host.identity, step.keep ? KEPT_BIG : BIG);
         }
 
@@ -541,6 +569,23 @@ export default class extends Controller {
             track?.setVolume(step.key === 'none_again' ? 0 : VOICE_VOLUME);
         });
         this.voices.follow(voices.map((entry) => ({ key: entry.identity, track: entry.microphone.track?.mediaStreamTrack })));
+    }
+
+    wantedByRules(cameras, step) {
+        const plan = this.callPictures.update({
+            people: cameras.map((entry) => ({
+                key: entry.identity,
+                kind: entry.identity.startsWith('h:') ? 'host' : 'puzzler',
+                camera: true,
+                frame: (this.tiles.get(entry.identity)?.element.videoWidth ?? 0) > 0,
+            })),
+            stretches: this.voices.stretches(),
+            steps: this.ladder.view(),
+            room: step.small,
+        }, Date.now());
+        this.bigKey = plan.big?.key ?? plan.coming;
+
+        return new Map([...plan.receive].map(([key, size]) => [key, size === 'keep' ? KEPT_BIG : SMALL]));
     }
 
     paint(entry, size) {

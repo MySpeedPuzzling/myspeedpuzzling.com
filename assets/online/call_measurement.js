@@ -15,6 +15,8 @@ export const RING_LATE_MS = 300;
 export const TIMELAPSE_EVERY_MS = 3000;
 export const TIMELAPSE_LATE_MS = 500;
 export const LAG_LONG_MS = 500;
+// Kept of each kind of moment, so that one that comes all the time does not fill the result
+export const MOMENTS_AT_MOST = 60;
 const HISTOGRAM_BUCKET_MS = 10;
 const HISTOGRAM_BUCKETS = 200;
 
@@ -26,7 +28,7 @@ export const TYPED = {
     warmth: 'Warmth of the phone (chosen)',
 };
 
-const VIEW = { small: 0, big: false, keep: false, maxFps: null, smallLayerOnly: false, onlyIn: null };
+const VIEW = { small: 0, big: false, keep: false, ownRules: false, maxFps: null, smallLayerOnly: false, onlyIn: null };
 
 export const STEPS = {
     none: { ...VIEW, label: 'No pictures received' },
@@ -40,6 +42,7 @@ export const STEPS = {
     big4_small_layer: { ...VIEW, label: '1 big + 4 small, sending the small size only', small: 4, big: true, smallLayerOnly: true },
     big4_keep: { ...VIEW, label: '1 big + 4 small, the big one asked for with "keep"', small: 4, big: true, keep: true, onlyIn: 'sizes' },
     big1: { ...VIEW, label: '1 big alone', big: true, onlyIn: 'sizes' },
+    big4_rules: { ...VIEW, label: '1 big + 4 small with "keep", our own rules step down', small: 4, big: true, keep: true, ownRules: true, onlyIn: 'rules' },
 };
 const EVERY_STEP = Object.keys(STEPS).filter((key) => STEPS[key].onlyIn === null);
 
@@ -50,6 +53,8 @@ const MODES = {
     quick: { settleMs: 6000, steps: EVERY_STEP.map((key) => [key, 20000]) },
     // Why the big picture comes small half of the time: our request, or the line
     sizes: { settleMs: 20000, steps: ['big4', 'big4_keep', 'big1'].map((key) => [key, 180000]) },
+    // How long until our own rules step down (call_plan.js), and what is seen until then: for a line made thin by hand
+    rules: { settleMs: 20000, steps: [['big4_rules', 180000]] },
 };
 
 export function measurementPlan(mode = 'short', { stepMs = null, settleMs = null } = {}) {
@@ -181,7 +186,10 @@ export class MeasurementLog {
             steps: Object.fromEntries(plan.steps.map((step) => [step.key, emptyStep(step.key)])),
             events: {},
             environment: {},
+            moments: [],
         };
+        // Saved by a page before moments were kept
+        this.data.moments ??= [];
         this.plan = plan;
         // Not saved on purpose: after a reload every counter starts anew and the gap over it is no picture's lateness
         this.lastCounters = new Map();
@@ -220,7 +228,13 @@ export class MeasurementLog {
             const before = this.lastCounters.get(group.id);
             now.set(group.id, { atMs, counters: group.counters });
 
-            if (before === undefined || step === null) {
+            if (before === undefined) {
+                continue;
+            }
+
+            this.#froze(atMs, group, before);
+
+            if (step === null) {
                 continue;
             }
 
@@ -305,6 +319,10 @@ export class MeasurementLog {
     timelapse(atMs, { bytes = 0, size = null } = {}) {
         const step = this.current(atMs);
 
+        if (this.lastTimelapseAt !== null && atMs - this.lastTimelapseAt > TIMELAPSE_EVERY_MS + TIMELAPSE_LATE_MS) {
+            this.moment(atMs, 'a late time-lapse picture', `a late time-lapse picture, ${Math.round(atMs - this.lastTimelapseAt)} ms`);
+        }
+
         if (step !== null && this.lastTimelapseAt !== null) {
             const gap = atMs - this.lastTimelapseAt;
             addGap(step.timelapse, gap, gap > TIMELAPSE_EVERY_MS + TIMELAPSE_LATE_MS);
@@ -323,9 +341,22 @@ export class MeasurementLog {
     }
 
     /**
+     * When something happened, in seconds since the start - what the sums of a step cannot say
+     */
+    moment(atMs, kind, what = kind) {
+        const kept = this.data.moments;
+        const before = kept.filter((moment) => moment.kind === kind).length;
+
+        if (before < MOMENTS_AT_MOST) {
+            kept.push({ s: Math.round((atMs - this.data.startedAtMs) / 1000), kind, what: before === MOMENTS_AT_MOST - 1 ? `${what} (later ones are not kept)` : what });
+        }
+    }
+
+    /**
      * Something that happened to the whole run: a hidden page, a lost camera, a new connection ...
      */
-    event(name, ms = 0) {
+    event(name, ms = 0, atMs = Date.now()) {
+        this.moment(atMs, name, ms > 0 ? `${name}, ${Math.round(ms / 100) / 10} s` : name);
         const event = this.data.events[name] ?? { count: 0, ms: 0 };
         this.data.events[name] = { count: event.count + 1, ms: event.ms + ms };
 
@@ -340,8 +371,23 @@ export class MeasurementLog {
         this.data.environment[name] = value;
     }
 
+    // A freeze is told once the picture moves again, within the seconds since the reading before
+    #froze(atMs, { counters, values = {} }, before) {
+        const times = counters.freezeCount - before.counters.freezeCount;
+
+        if (times > 0) {
+            const lasted = counters.totalFreezesDuration - before.counters.totalFreezesDuration;
+            const size = values.size ?? 'size not told';
+            this.moment(atMs, `a received picture froze (${size})`, `a received picture froze (${size}) ${times} times${Number.isFinite(lasted) ? `, ${lasted.toFixed(1)} s together` : ''}`);
+        }
+    }
+
     #gap(kind, atMs, lateFrom) {
         const step = this.current(atMs);
+
+        if (this.lastRingAt !== null && atMs - this.lastRingAt > lateFrom) {
+            this.moment(atMs, 'a gap in the pictures around a finish', `a gap in the pictures around a finish, ${Math.round(atMs - this.lastRingAt)} ms`);
+        }
 
         if (step !== null && this.lastRingAt !== null) {
             const gap = atMs - this.lastRingAt;
@@ -539,6 +585,14 @@ export function resultText(data, plan) {
             `Data a minute: up ${number(row.upMbPerMinute, 1, ' MB')}, down ${number(row.downMbPerMinute, 1, ' MB')}; answer time ${number(row.rttMs, 0, ' ms')}`,
             `Page stood still at most ${number(row.lagMaxMs, 0, ' ms')}; over ${LAG_LONG_MS} ms: ${row.lagLong}; voice recognised ${number(row.voiceHeardShare, 0, ' % of the time')}`,
             `Hands-up detection: ${row.detector === null ? 'off' : JSON.stringify(row.detector)}; battery ${number(row.batteryPerHour, 0, ' % an hour')}`,
+        );
+    }
+
+    if (data.moments?.length > 0) {
+        lines.push(
+            '',
+            '== When it happened (seconds since the start; freezes are read every 5 s: at most that much earlier)',
+            ...data.moments.map(({ s, what }) => `${s} s: ${what}`),
         );
     }
 

@@ -1,0 +1,43 @@
+# The puzzlers' call: pictures of others while puzzling
+
+**State: the rules exist, no page of a round uses them yet.** They run on our measuring page only (`/admin/call`,
+`docs/features/feature_flags.md`), step "Our own rules on a thin line". Later parts add who may see whom, the consent and
+the pages.
+
+## Which pictures (`assets/online/call_plan.js`)
+
+Pure: people and voices in, a plan out. The page draws and subscribes to it.
+
+- **Big**, the first that fits: a shared screen, whom the hosts show to everybody, whom I keep big, who talks (in silence:
+  who talked last), the first host. Nobody of them: no big picture. The first two can be tapped away until the hosts show
+  somebody anew.
+- **A talking host without a camera moves nothing**: the name says who talks, a picture is worth more than initials.
+- **The old picture stays until the first picture of the new one is there** - except a puzzler whom the hosts no longer
+  show: gone at once.
+- **Small**: the other hosts and the guest, then puzzlers. Puzzlers keep their places (a camera gone for less than 10 s
+  too), somebody new takes a free one only. Nobody is there twice.
+- **Around the start** (`still`) nobody changes place.
+
+## Who talks
+
+`voice_activity.js` tells since when each voice is heard (`stretches()`, gaps up to 0.8 s are gaps between words). Big after
+**1 s** of talking, so a cough or a short "yes" changes nothing; stays while talking and at least **5 s**; two at once: the
+one who is big stays.
+
+## Steps down
+
+The big picture is asked for with `keep` (venue.md §2.1 "Layers"): the video service no longer lowers it, so the page has to.
+A look every 5 s; **two bad looks in a row are one step**.
+
+| Signs (`SIGNS`) | Steps, in this order |
+|---|---|
+| **Line**: over 5 % of a picture's packets lost, a picture frozen over 2 s, our own sending is poor | the big one in the small size, 2 small, none small, pause |
+| **Device**: late pictures around the finish, a missed time-lapse picture, our camera lowered because of the processor, over 10 % of the pictures dropped | 2 small, none small, the big one in the small size, pause |
+| **Danger**: the page hangs over 0.5 s, battery under 15 % without a charger | pause |
+
+A thin line gives back the large size first because it is most of what comes in. After **60 s** without a sign the last step
+comes back; one that was given back twice and needed again stays until the person taps "Show again". Time in which nothing
+could be judged (page hidden, joining) is neither good nor bad. The limits are first guesses.
+
+**Read signs only from pictures that are wanted.** One that was just let go stands still as well, and each step down would
+cause the next one (`signsBetween()` in `call_measurement_peers.js`).

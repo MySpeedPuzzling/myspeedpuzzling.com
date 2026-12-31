@@ -86,10 +86,12 @@ export function groupsOf(report, prefix) {
                 id: id(stat),
                 kind: 'received',
                 each: true,
+                track: stat.trackIdentifier ?? null,
                 counters: told({
                     framesDecoded: stat.framesDecoded,
                     framesDropped: stat.framesDropped,
                     freezeCount: stat.freezeCount,
+                    totalFreezesDuration: stat.totalFreezesDuration,
                     packetsLost: stat.packetsLost,
                     packetsReceived: stat.packetsReceived,
                 }),
@@ -107,6 +109,47 @@ export function groupsOf(report, prefix) {
     }
 
     return groups;
+}
+
+/**
+ * What the received pictures and our own camera say between two readings, as signs for StepLadder.look() (call_plan.js).
+ *
+ * @param {Array<object>|null} before  groupsOf() of the reading before
+ * @param {Set<string>} tracks  ids of the tracks wanted at both readings: a picture just let go stands still as well
+ */
+export function signsBetween(before, now, spanMs, tracks) {
+    if (before === null) {
+        return null;
+    }
+
+    const earlier = new Map(before.map((group) => [group.id, group]));
+    const signs = {};
+    const worst = (name, value) => {
+        if (Number.isFinite(value)) {
+            signs[name] = Math.max(signs[name] ?? 0, value);
+        }
+    };
+
+    for (const { id, kind, track, counters, values } of now) {
+        const from = earlier.get(id)?.counters;
+
+        if (kind === 'camera' && values.limit) {
+            signs.slowedByProcessor = signs.slowedByProcessor === true || values.limit === 'cpu';
+        }
+
+        if (kind !== 'received' || from === undefined || !tracks.has(track)) {
+            continue;
+        }
+
+        const grown = (name) => counters[name] - from[name];
+        const share = (part, whole) => (part + whole > 0 ? (Math.max(0, part) / (Math.max(0, part) + whole)) * 100 : NaN);
+        worst('lostShare', share(grown('packetsLost'), grown('packetsReceived')));
+        worst('droppedShare', share(grown('framesDropped'), grown('framesDecoded')));
+        // A freeze is counted once it is over: no new picture at all is one that still lasts
+        worst('frozenMs', grown('framesDecoded') === 0 ? spanMs : grown('totalFreezesDuration') * 1000);
+    }
+
+    return signs;
 }
 
 export function rttOf(report) {

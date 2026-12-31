@@ -10,7 +10,7 @@ namespace SpeedPuzzling\Web\Value;
  */
 final readonly class CallMeasurementRun
 {
-    public const array MODES = ['short', 'long', 'quick', 'sizes'];
+    public const array MODES = ['short', 'long', 'quick', 'sizes', 'rules'];
     // What a browser may be asked to send; everybody in the run sends the same - VP8 is what a real round sends
     public const array CODECS = ['VP8', 'H264'];
 

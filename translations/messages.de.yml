@@ -6585,6 +6585,11 @@ registration_question:
         theirs: "Nur die Person selbst kann ändern, wen sie genannt hat."
         kept: "Diese Antworten lassen sich nicht mehr ändern."
         after_name: "Füge zuerst die Person hinzu, dann schreibe ihre Antwort."
+        changed_title: "Geänderte Antworten"
+        changed_help: "Antworten, die nach der Anmeldung geändert wurden, seit du zuletzt nachgesehen hast. Nur die neueste Antwort bleibt erhalten."
+        changed_close: "Schließen"
+        changed_taken_back: "Keine Antwort mehr"
+        changed_count: "%count% geänderte Antwort|%count% geänderte Antworten"
         action: "Antwort"
         reason:
             question_not_found: "Diese Frage gibt es nicht mehr."

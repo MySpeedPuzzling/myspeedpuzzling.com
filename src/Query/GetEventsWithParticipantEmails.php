@@ -45,6 +45,13 @@ WHERE COALESCE(c.date_to, c.date_from) IS NOT NULL
             INNER JOIN competition_registration_answer answer ON answer.question_id = question.id
             WHERE question.competition_id = c.id
         ))
+        OR (c.registration_has_own_questions AND EXISTS (
+            SELECT 1
+            FROM competition_registration_question question
+            INNER JOIN competition_registration_change changed ON changed.question_id = question.id
+            WHERE question.competition_id = c.id
+        ))
+        OR EXISTS (SELECT 1 FROM competition_registration_look look WHERE look.competition_id = c.id)
         OR EXISTS (
             SELECT 1
             FROM competition_round round

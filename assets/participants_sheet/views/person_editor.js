@@ -138,10 +138,10 @@ export class PersonEditor {
 
         this.show(personId);
         this.readSuggestions();
-        const field = options.field ? this.body.querySelector(`[data-field="${options.field}"], [data-several="${options.field}"] input`) : null;
+        const field = options.field ? this.fieldToStartIn(options.field) : null;
 
         if (field) {
-            // Asked for one field: the answer that is not typed into its cell
+            // Asked for one field: the answer that is not typed into its cell, or that somebody changed
             field.focus({ preventScroll: true });
             field.scrollIntoView({ block: 'center' });
 
@@ -150,6 +150,21 @@ export class PersonEditor {
 
         // Desktop: straight into the name; a phone: the title (no keyboard popping up over half the screen)
         (this.phone ? this.dialog.querySelector(`#${this.id}-title`) : this.dialog.querySelector('[data-field="name"]'))?.focus({ preventScroll: true });
+    }
+
+    /** The control itself; the question around it on a phone (no keyboard over half the screen) and where the answer is only read */
+    fieldToStartIn(key) {
+        const control = this.body.querySelector(`[data-field="${key}"], [data-several="${key}"] input`);
+        const question = questionOfColumn(this.model.competition, key);
+
+        if (question === null || (control !== null && !this.phone)) {
+            return control;
+        }
+
+        const around = this.body.querySelector(`[data-answer="${question.id}"], [data-asked="${question.id}"]`);
+        around?.setAttribute('tabindex', '-1');
+
+        return around;
     }
 
     update() {
@@ -550,7 +565,7 @@ export class PersonEditor {
 
         for (const { question, answer } of theirs) {
             if (question.edit === undefined) {
-                read.push(`<dt>${escapeHtml(questionLabel(question, say))}</dt><dd>${answer.state === IN_TEAM && answer.text === '' ? escapeHtml(say('answer_in_team')) : answerHtml(answer, say)}</dd>`);
+                read.push(`<dt data-asked="${escapeHtml(question.id)}">${escapeHtml(questionLabel(question, say))}</dt><dd>${answer.state === IN_TEAM && answer.text === '' ? escapeHtml(say('answer_in_team')) : answerHtml(answer, say)}</dd>`);
             } else {
                 endOfRead();
                 parts.push(this.answerFieldHtml(question, answerValue(answer)));

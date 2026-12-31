@@ -109,6 +109,7 @@ LEFT JOIN LATERAL (
 WHERE (
         cp.phone IS NOT NULL
         OR (c.registration_has_own_questions AND EXISTS (SELECT 1 FROM competition_registration_answer answer WHERE answer.participant_id = cp.id))
+        OR (c.registration_has_own_questions AND EXISTS (SELECT 1 FROM competition_registration_change changed WHERE changed.participant_id = cp.id))
         OR EXISTS (SELECT 1 FROM competition_team_wish wish WHERE wish.asked_by_id = cp.id)
         OR EXISTS (SELECT 1 FROM competition_registration_name_declined declined WHERE declined.competition_id = c.id AND declined.named_by_id = cp.player_id)
         OR EXISTS (SELECT 1 FROM notification told WHERE told.target_competition_participant_id = cp.id AND told.type = :named)

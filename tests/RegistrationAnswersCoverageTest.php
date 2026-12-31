@@ -65,6 +65,22 @@ final class RegistrationAnswersCoverageTest extends TestCase
         'src/Controller/RegistrationQuestions/PreviewRegistrationQuestionsController.php' => 'the form without any answer',
         'src/Controller/RegistrationQuestions/EditRegistrationQuestionController.php' => 'the same, for one question',
         'src/Controller/RegistrationQuestions/EditPairOrTeamQuestionController.php' => 'the organisers\' page: how many people answered, nobody by name',
+        // Which answers were changed, and when: never what they say
+        'src/Entity/CompetitionRegistrationChange.php' => 'that the person changed an answer, for the organisers',
+        'src/Entity/CompetitionRegistrationLook.php' => 'when an organiser last looked at the changed ones',
+        'src/Repository/CompetitionRegistrationLookRepository.php' => 'the same',
+        'src/Message/LookAtChangedRegistrationAnswers.php' => 'the same',
+        'src/MessageHandler/LookAtChangedRegistrationAnswersHandler.php' => 'the same',
+        'src/Query/GetChangedRegistrationAnswers.php' => 'the organisers\' sheet: which were changed since this organiser looked',
+        'src/Results/ParticipantsSheet/ParticipantsSheetChangedAnswer.php' => 'the organisers\' sheet: one of them',
+        'src/Results/ParticipantsSheet/ParticipantsSheetChangedAnswers.php' => 'the organisers\' sheet: all of them',
+        'src/Results/ParticipantsSheet/ParticipantsSheetState.php' => 'the organisers\' sheet carries them',
+        'src/Controller/ParticipantsSheet/ParticipantsSheetChangedAnswersController.php' => 'the organisers\' sheet: they have looked',
+        'src/Controller/ParticipantsSheet/ParticipantsSheetController.php' => 'the address of that, for the organisers\' sheet',
+        'assets/participants_sheet/changed_answers.js' => 'the organisers\' sheet: the button and the window with them',
+        'assets/participants_sheet/sheet_model.js' => 'the organisers\' sheet holds what the state brought',
+        'assets/participants_sheet/views/people_view.js' => 'the organisers\' sheet: the button above the people',
+        'assets/participants_sheet/views/people_list_view.js' => 'the same on a phone',
         'src/Services/RegistrationAnswersForOrganisers.php' => 'for the organisers\' sheet and its export',
         'src/Results/RegistrationAnswersOfEvent.php' => 'the same, by person',
         'src/Results/RegistrationQuestionCounts.php' => 'the organisers\' settings: how many people said what, nobody by name',
@@ -82,7 +98,7 @@ final class RegistrationAnswersCoverageTest extends TestCase
         'src/Services/GuestRegistrationMemo.php' => 'the form as it was, for the page after it, until the link dies',
     ];
 
-    private const string TOUCHES = '/RegistrationAnswers(?:ForOrganisers|OfEvent)|ParticipantsSheetAnswer|->answersAt\(|competition_registration_answer|competition_registration_named_puzzler|\bown_answers\b|CompetitionRegistrationAnswer\b|CompetitionRegistrationNamedPuzzler\b|own(?:Registration)?Answers?(?:Of|To)?\b/i';
+    private const string TOUCHES = '/competition_registration_change|CompetitionRegistrationChange\b|CompetitionRegistrationLook|(?<!takes)Changed(?:Registration)?Answer|RegistrationAnswers(?:ForOrganisers|OfEvent)|ParticipantsSheetAnswer|->answersAt\(|competition_registration_answer|competition_registration_named_puzzler|\bown_answers\b|CompetitionRegistrationAnswer\b|CompetitionRegistrationNamedPuzzler\b|own(?:Registration)?Answers?(?:Of|To)?\b/i';
 
     public function testOnlyTheListedFilesTouchAnAnswer(): void
     {

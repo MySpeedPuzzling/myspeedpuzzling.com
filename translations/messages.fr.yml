@@ -6656,6 +6656,11 @@ registration_question:
         theirs: "Seule cette personne peut changer les noms qu'elle a donnés."
         kept: "Ces réponses ne peuvent plus être modifiées."
         after_name: "Ajoutez d'abord la personne, puis écrivez sa réponse."
+        changed_title: "Réponses modifiées"
+        changed_help: "Ce qui a été modifié après l'inscription depuis votre dernière visite. Seule la réponse la plus récente est conservée."
+        changed_close: "Fermer"
+        changed_taken_back: "Plus de réponse"
+        changed_count: "%count% réponse modifiée|%count% réponses modifiées"
         action: "la réponse"
         reason:
             question_not_found: "Cette question n'existe plus."

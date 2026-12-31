@@ -23,6 +23,7 @@ import { parsePlace } from '../sheet_model.js';
 import { searchFieldHtml } from '../sheet_search.js';
 import { isGuest, performRegistrationAction, registrationStatus } from '../registration_actions.js';
 import { answerHtml, namelessTeam, parseAnswerFilter, questionLabel, questionsOf, answerNow } from '../registration_answers.js';
+import { changedAnswersHtml, openChangedAnswers } from '../changed_answers.js';
 import { currentSuggestions, loadSuggestions, openSuggestionsDialog, rememberSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
 import {
     FILTERS,
@@ -37,6 +38,7 @@ import {
     registrationOf,
     registrationSummaryHtml,
     replaceKeepingFocus,
+    formatDate,
     suggestionLabels,
     takeUrlFilter,
     visiblePeople,
@@ -113,6 +115,7 @@ export class PeopleListView {
                     <select class="form-select" data-plist-filter aria-label="${escapeHtml(this.say('filters_label'))}"></select>
                     <select class="form-select sheet-plist-round" data-plist-round aria-label="${escapeHtml(this.say('round_filter_label'))}" hidden></select>
                     ${questionsOf(this.competition).length > 0 ? this.answerSelectHtml() : ''}
+                    <span class="sheet-plist-changed" data-plist-changed></span>
                 </div>
                 <div class="sheet-people-registration" data-plist-registration${this.managed ? '' : ' hidden'}></div>
                 <form class="sheet-plist-add" data-plist-add novalidate>
@@ -173,6 +176,16 @@ export class PeopleListView {
 
             if (button) {
                 this.openEditor(button.dataset.open);
+            }
+        });
+        this.listen(root.querySelector('[data-plist-changed]'), 'click', (event) => {
+            if (event.target.closest('[data-changed-answers]')) {
+                openChangedAnswers(this.context, {
+                    say: (key, params) => this.say(key, params),
+                    formatDate: (at) => formatDate(at, this.context.locale, true),
+                    onPerson: (personId, field) => this.openEditor(personId, field),
+                    onLooked: () => this.renderChanged(),
+                });
             }
         });
         this.listen(this.registrationElement, 'click', (event) => {
@@ -330,6 +343,7 @@ export class PeopleListView {
 
         this.roundSelect.hidden = rounds.length === 0;
         this.renderAnswerSelect();
+        this.renderChanged();
         this.registrationElement.hidden = !this.managed;
 
         if (this.managed) {
@@ -339,6 +353,10 @@ export class PeopleListView {
             this.registrationElement.innerHTML = '';
             this.registrationElement.dataset.html = '';
         }
+    }
+
+    renderChanged() {
+        replaceKeepingFocus(this.context.root.querySelector('[data-plist-changed]'), changedAnswersHtml(this.model, (key, count) => this.sayCount(key, count)));
     }
 
     answerSelectHtml() {
@@ -634,10 +652,11 @@ export class PeopleListView {
         this.context.announce(text);
     }
 
-    openEditor(personId) {
+    openEditor(personId, field = null) {
         this.openId = personId;
         this.held.add(personId);
         this.context.openPersonEditor(personId, {
+            field,
             list: () => this.visibleIds(),
             onShow: (id) => {
                 this.openId = id;

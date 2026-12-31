@@ -120,6 +120,8 @@ final class ParticipantsSheetController extends AbstractController
             // Whom copying a round's people to the other rounds would add (always a preview - the sheet saves it itself)
             'copyPeople' => $this->generateUrl('participants_sheet_copy_people', ['competitionId' => $competitionId]),
             'registration' => $this->generateUrl('participants_sheet_registration', ['competitionId' => $competitionId]),
+            // They have looked at the answers people changed (registration.md "Own questions")
+            'changedAnswers' => $this->generateUrl('participants_sheet_changed_answers', ['competitionId' => $competitionId]),
             // A person's personal claim link and its QR (participant-linking.md §7.1)
             'claimLink' => $this->generateUrl('participants_sheet_claim_link', ['competitionId' => $competitionId]),
             // Who the people without a profile may be - the People tab's "Suggestions" (participant-linking.md §7.2)

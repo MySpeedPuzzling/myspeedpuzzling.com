@@ -72,6 +72,18 @@ readonly final class EraseParticipantEmailsHandler
             ['ids' => ArrayParameterType::STRING],
         );
 
+        // ... that they changed them, and which organiser looked when
+        $erased += (int) $this->database->executeStatement(
+            'DELETE FROM competition_registration_change WHERE participant_id IN (SELECT id FROM competition_participant WHERE competition_id IN (:ids))',
+            ['ids' => $ended],
+            ['ids' => ArrayParameterType::STRING],
+        );
+        $erased += (int) $this->database->executeStatement(
+            'DELETE FROM competition_registration_look WHERE competition_id IN (:ids)',
+            ['ids' => $ended],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
         // ... whom they asked for on a place of their pair or team
         $erased += (int) $this->database->executeStatement(
             'DELETE FROM competition_team_wish WHERE asked_by_id IN (SELECT id FROM competition_participant WHERE competition_id IN (:ids))',
@@ -127,18 +139,28 @@ readonly final class EraseParticipantEmailsHandler
     /** Phone numbers and the answers to the organiser's own questions */
     private function eraseAnswersWithoutEventDate(): int
     {
+        // When an organiser last looked for changed answers: nothing to count from but the look itself
+        $answers = (int) $this->database->executeStatement(
+            'DELETE FROM competition_registration_look look USING competition c WHERE c.id = look.competition_id AND c.date_from IS NULL AND c.date_to IS NULL AND look.looked_at < :before',
+            ['before' => $this->clock->now()->modify(sprintf('-%d months', GetGuestRegistrationsWithoutEventDate::KEEP_MONTHS))->format('Y-m-d H:i:s')],
+        );
         $participants = $this->getRegistrationPhones->toForgetWithoutEventDate(self::KEEP_DAYS);
 
         if ($participants === []) {
-            return 0;
+            return $answers;
         }
 
-        $answers = (int) $this->database->executeStatement(
+        $answers += (int) $this->database->executeStatement(
             'DELETE FROM competition_registration_answer WHERE participant_id IN (:ids)',
             ['ids' => $participants],
             ['ids' => ArrayParameterType::STRING],
         );
 
+        $answers += (int) $this->database->executeStatement(
+            'DELETE FROM competition_registration_change WHERE participant_id IN (:ids)',
+            ['ids' => $participants],
+            ['ids' => ArrayParameterType::STRING],
+        );
         $answers += (int) $this->database->executeStatement(
             'DELETE FROM competition_team_wish WHERE asked_by_id IN (:ids)',
             ['ids' => $participants],

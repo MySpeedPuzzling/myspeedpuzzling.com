@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\MoveRegistrationQuestion;
 use SpeedPuzzling\Web\Message\MoveRoundToCompetition;
+use SpeedPuzzling\Web\Message\LookAtChangedRegistrationAnswers;
 use SpeedPuzzling\Web\Message\PutRegistrationQuestionAside;
 use SpeedPuzzling\Web\Message\RequestGuestRegistration;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -573,10 +574,16 @@ final class RegistrationOwnQuestionsTest extends RoundRegistrationTestCase
         $this->database->executeStatement('UPDATE competition SET registration_answers_until = date_from - 10 * INTERVAL \'1 day\' WHERE id = ?', [self::EVENT]);
         $this->forget();
 
+        $this->change(self::ADMIN, [$size => new RegistrationOwnAnswer()], [$size => new RegistrationOwnAnswer(optionIds: [$small])]);
+        $this->messageBus->dispatch(new LookAtChangedRegistrationAnswers(self::EVENT, self::ADMIN));
+        $this->answered($this->rowOf(self::ADMIN), $size, null);
+
         $copy = Uuid::uuid7();
         $this->database->executeStatement('UPDATE player SET is_admin = true WHERE id = ?', [self::ADMIN]);
         $this->messageBus->dispatch(new DuplicateCompetition($copy, self::EVENT, self::ADMIN, dateFrom: new DateTimeImmutable('2031-06-15')));
 
+        // Nor that anybody changed an answer, nor who looked at it
+        self::assertSame([1, 1], [$this->number('SELECT COUNT(*) FROM competition_registration_change'), $this->number('SELECT COUNT(*) FROM competition_registration_look')]);
         self::assertSame(['Size', null], $this->labels($copy->toString()));
         self::assertSame('2031-06-05', $this->database->fetchOne('SELECT registration_answers_until FROM competition WHERE id = ?', [$copy->toString()]));
         self::assertTrue($this->hasQuestions($copy->toString()));

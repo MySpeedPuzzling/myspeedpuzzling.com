@@ -77,6 +77,11 @@ SQL,
             'DELETE FROM competition_registration_answer WHERE participant_id IN (SELECT id FROM competition_participant WHERE player_id = :p)',
             ['p' => $playerId],
         );
+        // ... and that they changed them. When they looked at the changes as an organiser goes with the account (foreign key)
+        $conn->executeStatement(
+            'DELETE FROM competition_registration_change WHERE participant_id IN (SELECT id FROM competition_participant WHERE player_id = :p)',
+            ['p' => $playerId],
+        );
         $conn->executeStatement(
             <<<SQL
 DELETE FROM competition_registration_answer answer

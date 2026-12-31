@@ -6665,6 +6665,11 @@ registration_question:
         theirs: "Uvedená jména může změnit jen ten, kdo je napsal."
         kept: "Tyhle odpovědi už nejde změnit."
         after_name: "Nejdřív přidej člověka, pak napiš jeho odpověď."
+        changed_title: "Změněné odpovědi"
+        changed_help: "Co se po registraci změnilo od tvé poslední návštěvy. Uchovává se jen nejnovější odpověď."
+        changed_close: "Zavřít"
+        changed_taken_back: "Už bez odpovědi"
+        changed_count: "%count% změněná odpověď|%count% změněné odpovědi|%count% změněných odpovědí"
         action: "odpověď"
         reason:
             question_not_found: "Tato otázka už neexistuje."

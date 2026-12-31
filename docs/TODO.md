@@ -3240,6 +3240,7 @@ The rest:
 - [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
 - [x] The organiser corrects an answer in the sheet
 - [ ] The organiser corrects the names of people, and a pair or team, in the sheet: today only read
+- [ ] "Changed answers" under Tools of the sheet, with all of them: after a visit (an hour) the list is empty, and whoever looks in the evening and orders in the morning may miss one
 - [x] The sheet calls an option put aside "no longer offered" in its lists; an undo back to it is refused
 - [ ] After 28 February 2027: the participants sheet of online events gets the table's new ways too (an open edit comes into view and stays the only one, its reason as wide as its words, a note about a cell goes when the panel opens): `asBefore` in `ParticipantsSheetCompetition`, `sheet_grid.js` and `participants_sheet_controller.js`, `.sheet-scroller-notes` in `_core.scss`
 - [x] The question before an option is renamed: "Please choose one." in red right under its two marks, no red frame around the name and no red line at the end of the list; "Show me" at the top of the page lands at the marks

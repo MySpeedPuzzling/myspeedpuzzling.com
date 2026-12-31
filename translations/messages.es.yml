@@ -6586,6 +6586,11 @@ registration_question:
         theirs: "Solo esa persona puede cambiar a quién ha nombrado."
         kept: "Estas respuestas ya no se pueden cambiar."
         after_name: "Añade primero a la persona y luego escribe su respuesta."
+        changed_title: "Respuestas cambiadas"
+        changed_help: "Lo que se ha cambiado después de la inscripción desde la última vez que miraste. Solo se guarda la respuesta más reciente."
+        changed_close: "Cerrar"
+        changed_taken_back: "Ya sin respuesta"
+        changed_count: "%count% respuesta cambiada|%count% respuestas cambiadas"
         action: "la respuesta"
         reason:
             question_not_found: "Esta pregunta ya no existe."

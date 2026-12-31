@@ -1820,6 +1820,8 @@ export async function matchPreview(context, options) {
         loading: true,
         confirmLabel: options.confirmLabel(0),
         onlyToRead: options.onlyToRead === true,
+        // Mostly a line or two: as high as they are, not a whole phone
+        long: options.onlyToRead !== true,
         returnFocus: options.returnFocus,
         // A choice still open, or the check still running: the dialog stays and says so
         onConfirm: (selection) => {

@@ -6575,6 +6575,11 @@ registration_question:
         theirs: "誰の名前を書いたかを変更できるのは、本人だけです。"
         kept: "これらの回答はもう変更できません。"
         after_name: "先に参加者を追加してから、回答を入力してください。"
+        changed_title: "変更された回答"
+        changed_help: "前回確認したあとに、申し込み済みの人が変更した回答です。残っているのは最新の回答だけです。"
+        changed_close: "閉じる"
+        changed_taken_back: "現在は回答なし"
+        changed_count: "変更された回答：%count%件"
         action: "回答"
         reason:
             question_not_found: "この質問はもうありません。"

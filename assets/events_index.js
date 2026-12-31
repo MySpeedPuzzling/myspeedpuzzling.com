@@ -9,8 +9,9 @@
 // edition's own name), sl (a session's label), cm (the competition when it has two or more sessions - they share it;
 // null otherwise), sid (an edition's series entry), u (link), f / t (first / last day, Y-m-d; t null for one day), lr
 // (long-running), sc (scope key: online / country code / ''), c (country code), p (place label), st (status: live,
-// upcoming, past, tba, ongoing; null for a series), r (results), w (waiting for approval), x (folded search text, with
-// the names of revealed round puzzles).
+// upcoming, past, tba, ongoing; null for a series), r (results), rn (how many of them its
+// round pages list, 0 = only a link is known), w (waiting for approval), x (folded search text, with the names of
+// revealed round puzzles).
 //
 // The page ships the index compact (EventsIndexFactory::compact(), docs/features/events-page/high-frequency-series.md
 // P25): keys holding their default are left out, and an edition carries only what differs from its series' entry
@@ -19,6 +20,7 @@
 // country views) sees exactly what the server's index holds; tests/EventsIndexScriptTest.php pins that.
 
 import { foldSearchText } from './search_fold.js';
+import { chooseTranslation } from './translation_choice.js';
 
 // For the scripts that write the events' dates next to this module's own
 export { dateLocale } from './date_locale.js';
@@ -39,6 +41,7 @@ const ENTRY_DEFAULTS = {
     p: null,
     st: null,
     r: false,
+    rn: 0,
     w: false,
     x: '',
 };
@@ -299,11 +302,7 @@ export function fillArchiveLine(templateRoot, entry, { locale, withYear = false,
         }
     }
 
-    const results = slot('results');
-
-    if (results) {
-        results.hidden = !entry.r;
-    }
+    fillResults(slot('results'), [entry]);
 
     const place = slot('place');
 
@@ -312,6 +311,29 @@ export function fillArchiveLine(templateRoot, entry, { locale, withYear = false,
     }
 
     return line;
+}
+
+/**
+ * "48 results" of a line's entries together - like event_parts/_line_results.html.twig: "Results", the template's own
+ * word, when only a link to them is known; nothing without any.
+ *
+ * @param {HTMLElement|null} slot the line's `data-slot="results"`
+ */
+export function fillResults(slot, entries) {
+    if (!slot) {
+        return;
+    }
+
+    slot.hidden = !entries.some((entry) => entry.r);
+    const count = entries.reduce((sum, entry) => sum + (entry.rn ?? 0), 0);
+    const words = slot.querySelector('[data-results-words]');
+
+    if (count === 0 || !words || !slot.dataset.resultsMessage) {
+        return;
+    }
+
+    const { message, locale } = JSON.parse(slot.dataset.resultsMessage);
+    words.textContent = (chooseTranslation(message, count, locale) ?? message).replaceAll('%count%', String(count));
 }
 
 /**

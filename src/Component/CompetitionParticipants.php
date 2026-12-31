@@ -189,7 +189,7 @@ final class CompetitionParticipants
             $chartData[] = $participant->averageTime;
 
             if ($participant->playerId !== null && $this->retrieveLoggedUserProfile->getProfile()?->playerId === $participant->playerId) {
-                $backgrounds[] = ChartColour::Own->value;
+                $backgrounds[] = ChartColour::You->value;
             } elseif ($this->firstTryOnly === true) {
                 $backgrounds[] = 'rgba(105, 179, 254, 0.6)';
             } else {

@@ -21,6 +21,9 @@ for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'HTML
     Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
 }
 
+// jsdom lays nothing out, no list gets another height
+globalThis.ResizeObserver = class { observe() {} };
+
 // jsdom does not say it has the focus, and Tom Select then ignores that a field was left
 document.hasFocus = () => true;
 
@@ -29,7 +32,12 @@ const { default: ProfileCountryController } = await import('../assets/controller
 const application = Application.start(document.documentElement);
 application.register('profile-country', ProfileCountryController);
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+// An opened list asks for the cursor once more, a tick after the first: several short waits, or a busy machine is asked in between
+const settle = async () => {
+    for (let turn = 0; turn < 5; turn++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+};
 
 const field = async (zones, saved = '') => {
     document.body.innerHTML = `<form><div data-controller="profile-country" data-profile-country-zone-countries-value='${JSON.stringify(zones)}' data-profile-country-saved-zone-value="${zones['Europe/Prague'] ? 'Europe/Prague' : 'Antarctica/Troll'}" data-profile-country-suggested-value="From %country%?">

@@ -95,6 +95,8 @@
         &::-webkit-scrollbar {
             display: none;
         }
+
+        @include filter-bar-fades;
     }
 }
 

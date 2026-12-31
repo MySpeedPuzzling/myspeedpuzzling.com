@@ -701,7 +701,7 @@ and the PR's workstream commits).
   editions of one solo round with one revealed puzzle each, encoded with `json_ld` like the page): the compact entries
   add **27,661 B raw / 3,264 B gzip** for 200 editions (138 B an edition, P25's ≤ 200 B met); the same editions as
   full entries would add 60,861 B raw / 3,597 B gzip (400 editions: 55,878 / 6,382 compact, 122,278 / 7,029 full).
-  Budget pinned at 40,000 B raw. A past edition entry ships `id`, `k`, `en`, `sid`, `es`, `f`, `st`, `r`, `x` -
+  Budget pinned at 40,000 B raw. A past edition entry ships `id`, `k`, `en`, `sid`, `es`, `f`, `st`, `r`, `rn` (how many results, left out at 0), `x` -
   e.g. `{"id":100,"k":"d","en":"Jam No. 101","sid":400,"es":"jam-no-101","f":"2023-11-26","st":"past","r":true,"x":"no. 101 2023 starry meadow"}`.
 - **The compact index** is a whole format, not only for editions: `EventsIndexFactory::compact()` leaves out every key
   holding its default (`DEFAULTS`); an edition takes `n`, `sc`, `c`, `p` from its series entry unless its own differ

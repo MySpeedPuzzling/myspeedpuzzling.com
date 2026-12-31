@@ -48,6 +48,9 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         // "This is not me" of somebody named there (registration.md "Named as a teammate"): about the answers, and goes with them. Kept as
         // an edition the event keeps it
         'competition_registration_name_declined.competition_id' => self::CASCADES,
+        // Which organiser last looked for changed answers, and when: worth nothing without the answers. Kept as an edition the event
+        // keeps it, and with it what counts as new for them
+        'competition_registration_look.competition_id' => self::CASCADES,
         // SeriesConversionBlocker::Referees
         'competition_referee.competition_id' => self::REFUSED,
         // SeriesConversionBlocker::Rounds (and with them OfficialResults)

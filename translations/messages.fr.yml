@@ -4701,7 +4701,7 @@ competition_referees:
 "pending_proposals":
   "badge": "Proposition en attente"
   "go_to_admin": "Aller à l'administration"
-  "no_proposals": "Aucune proposition en attente pour ce puzzle."
+  "no_proposals": "Aucune proposition en attente pour ce puzzle"
   "reported_by": "Signalé par"
   "title": "Propositions en attente"
   "type":
@@ -6656,6 +6656,11 @@ registration_question:
         theirs: "Seule cette personne peut changer les noms qu'elle a donnés."
         kept: "Ces réponses ne peuvent plus être modifiées."
         after_name: "Ajoutez d'abord la personne, puis écrivez sa réponse."
+        changed_title: "Réponses modifiées"
+        changed_help: "Ce qui a été modifié après l'inscription depuis votre dernière visite. Seule la réponse la plus récente est conservée."
+        changed_close: "Fermer"
+        changed_taken_back: "Plus de réponse"
+        changed_count: "%count% réponse modifiée|%count% réponses modifiées"
         action: "la réponse"
         reason:
             question_not_found: "Cette question n'existe plus."
@@ -8470,7 +8475,8 @@ edition:
     "location": "Lieu"
     "dates": "Dates"
     "event_link": "Événement et résultats"
-    "empty": "Les pages des événements WJPC sont en préparation. En attendant, parcourez toutes les compétitions dans notre <a href=\"%events_link%\">calendrier des événements</a>."
+    "empty": "Les pages des événements WJPC sont en préparation"
+    "empty_text": "En attendant, parcourez toutes les compétitions dans notre <a href=\"%events_link%\">calendrier des événements</a>."
   "puzzles":
     "heading": "Tous les puzzles du championnat du monde de puzzle"
     "intro": "Tous les puzzles assemblés au championnat du monde de puzzle, édition par édition en commençant par la plus récente, avec le temps médian et le temps individuel le plus rapide enregistrés par les puzzleurs sur MySpeedPuzzling. Ouvrez un puzzle pour voir son classement complet."
@@ -11530,6 +11536,7 @@ participants_sheet_people:
     "registration_closed": "Inscriptions closes"
     "full_waitlist": "Complet · liste d'attente"
     "results": "Résultats"
+    results_count: "{0}Aucun résultat|{1}1 résultat|]1,Inf[%count% résultats"
     "runs_until": "Jusqu'au %date%"
     "going_count": "%count% y va|%count% y vont"
   "row":
@@ -12474,8 +12481,9 @@ my_activity:
         two_weeks: "Deux semaines suivantes"
         month: "Mois suivant"
     numbers_label: "En chiffres"
-    empty: "Rien d'enregistré sur cette période."
-    empty_in_progress: "Rien d'enregistré pour l'instant – il reste encore du temps."
+    empty: "Rien d'enregistré sur cette période"
+    empty_in_progress: "Rien d'enregistré pour l'instant"
+    empty_in_progress_text: "Il reste encore du temps."
     add_time: "Ajouter un temps"
     pick_puzzle: "Choisir mon prochain puzzle"
     level: "Niveau %level%"
@@ -15148,7 +15156,7 @@ insights:
         question: "Qu'est-ce qui me convient sur mon étagère ?"
         title: "À essayer sur votre étagère"
         predictions_off: "Les prédictions de temps sont désactivées dans vos réglages. La sélection de votre étagère en est faite, elle reste donc vide."
-        empty: "Rien de non fait sur votre étagère dans cette sélection."
+        empty: "Rien de non fait sur votre étagère dans cette sélection"
         lock:
             title: "{0}Des puzzles de votre étagère choisis pour vous|{1}1 puzzle non fait sur votre étagère – voyez s'il vous convient|]1,Inf[%count% puzzles non faits sur votre étagère – voyez lesquels vous conviennent"
             text: "Ceux qui vous conviennent le mieux, avec votre temps probable et combien de leurs puzzleurs vous battriez probablement."
@@ -15848,7 +15856,8 @@ my_fields:
     private_note: "Vos champs et ce que vous y écrivez ne sont visibles que par vous - aussi pour un résultat fait en duo ou en équipe."
     manage_link: "Gérer mes champs"
     in_use_title: "Champs utilisés (%count% sur %limit%)"
-    empty: "Aucun champ pour l’instant. Ajoutez un champ tout prêt ci-dessous ou créez le vôtre."
+    empty: "Aucun champ pour l’instant"
+    empty_text: "Ajoutez un champ tout prêt ci-dessous ou créez le vôtre."
     for_results: "Résultats"
     for_collection_items: "Puzzles de la collection"
     move_up: "Monter"
@@ -16313,7 +16322,7 @@ data_import:
         nothing_why:
             repeats: "Lignes qui répètent une autre ligne du fichier : %number%"
             not_imported: "Lignes que vous avez choisi de ne pas importer : %number%"
-        none_on_profile: "Aucune ligne de ce fichier n'est déjà sur votre profil."
+        none_on_profile: "Aucune ligne de ce fichier n'est déjà sur votre profil"
         button_hint: "Tout ce qui est prêt au moment où vous appuyez est ajouté. Cela se fait en arrière-plan - vous pouvez quitter la page."
         ready:
             adding: "Des lignes de cet import sont en train d'être ajoutées à votre profil."
@@ -16433,7 +16442,7 @@ data_import:
         title: "Ce que cet import a ajouté"
         intro: "Lignes ajoutées par cet import : %number%. Vous pouvez annuler n'importe quelle ligne - elle est retirée de votre profil et peut être ajoutée à nouveau plus tard."
         intro_batch: "Lignes ajoutées cette fois : %number%. Vous pouvez annuler n'importe quelle ligne - elle est retirée de votre profil et peut être ajoutée à nouveau plus tard."
-        none: "Rien de cet import n'est sur votre profil pour le moment."
+        none: "Rien de cet import n'est sur votre profil pour le moment"
         made:
             result: "Résultat"
             collection: "Dans votre collection"
@@ -16457,7 +16466,7 @@ data_import:
             saved_not_added: "Votre réponse est enregistrée. Les lignes n'ont pas pu être ajoutées pour le moment - réessayez dans un instant."
         title: "Lignes qui attendent votre réponse"
         intro: "Lignes en attente ici : %number%. Chacune dit pourquoi - le reste de votre import n'est pas concerné."
-        none: "Aucune ligne n'attend ici."
+        none: "Aucune ligne n'attend ici"
         right: "C'est exact - l'ajouter"
         anyway: "L'ajouter quand même"
         again: "Réessayer"
@@ -17319,7 +17328,7 @@ data_import:
         bar:
             will_add: "{0}Rien ne sera ajouté|{1}1 sera ajouté|[2,Inf[%number% seront ajoutés"
             done: "Terminé - retour à la vérification"
-        empty: "Rien n'est encore prêt à être ajouté."
+        empty: "Rien n'est encore prêt à être ajouté"
         reading_again: "Vos lignes sont en cours de lecture - un instant. Elles ne sont pas comptées ici tant qu'elles ne sont pas lues."
         reading_again_file: "Votre fichier est en cours de relecture - un instant. Ses lignes ne sont pas comptées ici tant qu'il n'est pas lu."
         taking_longer: "Cela prend plus de temps."
@@ -20483,7 +20492,8 @@ artists:
         search_placeholder: "Nom de l'artiste"
         search_button: "Chercher"
         show_all: "Voir tous les artistes"
-        empty: "Aucun artiste pour l'instant – un artiste apparaît ici dès qu'un puzzle le mentionne."
+        empty: "Aucun artiste pour l'instant"
+        empty_text: "Un artiste apparaît ici dès qu'un puzzle le mentionne."
         letters: "Artistes par initiale"
         all_link: "Tous les artistes de puzzles A–Z"
         for_artists_question: "Vous êtes artiste de puzzles ?"
@@ -23982,7 +23992,8 @@ home_feed:
         following: "Connectez-vous pour voir les personnes que vous suivez"
         sign_in: "Se connecter"
     following:
-        empty: "Vous ne suivez encore personne. Suivez des puzzleurs pour voir ici leurs puzzles terminés."
+        empty: "Vous ne suivez encore personne"
+        empty_text: "Suivez des puzzleurs pour voir ici leurs puzzles terminés."
         find: "Trouver des puzzleurs"
     context:
         following: "Abonnement"

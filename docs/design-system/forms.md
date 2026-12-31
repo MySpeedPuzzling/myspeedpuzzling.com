@@ -84,6 +84,10 @@ Three shared parts also stand on pages without our fields: `puzzle/_code_inputs.
 `puzzle/_names_editor.html.twig` (moderators) look like the rest of the form when the page gives them a `mark`, and
 `event_wizard/_puzzle_search.html.twig` ("Find the puzzle") with `own: true`: both wizards give it.
 
+A typed text says how long it may be: `#[Assert\Length(max: …, maxMessage: 'organizer_form.too_long')]`, never more than its column
+takes (`#[Column]` without a length: 255). Without it a longer text is an error page and everything typed is gone.
+`FormTextLengthTest` finds a new field without one.
+
 Several short fields in one row (a round: who competes, start, limit, team size): their errors stand together right under the row,
 before any message, and each field points at its own with `aria-describedby`.
 
@@ -136,6 +140,8 @@ where the server builds it, `assets/pick_row.js` where a script does (`PickRowPa
   have none.
 - The scanner's "Add as a new puzzle" has the same row for its brands (`multiscan_picker_controller.js`), built in the browser: its list is one for
   all languages. In its field a chosen brand has no number, and a name that was just typed has a plus in front.
+- The marked row (chosen, under the mouse, reached by the arrows) has a grey ground and letters as dark as the others (2026-12-31; the pages of
+  online events, the Results desk and the participants sheet follow after 28 February 2027).
 - What was typed is **bold**, in every list of the site. No pink ground: that is the colour of something to tap or of trouble.
 - Facts are lists of lines: `[['1000 pieces', '14872', 'EAN …'], …]`. The dots between them are drawn; a line that is too long breaks between two
   facts and never begins with a dot. No fact is cut off with "…".
@@ -180,6 +186,8 @@ the page for it a second time and leave Puzzle too low.
   too, and the ×. After a choice the page stays where it is, as before. A search whose list waits for letters ("Somebody else?") comes up
   with the tap as well (`awaitsLetters()`), or the page would move under the typing. The × is there only while the words are in sight.
 - With a mouse: `fitToRoom()` in `tom_select_create_option.js`, no switch.
+- **A long list of its own** (Nationality, Time zone: `installLongList()` in `assets/long_list.js`): what is chosen is marked and
+  stays in view while the list gets its height. Rows are 44 px on a touch screen, 48 px in the Android app.
 
 Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKeyboardTest`.
 

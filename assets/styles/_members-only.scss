@@ -357,6 +357,33 @@ button.members-glass {
     }
 }
 
+// A comment: a round picture, two lines of words
+.members-preview--words {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    column-gap: .75rem;
+    row-gap: .5rem;
+    align-items: center;
+
+    span:nth-child(1) {
+        grid-row: 1 / span 2;
+        height: 40px;
+        border-radius: 50%;
+        background: $members-coral;
+    }
+
+    span:nth-child(n + 2) {
+        width: 88%;
+        height: 10px;
+        border-radius: 5px;
+        background: $members-strip;
+    }
+
+    span:nth-child(3) {
+        width: 56%;
+    }
+}
+
 .members-preview--heat {
     display: grid;
     grid-template-columns: repeat(14, minmax(0, 1fr));

@@ -111,6 +111,7 @@ import {
     rememberSuggested,
     suggestionAction,
 } from '../link_suggestions.js';
+import { changedAnswersHtml, openChangedAnswers } from '../changed_answers.js';
 import {
     QUESTION_COLUMN,
     answerFilterHtml,
@@ -1025,6 +1026,7 @@ export class PeopleView {
                 ${searchFieldHtml(`type="search" data-people-search aria-label="${escapeHtml(this.say('search_label'))}"`, { placeholder: this.say('search_placeholder'), clear: this.say('search_clear') })}
                 <select class="form-select form-select-sm sheet-people-round" data-people-round aria-label="${escapeHtml(this.say('round_filter_label'))}" hidden></select>
                 ${questionsOf(this.competition).length > 0 ? this.answerSelectHtml() : ''}
+                <span data-people-changed></span>
                 <div class="sheet-people-filters" role="group" aria-label="${escapeHtml(this.say('filters_label'))}" data-people-filters></div>
                 <button type="button" class="btn btn-sm btn-outline-secondary sheet-people-add" data-people-add><i class="bi bi-person-plus" aria-hidden="true"></i> ${escapeHtml(this.say('add_people'))}</button>
                 <div class="dropdown sheet-people-columns">
@@ -1062,6 +1064,11 @@ export class PeopleView {
             if (event.target === this.answerSelect) {
                 this.setFilter(this.filter, { answerFilter: this.answerSelect.value });
                 this.renderAnswerSelect(true);
+            }
+        });
+        this.listen(this.toolbar, 'click', (event) => {
+            if (event.target.closest('[data-changed-answers]')) {
+                this.openChanged();
             }
         });
         this.listen(this.searchInput, 'keydown', (event) => {
@@ -1139,6 +1146,19 @@ export class PeopleView {
         });
     }
 
+    renderChanged() {
+        replaceKeepingFocus(this.toolbar.querySelector('[data-people-changed]'), changedAnswersHtml(this.model, (key, count) => this.sayCount(key, count)));
+    }
+
+    openChanged() {
+        openChangedAnswers(this.context, {
+            say: (key, params) => this.say(key, params),
+            formatDate: (at) => formatDate(at, this.context.locale, true),
+            onPerson: (personId, field) => this.openEditor(personId, field),
+            onLooked: () => this.renderChanged(),
+        });
+    }
+
     scheduleChrome() {
         cancelAnimationFrame(this.chromeFrame);
         this.chromeFrame = requestAnimationFrame(() => this.renderChrome());
@@ -1152,6 +1172,7 @@ export class PeopleView {
         this.renderFilters();
         this.renderRoundSelect();
         this.renderAnswerSelect();
+        this.renderChanged();
         this.renderRegistration();
         this.renderBulkBar();
         this.syncSelectAll();

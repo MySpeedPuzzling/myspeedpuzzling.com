@@ -69,7 +69,9 @@ searchable through TomSelect (`timezone_select_controller.js`, lazy, partial `_t
 
 - **Anchor**: the select's id is `timezone` (`EditProfileFormType::TIMEZONE_ANCHOR`) - link to
   `path('edit_profile') ~ '#timezone'`. The page lands below the sticky header (`scroll-margin-top` on the field) and
-  the controller scrolls to it again and focuses it once TomSelect has replaced the select.
+  the controller scrolls to it again and focuses it once TomSelect has replaced the select. The list stays shut there
+  (`focusWithListShut()`); it opens at the player's own tap or key, with the chosen zone marked and in view (`assets/long_list.js`,
+  the same for Nationality).
 - **Detected, not saved**: while nothing is saved, the controller preselects the browser's zone and shows "Detected from
   your browser - it is saved once you save your profile." Nothing is stored until the player presses Save.
 

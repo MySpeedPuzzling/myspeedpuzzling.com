@@ -111,11 +111,15 @@ export default function (test) {
         // Nothing else left: the button says one to check, the window only closes
         const left = await mount('team', { state: stateOf(event(ROUND_PAIRS, { Ann: { name: 'Edge' }, Bea: { name: 'Edge' }, Cid: { name: 'Edge' } })), roundId: ROUND_PAIRS });
         assert.match(left.root.querySelector('[data-together]').textContent, /together_check_pair.*1/s);
+        assert.ok(it.root.querySelector('[data-together]').classList.contains('btn-primary'));
+        assert.ok(!left.root.querySelector('[data-together]').classList.contains('btn-primary'), 'It only leads to Close');
         left.root.querySelector('[data-together]').click();
         await tick();
         const dialog = left.root.querySelector('dialog');
         assert.equal(dialog.querySelectorAll('.sheet-together-part li').length, 1);
         assert.equal(dialog.querySelector('[data-preview-confirm]'), null);
+        assert.equal(dialog.querySelector('.modal-sheet-sm-down'), null, 'As high as its line, not a whole phone');
+        assert.equal(dialog.querySelector('[data-preview-intro]').hidden, true, 'Nothing happens here, so nothing is said about it');
         const end = dialog.querySelector('.form-end-cancel');
         assert.match(end.textContent, /close/i);
         end.click();

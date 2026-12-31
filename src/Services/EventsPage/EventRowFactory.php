@@ -166,6 +166,7 @@ readonly final class EventRowFactory
             editionName: $onSeriesPage ? null : $occurrence->subtitle(),
             year: (int) $start->format('Y'),
             stateTag: $onOwnPage ? self::stateTag($occurrence, $onSeriesPage) : null,
+            resultsCount: $occurrence->resultsCount(),
         );
     }
 

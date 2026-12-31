@@ -16,7 +16,8 @@
   (Records on the Statistics page: the puzzle solved most). The link around the name takes a tap anywhere on it.
 - Two to four numbers. Five or more, or a number with a list of its own, is a table or another part.
 - On a phone two by two (three stay side by side), on a wide page all in one row. Four with a long one among them
-  (a range of times) stay two by two at every width: `by_two: true`. It follows its own width, so it also fits
+  (a range of times) stay two by two at every width: `by_two: true`. Three with long labels or
+  very large numbers take it too: two and one on a phone, one row where there is room. It follows its own width, so it also fits
   a side card.
 
 ## The change against another time

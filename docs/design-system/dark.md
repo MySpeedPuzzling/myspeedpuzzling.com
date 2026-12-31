@@ -95,6 +95,9 @@ A chart is drawn on a canvas, and a canvas knows no CSS. So a colour that turns 
   the light, purple and yellow in the dark.
 - **A name with a colour behind a comma** (`ChartColour::Bars`) is known to the purple sheet only; every other look takes the colour. So
   `app.css` gets no new custom property.
+- **The month calendar has names of its own** though it is no canvas (`$calendar-solo`, `$calendar-duo`, `$calendar-team`, in the same file):
+  in the purple look your own solves are purple and a team's light lilac, in every other look as in the light. Not the charts' yellow: that
+  is the one you are compared with, and in a day's cell it would stand beside the gold of a first attempt.
 - **`assets/chart_colours.js` puts the colour in** before Chart.js gets the chart, also for what a chart does not say (Chart.js's own words
   and grid). When the phone turns light or dark, every chart on the page is drawn again.
 - A controller that builds its own chart asks `chartColour('grid')` and draws again in `onLookTurned()` (`statistics_activity_controller.js`).

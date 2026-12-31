@@ -1,4 +1,9 @@
-<div class="hf-card hf-card-note" id="{{ card.domId }}">
-    <p>{{ 'home_feed.following.empty'|trans }}</p>
-    <a class="btn btn-outline-primary btn-sm" href="{{ path('players') }}">{{ 'home_feed.following.find'|trans }}</a>
+<div class="px-3" id="{{ card.domId }}">
+    {{ include('_nothing_here.html.twig', {
+        icon: 'fav',
+        title: 'home_feed.following.empty'|trans,
+        text: 'home_feed.following.empty_text'|trans,
+        button: {url: path('players'), label: 'home_feed.following.find'|trans},
+        test_id: 'home-feed-no-follows',
+    }, with_context = false) }}
 </div>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\EventWizard;
 
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetEventsToCopy;
 use SpeedPuzzling\Web\Query\GetManagedSeries;
 use SpeedPuzzling\Web\Query\GetOnlineEvenings;
@@ -35,6 +36,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class EventWizardEntryController extends AbstractController
 {
+    private const string DRAFT = 'draft';
+
     public function __construct(
         private readonly EventWizardAccess $access,
         private readonly OrganizationSelectChoices $organizationSelectChoices,
@@ -88,6 +91,9 @@ final class EventWizardEntryController extends AbstractController
      * event page; one round, several rounds and "Something else" (the calendar path) the event's Basics). "Do competitors
      * qualify for later rounds?" is asked on the Structure step; a link that answers it already (`?structure=`) keeps its
      * answer on the way there.
+     *
+     * The first step of an event or a series carries the id its draft will have (`?draft=`): once it is saved, the same
+     * address shows that draft. Without it, Back after the first step was an empty page, and saving it made a second draft.
      */
     private function target(EventWizardEntryChoice $choice, null|string $organizationId, null|EventWizardStructureTemplate $structure = null): string
     {
@@ -102,13 +108,24 @@ final class EventWizardEntryController extends AbstractController
         }
 
         if ($path === EventWizardPath::Series) {
-            return $this->generateUrl('event_wizard_series_basics', array_filter(['organization' => $organizationId]));
+            return $this->generateUrl('event_wizard_series_basics', array_filter(['organization' => $organizationId, self::DRAFT => Uuid::uuid7()->toString()]));
         }
 
         return $this->generateUrl('event_wizard_basics', array_filter([
             'path' => $path === EventWizardPath::OneRound ? null : $path->value,
             'structure' => $path === EventWizardPath::SeveralRounds ? $structure?->value : null,
             'organization' => $organizationId,
+            self::DRAFT => Uuid::uuid7()->toString(),
         ]));
+    }
+
+    /**
+     * The id a first step's address carries for its draft - null for an address without one, or with something else in it.
+     */
+    public static function draftIdOf(Request $request): null|string
+    {
+        $id = $request->query->getString(self::DRAFT);
+
+        return Uuid::isValid($id) ? strtolower($id) : null;
     }
 }

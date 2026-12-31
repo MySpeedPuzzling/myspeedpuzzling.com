@@ -118,6 +118,8 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   that depends on somebody else's wish must be the same for every name. Whether it still waits is worked out when it is read (`TeammateWishWaits`), never stored.
   **"Put 4 pairs together"** (`round/put_together.js`, doc "Put together") is the sheet's own changes after a window that lists them: it only ever adds, and nothing is chosen for the organiser where one side alone said it.
   A named person is matched to a row on the server, never a private or hidden player's. Whoever is in a pair or team is not asked any more: `answerNow()` in the browser and `inTeams()` on the server say the same.
+  **"3 changed answers"** (doc "Changed since you last looked") says that somebody changed an answer, never what it said: a new way for the person to change one calls
+  `CompetitionParticipant::hasChangedAnswerTo()`. Each organiser's look is a visit of its own (`RegistrationLookTimes`), so looking never empties the list while it is read.
   Every form shows them by `RegistrationQuestionForm` + `_registration_questions.html.twig` and catches `RegistrationAnswersMissing` with
   `messages()` (its `refusals` alone leave the own questions out). A field always sends `own[<id>][asked]`. A refused form, an expired token
   too, answers 422 with everything typed. What the page and the handler ask is one rule, `RegistrationQuestion::isAsked()`.

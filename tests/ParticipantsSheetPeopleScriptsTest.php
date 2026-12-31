@@ -26,6 +26,7 @@ use Symfony\Component\Process\Process;
  *   sortable headers, bulk Mark paid / Check in sent one by one, `?filter=`, refusals shown through `context.notify`;
  * - answers: the organiser's own registration questions - columns, the filter by answered / not known yet / not answered.
  * - answer-edits: the organiser corrects an answer - in the grid, by a paste, in the person editor.
+ * - changed-answers: which answers people changed since this organiser looked - the button, the window, that looking empties nothing.
  */
 final class ParticipantsSheetPeopleScriptsTest extends TestCase
 {
@@ -34,7 +35,7 @@ final class ParticipantsSheetPeopleScriptsTest extends TestCase
      */
     public static function suites(): iterable
     {
-        foreach (['paste', 'registration', 'filters', 'view', 'claim-links', 'link-suggestions', 'claim-invitations', 'answers', 'answer-edits'] as $suite) {
+        foreach (['paste', 'registration', 'filters', 'view', 'claim-links', 'link-suggestions', 'claim-invitations', 'answers', 'answer-edits', 'changed-answers'] as $suite) {
             yield $suite => [$suite];
         }
     }

@@ -51,7 +51,7 @@ final class PuzzleTrackerAppControllerTest extends WebTestCase
         $this->seedCatalogueNumbers($browser);
 
         $crawler = $browser->request('GET', '/en/puzzle-tracker-app');
-        $numbers = $crawler->filter('#puzzle-database .catalogue-numbers li');
+        $numbers = $crawler->filter('#puzzle-database .catalogue-numbers dl > div');
 
         self::assertCount(4, $numbers);
         self::assertStringContainsString('40622', $numbers->eq(0)->text());
@@ -68,7 +68,7 @@ final class PuzzleTrackerAppControllerTest extends WebTestCase
         self::assertStringContainsString('40622', $crawler->filter('#puzzle-database .catalogue-numbers')->text());
 
         $crawler = $browser->request('GET', '/sledovani-puzzli-aplikace');
-        $czech = $crawler->filter('#puzzle-database .catalogue-numbers li');
+        $czech = $crawler->filter('#puzzle-database .catalogue-numbers dl > div');
         self::assertStringContainsString('40622', $czech->eq(0)->text());
         // Czech plural for large numbers
         self::assertStringContainsString('značek', $czech->eq(1)->text());

@@ -19,7 +19,7 @@
             <a href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
         </p>
     {% elseif shelf.unsolvedOnShelf == 0 %}
-        <p class="ins-take">{{ 'insights.shelf.empty'|trans }}</p>
+        {{ include('_nothing_here.html.twig', {small: true, icon: 'puzzle', title: 'insights.shelf.empty'|trans, test_id: 'insights-shelf-empty'}, with_context = false) }}
     {% elseif not is_member %}
         {{ include('insights/_lock.html.twig', {
             title: 'insights.shelf.lock.title'|trans({'%count%': shelf.unsolvedOnShelf}),

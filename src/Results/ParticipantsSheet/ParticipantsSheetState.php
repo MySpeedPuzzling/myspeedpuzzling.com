@@ -38,6 +38,8 @@ readonly final class ParticipantsSheetState implements \JsonSerializable
         public null|array $mercure,
         public array $requests = [],
         public array $wishes = [],
+        // Only at an event with own questions, for whoever looks at it (never in the version: it is theirs alone)
+        public null|ParticipantsSheetChangedAnswers $changedAnswers = null,
     ) {
     }
 
@@ -112,6 +114,7 @@ readonly final class ParticipantsSheetState implements \JsonSerializable
      *     mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int},
      *     requests: list<ParticipantsSheetLinkRequest>,
      *     wishes?: list<ParticipantsSheetTeamWish>,
+     *     changedAnswers?: ParticipantsSheetChangedAnswers,
      *     counts: array{linked: int, notLinked: int, linkedByThemselves: int, requests: int},
      * }
      */
@@ -129,6 +132,7 @@ readonly final class ParticipantsSheetState implements \JsonSerializable
             'requests' => $this->requests,
             // Only where there is one: an event without own questions has the state it always had
             ...($this->wishes !== [] ? ['wishes' => $this->wishes] : []),
+            ...($this->changedAnswers !== null ? ['changedAnswers' => $this->changedAnswers] : []),
             'counts' => $this->linkCounts(),
         ];
     }

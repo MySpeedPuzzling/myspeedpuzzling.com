@@ -141,13 +141,13 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $summary = $crawler->filter('#deletion-summary');
         self::assertCount(1, $summary);
-        $tiles = $summary->filter('.card')->each(static fn ($tile): string => preg_replace('/\s+/', ' ', $tile->text()) ?? '');
+        $tiles = $summary->filter('dl > div')->each(static fn ($tile): string => preg_replace('/\s+/', ' ', $tile->text()) ?? '');
         self::assertCount(4, $tiles);
-        self::assertStringContainsString('3 solving times', $tiles[0]);
+        self::assertStringContainsString('solving times 3', $tiles[0]);
         self::assertStringContainsString('pieces solved', $tiles[1]);
         self::assertStringContainsString('1500', $tiles[1], '3 x 500 pieces, no separator between the thousands (PlainNumber)');
-        self::assertStringContainsString('01h 45m spent puzzling', $tiles[2]);
-        self::assertStringContainsString('2 puzzles in collections', $tiles[3]);
+        self::assertStringContainsString('spent puzzling 01h 45m', $tiles[2]);
+        self::assertStringContainsString('puzzles in collections 2', $tiles[3]);
     }
 
     public function testAnAccountWithNothingToLoseGetsNoSummaryBlock(): void

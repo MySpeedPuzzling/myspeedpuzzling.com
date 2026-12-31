@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Attribute\OnlyInNativeApp;
 use SpeedPuzzling\Web\EventSubscriber\NativeAppPurchaseGuardSubscriber;
 use SpeedPuzzling\Web\Message\CreateGallery;
 use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\GalleryLimits;
 use SpeedPuzzling\Web\Value\GalleryVisibility;
@@ -526,6 +527,7 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         $pages = [
             $router->generate('badges_overview', ['_locale' => 'en']),
             $router->generate('player_achievements', ['_locale' => 'en', 'playerId' => PlayerFixture::PLAYER_REGULAR]),
+            $router->generate('feature_request_detail', ['_locale' => 'en', 'featureRequestId' => FeatureRequestFixture::FEATURE_REQUEST_POPULAR]),
             $router->generate('getting_started', ['_locale' => 'en']),
             $router->generate('player_profile', ['_locale' => 'en', 'playerId' => PlayerFixture::PLAYER_WITH_STRIPE]),
             // The 3-gallery lock (galleries G2): My galleries at the cap, and its "New gallery"

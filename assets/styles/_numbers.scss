@@ -191,6 +191,28 @@ $numbers-own:   $numbers-down !default; // the words on the pale coral of your o
     }
 }
 
+// Three with long labels or very large numbers (`by_two`): two and one on a phone, in one row where there is room
+.numbers--by-two > .numbers__grid--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > :last-child {
+        grid-column: 1 / -1;
+    }
+
+    @container (min-width: 34rem) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+
+        > :last-child {
+            grid-column: auto;
+        }
+    }
+}
+
+// The puzzle database's labels are words from inside a sentence ("puzzles"), over a number they begin like the others
+.numbers.catalogue-numbers dt > span::first-letter {
+    text-transform: uppercase;
+}
+
 // Inside a white card: only the lines. The words stand under the card's own, so the lines reach out a little to both sides
 .numbers--bare {
     margin-inline: -.75rem;

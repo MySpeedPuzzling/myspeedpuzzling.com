@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
-import { readEventsIndex, scopeMatches, createQueryMatcher, fillArchiveLine, dateLocale, formatDate, formatDayRange, formatDays, archiveLinesOf, matchingOrganizers, hitInScope } from '../events_index.js';
+import { readEventsIndex, scopeMatches, createQueryMatcher, fillArchiveLine, fillResults, dateLocale, formatDate, formatDayRange, formatDays, archiveLinesOf, matchingOrganizers, hitInScope } from '../events_index.js';
 import { guessCountry } from '../country_guess.js';
 import { foldSearchText } from '../search_fold.js';
 import { chooseTranslation } from '../translation_choice.js';
@@ -943,12 +943,7 @@ export default class extends Controller {
             const last = entry.t || entry.f;
             this.setText(date, formatDayRange(first.f, last > first.f ? last : null, this.locale, withYear ? 'yMMMd' : 'MMMd'));
 
-            const results = slot('results');
-
-            if (results) {
-                const any = line.entries.some((item) => item.r);
-                results.hidden = !any;
-            }
+            fillResults(slot('results'), line.entries);
         } else if (rollUp) {
             const first = line.entries[0];
             element.classList.add('ev-line-rollup');
@@ -972,12 +967,7 @@ export default class extends Controller {
 
             this.setText(date, formatDayRange(first.f, entry.f, this.locale, withYear ? 'yMMM' : 'MMM'));
 
-            const results = slot('results');
-
-            if (results) {
-                const any = line.entries.some((item) => item.r);
-                results.hidden = !any;
-            }
+            fillResults(slot('results'), line.entries);
         } else {
             this.setText(date, formatDays(entry, this.locale, withYear));
         }

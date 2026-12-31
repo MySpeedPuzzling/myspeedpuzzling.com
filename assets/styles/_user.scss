@@ -254,15 +254,6 @@ $skill-master-badge: $skill-master !default; // red with a white word in every l
 .text-skill-master { color: $skill-master !important; }
 .text-skill-legend { color: $skill-legend !important; }
 
-// Progress bars for skill tiers
-.progress-bar-skill-enthusiast { background-color: $skill-enthusiast !important; }
-.progress-bar-skill-apprentice { background-color: $skill-apprentice !important; }
-.progress-bar-skill-proficient { background-color: $skill-proficient !important; }
-.progress-bar-skill-advanced { background-color: $skill-advanced !important; }
-.progress-bar-skill-expert { background-color: $skill-expert !important; }
-.progress-bar-skill-master { background-color: $skill-master !important; }
-.progress-bar-skill-legend { background-color: $skill-legend !important; }
-
 // A level of difficulty in words (_difficulty_level.html.twig): a little bigger than the line beside it
 .difficulty-level {
   --diff-average: #{$difficulty-average-icon};

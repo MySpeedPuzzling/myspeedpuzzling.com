@@ -31,6 +31,30 @@
         min-width: 0;
     }
 
+    // Large letters: beside the number the words would run under its "−"
+    @include any-large-letters {
+        .your-copy-copies {
+            flex-wrap: wrap;
+        }
+
+        .your-copy-copies-text {
+            flex: 1 1 100%;
+        }
+
+        // Never wider than the line above it: the number's field gives way
+        .your-copy-stepper {
+            max-width: 100%;
+        }
+
+        .your-copy-step {
+            flex-shrink: 0;
+        }
+
+        .your-copy-number {
+            min-width: 0;
+        }
+    }
+
     .your-copy-stepper {
         display: flex;
         flex-shrink: 0;
@@ -60,7 +84,7 @@
             min-height: 44px;
             margin: 0 -1px;
             border-radius: 0;
-            font-size: 16px; // no zoom on iPhone
+            @include px-that-grows(16); // never less: no zoom on iPhone
             font-variant-numeric: tabular-nums;
             -moz-appearance: textfield;
             appearance: textfield;

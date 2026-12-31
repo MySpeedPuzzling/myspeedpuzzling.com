@@ -2,6 +2,8 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
 import { browserTimeZone } from '../browser_timezone.js';
+import { focusWithListShut } from '../first_wrong_field.js';
+import { installLongList } from '../long_list.js';
 import { CURSOR_ROOM } from '../tom_select_cursor_room.js';
 
 /**
@@ -12,7 +14,7 @@ import { CURSOR_ROOM } from '../tom_select_cursor_room.js';
  *   until the player saves the form. Browsers may report an old name (Chrome: Asia/Calcutta); `aliases` maps those to
  *   the zone the list carries.
  * - Opened through `#timezone` (the "Complete your profile" panel links here): scrolls the field into view below the
- *   sticky header and focuses it.
+ *   sticky header and focuses it. The list stays shut until the player's own tap or key.
  */
 export default class extends Controller {
     static targets = ['select', 'detected'];
@@ -26,10 +28,10 @@ export default class extends Controller {
 
         this.tomSelect = new TomSelect(this.selectTarget, {
             allowEmptyOption: true,
-            openOnFocus: false,
             maxOptions: null,
             plugins: CURSOR_ROOM,
         });
+        installLongList(this.tomSelect);
 
         this.tomSelect.on('change', () => {
             if (this.hasDetectedTarget) {
@@ -40,7 +42,7 @@ export default class extends Controller {
         if (window.location.hash === `#${this.selectTarget.id}`) {
             requestAnimationFrame(() => {
                 this.element.scrollIntoView({ block: 'start' });
-                this.tomSelect.focus();
+                focusWithListShut(this.tomSelect);
             });
         }
     }

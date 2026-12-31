@@ -26,6 +26,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The brand field of the scanner's "Puzzle not found" sheet in a real Safari: the list above the keyboard, the page behind back in its place
 - [ ] Left as it is: on a very short Android phone (450 px of page) Brand moves a second time in the app, by 27 px, and its × shows for half a second
 - [ ] Then `LISTS_TO_KEYBOARD=everybody`, a few weeks later the switch goes
+- [ ] After 28 February 2027: the paler letters of a list's marked row on the pages of online events, the Results desk and the participants
+  sheet (`:is(.links-as-before, .desk-as-before) .ts-dropdown .active` in `_tom-select.scss`) go
 - [ ] After 28 February: the pink ground of typed letters on online events' pages (`.links-as-before` in `_tom-select.scss`) and
   `staysAsItIs()` in `ListsToKeyboard` go
 
@@ -146,9 +148,19 @@ that would otherwise be forgotten. Newest section on top.
 ## Back after a form that leads on, in the apps (`docs/features/mobile-apps/native-chrome.md`, 2026-12-28)
 
 - [ ] Copying an event: Back on the new event shows the copy form again, and sending it once more makes a second copy
-  (`DuplicateCompetitionController`; the form could take its own place in the way back, `data-turbo-action="replace"`)
+  (`DuplicateCompetitionController`; the form could take its own place in the way back, `data-turbo-action="replace"`). The event wizard's `?draft=` does not fit it: the copy opens its rounds, not this form
+- [ ] After 28 February 2027: "An online evening" shows an empty form on the way back too, and saving it makes a second evening - the
+  event wizard's `?draft=` (`creation-wizard.md` "Back after the first step") fits it, its form carries a `draftId` already
 - [ ] Android, Add tab: "Add puzzle" on a collection's page opens the plain first form and forgets the collection - Android's rule for the
   add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
+
+## Typed texts longer than their column (`tests/FormTextLengthTest.php`, 2026-12-31)
+
+- [ ] A team mate typed by name (`group_players[]`: add and edit a result, pairs and teams, API v1) has no limit, the column takes 255
+  characters: a longer name is an error page. One check in `PuzzlersGrouping`, said by each of those pages
+- [ ] A name typed at a table of the seating plan (`RoundTableManager::assignManualName()`) has none either
+- [ ] Deleting an account leaves the player's name (up to 255 characters) in columns of 200 (messages, offers, loans, feature requests:
+  `DeletePlayerHandler`): a name of more than 200 would stop the deletion (read, not tried). Cut it there, or widen the columns
 
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 
@@ -169,6 +181,12 @@ that would otherwise be forgotten. Newest section on top.
   `@media (max-width: 18.75rem)`): until then the header of an online event's page is wider than a phone with large letters
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `footer-large-letters` (`_footer.scss`) goes: until then the footer
   of an online event's page is wider than a tablet's window with large letters
+- [ ] After 28 February 2027: `body:not(.links-as-before)` around `.btn-xs` in `assets/styles/app.scss` goes: small buttons grow with the
+  reader's letters on the pages of online events too
+- [ ] Marketplace on a computer at 200 % letters: a long seller's name is still cut beside "Message". It could have a line of its own as on a
+  phone (`offer-seller--message` in `_offer-card.scss`)
+- [ ] The rule `.puzzle-row-side` in `assets/styles/app.scss` ("Ask to borrow" below the heart with large letters) moves to
+  `_puzzle-row.scss` once the repair of the `:has()` rules there is on main
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `with-the-keyboard` goes, the two pills are away while somebody types
   on the pages of online events too
 - [ ] With "reduced motion" on the phone the two pills (Compare, "Your event is live") still slide away and back: there they should only fade
@@ -396,6 +414,8 @@ On both phones with an app 1.4.0:
   `_page_section.html.twig`, what the three event pages hand it and the second half of its test in `PageSectionsOnPagesTest` go
 - [ ] After 28 February: a scanner in a browser without a camera says "Another app may be using it" (`_showCameraProblem(null)`). A text of its own changes
   `_barcode_scanner_viewfinder.html.twig`, which every page with a search has, online events' too
+- [ ] After 28 February 2027: the competitors' list (`competitor_page/list.html.twig`), an event without puzzles (`event_parts/_more_puzzles.html.twig`), an empty bracket (`bracket.html.twig`) and an empty ranking in its embed (`league/ranking/_table.html.twig`) say it with `_nothing_here.html.twig`, then off the list in `NothingHereGuardTest`
+- [ ] After 28 February 2027: the row of filter pills fades at its edge on the pages of online events too: `body:not(.links-as-before)` in the mixin `filter-bar-fades` and the condition in `revealFocused()` of `scroll_tabs_controller.js` go, and the places of the registration (`_registration_rounds_choice.html.twig`) get `scroll-tabs`, then off the list in `RowFadeGuardTest`
 - [ ] After 28 February: the tabs of the organiser pages (`.mng-tabs`) and of the public standings (`data-standing-tabs`) get the smaller, closer
   words of a phone too: the `:not()` in `assets/styles/_tabs.scss` goes
 - [ ] After 28 February: the state of a round on a competitor's page ("Running", "Scheduled", "Stopped", "Time's up" in
@@ -1657,10 +1677,6 @@ every modal and sheet on the site and in the apps and unify:
       punctuation typed, spaced or dropped, not words) - a small synonym list (`&` = and/und/et/y) if players ask
 - [ ] The people you follow under the empty search field end with "See all" (`site_search.favorites.see_all`); every other
       list says "Show all" - the same word here, in all six languages
-
-## Events in a list (`docs/features/events-page/README.md` "Agenda row anatomy", 2026-12-24)
-- [ ] Idea: the number of a past event's results instead of the word ("48 results"). The index and the archive only know
-  `hasResults`; it needs one count per past event in `GetEventOccurrences` and in the browser's index
 
 ## Events page - organizers (`docs/features/events-page/README.md` "Organizers", 2026-12-05)
 - [ ] "by {organization}" on past lines of one-time events (archive, the search's Past) - `event_parts/_archive_line.html.twig` and the browser's `fillArchiveLine()` were owned by a parallel change
@@ -3241,6 +3257,7 @@ The rest:
 - [x] The participants sheet and its export: a column per question, the filter with counts; an event without questions stays the same to the byte
 - [x] The organiser corrects an answer in the sheet
 - [ ] The organiser corrects the names of people, and a pair or team, in the sheet: today only read
+- [ ] "Changed answers" under Tools of the sheet, with all of them: after a visit (an hour) the list is empty, and whoever looks in the evening and orders in the morning may miss one
 - [x] The sheet calls an option put aside "no longer offered" in its lists; an undo back to it is refused
 - [ ] After 28 February 2027: the participants sheet of online events gets the table's new ways too (an open edit comes into view and stays the only one, its reason as wide as its words, a note about a cell goes when the panel opens): `asBefore` in `ParticipantsSheetCompetition`, `sheet_grid.js` and `participants_sheet_controller.js`, `.sheet-scroller-notes` in `_core.scss`
 - [x] The question before an option is renamed: "Please choose one." in red right under its two marks, no red frame around the name and no red line at the end of the list; "Show me" at the top of the page lands at the marks
@@ -4524,6 +4541,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] Existing OAuth2 clients need `competitions:write` granted (admin) before they can ask for it
 
 ## Event and league wizards (`docs/features/competitions-management/creation-wizard.md`, 2026-12-17)
+- [ ] After 28 February 2027: the league wizard's first step shows an empty form on the way back and saving it makes a second league,
+  as the event wizard did (read in `LeagueWizardBasicsController`, not tried). An id in the address of the chooser's card fits it too.
 - [ ] The organiser guide's picture of "What do you want to add?" (`organizer-guide/img/wizard-start.jpg`) shows the page before 2026-12-30 (circles, Continue): take a new one, with its three numbers.
 - [ ] "An event you took part in" takes a day in the future without a word - ask back as Basics does for a past day.
 - [ ] Country in the events' "Where" card: a line of its own, as in the league wizard (three lines at 1280 now).

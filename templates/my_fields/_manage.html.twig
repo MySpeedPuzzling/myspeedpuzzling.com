@@ -26,7 +26,7 @@
     {{ include('_part_head.html.twig', {title: 'my_fields.in_use_title'|trans({'%count%': active_fields|length, '%limit%': limit}), id: 'my-fields'}, with_context = false) }}
 
     {% if active_fields is empty %}
-        <p class="text-muted mb-4">{{ 'my_fields.empty'|trans }}</p>
+        {{ include('_nothing_here.html.twig', {small: true, icon: 'data', title: 'my_fields.empty'|trans, text: 'my_fields.empty_text'|trans, test_id: 'my-fields-empty'}, with_context = false) }}
     {% else %}
         <div class="d-flex flex-column gap-2 mb-4">
             {% for field in active_fields %}

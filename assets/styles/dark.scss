@@ -394,6 +394,11 @@ $chart-share-4:                #5e4fb4 !default;
 $chart-share-5:                #7462d6 !default;
 $chart-fastest:                $ink;
 $chart-coral-running:          #57498f !default;
+// Your own solves in the month calendar are purple here, so a team's are light lilac: yellow means "the one you are compared with"
+// in the charts, and in a day's cell it would stand beside the gold of a first attempt
+$calendar-solo:                $primary-fill !default;
+$calendar-team:                $icon-on !default;
+$calendar-team-word:           $page !default;
 $chart-hint:                   #3a4563;
 $chart-hint-plain:             #3a4563;
 $chart-card:                   $raised;

@@ -120,7 +120,14 @@ whole, without its dot (mixin `ev-flow`).
 - **⋯** only on rows the viewer can manage (and on every row for admins).
 
 **A past event** (`_archive_line.html.twig`) is the same, only quieter: the date in words in the tile's column, a thin name that
-wraps, the place, "Results" with the cup beside it (under it where both do not fit; at the right end from 768 px).
+wraps, the place, "48 results" with the cup beside it (under it where both do not fit; at the right end from 768 px).
+The number is what the event's own round pages list for this viewer, never more: `ShownRoundResults` counts by the rules of
+`GetRoundResults` (one result per person or group and puzzle, a relay team once; no time that needs verification, no
+private or blocked player's) or the published official results, whichever list of the round is longer: many people are in
+both, and the number is read as how many took part. It adds up the rounds of an event and the editions of a roll-up. All in
+the one statement of `GetEventOccurrences` - counted round by round it cost ten times as much. `ShownRoundResultsTest`
+compares it with the pages. Not counted: the viewer's own result only they see. Only the word "Results" stands where there is no number to
+promise: only a link to the results elsewhere, a round without a page, a round puzzle still secret.
 
 **Month roll-up**: several upcoming editions of one series in the same month are **one row**: the series name,
 "3 sessions" and a date chip per edition (each chip opens its edition page; the name opens the series page). The tile

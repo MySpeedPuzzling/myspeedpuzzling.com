@@ -115,6 +115,8 @@ final class EmptyListsTest extends WebTestCase
             '/en/my-comments' => [['Your comments will be here'], ['/en/recent-activity']],
             '/en/my/karma' => [['Your karma will be here'], ['/en/how-karma-works']],
             '/en/my/xp-history' => [['Your XP will be here'], ['/en/puzzle-add']],
+            '/en/custom-fields' => [['No fields yet'], []],
+            '/en/hub?chip=following' => [["You don't follow anybody yet"], ['/en/puzzlers']],
             ] as $page => [$titles, $buttons]
         ) {
             $lists = $browser->request('GET', $page)->filter('.nothing-here');

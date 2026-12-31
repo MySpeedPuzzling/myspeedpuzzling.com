@@ -38,6 +38,8 @@ readonly final class ArchiveLine
         // Draft / Waiting for approval - only on the series and organization pages, which list those for their team only
         // (docs/features/organizations/README.md, P6)
         public null|RowTagType $stateTag = null,
+        // "48 results" (EventOccurrence::resultsCount(), of a roll-up all of its year's) - 0 with $hasResults: "Results"
+        public int $resultsCount = 0,
     ) {
     }
 

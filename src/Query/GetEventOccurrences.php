@@ -45,6 +45,7 @@ readonly final class GetEventOccurrences
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private ShownRoundResults $shownRoundResults,
     ) {
     }
 
@@ -142,7 +143,7 @@ readonly final class GetEventOccurrences
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $organizationVisible = IsOrganizationPubliclyVisible::SQL_CONDITION;
         $organizationJoin = IsOrganizationPubliclyVisible::SQL_JOIN_OF_COMPETITION;
-        $rounds = OccurrenceRounds::sqlJoinWithResults($roundsWhere);
+        $rounds = OccurrenceRounds::sqlJoinWithResults($this->shownRoundResults, $roundsWhere);
         // The logo it shows (EventLogo) - `o` is joined by SQL_JOIN_OF_COMPETITION, the same join
         $effectiveLogo = EventLogo::sql();
         $effectiveLogoSource = EventLogo::sqlSource();

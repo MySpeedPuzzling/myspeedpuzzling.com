@@ -37,6 +37,9 @@ enum MembersOnlyPreview: string
     /** Puzzles of each of the last twelve months as bars - small, on the player card */
     case Months = 'months';
 
+    /** What somebody wrote: a round picture and two lines of words */
+    case Words = 'words';
+
     /** How many equal parts the shape is made of; their sizes and colours are in the stylesheet. */
     public function parts(): int
     {
@@ -44,7 +47,7 @@ enum MembersOnlyPreview: string
             self::Zones => 5,
             self::Histogram => 15,
             self::Line => 0,
-            self::Traits => 3,
+            self::Traits, self::Words => 3,
             self::Rank => 4,
             self::Heat => 56,
             self::Loans, self::Offers => 9,

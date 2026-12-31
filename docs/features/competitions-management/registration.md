@@ -679,6 +679,19 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
   **Whoever is in a pair or team** in every round of that question they are in is not asked any more, whatever they answered: the column has the name the pair or team has now, nothing while it has none,
   the filter and the counts in the settings say "In a pair or team already", the export "(in a pair or team)" (`answerNow()`, `RegistrationAnswersForOrganisers::inTeams()`). "Your registration" keeps what they wrote. **An event without questions has the state, the version and the
   export it always had** (`RegistrationAnswersForOrganisersTest`).
+- **Changed since you last looked** (`CompetitionRegistrationChange`, `CompetitionRegistrationLook`, `GetChangedRegistrationAnswers`, `changed_answers.js`): "3 changed
+  answers" on the People tab opens a window with who changed which answer, what it says now ("No answer any more" for one taken back), and when; a line opens the person at that question.
+  For the event's organisers only: on no public page, in no log, in no push.
+  - Written down is **that** somebody changed an answer themselves, never the old or the new words: answered later, otherwise, taken back, or another name for their pair or team. Not the
+    registration itself, nor what an organiser corrects. Several changes of one answer are one line with the newest time, so an answer that was changed and changed back stands there too.
+  - **Each organiser has their own last look.** The first one sets the start, so nothing from before is new to them, also when they become an organiser later: the sheet sends it by itself
+    when it is opened (`hasStart: false`). After that a look is the window being opened (`participants_sheet_changed_answers`).
+  - **Looking never empties the list while it is read** (`RegistrationLookTimes`): a look keeps two times, when they looked and since when changes are shown. Looks less than an hour apart are one
+    visit and go on showing what changed since the visit before it, so a reload, a second tab and the window opened again show the same. The next visit starts at the last look of this one.
+  - Where they are is in the sheet's state, never in its version: a look is nothing the other open sheets have to fetch.
+  - A row that ends when its person goes on with another one takes its changes with it; the answers move, that they were once changed does not.
+  - Deleted with the answers: 60 days after the event, with the registration and with the account; a look also with the organiser's account, and at an event that lost its date after 12 months.
+    An event made into a series without keeping it loses both with its registration; a copy of an event starts without any.
 - **The export** has a column `question: <the question>` for each, after all others, as text. `(not known yet)`, `(not answered yet)`, `(in a pair or team)`, and an empty cell where
   it was not asked. The import knows the columns by the word before the colon and reads nothing from them.
 - **The e-mails** of a registration hold a link to that page, also after the last day, never an answer.

@@ -21,6 +21,7 @@ the page. No card, no frame.
   it stays: the button is in view with it, and the page's height is no sign there, it changes twice while the keyboard comes.
 - The words invite ("Which puzzle would you love to have?"), they never say "empty".
 - Somebody else's list says one sentence, no button.
+- Everywhere the same part, also where a page has only one sentence to say (`NothingHereGuardTest`): never a grey line or a card of the page's own.
 
 ## A filter or a search that leaves nothing
 

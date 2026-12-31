@@ -234,10 +234,12 @@ readonly final class RegistrationOwnQuestions
 
         foreach ($changed as [$entity, $answer]) {
             $participant->answerOwnQuestion($entity, $answer, $now, $this->playersIn($answer));
+            $participant->hasChangedAnswerTo($entity, $now);
         }
 
         foreach ($renamed as [$entity, $teamId, $name]) {
             $this->renameTeam($entity, $teamId, $name, $now);
+            $participant->hasChangedAnswerTo($entity, $now);
         }
     }
 

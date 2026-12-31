@@ -212,6 +212,7 @@ final class ParticipantsSheetPageTest extends WebTestCase
             'changes' => '/en/participants-sheet-api/' . $competition . '/changes',
             'copyPeople' => '/en/participants-sheet-api/' . $competition . '/copy-people',
             'registration' => '/en/participants-sheet-api/' . $competition . '/registration',
+            'changedAnswers' => '/en/participants-sheet-api/' . $competition . '/changed-answers',
             'claimLink' => '/en/participants-sheet-api/' . $competition . '/claim-link',
             'linkSuggestions' => '/en/participants-sheet-api/' . $competition . '/link-suggestions',
             'claimInvitations' => '/en/participants-sheet-api/' . $competition . '/claim-invitations',

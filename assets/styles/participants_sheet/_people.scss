@@ -28,6 +28,12 @@ $people-panel-width: 24rem;
     flex: 0 1 26rem;
 }
 
+// "3 changed answers": there only while there are some
+.sheet-people-toolbar > [data-people-changed]:empty,
+.sheet-plist-changed:empty {
+    display: none;
+}
+
 // Search and Columns on the first line, the filters on a line of their own below them
 .sheet-people-filters {
     display: flex;
@@ -1033,6 +1039,45 @@ dialog.sheet-cell-menu {
     @media (max-width: 359.98px) {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+.sheet-plist-changed {
+    grid-column: 1 / -1;
+
+    > .btn {
+        width: 100%;
+        min-height: 2.75rem;
+    }
+}
+
+.sheet-changed-list {
+    margin: 0;
+
+    > li + li {
+        border-top: 1px solid $sheet-line;
+    }
+}
+
+.sheet-changed-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+}
+
+.sheet-changed-at {
+    color: $text-soft;
+    font-size: $font-size-sm;
+}
+
+.sheet-changed-answer {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.sheet-changed-question {
+    color: $text;
 }
 
 .sheet-plist-round[hidden] {

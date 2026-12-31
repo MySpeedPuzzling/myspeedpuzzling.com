@@ -23,6 +23,7 @@ final class ParticipantsSheetPeopleTextsTest extends KernelTestCase
         'assets/participants_sheet/registration_actions.js',
         'assets/participants_sheet/people_paste.js',
         'assets/participants_sheet/registration_answers.js',
+        'assets/participants_sheet/changed_answers.js',
     ];
 
     // Keys built from a prefix in the JS (`filter_${key}`...) - each listed value must exist

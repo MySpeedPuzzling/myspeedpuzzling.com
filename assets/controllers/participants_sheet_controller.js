@@ -16,6 +16,7 @@ import { SheetLive } from '../participants_sheet/sheet_live.js';
 import { SheetGrid, escapeHtml } from '../participants_sheet/sheet_grid.js';
 import { iconHtml } from '../participants_sheet/sheet_icon.js';
 import { PreviewDialog } from '../participants_sheet/preview_dialog.js';
+import { setStart } from '../participants_sheet/changed_answers.js';
 import { SheetToasts } from '../participants_sheet/sheet_toasts.js';
 import createPeopleView from '../participants_sheet/views/people_view.js';
 
@@ -213,6 +214,7 @@ export default class extends Controller {
         this.renderChecklist();
         this.showTab(this.currentTab, { replaceUrl: false });
         this.live.start();
+        setStart({ model: this.model, urls: this.urlsValue, csrfToken: this.csrfTokenValue });
     }
 
     disconnect() {

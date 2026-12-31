@@ -840,6 +840,8 @@ export class SheetModel {
         this.version = state.version ?? null;
         this.serverNow = state.serverNow ?? null;
         this.mercure = state.mercure ?? null;
+        // Whoever looks at the sheet, never the event's: which answers changed since they last looked (changed_answers.js)
+        this.changedAnswers = state.changedAnswers ?? null;
         this.roundOrder = (state.rounds ?? []).map((round) => round.id);
 
         const people = new Map();

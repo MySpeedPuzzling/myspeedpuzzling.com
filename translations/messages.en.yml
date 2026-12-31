@@ -7149,6 +7149,11 @@ registration_question:
         theirs: "Only the person can change whom they named."
         kept: "These answers can't be changed any more."
         after_name: "Add the person first, then write their answer."
+        changed_title: "Changed answers"
+        changed_help: "What people changed after they registered, since you last looked. Only the newest answer is kept."
+        changed_close: "Close"
+        changed_taken_back: "No answer any more"
+        changed_count: "%count% changed answer|%count% changed answers"
         action: "the answer"
         reason:
             question_not_found: "This question no longer exists."

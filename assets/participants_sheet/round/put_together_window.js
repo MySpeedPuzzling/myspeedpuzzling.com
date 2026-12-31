@@ -15,13 +15,18 @@ import { buildTogether, CHECK, planTogether, READY, togetherCounts, WAITS, wante
 
 const kindOf = (model, roundId) => (model.round(roundId)?.category === 'duo' ? 'pair' : 'team');
 
+/** Somebody can be ticked: not only people who wait, or more than there are places */
+const canPutTogether = (plan) => plan.lines.some((line) => line.kind !== WAITS && !line.byHand);
+
 /**
  * The button and what it does, nothing where there is nothing to put together. Only people to check = "Check 2 pairs".
  *
- * @param {{button: string}} look `button` = its classes: coral on a computer, on a phone "New pair" is coral already
+ * @param {{button: string, toRead?: string}} look `button` = its classes: coral on a computer, on a phone "New pair" is coral already;
+ *     `toRead` = the same where nothing can be put together, only read
  */
-export function togetherHtml(model, roundId, texts, { button }) {
-    const { ready, check } = togetherCounts(planTogether(model, roundId));
+export function togetherHtml(model, roundId, texts, { button, toRead = button }) {
+    const plan = planTogether(model, roundId);
+    const { ready, check } = togetherCounts(plan);
 
     if (ready + check === 0) {
         return '';
@@ -31,7 +36,7 @@ export function togetherHtml(model, roundId, texts, { button }) {
     const words = ready > 0 ? texts.tc(`together_put_${kind}`, ready) : texts.tc(`together_check_${kind}`, check);
     const about = [texts.t('together_hint'), ready > 0 && check > 0 ? texts.tc('together_more', check) : ''].filter(Boolean).join(' ');
 
-    return `<button type="button" class="${button}" data-key="together" data-action="together" data-together aria-haspopup="dialog"><i class="bi bi-people" aria-hidden="true"></i> ${escapeHtml(words)}</button>
+    return `<button type="button" class="${canPutTogether(plan) ? button : toRead}" data-key="together" data-action="together" data-together aria-haspopup="dialog"><i class="bi bi-people" aria-hidden="true"></i> ${escapeHtml(words)}</button>
         <p class="sheet-together-hint small">${escapeHtml(about)}</p>`;
 }
 
@@ -174,7 +179,8 @@ export async function openTogether({ context, roundId, run, returnFocus }) {
         : roundRefusalText(context, snapshot, texts, error));
     const action = await matchPreview(context, {
         title: texts.t(`together_title_${kind}`),
-        intro: [texts.t(`together_intro_${kind}`), comeIn ? texts.t('together_come_in') : ''].filter(Boolean).join(' '),
+        // Nothing happens in a window to read, so nothing is said about it
+        intro: canPutTogether(plan) ? [texts.t(`together_intro_${kind}`), comeIn ? texts.t('together_come_in') : ''].filter(Boolean).join(' ') : '',
         build: (selection, skip) => buildTogether(snapshot, plan, selection.ticks, { skip, countries: context.countryCodes }),
         describe: (selection, notes) => ({
             lines: lines.map((line) => (line.tick === undefined ? { id: line.id } : { id: line.id, tick: { checked: line.tick } })),
@@ -184,7 +190,7 @@ export async function openTogether({ context, roundId, run, returnFocus }) {
         undecided: () => [],
         needsOne: true,
         // Only people the organiser puts together by hand: no button that could do nothing
-        onlyToRead: lines.every((line) => line.tick === undefined),
+        onlyToRead: !canPutTogether(plan),
         // Said by the line itself
         withoutWarnings: ['team_size_off'],
         confirmLabel: (count) => (count > 0 ? texts.tc(`together_put_${kind}`, count) : texts.t(`together_title_${kind}`)),

@@ -1845,7 +1845,7 @@ export class TeamRoundView {
     }
 
     renderTogether() {
-        const html = togetherHtml(this.model, this.roundId, this.texts, { button: 'btn btn-sm btn-primary' });
+        const html = togetherHtml(this.model, this.roundId, this.texts, { button: 'btn btn-sm btn-primary', toRead: 'btn btn-sm btn-outline-secondary' });
 
         if (this.together.dataset.html === html) {
             return;

@@ -74,6 +74,7 @@ final class CorrectRegistrationAnswersTest extends KernelTestCase
         self::assertSame(['not_answered', 'not_known_yet'], [$this->answers()[$from]['state'], $this->answers()[$size]['state']]);
         self::assertSame(['applied'], self::groupStatuses($this->applySheetChanges([self::sheetGroup(self::answer($size, '?', null))])));
         self::assertSame('not_answered', $this->answers()[$size]['state']);
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM competition_registration_change'), 'What an organiser corrects is news to nobody ("Changed since you last looked")');
     }
 
     public function testSomebodyElsesChangeMeanwhileIsAConflict(): void

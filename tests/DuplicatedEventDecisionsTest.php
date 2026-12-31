@@ -85,6 +85,9 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
         // What people answered at that event
         'competition_registration_answer' => self::HAPPENED,
         'competition_registration_name_declined' => self::HAPPENED,
+        // That they changed an answer, and which organiser looked at it when: about the people of that event
+        'competition_registration_change' => self::HAPPENED,
+        'competition_registration_look' => self::HAPPENED,
         'competition_round_registration' => self::HAPPENED,
         'competition_round_spotlight' => self::HAPPENED,
         'competition_team' => self::HAPPENED,

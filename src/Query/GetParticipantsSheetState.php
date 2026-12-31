@@ -80,6 +80,7 @@ readonly final class GetParticipantsSheetState
         private PlannedRoundPuzzles $plannedRoundPuzzles,
         private RegistrationAnswersForOrganisers $registrationAnswers,
         private GetTeamWishes $getTeamWishes,
+        private GetChangedRegistrationAnswers $getChangedRegistrationAnswers,
     ) {
     }
 
@@ -157,6 +158,9 @@ readonly final class GetParticipantsSheetState
             wishes: $event['registration_has_own_questions']
                 ? array_values(array_filter($this->getTeamWishes->atEvent($competitionId), static fn (ParticipantsSheetTeamWish $wish): bool => $wish->state !== TeamWishState::Declined))
                 : [],
+            changedAnswers: $event['registration_has_own_questions'] && $viewerPlayerId !== null
+                ? $this->getChangedRegistrationAnswers->forOrganiser($competitionId, $viewerPlayerId)
+                : null,
         );
     }
 

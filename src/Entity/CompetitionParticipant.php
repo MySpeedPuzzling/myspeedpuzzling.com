@@ -156,6 +156,14 @@ class CompetitionParticipant implements EntityWithEvents
     #[OneToMany(targetEntity: CompetitionRegistrationAnswer::class, mappedBy: 'participant', cascade: ['persist'], orphanRemoval: true)]
     public Collection $ownRegistrationAnswers;
 
+    /**
+     * Which of them the person has changed since, for the organisers. Read like the answers only at an event that has questions.
+     *
+     * @var Collection<int, CompetitionRegistrationChange>
+     */
+    #[OneToMany(targetEntity: CompetitionRegistrationChange::class, mappedBy: 'participant', cascade: ['persist'], orphanRemoval: true)]
+    public Collection $ownAnswerChanges;
+
     /** The last claim invitation sent to the person (SendParticipantClaimInvitations) */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -213,6 +221,7 @@ class CompetitionParticipant implements EntityWithEvents
         public ParticipantSource $source = ParticipantSource::Imported,
     ) {
         $this->ownRegistrationAnswers = new ArrayCollection();
+        $this->ownAnswerChanges = new ArrayCollection();
     }
 
     /**
@@ -340,6 +349,20 @@ class CompetitionParticipant implements EntityWithEvents
         };
     }
 
+    /** They did it themselves, after their registration (CompetitionRegistrationChange) */
+    public function hasChangedAnswerTo(CompetitionRegistrationQuestion $question, DateTimeImmutable $at): void
+    {
+        $change = $this->ownAnswerChanges->findFirst(static fn (int $key, CompetitionRegistrationChange $change): bool => $change->question->id->equals($question->id));
+
+        if ($change !== null) {
+            $change->again($at);
+
+            return;
+        }
+
+        $this->ownAnswerChanges->add(new CompetitionRegistrationChange(Uuid::uuid7(), $this, $question, $at));
+    }
+
     /** Empty = they gave none */
     public function ownAnswerTo(CompetitionRegistrationQuestion $question): RegistrationOwnAnswer
     {
@@ -397,6 +420,12 @@ class CompetitionParticipant implements EntityWithEvents
         foreach ($answers as $answer) {
             $this->ownRegistrationAnswers->removeElement($answer);
         }
+
+        foreach ($this->competition->registrationHasOwnQuestions ? $this->ownAnswerChanges->toArray() : [] as $change) {
+            if (in_array($change->question->id->toString(), $questionIds, true)) {
+                $this->ownAnswerChanges->removeElement($change);
+            }
+        }
     }
 
     public function forgetRegistrationAnswers(): void
@@ -410,6 +439,7 @@ class CompetitionParticipant implements EntityWithEvents
     {
         if ($this->competition->registrationHasOwnQuestions) {
             $this->ownRegistrationAnswers->clear();
+            $this->ownAnswerChanges->clear();
         }
     }
 

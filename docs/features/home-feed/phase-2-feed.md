@@ -304,6 +304,10 @@ rows, `RefreshedPageRowIdsTest`).
 **Text and overflow (6 locales, 320 px):**
 - Names: one line with an ellipsis.
 - Puzzle names: two lines.
+- **Large letters:** a name breaks inside a word only when the word is longer than its line. Where the time beside it would take that
+  room, it stands under the name: on the cards the time, the own time and "2 h ⋯" on one line, as under 360 px; in the rows of an opened
+  group (and of the grey rows before them), on photo cards and on offers the time or the price. Known by the list's width in letters
+  (`$hf-few-words` in `_home-feed.scss`), never by the phone's. Normal letters look as before.
 - **The fact line wraps and is never cut**: it is the card's point.
 - The "Since" line's parts are separate inline segments that wrap between parts.
 - Chips never wrap. The row scrolls.

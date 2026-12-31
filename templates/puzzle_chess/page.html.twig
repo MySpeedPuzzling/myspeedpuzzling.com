@@ -1,0 +1,111 @@
+{#
+    Puzzle chess (docs/features/puzzle-chess.md): who plays, an ordinary page, and over it the game on the whole screen, two
+    halves and the strip between them. Everything the two parts show comes from puzzle_chess_controller.js.
+#}
+{% extends 'base.html.twig' %}
+
+{% set hide_comparison_launcher = true %}
+{% set me = logged_user.profile is not null ? {id: logged_user.profile.playerId, name: player_display_name(logged_user.profile.playerName, logged_user.profile.code)} : {} %}
+{% set colours = ['puzzle_chess.blue'|trans, 'puzzle_chess.amber'|trans] %}
+{% set limits = [null, 5, 10, 15, 20, 30] %}
+{% set holds_back = native_bridge_component('leave-guard') %}
+
+{# What puzzle_chess/words.js puts together, `%name%` and `%time%` still in it #}
+{% set texts = {
+    colours: colours,
+    pieces: browser_translation('puzzle_chess.pieces'),
+    each: browser_translation('puzzle_chess.each'),
+    tossed: ['puzzle_chess.tossed_blue'|trans, 'puzzle_chess.tossed_amber'|trans],
+} %}
+{% for key in [
+    'i_begin', 'how', 'you_begin', 'starts_when', 'tap_to_start', 'first_piece', 'your_turn', 'your_turn_keys', 'their_turn', 'last_minute',
+    'paused', 'paused_your_turn', 'wins', 'wins_by', 'only_more', 'more', 'time_up', 'well_played', 'tie', 'each_minutes',
+    'label_begins', 'label_starts', 'label_turn', 'limit_none', 'limit_open', 'limit_minutes', 'limit_each', 'limit_same', 'limit_different',
+    'limit_title', 'beside', 'opposite', 'whole_screen', 'whole_screen_off',
+] %}
+    {% set texts = texts|merge({(key): ('puzzle_chess.' ~ key)|trans}) %}
+{% endfor %}
+
+{% block title %}{{ 'puzzle_chess.title'|trans }}{% endblock %}
+{% block meta_description %}{{ 'puzzle_chess.lead'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block full_content %}
+    <div class="puzzle-chess"
+         data-controller="puzzle-chess{{ holds_back ? ' native-leave-guard' }}"
+         {% if holds_back %}data-native-leave-guard-held-value="false" data-action="native-leave-guard:back->puzzle-chess#back"{% endif %}
+         data-puzzle-chess-player-value="{{ me|json_encode(constant('JSON_FORCE_OBJECT')) }}"
+         data-puzzle-chess-texts-value="{{ texts|json_encode }}">
+        {# A game kept on this phone: not a moment of the page under it #}
+        <script>
+            (function () {
+                try {
+                    if (localStorage.getItem('puzzle-chess-game') !== null) {
+                        document.currentScript.parentElement.classList.add('is-opening');
+                    }
+                } catch (e) {}
+            })();
+        </script>
+
+        <section class="container px-3 pt-2 pt-md-3 pt-lg-4 mb-4 puzzle-chess-setup" data-puzzle-chess-target="setup">
+            {{ include('_page_head.html.twig', {title: 'puzzle_chess.title'|trans}, with_context = false) }}
+            <p class="puzzle-chess-lead"><span class="d-md-none">{{ 'puzzle_chess.lead'|trans }}</span><span class="d-none d-md-inline">{{ 'puzzle_chess.lead_screen'|trans }}</span></p>
+
+            <div class="puzzle-chess-broken" data-puzzle-chess-target="broken" hidden>
+                <p class="mb-2">{{ 'puzzle_chess.broken'|trans }}</p>
+                <button type="button" class="btn btn-outline-secondary" data-action="puzzle-chess#deleteBroken">{{ 'delete'|trans }}</button>
+            </div>
+
+            <form data-action="submit->puzzle-chess#play" data-turbo="false" autocomplete="off">
+                {% for colour in colours %}
+                    <div class="field puzzle-chess-player">
+                        {{ include('form/_label.html.twig', {words: ('puzzle_chess.name_' ~ (loop.first ? 'blue' : 'amber'))|trans, for: 'puzzle-chess-name-' ~ loop.index0}, with_context = false) }}
+                        <div class="puzzle-chess-player-line">
+                            <span class="puzzle-chess-sign puzzle-chess-sign--{{ loop.first ? 'blue' : 'amber' }}" aria-hidden="true"></span>
+                            <input type="text" class="form-control" id="puzzle-chess-name-{{ loop.index0 }}" maxlength="40" enterkeyhint="{{ loop.first ? 'next' : 'done' }}"
+                                   placeholder="{{ colour }}" value="{{ loop.first ? me.name|default('') }}"
+                                   data-puzzle-chess-target="name" data-action="input->puzzle-chess#limitChanged">
+                        </div>
+                    </div>
+                {% endfor %}
+
+                <div class="puzzle-chess-limit">
+                    <span data-puzzle-chess-target="limitSummary">{{ 'puzzle_chess.limit_none'|trans }}</span>
+                    <button type="button" class="link-button link-button--quiet" data-bs-toggle="modal" data-bs-target="#puzzle-chess-limit" aria-label="{{ 'puzzle_chess.change_limit'|trans }}">{{ 'puzzle_chess.change'|trans }}</button>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100">{{ 'puzzle_chess.play'|trans }}</button>
+            </form>
+        </section>
+
+        <div class="modal fade" id="puzzle-chess-limit" tabindex="-1" aria-labelledby="puzzle-chess-limit-title" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="puzzle-chess-limit-title">{{ 'puzzle_chess.limit_title'|trans }}</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+                    </div>
+                    <div class="modal-body">
+                        {% for colour in colours %}
+                            {% set side = loop.index0 %}
+                            <fieldset class="puzzle-chess-tiles" data-puzzle-chess-target="limitGroup"{{ side == 1 ? ' hidden' }}>
+                                <legend class="{{ side == 0 ? 'visually-hidden' }}" data-puzzle-chess-target="limitOwner">{{ side == 0 ? 'puzzle_chess.limit_title'|trans : colour }}</legend>
+                                {% for minutes in limits %}
+                                    <input type="radio" class="btn-check" id="puzzle-chess-limit-{{ side }}-{{ minutes ?? 'none' }}" name="puzzle-chess-limit-{{ side }}" value="{{ minutes }}"{{ minutes is null ? ' checked' }} autocomplete="off" data-action="puzzle-chess#limitChanged">
+                                    <label class="puzzle-chess-tile" for="puzzle-chess-limit-{{ side }}-{{ minutes ?? 'none' }}">{{ minutes is null ? 'puzzle_chess.limit_nothing'|trans : 'puzzle_chess.limit_minutes'|trans({'%minutes%': minutes}) }}</label>
+                                {% endfor %}
+                            </fieldset>
+                        {% endfor %}
+                        <p class="text-muted mb-2">{{ 'puzzle_chess.limit_help'|trans }}</p>
+                        <button type="button" class="link-button link-button--quiet" data-puzzle-chess-target="different" data-action="puzzle-chess#changeDifferent">{{ 'puzzle_chess.limit_different'|trans }}</button>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary w-100 m-0" data-bs-dismiss="modal">{{ 'puzzle_chess.limit_done'|trans }}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{ include('puzzle_chess/_game.html.twig') }}
+    </div>
+{% endblock %}

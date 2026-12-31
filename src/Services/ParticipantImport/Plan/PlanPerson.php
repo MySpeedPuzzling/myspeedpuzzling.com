@@ -57,6 +57,8 @@ final class PlanPerson
         public readonly bool $playerMasked = false,
         /** The organiser's address of the person (participant-linking.md §7.3) - a file's empty cell never clears it */
         public null|string $email = null,
+        /** Deleted for good on the person's request (hidden-names.md) - no file gives them a name again */
+        public readonly bool $nameDeleted = false,
     ) {
     }
 

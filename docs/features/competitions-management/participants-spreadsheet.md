@@ -1295,6 +1295,8 @@ people (headless Chromium 124): the desktop grid renders in 220 ms (970 ms at 4�
 
 **Hidden from the public** (`hidden-names.md`, 2026-12-31): the field `nameHidden` (`'yes'` or null), `hideName()` in
 `sheet_changes.js`, in the row's ⋯ and in the person's panel, the mark beside the name and the filter `hidden`.
+**"Delete name…"** (admins only, `delete_name.js`) is not a change of the sheet: own endpoints, no receipt, no Undo; the
+state says `nameDeleted: true` afterwards.
 
 ### The round tabs (stream D: `views/team_round_view.js`, `views/solo_round_view.js`, `views/round_cards_view.js`)
 

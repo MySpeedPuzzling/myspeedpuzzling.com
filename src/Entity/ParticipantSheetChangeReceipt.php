@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Entity;
 
+use Closure;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
@@ -15,6 +16,8 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\SheetChangeField;
+use SpeedPuzzling\Web\Value\SheetChangeOp;
 
 /**
  * One change set of the participants spreadsheet the server took (ApplyParticipantSheetChanges), under the page's own
@@ -53,7 +56,7 @@ class ParticipantSheetChangeReceipt
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $receivedAt,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::JSON)]
         public array $outcomes,
         #[Immutable]
@@ -68,9 +71,90 @@ class ParticipantSheetChangeReceipt
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|Player $actingPlayer = null,
         // The request's groups as received (after parsing): ids, ops, from/to - whatever the outcome
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::JSON)]
         public array $changes = [],
     ) {
+    }
+
+    /**
+     * A person's name was deleted for good (hidden-names.md "Deleting a name"): it goes from what was asked and from what
+     * was answered. Everything else stays, so the page's resend is still answered from here
+     *
+     * @param Closure(string): string $withoutName the text with the name replaced
+     * @param list<string> $participantIds whose changes lose every value that says who they are (lower case)
+     */
+    public function deleteName(Closure $withoutName, array $participantIds): void
+    {
+        $changes = $this->changes;
+        $aboutThem = [];
+
+        foreach ($changes as $groupIndex => $group) {
+            foreach ($group['changes'] as $index => $change) {
+                $participantId = $change[$change['op'] === SheetChangeOp::NewParticipant->value ? 'id' : 'participant'] ?? null;
+
+                if (is_string($participantId) === false || in_array(strtolower($participantId), $participantIds, true) === false) {
+                    continue;
+                }
+
+                $aboutThem[$group['id'] . '|' . $index] = true;
+                $field = SheetChangeField::tryFrom((string) ($change['field'] ?? ''));
+
+                if ($field?->saysWhoItIs() === true || $field === SheetChangeField::Note) {
+                    $change['from'] = $change['to'] = null;
+                }
+
+                if ($change['op'] === SheetChangeOp::NewParticipant->value) {
+                    $change['name'] = $change['country'] = null;
+                }
+
+                $group['changes'][$index] = $change;
+
+                // What an approved link request wrote: with the link gone there is nothing to take back
+                if (array_key_exists('approval', $group)) {
+                    $group['approval'] = null;
+                }
+            }
+
+            $changes[$groupIndex] = $group;
+        }
+
+        $outcomes = $this->outcomes;
+
+        foreach ($outcomes as $groupIndex => $group) {
+            $answered = is_array($group['changes'] ?? null) ? $group['changes'] : [];
+
+            foreach ($answered as $position => $outcome) {
+                $of = is_array($outcome) && is_string($group['id'] ?? null) && is_int($outcome['index'] ?? null) ? $group['id'] . '|' . $outcome['index'] : '';
+
+                if (is_array($outcome) && isset($aboutThem[$of])) {
+                    $answered[$position] = [...$outcome, 'current' => null];
+                }
+            }
+
+            $outcomes[$groupIndex] = [...$group, 'changes' => $answered];
+        }
+
+        /** @var list<array{id: string, changes: list<array<string, null|string|int|bool>>, undoes?: array{changeset: string, group: string}, approval?: null|array<string, mixed>}> $changes */
+        $changes = self::everyText($changes, $withoutName);
+        /** @var list<array<string, mixed>> $outcomes */
+        $outcomes = self::everyText($outcomes, $withoutName);
+        $this->changes = $changes;
+        $this->outcomes = $outcomes;
+    }
+
+    /**
+     * @param array<mixed> $data
+     * @param Closure(string): string $write
+     *
+     * @return array<mixed>
+     */
+    private static function everyText(array $data, Closure $write): array
+    {
+        return array_map(static fn (mixed $value): mixed => match (true) {
+            is_array($value) => self::everyText($value, $write),
+            is_string($value) => $write($value),
+            default => $value,
+        }, $data);
     }
 }

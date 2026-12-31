@@ -1,0 +1,448 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\EventResultsSheet;
+use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\ImportRankingPoints;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture as Cup;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\RankingData;
+use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * "Delete name…" (docs/features/competitions-management/hidden-names.md "Deleting a name"): a made-up person is written
+ * into every place that keeps a name, an admin deletes the name, and then EVERY text and JSON column of the database is
+ * read for it. **A new column that keeps the name of somebody at an event goes into GetPlacesOfName / StoredNames and is
+ * seeded here** - testEveryColumnWithANameIsDecidedAbout() fails until it is decided.
+ */
+final class DeletePersonNameEverywhereTest extends WebTestCase
+{
+    use ResultsImportScenario;
+    use WithRankingData;
+
+    private const string NAME = 'Zelda Quixotine';
+    private const string API = '/en/participants-sheet-api/' . Cup::COMPETITION_RESULTS_CUP;
+
+    /** Columns whose name says "name" and that the deletion never touches: names of things, of accounts, of a player's own notes */
+    private const array NOT_DELETED = [
+        // Things
+        'artist.name', 'artist.name_key', 'artist.other_name_keys', 'artist_claim.proposed_name', 'collection.name', 'competition.name', 'competition.participant_name_order',
+        'competition.participant_names', 'competition_advancement_step.name', 'competition_display.name', 'competition_division.name',
+        'competition_division.short_name', 'competition_round.name', 'competition_series.name', 'competition_standing.name', 'conversation.box_name',
+        'data_import.file_name', 'email_audit_log.transport_name', 'import_layout.name', 'league.name', 'league_division.name',
+        'league_division.short_name', 'league_group.name', 'league_ranking_import.file_name', 'league_ranking_point.event_name', 'league_week.name',
+        'listing_request_item.box_name', 'listing_request_offer.box_name', 'manufacturer.name', 'messenger_messages.queue_name', 'oauth2_client.name',
+        'oauth2_client_request.client_name', 'online_table.name', 'organization.name', 'organization.short_name', 'personal_access_token.name',
+        'player_custom_field.name', 'puzzle.name', 'puzzle.name_language', 'puzzle.search_names', 'puzzle.search_names_apostrophes',
+        'puzzle.search_names_loose', 'puzzle_box.name', 'puzzle_box.name_key', 'puzzle_box.name_language', 'puzzle_box_change_request.box_name',
+        'puzzle_box_change_request.proposed_name', 'puzzle_box_change_request.proposed_name_language', 'puzzle_change_request.created_manufacturer_name',
+        'puzzle_change_request.original_name', 'puzzle_change_request.original_name_language', 'puzzle_change_request.proposed_name',
+        'puzzle_change_request.proposed_name_language', 'puzzle_merge_request.source_puzzle_name', 'puzzle_moderation_decision.puzzle_name',
+        'photo_stash_entry.name', 'sell_swap_list_item.box_name', 'sold_swapped_item.box_name', 'stopwatch.name', 'tag.name', 'unlisted_puzzle.name',
+        'data_import_puzzle.name', 'wjpf_identity.wjpf_name_url', 'live_video_member.name_hash',
+        // The names of accounts: their owner changes or deletes them
+        'player.name', 'chat_message.sender_name', 'conversation.initiator_name', 'conversation.recipient_name', 'feature_request.author_name',
+        'feature_request_comment.author_name', 'participant_link_log.player_name', 'participant_link_request.player_name',
+        'puzzle_moderation_decision.decided_by_name', 'result_claim_log.player_name', 'suspicious_time_decision.decided_by_name',
+        'transaction_rating.reviewed_player_name', 'transaction_rating.reviewer_name',
+        // What a player keeps for themselves
+        'data_import_person.name', 'lent_puzzle.current_holder_name', 'lent_puzzle.owner_name', 'lent_puzzle_transfer.from_player_name',
+        'lent_puzzle_transfer.owner_name', 'lent_puzzle_transfer.to_player_name', 'sell_swap_list_item.reserved_for_name',
+        'sold_swapped_item.buyer_name', 'sold_swapped_item.seller_name',
+    ];
+
+    private const array DELETED = [
+        'competition_participant.name', 'competition_participant.deleted_name_key', 'competition_registration_named_puzzler.name', 'competition_team.name',
+        'competition_team_wish.name', 'event_imported_result.name', 'guest_link_request.guest_name', 'guest_registration.name', 'league_entrant.name',
+        'league_ranking_person.name', 'league_ranking_person.shown_name', 'league_ranking_point.name', 'league_ranking_point.name_key',
+        'league_ranking_shared_name.name_key', 'league_ranking_taken_out.name', 'league_ranking_taken_out.name_key', 'online_advance_request.typed_name',
+        'online_check_in_request.instead_of_name', 'online_check_in_request.typed_name', 'participant_link_log.participant_name', 'puzzling_team.name',
+        'puzzling_team_member.guest_name', 'stopwatch_person.guest_name', 'table_spot.player_name', 'wjpc_participant.name',
+    ];
+
+    private KernelBrowser $browser;
+    private Connection $database;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        $this->browser->disableReboot();
+        $this->database = self::getContainer()->get(Connection::class);
+    }
+
+    public function testEveryColumnWithANameIsDecidedAbout(): void
+    {
+        /** @var list<string> $columns */
+        $columns = $this->database->fetchFirstColumn(<<<SQL
+SELECT table_name || '.' || column_name FROM information_schema.columns
+WHERE table_schema = 'public' AND column_name LIKE '%name%' AND data_type IN ('text', 'character varying')
+ORDER BY 1
+SQL);
+
+        self::assertSame([], array_values(array_diff($columns, self::DELETED, self::NOT_DELETED)), 'Can it hold the name of somebody at an event? Then GetPlacesOfName + StoredNames, and a row in seedEverywhere().');
+        self::assertSame([], array_values(array_diff([...self::DELETED, ...self::NOT_DELETED], $columns)), 'These columns are gone.');
+    }
+
+    public function testTheNameIsGoneFromEveryColumnAndEverythingElseStays(): void
+    {
+        $this->seedEverywhere();
+        $before = $this->columnsWith('quixotine');
+        // Every place the test knows about was really written
+        self::assertGreaterThanOrEqual(28, count($before), implode(', ', $before));
+        $results = $this->database->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time');
+        $entries = $this->database->fetchAllAssociative('SELECT id, result_seconds, table_number FROM competition_participant_round ORDER BY id');
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $found = $this->places();
+        $deleted = $this->delete(array_column($found['places'], 'ref'));
+
+        self::assertSame(200, $deleted);
+        self::assertSame([], $this->columnsWith('quixotine'));
+        self::assertSame([], $this->columnsWith('zelda'));
+
+        self::assertSame($results, $this->database->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time'));
+        self::assertSame($entries, $this->database->fetchAllAssociative('SELECT id, result_seconds, table_number FROM competition_participant_round ORDER BY id'));
+
+        /** @var array<string, null|string> $person */
+        $person = $this->database->fetchAssociative('SELECT * FROM competition_participant WHERE id = :id', ['id' => Cup::PARTICIPANT_IVAN]);
+        self::assertMatchesRegularExpression('/^Hidden Puzzler [0-9A-F]{4}$/', (string) $person['name']);
+        self::assertNotNull($person['name_hidden_at']);
+        self::assertNotNull($person['name_deleted_at']);
+        self::assertNull($person['country']);
+        self::assertNull($person['email']);
+        self::assertNull($person['organizer_note']);
+
+        // A pair keeps the one who was not deleted
+        self::assertSame($person['name'] . ' & Ben Steady', $this->database->fetchOne('SELECT name FROM competition_team WHERE id = :id', ['id' => Cup::TEAM_SHARKS]));
+        self::assertSame($person['name'], $this->database->fetchOne('SELECT guest_name FROM puzzling_team_member WHERE guest_name IS NOT NULL'));
+    }
+
+    public function testOnlyTheTickedPlacesAreTouched(): void
+    {
+        $this->seedEverywhere();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $places = $this->places()['places'];
+        self::assertSame('participant:' . Cup::PARTICIPANT_IVAN, $places[0]['ref']);
+        self::assertTrue($places[0]['theirs']);
+
+        // Only what is certainly theirs goes when nothing is ticked
+        self::assertSame(200, $this->delete([]));
+        self::assertStringStartsWith('Hidden Puzzler', $this->nameOf(Cup::PARTICIPANT_IVAN));
+        self::assertSame(self::NAME, $this->database->fetchOne('SELECT guest_name FROM puzzling_team_member WHERE guest_name IS NOT NULL'));
+        self::assertContains('solving_time_graveyard.snapshot', $this->columnsWith('quixotine'));
+
+        // The rest is still found by what the row keeps of the name, and gets the same words
+        $left = $this->places()['places'];
+        self::assertContains(self::NAME, array_column($left, 'name'));
+        self::assertSame(200, $this->delete(array_column($left, 'ref')));
+        self::assertSame([], $this->columnsWith('quixotine'));
+        self::assertSame($this->nameOf(Cup::PARTICIPANT_IVAN), $this->database->fetchOne('SELECT guest_name FROM puzzling_team_member WHERE guest_name IS NOT NULL'));
+    }
+
+    public function testAnOrganiserCanNeitherAskNorDelete(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $this->browser->request('GET', self::API . '/places-of-name/' . Cup::PARTICIPANT_IVAN, server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(403, $this->delete([]));
+        self::assertSame('Ivan Last', $this->nameOf(Cup::PARTICIPANT_IVAN));
+
+        // Nor does the sheet offer it
+        $this->browser->request('GET', '/en/participants-sheet/' . Cup::COMPETITION_RESULTS_CUP);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('delete-name', (string) $this->browser->getResponse()->getContent());
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', '/en/participants-sheet/' . Cup::COMPETITION_RESULTS_CUP);
+        self::assertStringContainsString('delete-name', (string) $this->browser->getResponse()->getContent());
+    }
+
+    public function testNothingWritesADeletedNameAgain(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        self::assertSame(200, $this->delete([]));
+        $deletedName = $this->nameOf(Cup::PARTICIPANT_IVAN);
+
+        foreach ([['name', $deletedName, 'Ivan Last'], ['country', null, 'cz'], ['email', null, 'ivan@example.com'], ['nameHidden', 'hidden', null]] as [$field, $from, $to]) {
+            $answer = $this->change(['op' => 'field', 'participant' => Cup::PARTICIPANT_IVAN, 'field' => $field, 'from' => $from, 'to' => $to]);
+            self::assertStringContainsString('name_deleted', $answer, $field);
+        }
+
+        // Their place in the event is still the organiser's to manage
+        self::assertStringContainsString('"applied"', $this->change(['op' => 'field', 'participant' => Cup::PARTICIPANT_IVAN, 'field' => 'note', 'from' => null, 'to' => 'Paid in cash']));
+        self::assertSame($deletedName, $this->nameOf(Cup::PARTICIPANT_IVAN));
+        self::assertNotNull($this->database->fetchOne('SELECT name_hidden_at FROM competition_participant WHERE id = :id', ['id' => Cup::PARTICIPANT_IVAN]));
+    }
+
+    public function testTheOrganisersSheetsDoNotBringItBack(): void
+    {
+        $data = $this->rankingData();
+        [$source, $csv] = $this->importResults();
+        $ranking = $this->rankingOf($data);
+        $this->rename();
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        self::assertSame(200, $this->delete(array_column($this->places()['places'], 'ref')));
+        self::assertSame([], $this->columnsWith('quixotine'));
+        $results = $this->database->fetchAllAssociative('SELECT id, seconds_to_solve FROM puzzle_solving_time ORDER BY id');
+        $lines = $data->lines($ranking);
+
+        // The same results sheet once more: the same results, nobody new
+        self::applyTab(self::getContainer(), $source, '1', 'Night', $csv . "\r\nLate Team,0:50:00,4,,,,,,,,,");
+        self::assertSame([], $this->columnsWith('quixotine'));
+        self::assertCount(count($results) + 1, $this->database->fetchAllAssociative('SELECT id FROM puzzle_solving_time'));
+
+        // The same ranking list once more
+        $importId = $this->database->fetchOne('SELECT id FROM league_ranking_import WHERE league_id = :id', ['id' => $ranking]);
+        self::assertIsString($importId);
+        $data->bus->dispatch(new ImportRankingPoints($ranking, $importId, true, 'points.csv', self::rankingLines(), true, PlayerFixture::PLAYER_WITH_FAVORITES));
+        self::assertSame([], $this->columnsWith('quixotine'));
+        self::assertSame($lines, $data->lines($ranking));
+    }
+
+    private function seedEverywhere(): void
+    {
+        $container = self::getContainer();
+        $bus = $container->get(MessageBusInterface::class);
+        $data = $this->rankingData();
+        $id = static fn (): string => Uuid::uuid7()->toString();
+        $now = '2026-01-10 10:00:00';
+        $cup = Cup::COMPETITION_RESULTS_CUP;
+        $this->rename();
+
+        // A change of the sheet with its receipt: the name is in what was asked and in what was answered
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        self::assertStringContainsString('"applied"', $this->change(['op' => 'field', 'participant' => Cup::PARTICIPANT_IVAN, 'field' => 'name', 'from' => self::NAME, 'to' => 'Quixotine, Zelda']));
+        $this->change(['op' => 'field', 'participant' => Cup::PARTICIPANT_IVAN, 'field' => 'name', 'from' => 'Somebody', 'to' => 'Zelda']);
+        self::assertStringContainsString('"applied"', $this->change(['op' => 'field', 'participant' => Cup::PARTICIPANT_IVAN, 'field' => 'name', 'from' => 'Quixotine, Zelda', 'to' => self::NAME]));
+        self::assertStringContainsString('"applied"', $this->change(['op' => 'field', 'participant' => Cup::PARTICIPANT_IVAN, 'field' => 'note', 'from' => null, 'to' => 'Quixotine asked for a chair']));
+        $this->database->executeStatement("UPDATE competition_participant SET email = 'zelda@example.com', country = 'cz' WHERE id = :id", ['id' => Cup::PARTICIPANT_IVAN]);
+
+        $this->database->executeStatement('UPDATE competition_team SET name = :name WHERE id = :id', ['name' => self::NAME . ' & Ben Steady', 'id' => Cup::TEAM_SHARKS]);
+        $this->database->insert('participant_link_log', ['id' => $id(), 'competition_id' => $cup, 'participant_id' => Cup::PARTICIPANT_IVAN, 'participant_name' => self::NAME, 'player_name' => 'John Doe', 'action' => 'linked', 'at' => $now]);
+        $this->database->insert('guest_registration', ['id' => $id(), 'name' => self::NAME, 'email' => 'zelda@example.com', 'locale' => 'en', 'round_ids' => '[]', 'requested_at' => $now, 'competition_id' => $cup]);
+        $this->database->insert('competition_team_wish', ['id' => $id(), 'name' => self::NAME, 'asked_at' => $now, 'team_id' => Cup::TEAM_SHARKS, 'asked_by_id' => Cup::PARTICIPANT_ANNA]);
+        $this->database->insert('round_unofficial_result', ['id' => $id(), 'names' => json_encode([self::NAME, 'Ben Steady'], JSON_THROW_ON_ERROR), 'source' => 'host', 'status' => 'waiting', 'on_the_list' => 'false', 'created_at' => $now, 'updated_at' => $now, 'competition_id' => $cup, 'round_id' => Cup::ROUND_GROUP_A]);
+        $this->database->insert('online_advance_request', ['id' => $id(), 'status' => 'pending', 'typed_name' => self::NAME, 'wait_token' => bin2hex(random_bytes(16)), 'created_at' => $now, 'round_id' => Cup::ROUND_FINAL]);
+        [$row, $table] = [$id(), $id()];
+        $this->database->insert('table_row', ['id' => $row, 'position' => 91, 'round_id' => Cup::ROUND_GROUP_A]);
+        $this->database->insert('round_table', ['id' => $table, 'position' => 91, 'label' => '91', 'row_id' => $row]);
+        $this->database->insert('table_spot', ['id' => $id(), 'position' => 1, 'table_id' => $table, 'player_name' => self::NAME]);
+        $this->database->insert('wjpc_participant', ['id' => $id(), 'name' => self::NAME, 'country' => 'cz', 'rounds' => '[]']);
+        $this->database->insert('league_entrant', ['id' => $id(), 'name' => self::NAME, 'source' => 'manual', 'created_at' => $now, 'league_id' => LeagueFixture::LEAGUE_PAIRS]);
+        $this->database->insert('guest_link_request', ['id' => $id(), 'guest_key' => 'g:zelda quixotine', 'guest_name' => self::NAME, 'requested_at' => $now, 'requester_id' => PlayerFixture::PLAYER_REGULAR, 'target_id' => PlayerFixture::PLAYER_ADMIN]);
+        $stopwatch = $this->database->fetchOne('SELECT id FROM stopwatch LIMIT 1');
+        $this->database->insert('stopwatch_person', ['id' => $id(), 'guest_name' => self::NAME, 'added_at' => $now, 'position' => 1, 'stopwatch_id' => $stopwatch]);
+        [$question, $answer] = [$id(), $id()];
+        $this->seedQuestion($question);
+        $this->database->insert('competition_registration_answer', ['id' => $answer, 'answered_at' => $now, 'question_id' => $question, 'participant_id' => Cup::PARTICIPANT_ANNA]);
+        $this->database->insert('competition_registration_named_puzzler', ['id' => $id(), 'position' => 1, 'name' => self::NAME, 'answer_id' => $answer]);
+        $this->seedCheckIn();
+
+        // Somebody's partner
+        $bus->dispatch(new AddPuzzleSolvingTime(
+            timeId: Uuid::uuid7(),
+            userId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+            puzzleId: PuzzleFixture::PUZZLE_1500_02,
+            competitionId: null,
+            time: '01:00:00',
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [self::NAME],
+            finishedAt: null,
+            firstAttempt: false,
+            unboxed: false,
+        ));
+        $snapshot = json_encode(['team' => ['puzzlers' => [['player_name' => self::NAME]]]], JSON_THROW_ON_ERROR);
+        $this->database->insert('solving_time_graveyard', ['id' => $id(), 'solving_time_id' => $id(), 'deleted_at' => $now, 'deleted_via' => 'user', 'snapshot' => $snapshot]);
+        $this->database->insert('year_recap_community', ['id' => $id(), 'year' => 2019, 'payload' => $snapshot, 'facts_version' => 1, 'computed_at' => $now]);
+
+        // The organiser's sheets
+        $this->importResults();
+        $ranking = $this->rankingOf($data);
+        $this->database->executeStatement('UPDATE league_ranking_person SET shown_name = :shown WHERE league_id = :league AND name = :name', ['shown' => 'Quixotine Zelda', 'league' => $ranking, 'name' => self::NAME]);
+        $this->database->insert('league_ranking_taken_out', ['id' => $id(), 'name' => self::NAME, 'name_key' => 'zelda quixotine', 'scopes' => '[]', 'taken_out_at' => $now, 'league_id' => $ranking]);
+        $this->database->insert('league_ranking_shared_name', ['id' => $id(), 'name_key' => 'zelda quixotine', 'league_id' => $ranking]);
+        $container->get(EntityManagerInterface::class)->clear();
+    }
+
+    private function seedQuestion(string $id): void
+    {
+        $this->database->executeStatement(
+            "INSERT INTO competition_registration_question (id, competition_id, kind, position, created_at) VALUES (:id, :competition, 'people', 1, '2026-01-10 10:00:00')",
+            ['id' => $id, 'competition' => Cup::COMPETITION_RESULTS_CUP],
+        );
+    }
+
+    private function seedCheckIn(): void
+    {
+        $venue = Uuid::uuid7()->toString();
+        $this->database->executeStatement(
+            "INSERT INTO online_venue (id, organization_id, slug, passcode, created_at, passcode_changed_at) SELECT :id, id, 'canary-venue', 'canary', '2026-01-10 10:00:00', '2026-01-10 10:00:00' FROM organization LIMIT 1",
+            ['id' => $venue],
+        );
+        $this->database->insert('online_check_in_request', [
+            'id' => Uuid::uuid7()->toString(),
+            'status' => 'pending',
+            'typed_name' => self::NAME,
+            'instead_of_name' => self::NAME,
+            'teams' => json_encode([['round' => Cup::ROUND_PAIRS, 'name' => 'Team Zelda Quixotine', 'later' => false, 'members' => [['name' => self::NAME, 'player' => null]]]], JSON_THROW_ON_ERROR),
+            'created_at' => '2026-01-10 10:00:00',
+            'venue_id' => $venue,
+            'competition_id' => Cup::COMPETITION_RESULTS_CUP,
+        ]);
+    }
+
+    /**
+     * @return array{EventResultsSheet, string}
+     */
+    private function importResults(): array
+    {
+        $source = $this->createResultsSource(self::getContainer());
+        $csv = self::sheetCsv([
+            'First Team,0:40:00,4,,Night,Hall,"Springfield, MN",10/1/26,7:00 PM,90,Teams,https://myspeedpuzzling.com/en/puzzle/' . PuzzleFixture::PUZZLE_500_01,
+            'Team Zelda Quixotine,0:45:00,4,,,,,,,,,',
+            'Zelda Quixotine,0:55:00,1,,,,,,,,,',
+        ]);
+        self::applyTab(self::getContainer(), $source, '1', 'Night', $csv);
+
+        return [$source, $csv];
+    }
+
+    private function rankingOf(RankingData $data): string
+    {
+        $ranking = $data->ranking();
+        $data->import($ranking, self::rankingLines());
+
+        return $ranking;
+    }
+
+    /**
+     * @return list<\SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine>
+     */
+    private static function rankingLines(): array
+    {
+        return [
+            RankingData::imported(self::NAME, 'Spring Cup', '2026-03-07', 90, 'cz'),
+            RankingData::imported(self::NAME, 'Autumn Cup', '2026-09-07', 80, 'cz'),
+            RankingData::imported('Kim Marsh', 'Spring Cup', '2026-03-07', 70),
+        ];
+    }
+
+    private function rename(): void
+    {
+        $this->database->executeStatement('UPDATE competition_participant SET name = :name WHERE id = :id', ['name' => self::NAME, 'id' => Cup::PARTICIPANT_IVAN]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+    }
+
+    private function nameOf(string $participantId): string
+    {
+        $name = $this->database->fetchOne('SELECT name FROM competition_participant WHERE id = :id', ['id' => $participantId]);
+        self::assertIsString($name);
+
+        return $name;
+    }
+
+    /**
+     * @return list<string> the columns of the whole database that hold the text
+     */
+    private function columnsWith(string $text): array
+    {
+        /** @var list<array{table_name: string, column_name: string}> $columns */
+        $columns = $this->database->fetchAllAssociative(<<<SQL
+SELECT c.table_name, c.column_name FROM information_schema.columns c
+INNER JOIN information_schema.tables t ON t.table_name = c.table_name AND t.table_schema = c.table_schema AND t.table_type = 'BASE TABLE'
+WHERE c.table_schema = 'public' AND c.data_type IN ('text', 'character varying', 'character', 'json', 'jsonb', 'ARRAY')
+ORDER BY 1, 2
+SQL);
+        $tables = [];
+
+        foreach ($columns as $column) {
+            $tables[$column['table_name']][] = $column['column_name'];
+        }
+
+        $found = [];
+
+        foreach ($tables as $table => $names) {
+            $counts = $this->database->fetchAssociative(sprintf(
+                'SELECT %s FROM "%s"',
+                implode(', ', array_map(static fn (string $name): string => sprintf('COUNT(*) FILTER (WHERE "%s"::text ILIKE :text) AS "%s"', $name, $name), $names)),
+                $table,
+            ), ['text' => '%' . $text . '%']);
+
+            foreach ($counts === false ? [] : $counts as $name => $count) {
+                if ($count > 0) {
+                    $found[] = $table . '.' . $name;
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @return array{places: list<array{ref: string, name: string, where: string, theirs: bool}>, accounts: list<array{name: string, url: string}>, inPageText: bool}
+     */
+    private function places(): array
+    {
+        $this->browser->request('GET', self::API . '/places-of-name/' . Cup::PARTICIPANT_IVAN, server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+
+        /** @var array{places: list<array{ref: string, name: string, where: string, theirs: bool}>, accounts: list<array{name: string, url: string}>, inPageText: bool} $found */
+        $found = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        foreach ($found['places'] as $place) {
+            self::assertStringNotContainsString('participants_sheet_delete_name', $place['where']);
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param list<string> $places
+     */
+    private function delete(array $places): int
+    {
+        $this->browser->catchExceptions(false);
+        $this->post('/delete-name', ['participant' => Cup::PARTICIPANT_IVAN, 'places' => $places]);
+        $this->browser->catchExceptions(true);
+
+        return $this->browser->getResponse()->getStatusCode();
+    }
+
+    /**
+     * @param array<string, null|string> $change
+     */
+    private function change(array $change): string
+    {
+        $this->post('/changes', ['changesetId' => Uuid::uuid7()->toString(), 'dryRun' => false, 'groups' => [['id' => 'g', 'changes' => [$change]]]]);
+        self::assertResponseIsSuccessful();
+
+        return (string) $this->browser->getResponse()->getContent();
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    private function post(string $path, array $body): void
+    {
+        $this->browser->request('POST', self::API . $path, server: [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_ORIGIN' => 'http://localhost',
+            'HTTP_X_CSRF_TOKEN' => 'csrf-token',
+        ], content: json_encode($body, JSON_THROW_ON_ERROR));
+    }
+}

@@ -269,6 +269,7 @@ final class PlanBuilder
                 playerCode: $participant['playerCode'] ?? null,
                 playerMasked: $participant['playerMasked'] ?? false,
                 email: $participant['email'] ?? null,
+                nameDeleted: $participant['nameDeleted'] ?? false,
             );
             $person->before = $person->state();
             $this->people[$person->key] = $person;
@@ -508,6 +509,15 @@ final class PlanBuilder
 
         if ($matchedKey !== null) {
             $person = $this->people[$matchedKey];
+
+            // The list still has somebody whose name was deleted: their place and rounds follow it, who they are does not
+            if ($person->nameDeleted) {
+                $row->messages[] = self::message('name_deleted', ['%row%' => $rowNum, '%name%' => $person->name]);
+                $name = $person->name;
+                [$countryCode, $email, $validPlayerId] = [null, null, null];
+                // Some lists have the address in place of a number
+                $externalId = is_string(ParticipantEmail::read($externalId)) ? '' : $externalId;
+            }
 
             // A spelling matched by the name key renames the person once - a further row of theirs written another
             // way does not flip the name back and forth (it is reported, D17)

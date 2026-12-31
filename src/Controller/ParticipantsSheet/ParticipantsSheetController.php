@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\FormData\ExcelImportFormData;
 use SpeedPuzzling\Web\FormType\ExcelImportFormType;
 use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -113,7 +114,15 @@ final class ParticipantsSheetController extends AbstractController
             $this->generateUrl($route, ['roundId' => self::ROUND_PLACEHOLDER_ID]),
         );
 
+        // Deleting a name for good (hidden-names.md) is an admin's, never an organiser's: without the addresses the sheet
+        // does not offer it
+        $deleteName = $this->isGranted(AdminAccessVoter::ADMIN_ACCESS) ? [
+            'placesOfName' => str_replace(self::ROUND_PLACEHOLDER_ID, '__PARTICIPANT__', $this->generateUrl('participants_sheet_places_of_name', ['competitionId' => $competitionId, 'participantId' => self::ROUND_PLACEHOLDER_ID])),
+            'deleteName' => $this->generateUrl('participants_sheet_delete_name', ['competitionId' => $competitionId]),
+        ] : [];
+
         return [
+            ...$deleteName,
             'state' => $state,
             'version' => $this->generateUrl('participants_sheet_version', ['competitionId' => $competitionId]),
             'changes' => $this->generateUrl('participants_sheet_changes', ['competitionId' => $competitionId]),

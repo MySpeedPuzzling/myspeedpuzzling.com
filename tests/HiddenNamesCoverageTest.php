@@ -47,6 +47,7 @@ final class HiddenNamesCoverageTest extends TestCase
         'Query/GetParticipantOnlineMedia.php' => 'The internal API and the deletion of somebody\'s online media: admins only.',
         'Query/GetParticipantsToConfirm.php' => self::ORGANISER,
         'Query/GetPartnersAtEvent.php' => self::OWN,
+        'Query/GetPlacesOfName.php' => 'Where a name is stored, for the admin who deletes it for good.',
         'Query/GetRankingEvidence.php' => self::ORGANISER,
         'Query/GetRoundEntryTags.php' => self::PRINTED,
         'Query/GetRoundRegistrations.php' => self::ORGANISER,

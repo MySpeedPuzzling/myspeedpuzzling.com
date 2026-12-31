@@ -416,6 +416,7 @@ FROM (
         ) AS uses_online_timing,
         cp.phone,
         cp.name_hidden_at IS NOT NULL AS name_hidden,
+        cp.name_deleted_at IS NOT NULL AS name_deleted,
         (
             SELECT EXISTS (SELECT 1 FROM competition asking WHERE asking.id = :competitionId AND {$asksForPhone})
                 OR EXISTS (SELECT 1 FROM competition_participant with_phone WHERE with_phone.competition_id = :competitionId AND with_phone.phone IS NOT NULL)
@@ -456,7 +457,7 @@ SQL,
 
         $people = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, name: string, country: null|string, external_id: null|string, organizer_note: null|string, email: null|string, claim_invited_at: null|string, claim_invitations_refused_at: null|string, source: string, deleted_at: null|string, connected_at: null|string, connected_via: null|string, registration_status: null|string, registered_at: null|string, paid_at: null|string, checked_in_at: null|string, waitlist_position: null|int|string, registration_managed: bool, registration_by_round: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, online_token: null|string, guest_email: null|string, uses_online_timing: bool, phone: null|string, name_hidden: bool, has_phones: bool} $row */
+            /** @var array{id: string, name: string, country: null|string, external_id: null|string, organizer_note: null|string, email: null|string, claim_invited_at: null|string, claim_invitations_refused_at: null|string, source: string, deleted_at: null|string, connected_at: null|string, connected_via: null|string, registration_status: null|string, registered_at: null|string, paid_at: null|string, checked_in_at: null|string, waitlist_position: null|int|string, registration_managed: bool, registration_by_round: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, online_token: null|string, guest_email: null|string, uses_online_timing: bool, phone: null|string, name_hidden: bool, name_deleted: bool, has_phones: bool} $row */
             $playerId = $row['player_id'] !== null ? strtolower($row['player_id']) : null;
             $managed = $registrationManaged ?? $row['registration_managed'];
             // A removed participant's link opens nothing any more (OnlineAccess) - not shown
@@ -506,6 +507,7 @@ SQL,
                 phone: $row['phone'],
                 hasPhones: $row['has_phones'],
                 isNameHidden: $row['name_hidden'],
+                isNameDeleted: $row['name_deleted'],
                 answers: $answers?->of(strtolower($row['id']), array_keys($places[strtolower($row['id'])]->rounds ?? [])),
             );
         }

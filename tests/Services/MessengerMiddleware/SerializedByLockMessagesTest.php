@@ -160,6 +160,7 @@ use SpeedPuzzling\Web\Message\FinishImport;
 use SpeedPuzzling\Web\Message\FinishSettledImport;
 use SpeedPuzzling\Web\Message\GenerateTableLayout;
 use SpeedPuzzling\Web\Message\GoOnWithImport;
+use SpeedPuzzling\Web\Message\DeletePersonName;
 use SpeedPuzzling\Web\Message\ImportLeagueRoster;
 use SpeedPuzzling\Web\Message\ImportRankingPoints;
 use SpeedPuzzling\Web\Message\JoinCompetition;
@@ -711,6 +712,8 @@ final class SerializedByLockMessagesTest extends TestCase
             new KeepRankingPeopleApart($leagueId, 'person', 'other'),
             new BringBackRankingPerson($leagueId, 'taken-out'),
             new SplitRankingPerson($leagueId, 'person', []),
+            // A person's name deleted for good, found in a ranking: the league's key first, then the events'
+            new DeletePersonName('event', 'participant', 'player', [], [], [$leagueId]),
         ];
 
         self::assertSame('league:' . strtolower($leagueId), $key);
@@ -744,6 +747,17 @@ final class SerializedByLockMessagesTest extends TestCase
             CompetitionParticipantsLock::key('018d0060-0000-0000-0000-000000000001'),
             CompetitionParticipantsLock::key('018d0060-0000-0000-0000-000000000002'),
         ], $message->moreLockKeys());
+    }
+
+    /**
+     * A name found in no ranking: only the events are locked - the person's own and every other one among the places
+     */
+    public function testDeletingANameLocksEveryEventItIsFoundIn(): void
+    {
+        $message = new DeletePersonName('018d0060-0000-0000-0000-000000000001', 'participant', 'player', [], ['018d0060-0000-0000-0000-000000000002']);
+
+        self::assertSame(CompetitionParticipantsLock::key('018d0060-0000-0000-0000-000000000001'), $message->lockKey());
+        self::assertContains(CompetitionParticipantsLock::key('018d0060-0000-0000-0000-000000000002'), $message->moreLockKeys());
     }
 
     /**

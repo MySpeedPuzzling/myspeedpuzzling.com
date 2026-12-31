@@ -56,11 +56,13 @@ readonly final class ParticipantsSheetPerson implements \JsonSerializable
         public null|array $answers = null,
         // Hidden from the public (hidden-names.md). In the JSON only of who is, so everybody else's state is what it always was
         public bool $isNameHidden = false,
+        // Deleted for good by an admin (hidden-names.md): nobody knows it, nothing writes one here again. Always hidden too
+        public bool $isNameDeleted = false,
     ) {
     }
 
     /**
-     * @return array{id: string, name: string, country: null|string, externalId: null|string, note: null|string, email: null|string, invitedAt: null|string, invitationsRefused: bool, source: string, removedAt: null|string, connectedAt: null|string, linkedVia: null|string, player: null|ParticipantsSheetPlayer, registration: null|ParticipantsSheetRegistration, playerResultRounds: list<string>, online?: ParticipantsSheetOnlineLink, guestEmail?: string, phone?: null|string, answers?: object, nameHidden?: string}
+     * @return array{id: string, name: string, country: null|string, externalId: null|string, note: null|string, email: null|string, invitedAt: null|string, invitationsRefused: bool, source: string, removedAt: null|string, connectedAt: null|string, linkedVia: null|string, player: null|ParticipantsSheetPlayer, registration: null|ParticipantsSheetRegistration, playerResultRounds: list<string>, online?: ParticipantsSheetOnlineLink, guestEmail?: string, phone?: null|string, answers?: object, nameHidden?: string, nameDeleted?: true}
      */
     public function jsonSerialize(): array
     {
@@ -100,6 +102,10 @@ readonly final class ParticipantsSheetPerson implements \JsonSerializable
 
         if ($this->isNameHidden) {
             $json['nameHidden'] = SheetChangeField::NAME_IS_HIDDEN;
+        }
+
+        if ($this->isNameDeleted) {
+            $json['nameDeleted'] = true;
         }
 
         return $json;

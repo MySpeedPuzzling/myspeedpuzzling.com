@@ -300,7 +300,7 @@ readonly final class OfficialEntryProfileStates
         return $entry->isViewers || (
             $viewer['has_entry'] === false
             && $entry->hasLinkedPlayer() === false
-            && (($entry->isTeam && $entry->entrants === []) || self::hasViewersName($entry, $viewer))
+            && (($entry->isTeam && $entry->entrants === [] && $entry->teamName !== null) || self::hasViewersName($entry, $viewer))
         );
     }
 

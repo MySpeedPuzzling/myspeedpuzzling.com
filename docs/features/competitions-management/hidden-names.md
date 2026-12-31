@@ -15,7 +15,7 @@ overwrite the name, and then the organiser lost it too.
 | Who decides | The event's organisers and admins, for one person at a time. |
 | The organiser's tables | Keep the real name. "It must always be there for them." |
 | Names of everybody else | Stay in full. Short names only where the organiser chose them (`participant-names-privacy.md`). Short names for all by default were turned down. |
-| Deleting a name for good | A second action, for admins only - not built yet (docs/TODO.md). |
+| Deleting a name for good | A second action, for admins only, on a formal request: the organiser does not see the name any more either. "Deleting a name" below. |
 
 ## The rule
 
@@ -45,6 +45,44 @@ readers are the same ones, and an organiser, a judge, the check-in and one's own
 - Cached standings, league tables and rankings over time start anew in the same request (`HiddenNamesLiveUpdates`), so the name is
   gone at once.
 
+## Deleting a name
+
+For a formal request (a person asks us, or a service writes for them) that hiding does not answer. **Admins only, cannot be
+undone.** Time, place, rounds and team mates stay.
+
+1. "Delete name…" in the row's ⋯ or the person's panel of the participants sheet. The page has the two addresses
+   (`placesOfName`, `deleteName`) only for an admin, and both answer 403 to anybody else.
+2. `GetPlacesOfName` looks through every event and everything else that keeps somebody's name, and lists what it found. All
+   ticked; what belongs to a namesake is unticked. The person's own row and what is tied to it cannot be unticked. Below the
+   list stands what only a person can deal with: a player account of that name, the event page's own text.
+3. `DeletePersonName` (locks of every event and ranking among the places) looks again and deletes through `StoredNames`, one
+   way per `NamePlaceKind`. It is not one of the sheet's changes: no receipt, no Undo.
+
+**What stands there afterwards**: "Hidden Puzzler 4F2A". The four characters are made up for each deletion, so two deleted
+people stay two people for a judge, a ranking and an import. The public pages of the event say "Hidden Puzzler"
+(`name_hidden_at` is set too). Results the person had with other players, and results imported from a sheet, show it with
+the characters.
+
+**How a name is compared**: folded, words in any order ("Doe, Jane" = "JANE DOE"), alone, after "Team" / "Team of", or in a
+list of people ("Jane Doe & Ann Bee"). A name inside any other text is not found, and "Jane Doe Junior" is somebody else.
+
+**It never comes back.** `deleted_name_key` = a keyed hash of the name (`DeletedNameKey`), so an organiser's list that still has
+the name is recognised, and nobody can read or guess the name from the database:
+
+| The list again | What happens |
+|---|---|
+| Participants file | The row is the same person; only rounds and pairs/teams are taken. The preview says that the name was deleted (`DeletedNamesInFile`). |
+| Results sheet | The row is the same result, times are updated (`DeletedNamesInResultsSheet`, team key `deleted:<hash>`). |
+| List of ranking points | The line stays exactly as it is (`RankingListDiff::$nameless`). |
+| Participants sheet | Name, country, e-mail, phone, "show the name" and linking a profile are refused (`name_deleted`). Note and External ID stay open. |
+
+Also deleted: the person's country, e-mail, phone, note, registration answers, links, the change trail of the sheet and the
+link log, the organiser's stored read of the results sheet (read again by "Check sheet"), and the partner's name in kept copies
+of results (`NamesInKeptCopies`) unless one of the partner places was unticked.
+
+**Not deleted, on purpose**: a player account (its owner deletes it), what players keep for themselves (messages, imported
+files, notes, whom they lent a puzzle to), and the organiser's own spreadsheet. Backups lose the name as they expire.
+
 ## Not covered
 
 - What a player shows themself: their own results on their profile, their offers and puzzles brought to an event.
@@ -53,6 +91,9 @@ readers are the same ones, and an organiser, a judge, the check-in and one's own
 - Printed name tags, the video of a stream that already ran, search engines' copies.
 
 ## Guards
+
+- `tests/DeletePersonNameEverywhereTest.php` - writes a made-up person into every place, deletes the name and reads every text
+  and JSON column of the database for it. **A new column with "name" in it fails there until somebody decides about it.**
 
 - `tests/HiddenNamesCoverageTest.php` - every statement that reads a participant's name asks who is hidden, or says why its
   readers may see it.

@@ -38,7 +38,7 @@ class StopwatchPerson
         #[Immutable]
         public null|Player $player,
         #[Column(nullable: true)]
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         public null|string $guestName,
         #[ManyToOne]
         #[JoinColumn(onDelete: 'SET NULL')]
@@ -59,6 +59,14 @@ class StopwatchPerson
     public function goesOnWith(Stopwatch $stopwatch): void
     {
         $this->stopwatch = $stopwatch;
+    }
+
+    /**
+     * The person's name was deleted for good (hidden-names.md "Deleting a name")
+     */
+    public function deleteName(string $deletedName): void
+    {
+        $this->guestName = $deletedName;
     }
 
     /**

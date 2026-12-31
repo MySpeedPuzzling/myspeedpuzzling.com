@@ -5,7 +5,7 @@ import { showFold } from '../notification_fold.js';
 const OWN_MEANING = 'a, button, [data-notification-fold-target="list"]';
 
 /**
- * One puzzler's finishes of one day folded into one notification (docs/features/notifications.md "Folding"): the whole
+ * Several notifications folded into one row (docs/features/notifications.md "Folding"): the whole
  * row opens and closes the list under it, the round button is the same for the keyboard and screen readers.
  */
 export default class extends Controller {

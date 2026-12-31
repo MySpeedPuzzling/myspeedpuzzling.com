@@ -1,0 +1,39 @@
+{#
+    The applause of one heading and month as one row, or who was faster than the reader (docs/features/notifications.md
+    "Folding"): the two newest puzzlers the reader may see by name, everybody else counted, each person once.
+      - group (NotificationGroup with its fold), people (null|NotificationFoldPeople), look, position, is_new
+#}
+{%- set fold = group.fold -%}
+{%- set words = fold.isApplause ? 'notifications.fold.applause' : 'notifications.fold.faster' -%}
+{%- set named = people.named|default([]) -%}
+{%- set finishes = (words ~ '.finishes')|trans({'%count%': fold.isApplause ? fold.size : people.puzzles|default(fold.size)}) -%}
+{%- embed 'notifications/_fold_frame.html.twig' with {kind: fold.isApplause ? 'applause-fold' : 'faster-fold', list_id: 'ntf-' ~ fold.key, toggle_label: (words ~ '.show')|trans({'%count%': fold.size})} -%}
+    {%- block who -%}
+    <div class="ntf-who{{ named|length > 1 ? ' ntf-who-group' }}">
+        {%- for person in named -%}
+            {{ include('notifications/_who.html.twig', {player_id: person.id, name: person.name, avatar: person.avatar, country: person.country, small: named|length > 1}) }}
+        {%- else -%}
+            {{ include('notifications/_who.html.twig', {player_id: null, name: null, avatar: null, country: null, icon: fold.isApplause ? 'applause' : 'stopwatch'}) }}
+        {%- endfor -%}
+    </div>
+    {%- endblock -%}
+
+    {%- block text -%}
+        {%- import _self as m -%}
+        {%- if named is empty -%}
+            {{ (words ~ '.anonymous')|trans({'%count%': people.count|default(1), '%finishes%': finishes|e})|raw }}
+        {%- else -%}
+            {%- set who = {'%name%': m.person(named[0]), '%other%': named[1] is defined ? m.person(named[1]) : '', '%finishes%': finishes|e} -%}
+            {%- set others = people.others -%}
+            {{ (words ~ (named|length == 1 ? '.one' : '.two') ~ (others > 0 ? '_and_others'))|trans(who|merge({'%count%': others}))|raw }}
+        {%- endif -%}
+    {%- endblock -%}
+
+    {%- macro person(person) -%}
+        <a class="ntf-person" href="{{ path('player_profile', {playerId: person.id}) }}"{{ player_card(person.id, hidden: false) }}>{{ person.name }}</a>
+    {%- endmacro -%}
+
+    {%- block rows -%}
+        {{ include('notifications/_fold_about_rows.html.twig', {finishes: group.notifications, fold_key: fold.key, next_offset: fold.size > group.notifications|length ? constant('SpeedPuzzling\\Web\\Query\\GetNotifications::FOLD_ROWS') : null, since: look.since}, with_context = false) }}
+    {%- endblock -%}
+{%- endembed -%}

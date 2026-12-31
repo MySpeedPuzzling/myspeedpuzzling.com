@@ -80,7 +80,7 @@ const settle = () => new Promise((resolve) => { setTimeout(resolve, 5); });
 const row = (id) => (Array.isArray(id)
     ? `<li class="ntf-row ntf-fold" data-ntf="${id[0]}" data-controller="notification-fold"><button data-notification-fold-target="toggle" data-action="notification-fold#toggle" aria-expanded="false"></button>
         <ul data-notification-fold-target="list" hidden>${id.map((one) => `<li data-ntf="${one}"></li>`).join('')}</ul></li>`
-    : `<li class="ntf-row" data-ntf="${id}"></li>`);
+    : id.startsWith('<') ? id : `<li class="ntf-row" data-ntf="${id}"></li>`);
 const lines = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => `n${from + i}`);
 
 /** What Turbo does: the next page, its scroll, `turbo:load` */
@@ -239,6 +239,20 @@ const scenarios = {
         window.localStorage.setItem('msp-push-offer-dismissed', '1');
         await visit('restore', lines(1, 40), { offer: offer(), turboScroll: 1000 });
         assert.equal(offered(), false);
+    },
+    async 'a fold of applause is found by its own name, whatever stands first in it by now'() {
+        const fold = (...ids) => `<li class="ntf-row ntf-fold" data-ntf="${ids[0]}" data-fold="applause-you-2026-12" data-controller="notification-fold"><button data-notification-fold-target="toggle" data-action="notification-fold#toggle" aria-expanded="false"></button>
+        <ul data-notification-fold-target="list" hidden>${ids.map((one) => `<li data-ntf="${one}"></li>`).join('')}</ul></li>`;
+        await fresh();
+        await visit('advance', [fold('n1', 'n2'), ...lines(3, 40)]);
+        $('.ntf-fold button').click();
+        await away();
+        const kept = JSON.parse(window.localStorage.getItem('msp-notifications-place')).lists.all;
+        assert.deepEqual([kept.open, kept.newest], [['applause-you-2026-12'], 'n9'], 'the newest is a notification, never the fold');
+        // Somebody applauded again meanwhile
+        await visit('restore', [fold('n91', 'n1', 'n2'), ...lines(3, 40)]);
+        assert.equal($('.ntf-fold').classList.contains('is-open'), true);
+        assert.equal($('.ntf-fold ul').hidden, false);
     },
     async 'only ids, one number and whether the offer stood there are kept'() {
         await fresh();

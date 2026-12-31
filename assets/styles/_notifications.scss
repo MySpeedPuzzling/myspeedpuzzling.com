@@ -186,7 +186,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     min-width: 0;
     overflow-wrap: anywhere;
 
-    // A sentence: the time stands at the right end of its first line, the words flow around it
+    // A sentence, a folded one too: the time stands at the right end of its first line, the words flow around it
     > .hf-when {
         float: right;
         margin-left: 8px;
@@ -202,6 +202,10 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
 
 .ntf-names {
     min-width: 0;
+}
+
+.ntf-names,
+.ntf-fold .ntf-person {
     font-weight: $font-weight-semibold;
 }
 
@@ -258,7 +262,10 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     width: fit-content;
     max-width: 100%;
     margin: 4px 0 0;
-    padding: 4px 9px;
+    // Above and below a border, not a padding: the tops of the cut third line would show in a padding
+    padding: 0 9px;
+    border: 0 solid transparent;
+    border-block-width: 4px;
     border-radius: 8px;
     background: $fill;
     color: $text;
@@ -529,7 +536,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     display: none !important;
 }
 
-// --- Folding: one puzzler's finishes of one day -------------------------------------------------------------------------
+// --- Folding: one puzzler's finishes of one day, a month of applause -------------------------------------------------------------------------
 
 .ntf-fold {
     cursor: pointer;
@@ -652,6 +659,32 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     .ntf-picture,
     .ntf-picture img {
         border-radius: 6px;
+    }
+}
+
+// Who applauded this one, or both times
+.ntf-fold-who {
+    color: $text;
+    font-size: .8125rem;
+    overflow-wrap: anywhere;
+}
+
+// The next finishes come when the reader gets there; their list goes on with the one it stands in
+.ntf-fold-more {
+    min-height: 1px;
+
+    .ntf-fold-list {
+        margin: 0;
+        padding: 0;
+    }
+
+    .ls-block {
+        width: $ntf-avatar;
+        height: 30px;
+    }
+
+    .ls-bar {
+        margin: 4px 0 8px;
     }
 }
 

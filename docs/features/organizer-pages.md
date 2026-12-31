@@ -120,6 +120,10 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   every submit it sends itself: `defaultPrevented` read after it has run says nothing about a refusal. A guard whose question is
   answered "no" says so on the document (`organizer:stays`) and every form of the page is guarded again; so is every form after
   a save that failed. The real Turbo runs it in `tests/organizer-leave-guard-harness.mjs`.
+  **The apps' own Back asks too** (2026-12-31; the arrow, the iPhone's swipe, Android's Back): it left at once, and what was typed was
+  gone, while a link and the wizard's own Back asked. The guard sets `held` on the element every page of the apps has for its open
+  windows ([native-chrome.md](mobile-apps/native-chrome.md) "Back over unsaved text"); several forms ask one question. A page or a form
+  adds nothing. The pages of online events have no such element until March 2027 and stay as they are (docs/TODO.md).
 - **After a save** the page lands on what changed (`organizer-landing`; the flash `ManageLeagueWeeksController::LANDING_FLASH`
   holds its id): opened, lit up for a moment (of a whole `mng-section` its card), focused - and the message says what happened ("Tue, 15 Dec is now in Week 4.",
   `LeagueWeeksChange`), which floats; one that must be read stands above the content and floats too when that is off the screen. Its `show` action does the same for a link to "#id".

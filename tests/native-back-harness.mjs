@@ -80,11 +80,14 @@ const application = Application.start(window.document.documentElement);
 application.register('native-leave-guard', Guard);
 application.register('native-overlay', Overlay);
 
+const { LeaveGuard } = await import('../assets/organizer_leave_guard.js');
 const { document } = window;
 const $ = (selector) => document.querySelector(selector);
 const settle = (ms = 0) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const changed = () => document.dispatchEvent(new CustomEvent('msp:overlay-changed'));
 const WINDOWS = '<div data-controller="native-leave-guard" data-native-leave-guard-windows-value="true"></div>';
+// An organiser's page: its forms ask through the element of the windows (organizer_leave_guard.js)
+const ORGANISER = '<form id="a"><input name="a"></form><form id="b"><input name="b"></form>';
 const FORM = '<div id="form" data-controller="native-leave-guard"></div>';
 const MODAL = '<div class="modal" id="window" tabindex="-1"><div class="modal-dialog"><div class="modal-content"></div></div></div>';
 
@@ -112,6 +115,31 @@ const NEXT = 'https://msp.test/next';
 const visit = () => says('turbo:before-visit', { url: NEXT });
 const begins = (url = NEXT) => says('turbo:visit', { url });
 const touch = (type = 'touchend') => document.body.dispatchEvent(new Event(type, { bubbles: true }));
+
+// Its forms, each unsaved once something is typed; every question it asks, and the answer it gets
+let organisers = [];
+
+async function organiser(html, answer = true) {
+    organisers.forEach((guard) => guard.stop());
+    const shell = await page(html + ORGANISER);
+    const asked = [];
+    const box = { asked, answer };
+    window.confirm = (question) => {
+        asked.push(question);
+
+        return box.answer;
+    };
+    organisers = ['a', 'b'].map((id) => new LeaveGuard($(`#${id}`), () => $(`#${id} input`)?.value !== '', `leave ${id}?`, window));
+    await settle();
+
+    return { shell, box };
+}
+
+async function type(id) {
+    $(`#${id} input`).value = 'typed';
+    $(`#${id} input`).dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+}
 
 const card = () => {
     const layer = document.createElement('div');
@@ -489,6 +517,66 @@ const scenarios = {
         dialog.remove();
         dialog.dispatchEvent(new Event('close'));
         assert.equal(shell.held, false);
+    },
+    async 'an organiser\'s form, nothing typed: Back is the app\'s own'() {
+        const { shell, box } = await organiser(WINDOWS);
+        assert.equal(shell.held, false);
+        shell.back();
+        assert.deepEqual([shell.left, box.asked], [1, []]);
+    },
+    async 'an organiser\'s form with something typed: "no" stays and is asked again, after "yes" nothing is asked any more'() {
+        const { shell, box } = await organiser(WINDOWS, false);
+        await type('a');
+        assert.equal(shell.held, true);
+        shell.back();
+        await settle();
+        assert.deepEqual([shell.left, shell.held, $('#a input').value], [0, true, 'typed']);
+        box.answer = true;
+        shell.back();
+        await settle();
+        assert.deepEqual([shell.left, shell.held, box.asked], [1, false, ['leave a?', 'leave a?']]);
+        shell.back();
+        assert.deepEqual([shell.left, box.asked.length], [2, 2]);
+    },
+    async 'two organiser\'s forms with something typed: one question; one of them put back leaves the other\'s hold'() {
+        const { shell, box } = await organiser(WINDOWS);
+        await type('a');
+        await type('b');
+        $('#a input').value = '';
+        $('#a input').dispatchEvent(new Event('change', { bubbles: true }));
+        await settle();
+        assert.equal(shell.held, true);
+        await type('a');
+        shell.back();
+        await settle();
+        assert.deepEqual([shell.left, shell.held, box.asked], [1, false, ['leave a?']]);
+    },
+    async 'a window over an organiser\'s typed form: it closes without a question, the next Back asks'() {
+        const { shell, box } = await organiser(WINDOWS + MODAL, false);
+        await type('a');
+        await open();
+        shell.back();
+        await settle(20);
+        assert.deepEqual([$('#window').classList.contains('show'), shell.held, shell.left, box.asked], [false, true, 0, []]);
+        shell.back();
+        assert.deepEqual([shell.left, box.asked], [0, ['leave a?']]);
+    },
+    async 'Android, an organiser\'s typed form: `overlay` with nothing to close is no step of its own, one question'() {
+        const { shell, box } = await organiser(`${WINDOWS}<div data-controller="native-overlay"></div>`);
+        await type('a');
+        shell.overlay();
+        assert.deepEqual([shell.left, box.asked], [0, []]);
+        shell.back();
+        assert.deepEqual([shell.left, box.asked], [1, ['leave a?']]);
+    },
+    async 'an organiser\'s form on a page of an online event: Back is the app\'s own, as before'() {
+        const { shell, box } = await organiser(FORM);
+        await type('a');
+        assert.deepEqual([shell.held, $('#form').hasAttribute('data-native-leave-guard-held-value')], [false, false]);
+        shell.back();
+        assert.deepEqual([shell.left, box.asked], [1, []]);
+        organisers.forEach((guard) => guard.stop());
+        organisers = [];
     },
 };
 

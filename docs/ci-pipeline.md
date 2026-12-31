@@ -113,9 +113,12 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
   `debug: false`, which loads a second container (+90-117 MB). The runner has 16 GB, at least 10 GB of them stayed
   available. `bin/worktree` stays at 512: four workers of 0.9-1 GB each are close to its container's 4 GB. Larger
   interned strings (64 MB instead of 16) saved up to ~60 MB and were full again, so they were left alone.
-- **Next limit to watch: the number of files.** 30,132 of 32,531 keys were in use (`opcache.max_accelerated_files` 20000
-  rounds up to that prime; a file takes one or two keys). To measure: `opcache_get_status(false)['opcache_statistics']`,
-  `num_cached_keys` against `max_cached_keys`, at the end of a worker. `cache_full` is true for this limit too.
+- **The number of files is a limit too, and was reached (2026-12-31).** The image's `opcache.max_accelerated_files` 20000
+  rounds up to a prime of 32,531 keys, and a file takes one or two. 30,132 were in use when measured; in the first run
+  with the line below, a worker of group 2/4 ended with all 32,531 and no memory wasted - every further file then goes
+  into the worker's own memory. `test.yml` sets `PHP_OPCACHE_MAX_ACCELERATED_FILES=40000` = 65,407 keys, for ~1.3 MB
+  per worker. To measure: `opcache_get_status(false)['opcache_statistics']`, `num_cached_keys` against
+  `max_cached_keys`, at the end of a worker. `cache_full` is true for this limit too.
 - **A worker says it itself:** when its opcache ended full, waiting for a restart or with more than 100 MB wasted,
   `tests/bootstrap.php` writes one line to `var/opcache-warnings.log`, and CI prints it after the tests (a warning,
   never a failure).

@@ -93,10 +93,17 @@ The bar gives things up one after the other, only as many as it has to:
 5. Community, the very last. Home, Puzzles, search, Add, messages, bell and Me stay, and so do a guest's Sign in and Create an account;
 6. the header of before (`html.desk-off`), for letters so large that even that is too wide. So its parts stay in `base.html.twig`.
 
-An upright tablet of 768 px misses Events and Leaderboards, one of 600 px Marketplace as well. `fitDeskBar` measures it right after the header, before
-anything is drawn, so nothing moves while the page loads: the browser holds the first picture back for it (`rel="expect"` in `_critical.html.twig`). What it found stays on `<html>` for the next page
-Turbo brings. It asks again when the window turns. A moved word is in the page twice and shown
+An upright tablet of 768 px misses Events and Leaderboards, one of 600 px Marketplace as well. A moved word is in the page twice and shown
 once, so a screen reader and the keyboard meet it once.
+
+**`fitDeskBar` measures right after the header, before anything is drawn.** The browser holds the first picture back for it: the `rel="expect"` link in
+`_critical.html.twig` waits for `#desk-fitted`, right behind the header and that script. Without the link a frame came now and then between the styles
+and the script, and search, Add and Me jumped. What it found stays on `<html>` for the next page Turbo brings; it asks again when the window turns.
+
+*What the waiting costs*, measured on the computer's and a tablet's widths against the bar without it, on a page of text and on one with a big picture:
+the first picture comes a frame or two later (more on a slow device), the largest part of the page does not, it even comes a little sooner, because
+the first picture already holds the content. People wait for the content, so the link stays at every width.
+*Tried instead:* measuring at the moment the styles arrive - the frame still came before it.
 
 **Known limit:** Chrome before 124, Safari before 18.2 and Firefox before 162 do not know `rel="expect"`. There a first load shows the bar now and then
 for one frame without its words, and search and Add may move once in it. A click to the next page and Back never do.

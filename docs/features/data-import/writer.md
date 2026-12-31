@@ -167,7 +167,7 @@ batch. No handler was changed.
 
 | Reaction to a new result | Typed result | Imported result | Where |
 |---|---|---|---|
-| `NotifyWhenPuzzleSolved` - followers | one notification each | **none** | event taken off |
+| `NotifyWhenPuzzleSolved` - followers and the registered people of the group | one notification each | **none** | event taken off |
 | `RemoveFromWishListWhenPuzzleSolved` | the player's item with "remove when solved" goes | **the same, done by the writer**; the outcome carries the removed item (id, player, puzzle, added at) for the log, so Undo can put it back (D18) | `ImportedResultWriter::removeFromWishList()` |
 | `DetectDuplicateResultsOnSave` | cases opened at once | **not run** - the import settled its rows before; the daily `detect-duplicate-results` still sees imported results like any other | event taken off |
 | `RecalculatePuzzleStatisticsOnSolvingTimeChange` | per result | **once per puzzle touched** | `ImportedResultsFollowUp` |
@@ -277,7 +277,7 @@ earlier result, a player with a time zone, two guests typed with a comma, the lo
   above: `created_via`, `tracked_at`, the twelve prediction columns - each asserted by value). **A new column of
   `puzzle_solving_time` fails the test** until it is put in a list;
 - the pair/team (`puzzling_team_member`: the same people in the same places, the twin aside);
-- notifications to a follower (1 / 0), the wish list item (gone both ways), tombstones (none);
+- notifications to a follower and to each registered partner (one each / none), the wish list item (gone both ways), tombstones (none);
 - the async queue: per-result jobs from the form, nothing from the writer, the follow-up's jobs;
 - the puzzle's statistics: the same step, at once for the form, with the follow-up for the import;
 - XP: with the typed row's `tracked_at` set to the imported one's (the one input of the formula they differ in),

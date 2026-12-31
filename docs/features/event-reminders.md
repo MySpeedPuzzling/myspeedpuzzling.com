@@ -34,4 +34,6 @@ Two lines in the bell, each with a push and a switch of its own (on by default):
 An unopened reminder is marked read two hours (round) or a day and a half (event) after it was written, so that it does not
 count as news. A push waits for a phone without a signal 15 minutes (round) or six hours (event), not the usual hour.
 
+What changes after they were told: [event-changed.md](event-changed.md).
+
 Tests: `EventRemindersTest`.

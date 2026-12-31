@@ -18,7 +18,8 @@ enum PushCategory: string
     // A spot from the waitlist: its own switch, so that nobody misses it for having switched the other event news off
     // (docs/features/competitions-management/registration.md "A spot from the waitlist")
     case Waitlist = 'waitlist';
-    // Reminders of the player's own round and event (docs/features/event-reminders.md)
+    // Reminders of the player's own round and event (docs/features/event-reminders.md); EventTomorrow also says that
+    // something changed there (docs/features/event-changed.md)
     case RoundSoon = 'round_soon';
     case EventTomorrow = 'event_tomorrow';
     // The player's stopwatch passed twelve hours (docs/features/stopwatch.md "Still running")
@@ -159,7 +160,8 @@ enum PushCategory: string
 
             NotificationType::SpotGiven => self::Waitlist,
             NotificationType::RoundStartsSoon => self::RoundSoon,
-            NotificationType::EventTomorrow => self::EventTomorrow,
+            NotificationType::EventTomorrow,
+            NotificationType::EventChanged => self::EventTomorrow,
             NotificationType::StopwatchStillRunning => self::StopwatchRunning,
 
             NotificationType::PuzzleChangeRequestApproved,

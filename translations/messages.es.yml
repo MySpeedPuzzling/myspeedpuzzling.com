@@ -6825,6 +6825,16 @@ round_card:
     place: "Puesto"
     place_of_total: "%place% de %total%"
 
+# "Add to my calendar" (docs/features/event-calendar.md)
+event_calendar:
+    add: "Añadir a mi calendario"
+    google: "Google Calendar"
+    google_round: "Google Calendar: %round%"
+    file: "Calendario de Apple, Outlook y otros"
+    file_note: "{0,1}Como archivo|[2,Inf[Todas tus rondas en un archivo"
+    time_not_known: "La hora aún no se conoce"
+    look_again: "Si algo cambia, lo encontrarás aquí: %url%"
+
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
     spot_given:
@@ -6836,6 +6846,18 @@ round_registration:
         round_soon: "%event%: %round% empieza pronto"
         event: "Prepárate para %event%: %when%"
         table: "Tu mesa: %table%"
+    changed:
+        event: "%event%: %what%"
+        day: "Nuevo día: %day%"
+        round_time: "%round% tiene nueva hora: %time%"
+        round_day_and_time: "%round% tiene nueva fecha: %when%"
+        round_day: "%round% tiene nuevo día: %day%"
+        round_online: "%round% tiene una nueva hora"
+        place: "Nuevo lugar: %place%"
+        table: "Tu mesa es ahora %table%"
+        table_in_round: "Tu mesa (%round%) es ahora %table%"
+        more: "Hay más novedades en la página del evento"
+        something: "Algo ha cambiado. La página del evento dice cómo queda"
     teammate_left:
         who: "%name%"
         pair: "%name% ya no está en tu pareja: %round%, %event%"
@@ -20909,6 +20931,7 @@ native_app:
             waitlist: "¡Tienes plaza!"
             round_soon: "Tu ronda empieza pronto"
             event_tomorrow: "Tu evento es mañana"
+            event_changed: "Algo ha cambiado en tu evento"
             stopwatch_running: "Tu cronómetro sigue en marcha"
         categories:
             messages:
@@ -20948,8 +20971,8 @@ native_app:
                 label: "Tu ronda empieza pronto"
                 help: "Más o menos un cuarto de hora antes, con tu mesa si tienes una"
             event_tomorrow:
-                label: "Tu evento es mañana"
-                help: "La tarde anterior, con la hora y tu mesa"
+                label: "Tu evento es mañana, o algo ha cambiado"
+                help: "La tarde anterior, con la hora y tu mesa. Y cuando cambien la hora, el lugar o tu mesa"
             stopwatch_running:
                 label: "Tu cronómetro sigue en marcha"
                 help: "Después de 12 horas, por si se te olvidó"

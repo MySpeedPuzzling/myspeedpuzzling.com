@@ -120,7 +120,7 @@ readonly final class PushOnNotificationCreated
         }
 
         // The spot was taken back, or given up, before the worker came to it
-        if (in_array($type, [NotificationType::SpotGiven, NotificationType::RoundStartsSoon, NotificationType::EventTomorrow], true) && $notification->participantLinkParticipantId !== null && $this->participantRepository->get($notification->participantLinkParticipantId)->isGoing() === false) {
+        if (in_array($type, [NotificationType::SpotGiven, NotificationType::RoundStartsSoon, NotificationType::EventTomorrow, NotificationType::EventChanged], true) && $notification->participantLinkParticipantId !== null && $this->participantRepository->get($notification->participantLinkParticipantId)->isGoing() === false) {
             return true;
         }
 

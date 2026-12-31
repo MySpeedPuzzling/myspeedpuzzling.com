@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use DateTimeImmutable;
-use IntlDateFormatter;
-use IntlDatePatternGenerator;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\NotificationType;
-use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -21,8 +18,7 @@ readonly final class EventReminderWords
 {
     public function __construct(
         private TranslatorInterface $translator,
-        private LocaleSwitcher $localeSwitcher,
-        private DateLocale $dateLocale,
+        private EventDateWords $eventDateWords,
         private RoundNames $roundNames,
     ) {
     }
@@ -41,7 +37,7 @@ readonly final class EventReminderWords
             ? $event
             : $this->translator->trans('round_registration.reminder.event', [
                 '%event%' => $event,
-                '%when%' => $this->date($facts->day, $facts->timezone, $startsAt === null ? 'EEEEdMMMM' : 'EEEEdMMMMHmm'),
+                '%when%' => $this->eventDateWords->of($facts->day, $facts->timezone, $startsAt === null ? EventDateWords::DAY : EventDateWords::DAY_AND_TIME),
             ]);
 
         return $this->withTable($sentence, $facts?->table);
@@ -55,7 +51,7 @@ readonly final class EventReminderWords
         return $this->withTable($this->translator->trans('round_registration.reminder.' . ($startsAt === null ? 'round_soon' : 'round'), [
             '%event%' => $event,
             '%round%' => $this->roundNames->shown($roundName, $generatedName),
-            '%time%' => $startsAt !== null ? $this->date($startsAt, $timezone, 'Hmm') : '',
+            '%time%' => $startsAt !== null ? $this->eventDateWords->of($startsAt, $timezone, EventDateWords::TIME) : '',
         ]), $table);
     }
 
@@ -63,20 +59,6 @@ readonly final class EventReminderWords
     {
         return $table === null
             ? $sentence
-            : $sentence . $this->sentenceEnd() . $this->translator->trans('round_registration.reminder.table', ['%table%' => $table]);
-    }
-
-    private function date(DateTimeImmutable $moment, string $timezone, string $skeleton): string
-    {
-        $locale = $this->dateLocale->shown($this->localeSwitcher->getLocale());
-        $pattern = new IntlDatePatternGenerator($locale)->getBestPattern($skeleton);
-        $formatted = new IntlDateFormatter($locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, $timezone, pattern: is_string($pattern) ? $pattern : null)->format($moment);
-
-        return is_string($formatted) ? $formatted : $moment->format('H:i');
-    }
-
-    private function sentenceEnd(): string
-    {
-        return $this->localeSwitcher->getLocale() === 'ja' ? '。' : '. ';
+            : $sentence . $this->eventDateWords->sentenceEnd() . $this->translator->trans('round_registration.reminder.table', ['%table%' => $table]);
     }
 }

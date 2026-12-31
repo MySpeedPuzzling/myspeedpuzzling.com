@@ -424,6 +424,13 @@ ol.guide-steps {
 .guide-index-cards {
     position: relative;
     margin-top: -2.75rem;
+
+    // Large letters: three in a row have no room for their words (40rem is under 768 px at normal letters: never here)
+    @media (min-width: map-get($grid-breakpoints, md)) and (max-width: 39.98rem) {
+        > .col-md-4 {
+            width: 100%;
+        }
+    }
 }
 
 .guide-index-footnote {

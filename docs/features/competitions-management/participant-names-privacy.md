@@ -75,6 +75,8 @@ The profile name next to a shortened name: `templates/_leaderboard_player.html.t
 Caches: standing and league snapshots live 60 s, studio answers key on the entrants' (shortened) names, displays poll.
 At the end of the event the flip heals within a minute.
 
+One person's name can be hidden altogether, whatever this setting says: `hidden-names.md`.
+
 ## Not covered (docs/TODO.md "Names in public results")
 
 - Imported sheet results (`event_imported_result.name`, the event results import) keep the sheet's names.

@@ -50,7 +50,9 @@ import { answerValue, cleanAnswer } from './answer_values.js';
 import { NO_DIVISION, divisionMarkerKey, divisionValue, roundDivisions } from './sheet_divisions.js';
 
 export const OPS = ['newParticipant', 'field', 'player', 'place', 'newTeam', 'renameTeam', 'deleteTeam', 'remove', 'restore', 'teamSize', 'division', 'answer'];
-export const FIELDS = ['name', 'country', 'externalId', 'note', 'email', 'phone'];
+export const FIELDS = ['name', 'country', 'externalId', 'note', 'email', 'phone', 'nameHidden'];
+// The value of `nameHidden` of somebody the public does not see (SheetChangeField::NAME_IS_HIDDEN)
+export const NAME_HIDDEN = 'yes';
 // Request limits of the endpoint (contract §3.1)
 export const MAX_GROUPS = 1000;
 export const MAX_CHANGES = 5000;
@@ -272,6 +274,9 @@ export function checkChange(change, state, { countries = null } = {}) {
                     return value === null || looksLikeEmail(value) ? null : 'invalid_email';
                 case 'phone':
                     return value === null || looksLikePhone(value) ? null : 'invalid_phone';
+                case 'nameHidden':
+                    // Hidden from the public (hidden-names.md): NAME_HIDDEN or null
+                    return value === null || value === NAME_HIDDEN ? null : 'invalid_change';
                 default:
                     return 'invalid_change';
             }
@@ -956,6 +961,11 @@ export function setField(model, personId, field, value, options = {}) {
     }
 
     return buildAction(model, [[{ op: 'field', participant: personId, field, from, to }]], { label: { key: 'field', field }, ...actionOptions(options) });
+}
+
+/** Hide a person's name from the public, or show it again (hidden-names.md). */
+export function hideName(model, personId, hidden, options = {}) {
+    return setField(model, personId, 'nameHidden', hidden ? NAME_HIDDEN : null, { label: { key: hidden ? 'hide_name' : 'show_name' }, ...options });
 }
 
 /**

@@ -1552,6 +1552,14 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] League team names typed by organisers are shown as typed (often built from members' last names) - decide whether to offer a hint on the league teams page.
 - [ ] JSON surfaces (competitor state, standings JSON, studio) carry the shortened name but not the linked profile's name - add it if a client asks.
 
+## Hidden names (`docs/features/competitions-management/hidden-names.md`, 2026-12-31)
+
+- [ ] "Delete name…" for admins: for a formal request, finds every place of the name (own entry, the sheet's change trail, link log,
+  imported results, partners' names) and removes it for good, for the organiser too. An import then says that the event has a deleted name.
+- [ ] A quiet "Don't want your name here?" under public results that says who to write to.
+- [ ] Names of people removed from an event: erase them after a while (90 days, like the sheet's change trail)?
+- [ ] An organiser's text for the registration that says results are public, and by what name.
+
 ## Home feed ordering (`docs/features/home-feed/ranking.md`, 2026-12-09)
 
 - [ ] Most recent first (Jan reverted "Balanced" the same day): a week of `feed_daily_stats` (pages read, cards by kind)

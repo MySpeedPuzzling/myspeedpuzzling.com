@@ -25,7 +25,7 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  *   link belongs to, never of the request's session, so neither HiddenPlayers nor PrivateProfileAccess itself.
  *
  * @phpstan-type OnlineAheadRow array{round: string, name: string, event: null|string, status: string, started: bool, code_made_at: int, planned_at: null|int, stopwatch: null|string, stopwatch_started_at: null|int, stopwatch_stopped_at: null|int, minutes: null|int}
- * @phpstan-type OnlinePersonRow array{id: string, name: string, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>, rounds: list<string>, ahead: list<OnlineAheadRow>, filmingUntilMs: null|int, recordedRoundStartedAt: null|int, recordedRounds: list<string>, filmedFromMs: null|int}
+ * @phpstan-type OnlinePersonRow array{id: string, name: string, nameHidden: bool, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>, rounds: list<string>, ahead: list<OnlineAheadRow>, filmingUntilMs: null|int, recordedRoundStartedAt: null|int, recordedRounds: list<string>, filmedFromMs: null|int}
  * @phpstan-type OnlineHostRow array{publicId: string, playerId: string, playerCode: string, playerName: null|string, isPrivate: bool}
  * @phpstan-type OnlineDirectory array{people: list<OnlinePersonRow>, hosts: list<OnlineHostRow>}
  */
@@ -46,16 +46,18 @@ readonly final class GetOnlinePeople
     {
         $isPublic = PrivateProfileAccess::sqlPublicByOwnSetting('player');
         $going = CompetitionParticipantGoing::sql('cp');
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('cp');
         $solvers = OnlineAdvanceSolvers::sql("run.status <> 'dropped' AND (person.competition_id = :competitionId OR person.player_id IN (SELECT player_id FROM competition_participant WHERE competition_id = :competitionId))");
         $ahead = self::aheadSql('cp');
 
-        /** @var list<array{id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string, rounds: null|string, ahead: null|string, filming_until_ms: null|int, recorded_round_started_at: null|int, recorded_rounds: null|string, filmed_from_ms: null|int}> $rows */
+        /** @var list<array{id: string, name: string, name_hidden: bool, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string, rounds: null|string, ahead: null|string, filming_until_ms: null|int, recorded_round_started_at: null|int, recorded_rounds: null|string, filmed_from_ms: null|int}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 WITH solver AS MATERIALIZED ({$solvers})
 SELECT
     cp.id,
     cp.name,
+    {$nameHidden} AS name_hidden,
     cp.country,
     player.id AS player_id,
     player.code AS player_code,
@@ -120,6 +122,7 @@ SQL,
             'people' => array_map(static fn (array $row): array => [
                 'id' => strtolower($row['id']),
                 'name' => $row['name'],
+                'nameHidden' => $row['name_hidden'],
                 'country' => $row['country'],
                 'playerId' => $row['player_id'] === null ? null : strtolower($row['player_id']),
                 'playerCode' => $row['player_code'],

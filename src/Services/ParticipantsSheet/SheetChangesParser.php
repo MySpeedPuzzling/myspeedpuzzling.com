@@ -159,7 +159,7 @@ final readonly class SheetChangesParser
             SheetChangeOp::Field => SheetChange::field(
                 self::id($change, 'participant'),
                 (is_string($change['field'] ?? null) ? SheetChangeField::tryFrom($change['field']) : null)
-                    ?? throw new UnreadableSheetChanges(UnreadableSheetChanges::MISSING_FIELD, '"field" must be name, country, externalId or note.'),
+                    ?? throw new UnreadableSheetChanges(UnreadableSheetChanges::MISSING_FIELD, '"field" must be name, country, externalId, note, email, phone or nameHidden.'),
                 self::nullableString($change, 'from'),
                 self::nullableString($change, 'to'),
             ),

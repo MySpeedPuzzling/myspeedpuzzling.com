@@ -111,7 +111,8 @@ corrected rule needs no new app. Native code decides nothing about privacy and n
 | Direction | Event | Data |
 |---|---|---|
 | page to app | `connect` | `{}`; the app answers with `{"allowed": bool, "tap": null or {"action": "start" or "continue", "id": null or card id, "atMs": n}}`. A `tap` is given **once**, and not when it is older than 10 minutes |
-| page to app | `show` | `{"card": …}` - also for a change |
+| page to app | `show` | `{"card": …, "tapped": bool}` - also for a change; `tapped` = this follows a start or continue on this phone |
+| page to app | `secret` | `{"secret": "…" or null}` - for the app's own calls ("Tokens"), after the push-to-start token was registered |
 | page to app | `end` | `{"id": …}` - finished, reset, deleted, switched off |
 | app to page | `tap` | as in the answer of `connect`, for a page that is already open |
 | app to page | `token` | `{"installationId", "environment", "cardId": null or id, "token"}`; `cardId` null = the iPhone's push-to-start token. The page registers it like a push device |
@@ -124,6 +125,10 @@ app keeps each and answers it whenever it has something, as often as needed. No 
   page that never sent `connect`.
 - The app answers `token` only with a token the server does not have yet (new, changed, or another player signed in), not on every page.
 - A tap given out once is gone: never both in the answer of `connect` and in one of `tap`.
+- The app gives a tap only to the page in front, and a `continue` only to the page the card's `path` leads to.
+- `show` with `tapped` always shows the card: it replaces another of its kind and brings back one that was swiped away. Without `tapped`
+  (a page that was opened, a new name) it changes the card with the same id, or shows it when there is none of that kind and this one was
+  not swiped away. It never replaces another stopwatch's card.
 
 The page knows from the user agent whether the app has `live-card`; older apps and the website notice nothing.
 
@@ -148,6 +153,11 @@ An update token of a card is as sensitive as a push token: never in a log, in Se
 (`PushTokensNeverLoggedTest`, `PushTokenSentryScrubber`). A card started by a push gets its token while no page is open: the app then sends
 it itself to `/native/live-card/token` with the installation id and a secret the server gave it when the push-to-start token was
 registered (stored hashed, one per installation, gone with sign-out).
+That call: `POST`, JSON `{"installationId", "environment", "cardId", "token"}`, `Authorization: Bearer <secret>`, no cookies, the app's own user
+agent. Any 2xx = taken; 401 or 403 = the app forgets the secret; anything else = tried again later.
+
+A push that starts an iPhone card: `"attributes-type": "LiveCardAttributes"`, `"attributes": {"id": "<card id>", "kind": "<kind>"}`,
+`"content-state"` = the whole card. **These names are fixed from the first release on**: an installed app knows no others.
 
 APNs: `apns-push-type: liveactivity`, topic `<bundle id>.push-type.liveactivity`, `event` start / update / end, `timestamp` in seconds,
 priority 5 for counts and 10 for a start, stop or end. Android: an FCM data message; the app draws and compares `rev`.

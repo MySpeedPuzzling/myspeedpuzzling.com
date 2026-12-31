@@ -13,9 +13,8 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-{{ include('_page_crumbs.html.twig', {levels: [{name: 'data_import.home.title'|trans, url: path('data_imports')}, {name: import_name, url: path('data_import_detail', {importId: import.importId})}]}) }}
-
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-places-taken-page">
+    {{ include('_page_crumbs.html.twig', {levels: [{name: 'data_import.home.title'|trans, url: path('data_imports')}, {name: import_name, url: path('data_import_detail', {importId: import.importId})}]}) }}
     <h1 class="page-title mb-3">{{ import_name }}</h1>
 
     {{ include('data_import/_places_taken.html.twig', {held: held, limit: limit}) }}

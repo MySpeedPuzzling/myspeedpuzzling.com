@@ -6,9 +6,8 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-{{ include('_back_button.html.twig', {url: back_url, title: list_name}, with_context = false) }}
-
 <div class="mx-auto" style="max-width: 640px;">
+    {{ include('_back_button.html.twig', {url: back_url, title: list_name}, with_context = false) }}
     {{ include('_page_head.html.twig', {title: 'collections.arrived.title'|trans}, with_context = false) }}
 
     <div class="card">

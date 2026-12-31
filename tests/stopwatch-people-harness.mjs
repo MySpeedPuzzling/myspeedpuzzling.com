@@ -1,0 +1,161 @@
+// Runs the window "Who is solving with you?" of a stopwatch (assets/controllers/stopwatch_people_controller.js) with the real
+// Stimulus in jsdom, for tests/StopwatchPeopleScriptTest.php. Prints {scenario: facts}. The markup is what
+// templates/stopwatch_people/_choose.html.twig prints; faked is only fetch (the players' search).
+//
+// By hand: node tests/stopwatch-people-harness.mjs
+
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const stimulus = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+
+registerHooks({
+    resolve: (specifier, context, nextResolve) => (specifier === '@hotwired/stimulus'
+        ? { url: stimulus, format: 'module', shortCircuit: true }
+        : nextResolve(specifier, context)),
+});
+
+const { window } = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'https://example.test/en/stopwatch', pretendToBeVisual: true });
+
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLFormElement', 'Node', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent']) {
+    Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
+}
+window.HTMLElement.prototype.scrollIntoView = () => {};
+window.matchMedia = () => ({ matches: false });
+
+let found = [];
+let answers = true;
+globalThis.fetch = window.fetch = async () => {
+    if (!answers) {
+        throw new Error('offline');
+    }
+
+    return { ok: true, status: 200, json: async () => structuredClone(found) };
+};
+
+const { Application } = await import(stimulus);
+const { default: StopwatchPeopleController } = await import('../assets/controllers/stopwatch_people_controller.js');
+const application = Application.start(document.documentElement);
+application.register('stopwatch-people', StopwatchPeopleController);
+
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+const $ = (selector) => document.querySelector(selector);
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const attribute = (value) => JSON.stringify(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const line = (target, value, label, hidden = false) => `<li data-stopwatch-people-target="${target}" data-text="${label}"${hidden ? ' hidden' : ''}><label class="swp-row">
+    <span class="swp-row__words"><span data-swp="name">${label}</span><span data-swp="meta" hidden></span></span>
+    <input type="checkbox" name="people[]" value="${value}" data-action="stopwatch-people#ticked"></label></li>`;
+
+async function open({ teams = [], people = [], room = 15 } = {}) {
+    found = [];
+    answers = true;
+    document.body.innerHTML = `<form id="stopwatch-people" action="/en/stopwatch-people/new" data-controller="stopwatch-people" data-action="submit->stopwatch-people#sending"
+        data-stopwatch-people-search-url-value="/search" data-stopwatch-people-room-value="${room}" data-stopwatch-people-me-value="#ME"
+        data-stopwatch-people-texts-value="${attribute({ addGuest: 'as a guest', guestNote: 'in the result', notAdded: '%text% is not added' })}">
+        <input data-stopwatch-people-target="query" data-action="input->stopwatch-people#typed keydown.enter->stopwatch-people#enter">
+        <div data-stopwatch-people-target="problem" hidden><p></p></div>
+        <ul data-stopwatch-people-target="found" hidden></ul>
+        <section data-stopwatch-people-target="section"><ul>${teams.map((team, index) => line('team', team, team, index >= 4)).join('')}</ul>
+            <button type="button" data-stopwatch-people-target="more" data-action="stopwatch-people#showAll"></button></section>
+        <section data-stopwatch-people-target="section"><ul data-stopwatch-people-target="people">${people.map((one) => line('person', one, one)).join('')}</ul></section>
+        <p data-stopwatch-people-target="full" hidden></p>
+        <template data-stopwatch-people-target="line">${line('person', '', '')}</template>
+    </form><button id="send" type="submit" form="stopwatch-people"></button>`;
+    await wait(20);
+}
+
+const box = (value) => $$('form li input').find((input) => input.value === value);
+const tap = (value) => box(value).click();
+const ticked = () => $$('form li input:checked').map((input) => input.value);
+const seen = () => $$('form section li:not([hidden]) input').map((input) => input.value);
+const offered = () => $$('[data-stopwatch-people-target="found"] button').map((button) => button.textContent.replace(/\s+/g, ' ').trim());
+const tapOffered = (index) => $$('[data-stopwatch-people-target="found"] button')[index].click();
+const type = async (text) => {
+    $('form > input').value = text;
+    $('form > input').dispatchEvent(new window.Event('input', { bubbles: true }));
+    await wait(300);
+};
+const send = () => {
+    let goes = false;
+    const listen = (event) => { goes = !event.defaultPrevented; event.preventDefault(); };
+    document.addEventListener('submit', listen, { once: true });
+    $('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    document.removeEventListener('submit', listen);
+
+    return goes;
+};
+const facts = {};
+
+// A team is its people
+await open({ teams: ['#EVA,Tom', '#EVA,#JAN'], people: ['#EVA', 'Tom', '#JAN'] });
+facts.team = { start: [ticked(), $('#send').disabled] };
+tap('#EVA,Tom');
+facts.team.taken = [ticked(), $('#send').disabled];
+tap('#JAN');
+facts.team.other = ticked();
+tap('Tom');
+facts.team.without = ticked();
+tap('#EVA,#JAN');
+facts.team.given = [ticked(), $('#send').disabled];
+
+// Room for two: a team of three is not to be had, and with two nobody else
+await open({ teams: ['A,B,C', 'A,B'], people: ['A', 'B', 'C'], room: 2 });
+const closed = () => $$('form li input:disabled').map((input) => input.value);
+facts.room = { start: closed() };
+tap('A,B');
+facts.room.full = [ticked(), closed(), $('[data-stopwatch-people-target="full"]').hidden];
+tap('B');
+facts.room.again = [closed(), $('[data-stopwatch-people-target="full"]').hidden];
+
+// More than four teams wait behind "Show all"
+await open({ teams: ['A,B', 'A,C', 'A,D', 'B,C', 'B,D', 'C,D'], people: ['A', 'B', 'C', 'D'] });
+facts.teams = { start: seen().filter((value) => value.includes(',')).length };
+await type('c,d');
+facts.teams.searched = seen().filter((value) => value.includes(','));
+await type('');
+$('[data-stopwatch-people-target="more"]').click();
+facts.teams.all = [seen().filter((value) => value.includes(',')).length, $('[data-stopwatch-people-target="more"]').hidden, document.activeElement.value];
+
+// Searching: who is there, whom the players' search finds, a guest as written
+await open({ people: ['Žofie', '#EVA'] });
+found = [
+    { key: 'id-1', value: '#ZOE', label: '<b>Zoe</b>', code: 'ZOE', guest: false, country: 'cz', avatar: null, hidden: false },
+    { key: 'id-2', value: '#EVA', label: 'Eva', code: 'EVA', guest: false, hidden: false },
+    { key: 'id-3', value: '#ME', label: 'Me', code: 'ME', guest: false, hidden: false },
+    { key: 'id-4', value: '#K7PLM2', label: '#K7PLM2', code: 'K7PLM2', guest: false, hidden: true },
+];
+await type('zo');
+facts.search = { seen: seen(), offered: offered() };
+tapOffered(0);
+facts.search.added = [ticked(), $('[data-stopwatch-people-target="people"] li [data-swp="name"]').innerHTML, $('form > input').value, document.activeElement.value];
+await type('zofie');
+facts.search.known = offered().filter((words) => words.includes('guest'));
+await type('#zzz');
+facts.search.code = offered().filter((words) => words.includes('guest'));
+found = [{ key: 'id-4', value: '#K7PLM2', label: '#K7PLM2', code: 'K7PLM2', guest: false, hidden: true }];
+await type('k7');
+tapOffered(0);
+facts.search.hidden = $('[data-stopwatch-people-target="people"] li').outerHTML.includes('id-4');
+found = [];
+await type('Aunt Zoe, Ben');
+facts.search.several = offered();
+tapOffered(0);
+facts.search.guest = [ticked(), $('[data-stopwatch-people-target="people"] li').textContent.replace(/\s+/g, ' ').trim()];
+answers = false;
+await type('#ABC');
+facts.search.offline = offered();
+
+// A name written and not added is not lost without a word
+await open({ people: ['Tom'] });
+tap('Tom');
+facts.send = { chosen: send() };
+await type('Aunt Zoe');
+facts.send.written = [send(), $('[data-stopwatch-people-target="problem"]').textContent];
+await type('tom');
+facts.send.filtered = [send(), $('[data-stopwatch-people-target="problem"]').hidden];
+
+process.stdout.write(JSON.stringify(facts));
+process.exit(0);

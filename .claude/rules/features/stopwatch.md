@@ -1,5 +1,8 @@
 ---
 paths:
+  - "templates/stopwatch_people/**"
+  - "assets/controllers/stopwatch_people_controller.js"
+  - "assets/styles/_stopwatch-people.scss"
   - "src/**/*Stopwatch*"
   - "src/Controller/Stopwatch/**"
   - "templates/stopwatch.html.twig"
@@ -40,6 +43,9 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   Material dialog in the Android app (`is_android()`). Under its search "Not in the database yet? Name the stopwatch"
   closes it and opens the name field in the same tap (`nameInstead()`) - no puzzle, the save form adds one.
 - The list names/pictures a stopwatch's puzzle only when `SecretPuzzleAccess` lets the viewer see it.
+- **Together** (being prepared, `STOPWATCH_TOGETHER` off, docs "Together"): `stopwatch_person` = who solves with the owner, read as the
+  add form reads its people (`StopwatchPeople` over `PuzzlersGrouping`, never a parser of its own); windows `StopwatchPeopleWindow`;
+  "Back to 0:00" = a new id with the same people. The list is the owner's alone; a later block takes nobody off it.
 - **Precision is the first rule** (Jan): every tap reads `Date.now()` as its first statement and changes the screen
   at once; never `await` anything between a tap and the clock. All taps go through the outbox
   (`stopwatch_sync.js`: stored first, sent in order, `lap` + page-made start id make repeats no-ops, `shownTotalMs` /

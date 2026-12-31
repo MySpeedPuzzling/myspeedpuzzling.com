@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\PuzzleQa;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Query\GetPuzzleQa;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -833,6 +834,32 @@ final class PuzzleQaTest extends WebTestCase
         }
 
         self::assertSame(['feed-question-' . $oldest], $cards('/en/hub'));
+    }
+
+    /**
+     * The third step stands inside the second one: a name both have would put it in the place of the rows shown before
+     */
+    public function testEveryStepOfTheListHasAFrameOfItsOwn(): void
+    {
+        for ($i = 0; $i < GetPuzzleQa::LIST_PAGE * 2 + 5; $i++) {
+            $this->seed('question', PlayerFixture::PLAYER_WITH_STRIPE, 'Question number ' . $i);
+        }
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=questions');
+        $rows = $crawler->filter('.qa-list > .qa-item')->count();
+
+        foreach ([20, 40] as $from) {
+            $frame = 'qa-list-from-' . $from;
+            $link = $crawler->filter('turbo-frame#' . $frame . ' a.show-more-button');
+            self::assertSame($frame, $link->attr('data-turbo-frame'));
+            $crawler = $this->browser->request('GET', (string) $link->attr('href'), server: ['HTTP_TURBO_FRAME' => $frame]);
+            self::assertCount(1, $crawler->filter('body > turbo-frame#' . $frame), 'the answer has the frame that asked, and no page around it');
+            $rows += $crawler->filter('.qa-list > .qa-item')->count();
+        }
+
+        self::assertSame(GetPuzzleQa::LIST_PAGE * 2 + 5, $rows);
+        self::assertCount(0, $crawler->filter('.show-more-button'));
     }
 
     /**

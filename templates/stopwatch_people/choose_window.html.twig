@@ -1,0 +1,12 @@
+<turbo-frame id="modal-frame">
+    <div data-modal-size="" data-modal-scrollable>
+        <div class="modal-header">
+            <h2 class="modal-title h5">{{ 'stopwatch_people.with_you'|trans }}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="modal-body">{{ include('stopwatch_people/_choose.html.twig', {in_window: true}) }}</div>
+        <div class="modal-footer">
+            {{ include('form/_end.html.twig', {main: 'stopwatch_people.add'|trans, main_attributes: {form: 'stopwatch-people'}, class: 'form-end-column'}, with_context: false) }}
+        </div>
+    </div>
+</turbo-frame>

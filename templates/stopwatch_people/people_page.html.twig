@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'stopwatch_people.who'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_page_head.html.twig', {title: 'stopwatch_people.who'|trans}, with_context: false) }}
+    <div class="swp-page pb-4">
+        {{ include('stopwatch_people/_people.html.twig', {in_window: false}) }}
+        {{ include('form/_end.html.twig', {cancel: {href: path('stopwatch', {stopwatchId: stopwatch_id}), words: 'forms.back'|trans}}, with_context: false) }}
+    </div>
+{% endblock %}

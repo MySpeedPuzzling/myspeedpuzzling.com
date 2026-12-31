@@ -7,7 +7,8 @@ namespace SpeedPuzzling\Web\Services;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Results\CollectionRowFacts;
-use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Results\OpenedLibraryList;
+use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Results\WishListItemOverview;
 use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -28,33 +29,38 @@ readonly final class ResolveWishlistRows
     }
 
     /**
-     * The list as data, told to its owner
+     * What the list as data says beside its puzzles, to this viewer
      *
      * @param list<string> $listedIds
      */
-    public function ownersFacts(PlayerProfile $owner, array $listedIds): CollectionRowFacts
+    public function facts(OpenedLibraryList $opened, array $listedIds): CollectionRowFacts
     {
-        $statuses = $this->getUserPuzzleStatuses->byPlayerId($owner->playerId);
+        // Only their owner's wishes ask them: what one has already is not to be borrowed
+        $statuses = $opened->isOwn() ? $this->getUserPuzzleStatuses->byPlayerId($opened->owner->playerId) : UserPuzzleStatuses::empty();
+        $availability = $this->resolveWishlistAvailability->forViewer($opened->viewer, $opened->owner->playerId, $listedIds, $statuses);
 
-        return CollectionRowFacts::ofOwnList($statuses, $this->resolveWishlistAvailability->forViewer($owner, $owner->playerId, $listedIds, $statuses));
+        return $opened->isOwn() ? CollectionRowFacts::ofOwnList($statuses, $availability) : CollectionRowFacts::ofWishesOfSomebodyElse($availability);
     }
 
     /**
      * @param array<WishListItemOverview> $items The rows to draw
      * @param list<string> $listedIds The whole list, also when these are only some of its rows: who is best asked for what, and
-     *     whether there is somebody to ask at all, says the whole list
+     *     whether there is somebody to ask at all, says the whole list. Rows alone for a visitor need themselves only: they say the
+     *     offers of their own puzzle
      * @return array<string, mixed>
      */
-    public function templateParameters(PlayerProfile $owner, null|PlayerProfile $viewer, array $items, array $listedIds): array
+    public function templateParameters(OpenedLibraryList $opened, array $items, array $listedIds): array
     {
-        $isOwn = $viewer?->playerId === $owner->playerId;
+        $owner = $opened->owner;
+        $viewer = $opened->viewer;
+        $isOwn = $opened->isOwn();
         $puzzleIds = array_column($items, 'puzzleId');
         // The viewer's own lists: their heart, tick and loans
         $statuses = $this->getUserPuzzleStatuses->byPlayerId($viewer?->playerId);
         $availability = $this->resolveWishlistAvailability->forViewer($viewer, $owner->playerId, $listedIds, $statuses);
         // Members tick rows on their own page. Asking favorites and clubs to lend is free: the owner of the list ticks puzzles even without a
         // membership, with "Ask to borrow" as the only action then (docs/features/wishlist-availability.md)
-        $canSelect = $isOwn && $viewer->activeMembership;
+        $canSelect = $isOwn && $viewer?->activeMembership === true;
         $canAsk = $availability->isOwnList && ($availability->owners !== [] || $availability->organizations !== []);
 
         return [

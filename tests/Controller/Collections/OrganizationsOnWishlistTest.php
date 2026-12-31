@@ -305,9 +305,9 @@ final class OrganizationsOnWishlistTest extends WebTestCase
                     $this->browser->request('GET', $page);
                     self::assertResponseIsSuccessful();
                     $contents .= $this->browser->getResponse()->getContent();
+                    $contents .= CollectionListAnswers::everything($this->browser, $page, [$this->lighthouse]);
                 }
 
-                $contents .= CollectionListAnswers::everything($this->browser, $wishes, [$this->lighthouse]);
                 self::assertStringContainsString('Lighthouse at Dusk', $contents, "No canary: {$who} does not see the wish.");
 
                 foreach (['data-organizations', 'wishlist-organization', 'Riverbend', $this->shelf, '"organizations"'] as $ownersOnly) {

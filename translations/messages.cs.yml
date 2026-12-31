@@ -28704,3 +28704,12 @@ puzzle_chess:
     label_begins: "Začíná %name%"
     label_starts: "Start: ťukne %name%, první dílek pokládá %other%"
     label_turn: "%name%, můj dílek sedí"
+stopwatch_people:
+    with_you: "Kdo skládá s tebou?"
+    who: "Kdo skládá"
+    add: "Přidat"
+    add_somebody: "Přidat někoho"
+    guest_note: "Host bude ve výsledku jako všichni ostatní."
+    not_added: "„%text%“ zatím není přidané. Klepni na jméno pod polem, nebo pole vymaž."
+    nobody: "Vyber aspoň jednoho člověka."
+    expired: "Stránka byla otevřená moc dlouho. Zkus to znovu."

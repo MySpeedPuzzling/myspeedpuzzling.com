@@ -19,7 +19,8 @@ that would otherwise be forgotten. Newest section on top.
   bar, a pull to refresh, large letters
 - [ ] The whole screen in the apps: `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` and the bundled lists of `ios/` and `android/`, with the room
   over Android's three buttons
-- [ ] The page without a signal: a copy in the service worker, on the website
+- [ ] Without a signal the apps show their own "no connection" screen instead of the page: they run no service worker
+- [ ] Before `everybody`, on the sandbox: the page without a signal on a real iPhone and Android phone (open, play, reload, play on)
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
 
 ## Reminders of rounds and events (`docs/features/event-reminders.md`, 2026-12-30)
@@ -733,6 +734,11 @@ On both phones with an app 1.4.0:
 - [ ] Walk "Which puzzle is this?" inside both apps with the keyboard up (iOS: the app's own bottom sheet; Android: the
       full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
       desktop Chrome.
+
+- [ ] Together (docs "Together", `STOPWATCH_TOGETHER` off): the row with the people on the stopwatch's page, "Prepared" among the
+      other ones, "Back to 0:00", the people in the save form. `GetStopwatchPeople::ofStopwatches()` is there for the list of all.
+- Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
+  list of the other stopwatches will show it.
 
 ## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
 

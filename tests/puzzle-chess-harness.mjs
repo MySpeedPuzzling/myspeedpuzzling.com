@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { isPlayable, isShownTo, limitsOf, newGame, standingOf, withEntry } from '../assets/puzzle_chess/game.js';
 import { forgetGame, keepGame, KEY, readGame } from '../assets/puzzle_chess/kept_game.js';
+import { askForCopy } from '../assets/puzzle_chess/offline_copy.js';
 import { Stretch } from '../assets/puzzle_chess/stretch.js';
 import { clockText, faces, limitText } from '../assets/puzzle_chess/words.js';
 
@@ -172,13 +173,22 @@ const scenarios = {
         assert.deepEqual([isShownTo(mine, 'me'), isShownTo(mine, 'other')], [true, false]);
         assert.equal(isShownTo(newGame('x', [side(''), side('')]), 'other'), true, 'started by nobody');
     },
+    'the service worker is asked to keep the page, where there is one': async () => {
+        const asked = [];
+        const worker = { postMessage: (message) => asked.push(message) };
+        askForCopy(undefined, 'de');
+        askForCopy({ ready: Promise.resolve({ active: worker }), controller: null }, 'de');
+        askForCopy({ ready: Promise.reject(new Error('no worker')) }, 'de');
+        await new Promise((resolve) => setTimeout(resolve));
+        assert.deepEqual(asked, [{ type: 'puzzle-chess-copy:prepare', locale: 'de' }]);
+    },
 };
 
 const results = {};
 
 for (const [name, run] of Object.entries(scenarios)) {
     try {
-        run();
+        await run();
         results[name] = 'ok';
     } catch (error) {
         results[name] = String(error.stack ?? error).split('\n').slice(0, 4).join(' | ');

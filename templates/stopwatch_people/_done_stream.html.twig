@@ -1,0 +1,3 @@
+{# The window closes, the page of the stopwatch opens in the place of the one behind it #}
+{{ include('_modal_close_stream.html.twig') }}
+<turbo-stream action="visit" url="{{ url }}" replace></turbo-stream>

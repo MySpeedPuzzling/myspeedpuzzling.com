@@ -28700,3 +28700,12 @@ puzzle_chess:
     label_begins: "%name% commence"
     label_starts: "Démarrer : %name% touche, %other% pose la première pièce"
     label_turn: "%name%, ma pièce est posée"
+stopwatch_people:
+    with_you: "Qui fait le puzzle avec vous ?"
+    who: "Qui fait le puzzle"
+    add: "Ajouter"
+    add_somebody: "Ajouter quelqu’un"
+    guest_note: "Un invité figure dans le résultat comme les autres."
+    not_added: "« %text% » n’est pas encore ajouté. Touchez le nom sous le champ ou videz le champ."
+    nobody: "Choisissez au moins une personne."
+    expired: "La page est restée ouverte trop longtemps. Réessayez."

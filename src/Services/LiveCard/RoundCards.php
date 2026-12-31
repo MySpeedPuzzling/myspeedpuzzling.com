@@ -182,6 +182,7 @@ readonly final class RoundCards
         $event = $facts->event->displayName();
         $countdown = LiveCardSide::countingDown($this->word('starts_in', $locale, ['%round%' => $round]), $startsAtMs);
         $format = $this->format($facts, $locale);
+        [$lineTitle, $lineText] = $this->linesBeforeTheStart($person, $round, $format, $locale);
 
         return $this->card(
             $facts,
@@ -196,36 +197,51 @@ readonly final class RoundCards
                 default => 'open_round',
             }, $locale),
             path: $this->path($facts, $person, $locale),
-            lineTitle: $person->table !== null
-                ? $this->word('round_with_table', $locale, ['%round%' => $round, '%table%' => $person->table])
-                : $this->word('starts_soon', $locale, ['%round%' => $round]),
-            lineText: $format,
+            lineTitle: $lineTitle,
+            lineText: $lineText,
             note: $format,
         );
+    }
+
+    /**
+     * Android's two lines before the start, the only place that decides them. Its title is the one large line there: the table alone
+     * in it, with the event and the round below, would be `your_table` + table and event + `starts_soon`
+     *
+     * @return array{string, string} title, text
+     */
+    private function linesBeforeTheStart(RoundCardPerson $person, string $round, string $format, string $locale): array
+    {
+        return [
+            $person->table !== null
+                ? $this->word('round_with_table', $locale, ['%round%' => $round, '%table%' => $person->table])
+                : $this->word('starts_soon', $locale, ['%round%' => $round]),
+            $format,
+        ];
     }
 
     private function running(RoundCardFacts $facts, RoundCardClock $clock, RoundCardPerson $person, string $round, int $revision, string $locale): LiveCard
     {
         $title = match (true) {
-            $facts->isOnline => $facts->event->displayName() . ', ' . $round,
+            $facts->isOnline => self::joined($locale, $facts->event->displayName(), $round),
             $person->table !== null => $this->word('round_at_table', $locale, ['%round%' => $round, '%table%' => $person->table]),
             default => $round,
         };
-        // Zero would be wrong at an event that writes its results down afterwards
-        $counts = $facts->finished > 0 && $facts->isOnline === false ? ['%done%' => (string) $facts->finished, '%total%' => (string) $facts->entries, '%count%' => $facts->entries] : null;
+        // Only a number the site shows everybody too, and no zero: wrong at an event that writes its results down afterwards
+        $counts = $facts->showsResultsNow && $facts->finished > 0 && $facts->isOnline === false ? ['%done%' => (string) $facts->finished, '%total%' => (string) $facts->entries, '%count%' => $facts->entries] : null;
         $limit = $facts->minutesLimit !== null && $facts->minutesLimit > 0 ? LiveCardText::time($facts->minutesLimit * 60) : null;
         $stands = $clock->standsAtMs !== null ? LiveCardText::time(intdiv($clock->standsAtMs, 1000)) : null;
         $isOver = $clock->phase === RoundCardPhase::Over;
+        // It has to say that it stands, or it looks broken
+        $paused = $stands !== null ? ($limit !== null ? $this->word('left', $locale, ['%time%' => $stands]) : $stands) : null;
 
         [$left, $right] = match (true) {
-            $limit === null && $stands !== null => [LiveCardSide::text($this->translator->trans('stopwatch.card.stopped', locale: $locale), $stands), null],
+            $paused !== null => [LiveCardSide::text($this->word('paused', $locale), $paused), null],
             // Online everybody's clock counts up. Over, it stands at the limit until the result comes
             $facts->isOnline && $isOver && $limit !== null => [LiveCardSide::text($this->word('limit', $locale), $limit), null],
             $limit === null || $facts->isOnline => [
                 LiveCardSide::countingUp($this->word('running', $locale), $clock->runsFromMs ?? 0),
                 $limit !== null ? LiveCardSide::text($this->word('limit', $locale), $limit) : null,
             ],
-            $stands !== null => [LiveCardSide::text($this->word('time_left', $locale), $stands), null],
             default => [$isOver ? LiveCardSide::text($this->word('time_left', $locale), '0:00') : LiveCardSide::countingDown($this->word('time_left', $locale), $clock->limitAtMs ?? 0), null],
         };
 
@@ -242,8 +258,13 @@ readonly final class RoundCards
             right: $right,
             button: $this->word('open_round', $locale),
             path: $this->path($facts, $person, $locale),
-            lineTitle: $facts->isOnline ? $this->word('round_running', $locale, ['%round%' => $round]) : $title,
+            lineTitle: match (true) {
+                $facts->isOnline === false => $title,
+                $isOver => $round,
+                default => $this->word('round_running', $locale, ['%round%' => $round]),
+            },
             lineText: match (true) {
+                $paused !== null => self::joined($locale, $this->word('paused', $locale), $paused),
                 $counts !== null => $this->word('have_finished.' . $facts->category->value, $locale, $counts),
                 $facts->isOnline && $limit !== null => $this->word('limit', $locale) . ' ' . $limit,
                 default => $this->format($facts, $locale),
@@ -277,7 +298,7 @@ readonly final class RoundCards
             right: $place !== null ? LiveCardSide::text($this->word('place', $locale), $place) : null,
             button: $this->word($clock->isPublished ? 'open_results' : 'open_round', $locale),
             path: $clock->isPublished ? $this->resultsPath($facts, $locale) : $this->path($facts, $person, $locale),
-            lineTitle: $place !== null ? $time . ', ' . $place : $this->word('your_time', $locale) . ' ' . $time,
+            lineTitle: $place !== null ? self::joined($locale, $time, $place) : $this->word('your_time', $locale) . ' ' . $time,
             lineText: $facts->event->displayName(),
         );
     }
@@ -392,6 +413,11 @@ readonly final class RoundCards
     private static function entryOf(OfficialRoundEntrants $official, RoundCardPerson $person): null|PublishedRoundEntry
     {
         return array_find($official->entries, static fn (PublishedRoundEntry $entry): bool => $entry->ref->toString() === $person->entry?->toString());
+    }
+
+    private static function joined(string $locale, string $first, string $second): string
+    {
+        return $first . ($locale === 'ja' ? '、' : ', ') . $second;
     }
 
     /**

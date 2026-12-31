@@ -6893,6 +6893,8 @@ round_card:
     running: "Běží"
     round_running: "%round% běží"
     limit: "Limit"
+    paused: "Pozastaveno"
+    left: "zbývá %time%"
     time_left: "Zbývá"
     finished: "Hotovo"
     done_of_total: "%done% z %total%"

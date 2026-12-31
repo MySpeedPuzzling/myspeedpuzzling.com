@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use WeakMap;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Doctrine\DBAL\Connection;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -48,13 +51,14 @@ final class RoundCardsTest extends RoundRegistrationTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('LIVE_CARD_PUSHES', $this->name() !== 'testSwitchedOffByTheOperatorsEverythingIsAsItWas');
+        $this->overrideFeatureFlagEnv('LIVE_CARD_PUSHES', true);
+        $this->sentAt = new WeakMap();
         parent::setUp();
 
         $this->byRound([]);
         $this->choose(self::REGULAR, [self::FIRST]);
         $this->choose(self::ADMIN, [self::FIRST]);
-        $this->event("date_from = '2026-10-15', date_to = '2026-10-15', competitor_pages = true");
+        $this->event("date_from = '2026-10-15', date_to = '2026-10-15', competitor_pages = true, competitor_pages_live_results = true");
         $this->round("timezone = 'Europe/Prague', starts_at = '" . self::START . "', day_known = true, start_time_known = true, minutes_limit = 90, category = 'solo', table_numbers_off = false");
         $this->table(self::REGULAR, 14);
         $this->queue()->reset();
@@ -136,13 +140,13 @@ final class RoundCardsTest extends RoundRegistrationTestCase
         PushHttpMock::queue(503, '{"reason":"ServiceUnavailable"}');
 
         $this->remindAndWork();
-        self::assertCount(2, PushHttpMock::requests());
-        $first = PushHttpMock::requests()[0]['url'];
+        $asked = array_column(PushHttpMock::requests(), 'url');
+        self::assertCount(2, $asked);
 
         PushHttpMock::reset();
         $this->clockAt('2026-10-15 07:45:31');
         $this->work();
-        self::assertSame([$first], array_column(PushHttpMock::requests(), 'url'));
+        self::assertSame([$asked[0]], array_column(PushHttpMock::requests(), 'url'));
     }
 
     public function testOnlyWhoWantsTheCardGetsIt(): void
@@ -158,6 +162,11 @@ final class RoundCardsTest extends RoundRegistrationTestCase
 
     public function testSwitchedOffByTheOperatorsEverythingIsAsItWas(): void
     {
+        // Before the round is made: a new kernel has new services
+        $this->restoreFeatureFlagEnv();
+        $this->overrideFeatureFlagEnv('LIVE_CARD_PUSHES', false);
+        $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
+        $this->database = self::getContainer()->get(Connection::class);
         $this->iPhone(self::REGULAR, 'iphone-0001');
 
         $this->remindAndWork();
@@ -240,6 +249,48 @@ final class RoundCardsTest extends RoundRegistrationTestCase
         self::assertSame([], $this->requests());
     }
 
+    /**
+     * Canary: before the results are published nobody learns from a lock screen what the site keeps back. The site's own rule,
+     * LiveResultsBeforePublishing
+     */
+    public function testWithoutLiveResultsOnTheSiteTheCardHasNoCount(): void
+    {
+        $this->event('competitor_pages_live_results = false');
+        $this->startedWithCard();
+        $this->finished(self::ADMIN, 1000);
+        $this->clockAt('2026-10-15 08:01:00');
+        $this->work();
+        self::assertSame([], $this->requests(), 'not even that something changed');
+
+        // The organiser lets everybody see them: with the next look
+        $this->event('competitor_pages_live_results = true');
+        $this->clockAt('2026-10-15 08:02:00');
+        $this->work();
+        self::assertSame(['label' => 'Finished', 'text' => '1 of 2'], $this->cardOf('iphone-0001 update')['right']);
+
+        // Nothing without the competitor pages, whatever the setting under them says
+        $this->event('competitor_pages = false');
+        PushHttpMock::reset();
+        $this->clockAt('2026-10-15 08:03:00');
+        $this->work();
+        self::assertNull($this->cardOf('iphone-0001 update')['right']);
+    }
+
+    /**
+     * One card of the kind: the phones put a started card in the place of the one before (contract "The card")
+     */
+    public function testTheNextRoundStartsItsOwnCard(): void
+    {
+        $this->startedWithCard();
+        $this->choose(self::REGULAR, [self::SECOND]);
+        $this->change("UPDATE competition_round SET name = 'Finale', timezone = 'Europe/Prague', starts_at = '2026-10-15 09:00:00', day_known = true, start_time_known = true WHERE id = ?", self::SECOND);
+        $this->remindAndWork('2026-10-15 08:45:00');
+
+        self::assertSame('round-' . self::SECOND, ((array) $this->requests()['iphone-0001 start']['attributes'])['id']);
+        // An open page shows the later one too, never the first in its place
+        self::assertSame('round-' . self::SECOND, self::getContainer()->get(RoundCards::class)->ofPlayer(self::REGULAR)?->id);
+    }
+
     public function testAnotherTableAndANewNameAreFoundWithoutAnybodyTelling(): void
     {
         $this->iPhone(self::REGULAR, 'iphone-0001');
@@ -278,7 +329,8 @@ final class RoundCardsTest extends RoundRegistrationTestCase
         $this->clockAt('2026-10-15 08:20:00');
         $this->press(fn (CompetitionRound $round) => $round->stopStopwatch($this->now()));
         $this->work();
-        self::assertSame(['label' => 'Time left', 'text' => '1:10:00'], $this->cardOf('iphone-0001 update')['left']);
+        self::assertSame(['label' => 'Paused', 'text' => '1:10:00 left'], $this->cardOf('iphone-0001 update')['left']);
+        self::assertSame(['title' => 'Final Round, table 14', 'text' => 'Paused, 1:10:00 left'], $this->cardOf('iphone-0001 update')['line']);
         self::assertStringContainsString('apns-priority: 10', strtolower(implode("\n", PushHttpMock::requests()[0]['headers'])));
 
         PushHttpMock::reset();
@@ -447,10 +499,13 @@ final class RoundCardsTest extends RoundRegistrationTestCase
         self::assertSame(['label' => 'Limit', 'text' => '1:30:00'], $card['right']);
 
         // Their time is on no lock screen before it is official
+        $this->iPhoneCard(self::REGULAR, 'iphone-0001');
         $this->finished(self::REGULAR, 3492);
         PushHttpMock::reset();
         $this->clockAt('2027-03-10 10:31:00');
         $this->work();
+
+        self::assertSame(['title' => 'Final Round', 'text' => 'Limit 1:30:00'], $this->cardOf('iphone-0001 update')['line'], 'it does not run any more');
 
         foreach (PushHttpMock::requests() as $request) {
             self::assertStringNotContainsString('58:12', $request['body']);
@@ -621,7 +676,7 @@ SQL);
             $due = $later = [];
 
             foreach ($this->queue()->getSent() as $envelope) {
-                $sentAt = $this->sentAt[spl_object_id($envelope->getMessage())] ??= $this->now()->getTimestamp();
+                $sentAt = $this->sentAt[$envelope->getMessage()] ??= $this->now()->getTimestamp();
                 $delay = intdiv($envelope->last(DelayStamp::class)?->getDelay() ?? 0, 1000);
                 $sentAt + $delay <= $this->now()->getTimestamp() ? $due[] = $envelope : $later[] = $envelope;
             }
@@ -643,7 +698,6 @@ SQL);
                     if ($message instanceof $class) {
                         $this->entityManager()->clear();
                         $this->messageBus->dispatch($message, [new ReceivedStamp('async')]);
-                        $this->done[] = $message;
                     }
                 }
             }
@@ -652,11 +706,8 @@ SQL);
         self::fail('The queue never gets empty');
     }
 
-    /** @var array<int, int> when a message was put in the queue */
-    private array $sentAt = [];
-
-    /** @var list<object> kept, so that no other message gets its object id */
-    private array $done = [];
+    /** @var WeakMap<object, int> when a message was put in the queue */
+    private WeakMap $sentAt;
 
     /**
      * @template T of object

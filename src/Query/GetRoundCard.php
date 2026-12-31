@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Results\LockScreenSettings;
 use SpeedPuzzling\Web\Results\RoundCardFacts;
 use SpeedPuzzling\Web\Results\RoundCardPerson;
 use SpeedPuzzling\Web\Value\GeneratedRoundName;
+use SpeedPuzzling\Web\Value\LiveResultsBeforePublishing;
 use SpeedPuzzling\Web\Value\LockScreenSwitch;
 use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\RoundCardClock;
@@ -44,8 +45,9 @@ readonly final class GetRoundCard
         $isOnline = EventIsOnline::sql('c', 'cs');
         $going = CompetitionParticipantGoing::sql('cp');
         $solo = RoundCategory::Solo->value;
+        $showsResultsNow = LiveResultsBeforePublishing::sql('c');
 
-        /** @var false|array{id: string, competition_id: string, name: string, generated_name: null|string, slug: null|string, category: string, minutes_limit: null|int, starts_at: string, start_known: bool, timezone: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, results_published_at: null|string, extra_minutes: null|int, event_name: string, event_slug: null|string, series_name: null|string, series_slug: null|string, country: null|string, series_country: null|string, is_online: bool, competitor_pages: bool, entries: int, finished: int} $row */
+        /** @var false|array{id: string, competition_id: string, name: string, generated_name: null|string, slug: null|string, category: string, minutes_limit: null|int, starts_at: string, start_known: bool, timezone: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, results_published_at: null|string, extra_minutes: null|int, event_name: string, event_slug: null|string, series_name: null|string, series_slug: null|string, country: null|string, series_country: null|string, is_online: bool, competitor_pages: bool, shows_results_now: bool, entries: int, finished: int} $row */
         $row = $this->database->fetchAssociative(
             <<<SQL
 SELECT
@@ -55,7 +57,7 @@ SELECT
     (SELECT online_round.extra_minutes FROM online_round WHERE online_round.round_id = cr.id) AS extra_minutes,
     c.name AS event_name, c.slug AS event_slug, cs.name AS series_name, cs.slug AS series_slug,
     c.location_country_code AS country, cs.location_country_code AS series_country,
-    {$isOnline} AS is_online, c.competitor_pages,
+    {$isOnline} AS is_online, c.competitor_pages, {$showsResultsNow} AS shows_results_now,
     counted.entries, counted.finished
 FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
@@ -99,6 +101,7 @@ SQL,
             event: new CompetitionReference($row['event_name'], $row['event_slug'], $row['series_name'], $row['series_slug']),
             isOnline: $row['is_online'],
             hasCompetitorPages: $row['competitor_pages'],
+            showsResultsNow: $row['shows_results_now'],
             clock: RoundCardClock::of(
                 startsAt: $row['start_known'] ? self::moment($row['starts_at']) : null,
                 stopwatchStatus: $row['stopwatch_status'],

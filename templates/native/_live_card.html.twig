@@ -15,7 +15,7 @@
          {%- if round is not null %}
 
          data-native-live-card-round-value="{{ round|json_encode|e('html_attr') }}"
-         data-native-live-card-server-now-value="{{ 'now'|date('Uv') }}"
+         data-native-live-card-server-now-value="{{ now()|date('Uv') }}"
          {%- endif %}
          {%- if is_ios() %}
 

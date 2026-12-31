@@ -25,6 +25,8 @@ readonly final class RoundCardFacts
         public CompetitionReference $event,
         public bool $isOnline,
         public bool $hasCompetitorPages,
+        // LiveResultsBeforePublishing: everybody may see now what the judges entered
+        public bool $showsResultsNow,
         // Null = nobody knows when it starts
         public null|RoundCardClock $clock,
         // Entries that did or may still start: people of a solo round, else pairs or teams

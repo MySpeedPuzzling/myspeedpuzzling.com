@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Services\Sentry\PushTokenSentryScrubber;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\PushHttpMock;
 use SpeedPuzzling\Web\Value\LiveCard;
+use SpeedPuzzling\Web\Value\LiveCardDelivery;
 use SpeedPuzzling\Web\Value\LiveCardEvent;
 use SpeedPuzzling\Web\Value\LiveCardPush;
 use SpeedPuzzling\Web\Value\LiveCardSide;
@@ -139,7 +140,14 @@ final class PushTokensNeverLoggedTest extends TestCase
         $fcm = new FcmClient(self::productionClient(), PushHttpMock::credentials(), new ArrayAdapter(), self::clock(), $logger, self::$baseUrl, self::$baseUrl . '/token');
         self::assertSame(PushDeliveryResult::DeadToken, $fcm->sendLiveCard(self::FCM_TOKEN, $push, $until, 'device-2'));
 
-        self::assertGreaterThanOrEqual(3, count($handler->getRecords()));
+        // Many at once, as for a round
+        $many = ['token-1' => new LiveCardDelivery(self::CARD_TOKEN, PushEnvironment::Production, $push)];
+        $devices = ['device-2' => new LiveCardDelivery(self::FCM_TOKEN, PushEnvironment::Production, $push)];
+        self::assertSame(['token-1' => PushDeliveryResult::DeadToken], $this->apns(self::productionClient(), $logger)->sendLiveCards($many, $until));
+        self::assertSame(['token-1' => PushDeliveryResult::Transient], $client->sendLiveCards($many, $until));
+        self::assertSame(['device-2' => PushDeliveryResult::DeadToken], $fcm->sendLiveCards($devices, $until));
+
+        self::assertGreaterThanOrEqual(6, count($handler->getRecords()));
         self::assertStringNotContainsString(self::CARD_TOKEN, self::everything($handler));
         self::assertStringNotContainsString(self::FCM_TOKEN, self::everything($handler));
     }

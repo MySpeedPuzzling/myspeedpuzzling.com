@@ -7377,6 +7377,8 @@ round_card:
     running: "Running"
     round_running: "%round% is running"
     limit: "Limit"
+    paused: "Paused"
+    left: "%time% left"
     time_left: "Time left"
     finished: "Finished"
     done_of_total: "%done% of %total%"

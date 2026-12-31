@@ -33,7 +33,7 @@ final class RoundCardPageTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('LIVE_CARD_PUSHES', $this->name() !== 'testSwitchedOffByTheOperatorsNoPageHasIt');
+        $this->overrideFeatureFlagEnv('LIVE_CARD_PUSHES', true);
         $this->browser = self::createClient([], ['HTTP_USER_AGENT' => self::APP]);
         $this->browser->disableReboot();
         $this->database = self::getContainer()->get(Connection::class);
@@ -72,6 +72,7 @@ final class RoundCardPageTest extends WebTestCase
 
     public function testSwitchedOffByTheOperatorsNoPageHasIt(): void
     {
+        $this->overrideFeatureFlagEnv('LIVE_CARD_PUSHES', false);
         $this->roundOfToday();
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
 

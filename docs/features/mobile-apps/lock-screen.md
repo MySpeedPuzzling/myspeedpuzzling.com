@@ -213,7 +213,9 @@ Which phones hear of a change, tokens, the secret and what an operator can switc
 | the same without a table | Round 2 starts in | - | the event; "Round 2 starts soon" |
 | runs, in a hall | Time left (counts down) | Finished: 12 of 60 | "Round 2, table A 14"; "12 of 60 pairs have finished" |
 | runs, online | Running (counts up) | Limit | event and round; "Round 1 is running" |
-| paused in a hall | Time left, standing | Finished | as running |
+| stopped in a hall | Paused: "1:10:00 left", without a limit the time so far ("30:00") - both stand | Finished | as running; "Paused, 1:10:00 left" |
+| time is up in a hall, own time not known | Time left: 0:00 | Finished: 48 of 60 | as running |
+| the same online | Limit | - | event and round; "Round 1" / "Limit 1:30:00" |
 | over, own time known | Your time | Place, once published | the event; "58:12, 7th of 60" |
 
 - **When it goes** (`RoundCardClock`): 30 minutes after a start nobody pressed, 2 hours after the end, a stop or the published results,
@@ -223,7 +225,12 @@ Which phones hear of a change, tokens, the secret and what an operator can switc
 - **The table** only where players see it on the site (`PersonsTableSql`).
 - **The own time**: official (published), or in a hall with competitor pages, where they see it anyway, once the clock stands. The place only
   when published. Published without a time of theirs (pieces left, not there) = the card goes: nothing for a lock screen.
-- **The count** from the first who finished on: at an event that writes its results down afterwards a zero would be wrong. Never online.
+- **The count** before the results are published only where the site shows everybody that number at that moment: its own rule,
+  `LiveResultsBeforePublishing` (competitor pages and their "Show results before publishing"). Kept back there = no number here, and Android says the
+  format instead. A display behind its own secret link does not count as "the site". From the first who finished on: at an event that writes its
+  results down afterwards a zero would be wrong. Never online.
+- **A stopped clock says that it stands** ("Paused"), or the card looks broken; never whose decision it was.
+- **Android's two lines before the start** are decided in one method, `RoundCards::linesBeforeTheStart()`: its title is the one large line there.
 - **It names nobody and no puzzle**, revealed or not: `GetRoundCard` reads neither. Not the partner either.
 - **The button**: in a hall the person's competitor page (else the event's page at the round), later the results. Online `own_round`, an address
   without anything personal, which leads whoever is signed in to their own competition page (`GetOwnCompeteToken`, the rule of "Your
@@ -231,7 +238,8 @@ Which phones hear of a change, tokens, the secret and what an operator can switc
 - **A page** hands its app the card too (`round_card()` in the quiet element, the moments moved to the phone's clock) for a phone the push did not
   reach. Asked only for somebody with an event today (`LiveEventShortcuts`, cached), never on the pages of online events.
 - Pins: `RoundCardsTest` (reminder to result, through the queue), `RoundCardClockTest`, `RoundCardPageTest`, `LiveCardScriptTest`, `DraftCanaryTest`,
-  `SecretPuzzleListsCanaryTest`.
+  `SecretPuzzleListsCanaryTest`, and with every state of a card (`SaysRoundCards`) `BlocklistCanaryTest`, `PrivateProfileCanaryTest`,
+  `HiddenResultCanaryTest`.
 
 ### Kept open: one stopwatch for several people
 

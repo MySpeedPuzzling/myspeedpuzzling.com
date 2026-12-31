@@ -6814,6 +6814,8 @@ round_card:
     running: "En marcha"
     round_running: "%round% está en marcha"
     limit: "Límite"
+    paused: "En pausa"
+    left: "quedan %time%"
     time_left: "Tiempo restante"
     finished: "Han terminado"
     done_of_total: "%done% de %total%"

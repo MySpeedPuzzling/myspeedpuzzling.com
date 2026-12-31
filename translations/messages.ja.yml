@@ -6803,6 +6803,8 @@ round_card:
     running: "計測中"
     round_running: "%round%は進行中です"
     limit: "制限時間"
+    paused: "一時停止中"
+    left: "残り %time%"
     time_left: "残り時間"
     finished: "完成"
     done_of_total: "%done% / %total%"

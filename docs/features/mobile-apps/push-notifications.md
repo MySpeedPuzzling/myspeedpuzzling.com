@@ -240,7 +240,10 @@ iPhones; an Android card carries its own `goneAtMs` and is told only when the ro
 an `end` would keep the card of a round that is started again away for good.
 
 **What a round costs**: about one request per phone and minute in which the count changed. 300 phones and 90 minutes: at most 28,000
-(16,000 with a hall that finishes in the second half), in groups of 100. Counts go with Apple's priority 5, outside the app's budget.
+(16,000 with a hall that finishes in the second half), in groups of 100. Counts go with Apple's priority 5, outside the app's budget. Where the
+site keeps the results back (`LiveResultsBeforePublishing`) there is no count to tell: about 1,200, and once the time is up 300 a minute while
+times are being entered. Measured with 300 phones, Apple and Google answered by a double: a look 20-50 ms and 11 statements, a hundred phones
+25-60 ms and 4 statements, the organiser's press one queued message.
 
 Behind `LIVE_CARD_PUSHES`; off, the reminders are what they were. Pins: `RoundCardsTest`.
 

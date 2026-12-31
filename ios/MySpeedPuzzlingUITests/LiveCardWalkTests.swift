@@ -103,6 +103,35 @@ final class LiveCardWalkTests: XCTestCase {
         open("/en/stopwatch", script: "window.HotwireNative.web.send({component:'live-card',event:'end',data:{metadata:{url:location.href},id:'round-walk'}})")
     }
 
+    /// Long names with the phone's large letters (`xcrun simctl ui <udid> content_size …`, its name in MSP_WALK_LETTERS)
+    @MainActor func test07LongNamesInLargeLetters() {
+        let letters = environment["MSP_WALK_LETTERS"] ?? "usual"
+        for (name, card) in [("stopwatch", Self.longStopwatch), ("round", Self.longRound)] {
+            open("/en/puzzle", script: "window.HotwireNative.web.send({component:'live-card',event:'show',data:{metadata:{url:location.href},card:\(card),tapped:true}})")
+            sleep(2)
+            lock()
+            shot("07-\(name)-\(letters)-lock")
+            unlock()
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+            shot("07-\(name)-\(letters)-island-small")
+            openIsland()
+            shot("07-\(name)-\(letters)-island-open")
+            XCUIDevice.shared.press(.home)
+            open("/en/puzzle", script: "window.HotwireNative.web.send({component:'live-card',event:'end',data:{metadata:{url:location.href},id:'\(name)-long'}})")
+        }
+    }
+
+    private static let longStopwatch = """
+    {v:1,id:'stopwatch-long',kind:'stopwatch',rev:1,title:'Frühlingserwachen in der Schwäbischen Alb, 1000 Teile',left:{label:'Läuft',clock:{mode:'up',atMs:Date.now()-4604000}},\
+    right:{label:'Deine Bestzeit',text:'1:21:05'},progress:{fromMs:Date.now()-4604000,toMs:Date.now()+261000},note:null,button:'Öffnen',action:'open',path:'/en/stopwatch',goneAtMs:null}
+    """
+    private static let longRound = """
+    {v:1,id:'round-long',kind:'round',rev:1,title:'Championnat de puzzle de vitesse de la Rivière',left:{label:'Votre table',text:'Grande salle B14'},\
+    right:{label:'La manche 2 commence dans',clock:{mode:'down',atMs:Date.now()+750000}},progress:null,note:'Paires, avec une partenaire au nom très long. 500 pièces, 90 minutes',\
+    button:'Trouver ma table',action:'open',path:'/en/events',goneAtMs:null}
+    """
+
     private var look: String { environment["MSP_WALK_LOOK"] == "dark" ? "dark" : "light" }
 
     private static let roundBefore = """
@@ -267,19 +296,25 @@ final class LiveCardWalkTests: XCTestCase {
         if web("Stop").exists { web("Stop").tap(); sleep(3) }
     }
 
-    /// Does our web view give the page the lock that keeps the screen on? "granted" is all a simulator can say
+    /// A running game keeps the screen on, also after a lock. The simulator never sleeps, its log tells: WebKit says
+    /// `ScreenSleepDisabler::updateState() shouldKeepScreenAwake=1` at the first tap, 0 at the lock, 1 on the way back
+    /// (`xcrun simctl spawn <udid> log show --info --debug --predicate 'eventMessage CONTAINS "ScreenSleepDisabler"'`)
     @MainActor func test04AwakeOnPuzzleChess() {
-        open("/en/puzzle-chess", script: Self.wakeLockSpy)
-        shot("04-chess-setup")
-        let spy = app.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'WL'")).firstMatch
-        say("before Play: \(spy.exists ? spy.label : "no text")")
+        // A running game is kept again on leaving, so nothing may be kept any more
+        open("/en/puzzle-chess", script: "localStorage.removeItem('puzzle-chess-game');Storage.prototype.setItem=function(){}")
+        open("/en/puzzle-chess")
         web("Play").tap()
         sleep(3)
-        shot("04-chess-ready")
         beginTheGame()
-        sleep(3)
-        say("running: \(spy.exists ? spy.label : "no text")")
+        say("the game runs")
+        sleep(5)
         shot("04-chess-running")
+        lock()
+        sleep(3)
+        unlock()
+        say("back after the lock")
+        sleep(3)
+        shot("04-chess-after-the-lock")
     }
 
     /// Blue lays the first piece, amber's tap starts blue's clock
@@ -335,13 +370,6 @@ final class LiveCardWalkTests: XCTestCase {
     // MARK: -
 
     /// Tells what our web view answers to the page's own request
-    private static let wakeLockSpy = """
-    var box=document.createElement('p');box.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;background:#fff;color:#000;font-size:14px;margin:0;pointer-events:none';
-    document.body.appendChild(box);var say=function(t){box.textContent=(box.textContent||'WL')+' | '+t;(document.querySelector('.puzzle-chess-game:not([hidden])')||document.body).appendChild(box)};
-    say('secure '+window.isSecureContext+', api '+('wakeLock' in navigator));
-    if(navigator.wakeLock){var ask=navigator.wakeLock.request.bind(navigator.wakeLock);navigator.wakeLock.request=function(k){return ask(k).then(function(s){say('granted');s.addEventListener('release',function(){say('released')});return s},function(e){say('refused '+e.name);throw e})}}
-    """
-
     @MainActor private func openStopwatch(running: Bool = false) {
         open(running ? "/en/stopwatch" : "/en/puzzle-stopwatch/\(puzzle)")
         let any = app.webViews.buttons.matching(NSPredicate(format: "label IN {'Start', 'Stop', 'Continue'}")).firstMatch

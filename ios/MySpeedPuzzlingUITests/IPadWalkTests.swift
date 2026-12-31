@@ -26,6 +26,17 @@ final class IPadWalkTests: XCTestCase {
     /// First, by its name: the later ones are signed in by it
     @MainActor func test00SignIn() {
         app.launch()
+        sleep(12)
+        // What only a guest sees, on an iPad nobody has signed in on yet
+        if app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Sign in', 'Anmelden'}")).firstMatch.exists {
+            bothWays("00-guest-welcome")
+            app.terminate()
+            open("/en/messages")
+            bothWays("00-guest-sign-in-to-continue")
+            app.terminate()
+            app.launchEnvironment = [:]
+            app.launch()
+        }
         signInIfNeeded(app)
         shot("00-signed-in")
     }

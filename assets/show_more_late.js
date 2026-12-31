@@ -28,9 +28,9 @@ export function installShowMoreLate(doc = document) {
         }
 
         const again = pressed !== null && button.closest('.show-more')?.contains(pressed) ? pressed : button;
-        let isAskedAgain = false;
-        const words = wordsUnder(button, slowText, () => {
-            isAskedAgain = true;
+        let askedAgain = null;
+        const words = wordsUnder(button, slowText, (tap) => {
+            askedAgain = tap;
 
             if (!askLiveAgain(button)) {
                 button.dispatchEvent(new CustomEvent('show-more:again', { bubbles: true }));
@@ -50,12 +50,9 @@ export function installShowMoreLate(doc = document) {
             observer.disconnect();
             words.remove();
 
-            if (isAskedAgain && again.isConnected) {
+            if (askedAgain !== null && again.isConnected) {
                 // Whoever let the question go is done with it first: a task later
-                setTimeout(() => {
-                    again.focus({ preventScroll: true });
-                    again.click();
-                });
+                setTimeout(() => pressAgain(again, askedAgain));
             }
         });
         observer.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-bringing'] });
@@ -88,6 +85,16 @@ export function wordsUnder(button, text, onAgain) {
     }
 
     return words;
+}
+
+/**
+ * The way "Try again" was pressed goes with it: a press by a script alone counts as one by a key, and the first new row would get the
+ * frame that is there for the keyboard (new_rows.js)
+ */
+export function pressAgain(button, tap) {
+    const { MouseEvent } = button.ownerDocument.defaultView;
+    button.focus({ preventScroll: true });
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: tap.detail }));
 }
 
 function isSeen(button) {

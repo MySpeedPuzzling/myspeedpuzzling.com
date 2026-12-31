@@ -111,7 +111,7 @@ const { installFrameMore } = await import('../assets/frame_more.js');
 installFrameMore();
 
 const $ = (selector) => document.querySelector(selector);
-const press = (element) => element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+const press = (element, detail = 1) => element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail }));
 const ring = (selector) => $(`${selector} .btn-ring`);
 const place = (selector) => ['left', 'top', 'width'].map((name) => parseFloat(ring(selector).style[name]));
 const said = () => [...document.querySelectorAll('#toast-container [data-floating-message-text]')].map((text) => text.textContent);
@@ -218,8 +218,11 @@ const scenarios = {
             const late = () => (isQuiet ? $('.show-more-clock') : wheel()).dispatchEvent(Object.assign(new window.Event('animationend', { bubbles: true }), { animationName: 'show-more-late' }));
             late();
             assert.deepEqual(lines(), ['It takes long.Try again']);
-            press($('.show-more-late button'));
+            const taps = [];
+            $(`#${id}`).addEventListener('click', ({ detail }) => taps.push(detail));
+            press($('.show-more-late button'), isQuiet ? 0 : 1);
             await clock.advance(100);
+            assert.deepEqual(taps, [isQuiet ? 0 : 1], 'a tap stays a tap and a key a key: the first new row has a frame only after a key (new_rows.js)');
             assert.deepEqual([lines(), server.got, server.stopped, wheel().classList.contains('d-none')], [[], [at, at], 1, isQuiet], id);
         }
     },

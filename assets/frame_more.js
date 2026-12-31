@@ -1,4 +1,4 @@
-import { wordsUnder } from './show_more_late.js';
+import { pressAgain, wordsUnder } from './show_more_late.js';
 
 // "Show 50 more" and the quiet lines that bring the rest ("Show earlier comments")
 const MORE = '.show-more a[data-turbo-frame], a[data-brings-more]';
@@ -80,10 +80,7 @@ export function installFrameMore(doc = document) {
         }
 
         if (asked.link.isConnected) {
-            wordsUnder(asked.button, doc.getElementById('toast-container')?.dataset.lostView ?? '', () => {
-                asked.link.focus({ preventScroll: true });
-                asked.link.click();
-            });
+            wordsUnder(asked.button, doc.getElementById('toast-container')?.dataset.lostView ?? '', (tap) => pressAgain(asked.link, tap));
         }
     };
     // Before a window around the list hears it: what was dealt with inside does not close it (dynamic_modal_controller.js)

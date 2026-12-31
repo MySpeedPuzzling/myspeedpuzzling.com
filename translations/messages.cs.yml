@@ -571,6 +571,11 @@ puzzle_result:
       "distribution": "Rozložení časů"
       "ranking": "Pořadí"
 "stopwatch":
+    # /s/<code>, the address of a shared stopwatch's QR code
+    join:
+        dead_code:
+            title: "Tento kód už neplatí"
+            text: "Požádej o nový."
   # The bell and the phone, after twelve hours
   still_running:
     unnamed: "Tvoje stopky běží už přes 12 hodin. Pořád skládáš?"

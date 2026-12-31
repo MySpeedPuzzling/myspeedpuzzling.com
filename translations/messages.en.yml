@@ -582,6 +582,11 @@ puzzle_times:
             ranking: "Rankings"
 
 stopwatch:
+    # /s/<code>, the address of a shared stopwatch's QR code
+    join:
+        dead_code:
+            title: "This code is no longer valid"
+            text: "Ask for a new one."
     # The bell and the phone, after twelve hours
     still_running:
         unnamed: "Your stopwatch passed 12 hours. Still puzzling?"

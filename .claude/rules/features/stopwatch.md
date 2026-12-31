@@ -38,3 +38,5 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   moment for both. Pinned by `StopwatchSyncScriptTest` - extend the harness for any change to timing or sending.
 - **Still running** (12 hours, once, 8-22 by the player's clock, never older than 30 hours): `GetForgottenStopwatches`,
   `RemindOfRunningStopwatches`, docs/features/stopwatch.md "Still running".
+- **`/s/<token>`** (`stopwatch_join`): the address of a planned shared stopwatch's QR code, today only "no longer valid"; the
+  token is a secret (docs/features/stopwatch.md "The join address").

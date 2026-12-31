@@ -6870,6 +6870,16 @@ registration_answers:
     write_to_them: "Napiš organizátorům"
     closed_meanwhile: "Poslední den pro změny už uplynul. Nic se nezměnilo."
 
+# "Add to my calendar" (docs/features/event-calendar.md)
+event_calendar:
+    add: "Přidat do kalendáře"
+    google: "Google Kalendář"
+    google_round: "Google Kalendář: %round%"
+    file: "Apple Kalendář, Outlook a další"
+    file_note: "{1}Jako soubor|[2,Inf[Všechna tvá kola v jednom souboru"
+    time_not_known: "Čas ještě není známý"
+    look_again: "Kdyby se něco změnilo, najdeš to tady: %url%"
+
 round_registration:
     # The bell, when somebody gives their place in the pair or team back
     spot_given:

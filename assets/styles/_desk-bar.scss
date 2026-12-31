@@ -875,6 +875,27 @@ $desk-field: $fill;
     }
 }
 
+// The bell's list is 26rem wide: from the bell on there is no room for that on a narrow tablet with large letters, so here it
+// ends where Me's menu ends. In a low window (a phone on its side) all of it stands in the window, "Show all" as well
+@media (max-width: 991.98px) {
+    @include desk-bar {
+        .desk-shared.dropdown {
+            position: static;
+
+            > .notifications-dropdown {
+                top: $desk-height + 4px;
+                right: calc(var(--bar-edge) - 8px);
+                max-width: calc(100vw - 24px);
+            }
+
+            .notifications-dropdown-body {
+                max-height: min(28rem, 65vh, calc(100vh - #{$desk-height} - 7rem));
+                max-height: min(28rem, 65vh, calc(100dvh - #{$desk-height} - 7rem));
+            }
+        }
+    }
+}
+
 // The root is 16 px up to here (app.scss, `html`)
 @media (max-width: 767.98px) {
     @include desk-bar {

@@ -344,15 +344,19 @@ from "Everybody registers for themselves"). **Built so far: the data, the rules 
 4. **Everybody written down is a person of the event** once the team has its places: a row of the list, source
    `team_registration`, in the team. **A typed name is never taken for somebody who is on the list already**, whatever it is: a
    second person is made and the organisers see "Same name twice". The one exception is a name the same captain wrote down for
-   their pair and their team at this event. While the team waits the names are only written on its registration, no person is made and
+   their pair and their team at this event, as long as nobody took the first of the two places: a row with an account is a
+   person's own. While the team waits the names are only written on its registration, no person is made and
    no public page, list or API shows them. They go with the turn: given back, the registration cancelled, the account
    deleted, or 60 days after the event with the other private data (`EraseParticipantEmailsHandler`; without a date by the rule
    for those events).
 5. **One payment pays for the whole team** (`paid_at` of its registration). It never disappears without a word: a team that goes on
    keeps it, and with the last person or a dissolved team it becomes a payment of the captain's own, of the round it was noted
-   for. It ends only by the yes that names it, or by the organiser taking it back.
+   for - or of whoever is first of those still on the list, when the captain is not. That person then reads "Paid" for a place the
+   captain may have paid for: it is the organisers' record of the money, not of whose it was. It ends only by the yes that names
+   it, or by the organiser taking it back.
 6. **The captain can be anybody of the team.** When they leave, are removed or delete their account, whoever took their place first
-   looks after the team; with nobody like that the organisers do (`captain_id` NULL).
+   looks after the team; with nobody like that the organisers do (`captain_id` NULL). Whoever waits with a team of their own in
+   that round is passed over.
 7. **A captain who waits and is put into the round by hand gets a place of their own only.** The team's turn and its names rest
    under it, as a person's wait does: nobody else is put on the list because of a click that named one person.
 8. **A team nobody is in any more only rests** when its last person was removed from the list, as "Restore" brings them back: it takes no

@@ -224,7 +224,11 @@ readonly final class TeamRegistrations
         }
 
         usort($staying, static fn (CompetitionParticipantRound $one, CompetitionParticipantRound $other): int => $one->id->compareTo($other->id));
-        $registration->isLedBy(array_find($staying, static fn (CompetitionParticipantRound $entry): bool => $entry->participant->player !== null)?->participant);
+        // Nobody looks after two in one round: whoever was put into this team while they wait with one of their own is passed over
+        $registration->isLedBy(array_find(
+            $staying,
+            fn (CompetitionParticipantRound $entry): bool => $entry->participant->player !== null && $this->teamRegistrationRepository->ofCaptainInRound($entry->participant, $registration->round) === null,
+        )?->participant);
     }
 
     /**
@@ -457,7 +461,8 @@ readonly final class TeamRegistrations
     /**
      * Only people who came to the event by such a registration. Somebody the organisers have on their list is never taken for
      * them by a name alone, also when they put them into the captain's other team: a second person of that name is made, and
-     * the organisers see it.
+     * the organisers see it. The same once somebody took their place: from then on the row is a person's own, and only they
+     * can say that they are the other one too.
      *
      * @return array<string, CompetitionParticipant> lower-case name => somebody in another team of the captain, not in this round
      */
@@ -474,6 +479,7 @@ readonly final class TeamRegistrations
                 if (
                     $entry->participant !== $captain
                     && $entry->participant->source === ParticipantSource::TeamRegistration
+                    && $entry->participant->player === null
                     && $entry->participant->isGoing()
                     && $this->participantRoundRepository->findOfParticipantInRound($entry->participant->id->toString(), $registration->round->id->toString()) === null
                 ) {

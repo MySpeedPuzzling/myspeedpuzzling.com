@@ -193,6 +193,24 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
         self::assertSame([1, 1], [$this->peopleNamed('Robin Listed'), $this->peopleNamed('robin listed')]);
     }
 
+    public function testATypedNameIsNeverTakenForSomebodyWhoTookTheirPlace(): void
+    {
+        $this->wholeTeams();
+        $this->chooseTeam(self::REGULAR, new TeamToRegister(null, ['Kim', 'Lee']));
+        $kim = $this->idOf('Kim');
+        $lee = $this->idOf('Lee');
+        $this->database->update('competition_participant', ['player_id' => self::FAVORITES, 'connected_at' => $this->now()->format('Y-m-d H:i:s')], ['id' => $kim]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->messageBus->dispatch(new ChooseRegistrationRounds(self::EVENT, self::REGULAR, [self::PAIRS], teams: [self::PAIRS => new TeamToRegister(null, ['Kim'])]));
+
+        self::assertSame([self::TEAMS], array_keys($this->roundsOfRow($kim)), 'Kim with an account is not the Kim of the pair before they say so');
+        self::assertSame(2, $this->peopleNamed('Kim'));
+
+        $this->messageBus->dispatch(new ChooseRegistrationRounds(self::EVENT, self::REGULAR, [], [self::PAIRS]));
+        $this->messageBus->dispatch(new ChooseRegistrationRounds(self::EVENT, self::REGULAR, [self::PAIRS], teams: [self::PAIRS => new TeamToRegister(null, ['Lee'])]));
+        self::assertEqualsCanonicalizing([self::TEAMS, self::PAIRS], array_keys($this->roundsOfRow($lee)), 'Nobody took this place yet: one person');
+    }
+
     public function testATeamGoesOnWithoutItsCaptain(): void
     {
         $this->wholeTeams();
@@ -211,6 +229,24 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
         $this->sheet(SheetChange::remove($lee));
         self::assertSame([self::TEAMS => 'paid'], $this->roundsOfRow($this->idOf('Kim')));
         self::assertNull($this->captainOf(self::TEAMS), 'The organisers do');
+    }
+
+    public function testSomebodyWhoWaitsWithATeamOfTheirOwnNeverLooksAfterASecondOne(): void
+    {
+        $this->waitingTeamOf(self::ADMIN);
+        $team = $this->database->fetchOne('SELECT team_id FROM competition_participant_round WHERE participant_id = ?', [$this->rowOf(self::REGULAR)]);
+        self::assertIsString($team);
+        $this->sheet(SheetChange::place($this->rowOf(self::ADMIN), self::TEAMS, SheetChange::OUT, SheetChange::teamPlace($team)));
+        $this->sheet(SheetChange::remove($this->rowOf(self::REGULAR)));
+
+        self::assertSame(
+            [null, $this->rowOf(self::ADMIN)],
+            [
+                $this->database->fetchOne('SELECT captain_id FROM competition_team_registration WHERE team_id = ?', [$team]),
+                $this->database->fetchOne('SELECT captain_id FROM competition_team_registration WHERE round_id = ? AND team_id IS NULL', [self::TEAMS]),
+            ],
+            'The organisers look after the team, their own waits on',
+        );
     }
 
     public function testThePaymentOfATeamThatEndsStaysWithItsLastPerson(): void

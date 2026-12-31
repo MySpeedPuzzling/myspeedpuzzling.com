@@ -67,6 +67,8 @@
     padding: 0 0 .5rem;
     font-size: .875rem;
     text-align: start;
+
+    .ls-again { padding-inline: 0; }
 }
 
 // A leaderboard whose buttons send a form: assets/sending.js puts the ring in .4 s after the tap

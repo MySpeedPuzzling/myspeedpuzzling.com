@@ -217,7 +217,9 @@
     {# ---- action bar: two rows, pinned to the bottom on phones (docs/features/multiscan/README.md "Action bar") ----
        Row 1: the action (picked, or suggested from the scanned puzzles) opening the action sheet, and Apply.
        Row 2: what the action needs - the collection, the person, Remove's "from", Mark as solved's optional "when". #}
-    {% set suggestions = action and action.needsPerson ? this.personSuggestions : null %}
+    {# Also while somebody is picked and another action is looked at: the field stays then, with the name in it #}
+    {% set asks_person = (action and action.needsPerson) or this.person != '' %}
+    {% set suggestions = asks_person ? this.personSuggestions : null %}
     {% set menu = this.actionMenu %}
     {% set scanned = this.scannedCount %}
     {% set nothing = this.nothingEligibleReason %}
@@ -336,47 +338,51 @@
                     </div>
                 </div>
 
-                <div class="flex-grow-1 d-flex align-items-center gap-2 {% if action is null or not action.needsPerson %}d-none{% endif %}">
-                    <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-person">{{ (action and action.value == 'borrow' ? 'multiscan.bar.from' : 'multiscan.bar.to')|trans }}<span class="visually-hidden">: {{ (action and action.value == 'borrow' ? 'lend_borrow.form.owner_code' : 'lend_borrow.form.borrower_code')|trans }}</span></label>
-                    <div data-live-ignore class="flex-grow-1">
-                        <select id="multiscan-person"
-                                class="form-select"
-                                data-model="on(change)|person"
-                                data-controller="multiscan-picker"
-                                data-multiscan-picker-mode-value="person"
-                                data-multiscan-picker-search-url-value="{{ path('player_search_autocomplete', {format: 'co-puzzler'}) }}"
-                                data-multiscan-picker-create-label-value="{{ 'multiscan.field.person_create'|trans }}"
-                                data-multiscan-picker-no-results-label-value="{{ 'multiscan.field.person_no_results'|trans }}">
-                            <option value="">{{ 'multiscan.field.person_placeholder'|trans }}</option>
-                            {% if this.person %}
-                                <option value="{{ this.person }}" selected>{{ this.person }}</option>
-                            {% endif %}
-                            {% if suggestions %}
-                                {% if suggestions.recent|length > 0 %}
-                                    <optgroup label="{{ 'multiscan.field.people_recent'|trans }}">
-                                        {% for person in suggestions.recent %}
-                                            {% if person.value != this.person %}
-                                                <option value="{{ person.value }}" data-data="{{ {code: person.code, avatar: person.avatar ? person.avatar|thumbnail('puzzle_small') : null, country: person.country, hidden: person.isHidden}|json_encode }}">{{ person.label }}</option>
-                                            {% endif %}
-                                        {% endfor %}
-                                    </optgroup>
+                {# Kept by data-live-ignore too, so it is in the page only once a person is asked for: a field that was there
+                   before stayed the empty one of before when "Lend to…" was picked after the scan #}
+                {% if asks_person %}
+                    <div class="flex-grow-1 d-flex align-items-center gap-2 {% if action is null or not action.needsPerson %}d-none{% endif %}">
+                        <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-person">{{ (action and action.value == 'borrow' ? 'multiscan.bar.from_person' : 'multiscan.bar.to_person')|trans }}<span class="visually-hidden">: {{ (action and action.value == 'borrow' ? 'lend_borrow.form.owner_code' : 'lend_borrow.form.borrower_code')|trans }}</span></label>
+                        <div data-live-ignore class="flex-grow-1">
+                            <select id="multiscan-person"
+                                    class="form-select"
+                                    data-model="on(change)|person"
+                                    data-controller="multiscan-picker"
+                                    data-multiscan-picker-mode-value="person"
+                                    data-multiscan-picker-search-url-value="{{ path('player_search_autocomplete', {format: 'co-puzzler'}) }}"
+                                    data-multiscan-picker-create-label-value="{{ 'multiscan.field.person_create'|trans }}"
+                                    data-multiscan-picker-no-results-label-value="{{ 'multiscan.field.person_no_results'|trans }}">
+                                <option value="">{{ 'multiscan.field.person_placeholder'|trans }}</option>
+                                {% if this.person %}
+                                    <option value="{{ this.person }}" selected>{{ this.person }}</option>
                                 {% endif %}
-                                {% if suggestions.favorites|length > 0 %}
-                                    <optgroup label="{{ 'multiscan.field.people_favorites'|trans }}">
-                                        {% for favorite in suggestions.favorites %}
-                                            <option value="#{{ favorite.playerCode|upper }}" data-data="{{ {code: favorite.playerCode, id: favorite.playerId, avatar: favorite.playerAvatar ? favorite.playerAvatar|thumbnail('puzzle_small') : null, country: favorite.playerCountry ? favorite.playerCountry.name : null, hidden: favorite.isPrivate}|json_encode }}">{{ player_display_name(favorite.playerName, favorite.playerCode) }}</option>
-                                        {% endfor %}
-                                    </optgroup>
+                                {% if suggestions %}
+                                    {% if suggestions.recent|length > 0 %}
+                                        <optgroup label="{{ 'multiscan.field.people_recent'|trans }}">
+                                            {% for person in suggestions.recent %}
+                                                {% if person.value != this.person %}
+                                                    <option value="{{ person.value }}" data-data="{{ {code: person.code, avatar: person.avatar ? person.avatar|thumbnail('puzzle_small') : null, country: person.country, hidden: person.isHidden}|json_encode }}">{{ person.label }}</option>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </optgroup>
+                                    {% endif %}
+                                    {% if suggestions.favorites|length > 0 %}
+                                        <optgroup label="{{ 'multiscan.field.people_favorites'|trans }}">
+                                            {% for favorite in suggestions.favorites %}
+                                                <option value="#{{ favorite.playerCode|upper }}" data-data="{{ {code: favorite.playerCode, id: favorite.playerId, avatar: favorite.playerAvatar ? favorite.playerAvatar|thumbnail('puzzle_small') : null, country: favorite.playerCountry ? favorite.playerCountry.name : null, hidden: favorite.isPrivate}|json_encode }}">{{ player_display_name(favorite.playerName, favorite.playerCode) }}</option>
+                                            {% endfor %}
+                                        </optgroup>
+                                    {% endif %}
                                 {% endif %}
-                            {% endif %}
-                        </select>
+                            </select>
+                        </div>
+                        {% if not this.notesOpen and this.notes == '' %}
+                            <button type="button" class="btn btn-sm btn-icon btn-outline-secondary multiscan-add-note" data-action="live#action" data-live-action-param="openNotes" title="{{ 'multiscan.bar.add_note'|trans }}" aria-label="{{ 'multiscan.bar.add_note'|trans }}">
+                                {{ own_icon('edit', 'line', 'bi') }}
+                            </button>
+                        {% endif %}
                     </div>
-                    {% if not this.notesOpen and this.notes == '' %}
-                        <button type="button" class="btn btn-sm btn-icon btn-outline-secondary multiscan-add-note" data-action="live#action" data-live-action-param="openNotes" title="{{ 'multiscan.bar.add_note'|trans }}" aria-label="{{ 'multiscan.bar.add_note'|trans }}">
-                            {{ own_icon('edit', 'line', 'bi') }}
-                        </button>
-                    {% endif %}
-                </div>
+                {% endif %}
             </div>
 
             {% if action and action.needsPerson and (this.notesOpen or this.notes != '') %}

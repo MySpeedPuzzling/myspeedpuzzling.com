@@ -9750,6 +9750,8 @@ multiscan:
         apply: "Použít"
         to: "do"
         from: "z"
+        to_person: "komu"
+        from_person: "od koho"
         add_note: "Přidat poznámku"
         nothing: "Není co udělat: %reason%"
         when: "kdy"
@@ -9787,7 +9789,7 @@ multiscan:
         mark_solved: "Označit %count%"
     field:
         collection_choose: "Vyber sbírku"
-        person_placeholder: "Hledej hráče nebo napiš jméno"
+        person_placeholder: "Hráč nebo jméno"
         person_create: "Použít jako jméno"
         person_no_results: "Žádný hráč nenalezen – napiš jméno někoho bez účtu"
         people_recent: "Lidé, kterým půjčuješ a od kterých si půjčuješ"

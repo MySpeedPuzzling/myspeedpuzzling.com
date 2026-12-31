@@ -653,16 +653,26 @@ $rpe-tick-edge: $text-soft !default; // on its white disc, so dark in every look
     .rpe &--tall {
         font-family: "Bebas Neue Picture", sans-serif;
         font-size: 1.375rem;
+        width: calc(.8076em + 1.25rem);
     }
 
     .rpe &--serif {
         font-family: "Picture Serif", serif;
         font-size: 1.1875rem;
+        width: calc(1.3838em + 1.25rem);
     }
 
     .rpe &--hand {
         font-family: Caveat, cursive;
         font-size: 1.5rem;
+        width: calc(.9572em + 1.25rem);
+    }
+
+    // As wide as "Aa" is in each family: the letters arrive a moment after the button
+    &--tall,
+    &--serif,
+    &--hand {
+        padding: 0;
     }
 
     &[aria-pressed="true"] {

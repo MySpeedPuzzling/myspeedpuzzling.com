@@ -31,7 +31,7 @@ Until 28 February 2027 the pages of online events, the results desk and the part
   its box (a `ResizeObserver`).
 - Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
 - **A list that goes on** below the edge of a window without buttons fades there, over 28px, and stands in full at its end (the mixin
-  `fades-where-it-goes-on-below`: "Choose a country", "Add a puzzler"). Not where a line stands above buttons, that says it already,
+  `fades-where-it-goes-on-below`: "Countries" on Events, "Add a player" on Compare). Not where a line stands above buttons, that says it already,
   and not over a form: nobody types into a pale field. A mask, never a colour painted over the end; no fade where nothing scrolls.
 - Over one of the iPhone app's own sheets (sign-in, sign-up) a finger that moves down on the head or on the dimmed page stays in
   the window: a pull moves only what lies on top, never the sheet under it ([polish.md](../features/mobile-apps/polish.md#a-pull-on-a-window-over-the-apps-own-sheet-2026-12-28)).

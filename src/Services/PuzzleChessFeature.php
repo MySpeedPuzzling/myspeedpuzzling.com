@@ -27,4 +27,12 @@ final readonly class PuzzleChessFeature
             SideMenuAudience::Everybody => true,
         };
     }
+
+    /**
+     * For a page that does not ask who is looking (PuzzleChessCopyController)
+     */
+    public function isOnForEverybody(): bool
+    {
+        return SideMenuAudience::fromSetting($this->puzzleChessAudience) === SideMenuAudience::Everybody;
+    }
 }

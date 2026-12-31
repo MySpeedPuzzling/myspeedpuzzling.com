@@ -11,13 +11,14 @@ Built: part 1, one phone. Later: the saved game (part 2, until then nothing says
 | File | Does |
 |---|---|
 | `src/Controller/PuzzleChessController.php`, `src/Services/PuzzleChessFeature.php` | the page and who has it. The server keeps nothing |
-| `templates/puzzle_chess/page.html.twig` | who plays, the limit, the texts the script fills in |
+| `templates/puzzle_chess/page.html.twig`, `_page.html.twig` | who plays, the limit, the texts the script fills in |
 | `templates/puzzle_chess/_game.html.twig` | the game over the whole screen |
 | `assets/puzzle_chess/game.js` | the rules: a list of entries and what follows from it. No page, no clock |
 | `assets/puzzle_chess/stretch.js` | how long a turn was |
 | `assets/puzzle_chess/kept_game.js` | the game on the phone |
 | `assets/puzzle_chess/words.js` | what stands on the halves |
 | `assets/controllers/puzzle_chess_controller.js` | puts the four together |
+| `src/Controller/PuzzleChessCopyController.php`, `templates/puzzle_chess/copy.html.twig`, `assets/puzzle_chess_copy.js` | the page without a signal |
 
 Tests: `PuzzleChessScriptTest` (rules, clock, words, storage), `PuzzleChessTest` (switch, and the whole game on the real page).
 
@@ -103,6 +104,25 @@ pictures): the first one. Slept or hidden: the longer of the two. Loaded again: 
 - In a browser Back leaves the page and the clock goes on, as after a reload; opened again, the game is there. It is not held with an entry of
   our own in the history.
 - No `<dialog>` and no Bootstrap window in the game: `open_overlays.js` would close it on Back and leave the clocks standing without it.
+
+## Without a signal
+
+On the website the page opens without a signal too, once somebody has opened it with one. The service worker (`public/service-worker.js`,
+the same way as the referees' live entry) keeps **a copy without a person**: `puzzle_chess_copy`, one address per language, no session, no
+cookie, an empty name field. The real page is never stored.
+
+- **Stored** each time the page is opened with a signal (`assets/puzzle_chess/offline_copy.js`): first every file the copy lists, then the
+  copy. One set: an old copy keeps its files and is shown until the new one is there whole.
+- **Shown** only for the six addresses of the page, when the network fails or says nothing for 4 seconds.
+- **There only while `PUZZLE_CHESS` is `everybody`**, because the copy cannot ask who is looking. A 404 of the page or of the copy throws the
+  stored one away. A visit through Turbo does not go through the service worker; the page loaded as a whole does.
+- `templates/puzzle_chess/_page.html.twig` is the page and the copy, `is_copy` the difference. The copy's script is an entry of its own
+  (`assets/puzzle_chess_copy.js`): the same controller and modules in one file, because a lazy file would be missing.
+- `CACHE_VERSION` stays as it is.
+- The copy does not know who is signed in: it shows any game kept on this phone, and a game begun there belongs to nobody (`startedBy` null).
+- The apps run no service worker: without a signal they show their own screen "no connection".
+
+Tests: `ServiceWorkerPuzzleChessCopyTest`, `PuzzleChessCopyTest`.
 
 ## The apps' whole screen
 

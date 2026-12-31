@@ -494,7 +494,8 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Flag:** env var → parameter `puzzleChess` (`config/services.php`, **no `.env` line**) → `PuzzleChessFeature::isOn()`. Values `nobody` |
   `admins` | `everybody` (`SideMenuAudience`); any other word = `nobody`. One switch for the website and both apps
 - **Default: `admins`.** Everybody else gets a 404. The page is linked from nowhere yet and `noindex`
-- **Kill switch:** `nobody`. A game kept on a phone stays there and is not shown
+- **Kill switch:** `nobody`. A game kept on a phone stays there and is not shown. The page's copy for a moment without a signal exists only with
+  `everybody` and goes with the next 404 of the page
 - **Before `everybody`:** a game on a real iPhone and a real Android phone, in the browser and in the app; a link to it; whether it stays `noindex`
 - **Remove when:** a few weeks after on for everybody
 

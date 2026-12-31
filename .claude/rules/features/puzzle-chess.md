@@ -23,3 +23,5 @@ paths:
 - Words: "wins", never "loses" or "rival". No "Save" before part 2; with it the × at the end must not drop an unsaved game without a word.
 - Part 2 also: "Play" asks first as soon as the kept game waits to be saved, also one this account does not see (`startedBy` of another account).
   Signed out, a game an account started on this phone stays open on purpose: a session that ends must not take the game away.
+- Without a signal (website): the service worker's copy `puzzle_chess_copy` holds nothing of a person and is there only while the switch is
+  `everybody`. What the page needs goes into `_page.html.twig`; its script has no lazy file (`PuzzleChessCopyTest`).

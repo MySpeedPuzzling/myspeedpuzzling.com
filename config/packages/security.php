@@ -85,7 +85,7 @@ return App::config([
                 // CompetitorHeartbeatController) - a signed token in the body is the access right, no user, no session.
                 // /{locale}/live-results-shell, /zadavani-vysledku-shell: the live result entry page's offline copy
                 // (LiveResultsShellController) - the same for everybody, kept by the service worker; it must never carry
-                // a cookie or anything of the person who fetched it.
+                // a cookie or anything of the person who fetched it. /puzzle-chess-copy (PuzzleChessCopyController): the same.
                 // /display/{token}/state, /display/{token}/design (+ the page /display/{token}, D4): a competition display's
                 // token in the path is the access right (D-displays-overlays.md §9.1) - no viewer, so nothing in the answer depends
                 // on who opened the link (no blocklist, no allow list), and it never starts a session or sets a cookie.
@@ -104,7 +104,7 @@ return App::config([
                 // /broadcast-seat/{token}(/state|/people|/key): a commentator seat's page by link (OnlineBroadcastSeat*Controller) - the same.
                 // /native/widget/community_v1.json: the apps' home-screen widget snapshot (docs/features/mobile-apps/widget.md) -
                 // public, shared-cached, the same for everybody: it must never refresh a signed-in visitor's session cookie.
-                'pattern' => '^(/native/widget/community_v1\\.json$|/api/competition-standings/[0-9a-fA-F-]{36}$|/embed/standing/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/api/leagues/[0-9a-fA-F-]{36}$|/embed/league/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/(en|es|ja|fr|de)/live-results-shell$|/analytics-studio/[0-9a-fA-F-]{36}/(state|analytics|predictions|round-predictions|entrant/[0-9a-fA-F-]{36})$|/display/[1-9A-HJ-NP-Za-km-z]{22}(/state|/design)?$|/program/[A-Za-z0-9_-]{43}(/state|/people|/key)?$|/broadcast-seat/[A-Za-z0-9_-]{43}(/state|/people|/key)?$|/zadavani-vysledku-shell$|/-/health-check|/-/asset-load-failure$|/-/stale-document$|/-/time$|/-/competitor-heartbeat$|/media/cache|/sitemap|/api/v0/wjpf-pairing$|/webhook/apple-sign-in$|/webhooks/app-store$|/webhooks/google-play$)',
+                'pattern' => '^(/native/widget/community_v1\\.json$|/api/competition-standings/[0-9a-fA-F-]{36}$|/embed/standing/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/api/leagues/[0-9a-fA-F-]{36}$|/embed/league/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/(en|es|ja|fr|de)/live-results-shell$|/analytics-studio/[0-9a-fA-F-]{36}/(state|analytics|predictions|round-predictions|entrant/[0-9a-fA-F-]{36})$|/display/[1-9A-HJ-NP-Za-km-z]{22}(/state|/design)?$|/program/[A-Za-z0-9_-]{43}(/state|/people|/key)?$|/broadcast-seat/[A-Za-z0-9_-]{43}(/state|/people|/key)?$|/zadavani-vysledku-shell$|/((en|es|ja|fr|de)/)?puzzle-chess-copy$|/-/health-check|/-/asset-load-failure$|/-/stale-document$|/-/time$|/-/competitor-heartbeat$|/media/cache|/sitemap|/api/v0/wjpf-pairing$|/webhook/apple-sign-in$|/webhooks/app-store$|/webhooks/google-play$)',
                 'stateless' => true,
                 'security' => false,
             ],

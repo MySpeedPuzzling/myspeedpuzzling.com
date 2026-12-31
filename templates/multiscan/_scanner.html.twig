@@ -57,7 +57,7 @@
                    autocomplete="off"
                    data-multiscan-target="eanInput"
                    data-action="keydown.enter->multiscan#submitTyped">
-            <button type="button" class="btn btn-outline-secondary" data-action="click->multiscan#submitTyped" aria-label="{{ 'forms.add'|trans }}">
+            <button type="button" class="btn btn-outline-secondary" data-action="mousedown->multiscan#keepTyping click->multiscan#submitTyped" aria-label="{{ 'forms.add'|trans }}">
                 {{ own_icon('plus', 'line', 'bi') }}
             </button>
         </div>

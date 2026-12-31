@@ -1,5 +1,6 @@
 // The scanner's "Puzzle not found" sheet with the real controller in jsdom, for tests/MultiscanRefusalScriptTest.php: what went
-// wrong is brought into sight, it opens at its top, and the cursor of the typed code leaves its field for a sheet or a question. The live component is stood in for; jsdom has no layout, so the boxes are said here.
+// wrong is brought into sight, it opens at its top, and the cursor of the typed code leaves its field for a sheet or a question,
+// not for a code that is found. The live component is stood in for; jsdom has no layout, so the boxes are said here.
 // Prints {scenario: "ok" | error}.
 
 import assert from 'node:assert/strict';
@@ -29,7 +30,8 @@ const sheet = (refusal) => `<div class="multiscan-sheet card"><div class="multis
 
 const { window } = new JSDOM(`<div data-controller="multiscan" data-multiscan-storage-key-value="k">
     <div data-multiscan-target="tray" data-multiscan-sheet-open="1" data-multiscan-sheet-ean="4005556555550" data-multiscan-eans="4005556555550">${sheet('')}</div>
-    <div data-multiscan-target="typedRow"><input id="multiscan-typed-ean" data-multiscan-target="eanInput" data-action="keydown.enter->multiscan#submitTyped"></div></div>`, { url: 'https://msp.test/en/multiscan', pretendToBeVisual: true });
+    <div data-multiscan-target="typedRow"><input id="multiscan-typed-ean" data-multiscan-target="eanInput" data-action="keydown.enter->multiscan#submitTyped">
+        <button type="button" id="send" data-action="mousedown->multiscan#keepTyping click->multiscan#submitTyped"></button></div></div>`, { url: 'https://msp.test/en/multiscan', pretendToBeVisual: true });
 
 for (const name of Object.getOwnPropertyNames(window)) {
     if (!(name in globalThis)) {
@@ -371,6 +373,134 @@ Object.assign(scenarios, {
         } finally {
             mouse = false;
             show('');
+            $('#multiscan-typed-ean').blur();
+        }
+    },
+});
+
+/** The number keyboard of an iPhone has no Enter: a press on the button beside the field, as a browser does it */
+const press = () => {
+    const button = $('#send');
+    const moves = button.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+
+    if (moves) {
+        window.document.activeElement.blur();
+    }
+
+    button.click();
+};
+let codes = 0;
+/** Where a found code's row stands on a phone whose keyboard leaves 467 px; what the page is asked to scroll to */
+const found = async ({ row, bar = 900, over = 0 }) => {
+    const tray = $('[data-multiscan-target=tray]');
+    const { getBoundingClientRect } = window.HTMLElement.prototype;
+    const asked = [];
+    const places = { 'multiscan-typed-ean': box(370, 48), 'multiscan-row-r1': row, bar: box(bar, 60) };
+    window.HTMLElement.prototype.getBoundingClientRect = function () {
+        return places[this.id] ?? box(0, 0);
+    };
+    window.HTMLElement.prototype.scrollIntoView = () => asked.push('into view');
+    window.scrollTo = ({ top }) => asked.push(top);
+    window.visualViewport = { offsetTop: over, pageTop: page + over, height: 467, scale: 1 };
+    window.document.documentElement.style.setProperty('--header-height', '56px');
+
+    try {
+        await typed('4005556777778', () => {
+            tray.innerHTML = '<div class="multiscan-row" id="multiscan-row-r1"></div><div class="multiscan-action-bar" id="bar"></div>';
+            Object.assign(tray.dataset, { multiscanNotice: 'found', multiscanNoticeSeq: `found ${++codes}`, multiscanNoticeRow: 'r1' });
+            heard['render:finished']();
+        });
+    } finally {
+        window.HTMLElement.prototype.getBoundingClientRect = getBoundingClientRect;
+        delete window.visualViewport;
+        delete tray.dataset.multiscanNotice;
+        delete tray.dataset.multiscanNoticeRow;
+    }
+
+    return asked;
+};
+Object.assign(scenarios, {
+    async 'the button beside the field: a code that is found keeps the cursor, a sheet still takes it'() {
+        for (const [answer, stays] of [['', 'multiscan-typed-ean'], ['4005556555574', '']]) {
+            show('');
+            const field = $('#multiscan-typed-ean');
+            field.focus();
+            field.value = '4005556555574';
+            const { action } = globalThis.theComponent;
+            globalThis.theComponent.action = async () => show(answer);
+            press();
+            await settle();
+            await settle();
+            globalThis.theComponent.action = action;
+            assert.equal(field.value, '', 'the code was sent');
+            assert.equal(cursor(), stays);
+        }
+        show('');
+    },
+    async 'with a mouse the button takes the cursor as ever'() {
+        mouse = true;
+
+        try {
+            $('#multiscan-typed-ean').focus();
+            press();
+            assert.equal(cursor(), '');
+        } finally {
+            mouse = false;
+        }
+    },
+    async 'the row of a found code behind the keyboard: the page moves as far as it takes'() {
+        page = 100;
+        assert.deepEqual(await found({ row: box(488, 82) }), [100 + 570 - (467 - 8)]);
+        assert.equal(cursor(), 'multiscan-typed-ean');
+    },
+    async 'behind the bar of actions too, and the field never goes under the head'() {
+        page = 0;
+        assert.deepEqual(await found({ row: box(370, 82), bar: 440 }), [452 - (440 - 8)]);
+        assert.deepEqual(await found({ row: box(700, 400) }), [370 - (56 + 8)]);
+    },
+    async 'the browser has moved its view over the page: Chrome keeps that, in the iPhone app the page takes it over'() {
+        const row = box(520, 82);
+        page = 18;
+        assert.deepEqual(await found({ row, over: 32 }), [18 + 602 - (32 + 467 - 8)]);
+        assert.equal(page, 18);
+        window.isNativeApp = true;
+
+        try {
+            assert.deepEqual(await found({ row, over: 32 }), [50 + 602 - (32 + 467 - 8)]);
+            assert.equal(page, 50);
+        } finally {
+            window.isNativeApp = false;
+        }
+    },
+    async 'a page that ends too early for that gets the room, a longer one does not'() {
+        const { matchMedia } = window;
+        const { scrollingElement } = window.document;
+        window.matchMedia = (query) => ({ matches: query.includes('hover: none') });
+        scrollingElement.clientHeight = 656;
+        page = 0;
+
+        try {
+            for (const [height, room] of [[1200, 0], [700, 1]]) {
+                scrollingElement.scrollHeight = height;
+                assert.deepEqual(await found({ row: box(488, 82 + room) }), [111 + room]);
+                assert.equal(window.document.querySelectorAll('[data-search-room]').length, room, `${height} px`);
+            }
+        } finally {
+            window.matchMedia = matchMedia;
+            delete scrollingElement.scrollHeight;
+            delete scrollingElement.clientHeight;
+            $('[data-search-room]')?.remove();
+        }
+    },
+    async 'a row in sight moves nothing, nor does a mouse look at the keyboard'() {
+        assert.deepEqual(await found({ row: box(370, 82) }), []);
+        assert.deepEqual(await found({ row: box(380, 87) }), [], 'at the very edge');
+        mouse = true;
+
+        try {
+            assert.deepEqual(await found({ row: box(488, 82) }), []);
+        } finally {
+            mouse = false;
             $('#multiscan-typed-ean').blur();
         }
     },

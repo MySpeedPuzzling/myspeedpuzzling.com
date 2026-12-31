@@ -246,7 +246,10 @@ Paths, in order:
 - **A code typed on a phone** (2026-12-31): when it brings a sheet, or the question which of several puzzles it is, the cursor leaves
   the code's field, so the keyboard does not stand over the answer and nothing is typed into the field behind (`leaveTypedCode()` in
   `multiscan_controller.js`, `MultiscanRefusalScriptTest`). Closing the sheet does not give the cursor back: the keyboard would jump up
-  by itself, one tap on the field brings it. A code that is found keeps the cursor for the next one; with a mouse nothing changed.
+  by itself, one tap on the field brings it. A code that is found keeps the cursor for the next one, also when it is
+  sent with the button beside the field (`keepTyping()`, an iPhone's number keyboard has no Enter), and its row comes into sight above the
+  keyboard: the page moves only when the row is hidden and never so far that the field goes (`showAboveKeyboard()`, `goOn()` in `assets/search_to_top.js` gives a page that ends too early the room). With a mouse nothing
+  changed.
 - **The search carries into the new puzzle** (2026-12-09): "Add as a new puzzle" after a search starts with the
   name searched for (only while the name is empty) - nobody types it twice.
 - **Skip for now** — the row moves to a separate **Unresolved** section under the actionable list,

@@ -2,13 +2,13 @@ import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
 import { say } from '../floating_message.js';
 import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
-import { isTextField, sheetDelta } from '../native_keyboard_keep.js';
+import { isTextField, keepDelta, sheetDelta, visibleClientTop } from '../native_keyboard_keep.js';
 import { createNotice } from '../notice.js';
 import { PhotoUpload, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
 import { probePhoto } from '../photo_readability.js';
 import { scrollBehavior } from '../reduced_motion.js';
-import { goBackTo } from '../search_to_top.js';
+import { goBackTo, goOn, headHeight } from '../search_to_top.js';
 import { chooseTranslation } from '../translation_choice.js';
 
 /** The notice's number arrives as text; the message is a browser_translation(). */
@@ -472,11 +472,25 @@ export default class extends Controller {
      * is found asks nothing and keeps the keyboard for the next one. With a mouse the cursor stays or goes to the search
      */
     leaveTypedCode() {
-        if (this.hasEanInputTarget
-            && document.activeElement === this.eanInputTarget
-            && !window.matchMedia('(hover: hover)').matches
-        ) {
+        if (this.typesOnPhone()) {
             this.eanInputTarget.blur();
+        }
+    }
+
+    /** The code's field has the cursor, and so the keyboard is up */
+    typesOnPhone() {
+        return this.hasEanInputTarget
+            && document.activeElement === this.eanInputTarget
+            && !window.matchMedia('(hover: hover)').matches;
+    }
+
+    /**
+     * An iPhone's number keyboard has no Enter: the button beside the field sends the code, and its press would take the
+     * cursor and the keyboard away before the answer says whether they stay (leaveTypedCode())
+     */
+    keepTyping(event) {
+        if (this.typesOnPhone()) {
+            event.preventDefault();
         }
     }
 
@@ -525,9 +539,30 @@ export default class extends Controller {
         row.classList.add('is-added');
         window.setTimeout(() => row.classList.remove('is-added'), 1700);
 
+        if (this.typesOnPhone()) {
+            this.showAboveKeyboard(row);
+            return;
+        }
+
         const rect = row.getBoundingClientRect();
         if (rect.top < 0 || rect.bottom > window.innerHeight - 120) {
             row.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
+        }
+    }
+
+    /**
+     * The keyboard stays for the next code: the page moves only as far as the row is behind it, or behind the bar of actions,
+     * and never so far that the code's field goes under the head
+     */
+    showAboveKeyboard(row) {
+        const viewport = window.visualViewport;
+        const top = viewport ? visibleClientTop(viewport, window.scrollY) : 0;
+        const bar = this.trayTarget.querySelector('.multiscan-action-bar')?.getBoundingClientRect().top ?? Infinity;
+        const end = Math.min(top + (viewport?.height ?? window.innerHeight), bar);
+        const box = row.getBoundingClientRect();
+
+        if (box.bottom > end) {
+            goOn(this.eanInputTarget, keepDelta(this.eanInputTarget.getBoundingClientRect(), box, Math.max(top, headHeight()), end));
         }
     }
 

@@ -832,7 +832,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   on a phone with letters twice as big. The glass, the × and the barcode sign stand in its middle.
 - **The problem:** it was 44 px high whatever the letters, so big words filled it from edge to edge.
 - **Why one rule:** every list has the same field. At normal letters nothing moves.
-- **Stays:** the pages of online events, the Results desk and the participants sheet wait for March 2027.
+- **Stays:** the pages of online events, the Results desk, the participants sheet and the competitors' list wait for March 2027.
 
 ### Folds (`fold`, `dfold`, 23 December, live)
 

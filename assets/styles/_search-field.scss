@@ -16,8 +16,8 @@ $search-field-glass: min(28px, 2.254ex); // with large letters, beside the words
 
 // Large letters: the field grows with them, with the room it has over and under its line at normal ones, where it is 44 px on every width
 // (the root is larger from 768 and from 1200 px, `html` in app.scss). In the apps `rem` stays and --letters says how large they are. The
-// pages of online events, the Results desk and the participants sheet wait for March 2027 (docs/TODO.md)
-:where(body:not(.links-as-before, .desk-as-before)) .search-field {
+// pages of online events, the Results desk, the participants sheet and the competitors' list wait for March 2027 (docs/TODO.md)
+:where(body:not(.links-as-before, .desk-as-before)) .search-field:where(:not(.competitor-list-search *)) {
     --search-field: max(44px, 1.5rem * var(--letters, 1) + 20px);
 
     @media (min-width: 768px) {

@@ -81,7 +81,7 @@
     max-width: 30rem;
     margin-bottom: 1rem;
 
-    // As high as the button beside it, which is there only without the script: alone the field has its usual 44 px
+    // As high as the button beside it, which is there only without the script: alone the field has its usual height
     > .search-field {
         display: grid;
         flex: 1 1 auto;
@@ -89,7 +89,7 @@
 
     .search-field-input {
         height: auto;
-        min-height: 44px;
+        min-height: var(--search-field);
         padding-block: 0;
         line-height: normal;
     }

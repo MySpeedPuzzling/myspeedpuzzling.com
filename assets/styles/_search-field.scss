@@ -4,6 +4,7 @@ $search-field-edge: $border-color !default;
 $search-field-glass: min(28px, 2.254ex); // with large letters, beside the words of the field
 
 .search-field {
+    --search-field: 44px;
     position: relative;
     flex: 1 1 100%;
     min-width: 0;
@@ -13,13 +14,28 @@ $search-field-glass: min(28px, 2.254ex); // with large letters, beside the words
     }
 }
 
+// Large letters: the field grows with them, with the room it has over and under its line at normal ones, where it is 44 px on every width
+// (the root is larger from 768 and from 1200 px, `html` in app.scss). In the apps `rem` stays and --letters says how large they are. The
+// pages of online events, the Results desk and the participants sheet wait for March 2027 (docs/TODO.md)
+:where(body:not(.links-as-before, .desk-as-before)) .search-field {
+    --search-field: max(44px, 1.5rem * var(--letters, 1) + 20px);
+
+    @media (min-width: 768px) {
+        --search-field: max(44px, 1.5rem * var(--letters, 1) + 18.5px);
+    }
+
+    @media (min-width: 1200px) {
+        --search-field: max(44px, 1.5rem * var(--letters, 1) + 17px);
+    }
+}
+
 .search-field-icon {
     position: absolute;
     top: 0;
     left: .875rem;
     display: flex;
     align-items: center;
-    height: 44px;
+    height: var(--search-field);
     color: $text-soft;
     pointer-events: none;
 
@@ -36,7 +52,7 @@ $search-field-glass: min(28px, 2.254ex); // with large letters, beside the words
 // 16 px: a smaller text makes an iPhone zoom into the page
 .form-control.search-field-input {
     text-overflow: ellipsis;
-    height: 44px;
+    height: var(--search-field);
     padding-right: 44px;
     padding-left: 2.375rem;
     border-radius: 12px;
@@ -71,7 +87,7 @@ $search-field-glass: min(28px, 2.254ex); // with large letters, beside the words
     top: 0;
     right: 0;
     width: 44px;
-    height: 44px;
+    height: var(--search-field);
     padding: 0;
     border: 0;
     border-radius: $border-radius;
@@ -114,7 +130,7 @@ $search-field-glass: min(28px, 2.254ex); // with large letters, beside the words
     top: 0;
     right: 0;
     width: 44px;
-    height: 44px;
+    height: var(--search-field);
     padding: 0;
     border: 0;
     border-radius: 12px;
@@ -136,7 +152,7 @@ $search-field-glass: min(28px, 2.254ex); // with large letters, beside the words
 
 .search-field-scan-lock {
     position: absolute;
-    top: 5px;
+    top: calc(50% - 17px);
     right: 4px;
     color: $text-soft;
     font-size: 11px;

@@ -430,6 +430,18 @@ $desk-field: $fill;
         width: max-content;
         padding-top: 8px;
 
+        // The ground of the box and its shadow: the box fades at its lower end and would cut its own shadow off
+        &::before {
+            content: '';
+            position: absolute;
+            z-index: -1;
+            inset: 8px 0 0;
+            border-radius: 16px;
+            background: $raised;
+            box-shadow: 0 0 0 1px rgba($shadow-tone, .06), 0 14px 44px rgba($shadow-tone, .2);
+            outline: 1px solid transparent; // the edge in forced colours, where no shadow is drawn
+        }
+
         &.is-open {
             display: block;
             animation: desk-panel-in .12s ease-out;
@@ -444,8 +456,7 @@ $desk-field: $fill;
         max-width: calc(100vw - 24px);
         padding: 12px calc(12px + var(--u) * .0167);
         border-radius: 16px;
-        background: $raised;
-        box-shadow: 0 0 0 1px rgba($shadow-tone, .06), 0 14px 44px rgba($shadow-tone, .2);
+        @include fades-where-it-goes-on-below;
     }
 
     // The words that do not fit in the bar, at the top of More in the bar's order. They share its width and never make it wider

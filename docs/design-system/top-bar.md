@@ -110,7 +110,8 @@ the first picture already holds the content. People wait for the content, so the
 for one frame without its words, and search and Add may move once in it. A click to the next page and Back never do.
 
 **The menus** are never wider than the window: under 700 px (or with letters as much larger) the three columns are two, then one, and in a low window
-they scroll inside.
+they scroll inside and fade at the lower end while something is below ([windows.md](windows.md#windows) "A list that goes on"). So the ground and the
+shadow lie on `.desk-panel::before`, behind the box that fades.
 
 `--header-height` is 64 px from the first moment and then what `header_height_controller.js` measures. Whatever sticks to the top or is
 jumped to counts with it, never with a number of its own.

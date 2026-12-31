@@ -229,6 +229,12 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     @include ev-small-title;
     transition: top .2s ease;
 
+    // The card right below has its line around the outside: the white ends before it, the words and the card stay where they were
+    @include media-breakpoint-up(sm) {
+        margin-bottom: 2px;
+        padding-bottom: calc(.375rem - 2px);
+    }
+
     > span:first-child {
         min-width: 0;
         overflow: hidden;

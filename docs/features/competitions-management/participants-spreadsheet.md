@@ -501,6 +501,9 @@ changed, and from what.
 - A **client-side stack of applied groups**: Ctrl+Z / Ctrl+Shift+Z (also Ctrl+Y), plus buttons in the top bar. Undo
   sends the inverse group (`from` ↔ `to`) as a new changeset, so it is checked like any edit. If someone changed the
   cell meanwhile, the undo is refused with "Can't undo - Kim's pair was changed by someone else".
+- **Undo of a new pair or team** says what it was made as (`deleteTeam` with `asMade` and its first `name`): the server refuses it (`changed_meanwhile`)
+  once it has another name or somebody else in it (also somebody its people asked for who was added since), and always one with a result (`team_has_result`). A wish of its people that still waits goes with it, as with any deleted one. "Put together" makes many at once (`each`): its undo takes back all that are as they were made. Such an undo says `noTable`, so the server keeps one at a table, too; a pair typed or pasted with its table number does not. Those
+  somebody has renamed, joined, left, or given a table or a result stay, and one message says which one, or how many (`stateOfUndo()`, `SheetUndo.keptOf()`), without a problem to decide on. For one made by hand "Keep mine" takes it back all the same.
 - **Undo of an approval** (a link request the organiser said yes to): the yes also removed or let go of the player's other rows,
   gave rounds back and took places along, which the change turned round would not bring back. So the change set's receipt keeps what
   the approval wrote (`changes[].approval`: rows before and after, by id - never a phone number, an answer or a claim token, and

@@ -1087,7 +1087,9 @@ export class SheetSaveQueue {
 
         const siblings = [...this.problemList.values()].filter((other) => other.kind === 'sheet' && other.group.id === problem.group.id);
         const currentByIndex = new Map(siblings.filter((other) => other.status === 'conflict').map((other) => [Number(other.id.split(':').pop()), other.current]));
-        const changes = problem.group.changes.map((change, index) => (currentByIndex.has(index) ? { ...change, from: currentByIndex.get(index) } : change));
+        const changes = problem.group.changes.map((change, index) => (currentByIndex.has(index) ? { ...change, from: currentByIndex.get(index) } : change))
+            // Taken back all the same, though somebody changed the new pair or team since
+            .map((change) => (change.op === 'deleteTeam' ? { op: 'deleteTeam', team: change.team } : change));
         const group = { id: this.newId(), changes, origin: problem.group.origin, label: problem.group.label };
 
         siblings.forEach((other) => this.problemList.delete(other.id));

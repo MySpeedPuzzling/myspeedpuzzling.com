@@ -4,7 +4,7 @@
  *
  * Three kinds of lines, the window's three parts (put_together_window.js):
  * - `ready`: everybody in it agreed - they named each other, or gave the same name for the pair or team. Ticked.
- * - `check`: only one side said it. Not ticked.
+ * - `check`: only one side said it. Not ticked. More people than places are there too, without a box to tick (`byHand`): the organiser chooses.
  * - `waits`: nothing can be done yet, and why.
  *
  * Pure - pinned by tests/participants-sheet-round/put-together.mjs.
@@ -74,6 +74,27 @@ function resolver(model) {
 }
 
 const nameFold = (name) => foldSearchText(cleanTeamName(name ?? null) ?? '');
+const bareWords = (name) => nameFold(name).replace(/[^\p{L}\p{N}]+/gu, '');
+
+// What people write where they have no name yet, in the languages of the site: two strangers who both wrote it have agreed on nothing
+const NO_NAME = new Set([
+    'tbd', 'tba', 'tbc', 'n/a', 'none', 'no', 'no name', 'nothing', 'nobody', 'unknown', 'undecided', 'not decided', 'not decided yet', 'not sure', 'not sure yet', 'not yet', 'no idea',
+    'don\'t know', 'don\'t know yet', 'I don\'t know', 'I don\'t know yet', 'idk', 'later', 'x', 'xx', 'xxx',
+    'ne', 'nic', 'žádný', 'žádná', 'žádné', 'bez názvu', 'beze jména', 'bez jména', 'nevím', 'ještě nevím', 'zatím nevím', 'nevíme', 'ještě nevíme', 'zatím nevíme', 'nemáme', 'zatím nemáme', 'zatím nic', 'nikdo', 'neznámý',
+    'nein', 'kein', 'keine', 'keiner', 'kein Name', 'keinen', 'ohne Name', 'ohne Namen', 'nichts', 'niemand', 'unbekannt', 'offen', 'noch offen', 'noch nicht', 'noch keine', 'noch keiner', 'noch keinen', 'weiß nicht', 'weiß ich nicht',
+    'weiß noch nicht', 'weiß ich noch nicht', 'wissen wir noch nicht', 'keine Ahnung', 'später',
+    'ninguno', 'ninguna', 'nada', 'nadie', 'sin nombre', 'no sé', 'no lo sé', 'aún no', 'aún no lo sé', 'todavía no', 'todavía no lo sé', 'por definir', 'por decidir', 'pendiente', 'desconocido',
+    'non', 'aucun', 'aucune', 'aucun nom', 'rien', 'personne', 'sans nom', 'inconnu', 'je ne sais pas', 'je ne sais pas encore', 'ne sais pas', 'sais pas', 'pas encore', 'pas de nom', 'à définir', 'à décider', 'plus tard',
+    'なし', '無し', '無', '特になし', '名前なし', '未定', '未決定', '不明', 'まだ', 'わからない', '分からない', 'わかりません', '分かりません', 'まだわからない', 'まだ分からない', 'まだわかりません', 'まだ分かりません', '決まっていない',
+    'まだ決まっていない', '決まっていません', 'まだ決まっていません',
+].map(bareWords));
+
+/** The name somebody gave their pair or team, null for a word that says there is none, or signs without a letter or number ("?", "-") */
+export function givenName(name) {
+    const words = bareWords(name);
+
+    return words === '' || NO_NAME.has(words) ? null : cleanTeamName(name);
+}
 
 /** Groups of ids that hang together by the links */
 function groupsOf(ids, linked) {
@@ -103,7 +124,7 @@ function groupsOf(ids, linked) {
 
 /**
  * @returns {{roundId: string, lines: Array<{id: string, kind: string, people: string[], teamId: string|null, name: string|null,
- *     reason: string, by: string|null, named: string|null, other: string|null, sameName: boolean, oneSided: boolean, names: string[]}>}}
+ *     reason: string, byHand: boolean, by: string|null, named: string|null, other: string|null, sameName: boolean, oneSided: boolean, names: string[]}>}}
  *     `people`: who is put in. `teamId`: the pair or team that is there already, null = a new one. `by` names `named` (words) = `other` (id).
  *     `sameName`: they agree by the name they gave, not all of them named each other. `names`: the different names they gave.
  */
@@ -121,14 +142,14 @@ export function planTogether(model, roundId) {
 
     const resolve = resolver(model);
     const line = (kind, reason, fields) => {
-        const made = { kind, reason, people: [], teamId: null, name: null, by: null, named: null, other: null, sameName: false, oneSided: false, names: [], ...fields };
+        const made = { kind, reason, byHand: false, people: [], teamId: null, name: null, by: null, named: null, other: null, sameName: false, oneSided: false, names: [], ...fields };
         lines.push({ id: [kind, made.teamId ?? 'new', ...(kind === WAITS ? [made.by, nameKey(made.named ?? '')] : made.people)].join(':'), ...made });
     };
 
     for (const person of model.people()) {
         const wants = wantedBy(model, person, roundId);
         const people = (wants?.people ?? []).map((named) => ({ words: named.name, ...resolve(named) })).filter((named) => named.id !== person.id);
-        wishes.set(person.id, { name: cleanTeamName(wants?.name ?? null), people, ids: new Set(people.map((named) => named.id).filter(Boolean)) });
+        wishes.set(person.id, { name: givenName(wants?.name), people, ids: new Set(people.map((named) => named.id).filter(Boolean)) });
     }
 
     const names = (one, other) => wishes.get(one)?.ids.has(other) ?? false;
@@ -148,12 +169,12 @@ export function planTogether(model, roundId) {
 
     for (const people of groupsOf(ids, agreed).filter((group) => group.length > 1)) {
         const { name, names: different, differ } = nameOf(people);
-        const kind = people.length > size ? WAITS : (differ ? CHECK : READY);
-        line(kind, people.length > size ? 'too_many' : (differ ? 'names_differ' : 'agreed'), {
-            people, name, by: people[0], names: different, sameName: groupsOf(people, eachOther).length > 1,
+        const tooMany = people.length > size;
+        line(tooMany || differ ? CHECK : READY, tooMany ? 'too_many' : (differ ? 'names_differ' : 'agreed'), {
+            byHand: tooMany, people, name, by: people[0], names: different, sameName: groupsOf(people, eachOther).length > 1,
         });
 
-        if (kind !== WAITS) {
+        if (!tooMany) {
             people.forEach((id) => together.set(id, people));
         }
     }
@@ -210,7 +231,7 @@ export function planTogether(model, roundId) {
             const people = [id, ...others.map((named) => named.id)];
 
             if (people.length > size) {
-                line(WAITS, 'too_many', { people, by: id });
+                line(CHECK, 'too_many', { byHand: true, people, by: id });
             } else {
                 const { name, names: different, differ } = nameOf(people);
                 line(CHECK, differ ? 'names_differ' : 'one_sided', { people, name, by: id, named: others[0].words, other: others[0].id, names: different, oneSided: true });
@@ -220,7 +241,7 @@ export function planTogether(model, roundId) {
 
     const order = [READY, CHECK, WAITS];
 
-    return { roundId, lines: lines.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)) };
+    return { roundId, lines: lines.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || Number(a.byHand) - Number(b.byHand)) };
 }
 
 /** How many of each kind: the button's words, and whether there is a button at all */
@@ -246,7 +267,7 @@ export function buildTogether(model, plan, ticks = {}, { skip = new Set(), newId
     const size = model.expectedSize(plan.roundId);
 
     for (const line of plan.lines) {
-        if (line.kind === WAITS || skip.has(line.id) || !(ticks[line.id] ?? line.kind === READY)) {
+        if (line.kind === WAITS || line.byHand || skip.has(line.id) || !(ticks[line.id] ?? line.kind === READY)) {
             continue;
         }
 
@@ -277,7 +298,7 @@ export function buildTogether(model, plan, ticks = {}, { skip = new Set(), newId
         lineIds.push(line.id);
     }
 
-    return { ...buildAction(model, groups, { label: { key: 'put_together', count: groups.length }, newId, countries }), lineIds, refusedLines };
+    return { ...buildAction(model, groups, { label: { key: 'put_together', count: groups.length }, newId, countries }), lineIds, refusedLines, each: true, keptIn: model.round(plan.roundId)?.category === 'duo' ? 'pair' : 'team' };
 }
 
 function isAskedFor(model, wish, personId) {

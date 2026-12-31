@@ -295,6 +295,34 @@ export default function (test) {
         assert.deepEqual([controller.toasts.shown()[0].kind, controller.toasts.shown()[0].text], ['error', 'undo_refused']);
     }));
 
+    test('the undo of many pairs made at once: which one stays, or how many, is one message, said before it is sent or once the server refused some', page({}, async ({ controller }) => {
+        const change = (team) => ({ op: 'deleteTeam', team, asMade: true, name: 'X' });
+        const reversal = (kept, groups) => ({ label: { key: 'edit' }, kind: 'undo', origin: 'people', groups, inverse: [], errors: [], results: [], inverseResults: [], skipped: [], each: true, kept, keptIn: 'pair' });
+        const said = [];
+        const dismissed = [];
+        controller.queue.enqueueGroups = () => {};
+        controller.queue.problems = () => ['k1', 'k2', 'other'].map((id) => ({ id: `${id}:0`, kind: 'sheet', group: { id } }));
+        controller.queue.dismiss = (id) => dismissed.push(id);
+        controller.queue.refetch = async () => 'ok';
+        controller.notify = (text, options) => said.push([text, options.kind]);
+        controller.texts.core.t = (key, params = {}) => [key, ...Object.values(params)].join(' ');
+        controller.texts.core.tc = (key, count) => `${key} ${count}`;
+
+        controller.reverse(reversal(['t-corners'], []), 'undo');
+        controller.reverse(reversal(['t-corners', 't-gone'], []), 'undo');
+        assert.deepEqual(said.splice(0), [['undo_kept_pair_named Corners', 'info'], ['undo_kept_pair 2', 'info']]);
+
+        controller.reverse(reversal([], [{ id: 'k1', inverseOf: 'f1', changes: [change('t-corners')] }, { id: 'k2', inverseOf: 'f2', changes: [change('t-gone')] }]), 'undo');
+
+        for (const id of ['k1', 'k2']) {
+            controller.onQueueEvent({ type: 'outcome', kind: 'sheet', group: { id, origin: 'people', changes: [change('t-corners')] }, outcome: { status: 'conflict' } });
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        assert.deepEqual(said, [['undo_kept_pair 2', 'info']]);
+        assert.deepEqual(dismissed, ['k1:0', 'k2:0'], 'They stay: nothing to decide, and no problem of another change goes with them');
+    }));
+
     test('a server warning is shown at the name it is about and marked there', page({}, async ({ controller }) => {
         controller.showWarnings([{ participantId: 'p-ana', message: 'Probably the same person as Ana Exampel - check the list.' }]);
         assert.deepEqual(controller.toasts.shown().map((toast) => [toast.kind, toast.text]), [['warning', 'Probably the same person as Ana Exampel - check the list.']]);

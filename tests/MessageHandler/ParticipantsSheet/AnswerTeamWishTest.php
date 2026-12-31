@@ -157,6 +157,26 @@ final class AnswerTeamWishTest extends TeammateWishTestCase
     }
 
     /** The undo of a deleted pair or team brings back who was in it, not whom they asked for */
+    public function testTheUndoOfANewTeamKeepsItOnceSomebodyWasPutInWhomItsPeopleAskedFor(): void
+    {
+        $this->aTeam(size: 4);
+        $this->asks(self::ADMIN, 'Alex Rowe');
+        $this->changes(
+            SheetChange::newParticipant(self::PERSON, 'Alex Rowe', null, null),
+            SheetChange::place(self::PERSON, self::SECOND, 'out', self::IN_TEAM),
+            SheetChange::teamWish($this->idOfWish(), 'waiting', 'added', self::PERSON),
+        );
+        $name = $this->database->fetchOne('SELECT name FROM competition_team WHERE id = ?', [self::TEAM]);
+        self::assertIsString($name);
+
+        self::assertSame(['skipped', 'skipped', 'conflict:changed_meanwhile'], $this->changes(
+            ...array_map(static fn (string $member): SheetChange => SheetChange::place($member, self::SECOND, self::IN_TEAM, 'in'), [$this->rowOf(self::ADMIN), $this->rowOf(self::FAVORITES)]),
+            ...[SheetChange::takeBackNewTeam(self::TEAM, $name, noTable: true)],
+        ));
+        self::assertSame(3, $this->number("SELECT COUNT(*) FROM competition_participant_round WHERE team_id = '" . self::TEAM . "'"));
+        self::assertSame([], $this->inTheSheet(), 'The yes stands');
+    }
+
     public function testADeletedTeamTakesItsWishesAlong(): void
     {
         $this->aTeam(size: 4);

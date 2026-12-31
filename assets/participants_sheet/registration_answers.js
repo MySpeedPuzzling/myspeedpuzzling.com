@@ -110,7 +110,7 @@ export function matchesAnswerFilter(model, person, value) {
 
 /**
  * The select's options: each question with how many of the people stand where. "Not known yet" only where somebody said so, and a
- * question put aside waits for nobody, "Already in a pair or team" only where somebody is. The chosen one names its question too:
+ * question put aside waits for nobody, "In a pair or team already" only where somebody is. The chosen one names its question too:
  * closed, the select shows nothing else of it.
  *
  * @param {object[]} people who the other filters show

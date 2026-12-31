@@ -45,6 +45,10 @@ readonly final class SheetChange
         public null|string $questionId = null,
         // teamWish: whom somebody asked for (CompetitionTeamWish) - never the name, a receipt keeps the change
         public null|string $wishId = null,
+        // deleteTeam that takes a new pair/team back: only while it still has the `name` it was made with and nobody else in it
+        public bool $asMade = false,
+        // ... and only while it has no table: many made at once have none, one typed or pasted may come with its number
+        public bool $noTable = false,
     ) {
     }
 
@@ -89,6 +93,12 @@ readonly final class SheetChange
     public static function deleteTeam(string $teamId): self
     {
         return new self(SheetChangeOp::DeleteTeam, teamId: $teamId);
+    }
+
+    /** The undo of a new pair/team, after its people have left it in the same group */
+    public static function takeBackNewTeam(string $teamId, null|string $name, bool $noTable = false): self
+    {
+        return new self(SheetChangeOp::DeleteTeam, teamId: $teamId, name: $name, asMade: true, noTable: $noTable);
     }
 
     public static function remove(string $participantId): self
@@ -148,7 +158,7 @@ readonly final class SheetChange
             SheetChangeOp::Place => ['op' => $this->op->value, 'participant' => $this->participantId, 'round' => $this->roundId, 'from' => $this->from, 'to' => $this->to],
             SheetChangeOp::NewTeam => ['op' => $this->op->value, 'id' => $this->id, 'round' => $this->roundId, 'name' => $this->name],
             SheetChangeOp::RenameTeam => ['op' => $this->op->value, 'team' => $this->teamId, 'from' => $this->from, 'to' => $this->to],
-            SheetChangeOp::DeleteTeam => ['op' => $this->op->value, 'team' => $this->teamId],
+            SheetChangeOp::DeleteTeam => ['op' => $this->op->value, 'team' => $this->teamId, ...($this->asMade ? ['asMade' => true, 'name' => $this->name] : []), ...($this->noTable ? ['noTable' => true] : [])],
             SheetChangeOp::Remove, SheetChangeOp::Restore => ['op' => $this->op->value, 'participant' => $this->participantId],
             SheetChangeOp::TeamSize => ['op' => $this->op->value, 'round' => $this->roundId, 'from' => $this->from, 'to' => $this->to],
             SheetChangeOp::DeclineLinkRequest => ['op' => $this->op->value, 'request' => $this->requestId, 'from' => $this->from],

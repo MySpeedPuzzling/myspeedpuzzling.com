@@ -8,6 +8,7 @@ import { buildTogether, planTogether, togetherCounts } from '../../assets/partic
 import { togetherLines } from '../../assets/participants_sheet/round/put_together_window.js';
 import { dryRunNotes } from '../../assets/participants_sheet/round/round_common.js';
 import { namelessTeam } from '../../assets/participants_sheet/registration_answers.js';
+import { SheetUndo } from '../../assets/participants_sheet/sheet_undo.js';
 import { tick } from '../participants-sheet-core/dom.mjs';
 import { mount } from './views.mjs';
 
@@ -62,12 +63,70 @@ export default function (test) {
         assert.deepEqual(said(event(ROUND_PAIRS, { Ann: ['Cid'], Bea: ['Cid'], Cid: null }), ROUND_PAIRS), ['check one_sided Ann+Cid', 'check one_sided Bea+Cid']);
         // The two who agreed are a pair, the third is told why not
         assert.deepEqual(said(event(ROUND_PAIRS, { Ann: ['Bea'], Bea: ['Ann'], Cid: ['Ann'] }), ROUND_PAIRS), ['ready agreed Ann+Bea', 'waits with_others Cid>Ann']);
-        assert.deepEqual(said(event(ROUND_PAIRS, { Ann: { name: 'Edge' }, Bea: { name: 'Edge' }, Cid: { name: 'Edge' } }), ROUND_PAIRS), ['waits too_many Ann+Bea+Cid Edge']);
+        assert.deepEqual(said(event(ROUND_PAIRS, { Ann: { name: 'Edge' }, Bea: { name: 'Edge' }, Cid: { name: 'Edge' } }), ROUND_PAIRS), ['check too_many Ann+Bea+Cid Edge']);
     });
 
     test('a team: everybody agreed with somebody of it, and it fits', () => {
         assert.deepEqual(said(event(ROUND_TEAMS, { Ann: ['Bea', 'Cid'], Bea: ['Ann'], Cid: ['Ann'] }), ROUND_TEAMS), ['ready agreed Ann+Bea+Cid']);
         assert.deepEqual(said(event(ROUND_TEAMS, { Ann: ['Bea', 'Cid'], Bea: null, Cid: null }), ROUND_TEAMS), ['check one_sided Ann+Bea+Cid']);
+    });
+
+    test('a word that says there is no name yet is no name: strangers who both wrote it are no pair, and no pair is called so', () => {
+        for (const word of ['TBD', 't.b.d.', 'N/A', 'None', '?', ' - ', '...', "Don't know yet", 'don’t know yet', 'nevím', 'Weiß noch nicht', 'todavía no lo sé', 'Je ne sais pas encore', '未定', 'まだ決まっていません', '🧩']) {
+            assert.deepEqual(said(event(ROUND_PAIRS, { Ann: { name: word }, Bea: { name: word } }), ROUND_PAIRS), [], word);
+            const model = event(ROUND_PAIRS, { Ann: { name: word, people: ['Bea'] }, Bea: { name: word, people: ['Ann'] } });
+            assert.deepEqual(said(model, ROUND_PAIRS), ['ready agreed Ann+Bea'], word);
+            assert.equal(build(model, ROUND_PAIRS).groups[0].changes[0].name, null, word);
+        }
+
+        // Next to a real name it is no other name; a name that only begins like one is one
+        const named = event(ROUND_PAIRS, { Ann: { name: 'Edge', people: ['Bea'] }, Bea: { name: 'tbd', people: ['Ann'] }, Cid: { name: 'No Edges Left' }, Dov: { name: 'no edges left' }, Eve: { name: '1000' }, Fay: { name: '1000' } });
+        assert.deepEqual(said(named, ROUND_PAIRS), ['ready agreed Ann+Bea Edge', 'ready agreed Cid+Dov no edges left', 'ready agreed Eve+Fay 1000']);
+    });
+
+    test('more people than places: under what the organiser checks, but nothing to tick', async () => {
+        const wishes = { Ann: { name: 'Edge' }, Bea: { name: 'Edge' }, Cid: { name: 'Edge' }, Dov: ['Eve'], Eve: null, Fay: ['Nobody'] };
+        const it = await mount('team', { state: stateOf(event(ROUND_PAIRS, wishes)), roundId: ROUND_PAIRS });
+        assert.match(it.root.querySelector('[data-together]').textContent, /together_check_pair/);
+        it.root.querySelector('[data-together]').click();
+        await tick();
+        const [check, waits] = it.root.querySelectorAll('dialog .sheet-together-part');
+        assert.match(check.querySelector('h3').textContent, /together_part_check/);
+        assert.equal(check.querySelectorAll('li').length, 2);
+        assert.equal(check.querySelectorAll('[data-tick]').length, 1);
+        assert.match(check.querySelector('li:last-child').textContent, /Ann, Bea, and Cid.*together_too_many_pair/s);
+        assert.equal(waits.querySelectorAll('li').length, 1);
+        assert.notEqual(it.root.querySelector('dialog [data-preview-confirm]'), null);
+
+        // "2 more need a check" beside "Put 1 pair together" is the window's own number, the line without a box included
+        const both = await mount('team', { state: stateOf(event(ROUND_PAIRS, { ...wishes, Gus: ['Hal'], Hal: ['Gus'] })), roundId: ROUND_PAIRS });
+        const beside = both.root.querySelector('.sheet-together-hint').textContent;
+        both.root.querySelector('[data-together]').click();
+        await tick();
+        const counted = both.root.querySelectorAll('dialog .sheet-together-part')[1];
+        assert.match(counted.querySelector('h3').textContent, /together_part_check.*2/s);
+        assert.equal(counted.querySelectorAll('li').length, 2);
+        assert.match(beside, /together_more.*2/s);
+
+        // Nothing else left: the button says one to check, the window only closes
+        const left = await mount('team', { state: stateOf(event(ROUND_PAIRS, { Ann: { name: 'Edge' }, Bea: { name: 'Edge' }, Cid: { name: 'Edge' } })), roundId: ROUND_PAIRS });
+        assert.match(left.root.querySelector('[data-together]').textContent, /together_check_pair.*1/s);
+        left.root.querySelector('[data-together]').click();
+        await tick();
+        const dialog = left.root.querySelector('dialog');
+        assert.equal(dialog.querySelectorAll('.sheet-together-part li').length, 1);
+        assert.equal(dialog.querySelector('[data-preview-confirm]'), null);
+        const end = dialog.querySelector('.form-end-cancel');
+        assert.match(end.textContent, /close/i);
+        end.click();
+        await tick();
+        assert.equal(left.root.querySelector('dialog'), null);
+        assert.equal(left.log.acted.length, 0);
+
+        // Not even by a tick that no page of ours sends
+        const model = event(ROUND_PAIRS, wishes);
+        const byHand = planTogether(model, ROUND_PAIRS).lines.find((line) => line.byHand);
+        assert.deepEqual(build(model, ROUND_PAIRS, { [byHand.id]: true }).groups, []);
     });
 
     test('who waits, and why', () => {
@@ -216,6 +275,72 @@ export default function (test) {
             it.model.applyLocalMany(it.log.acted[0].inverse);
             assert.notEqual(it.root.querySelector('[data-together]') ?? planTogether(it.model, ROUND_PAIRS).lines[0], null);
         }
+    });
+
+    test('one undo takes back every pair of the press; what was changed since stays and is counted, also after a redo', () => {
+        const wishes = { Ann: ['Bea'], Bea: ['Ann'], Cid: { name: 'Two', people: ['Dov'] }, Dov: ['Cid'], Eve: ['Fay'], Fay: ['Eve'] };
+        const pressed = (then = () => {}) => {
+            const model = event(ROUND_PAIRS, wishes);
+            const before = JSON.stringify([...model.scratch().teams.keys()]);
+            const undo = new SheetUndo();
+            const action = build(model, ROUND_PAIRS);
+            model.applyLocalMany(action.groups);
+            undo.record(action);
+            const [first, second, third] = action.groups.map((group) => group.changes[0].id);
+            then(model, { first, second, third });
+
+            return { model, undo, before, teams: { first, second, third }, left: () => [first, second, third].filter((id) => model.team(id) !== null) };
+        };
+
+        const all = pressed();
+        assert.equal(all.left().length, 3);
+        const back = all.undo.undo(all.model);
+        assert.deepEqual([back.groups.length, back.kept], [3, []]);
+        all.model.applyLocalMany(back.groups);
+        all.undo.done(back);
+        assert.equal(JSON.stringify([...all.model.scratch().teams.keys()]), all.before);
+        assert.ok(Object.keys(wishes).every((name) => all.model.placeValue(`p-${name}`, ROUND_PAIRS) === 'in'));
+
+        const again = all.undo.redo(all.model);
+        all.model.applyLocalMany(again.groups);
+        all.undo.done(again);
+        all.model.applyLocal('x', [{ op: 'renameTeam', team: all.teams.first, from: null, to: 'Ours' }]);
+        const second = all.undo.undo(all.model);
+        assert.deepEqual([second.groups.length, second.kept, second.keptIn], [2, [all.teams.first], 'pair']);
+
+        const changed = {
+            renamed: (model, { first }) => model.applyLocal('x', [{ op: 'renameTeam', team: first, from: null, to: 'Ours' }]),
+            'somebody added': (model, { first }) => model.applyLocal('x', [{ op: 'place', participant: 'p-ana', round: ROUND_PAIRS, from: model.placeValue('p-ana', ROUND_PAIRS), to: `team:${first}` }]),
+            'somebody taken out': (model) => model.applyLocal('x', [{ op: 'place', participant: 'p-Ann', round: ROUND_PAIRS, from: model.placeValue('p-Ann', ROUND_PAIRS), to: 'in' }]),
+        };
+
+        for (const [what, change] of Object.entries(changed)) {
+            const it = pressed(change);
+            const undone = it.undo.undo(it.model);
+            assert.deepEqual([undone.groups.length, undone.kept], [2, [it.teams.first]], what);
+            it.model.applyLocalMany(undone.groups);
+            assert.deepEqual(it.left(), [it.teams.first], what);
+        }
+
+        // Somebody has taken one apart already: nothing of it stays
+        const gone = pressed((model, { first }) => model.applyLocal('x', [{ op: 'deleteTeam', team: first }]));
+        const rest = gone.undo.undo(gone.model);
+        assert.deepEqual([rest.groups.length, rest.kept], [2, []]);
+
+        // All of them changed: nothing to send, and how many stay
+        const none = pressed((model, teams) => Object.values(teams).forEach((team) => model.applyLocal(`x${team}`, [{ op: 'renameTeam', team, from: model.team(team).name, to: 'Ours' }])));
+        const nothing = none.undo.undo(none.model);
+        assert.deepEqual([nothing.groups.length, nothing.kept.length], [0, 3]);
+
+        // Changed on another device, not known here: the server refuses that one, and it is counted
+        const late = pressed();
+        const sent = late.undo.undo(late.model);
+        late.undo.done(sent);
+        assert.equal(late.undo.outcome(sent.groups[0].id, 'conflict'), 'undo');
+        const { groups, ...said } = late.undo.keptOf(sent.groups[0].id);
+        assert.deepEqual(said, { teams: [sent.groups[0].changes.find((change) => change.op === 'deleteTeam').team], in: 'pair' });
+        assert.ok(sent.groups.every((group) => group.changes.some((change) => change.asMade === true && change.noTable === true)), 'The server refuses a table given since, too');
+        assert.deepEqual([...groups], sent.groups.map((group) => group.id));
     });
 
     test('what the server refuses is said at its line and not confirmed; Cancel changes nothing', async () => {

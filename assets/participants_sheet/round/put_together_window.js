@@ -61,7 +61,7 @@ export function togetherLines(model, plan, texts, locale) {
 
         switch (line.reason) {
             case 'with_others': {
-                const theirs = plan.lines.find((one) => one.kind !== WAITS && one.people.includes(line.other));
+                const theirs = plan.lines.find((one) => one.kind !== WAITS && !one.byHand && one.people.includes(line.other));
 
                 return texts.t('together_with_others', { ...params, others: names((theirs?.people ?? []).filter((id) => id !== line.other)) });
             }
@@ -73,7 +73,7 @@ export function togetherLines(model, plan, texts, locale) {
     };
 
     return plan.lines.map((line) => {
-        if (line.kind === WAITS) {
+        if (line.kind === WAITS || line.byHand) {
             return {
                 id: line.id,
                 kind: line.kind,
@@ -122,7 +122,7 @@ function partTitle(kind, lines, texts) {
         return texts.t(lines.some((line) => line.sameName) ? 'together_part_agreed' : 'together_part_each_other');
     }
 
-    return texts.t(kind === WAITS ? 'together_part_waits' : (lines.some((line) => line.reason === 'names_differ') ? 'together_part_check' : 'together_part_one_sided'));
+    return texts.t(kind === WAITS ? 'together_part_waits' : (lines.some((line) => line.byHand || line.reason === 'names_differ') ? 'together_part_check' : 'together_part_one_sided'));
 }
 
 /** The three parts with a big mark per line (docs/design-system/forms.md "Choices") */
@@ -139,8 +139,8 @@ function partsHtml(plan, lines, notes, ticks, texts) {
             const note = notes.get(line.id)?.note ?? '';
             const facts = `<span class="sheet-together-text" id="${id}-text">${escapeHtml(line.text)}${note === '' ? '' : `<span class="sheet-together-note">${escapeHtml(note)}</span>`}</span>`;
 
-            return kind === WAITS
-                ? `<li class="sheet-together-waits">${iconHtml('wait', 'sheet-together-icon')}<span class="field-choice-words">${escapeHtml(line.title)}${facts}</span></li>`
+            return line.tick === undefined
+                ? `<li class="sheet-together-waits">${iconHtml(kind === WAITS ? 'wait' : 'info', 'sheet-together-icon')}<span class="field-choice-words">${escapeHtml(line.title)}${facts}</span></li>`
                 : `<li class="field-choice"><input type="checkbox" class="form-check-input" id="${id}" data-tick="${escapeHtml(line.id)}" aria-describedby="${id}-text"${ticks[line.id] ?? line.tick ? ' checked' : ''}>
                     <div class="field-choice-words"><label class="form-check-label" for="${id}">${escapeHtml(line.title)}</label>${facts}</div></li>`;
         }).join('');
@@ -163,7 +163,7 @@ export async function openTogether({ context, roundId, run, returnFocus }) {
     const plan = planTogether(snapshot, roundId);
     const kind = kindOf(snapshot, roundId);
     const lines = togetherLines(snapshot, plan, texts, context.locale);
-    const comeIn = plan.lines.some((line) => line.kind !== WAITS && line.people.some((id) => snapshot.placeValue(id, roundId) === OUT));
+    const comeIn = plan.lines.some((line) => line.kind !== WAITS && !line.byHand && line.people.some((id) => snapshot.placeValue(id, roundId) === OUT));
 
     if (lines.length === 0) {
         return;
@@ -183,6 +183,8 @@ export async function openTogether({ context, roundId, run, returnFocus }) {
         }),
         undecided: () => [],
         needsOne: true,
+        // Only people the organiser puts together by hand: no button that could do nothing
+        onlyToRead: lines.every((line) => line.tick === undefined),
         // Said by the line itself
         withoutWarnings: ['team_size_off'],
         confirmLabel: (count) => (count > 0 ? texts.tc(`together_put_${kind}`, count) : texts.t(`together_title_${kind}`)),

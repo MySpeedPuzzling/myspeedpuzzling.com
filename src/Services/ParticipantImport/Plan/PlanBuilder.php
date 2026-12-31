@@ -75,7 +75,7 @@ final class PlanBuilder
     /** @var list<non-empty-list<string>> */
     private array $roundCollisions = [];
 
-    /** @var array<string, array{id: string, roundId: string, name: null|string, divisionId?: null|string}> */
+    /** @var array<string, array{id: string, roundId: string, name: null|string, divisionId?: null|string, hasTable?: bool}> */
     private array $teams;
 
     /** @var array<string, array<string, list<string>>> round id => team name key => existing team ids */

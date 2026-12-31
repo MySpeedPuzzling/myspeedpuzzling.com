@@ -144,7 +144,7 @@ final class MarketplaceListing
     /** @var null|list<array{artist_id: string, artist_name: string, listing_count: int}> */
     private null|array $cachedArtists = null;
 
-    /** @var null|array<array{manufacturer_id: string, manufacturer_name: string, listing_count: int}> */
+    /** @var null|array<array{manufacturer_id: string, manufacturer_name: string, manufacturer_logo: null|string, listing_count: int}> */
     private null|array $cachedManufacturers = null;
 
     // visiblePuzzleId() asks the database - once per render (the component is created anew for every render; a
@@ -700,7 +700,7 @@ final class MarketplaceListing
     }
 
     /**
-     * @return array<array{manufacturer_id: string, manufacturer_name: string, listing_count: int}>
+     * @return array<array{manufacturer_id: string, manufacturer_name: string, manufacturer_logo: null|string, listing_count: int}>
      */
     public function getManufacturers(): array
     {

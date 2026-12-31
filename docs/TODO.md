@@ -28,8 +28,17 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Then `LISTS_TO_KEYBOARD=everybody`, a few weeks later the switch goes
 - [ ] After 28 February 2027: the paler letters of a list's marked row on the pages of online events, the Results desk and the participants
   sheet (`:is(.links-as-before, .desk-as-before) .ts-dropdown .active` in `_tom-select.scss`) go
+- [ ] After 28 February 2027: rows for a finger (44 px, 48 px in the Android app) and the higher list (236 px, 256 px) on those pages too,
+  one condition less in `_tom-select.scss`
 - [ ] After 28 February: the pink ground of typed letters on online events' pages (`.links-as-before` in `_tom-select.scss`) and
   `staysAsItIs()` in `ListsToKeyboard` go
+
+## Rows of found players (`docs/design-system/forms.md` "The list under a field", 2026-12-31)
+
+- [ ] After 28 February 2027: the organisers' player search on the pages of online events and their series gets the shared row too:
+  `data-player-search-autocomplete-town-value` goes (`edit_competition`, `edit_competition_series`, `competition_referees`,
+  `event_wizard/extras`), with it the grey row `person` of `assets/waiting_rows.js` and `text` of `PlayerSearchAutocompleteController` for the list
+- [ ] After 28 February 2027: the search for a person in the participants sheet and in the tables of a round (`RoundTableManager`) too
 
 ## "Offer a puzzle" from the list beside "Add..." (`docs/features/data-import/unlisted-puzzles.md` "Added by hand", 2026-12-30)
 
@@ -4631,7 +4640,8 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] The same list: after "Show all" with a gap still open the focus goes to the sixth new row, not the first (`show_more_controller.js`
       counts rows, the gap fills above the viewer's own). As before the steps
 - [ ] The same list draws the ring of a waiting gap button in `_times.scss`, because an element put in styles the whole page anew in Chrome.
-      Once the site's `:has()` rules no longer do that, `showRing()` (`button_ring.js`) can take over again
+      The site's `:has()` rules no longer do that (`docs/design-system/long-lists.md` "What a change costs"), so `showRing()`
+      (`button_ring.js`) can take over again
 - [ ] Marketplace cards: `offer_comment_controller.js` changes the page and reads a width card by card, as the cut comments did before
       #2115. The cards come in steps, so it stays small; one shared observer like `expandable_text_controller.js` when it is touched
 

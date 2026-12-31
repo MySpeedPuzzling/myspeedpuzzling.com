@@ -83,11 +83,11 @@ final class ArtistFilterSurfacesTest extends WebTestCase
         $client->request('GET', '/-/artists/filter-options', ['q' => '']);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('public', (string) $client->getResponse()->headers->get('Cache-Control'));
-        /** @var array{artists: list<array{value: string, text: string}>} $options */
+        /** @var array{artists: list<array{value: string, text: string, name: string, count: int}>} $options */
         $options = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame([
-            ['value' => ArtistFixture::ARTIST_CLARA, 'text' => ArtistFixture::ARTIST_CLARA_NAME . ' (1)'],
-            ['value' => ArtistFixture::ARTIST_MILO, 'text' => ArtistFixture::ARTIST_MILO_NAME . ' (1)'],
+            ['value' => ArtistFixture::ARTIST_CLARA, 'text' => ArtistFixture::ARTIST_CLARA_NAME . ' (1)', 'name' => ArtistFixture::ARTIST_CLARA_NAME, 'count' => 1],
+            ['value' => ArtistFixture::ARTIST_MILO, 'text' => ArtistFixture::ARTIST_MILO_NAME . ' (1)', 'name' => ArtistFixture::ARTIST_MILO_NAME, 'count' => 1],
         ], $options['artists']);
     }
 

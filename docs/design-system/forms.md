@@ -131,7 +131,7 @@ names the forms without big marks, so a new one is a decision.
 
 ## The list under a field
 
-What is found under a field while somebody types (brand, puzzle, artist, event, player on the result form) is one row everywhere: `Value\PickRow`
+What is found under a field while somebody types (brand, puzzle, artist, event, player) is one row everywhere: `Value\PickRow`
 where the server builds it, `assets/pick_row.js` where a script does (`PickRowParityTest` holds them equal), the look in `_pick-row.scss`.
 
 - The picture (44 px; a person round), then the name, then the facts under it in soft grey. Without a logo stands the sign of the kind, so all
@@ -142,6 +142,14 @@ where the server builds it, `assets/pick_row.js` where a script does (`PickRowPa
   all languages. In its field a chosen brand has no number, and a name that was just typed has a plus in front.
 - The marked row (chosen, under the mouse, reached by the arrows) has a grey ground and letters as dark as the others (2026-12-31; the pages of
   online events, the Results desk and the participants sheet follow after 28 February 2027).
+- **A found player** is `playerRow()` (`assets/player_row.js`) wherever one is looked for: sharing, clubs, leagues, organisers, the partner finder,
+  linking a guest, lending. Face, name, under it the code and, where the server sends it, the town. A private player the viewer may not see
+  has the hat and glasses, no photo, no flag, no town. In the field stays name and code on one line.
+- **A brand or an artist in a filter** is `filterOptionRow()` (`assets/filter_option_row.js`): the option brings `name`, `count` and `logo` beside
+  its `text`, the select says `kind` and what is counted (puzzles, offers). Where a page does not know the logo (somebody's solved puzzles, a
+  player's own lists) the sign of a brand stands there. A chosen brand stays plain text, in the field and in the pill.
+- `FoundRowsScriptTest` fails on a script that draws a found player by hand and on a filter that does not say its kind. Rows of their own on
+  purpose: "Add somebody" of Compare (level and "added") and "who is in your pair" of the registration (buttons in the page, no list).
 - What was typed is **bold**, in every list of the site. No pink ground: that is the colour of something to tap or of trouble.
 - Facts are lists of lines: `[['1000 pieces', '14872', 'EAN …'], …]`. The dots between them are drawn; a line that is too long breaks between two
   facts and never begins with a dot. No fact is cut off with "…".
@@ -188,9 +196,14 @@ the page for it a second time and leave Puzzle too low.
   with the tap as well (`awaitsLetters()`), or the page would move under the typing. The × is there only while the words are in sight.
 - With a mouse: `fitToRoom()` in `tom_select_create_option.js`, no switch.
 - **A long list of its own** (Nationality, Time zone: `installLongList()` in `assets/long_list.js`): what is chosen is marked and
-  stays in view while the list gets its height. Rows are 44 px on a touch screen, 48 px in the Android app.
+  stays in view while the list gets its height.
+- **Rows for a finger**: in every list that opens at the tap a row is at least 44 px high on a touch screen, 48 px in the Android app
+  (`_tom-select.scss`, one rule for all pickers; a picker may have higher rows, never lower ones). With a mouse they stay as they are.
+  Lists with "Add as a new …" are the one exception and keep 44 px in the Android app: with 48 px less of the third row shows above it.
+  The list itself is up to 236 px high on a touch screen, 256 px in the Android app, so that four rows are seen whole; with "Add as a new
+  …" 200 px as before. Where a script knows the room, its height counts.
 
-Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKeyboardTest`.
+Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKeyboardTest`, `ListRowsForAFingerTest`.
 
 ## The end of a form
 

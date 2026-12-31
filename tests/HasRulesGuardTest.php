@@ -40,7 +40,6 @@ final class HasRulesGuardTest extends TestCase
      */
     private const array MAY_HAVE_NO_NAME = [
         'body:has(> main .participants-sheet) > main' => 'a page has one <main>',
-        '.results-desk-table tr:has(td.is-table > [role=alert]) > td' => 'cells alone, and the rows of the Results desk are drawn by its script: every cell would need the name',
     ];
 
     public function testNoRuleOfEveryPageCountsInsideHas(): void
@@ -64,11 +63,19 @@ final class HasRulesGuardTest extends TestCase
     }
 
     /**
-     * @return array{numbered: list<string>, bare: list<string>, nameless: list<string>}
+     * A name helps only where few elements carry it. The rows of a list of times all carry the same ones, and the list has hundreds
+     */
+    public function testNoPartOfARowOfTimesIsStyledBehindHas(): void
+    {
+        self::assertSame([], self::found()['times'], 'Let the template say it with a class on the row (`times-row-no-facts`, round_results/_list_row.html.twig), or set a custom property on the element with the `:has()`');
+    }
+
+    /**
+     * @return array{numbered: list<string>, bare: list<string>, nameless: list<string>, times: list<string>}
      */
     private static function found(): array
     {
-        /** @var null|array{numbered: list<string>, bare: list<string>, nameless: list<string>} $found */
+        /** @var null|array{numbered: list<string>, bare: list<string>, nameless: list<string>, times: list<string>} $found */
         static $found = null;
 
         if ($found === null) {
@@ -79,7 +86,7 @@ final class HasRulesGuardTest extends TestCase
             $process->setTimeout(60);
             $process->mustRun();
 
-            /** @var array{numbered: list<string>, bare: list<string>, nameless: list<string>} $found */
+            /** @var array{numbered: list<string>, bare: list<string>, nameless: list<string>, times: list<string>} $found */
             $found = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         }
 

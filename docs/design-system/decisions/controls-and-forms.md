@@ -658,6 +658,20 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Lost:** Cancel is one tap further away while the keyboard is up; the × is there. The higher rows cost about a line and a half. In
   the lowest windows "Add as a new …" is no longer always in view.
 
+### Rows for a finger in every list (31 December)
+
+- **What:** a row of every list that opens at the tap is 44 px high on a touch screen, 48 px in the Android app: countries, time zones,
+  languages, the filters, the country search on Players.
+- **The problem:** they were 30 px, less than a finger needs. Only the lists with "Add as a new …", Nationality and Time
+  zone had more.
+- **Why one rule:** the same thing on every page, and a new picker has it without a line of its own.
+- **Stays:** with a mouse nothing changes. The pages of online events, the Results desk and the participants sheet wait for March 2027.
+- **A higher list:** 236 px instead of 200, 256 px in the Android app. In 200 px four rows filled the list of countries, and it looked
+  finished after the fourth. Where the page knows the room beside the keyboard, that height counts as before.
+- **The one exception:** lists with "Add as a new …" keep 44 px in the Android app and their 200 px: with 48 px less of the third row
+  shows above it, and a puzzle that is third is added a second time.
+- **Lost:** an open list shows about five rows, not six and a half. Typing finds the rest.
+
 ### The same list with a mouse (29 December)
 
 - **What:** on a computer a list with "Add as a new …" is as high as the room under it, up to 24rem: about four puzzles

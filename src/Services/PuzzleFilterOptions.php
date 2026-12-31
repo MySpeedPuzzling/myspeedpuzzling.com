@@ -30,16 +30,17 @@ final readonly class PuzzleFilterOptions
 
     /**
      * Brand entries carry a `logo` thumbnail URL when the brand has one (a few dozen
-     * of them) - tomselect-sync renders it next to the name, like the add form.
+     * of them), `name` and `count`: tomselect-sync draws the shared row of them, like the add form. `text` is what a
+     * chosen brand says in its field.
      *
      * @return array{
-     *     manufacturers: list<array{value: string, text: string, logo?: string}>,
+     *     manufacturers: list<array{value: string, text: string, name: string, count: int, logo?: string}>,
      *     tags: list<array{value: string, text: string}>,
      * }
      */
     public function all(): array
     {
-        return $this->cache->get('puzzle_filter_options_v2', function (ItemInterface $item): array {
+        return $this->cache->get('puzzle_filter_options_v3', function (ItemInterface $item): array {
             $item->expiresAfter(3600);
 
             return [
@@ -48,6 +49,8 @@ final readonly class PuzzleFilterOptions
                         $option = [
                             'value' => $manufacturer->manufacturerId,
                             'text' => "{$manufacturer->manufacturerName} ({$manufacturer->puzzlesCount})",
+                            'name' => $manufacturer->manufacturerName,
+                            'count' => $manufacturer->puzzlesCount,
                         ];
 
                         if ($manufacturer->manufacturerLogo !== null) {
@@ -80,7 +83,7 @@ final readonly class PuzzleFilterOptions
     }
 
     /**
-     * @param list<array{value: string, text: string, logo?: string}> $options
+     * @param list<array{value: string, text: string, name?: string, count?: int, logo?: string}> $options
      */
     private function findLabel(array $options, string $value): null|string
     {

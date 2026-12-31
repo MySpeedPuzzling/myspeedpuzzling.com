@@ -105,7 +105,7 @@
                 {% endset %}
                 {{ include('filters/_select.html.twig', {
                     kept: true,
-                    attributes: {id: 'comparison-brand', multiple: '', 'aria-label': 'forms.brand'|trans, 'data-placeholder': 'comparison.filters.brand_placeholder'|trans, 'data-controller': 'tomselect-sync', 'data-model': 'on(change)|brands', 'data-tomselect-sync-options-url-value': path('puzzle_search_filter_options'), 'data-tomselect-sync-options-key-value': 'manufacturers'},
+                    attributes: {id: 'comparison-brand', multiple: '', 'aria-label': 'forms.brand'|trans, 'data-placeholder': 'comparison.filters.brand_placeholder'|trans, 'data-controller': 'tomselect-sync', 'data-model': 'on(change)|brands', 'data-tomselect-sync-options-url-value': path('puzzle_search_filter_options'), 'data-tomselect-sync-options-key-value': 'manufacturers', 'data-tomselect-sync-kind-value': 'brand', 'data-tomselect-sync-count-value': browser_translation('puzzle_box.count')|json_encode},
                     options: lines,
                 }, with_context = false) }}
             {% endset %}

@@ -73,7 +73,7 @@
   }
 }
 
-// A person on one line: the small face and the name (`.copuzzler-avatar`)
+// A person on one line (pages of online events, until March): the small face and the name (`.copuzzler-avatar`)
 .ts-waiting__person {
   display: flex;
   align-items: center;
@@ -83,20 +83,6 @@
     height: 28px;
     margin-right: .4rem;
     border-radius: 50%;
-  }
-}
-
-// A brand of a filter: its small logo and its name
-.ts-waiting__logo {
-  display: flex;
-  align-items: center;
-
-  > .ls-block {
-    flex: none;
-    width: 24px;
-    height: 24px;
-    margin-right: .5rem;
-    border-radius: var(--#{$prefix}border-radius-sm);
   }
 }
 

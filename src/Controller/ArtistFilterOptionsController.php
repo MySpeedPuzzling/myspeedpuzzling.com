@@ -35,6 +35,8 @@ final class ArtistFilterOptionsController extends AbstractController
                 static fn (ArtistOption $artist): array => [
                     'value' => $artist->id,
                     'text' => "{$artist->name} ({$artist->puzzlesCount})",
+                    'name' => $artist->name,
+                    'count' => $artist->puzzlesCount,
                 ],
                 $this->getArtists->forFilter($query),
             ),

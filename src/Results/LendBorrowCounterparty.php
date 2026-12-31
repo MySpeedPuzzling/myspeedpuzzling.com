@@ -19,10 +19,12 @@ readonly final class LendBorrowCounterparty
         public string $value,
         public string $label,
         public null|string $code,
+        /** Photo and country: never of a private player the viewer may not see */
         public null|string $avatar,
-        /** Never of a private player the viewer may not see */
         public null|string $country,
         public int $times,
+        /** A private player the viewer may not see: the hat and glasses in the place of the face */
+        public bool $isHidden = false,
     ) {
     }
 

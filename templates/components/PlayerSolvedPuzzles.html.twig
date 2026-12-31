@@ -147,12 +147,12 @@
                     {% set lines %}
                         <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
                         {% for name, count in this.availableManufacturers %}
-                            <option value="{{ name }}"{{ this.manufacturer == name ? ' selected' }}>{{ name }} ({{ count }})</option>
+                            <option value="{{ name }}"{{ this.manufacturer == name ? ' selected' }} data-data="{{ {name: name, count: count}|json_encode|e('html_attr') }}">{{ name }} ({{ count }})</option>
                         {% endfor %}
                     {% endset %}
                     {{ include('filters/_select.html.twig', {
                         kept: true,
-                        attributes: {id: 'profile-brand', 'data-model': 'on(change)|manufacturer', 'data-controller': 'marketplace-brand-filter', 'aria-label': 'forms.brand'|trans},
+                        attributes: {id: 'profile-brand', 'data-model': 'on(change)|manufacturer', 'data-controller': 'marketplace-brand-filter', 'data-marketplace-brand-filter-kind-value': 'brand', 'data-marketplace-brand-filter-count-value': browser_translation('puzzle_box.count')|json_encode, 'aria-label': 'forms.brand'|trans},
                         options: lines,
                     }, with_context = false) }}
                 {% endset %}
@@ -223,12 +223,12 @@
                     {% set lines %}
                         <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
                         {% for artist in this.availableArtists %}
-                            <option value="{{ artist.id }}"{{ this.artist == artist.id ? ' selected' }}>{{ artist.name }} ({{ artist.count }})</option>
+                            <option value="{{ artist.id }}"{{ this.artist == artist.id ? ' selected' }} data-data="{{ {name: artist.name, count: artist.count}|json_encode|e('html_attr') }}">{{ artist.name }} ({{ artist.count }})</option>
                         {% endfor %}
                     {% endset %}
                     {{ include('filters/_select.html.twig', {
                         kept: true,
-                        attributes: {id: 'profile-artist', 'data-model': 'on(change)|artist', 'data-controller': 'marketplace-brand-filter', 'aria-label': 'artists.filter.label'|trans},
+                        attributes: {id: 'profile-artist', 'data-model': 'on(change)|artist', 'data-controller': 'marketplace-brand-filter', 'data-marketplace-brand-filter-kind-value': 'artist', 'data-marketplace-brand-filter-count-value': browser_translation('puzzle_box.count')|json_encode, 'aria-label': 'artists.filter.label'|trans},
                         options: lines,
                     }, with_context = false) }}
                 {% endset %}

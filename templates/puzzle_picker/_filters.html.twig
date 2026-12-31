@@ -112,7 +112,7 @@
         {% endfor %}
     {% endset %}
     {{ include('filters/_select.html.twig', {
-        attributes: {id: 'picker-brand', name: 'brand[]', multiple: '', 'aria-label': 'puzzle_picker.filters.brand.label'|trans, 'data-placeholder': 'puzzle_picker.filters.brand.placeholder'|trans, 'data-controller': 'tomselect-sync', 'data-tomselect-sync-options-url-value': path('puzzle_search_filter_options'), 'data-tomselect-sync-options-key-value': 'manufacturers'},
+        attributes: {id: 'picker-brand', name: 'brand[]', multiple: '', 'aria-label': 'puzzle_picker.filters.brand.label'|trans, 'data-placeholder': 'puzzle_picker.filters.brand.placeholder'|trans, 'data-controller': 'tomselect-sync', 'data-tomselect-sync-options-url-value': path('puzzle_search_filter_options'), 'data-tomselect-sync-options-key-value': 'manufacturers', 'data-tomselect-sync-kind-value': 'brand', 'data-tomselect-sync-count-value': browser_translation('puzzle_box.count')|json_encode},
         options: lines,
     }, with_context = false) }}
 {% endset %}

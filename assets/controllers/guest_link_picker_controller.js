@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { playerFaceHtml } from '../player_face.js';
+import { playerRow } from '../player_row.js';
 import { fetchFirstRows, showWaitingRows } from '../waiting_rows.js';
 
 /**
@@ -55,7 +55,7 @@ export default class extends Controller {
             }
 
             const options = this.options();
-            showWaitingRows(options, { kind: 'person' });
+            showWaitingRows(options, { kind: 'player' });
             this.tomSelect = new TomSelect(this.inputTarget, options);
             fetchFirstRows(this.tomSelect, isAgain => this.loadSuggestions(isAgain), people => {
                 people.forEach(person => {
@@ -110,7 +110,7 @@ export default class extends Controller {
                     .catch(() => callback());
             },
             render: {
-                option: person => `<div class="d-flex align-items-center">${playerFaceHtml({ ...person, id: person.key })}<span>${escapeHtml(person.label)}</span>${person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : ''}${person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : ''}</div>`,
+                option: person => playerRow({ ...person, id: person.key }, { after: person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : '' }),
                 item: person => `<div>${escapeHtml(person.label)}${person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : ''}</div>`,
                 no_results: () => `<div class="no-results">${escapeHtml(texts.noResults)}</div>`,
             },

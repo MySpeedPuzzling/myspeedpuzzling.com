@@ -57,7 +57,7 @@ export function askedFact(model, say, locale) {
         return null;
     }
 
-    const date = day(days.at(-1), locale);
+    const date = day(days[days.length - 1], locale);
 
     return say('ask_fact', { count: days.filter((at) => day(at, locale) === date).length, date });
 }

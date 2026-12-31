@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
 import { RING_AFTER_MS } from '../button_ring.js';
 import { announce, readyToSay } from '../live_region.js';
+import { keepsPlaceOnce } from '../scroll_anchoring.js';
 
 /* stimulusFetch: 'lazy' */
 
@@ -268,6 +269,8 @@ export default class extends Controller {
         const holder = document.createElement('template');
         holder.innerHTML = answer;
         this.brought = true;
+        // Before the page is measured
+        keepsPlaceOnce();
 
         if (this.board.contains(document.activeElement)) {
             document.activeElement.blur();
@@ -474,6 +477,8 @@ export default class extends Controller {
         }
 
         this.brought = true;
+        // Turbo puts it in with the next frame
+        keepsPlaceOnce();
 
         this.dropDoubles(template.content);
     }

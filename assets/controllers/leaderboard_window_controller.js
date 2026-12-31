@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { announce } from '../live_region.js';
+import { keepsPlaceOnce } from '../scroll_anchoring.js';
 
 /* stimulusFetch: 'lazy' */
 
@@ -34,6 +35,9 @@ export default class extends Controller {
         const row = this.focusValue ? document.getElementById(this.focusValue) : null;
 
         if (row) {
+            // Before the focus lays the page out
+            keepsPlaceOnce();
+
             if (!row.hasAttribute('tabindex')) {
                 row.setAttribute('tabindex', '-1');
             }

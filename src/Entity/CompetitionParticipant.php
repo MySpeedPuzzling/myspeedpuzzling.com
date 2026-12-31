@@ -209,6 +209,15 @@ class CompetitionParticipant implements EntityWithEvents
     public null|DateTimeImmutable $onlineTimelapseConsentAt = null;
 
     /**
+     * The organisers hid the person's name from the public (docs/features/competitions-management/hidden-names.md):
+     * every public page, screen and API answer says "Hidden Puzzler" - no flag, no profile, nothing to connect - while
+     * the time and the place stay. The organisers' own tools keep the name. Null = shown like everybody's.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $nameHiddenAt = null;
+
+    /**
      * "Add my result to my profile" (docs/features/online-competitions/venue-parts.md §1): the person's own switch, on
      * the get-ready screen and in the window after Done. Null = never asked - then nothing goes to the profile by itself
      * (also everybody of rounds before the switch existed); "I'm ready" writes the value the switch shows, so "on by
@@ -309,6 +318,8 @@ class CompetitionParticipant implements EntityWithEvents
         $this->privacyTickedAt ??= $before->privacyTickedAt;
         $this->phone ??= $before->phone;
         $this->takeOwnAnswersOf($before);
+        // Hidden from the public stays hidden (hidden-names.md)
+        $this->nameHiddenAt ??= $before->nameHiddenAt;
     }
 
     /** To the organiser's own questions: the ones given on this row win, the others fill the gaps - what was not known yet, too */
@@ -470,6 +481,16 @@ class CompetitionParticipant implements EntityWithEvents
     public function updateName(string $name): void
     {
         $this->name = $name;
+    }
+
+    public function hideName(DateTimeImmutable $at): void
+    {
+        $this->nameHiddenAt ??= $at;
+    }
+
+    public function showName(): void
+    {
+        $this->nameHiddenAt = null;
     }
 
     public function updateCountry(null|string $country): void

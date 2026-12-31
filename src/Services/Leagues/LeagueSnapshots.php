@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\League\Ranking\RankingPlace;
 use SpeedPuzzling\Web\Services\Standings\PublicStandingSnapshots;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The guests' cache of a public league (leagues PUB, plan "Cache + live", review #34) - the pattern of
@@ -39,6 +40,7 @@ readonly final class LeagueSnapshots
         private CacheInterface $competitionStandingsCache,
         private PublicStandingSnapshots $publicStandingSnapshots,
         private LoggerInterface $logger,
+        private TranslatorInterface $translator,
         private ClockInterface $clock,
     ) {
     }
@@ -74,7 +76,7 @@ readonly final class LeagueSnapshots
     public function guestJson(LeaguePublicHead $head, \Closure $compute, string $variant = ''): array
     {
         $data = $this->cached(
-            sprintf('league_json_%s_%s_%s%s', self::VERSION, $head->id, $this->key($head), $variant),
+            sprintf('league_json_%s_%s_%s_%s%s', self::VERSION, $head->id, $this->translator->getLocale(), $this->key($head), $variant),
             static function (ItemInterface $item) use ($compute): array {
                 $item->expiresAfter(self::SNAPSHOT_LIFETIME);
 
@@ -102,7 +104,7 @@ readonly final class LeagueSnapshots
     public function places(LeaguePublicHead $head, \Closure $compute): array
     {
         $places = $this->cached(
-            sprintf('league_places_%s_%s_%s', self::VERSION, $head->id, $this->key($head)),
+            sprintf('league_places_%s_%s_%s_%s', self::VERSION, $head->id, $this->translator->getLocale(), $this->key($head)),
             static function (ItemInterface $item) use ($compute): array {
                 $item->expiresAfter(self::SNAPSHOT_LIFETIME);
 

@@ -31,6 +31,8 @@ readonly final class ManageableCompetitionParticipant
         public null|string $organizerNote = null,
         // The organiser's private address of the person (participant-linking.md D15) - organiser surfaces only
         public null|string $email = null,
+        // The public sees "Hidden Puzzler" in place of the name (hidden-names.md)
+        public bool $isNameHidden = false,
     ) {
     }
 

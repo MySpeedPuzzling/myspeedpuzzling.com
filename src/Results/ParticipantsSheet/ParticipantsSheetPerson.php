@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\ParticipantsSheet;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\SheetChangeField;
 
 /**
  * One participant of the event as the participants spreadsheet shows it (ParticipantsSheetState) - removed ones too.
@@ -53,11 +54,13 @@ readonly final class ParticipantsSheetPerson implements \JsonSerializable
         // event has none, and nothing of it is in the JSON
         /** @var null|array<string, ParticipantsSheetAnswer> */
         public null|array $answers = null,
+        // Hidden from the public (hidden-names.md). In the JSON only of who is, so everybody else's state is what it always was
+        public bool $isNameHidden = false,
     ) {
     }
 
     /**
-     * @return array{id: string, name: string, country: null|string, externalId: null|string, note: null|string, email: null|string, invitedAt: null|string, invitationsRefused: bool, source: string, removedAt: null|string, connectedAt: null|string, linkedVia: null|string, player: null|ParticipantsSheetPlayer, registration: null|ParticipantsSheetRegistration, playerResultRounds: list<string>, online?: ParticipantsSheetOnlineLink, guestEmail?: string, phone?: null|string, answers?: object}
+     * @return array{id: string, name: string, country: null|string, externalId: null|string, note: null|string, email: null|string, invitedAt: null|string, invitationsRefused: bool, source: string, removedAt: null|string, connectedAt: null|string, linkedVia: null|string, player: null|ParticipantsSheetPlayer, registration: null|ParticipantsSheetRegistration, playerResultRounds: list<string>, online?: ParticipantsSheetOnlineLink, guestEmail?: string, phone?: null|string, answers?: object, nameHidden?: string}
      */
     public function jsonSerialize(): array
     {
@@ -93,6 +96,10 @@ readonly final class ParticipantsSheetPerson implements \JsonSerializable
 
         if ($this->answers !== null) {
             $json['answers'] = (object) $this->answers;
+        }
+
+        if ($this->isNameHidden) {
+            $json['nameHidden'] = SheetChangeField::NAME_IS_HIDDEN;
         }
 
         return $json;

@@ -369,6 +369,11 @@ readonly final class ParticipantImportApplier
                 $participant->updatePhone($operation['phone']);
             }
 
+            // Hidden from the public, or shown again (hidden-names.md) - only the sheet says so, an import leaves it as it is
+            if (array_key_exists('nameHidden', $operation)) {
+                $operation['nameHidden'] ? $participant->hideName($now) : $participant->showName();
+            }
+
             foreach ($operation['ownAnswers'] ?? [] as $questionId => $answer) {
                 $participant->answerOwnQuestion($questions[$questionId], $answer, $now);
             }

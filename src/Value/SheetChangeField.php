@@ -17,4 +17,8 @@ enum SheetChangeField: string
     case Email = 'email';
     // Given at the registration (registration.md "Phone number"), the organiser may correct or delete it
     case Phone = 'phone';
+    // Hidden from the public (hidden-names.md): NAME_IS_HIDDEN or null
+    case NameHidden = 'nameHidden';
+
+    public const string NAME_IS_HIDDEN = 'yes';
 }

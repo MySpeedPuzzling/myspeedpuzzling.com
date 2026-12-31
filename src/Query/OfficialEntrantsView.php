@@ -255,6 +255,7 @@ readonly final class OfficialEntrantsView
 
         $roundDivisions = RoundDivisionsJson::sql('official_round.id');
         $namesShown = GetPublicParticipantNames::sqlColumn('entrant_event');
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('cp');
         $ofViewer = $onlyViewers ? 'AND cp.player_id = CAST(:viewerId AS UUID)' : '';
         $rows = $this->database->executeQuery(
             <<<SQL
@@ -272,6 +273,7 @@ SELECT
     {$roundDivisions} AS round_divisions,
     cp.id AS participant_id,
     cp.name AS participant_name,
+    {$nameHidden} AS name_hidden,
     cp.country AS participant_country,
     official_round.competition_id,
     {$namesShown} AS names_shown,
@@ -299,7 +301,7 @@ SQL,
         $entries = [];
 
         foreach ($rows as $row) {
-            /** @var array{round_id: string, id: string, result_seconds: null|int, result_pieces_placed: null|int, result_missing_pieces: null|int, result_in_extra_time: bool, solved_offline: bool, result_puzzles: null|string, qualified: bool, division_id: null|string, round_divisions: null|string, participant_id: string, participant_name: string, participant_country: null|string, competition_id: string, names_shown: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, round_puzzles_count: int|string, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string} $row */
+            /** @var array{round_id: string, id: string, result_seconds: null|int, result_pieces_placed: null|int, result_missing_pieces: null|int, result_in_extra_time: bool, solved_offline: bool, result_puzzles: null|string, qualified: bool, division_id: null|string, round_divisions: null|string, participant_id: string, participant_name: string, name_hidden: bool, participant_country: null|string, competition_id: string, names_shown: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, round_puzzles_count: int|string, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string} $row */
             $names = $this->getPublicParticipantNames->forEvent($row['competition_id'], $row['names_shown']);
             $entries[] = [
                 'round_id' => strtolower($row['round_id']),
@@ -314,7 +316,7 @@ SQL,
                 'qualified' => $row['qualified'],
                 'team_name' => null,
                 'participant_ids' => [strtolower($row['participant_id'])],
-                'entrants' => [self::entrant($row['participant_name'], $row['participant_country'], $row['player_id'], $row['player_code'], $row['player_country'], $row['player_avatar'], $row['player_is_private'] === true, $viewerPlayerId, $names, $row['player_name'])],
+                'entrants' => [self::entrant($row['participant_name'], $row['participant_country'], $row['player_id'], $row['player_code'], $row['player_country'], $row['player_avatar'], $row['player_is_private'] === true, $viewerPlayerId, $names, $row['player_name'], $row['name_hidden'])],
                 'round_puzzles_count' => (int) $row['round_puzzles_count'],
                 'viewer_has_entry' => $row['viewer_has_entry'],
                 'viewer_name' => $row['viewer_name'],
@@ -337,6 +339,8 @@ SQL,
 
         $roundDivisions = RoundDivisionsJson::sql('official_round.id');
         $namesShown = GetPublicParticipantNames::sqlColumn('entrant_event');
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('cp');
+        $nameOrder = GetPublicParticipantNames::sqlOrder('cp');
         $ofViewer = $onlyViewers
             ? 'AND EXISTS (SELECT 1 FROM competition_participant_round own_entry INNER JOIN competition_participant own_participant ON own_participant.id = own_entry.participant_id AND own_participant.deleted_at IS NULL WHERE own_entry.team_id = ct.id AND own_participant.player_id = CAST(:viewerId AS UUID))'
             : '';
@@ -364,6 +368,7 @@ SELECT
         SELECT json_agg(json_build_object(
             'participant_id', cp.id,
             'name', cp.name,
+            'name_hidden', {$nameHidden},
             'country', cp.country,
             'player_id', player.id,
             'player_name', player.name,
@@ -371,7 +376,7 @@ SELECT
             'player_country', player.country,
             'player_avatar', player.avatar,
             'player_is_private', {$isPrivate}
-        ) ORDER BY cp.name, cp.id)
+        ) ORDER BY {$nameOrder}, cp.id)
         FROM competition_participant_round cpr
         INNER JOIN competition_participant cp ON cp.id = cpr.participant_id AND cp.deleted_at IS NULL
         LEFT JOIN player ON player.id = cp.player_id
@@ -392,7 +397,7 @@ SQL,
 
         foreach ($rows as $row) {
             /** @var array{round_id: string, id: string, name: null|string, competition_id: string, names_shown: null|string, result_seconds: null|int, result_pieces_placed: null|int, result_missing_pieces: null|int, result_in_extra_time: bool, solved_offline: bool, result_line_up: null|string, result_puzzles: null|string, qualified: bool, division_id: null|string, round_divisions: null|string, round_puzzles_count: int|string, members: null|string, viewer_has_entry: bool, viewer_name: null|string, viewer_country: null|string} $row */
-            /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool}> $members */
+            /** @var list<array{participant_id: string, name: string, name_hidden: bool, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
             $names = $this->getPublicParticipantNames->forEvent($row['competition_id'], $row['names_shown']);
 
@@ -407,10 +412,10 @@ SQL,
                 'puzzles' => RoundEntryPuzzles::fromStored($row['result_puzzles']),
                 'solved_offline' => $row['solved_offline'],
                 'qualified' => $row['qualified'],
-                'team_name' => $names->teamName($row['name']),
+                'team_name' => $names->teamName($row['name'], $members),
                 'participant_ids' => array_map(static fn (array $member): string => strtolower($member['participant_id']), $members),
                 'entrants' => array_map(
-                    static fn (array $member): PublishedRoundEntrant => self::entrant($member['name'], $member['country'], $member['player_id'], $member['player_code'], $member['player_country'], $member['player_avatar'], $member['player_is_private'] === true, $viewerPlayerId, $names, $member['player_name']),
+                    static fn (array $member): PublishedRoundEntrant => self::entrant($member['name'], $member['country'], $member['player_id'], $member['player_code'], $member['player_country'], $member['player_avatar'], $member['player_is_private'] === true, $viewerPlayerId, $names, $member['player_name'], $member['name_hidden']),
                     $members,
                 ),
                 'round_puzzles_count' => (int) $row['round_puzzles_count'],
@@ -451,6 +456,9 @@ SQL;
      * pages (GetCompetitorPage), which show the entrant of rounds without a ranked result too. The name is the event's
      * public name ($names: shortened when the event chose so - participant-names-privacy.md); a shortened name of a
      * player the viewer may see carries their MySpeedPuzzling name too ($playerName, `profileName`).
+     *
+     * A name the organisers hid ($isNameHidden, hidden-names.md) is hidden from everybody, a friend and the person too:
+     * no country, no profile, and no recorded name anything could be matched by.
      */
     public static function entrant(
         string $name,
@@ -463,13 +471,29 @@ SQL;
         null|string $viewerPlayerId,
         PublicNames $names,
         null|string $playerName,
+        bool $isNameHidden,
     ): PublishedRoundEntrant {
         $playerId = $playerId !== null ? strtolower($playerId) : null;
+
+        if ($isNameHidden) {
+            return new PublishedRoundEntrant(
+                playerName: $names->hiddenName,
+                playerCountry: null,
+                playerId: null,
+                playerAvatar: null,
+                // Never rendered - whose entry it is: the person's own "You", and the blocklist
+                linkedPlayerId: $playerId,
+                linkedPlayerCode: null,
+                recordedName: '',
+                isNameHidden: true,
+            );
+        }
+
         // A private player stays the organiser's name only - unless it is the viewer, or they let the viewer see them
         $visible = $playerId !== null && ($playerIsPrivate === false || $playerId === $viewerPlayerId);
 
         return new PublishedRoundEntrant(
-            playerName: $names->name($name),
+            playerName: $names->name($name, false),
             playerCountry: CountryCode::fromCode($country ?? ($visible ? $playerCountry : null)),
             playerId: $visible ? $playerId : null,
             playerAvatar: $visible ? $playerAvatar : null,

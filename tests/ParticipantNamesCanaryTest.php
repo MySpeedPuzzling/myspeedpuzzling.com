@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests;
 
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\TestWith;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
@@ -181,6 +182,110 @@ final class ParticipantNamesCanaryTest extends WebTestCase
             self::assertStringContainsString('Ivy B.', $content, 'No canary: ' . $url);
             self::assertStringNotContainsString('Ivy Brook', $content, $url);
         }
+    }
+
+    /**
+     * Names the organisers hid (hidden-names.md): whatever the event's setting is, "Hidden Puzzler" stands in place of the name on
+     * every public surface, with nothing of the profile behind it - for a guest and for somebody signed in alike.
+     */
+    #[TestWith([null])]
+    #[TestWith(['always'])]
+    public function testAHiddenPersonIsNamedOnNoPublicSurface(null|string $shown): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            'UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id IN (:b, :pairs)',
+            ['b' => F::ROUND_GROUP_B, 'pairs' => F::ROUND_PAIRS],
+        );
+        $database->executeStatement('UPDATE competition SET competitor_pages = true, participant_names = :shown WHERE id = :id', ['id' => F::COMPETITION_RESULTS_CUP, 'shown' => $shown]);
+        PublishedStanding::insert($database, F::COMPETITION_RESULTS_CUP, 'overall-solo', 'Overall solo', 'solo', [F::ROUND_GROUP_A, F::ROUND_GROUP_B]);
+        // Linked to a public profile, linked to nobody, and a team called by a hidden member's name
+        $database->executeStatement(
+            'UPDATE competition_participant SET name_hidden_at = ' . TestClock::SQL_NOW . ' WHERE id IN (:anna, :hugo, :ivan, :cara)',
+            ['anna' => F::PARTICIPANT_ANNA, 'hugo' => F::PARTICIPANT_HUGO, 'ivan' => F::PARTICIPANT_IVAN, 'cara' => F::PARTICIPANT_CARA],
+        );
+        $database->executeStatement("UPDATE competition_team SET name = 'Team of Cara Tied' WHERE id = :id", ['id' => F::TEAM_CORNERS]);
+        $token = $this->addDisplay($database);
+        $gina = $shown === null ? 'Gina Quick' : 'Gina Q.';
+
+        $surfaces = [
+            '/en/events/results-cup/results/group-a' => 'Hidden Puzzler',
+            '/en/events/results-cup/results/group-b' => 'Hidden Puzzler',
+            '/en/events/results-cup/results/pairs' => 'Hidden Puzzler',
+            '/en/events/results-cup' => 'Hidden Puzzler',
+            '/eventy/results-cup' => 'Utajený Puzzler',
+            '/en/competitor/' . F::COMPETITION_RESULTS_CUP => 'Hidden Puzzler',
+            '/en/competitor/' . F::COMPETITION_RESULTS_CUP . '/p/' . F::PARTICIPANT_IVAN => 'Hidden Puzzler',
+            '/en/competitor/' . F::COMPETITION_RESULTS_CUP . '/p/' . F::PARTICIPANT_HUGO => 'Hidden Puzzler',
+            '/en/events/results-cup/standings/overall-solo' => 'Hidden Puzzler',
+            '/analytics-studio/' . F::ROUND_GROUP_B . '/state' => 'Hidden Puzzler',
+            '/display/' . $token . '/state' => 'Hidden Puzzler',
+            '/display/' . $token => 'Hidden Puzzler',
+        ];
+
+        foreach ([null, PlayerFixture::PLAYER_WITH_FAVORITES] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+            $this->clearAnalyticsStudioCache();
+
+            foreach ($surfaces as $url => $inPlace) {
+                $content = html_entity_decode($this->get($browser, $url), ENT_QUOTES | ENT_HTML5);
+                self::assertStringContainsString($inPlace, $content, "No canary: {$url} does not show a hidden person.");
+
+                // Their names whole or shortened, and the profiles behind two of them: by name, address and code
+                foreach (['Anna Fast', 'Anna F.', 'Hugo Slow', 'Hugo S.', 'Ivan Last', 'Ivan L.', 'Cara Tied', 'Cara T.', 'John Doe', 'Admin User', PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN] as $gone) {
+                    self::assertStringNotContainsString($gone, $content, "{$url} gives a hidden person away: {$gone}.");
+                }
+            }
+
+            // Everybody else as before
+            self::assertStringContainsString($gina, $this->get($browser, '/en/events/results-cup/results/group-b'));
+        }
+
+        // The organisers go on seeing who it is, marked
+        $browser->restart();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $sheet = $this->get($browser, '/en/participants-sheet-api/' . F::COMPETITION_RESULTS_CUP . '/state');
+        self::assertStringContainsString('Ivan Last', $sheet);
+        self::assertSame(4, substr_count($sheet, '"nameHidden":"yes"'));
+    }
+
+    public function testAHiddenPersonIsNamedInNoLeagueRankingOrGiveaway(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('hn_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/participant-names-canary')));
+        $data = $this->rankingData();
+        $data->event('Spring', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900]);
+        $ranking = $data->ranking();
+        $rankingPage = $data->published($ranking);
+        OnlineGiveawaysScene::seed($data->database);
+        $data->database->executeStatement(
+            'UPDATE competition_participant SET name_hidden_at = ' . TestClock::SQL_NOW . " WHERE name IN ('Ivy Brook', 'Robin Vale') OR competition_id = :online",
+            ['online' => OnlineGiveawaysScene::COMPETITION],
+        );
+
+        $surfaces = [
+            '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG => 'Ivy Brook',
+            '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS => 'Ivy Brook',
+            '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS => 'Ivy Brook',
+            $rankingPage => 'Robin',
+            '/api/leagues/' . $ranking => 'Robin',
+            '/embed/league/' . $ranking => 'Robin',
+            OnlineGiveawaysScene::EVENT_PAGE => 'Olivia',
+            OnlineGiveawaysScene::RESULTS_PAGE => 'Olivia',
+        ];
+
+        foreach ($surfaces as $url => $gone) {
+            $content = html_entity_decode($this->get($browser, $url), ENT_QUOTES | ENT_HTML5);
+            self::assertStringContainsString('Hidden Puzzler', $content, 'No canary: ' . $url);
+            self::assertStringNotContainsString($gone, $content, $url);
+        }
+
+        self::assertStringContainsString('Kim Marsh', $this->get($browser, $rankingPage));
     }
 
     private function shortenAfterTheEvent(): Connection

@@ -29,6 +29,7 @@ SELECT
     cp.checked_in_at,
     cp.organizer_note,
     cp.email,
+    cp.name_hidden_at IS NOT NULL AS name_hidden,
     p.id AS player_id,
     p.name AS player_name,
     p.code AS player_code,
@@ -133,6 +134,7 @@ SQL;
          *     checked_in_at: null|string,
          *     organizer_note: null|string,
          *     email: null|string,
+         *     name_hidden: bool,
          *     player_id: null|string,
          *     player_name: null|string,
          *     player_code: null|string,
@@ -158,6 +160,7 @@ SQL;
             checkedInAt: $row['checked_in_at'] !== null ? new DateTimeImmutable($row['checked_in_at']) : null,
             organizerNote: $row['organizer_note'],
             email: $row['email'],
+            isNameHidden: $row['name_hidden'],
         );
     }
 }

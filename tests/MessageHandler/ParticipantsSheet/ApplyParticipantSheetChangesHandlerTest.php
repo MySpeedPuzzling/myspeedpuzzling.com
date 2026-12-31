@@ -120,6 +120,31 @@ final class ApplyParticipantSheetChangesHandlerTest extends KernelTestCase
         self::assertNull($again->groups[0]->changes[0]->current);
     }
 
+    /** hidden-names.md: the name itself is never touched, so it can be shown again */
+    public function testANameIsHiddenFromThePublicAndShownAgain(): void
+    {
+        $before = $this->version();
+        $hidden = $this->applySheetChanges([self::sheetGroup(self::fieldChange(Cup::PARTICIPANT_IVAN, 'nameHidden', null, 'yes'))]);
+
+        self::assertSame(['applied'], self::groupStatuses($hidden));
+        $ivan = self::participantRow($this->database, Cup::PARTICIPANT_IVAN);
+        self::assertNotNull($ivan['name_hidden_at']);
+        self::assertSame('Ivan Last', $ivan['name']);
+        self::assertNotSame($before, $this->version(), 'the other open sheets would not learn about it');
+
+        // An import of the same list again leaves it as it is, so does any other change of the row
+        $this->applySheetChanges([self::sheetGroup(self::fieldChange(Cup::PARTICIPANT_IVAN, 'name', 'Ivan Last', 'Ivan Lasting'))]);
+        self::assertNotNull(self::participantRow($this->database, Cup::PARTICIPANT_IVAN)['name_hidden_at']);
+        self::assertSame(['unchanged'], self::groupStatuses($this->applySheetChanges([self::sheetGroup(self::fieldChange(Cup::PARTICIPANT_IVAN, 'nameHidden', null, 'yes'))])));
+
+        $this->applySheetChanges([
+            self::sheetGroup(self::fieldChange(Cup::PARTICIPANT_IVAN, 'nameHidden', 'yes', null)),
+            self::sheetGroup(self::fieldChange(Cup::PARTICIPANT_IVAN, 'name', 'Ivan Lasting', 'Ivan Last')),
+        ]);
+        self::assertNull(self::participantRow($this->database, Cup::PARTICIPANT_IVAN)['name_hidden_at']);
+        self::assertSame($before, $this->version());
+    }
+
     public function testValuesBreakingTheRulesAreRefused(): void
     {
         $applied = $this->applySheetChanges([

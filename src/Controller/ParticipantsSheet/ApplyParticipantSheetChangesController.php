@@ -19,6 +19,10 @@ use SpeedPuzzling\Web\Results\SheetWarning;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\SheetChangesParser;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
+use SpeedPuzzling\Web\Services\Standings\PublicStandingSnapshots;
+use SpeedPuzzling\Web\Value\SheetChange;
+use SpeedPuzzling\Web\Value\SheetChangeField;
+use SpeedPuzzling\Web\Value\SheetChangeGroup;
 use SpeedPuzzling\Web\Value\SheetChangeStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -47,6 +51,7 @@ final class ApplyParticipantSheetChangesController extends AbstractController
         private readonly ParticipantsSheetLiveUpdates $liveUpdates,
         private readonly TranslatorInterface $translator,
         private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
+        private readonly PublicStandingSnapshots $publicStandingSnapshots,
     ) {
     }
 
@@ -127,6 +132,11 @@ final class ApplyParticipantSheetChangesController extends AbstractController
             // Results may be among the changes: the event's displays showing results read them again (competition
             // toolkit D5 - nothing for an event without such a display)
             $this->displayLiveUpdates->resultsChangedInCompetition($competitionId);
+
+            // A name hidden from the public (hidden-names.md) is gone from cached standings and leagues at once
+            if (array_any($changeSet['groups'], static fn (SheetChangeGroup $group): bool => array_any($group->changes, static fn (SheetChange $change): bool => $change->field === SheetChangeField::NameHidden))) {
+                $this->publicStandingSnapshots->changed($competitionId);
+            }
         }
 
         return OfficialResultsApi::json([

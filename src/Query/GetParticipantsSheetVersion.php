@@ -147,6 +147,13 @@ SELECT encode(sha256(convert_to(concat_ws(E'\n',
         GROUP BY c.id
         HAVING ({$asksForPhone}) OR COUNT(cp.id) > 0
     ),
+    -- Names hidden from the public (hidden-names.md): NULL (left out by concat_ws) for an event without one
+    (
+        SELECT '#h' || string_agg(cp.id::text, E'\n' ORDER BY cp.id)
+        FROM competition_participant cp
+        WHERE cp.competition_id = :competitionId
+            AND cp.name_hidden_at IS NOT NULL
+    ),
     -- The organiser's own questions and the answers (registration.md "Own questions"): NULL (left out by concat_ws) for an
     -- event without questions
     (

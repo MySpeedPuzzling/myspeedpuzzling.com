@@ -3314,7 +3314,8 @@ SELECT combined_notifications.*, page.position, page.fold, page.fold_size, page.
             SELECT 1 FROM user_block between_them
             WHERE (between_them.blocker_id = notification.player_id AND between_them.blocked_id = notification.actor_player_id)
                 OR (between_them.blocker_id = notification.actor_player_id AND between_them.blocked_id = notification.player_id)
-        ) THEN NULL ELSE competition_participant.name END AS participant_link_participant_name,
+        ) THEN NULL WHEN notification.type IN ('TeammateLeft', 'NamedAsTeammate') AND competition_participant.name_hidden_at IS NOT NULL THEN ''
+        ELSE competition_participant.name END AS participant_link_participant_name,
         (
             notification.type = 'ParticipantListedYou'
             AND competition_participant.player_id = notification.player_id
@@ -3710,7 +3711,8 @@ SQL;
     }
 
     /**
-     * Who left a pair or team, or named the reader as a teammate, by the name the event's public pages show (participant-names-privacy.md): one statement per
+     * Who left a pair or team, or named the reader as a teammate, by the name the event's public pages show (participant-names-privacy.md;
+     * '' from the statement = hidden by the organisers, hidden-names.md): one statement per
      * event of such a line, none for a page without one
      *
      * @param array<string, mixed> $row
@@ -3723,7 +3725,7 @@ SQL;
         $competitionId = $row['participant_link_competition_id'] ?? null;
 
         if (in_array($row['notification_type'] ?? null, [NotificationType::TeammateLeft->value, NotificationType::NamedAsTeammate->value], true) && is_string($name) && is_string($competitionId)) {
-            $row['participant_link_participant_name'] = $this->getPublicParticipantNames->ofEvent($competitionId)->name($name);
+            $row['participant_link_participant_name'] = $this->getPublicParticipantNames->ofEvent($competitionId)->name($name, $name === '');
         }
 
         return $row;

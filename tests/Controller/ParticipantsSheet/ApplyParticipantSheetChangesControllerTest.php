@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Controller\ParticipantsSheet\ApplyParticipantSheetChangesC
 use SpeedPuzzling\Web\Exceptions\ParticipantImportPreviewStale;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
+use SpeedPuzzling\Web\Services\Standings\PublicStandingSnapshots;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
@@ -328,6 +329,7 @@ final class ApplyParticipantSheetChangesControllerTest extends WebTestCase
             $container->get(ParticipantsSheetLiveUpdates::class),
             $container->get(TranslatorInterface::class),
             $container->get(CompetitionDisplayLiveUpdates::class),
+            $container->get(PublicStandingSnapshots::class),
         );
         $controller->setContainer($container);
         $container->set(ApplyParticipantSheetChangesController::class, $controller);

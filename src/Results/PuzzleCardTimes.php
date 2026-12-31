@@ -33,6 +33,11 @@ readonly final class PuzzleCardTimes
 
     public function hasTime(): bool
     {
-        return ($this->bestSoloSeconds ?? $this->bestPairSeconds ?? $this->bestTeamSeconds ?? $this->waitingSoloSeconds ?? $this->waitingGroupSeconds) !== null;
+        return ($this->bestSoloSeconds ?? $this->bestPairSeconds ?? $this->bestTeamSeconds) !== null || $this->hasWaitingTime();
+    }
+
+    public function hasWaitingTime(): bool
+    {
+        return ($this->waitingSoloSeconds ?? $this->waitingGroupSeconds) !== null;
     }
 }

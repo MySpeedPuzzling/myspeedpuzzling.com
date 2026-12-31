@@ -646,7 +646,7 @@ list also `results:read`. No new scope, so no app has to ask its users again.
   1. Solo: the viewer's own row is left out (the faster of the two would stand), and a time slower than their best shown
   now says **"Your best time stays faster"** instead. Pair/team: a line-up can not be matched to a row from the stored
   names, so every row counts (the total is one too high when the same line-up already has a row). Nobody else has a time: no
-  place ("#1 of 1" stood over "Nobody has a time yet"), and the empty list says to them alone "Nobody else has a time yet."
+  place ("#1 of 1" stood over "Nobody has a time yet"), and the empty list says to them alone "Nobody else has a time yet." - the puzzle's card too (puzzle-card.md).
 - Guards: `HiddenResultMyAttemptsTest` (owner: badge, "Would be #1 of N", the links, no form; "Your best time stays
   faster"; co-puzzler read-only on the default tab; guest / other players / a private player see nothing; a secret
   puzzle shows no row while the block keeps it), `HiddenResultCanaryTest` (the owner's puzzle page names the id in the

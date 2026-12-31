@@ -7,8 +7,10 @@ namespace SpeedPuzzling\Web\Component;
 use SpeedPuzzling\Web\Message\ChangeLeaderboardChartView;
 use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Query\GetMyRelaxSolves;
+use SpeedPuzzling\Web\Query\GetPuzzleCardTimes;
 use SpeedPuzzling\Web\Query\GetPuzzleSolvers;
 use SpeedPuzzling\Web\Query\GetResultPhotoCounts;
+use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Results\EstimateCard;
 use SpeedPuzzling\Web\Results\HiddenResultRow;
 use SpeedPuzzling\Web\Results\MyRelaxSolve;
@@ -322,6 +324,12 @@ final class PuzzleTimes
      */
     public array $hiddenAttemptStandings = [];
 
+    /**
+     * Nobody has a time on the tab that counts, but the viewer has one that does not count yet: "Nobody else has a time yet."
+     * They alone read it, everybody else is invited to be the first
+     */
+    public bool $onlyOwnTimeWaits = false;
+
     /** @var array<PuzzleSolver|PuzzleSolversGroup> */
     public array $myAttempts = [];
 
@@ -374,6 +382,8 @@ final class PuzzleTimes
         readonly private RelaxSolvesBoard $relaxSolvesBoard,
         readonly private GetResultPhotoCounts $getResultPhotoCounts,
         readonly private GetHiddenResults $getHiddenResults,
+        readonly private GetPuzzleCardTimes $getPuzzleCardTimes,
+        readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private TranslatorInterface $translator,
         readonly private RequestedKeptRows $requestedKeptRows,
         readonly private PuzzleTimesList $puzzleTimesList,
@@ -812,6 +822,17 @@ final class PuzzleTimes
             loggedPlayerId: $loggedProfile !== null && $loggedProfile->hasHiddenResults ? $loggedPlayerId : null,
             rawByType: ['solo' => $rawSoloAttempts, 'duo' => $rawDuoAttempts, 'group' => $rawTeamAttempts],
         );
+        // Asked only where the sentence stands, on an empty tab, and only for who has solved it: the page has read their statuses
+        // anyway, so nobody else pays a statement
+        assert($this->puzzleId !== null);
+        $this->onlyOwnTimeWaits = $loggedPlayerId !== null
+            && $this->times === []
+            && $this->unfinishedRows === []
+            && $this->relaxSolvesCount === 0
+            && ($this->hiddenAttemptStandings !== [] || (
+                $this->getUserPuzzleStatuses->byPlayerId($loggedPlayerId)->isSolved($this->puzzleId)
+                && $this->getPuzzleCardTimes->ofPlayer($loggedPlayerId, $this->puzzleId)->hasWaitingTime()
+            ));
 
         $this->myAttempts = [];
         $this->myLastAttempt = null;

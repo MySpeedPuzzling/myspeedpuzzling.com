@@ -742,6 +742,8 @@ $desk-field: $fill;
 @mixin desk-tighter {
     .desk-button--add {
         --#{$prefix}btn-padding-x: 0;
+        // The 4 px it lacks to be hit are on its right, the search stands right before it
+        --hit-shift: 2px;
 
         width: 40px;
     }
@@ -907,6 +909,30 @@ $desk-field: $fill;
 @media (max-width: 991.98px), (pointer: coarse) {
     @include desk-bar {
         --menu-line: 44px;
+
+        // Drawn 40 px high, 44 px to hit
+        .desk-button {
+            @include button-hit-area;
+
+            &::before {
+                left: calc(50% + var(--hit-shift, 0px));
+            }
+        }
+    }
+}
+
+// The search with its field is 40 px high too
+@media (min-width: 1200px) and (pointer: coarse) {
+    @include desk-bar {
+        .desk-search {
+            position: relative;
+
+            &::before {
+                content: '';
+                position: absolute;
+                inset: -2px 0;
+            }
+        }
     }
 }
 

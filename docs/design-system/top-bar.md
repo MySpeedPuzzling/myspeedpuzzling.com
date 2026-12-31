@@ -81,6 +81,7 @@ to print them ([icons.md](icons.md)).
 
 What stands in the bar is at most 1480 px wide, in the middle. A menu's line is 36 px high, below 992 px and
 wherever a finger is what points (a tablet on its side) 44 px; its words 15 px; a heading 13 px in soft grey.
+Add, Sign in, Create an account and the search's field stay 40 px high there and are 44 px to hit (`button-hit-area`).
 
 ### When it gets narrow
 

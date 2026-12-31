@@ -922,7 +922,7 @@ On both phones with an app 1.4.0:
 ## App icon with the Santa hat (`tools/store-assets/README.md`, 2026-12-16)
 
 - [x] The normal icon again in both apps, for 1.5.0 (Jan, 2026-12-30: no need to wait for January)
-- [ ] With the release of 1.5.0: the normal Play icon by hand in the Console (`android/fastlane/metadata/android/en-US/images/icon.png`)
+- [x] With the release of 1.5.0: the normal Play icon by hand in the Console (`android/fastlane/metadata/android/en-US/images/icon.png`)
 
 ## Apps 1.2.1: one release for both stores (docs/features/mobile-apps/releasing.md)
 

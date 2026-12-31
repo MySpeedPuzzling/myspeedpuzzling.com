@@ -240,6 +240,25 @@ One's own wishlist, behind `WISHLIST_WINDOW`; `WishlistWindow` says which list a
 
 Tests: `WishlistWindowTest`, `FarRowsScriptTest`, the canary of secret puzzles.
 
+## Somebody else's wishlist
+
+The wishlist for a guest and a player, behind `VISITOR_LISTS_WINDOW` with the solved and the unsolved puzzles, and everything there holds
+here: one gate (`OpenLibraryList`), the kept page of a guest, links search engines follow, "Print the list" behind a ⋯ of its own. What
+is different:
+
+- **A visitor is told the offers and nothing else** (`CollectionRowFacts::ofWishesOfSomebodyElse()`): how many there are for them and how
+  many ship to them. Not who could lend, whom the owner asked, or which organizations they follow - the number of favorites is a 0 in
+  every row, of organizations there is not even a column. Nor the names on the owner's loans, also while the lending list is open: the
+  rows do not say them on this page, so the search must not find them.
+- **A wish still hidden is left out before anything is counted**, so it is in no number - above the list, beside a filter, on paper - and
+  a list of 300 with one hidden is a short one to a visitor.
+- **Rows alone need only themselves.** For the owner the whole list is worked out with them, because whom to ask is a plan over all
+  wishes; a visitor's row says the offers of its own puzzle.
+- **Closed is closed everywhere, in the same words:** a private list, a player the viewer blocked and one who does not exist give the same
+  empty 404 to data and rows, also to a wrong question. Whom the owner blocked reads what anybody reads - nothing may tell them.
+
+Tests: `VisitorsWishlistTest`, `VisitorListsWindowTest`, the canaries of secret puzzles and of organizations on a wishlist.
+
 ## The place in a list
 
 - **Back** brings the rows that were opened, the filters and the old place, on the web and in the apps (`data-kept-rows`, `Value\KeptRows`, `kept_rows.js`; the rule is in

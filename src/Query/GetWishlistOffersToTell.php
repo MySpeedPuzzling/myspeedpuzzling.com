@@ -45,6 +45,11 @@ readonly final class GetWishlistOffersToTell
      */
     public function byReader(DateTimeImmutable $now): array
     {
+        // Every five minutes: with nobody to tell, this short question is all it costs
+        if ($this->database->fetchOne('SELECT EXISTS (SELECT 1 FROM quiet_notice_answer WHERE notice = :notice AND is_on = true)', ['notice' => QuietNotice::WishlistOffers->value]) !== true) {
+            return [];
+        }
+
         $now = $now->setTimezone(new DateTimeZone('UTC'));
         $wishes = WishedPuzzle::pairs();
         $offered = OfferedPuzzle::pairs();

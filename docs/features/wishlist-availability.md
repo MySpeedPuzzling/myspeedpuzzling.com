@@ -23,7 +23,7 @@ date, so the owner confirms first, and the box changing hands is recorded afterw
 - Client-side filters, a yes-or-no pill each (`filters/_list.html.twig`, `availability` target): On the marketplace, Ships to
   me, A favorite has it (owner only) - each only while some of the puzzles, not all, have it. Cards carry `data-offers` / `data-ships-to-me` / `data-favorites`.
 
-- Under that line, once: "We can tell you when a puzzle from your wishlist is offered" (`quiet-notices.md`), until the owner says yes or no.
+- Under that line, once: "We can tell you when a puzzle from your wishlist is offered" (`quiet-notices.md`), until the owner says yes or no. Two quiet lines at most above the search.
 
 **On a collection of the type Wishlist** (`collections/types-and-look.md` "The Wishlist type") its owner sees the same: offers,
 favorites, asks, line, chips and "Ask to borrow". Whoever else may see that collection sees the puzzles alone.

@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Closure;
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\UnlistedOwnership;
+use SpeedPuzzling\Web\Entity\UnlistedPuzzle;
 use SpeedPuzzling\Web\Events\NotificationCreated;
 use SpeedPuzzling\Web\Events\PuzzleListedForSale;
+use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
 use SpeedPuzzling\Web\Message\AnswerQuietNotice;
 use SpeedPuzzling\Web\Message\DeliverPush;
 use SpeedPuzzling\Web\Message\TellWishlistOffers;
@@ -25,6 +29,7 @@ use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PushMessage;
 use SpeedPuzzling\Web\Value\QuietNotice;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedOwnershipKind;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -136,6 +141,21 @@ final class TellWishlistOffersTest extends KernelTestCase
         self::assertStringStartsWith('/en/marketplace?onMyWishlist=1&', $pushes[0]->path);
     }
 
+    /** The job runs every five minutes, also while nobody has switched this on */
+    public function testWithNobodySwitchedOnItIsOneShortQuestion(): void
+    {
+        $this->offer($this->puzzle);
+        $this->later(minutes: 11);
+        $this->answer(false);
+
+        $statements = self::getContainer()->get('doctrine.debug_data_holder');
+        $statements->reset();
+        self::assertSame(0, $this->tell());
+
+        $asked = array_filter(array_column($statements->getData()['default'], 'sql'), static fn (mixed $sql): bool => is_string($sql) && preg_match('/^\s*(?:"?START TRANSACTION|"?COMMIT|SAVEPOINT|RELEASE)/i', $sql) !== 1);
+        self::assertCount(1, $asked, implode("\n", $asked));
+    }
+
     public function testNobodyIsWokenUp(): void
     {
         // 21:30 in Prague, in the reader's Los Angeles it is noon
@@ -231,6 +251,35 @@ final class TellWishlistOffersTest extends KernelTestCase
 
         self::assertSame(1, $this->tell());
         self::assertCount(1, $this->said());
+    }
+
+    /**
+     * A puzzle kept for its player alone is no puzzle of the catalogue (docs/features/data-import/unlisted-puzzles.md): a wish for
+     * one is nothing the marketplace knows of, also when an offer has the same name and barcode.
+     */
+    public function testAWishForAnUnlistedPuzzleIsNoWishHere(): void
+    {
+        $offered = $this->wished('Kept for me alone');
+        $this->database->executeStatement('DELETE FROM wish_list_item WHERE player_id = ? AND puzzle_id = ?', [$this->reader, $offered]);
+        $this->database->update('puzzle', ['ean' => '4005556000123'], ['id' => $offered]);
+        $unlisted = Uuid::uuid7();
+        $this->messageBus->dispatch(new AddUnlistedPuzzle($unlisted, $this->reader, 'Kept for me alone', 500, eans: ['4005556000123']));
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $kept = $entityManager->find(UnlistedPuzzle::class, $unlisted);
+        self::assertNotNull($kept);
+        $entityManager->persist(new UnlistedOwnership(Uuid::uuid7(), $kept, $kept->player, UnlistedOwnershipKind::WishList, null, null, null, new DateTimeImmutable('2026-01-01')));
+        $entityManager->flush();
+
+        $this->offer($offered);
+        $this->later(minutes: 11);
+
+        self::assertSame(0, $this->tell());
+        self::assertSame([], $this->said());
+
+        // The same offer is told once the puzzle of the catalogue itself is wished for
+        $this->seedWished($this->reader, $offered);
+        $this->database->executeStatement("UPDATE wish_list_item SET added_at = '2026-10-01 12:00:00' WHERE puzzle_id = ?", [$offered]);
+        self::assertSame(1, $this->tell());
     }
 
     public function testWithinReach(): void

@@ -54,4 +54,7 @@ One offer opens the offers of that puzzle, several the marketplace with "On my w
 
 **Where else it is said**: Home's feed shows wishlist offers, a page one opens by oneself. No e-mail does.
 
-**Offered** on one's own wishlist that has something on it, under the line that says how many are on the marketplace.
+With nobody switched on the job asks one short question (`GetWishlistOffersToTell`).
+
+**Offered** on one's own wishlist that has something on it, under the line that says how many are on the marketplace. These two are the
+quiet lines there are above the search, never a third.

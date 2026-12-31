@@ -175,6 +175,11 @@ enum NotificationType: string
     case RoundStartsSoon = 'RoundStartsSoon';
     case EventTomorrow = 'EventTomorrow';
 
+    // The time, the place or their table changed at an event the reader is going to (docs/features/event-changed.md): one row
+    // per person and event, reopened by the next change (Notification::happenedAgain()). Target = their participant; what
+    // changed stands on EventAsTold, what it is now is read when the line is shown; no actor
+    case EventChanged = 'EventChanged';
+
     // The reader's stopwatch has been running for twelve hours (docs/features/stopwatch.md "Still running"), once per
     // stopwatch. Target = the stopwatch; no actor
     case StopwatchStillRunning = 'StopwatchStillRunning';

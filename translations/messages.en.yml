@@ -7365,6 +7365,18 @@ round_registration:
         round_soon: "%event%: %round% starts soon"
         event: "Get ready for %event%: %when%"
         table: "Your table: %table%"
+    changed:
+        event: "%event%: %what%"
+        day: "New day: %day%"
+        round_time: "%round% now starts at %time%"
+        round_day_and_time: "%round% is now on %when%"
+        round_day: "%round% is now on %day%"
+        round_online: "%round% has a new time"
+        place: "New place: %place%"
+        table: "Your table is now %table%"
+        table_in_round: "Your table in %round% is now %table%"
+        more: "There is more new on the event's page"
+        something: "Something changed. The event's page says how it is now"
     teammate_left:
         who: "%name%"
         pair: "%name% is no longer in your pair for %round% at %event%"
@@ -21126,6 +21138,7 @@ native_app:
             waitlist: "You have a spot!"
             round_soon: "Your round starts soon"
             event_tomorrow: "Your event is tomorrow"
+            event_changed: "Something changed at your event"
             stopwatch_running: "Your stopwatch is still running"
         categories:
             messages:
@@ -21165,8 +21178,8 @@ native_app:
                 label: "Your round starts soon"
                 help: "About a quarter of an hour before it, with your table when you have one"
             event_tomorrow:
-                label: "Your event is tomorrow"
-                help: "The afternoon before, with the time and your table"
+                label: "Your event is tomorrow, or something changed"
+                help: "The afternoon before, with the time and your table. And when the time, the place or your table changes"
             stopwatch_running:
                 label: "Your stopwatch is still running"
                 help: "After 12 hours, in case you forgot it"

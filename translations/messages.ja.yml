@@ -6791,6 +6791,18 @@ round_registration:
         round_soon: "%event%：%round%がまもなく始まります"
         event: "%event%の準備をしましょう：%when%"
         table: "あなたのテーブル：%table%"
+    changed:
+        event: "%event%：%what%"
+        day: "新しい日程：%day%"
+        round_time: "%round%の開始が%time%に変わりました"
+        round_day_and_time: "%round%の日時が変わりました：%when%"
+        round_day: "%round%の日程が変わりました：%day%"
+        round_online: "%round%の時間が変わりました"
+        place: "新しい会場：%place%"
+        table: "あなたのテーブルは%table%に変わりました"
+        table_in_round: "%round%のテーブルは%table%に変わりました"
+        more: "そのほかの変更はイベントのページにあります"
+        something: "変更がありました。最新の内容はイベントのページをご覧ください"
     teammate_left:
         who: "%name%さん"
         pair: "%name%があなたのペアから抜けました：%event%「%round%」"
@@ -20862,6 +20874,7 @@ native_app:
             waitlist: "枠が取れました！"
             round_soon: "あなたのラウンドがまもなく始まります"
             event_tomorrow: "明日はイベントです"
+            event_changed: "参加するイベントに変更があります"
             stopwatch_running: "ストップウォッチがまだ動いています"
         categories:
             messages:
@@ -20901,8 +20914,8 @@ native_app:
                 label: "あなたのラウンドがまもなく始まります"
                 help: "約15分前に、テーブルが決まっていればテーブルも一緒にお知らせします"
             event_tomorrow:
-                label: "明日はイベントです"
-                help: "前日の午後に、時間とテーブルをお知らせします"
+                label: "明日はイベントです、または変更がありました"
+                help: "前日の午後に、時間とテーブルをお知らせします。時間、会場、テーブルが変わったときもお知らせします"
             stopwatch_running:
                 label: "ストップウォッチがまだ動いています"
                 help: "12時間後に、止め忘れのお知らせをします"

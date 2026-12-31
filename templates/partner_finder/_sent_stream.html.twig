@@ -1,0 +1,4 @@
+{# A request sent from its row: "Sent" stands where the form stood. The same answer whatever was stored (SendPartnerRequestHandler) #}
+<turbo-stream action="replace" target="partner-contact-{{ listing_id }}">
+    <template>{{ include('partner_finder/_sent.html.twig', with_context = false) }}</template>
+</turbo-stream>

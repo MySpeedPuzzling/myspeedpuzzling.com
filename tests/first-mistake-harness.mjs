@@ -391,6 +391,23 @@ const scenarios = {
         await settle();
         assert.deepEqual([new Set(moved), given], [new Set(['high-place']), ['high']]);
     },
+    async 'a sentence that is the first thing in its window: the window at its very top, name and all'() {
+        const about = '<div id="about" role="alert" data-y="60">Too many requests in the last hour.</div>';
+        const sheet = (above, sentence) => `<div class="modal" id="window"><div class="modal-content" id="content"><div class="modal-header" id="name">Ask</div>
+            <div class="modal-body" id="body">${above}<div id="refused">${sentence}</div>${form('<input id="note" value="Hello">')}</div></div></div>`;
+
+        for (const [above, movedTo, at] of [['<p hidden>Not seen</p>', [], 0], ['<p>Seen above it</p>', ['about', 'about'], 300]]) {
+            await open(sheet(above, ''));
+            ['window', 'content', 'body'].forEach((id) => { byId(id).scrollTop = 300; });
+            sent({ contentType: 'text/vnd.turbo-stream.html', frame: 'modal-frame' });
+            const detail = { render: async () => { byId('refused').innerHTML = about; } };
+            tell(document.body, 'turbo:before-stream-render', detail);
+            await detail.render();
+            await settle();
+            assert.deepEqual([moved, ['window', 'content', 'body'].map((id) => byId(id).scrollTop)], [movedTo, [at, at, at]], above);
+            assert.equal(document.activeElement.id, 'about', 'the focus is on the sentence');
+        }
+    },
     async 'only opened, Back, saved, or a check while somebody types: nothing'() {
         await open(onPage(fine));
         document.body.innerHTML = onPage(wrong('high', 900));

@@ -5596,6 +5596,7 @@ feature_requests:
         description_placeholder: "Co chceš vidět a proč by to bylo přínosné?"
         description_help: "Zaměř se na „proč“ — jaký problém to řeší nebo jakou hodnotu to přináší? Max 2000 znaků."
         submit: "Odeslat návrh"
+        limit_reached: "Tento měsíc už od tebe máme 3 návrhy, a to je maximum. Tenhle můžeš poslat příští měsíc. Text si prosím zkopíruj, tady zůstane jen jeden den."
         save: "Uložit změny"
 
 qr_code:

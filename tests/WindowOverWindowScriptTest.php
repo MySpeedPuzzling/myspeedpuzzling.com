@@ -78,7 +78,7 @@ final class WindowOverWindowScriptTest extends TestCase
      */
     public function testARefusedFormInAWindowStaysAtItsTopmostMistake(): void
     {
-        $kinds = ['fieldUnderWhatAlwaysStood', 'fieldAboveTheSentence', 'sentenceAboveTheField', 'fieldWithoutALineAtTheEnd', 'sentenceAlone', 'onlyWhatAlwaysStood'];
+        $kinds = ['fieldUnderWhatAlwaysStood', 'fieldAboveTheSentence', 'sentenceAboveTheField', 'sentenceFirstOfAll', 'fieldWithoutALineAtTheEnd', 'sentenceAlone', 'onlyWhatAlwaysStood'];
         /** @var list<list<array{shownAt: int, scrolled: int, focus: string}>> $answers */
         $answers = $this->answersOf(array_map(static fn (string $kind): array => ['refused', $kind], $kinds));
         $answers = array_combine($kinds, $answers);
@@ -87,6 +87,7 @@ final class WindowOverWindowScriptTest extends TestCase
         self::assertSame([$field, $field], $answers['fieldUnderWhatAlwaysStood'], 'a sentence that stood there before is no reason, the second time neither');
         self::assertSame([$field], $answers['fieldAboveTheSentence']);
         self::assertSame([['shownAt' => 300, 'scrolled' => 300, 'focus' => 'about']], $answers['sentenceAboveTheField']);
+        self::assertSame([['shownAt' => 0, 'scrolled' => 0, 'focus' => 'about']], $answers['sentenceFirstOfAll'], 'nothing above it but the name of the window and its ×: both stay in sight');
         self::assertSame([$field], $answers['fieldWithoutALineAtTheEnd']);
 
         foreach ($answers['sentenceAlone'] as $time => $answer) {

@@ -16,11 +16,13 @@
     {% form_theme form 'form/fields.html.twig' %}
     {# What is typed stays on the device until it is sent (assets/kept_words.js) #}
     {% set keep = {'data-controller': 'kept-words', 'data-kept-words-player-value': logged_user.profile.playerId} %}
+    {% set refused = form.vars.submitted and not form.vars.valid %}
     {{ form_start(form, {attr: is_native_app() ? {'data-turbo-action': 'replace'} : {}}) }}
+        {% for error in form.vars.errors %}{{ include('form/_refused.html.twig', {words: error.message, inside: false}, with_context = false) }}{% endfor %}
         {% embed 'form/_section.html.twig' %}
             {% block fields %}
-                {{ form_row(form.title, {attr: form.title.vars.attr|merge(keep)|merge({'data-kept-words-place-value': 'new-request-title'})}) }}
-                {{ form_row(form.description, {attr: form.description.vars.attr|merge(keep)|merge({'data-kept-words-place-value': 'new-request-description'})}) }}
+                {{ form_row(form.title, {attr: form.title.vars.attr|merge(keep)|merge({'data-kept-words-place-value': 'new-request-title'})|merge(refused ? {'data-kept-words-refused-at-value': 'new-request-title'} : {})}) }}
+                {{ form_row(form.description, {attr: form.description.vars.attr|merge(keep)|merge({'data-kept-words-place-value': 'new-request-description'})|merge(refused ? {'data-kept-words-refused-at-value': 'new-request-description'} : {})}) }}
             {% endblock %}
         {% endembed %}
         {{ include('form/_end.html.twig', {main: 'feature_requests.form.submit'|trans, cancel: {href: path('feature_requests')}, form: form}, with_context: false) }}

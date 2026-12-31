@@ -5842,6 +5842,7 @@ feature_requests:
         description_placeholder: "What would you like to see and why would it be valuable?"
         description_help: "Focus on 'why' — what problem does this solve or what value does it bring? Max 2000 characters."
         submit: "Submit Suggestion"
+        limit_reached: "You've reached the limit of 3 feature suggestions this month. You can send this one next month. Please copy your text, it stays here for one day only."
         save: "Save Changes"
 
 puzzle_intelligence:

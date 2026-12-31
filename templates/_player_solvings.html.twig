@@ -40,7 +40,7 @@
     </div>
 {% else %}
 <div class="result-rows">
-    <table class="result-table">
+    <table class="result-table{{ columns.place ? ' result-table-place' }}{{ columns.menu ? ' result-table-menu' }}">
         {{ include('result/_list_head.html.twig', {with_place: columns.place, with_ppm: columns.ppm, with_menu: columns.menu}, with_context = false) }}
         <tbody>
             {% for solved_puzzle in solved_puzzles %}

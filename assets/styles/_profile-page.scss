@@ -132,7 +132,7 @@ $profile-two-columns: 1200px;
             --result-time: 164px;
 
             // The same room: the time stands before the ⋯, not before the card's edge
-            &:has(.result-col-menu) {
+            &.result-table-menu {
                 --result-time: 144px;
             }
         }

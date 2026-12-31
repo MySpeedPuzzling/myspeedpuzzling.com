@@ -103,7 +103,7 @@
         {% set several %}
         {# The nights of one event put into their weeks at once (ManageLeagueAddNightsController) #}
                 {% if with_nights is not empty %}
-                    <details class="mng-menu mng-menu--button" data-controller="organizer-menu">
+                    <details class="mng-menu mng-menu--button mng-empty-other" data-controller="organizer-menu">
                         <summary class="btn btn-outline-secondary">{{ 'league_manage.weeks.add_several'|trans }}<i class="bi bi-chevron-down ms-2" aria-hidden="true"></i></summary>
                         <ul class="mng-menu-list">
                             {% for group in [events, other_events] %}{% for competition_id, competition_name in group|filter((name, id) => id in with_nights) %}<li><a href="{{ path('league_add_rounds', {leagueId: league_id, competition: competition_id}) }}" class="mng-menu-item" data-league-add-nights-link>{{ competition_name }}</a></li>{% endfor %}{% endfor %}

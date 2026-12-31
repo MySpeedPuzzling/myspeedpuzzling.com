@@ -496,10 +496,11 @@ $form-end-on-a-page: ':where(:not(#{$form-end-later}))';
     .btn:has(> i:first-child):not(.btn-icon-from-md) {
       display: inline-block;
       line-height: $btn-line-height;
+    }
 
-      > i {
-        margin-right: .5rem;
-      }
+    .btn:not(.btn-icon-from-md) > i:first-child,
+    .btn:not(.btn-icon-from-md) > i:first-child ~ i {
+      margin-right: .5rem;
     }
   }
 }

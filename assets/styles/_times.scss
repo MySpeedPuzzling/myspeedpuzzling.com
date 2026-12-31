@@ -967,7 +967,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
                 order: 1;
             }
 
-            > .result-fact:has(> .unfinished-result-ppm) ~ * {
+            > .result-fact.result-fact-pace ~ * {
                 order: 2;
             }
         }

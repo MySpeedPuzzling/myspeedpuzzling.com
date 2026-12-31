@@ -23,6 +23,6 @@
         <span class="action-list-words" aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
     {% else %}
         <i class="bi bi-{{ icon|default(is_android() ? 'share' : 'box-arrow-up') }}{{ icon_only|default(false) ? '' : ' me-1' }}" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
-        <span aria-live="polite"{% if icon_only|default(false) %} class="visually-hidden"{% endif %} {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
+        <span class="share-link-word{{ icon_only|default(false) ? ' visually-hidden' }}" aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
     {% endif %}
 </button>

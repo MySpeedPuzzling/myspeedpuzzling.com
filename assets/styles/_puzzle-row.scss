@@ -246,10 +246,10 @@ $puzzle-rows-compact-narrow: 312px;
         position: relative;
         z-index: 2;
         pointer-events: none;
+    }
 
-        a {
-            pointer-events: auto;
-        }
+    .facts-line a {
+        pointer-events: auto;
     }
 }
 

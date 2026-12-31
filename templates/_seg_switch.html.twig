@@ -30,11 +30,13 @@
       - wide (bool): the whole line on a computer too, for a form whose fields do the same
 #}
 {%- set seg_has_icons = options|filter(option => (option.icon ?? option.glyph ?? null) is not null) is not empty -%}
+{#- A glyph of the icon font among them -#}
+{%- set seg_has_glyphs = options|filter(option => (option.icon ?? null) is null and (option.glyph ?? null) is not null and ':' not in option.glyph) is not empty -%}
 {%- set seg_tag = tag ?? 'div' -%}
 {%- set seg_chosen = chosen ?? ({'aria-current': 'true'}) -%}
 {%- set seg_other = other ?? {} -%}
 {%- set seg_group = {
-    class: ['seg-switch', seg_has_icons ? 'seg-switch--icons', (icons_only ?? false) ? 'seg-switch--icons-only', (fit ?? false) ? 'seg-switch--fit', (wide ?? false) ? 'seg-switch--wide', is_android() ? 'seg-switch--android', class ?? '']|filter(name => name),
+    class: ['seg-switch', seg_has_icons ? 'seg-switch--icons', seg_has_glyphs ? 'seg-switch--glyphs', (icons_only ?? false) ? 'seg-switch--icons-only', (fit ?? false) ? 'seg-switch--fit', (wide ?? false) ? 'seg-switch--wide', is_android() ? 'seg-switch--android', class ?? '']|filter(name => name),
     role: seg_tag == 'nav' ? null : (role ?? 'group'),
     'aria-label': label ?? null,
 } -%}

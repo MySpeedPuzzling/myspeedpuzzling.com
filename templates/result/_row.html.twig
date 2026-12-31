@@ -248,7 +248,8 @@
     </td>
 
     <td class="result-row-time">
-        <div class="result-row-number">
+        {%- set lines_under = (pace_words is not null ? 1 : 0) + (finish_estimate ? 1 : 0) + (my_time is not null ? 1 : 0) %}
+        <div class="result-row-number{{ lines_under > 1 ? ' result-row-number--lines' }}">
         {# The row's real link to the result detail - a tap anywhere else on the row clicks it. A relay team's
            result is no result of the puzzle (solo-and-relays.md §2): its row links the event's round #}
         {% if result.isRelay %}
@@ -279,7 +280,7 @@
         </a>
         {% endif %}
 
-        {% if pace_words is not null or finish_estimate or my_time is not null %}
+        {% if lines_under > 0 %}
         <div class="result-row-under">
         {% if pace_words is not null %}
             {#- On a computer only where the table has no column PPM -#}

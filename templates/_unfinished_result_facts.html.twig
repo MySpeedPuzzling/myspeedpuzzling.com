@@ -10,5 +10,5 @@
 {%- if finished_later is not null -%}<span class="result-fact">{{ 'unfinished_result.finished_later'|trans({'%time%': finished_later|puzzlingTime}) }}</span>{%- endif -%}
 {%- if limit_seconds is not null and limit_seconds > 0 -%}
     {%- if finished_later is null -%}<span class="result-fact">{{ include('_unfinished_result_estimate.html.twig', {placed: placed, total: total, limit_seconds: limit_seconds, kept_going: kept_going|default(false)}, with_context = false) }}</span>{%- endif -%}
-    <span class="result-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: placed, limit_seconds: limit_seconds, people: people, kept_going: kept_going|default(false)}, with_context = false) }}</span>
+    <span class="result-fact result-fact-pace">{{ include('_unfinished_result_ppm.html.twig', {placed: placed, limit_seconds: limit_seconds, people: people, kept_going: kept_going|default(false)}, with_context = false) }}</span>
 {%- endif -%}

@@ -8,7 +8,7 @@
 <turbo-frame id="{{ frame_id|default('rc-earlier-' ~ tid) }}" class="d-block">
     {% if thread.earlier > 0 %}
         <turbo-frame id="rc-earlier-{{ tid }}-{{ thread.firstId }}" class="d-block">
-            <a class="rc-earlier hf-link-more" href="{{ path('result_comments_thread', {timeId: tid, before: thread.firstId}) }}" rel="nofollow" data-turbo-frame="rc-earlier-{{ tid }}-{{ thread.firstId }}">
+            <a class="rc-earlier hf-link-more" href="{{ path('result_comments_thread', {timeId: tid, before: thread.firstId}) }}" rel="nofollow" data-turbo-frame="rc-earlier-{{ tid }}-{{ thread.firstId }}" data-brings-more>
                 {{- 'result_comments.show_earlier'|trans({'%count%': thread.earlier}) -}}
             </a>
         </turbo-frame>

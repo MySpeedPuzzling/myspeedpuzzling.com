@@ -10,8 +10,9 @@ use Symfony\Component\Process\Process;
 
 /**
  * The scanner's "Puzzle not found" sheet scrolls inside: a refused "Add puzzle" brings its error line into sight, a missing
- * photo its field, and a field that is left leaves the page behind where it was (assets/controllers/multiscan_controller.js) - tests/multiscan-refusal-harness.mjs. Every scenario must
- * report "ok".
+ * photo its field, and a field that is left leaves the page behind where it was. On a phone a sheet or a question takes the cursor
+ * out of the typed code's field, its keyboard stood over it (assets/controllers/multiscan_controller.js) -
+ * tests/multiscan-refusal-harness.mjs. Every scenario must report "ok".
  */
 final class MultiscanRefusalScriptTest extends TestCase
 {
@@ -27,7 +28,7 @@ final class MultiscanRefusalScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertCount(12, $results);
+        self::assertCount(18, $results);
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

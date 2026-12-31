@@ -362,6 +362,10 @@ export default class extends Controller {
         this.startSheet();
         this.showRefusal();
 
+        if (this.trayTarget.querySelector('.multiscan-sheet:not(.d-none)') !== null) {
+            this.leaveTypedCode();
+        }
+
         const tray = this.trayTarget;
         this.syncCollectionPicker(tray.getAttribute('data-multiscan-collection-id') ?? '');
         const notice = tray.getAttribute('data-multiscan-notice') || '';
@@ -410,8 +414,11 @@ export default class extends Controller {
                 this.scannerFeedback('duplicate');
                 say(this.duplicateMessageValue.replace('%name%', name || ean), 'info');
                 break;
-            case 'unknown':
             case 'ambiguous':
+                this.leaveTypedCode();
+                this.scannerFeedback('unknown');
+                break;
+            case 'unknown':
                 this.scannerFeedback('unknown');
                 break;
             case 'invalid':
@@ -456,6 +463,20 @@ export default class extends Controller {
 
         if (window.matchMedia('(hover: hover)').matches) {
             body.querySelector('#multiscan-resolve-query')?.focus({ preventScroll: true });
+        }
+    }
+
+    /**
+     * A phone's keyboard, up for the typed code, stood over the sheet or the question that code brought and wrote on into the
+     * field behind: the cursor leaves that field. Nothing gives it back - the keyboard would jump up by itself. A code that
+     * is found asks nothing and keeps the keyboard for the next one. With a mouse the cursor stays or goes to the search
+     */
+    leaveTypedCode() {
+        if (this.hasEanInputTarget
+            && document.activeElement === this.eanInputTarget
+            && !window.matchMedia('(hover: hover)').matches
+        ) {
+            this.eanInputTarget.blur();
         }
     }
 

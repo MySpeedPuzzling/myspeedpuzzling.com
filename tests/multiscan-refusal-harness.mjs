@@ -1,5 +1,5 @@
 // The scanner's "Puzzle not found" sheet with the real controller in jsdom, for tests/MultiscanRefusalScriptTest.php: what went
-// wrong is brought into sight, and it opens at its top. The live component is stood in for; jsdom has no layout, so the boxes are said here.
+// wrong is brought into sight, it opens at its top, and the cursor of the typed code leaves its field for a sheet or a question. The live component is stood in for; jsdom has no layout, so the boxes are said here.
 // Prints {scenario: "ok" | error}.
 
 import assert from 'node:assert/strict';
@@ -28,7 +28,8 @@ const sheet = (refusal) => `<div class="multiscan-sheet card"><div class="multis
     </div><button id="add" data-action="multiscan#createPuzzle">Add puzzle</button></div>`;
 
 const { window } = new JSDOM(`<div data-controller="multiscan" data-multiscan-storage-key-value="k">
-    <div data-multiscan-target="tray" data-multiscan-sheet-open="1" data-multiscan-sheet-ean="4005556555550" data-multiscan-eans="4005556555550">${sheet('')}</div></div>`, { url: 'https://msp.test/en/multiscan', pretendToBeVisual: true });
+    <div data-multiscan-target="tray" data-multiscan-sheet-open="1" data-multiscan-sheet-ean="4005556555550" data-multiscan-eans="4005556555550">${sheet('')}</div>
+    <div data-multiscan-target="typedRow"><input id="multiscan-typed-ean" data-multiscan-target="eanInput" data-action="keydown.enter->multiscan#submitTyped"></div></div>`, { url: 'https://msp.test/en/multiscan', pretendToBeVisual: true });
 
 for (const name of Object.getOwnPropertyNames(window)) {
     if (!(name in globalThis)) {
@@ -283,6 +284,95 @@ Object.assign(scenarios, {
             await wait(200);
             assert.equal(page, 496);
         });
+    },
+});
+
+/** A code typed under the camera, sent with Enter; `answered` draws what the server says to it */
+const typed = async (code, answered) => {
+    const field = $('#multiscan-typed-ean');
+    show('');
+    field.focus();
+    field.value = code;
+    actions.length = 0;
+    const { action } = globalThis.theComponent;
+    globalThis.theComponent.action = async (name, { ean }) => {
+        actions.push(`${name} ${ean}`);
+        answered();
+    };
+
+    try {
+        field.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        await settle();
+        await settle();
+    } finally {
+        globalThis.theComponent.action = action;
+    }
+
+    assert.deepEqual(actions, [`scan ${code}`]);
+
+    return field;
+};
+const cursor = () => window.document.activeElement.id;
+Object.assign(scenarios, {
+    async 'a typed code no puzzle has, on a phone: the cursor leaves its field with the sheet, and closing does not bring it back'() {
+        for (const form of [false, true]) {
+            await typed('4005556555574', () => show('4005556555574', form));
+            assert.equal(cursor(), '', 'the sheet is open');
+            show('');
+            assert.equal(cursor(), '', 'the sheet has closed');
+        }
+    },
+    async 'any other sheet of the tray too'() {
+        const field = $('#multiscan-typed-ean');
+        show('');
+        field.focus();
+        $('[data-multiscan-target=tray]').innerHTML = ACTIONS.replace(' d-none', '');
+        heard['render:finished']();
+        assert.equal(cursor(), '');
+    },
+    async 'a typed code that is found opens nothing: the cursor stays for the next one'() {
+        await typed('4005556555581', () => show(''));
+        assert.equal(cursor(), 'multiscan-typed-ean');
+    },
+    async 'a typed code several puzzles share asks which one: the cursor leaves its field, with a mouse it stays'() {
+        const tray = $('[data-multiscan-target=tray]');
+
+        for (const [code, seq] of [['4005556999996', '1'], ['4005556999989', '2']]) {
+            mouse = seq === '2';
+
+            try {
+                await typed(code, () => {
+                    Object.assign(tray.dataset, { multiscanNotice: 'ambiguous', multiscanNoticeSeq: seq });
+                    heard['render:finished']();
+                });
+                assert.equal(cursor(), mouse ? 'multiscan-typed-ean' : '');
+            } finally {
+                mouse = false;
+                delete tray.dataset.multiscanNotice;
+                $('#multiscan-typed-ean').blur();
+            }
+        }
+    },
+    async 'drawn again, the sheet leaves the cursor in its own field'() {
+        await typed('4005556555598', () => show('4005556555598', true));
+        $('#multiscan-new-name').focus();
+        heard['render:finished']();
+        assert.equal(cursor(), 'multiscan-new-name');
+        show('');
+    },
+    async 'with a mouse the search has the cursor, and a sheet without it takes nothing away'() {
+        mouse = true;
+
+        try {
+            await typed('4005556555604', () => show('4005556555604'));
+            assert.equal(cursor(), 'multiscan-resolve-query');
+            await typed('4005556555611', () => show('4005556555611', true));
+            assert.equal(cursor(), 'multiscan-typed-ean');
+        } finally {
+            mouse = false;
+            show('');
+            $('#multiscan-typed-ean').blur();
+        }
     },
 });
 

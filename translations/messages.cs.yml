@@ -20633,6 +20633,7 @@ native_app:
         guide_average: "Průměrné časy"
         guide_how_long: "Jak dlouho 1000 dílků"
         puzzle_library: "Puzzle knihovna"
+        lending: "Půjčování"
         activity_calendar: "Kalendář aktivity"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
         manage_events: "Správa událostí"

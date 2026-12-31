@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% set bar_name = 'native_app.titles.lending'|trans %}
 
 {% block title %}{{ 'lend_borrow.title'|trans }}{% if not isOwnProfile %} - {{ profile_head_name(player) }}{% endif %}{% endblock %}
 

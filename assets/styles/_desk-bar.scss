@@ -439,6 +439,7 @@ $desk-field: $fill;
             border-radius: 16px;
             background: $raised;
             box-shadow: 0 0 0 1px rgba($shadow-tone, .06), 0 14px 44px rgba($shadow-tone, .2);
+            outline: 1px solid transparent; // the edge in forced colours, where no shadow is drawn
         }
 
         &.is-open {

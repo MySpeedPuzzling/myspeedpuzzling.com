@@ -441,11 +441,18 @@ $ev-round-hover: rgba($ev-sunken, .45) !default; // a round with results under t
 
     // Until 28 February 2027 not in the standings of online events: they have no such class (docs/TODO.md)
     .lb-player-you {
-        @include you-goes-under(33px, 3px);
+        @include you-goes-under(33px, .375rem);
         min-height: 28px;
+        // "You" as far from the name as in the lists of times and on the boards. The face gives the difference back, the name stays where it is
+        column-gap: .375rem;
+
+        > .lb-avatar {
+            margin-right: calc(5px - .375rem);
+        }
 
         // The smaller face of a team stands in the middle of the same room
         &.lb-player-sm > .lb-avatar {
+            margin-right: calc(8px - .375rem);
             margin-left: calc(3px - var(--you-face) - .25px);
         }
     }

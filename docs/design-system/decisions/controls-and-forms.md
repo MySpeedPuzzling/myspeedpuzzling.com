@@ -826,6 +826,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   letters in buttons (somebody asked their phone for large ones); the words cut at a hyphen (half a button's name); the others always
   round with large letters (in the apps "Edit" and "Scan" have room and lost their words, "New" lay over the scanner's icon).
 
+### The search of a list with large letters (31 December)
+
+- **What:** the field grows with the reader's letters and keeps the room it has over and under its words at normal ones: 44 px, 68 px
+  on a phone with letters twice as big. The glass, the × and the barcode sign stand in its middle.
+- **The problem:** it was 44 px high whatever the letters, so big words filled it from edge to edge.
+- **Why one rule:** every list has the same field. At normal letters nothing moves.
+- **Stays:** the pages of online events, the Results desk and the participants sheet wait for March 2027.
+
 ### Folds (`fold`, `dfold`, 23 December, live)
 
 - **What:** one list of lines, an arrow that turns; one column in the middle on a computer. "The Fold Rule".

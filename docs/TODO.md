@@ -184,6 +184,8 @@ that would otherwise be forgotten. Newest section on top.
   of an online event's page is wider than a tablet's window with large letters
 - [ ] After 28 February 2027: `body:not(.links-as-before)` around `.btn-xs` in `assets/styles/app.scss` goes: small buttons grow with the
   reader's letters on the pages of online events too
+- [ ] After 28 February 2027: `:not(.links-as-before, .desk-as-before)` in `_search-field.scss` goes: the search grows with the reader's
+  letters on those pages too. In the participants sheet's list on a phone the glass then stands in the middle of the words again
 - [ ] Marketplace on a computer at 200 % letters: a long seller's name is still cut beside "Message". It could have a line of its own as on a
   phone (`offer-seller--message` in `_offer-card.scss`)
 - [ ] The rule `.puzzle-row-side` in `assets/styles/app.scss` ("Ask to borrow" below the heart with large letters) moves to

@@ -23,19 +23,18 @@ class StopwatchTileService : TileService() {
         tile.updateTile()
     }
 
-    override fun onClick() {
-        val at = System.currentTimeMillis()
-        if (isLocked) unlockAndRun { open(at) } else open(at)
-    }
-
     @SuppressLint("StartActivityAndCollapseDeprecated")
     @Suppress("DEPRECATION")
-    private fun open(at: Long) {
-        val intent = LiveCardIntents.start(this, at)
+    override fun onClick() {
+        val intent = LiveCardIntents.start(this, atMs = System.currentTimeMillis())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // Asks for the PIN by itself. Inside unlockAndRun it would ask a second time while the first is still closing,
+            // and the app never opened (seen on Android 16)
             startActivityAndCollapse(
                 PendingIntent.getActivity(this, REQUEST, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             )
+        } else if (isLocked) {
+            unlockAndRun { startActivityAndCollapse(intent) }
         } else {
             startActivityAndCollapse(intent)
         }

@@ -23,6 +23,16 @@ class LiveCardTapsTest {
     }
 
     @Test
+    fun aStartIsNotForThePageInBetweenOfTheRedirect() {
+        taps.start(now, "add")
+        taps.startSent()
+        assertNull(taps.waitingFor("https://x.test/native/shortcut/stopwatch", "add"))
+        assertNull(taps.waitingFor(null, "add"))
+        assertNotNull(taps.waitingFor("https://x.test/en/stopwatch", "add"))
+        assertNotNull("one is running: the page decides", taps.waitingFor(PAGE, "add"))
+    }
+
+    @Test
     fun aTapIsHandedOutOnce() {
         taps.start(now, "add")
         taps.startSent()
@@ -86,6 +96,11 @@ class LiveCardTapsTest {
         assertEquals("start", start.getJSONObject("tap").getString("action"))
         assertTrue(start.getJSONObject("tap").has("id") && start.getJSONObject("tap").isNull("id"))
         assertEquals(5L, start.getJSONObject("tap").getLong("atMs"))
+
+        // The page reads the answer to `tap` as the tap itself, on the iPhone too
+        val alone = JSONObject(LiveCardTaps.answer(LiveCardTaps.Tap("continue", "stopwatch-1", 5L, null, PATH)))
+        assertEquals(setOf("action", "id", "atMs"), alone.keys().asSequence().toSet())
+        assertEquals("continue", alone.getString("action"))
     }
 
     private companion object {

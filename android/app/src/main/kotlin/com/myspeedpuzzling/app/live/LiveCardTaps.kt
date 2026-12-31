@@ -38,7 +38,7 @@ class LiveCardTaps(private val now: () -> Long = System::currentTimeMillis) {
             waiting = null
             return null
         }
-        return tap.takeIf { sent && (if (it.path == null) it.tab == tab else leadsTo(it.path, location)) }
+        return tap.takeIf { sent && (if (it.path == null) it.tab == tab && isFinal(location) else leadsTo(it.path, location)) }
     }
 
     fun given(tap: Tap) {
@@ -56,20 +56,31 @@ class LiveCardTaps(private val now: () -> Long = System::currentTimeMillis) {
         /** The app's one */
         val shared = LiveCardTaps()
 
-        /** The answer to `connect` and `tap` */
-        fun answer(allowed: Boolean, tap: Tap?): String = JSONObject()
-            .put("allowed", allowed)
-            .put("tap", tap?.let { JSONObject().put("action", it.action).put("id", it.id ?: JSONObject.NULL).put("atMs", it.atMs) } ?: JSONObject.NULL)
-            .toString()
+        /** The answer to `connect` */
+        fun answer(allowed: Boolean, tap: Tap?): String =
+            JSONObject().put("allowed", allowed).put("tap", tap?.let(::json) ?: JSONObject.NULL).toString()
+
+        /** The answer to `tap`: the tap itself, not wrapped like in the answer to `connect` */
+        fun answer(tap: Tap): String = json(tap).toString()
+
+        private fun json(tap: Tap): JSONObject =
+            JSONObject().put("action", tap.action).put("id", tap.id ?: JSONObject.NULL).put("atMs", tap.atMs)
+
+        /**
+         * The start is sent to /native/shortcut/stopwatch, which redirects: Turbo shows the answer under that address first and
+         * then visits the real one. The page in between would start it and be gone, the one that stays would show 0:00
+         */
+        private fun isFinal(location: String?): Boolean = segments(location)?.let { it.isNotEmpty() && it.first() != "native" } == true
+
+        private fun segments(location: String?): List<String>? = try {
+            location?.let { URI(it).rawPath }?.let(PushNotifications::decodedSegments)
+        } catch (e: URISyntaxException) {
+            null
+        }
 
         /** Whether the page at [location] is the one [path] leads to - also in another language, by the id at its end */
         fun leadsTo(path: String, location: String?): Boolean {
-            val at = try {
-                location?.let { URI(it).rawPath }
-            } catch (e: URISyntaxException) {
-                null
-            } ?: return false
-            val page = PushNotifications.decodedSegments(at) ?: return false
+            val page = segments(location) ?: return false
             val target = PushNotifications.decodedSegments(path) ?: return false
             return page == target || (page.lastOrNull() == target.lastOrNull() && target.lastOrNull()?.let(ID::matches) == true)
         }

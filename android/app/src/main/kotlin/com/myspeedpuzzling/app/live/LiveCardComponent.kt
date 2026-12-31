@@ -26,10 +26,13 @@ class LiveCardComponent(
         val cards = LiveCards.of(activity)
 
         when (message.event) {
-            "connect" -> answer(activity, "connect", cards.allowed(), always = true)
+            "connect" -> {
+                val tap = waiting(activity, "connect")
+                if (replyTo("connect", LiveCardTaps.answer(cards.allowed(), tap)) && tap != null) LiveCardTaps.shared.given(tap)
+            }
             "tap" -> {
                 activity.liveCardPage = WeakReference(this)
-                answer(activity, "tap", cards.allowed(), always = false)
+                giveTap(activity)
             }
             "show", "end" -> {
                 if (!activity.reportCounts(delegate.destination.navigator)) return
@@ -48,21 +51,20 @@ class LiveCardComponent(
     }
 
     /** A tap that came while this page is open; true = the page has it */
-    fun offerTap(activity: MainActivity): Boolean =
-        delegate.destination.fragment.isAdded && answer(activity, "tap", LiveCards.of(activity).allowed(), always = false)
+    fun offerTap(activity: MainActivity): Boolean = delegate.destination.fragment.isAdded && giveTap(activity)
 
-    /** Whether the tap was handed out; one the page did not get (no page behind the bridge any more) keeps waiting */
-    private fun answer(activity: MainActivity, event: String, allowed: Boolean, always: Boolean): Boolean {
-        val navigator = delegate.destination.navigator
-        val tap = if (activity.isFrontNavigator(navigator)) {
-            LiveCardTaps.shared.waitingFor(receivedMessageFor(event)?.metadata?.url, navigator.configuration.name)
-        } else {
-            null
-        }
-        if (tap == null && !always) return false
-        if (!replyTo(event, LiveCardTaps.answer(allowed, tap)) || tap == null) return false
+    /** One the page did not get (no page behind the bridge any more) keeps waiting */
+    private fun giveTap(activity: MainActivity): Boolean {
+        val tap = waiting(activity, "tap") ?: return false
+        if (!replyTo("tap", LiveCardTaps.answer(tap))) return false
         LiveCardTaps.shared.given(tap)
         return true
+    }
+
+    private fun waiting(activity: MainActivity, event: String): LiveCardTaps.Tap? {
+        val navigator = delegate.destination.navigator
+        if (!activity.isFrontNavigator(navigator)) return null
+        return LiveCardTaps.shared.waitingFor(receivedMessageFor(event)?.metadata?.url, navigator.configuration.name)
     }
 
     companion object {

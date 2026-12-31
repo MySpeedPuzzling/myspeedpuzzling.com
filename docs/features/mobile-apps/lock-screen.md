@@ -178,7 +178,8 @@ stopwatch: Google does not allow a Live Update that somebody else set off.
 
 Code: `android/app/src/main/kotlin/com/myspeedpuzzling/app/live/`. `LiveCard` (the format), `LiveCardFace` (what shows at one moment),
 `LiveCards` (the rules, over `LiveCardStore` on disk), `LiveCardNotifications` (drawing), `LiveCardComponent` (bridge), `LiveCardPush` (FCM),
-`LiveCardTaps` (start and continue), `LiveCardReceiver`, `StopwatchTileService`. Not yet seen on a phone (2026-12-31).
+`LiveCardTaps` (start and continue), `LiveCardReceiver`, `StopwatchTileService`. Walked on an Android 16.0 emulator (2026-12-31); the chip not
+yet: Live Updates came with the 36.1 image.
 
 **The notification.** Google's layout with `line.title` and `line.text`; `title`, `right` and `note` are not drawn. The chip and the top line
 show the first clock of `left`, then `right`, else the text of `left`. `androidx.core` 1.17.0 (1.18.0 wants compileSdk 36.1): it asks for a
@@ -218,9 +219,15 @@ account: compared with the account on disk at every page's auth-state, so also a
 stopwatch. The path is checked like a push's; without a tab in the path configuration a stopwatch opens in Add, a round in Home. A page
 already in front is not loaded again. The moment of "Continue" and of the quick action is noted as the app opens, the tile's at the tap,
 before the phone is unlocked. A `start` is handed out only after the app has sent the Add tab to `/native/shortcut/stopwatch`, so an open page
-(Settings) never takes it. It waits in memory: an app the system ends meanwhile forgets it.
+(Settings) never takes it - and only to a page outside `/native/`: that address redirects, and Turbo shows the answer under it first and then
+visits the real one; the page in between started the stopwatch and was gone, the one that stayed showed 0:00. The answer to `connect` wraps the
+tap (`{"allowed", "tap"}`), the answer to `tap` is the tap itself (`{"action", "id", "atMs"}`), as on the iPhone. It waits in memory: an app the system ends meanwhile forgets it.
 
-**Start by button.** The quick settings tile "Start stopwatch" (the person puts it there), and the icon's quick action "Start the stopwatch",
+**Both cards at once** (a stopwatch while a round is on): Android 16.0 folds them into one group in spite of their own group keys, and the
+folded group has no running clock until it is opened. To look at again on 36.1.
+
+**Start by button.** The quick settings tile "Start stopwatch" (the person puts it there; on Android 14+ `startActivityAndCollapse` asks for the
+PIN itself, inside `unlockAndRun` the app never opened), and the icon's quick action "Start the stopwatch",
 which only opened the page before: most launchers show four, so a fifth would not be seen. The quick-add widget still only opens the page.
 
 **Start by voice: not built** (checked 2026-12-31). "Open MySpeedPuzzling" works without us. More is not possible without a review:

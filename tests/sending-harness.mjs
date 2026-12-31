@@ -72,7 +72,7 @@ process.on('unhandledRejection', (error) => {
     }
 });
 
-const server = { got: [], stopped: 0, down: false, takes: 0, status: 200, redirected: true };
+const server = { got: [], stopped: 0, down: false, takes: 0, status: 200, redirected: true, type: 'text/html; charset=utf-8' };
 globalThis.fetch = window.fetch = async (url, options = {}) => {
     const to = new URL(String(url.url ?? url));
     server.got.push(to.pathname + (String(options.body ?? '').includes('more=1') ? '+more' : ''));
@@ -86,7 +86,7 @@ globalThis.fetch = window.fetch = async (url, options = {}) => {
     if (server.down) {
         throw new TypeError('Failed to fetch');
     }
-    const response = new Response(to.pathname === '/rows' ? '<!DOCTYPE html><title>Error</title><p>An error page</p>' : page('Done'), { status: server.status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    const response = new Response(to.pathname === '/rows' ? '<!DOCTYPE html><title>Error</title><p>An error page</p>' : page('Done'), { status: server.status, headers: { 'Content-Type': server.type } });
     Object.defineProperties(response, { redirected: { value: server.redirected }, url: { value: 'https://msp.test/here?done' } });
 
     return response;
@@ -123,7 +123,7 @@ async function open(answer = {}) {
     clock.reset();
     document.documentElement.innerHTML = new window.DOMParser().parseFromString(page('Page'), 'text/html').documentElement.innerHTML;
     window.history.replaceState(window.history.state, '', '/here');
-    Object.assign(server, { got: [], stopped: 0, down: false, takes: 0, status: 200, redirected: true }, answer);
+    Object.assign(server, { got: [], stopped: 0, down: false, takes: 0, status: 200, redirected: true, type: 'text/html; charset=utf-8' }, answer);
     online = true;
     hidden = false;
     window.dispatchEvent(new window.Event('pageshow'));
@@ -224,13 +224,13 @@ const scenarios = {
         }
     },
     async 'a link into a frame that gets no answer, or an error page, says so and keeps the rows'() {
-        for (const answer of [{ down: true }, { status: 500, redirected: false }]) {
+        for (const answer of [{ down: true }, { status: 500, redirected: false }, { status: 429, type: 'text/plain' }]) {
             await open(answer);
             const heardAround = [];
             ['turbo:frame-missing', 'turbo:fetch-request-error'].forEach((name) => $('#rows').parentElement.addEventListener(name, (event) => heardAround.push(event.defaultPrevented)));
             press($('#next'));
             await clock.advance(100);
-            assert.deepEqual(heardAround, [true], 'a window around the list hears that it is dealt with, and stays');
+            assert.deepEqual(heardAround, answer.status === 429 ? [] : [answer.down !== true], 'a window around the list hears that a missing frame is dealt with, and stays');
             assert.deepEqual([lines(), $('#rows .row').textContent, $('.show-more-ring').classList.contains('d-none')], [['It did not load.Try again'], '1', true]);
             assert.equal($('.show-more-late').previousElementSibling.id, 'next');
             Object.assign(server, { down: false, takes: 60000 });

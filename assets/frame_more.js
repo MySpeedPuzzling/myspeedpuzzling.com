@@ -72,7 +72,10 @@ export function installFrameMore(doc = document) {
             return;
         }
 
-        event.preventDefault();
+        // Never "Content missing" in the place of the list
+        if (event.type === 'turbo:frame-missing') {
+            event.preventDefault();
+        }
 
         if (asked.link.isConnected) {
             wordsUnder(asked.button, doc.getElementById('toast-container')?.dataset.lostView ?? '', () => {
@@ -84,6 +87,12 @@ export function installFrameMore(doc = document) {
     // Before a window around the list hears it: what was dealt with inside does not close it (dynamic_modal_controller.js)
     doc.addEventListener('turbo:frame-missing', failed, true);
     doc.addEventListener('turbo:fetch-request-error', failed, true);
+    // An answer that is no page at all: Turbo leaves the frame as it is and tells nobody
+    doc.addEventListener('turbo:before-fetch-response', (event) => {
+        if (!event.detail?.fetchResponse?.isHTML) {
+            failed(event);
+        }
+    }, true);
 
     // "Try again" after ten seconds: without an address the frame drops its request. The button is pressed again a task later
     doc.addEventListener('show-more:again', ({ target: button }) => {

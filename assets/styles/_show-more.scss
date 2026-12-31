@@ -59,6 +59,16 @@
     animation: show-more-late 0s 10s;
 }
 
+// Under that line the words begin where it does
+[data-brings-more] + .show-more-late {
+    // Over the line's own room for a finger
+    position: relative;
+    justify-content: flex-start;
+    padding: 0 0 .5rem;
+    font-size: .875rem;
+    text-align: start;
+}
+
 // A leaderboard whose buttons send a form: assets/sending.js puts the ring in .4 s after the tap
 .lb-reveal-form .btn-ring {
     animation: spinner-border .75s linear infinite, show-more-late 0s 9.6s;

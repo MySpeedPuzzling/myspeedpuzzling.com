@@ -109,7 +109,7 @@ w.Image = class {
         const done = (come) => { w.underWay -= 1; come?.call(this); };
 
         if (address.includes('late')) {
-            late.push(() => done(this.onload));
+            late.push(() => done(address.includes('broken') ? this.onerror : this.onload));
         } else {
             setImmediate(() => done(address.includes('broken') ? this.onerror : this.onload));
         }
@@ -162,7 +162,7 @@ const markup = `${['post', 'story'].map((format) => target('format', 'button', `
     ${target('undo', 'button', 'data-action="month-recap#undo"')}
     <div data-month-recap-target="work">${target('strip', 'div', 'data-action="scroll->month-recap#scrolled keydown->month-recap#step"')}${target('dots')}
     ${['sets', 'design', 'page', 'pages'].map((tab) => target('tab', 'button', `value="${tab}" data-action="month-recap#openTab"`)).join('')}${target('panel')}
-    ${target('main', 'button', 'data-action="month-recap#lead"', `<i></i>${target('mainText', 'span')}`)}${target('one', 'button', 'data-action="month-recap#saveThis"')}${target('save', 'button', 'data-action="month-recap#saveAll"')}</div>
+    <div class="rpe-actions is-untold" data-month-recap-target="actions">${target('main', 'button', 'data-action="month-recap#lead"', `<i></i>${target('mainText', 'span')}`)}${target('one', 'button', 'data-action="month-recap#saveThis"')}${target('save', 'button', 'data-action="month-recap#saveAll"')}</div></div>
     ${target('file', 'input', 'type="file" data-action="change->month-recap#addPhotos"')}${target('fallback', 'div', 'hidden')}${target('sheet', 'div', 'hidden', target('sheetBody'))}`;
 
 const $ = (selector) => w.document.querySelector(selector);
@@ -408,6 +408,33 @@ await scenario('slow', async () => {
     await pass(0);
 
     return { unused, others, waiting, without, whole, inTime: [globalThis.downloads.length, editor().whole, main()] };
+});
+
+// The buttons while the first pictures are on their way: the words and the buttons they have once the month is open
+await scenario('actions', async () => {
+    const row = () => [!$('.rpe-actions').classList.contains('is-untold'), $('[data-month-recap-target=mainText]').textContent, $('[data-month-recap-target=main] i').className, !$('[data-month-recap-target=one]').hidden, !$('[data-month-recap-target=save]').hidden];
+    const month = facts(8, { kindOf: () => 'late' });
+    const seen = {};
+
+    for (const [name, options] of Object.entries({ computer: {}, phone: { touch: true }, app: { shell: pictureShell({}) }, appWithoutSave: { shell: pictureShell({ can: { saves: false } }) } })) {
+        await open(month, options);
+        const opening = [state().loading, ...row()];
+        await pass(2500);
+        seen[name] = { opening, opened: [state().loading, ...row()], pages: pagesShown().length };
+    }
+
+    // None of its pictures comes: a page that shows only pictures goes, never all but one
+    seen.failed = {};
+
+    for (const [name, count] of [['one', 1], ['two', 2], ['three', 3], ['eight', 8]]) {
+        await open(facts(count, { kindOf: () => 'latebroken' }));
+        const opening = row();
+        late.forEach((come) => come());
+        await pass(2500);
+        seen.failed[name] = [opening, row()];
+    }
+
+    return seen;
 });
 
 // Autocorrect writes its word in the moment Share is tapped: the old pages, made ahead, must not go

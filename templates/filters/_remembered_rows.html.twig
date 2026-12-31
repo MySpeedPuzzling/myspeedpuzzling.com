@@ -1,7 +1,7 @@
 {#
     Stands right before the rows of a list that can open with filters from last time (_remember.html.twig). On a full load the
     browser would show every row until the script has filtered them: then these shapes stand there, and the rows, the pills and the
-    count wait (`opens-later`, _filters.scss). The script takes the class away (showRows() in assets/remembered_filters.js); it
+    count wait (`opens-later`, _filters.scss; _remembered_opens.html.twig decides it). The script takes the class away (showRows() in assets/remembered_filters.js); it
     never came: the whole list after three seconds. Without JavaScript the list is there at once. Where the line about last time will
     stand above the rows, its room is kept too (`opens-told`), so they do not move when it comes.
 
@@ -10,49 +10,22 @@
       - shapes (null|html): of other rows than a puzzle's
       - order_key (null|string): where a collection keeps its order, for one whose other rows are fetched (assets/far_rows.js): its
         first rows are not the first ones of another order, nor of an address with a filter
+      - decided (bool): a list filtered in the browser, _list.html.twig has asked already, before the pills
       - always_said (bool): a board or numbers, the line about last time stands there after a reload too (assets/remembered_lists.js)
 #}
 {%- set remember = remember|default(null) -%}
 {%- set order_key = order_key|default(null) -%}
 {% if remember is not null or order_key is not null %}
-<div class="ls-on opens-later-shapes" {{ html_attr({'data-kept': remember is null ? null : 'msp-filters:' ~ remember.player ~ ':' ~ remember.list, 'data-seen': remember is null ? null : remember.seen|json_encode, 'data-order': order_key, 'data-always-said': always_said|default(false) ? '' : null}) }}>
+{% if not (decided|default(false)) %}{{ include('filters/_remembered_opens.html.twig', {remember: remember, order_key: order_key, always_said: always_said|default(false)}, with_context = false) }}{% endif %}
+<div class="ls-on opens-later-shapes">
     {{ include('_loading.html.twig', {shapes: shapes ?? include('puzzle/_rows_waiting.html.twig', with_context = false), again: ''}, with_context = false) }}
 </div>
 <script>
     if (document.readyState === 'loading') {
-        ((shapes) => {
-            const { kept, order, seen, alwaysSaid } = shapes.dataset;
-            const list = shapes.closest('[data-controller~="collection-filter"], [data-controller~="remembered-list"], [data-controller~="remembered-page"]');
-            let waits = order !== undefined && location.search !== '';
-            let told = false;
-            try {
-                waits ||= order !== undefined && !!localStorage.getItem(order);
-                const entry = kept === undefined ? null : JSON.parse(localStorage.getItem(kept));
-                // A list the server filters says what its address brought: with a filter in it the rows are right already, but for the private ones
-                const { chosen: said = '', opened = false } = JSON.parse(list.querySelector('[data-state]')?.dataset.state ?? '{}');
-                const again = sessionStorage.getItem('msp-last-page') === location.pathname || ['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type);
-                let lacksTheLine = alwaysSaid !== undefined && !opened && again && said !== '' && entry?.chosen === said;
-                // A page whose address is its filters has the line here already, out of sight
-                const line = list.querySelector('[data-remembered-page-target="note"]');
-                if (lacksTheLine && line) {
-                    line.hidden = false;
-                    lacksTheLine = false;
-                }
-                waits ||= lacksTheLine || (said === '' ? !!(entry?.chosen || entry?.private) : !!entry?.private && entry.chosen === said);
-                // As the scripts decide it: a new visit, the address says nothing, no puzzle was added - and more is kept than an order
-                const now = JSON.parse(seen ?? 'null');
-                const filters = new URLSearchParams(entry?.chosen ?? '');
-                if (alwaysSaid === undefined) ['sort', 'sortBy', 'category', 'period'].forEach((name) => filters.delete(name));
-                told = lacksTheLine || location.search === '' && (alwaysSaid !== undefined || !again)
-                    && (filters.toString() !== '' || !!entry?.private) && now.newest <= entry.seen.newest && now.rows <= entry.seen.rows;
-            } catch {}
-            if (waits) {
-                list.classList.add('opens-later');
-                list.classList.toggle('opens-told', told);
-                // A list the server filters is asked for by then (remembered_list_controller.js) and takes the class away itself
-                setTimeout(() => 'asks' in list.dataset || list.classList.remove('opens-later'), 3000);
-            }
-        })(document.currentScript.previousElementSibling);
+        ((list) => {
+            // A list the server filters is asked for by then (remembered_list_controller.js) and takes the class away itself
+            if (list) setTimeout(() => 'asks' in list.dataset || list.classList.remove('opens-later'), 3000);
+        })(document.currentScript.closest('.opens-later'));
     }
 </script>
 {% endif %}

@@ -213,14 +213,14 @@ facts.linkWithAFilter = { ...look(live), kept: kept() };
 live = await opens(state(), { visit: null, rows: 41 });
 facts.added = { ...look(live), kept: kept() };
 
-// The page's own line before the rows, while the browser loads it: do the rows wait, and with room for the line about last time?
-const [, line] = /<script>([\s\S]*?)<\/script>/.exec(readFileSync(new URL('../templates/filters/_remembered_rows.html.twig', import.meta.url), 'utf8'));
-const loads = ({ type = 'navigate', search = '', rows = 40, said = '', left = '/en/faq', always = false } = {}) => {
-    w.document.body.innerHTML = `<div data-controller="collection-filter"><span data-state="${JSON.stringify(state(said)).replaceAll('"', '&quot;')}"></span><div></div></div>`;
-    const shapes = list().lastElementChild;
-    Object.assign(shapes.dataset, { kept: KEY, seen: JSON.stringify(seen(rows)), ...(always ? { alwaysSaid: '' } : {}) });
-    new Function('document', 'localStorage', 'sessionStorage', 'location', 'performance', 'setTimeout', line)(
-        { readyState: 'loading', currentScript: { previousElementSibling: shapes } }, w.localStorage, { getItem: (key) => (key === 'msp-last-page' ? left : null) }, { search, pathname: PATH }, { getEntriesByType: () => [{ type }] }, () => {},
+// The page's own line before the pills or the rows, while the browser loads it: do the rows wait, and with room for the line about last time?
+const [, line] = /<script[^>]*>([\s\S]*?)<\/script>/.exec(readFileSync(new URL('../templates/filters/_remembered_opens.html.twig', import.meta.url), 'utf8'));
+const loads = ({ type = 'navigate', search = '', rows = 40, said = '', left = '/en/faq', always = false, width = 1280, language = 'en', letters = '16px', later = null } = {}) => {
+    w.document.body.innerHTML = `<div data-controller="collection-filter"><span data-state="${JSON.stringify(state(said)).replaceAll('"', '&quot;')}"></span><i></i></div>`;
+    const script = list().lastElementChild;
+    Object.assign(script.dataset, { kept: KEY, seen: JSON.stringify(seen(rows)), ...(always ? { alwaysSaid: '' } : {}) });
+    new Function('document', 'localStorage', 'sessionStorage', 'location', 'performance', 'innerWidth', 'getComputedStyle', 'setTimeout', line)(
+        { readyState: 'loading', currentScript: script, documentElement: { lang: language }, addEventListener: (name, then) => later?.push(then) }, w.localStorage, { getItem: (key) => (key === 'msp-last-page' ? left : null) }, { search, pathname: PATH }, { getEntriesByType: () => [{ type }] }, width, () => ({ fontSize: letters }), (then, after) => later.push([then, after]),
     );
 
     return [...list().classList].join(' ');
@@ -243,6 +243,54 @@ keep({ chosen: '' });
 facts.room.cleared = loads();
 keep(null);
 facts.room.off = loads();
+
+// How high the row of pills was with these filters: only where all is the same
+const heightKept = (given = {}) => {
+    loads(given);
+
+    return list().style.getPropertyValue('--filter-row-height');
+};
+keep({ chosen: 'pieces=500&brand=Quillfish', room: { height: 82.5, width: 1280, language: 'en', letters: '16px' } });
+facts.height = {
+    newVisit: heightKept(),
+    pulled: heightKept({ left: PATH }),
+    reload: heightKept({ type: 'reload', search: '?brand=Quillfish&pieces=500' }),
+    reloadedWhole: heightKept({ type: 'reload' }),
+    linkWithAFilter: heightKept({ search: '?pieces=1000' }),
+    added: heightKept({ rows: 41 }),
+    turned: heightKept({ width: 800 }),
+    anotherLanguage: heightKept({ language: 'de' }),
+    largerLetters: heightKept({ letters: '20px' }),
+};
+keep({ chosen: 'pieces=500' });
+facts.height.notSaid = heightKept();
+
+// A page without rows has no such clock beside them
+const later = [];
+loads({ later });
+later.shift()();
+const [[wayOut, after]] = later;
+const waited = list().classList.contains('opens-later');
+wayOut();
+facts.noRows = { waited, after, waits: list().classList.contains('opens-later') };
+later.length = 0;
+loads({ later });
+list().insertAdjacentHTML('beforeend', '<div class="opens-later-shapes"></div>');
+later.shift()();
+facts.noRows.withRows = later.length;
+keep(null);
+
+// The scripts never came: the whole list after three seconds, but not while it is asked for with the filters
+const [, clock] = /<script>([\s\S]*?)<\/script>/.exec(readFileSync(new URL('../templates/filters/_remembered_rows.html.twig', import.meta.url), 'utf8'));
+const waitsInVain = (attributes) => {
+    w.document.body.innerHTML = `<div data-controller="collection-filter" ${attributes}><i></i></div>`;
+    const later = [];
+    new Function('document', 'setTimeout', clock)({ readyState: 'loading', currentScript: list().firstElementChild }, (then, after) => later.push([then, after]));
+    later.forEach(([then]) => then());
+
+    return { after: later.map(([, after]) => after), waits: list().classList.contains('opens-later') };
+};
+facts.inVain = { browser: waitsInVain('class="opens-later"'), asked: waitsInVain('class="opens-later" data-asks'), nothingKept: waitsInVain('') };
 
 // --- The puzzle database: its window is picked without a wheel, a search takes the window away, and an address with filters brings the
 // list only after the page

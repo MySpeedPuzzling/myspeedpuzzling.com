@@ -107,6 +107,7 @@ final class FarRowsScriptTest extends TestCase
 
         self::assertSame([true, 'waiting', null, true], [self::at($facts, 'before', 'rowsHidden'), self::at($facts, 'before', 'waits'), self::at($facts, 'before', 'count'), self::at($facts, 'before', 'listIsSeen')]);
         self::assertSame(['1,7,13'], $facts['firstRowsSeen'], 'Never the first rows of the whole list');
+        self::assertSame([true, true], [self::at($facts, 'before', 'saysLastTime'), self::at($facts, 'after', 'saysLastTime')], 'The line keeps its place while the list comes');
         self::assertSame(['67 of 400 puzzles', 'Trefl', 'brand=Trefl&solved=1'], [self::at($facts, 'after', 'count'), self::at($facts, 'after', 'brand'), self::at($facts, 'after', 'kept')]);
         self::assertSame(['brand' => 'Trefl', 'address' => '?brand=Trefl&solved=1', 'count' => '67 of 400 puzzles'], $facts['redirected']);
         // The brand is in its field only once the list is known: a filter changed before that does not lose it

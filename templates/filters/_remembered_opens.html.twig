@@ -1,0 +1,60 @@
+{#
+    Whether a list waits for its filters from last time (`opens-later`, _filters.scss), said while the browser reads the page:
+    before anything it would show wrong. Above rows the server filters it comes with them (_remembered_rows.html.twig). A list the
+    browser filters has it before its pills (_list.html.twig): on a slow line the page is painted before its rows are there, and
+    the pills would be seen with nothing chosen.
+
+    Inputs: remember, order_key, always_said, as in _remembered_rows.html.twig
+#}
+{%- set remember = remember|default(null) -%}
+{%- set order_key = order_key|default(null) -%}
+{% if remember is not null or order_key is not null %}
+<script {{ html_attr({'data-kept': remember is null ? null : 'msp-filters:' ~ remember.player ~ ':' ~ remember.list, 'data-seen': remember is null ? null : remember.seen|json_encode, 'data-order': order_key, 'data-always-said': always_said|default(false) ? '' : null}) }}>
+    if (document.readyState === 'loading') {
+        ((script) => {
+            const { kept, order, seen, alwaysSaid } = script.dataset;
+            const list = script.closest('[data-controller~="collection-filter"], [data-controller~="remembered-list"], [data-controller~="remembered-page"]');
+            let waits = order !== undefined && location.search !== '';
+            let told = false;
+            let room = null;
+            try {
+                waits ||= order !== undefined && !!localStorage.getItem(order);
+                const entry = kept === undefined ? null : JSON.parse(localStorage.getItem(kept));
+                // A list the server filters says what its address brought: with a filter in it the rows are right already, but for the private ones
+                const { chosen: said = '', opened = false } = JSON.parse(list.querySelector('[data-state]')?.dataset.state ?? '{}');
+                const asLeft = ['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type);
+                const again = asLeft || sessionStorage.getItem('msp-last-page') === location.pathname;
+                let lacksTheLine = alwaysSaid !== undefined && !opened && again && said !== '' && entry?.chosen === said;
+                // A page whose address is its filters has the line here already, out of sight
+                const line = list.querySelector('[data-remembered-page-target="note"]');
+                if (lacksTheLine && line) {
+                    line.hidden = false;
+                    lacksTheLine = false;
+                }
+                waits ||= lacksTheLine || (said === '' ? !!(entry?.chosen || entry?.private) : !!entry?.private && entry.chosen === said);
+                // As the scripts decide it: a new visit, the address says nothing, no puzzle was added - and more is kept than an order
+                const now = JSON.parse(seen ?? 'null');
+                const filters = new URLSearchParams(entry?.chosen ?? '');
+                if (alwaysSaid === undefined) ['sort', 'sortBy', 'category', 'period'].forEach((name) => filters.delete(name));
+                const hasMore = now?.newest > entry?.seen.newest || now?.rows > entry?.seen.rows;
+                // How high the row of pills was with these filters: other ones, another width, language or size of letters, and nothing is kept
+                const { height, width, language, letters } = entry?.room ?? {};
+                const [here, last] = [location.search === '' && !asLeft && !hasMore ? entry?.chosen : location.search, entry?.chosen]
+                    .map((address) => [...new URLSearchParams(address)].map(String).sort().join('&'));
+                if (here === last && width === innerWidth && language === document.documentElement.lang && letters === getComputedStyle(list).fontSize) room = height;
+                told = lacksTheLine || location.search === '' && (alwaysSaid !== undefined || !again)
+                    && (filters.toString() !== '' || !!entry?.private) && !hasMore;
+            } catch {}
+            if (waits) {
+                list.classList.add('opens-later');
+                list.classList.toggle('opens-told', told);
+                if (room > 0) list.style.setProperty('--filter-row-height', `${room}px`);
+                // The way out when the scripts never come is counted from the rows (_remembered_rows.html.twig). A page without them has it too
+                document.addEventListener('DOMContentLoaded', () => {
+                    if (!list.querySelector('.opens-later-shapes')) setTimeout(() => list.classList.remove('opens-later'), 3000);
+                });
+            }
+        })(document.currentScript);
+    }
+</script>
+{% endif %}

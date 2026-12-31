@@ -134,11 +134,12 @@ def lent(platform: str, code: str) -> str:
              f"var names={names};var w=document.createTreeWalker(document.querySelector('#lent-list-container'),4),n;"
              "while(n=w.nextNode())names[0].forEach(function(v,i){n.data=n.data.replace(v,names[1][i])});")
     # Everything between the player's header and the Lent out / Borrowed switch goes
-    hide = "visibility='hidden'" if platform == "ios" else "display='none'"
+    # Taken away whole, the heading never goes under the bar: no name there. In German and Spanish the iPhone's bar cuts it
+    hide = "visibility='hidden'" if platform == "ios" and code not in ("de", "es") else "display='none'"
     above = ("var t=document.querySelector('#lent-tab').parentElement,p=t.previousElementSibling;"
              "while(p&&!p.querySelector('.player-head-name,.compact-bar-name')){p.style." + hide + ";p=p.previousElementSibling}")
     if platform == "ios":
-        return words + above + "t.style.marginTop='200px';" + scroll_to("t", HEADER + "+12")
+        return words + above + f"t.style.marginTop='{200 if 'visibility' in hide else 420}px';" + scroll_to("t", HEADER + "+12")
     return words + above + BAR + scroll_to("t", HEADER + "+12")
 
 

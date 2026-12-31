@@ -25,6 +25,13 @@ start (from the puzzle's page) or at Finish.
   only what is inside it. The rename field is exactly as tall as the title line. Walked: card top and Start / Stop /
   "Add time" at the same pixel in every state, on a puzzle's page too. The second line keeps its height whatever it
   holds; "· Change" never shortens - only the puzzle's words do (item 05).
+- **"Display always on" says what the player wants**, not what the browser holds just now (`ScreenWakeLock`, the online
+  competitions' own): every browser takes the screen lock from a hidden page, so after the phone was locked or another tab was
+  open it is asked for again and the switch stays on all the time. Start and Continue ask for it, Stop lets it go (the switch
+  goes off, as ever). Switched off by the player it stays off through Stop, Continue and Back, until it is switched on. Lost
+  while the page is in sight it is asked for once more (a frozen iPhone page hears "visible" before it hears of the lost lock);
+  refused, or lost again without having been away: off, never a false "on". Safari may refuse without a tap, and choosing the puzzle
+  loads the page again: the next tap anywhere on the page asks. Pinned in `tests/live-card-harness.mjs`.
 - **The picker** is the site's puzzle search (name, brand code, EAN; a scanner's digits + Enter pick the one
   result), the results in the dialog right under the field (item 04): a phone's web a tall sheet
   (`modal-sheet-sm-down`, the site's `data-modal-sheet`: 12px of the page above it) so the first results fit
@@ -133,7 +140,7 @@ with the page's id twice = one stopwatch, 409 for another player, a lost Stop/Co
 
 ## Together
 
-A stopwatch for several people is being prepared (switch `STOPWATCH_TOGETHER`, off). What is there:
+A stopwatch for several people is there for admins (switch `STOPWATCH_TOGETHER`):
 
 - **The list** (`stopwatch_person`): a player or a guest by name, in the order they were added. The owner has no row. It is read exactly
   as the add form reads its people (`PuzzlersGrouping`: "#CODE", a name, "Anna, Ben" are two), and as many

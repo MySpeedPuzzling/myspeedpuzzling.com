@@ -19,6 +19,9 @@ and says what to do. Rare fields fold behind "More details".
 {{ form_end(form) }}
 ```
 
+The apps have the same theme. Where they draw a field in their own way (Edit profile: the name before the field on the iPhone, on its
+border on Android), the styles do it (`.ns-ios` / `.ns-android` in `_settings.scss`), never a second theme.
+
 A Live Component draws its form again by itself, so the `form_theme` line stands in the component's own template. Ids, names and
 the classes `is-invalid`, `invalid-feedback`, `form-text` are those of Symfony's Bootstrap theme; the name has the class
 `field-label` instead of `form-label` (the old " * Required" hangs on that one).

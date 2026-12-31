@@ -1556,7 +1556,10 @@ $hf-chips-fade: 28px;
     min-height: 112px;
 }
 .hf-show-more {
-    // Room for the ring beside the words, like .show-more-button
+    // Like .show-more-button: room for the ring, and it stays beside the words when they break in large letters
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding-inline: 2rem;
 }
 

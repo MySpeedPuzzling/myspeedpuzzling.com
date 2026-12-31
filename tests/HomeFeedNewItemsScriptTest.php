@@ -112,7 +112,7 @@ final class HomeFeedNewItemsScriptTest extends TestCase
         self::assertSame($says, $tapped['says']);
         self::assertSame($asked, $tapped['end']['asked']);
         self::assertSame(0, $tapped['end']['ring']);
-        self::assertSame($come ? 5 : 3, count($tapped['end']['ids']));
+        self::assertCount($come ? 5 : 3, $tapped['end']['ids']);
         self::assertSame($come ? 0 : 1, $tapped['end']['words']);
         self::assertSame(!$come, $tapped['end']['room'], 'The place keeps its height until the cards come.');
     }

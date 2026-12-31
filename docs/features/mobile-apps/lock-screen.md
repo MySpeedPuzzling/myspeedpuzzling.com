@@ -80,7 +80,7 @@ corrected rule needs no new app. Native code decides nothing about privacy and n
   "v": 1,
   "id": "stopwatch-<uuid>",
   "kind": "stopwatch",
-  "rev": 3,
+  "rev": 2,
   "title": "Autumn Market, 1000 pieces",
   "left": {"label": "Running", "clock": {"mode": "up", "atMs": 1798700000000}},
   "right": {"label": "Your best", "text": "1:21:05"},
@@ -101,9 +101,12 @@ corrected rule needs no new app. Native code decides nothing about privacy and n
   Swift `Date` (ActivityKit decodes a push with the default strategies only, and those count from 2001).
 - `rev` only grows, and **to the apps it is just a number**: a lower one is ignored, the same or a higher one is taken (a new name or
   puzzle keeps it). How it is counted is the website's business and may change without a new app. Today a stopwatch's is `laps * 2`,
-  plus 1 when stopped; a round's, and later a shared stopwatch's, is the server's own counter.
+  plus 1 when stopped (so a running one is even, as in the example); a round's, and later a shared stopwatch's, is the server's own counter.
 - `line`: the two lines of Android's notification. `action`: `open` or `continue`. `path`: on our site only, checked like a push's.
 - `goneAtMs`: the card goes away then by itself (null = when told).
+- **Whose clock**: the page takes the phone's own clock error out of `atMs`, a push cannot - it carries the server's moments. So a clock started or
+  changed by a push is off by as much as the phone's clock is. Accepted: phones set their clocks by the network, and the page puts it
+  right when it is opened. The time that counts is never the card's.
 - All of it together with the ids stays under 3 KB (Apple allows 4 KB). Unknown fields are ignored, a missing optional one is null.
 
 ### The bridge component `live-card`
@@ -159,7 +162,8 @@ That call: `POST`, JSON `{"installationId", "environment", "cardId", "token"}`, 
 agent. Any 2xx = taken; 401 or 403 = the app forgets the secret; anything else = tried again later.
 
 A push that starts an iPhone card: `"attributes-type": "LiveCardAttributes"`, `"attributes": {"id": "<card id>", "kind": "<kind>"}`,
-`"content-state"` = the whole card. **These names are fixed from the first release on**: an installed app knows no others.
+`"content-state"` = the whole card, and an `"alert"` with `title` and `body`: **Apple starts no card without one**. **These names are fixed
+from the first release on**: an installed app knows no others.
 
 APNs: `apns-push-type: liveactivity`, topic `<bundle id>.push-type.liveactivity`, `event` start / update / end, `timestamp` in seconds,
 priority 5 for counts and 10 for a start, stop or end. Android: an FCM message with

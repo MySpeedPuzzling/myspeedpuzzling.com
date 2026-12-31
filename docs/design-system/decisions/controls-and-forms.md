@@ -708,7 +708,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   lines behind the face.
 - **Why this one:** turn the tablet and it is still the same bar. The price is one tap more for Leaderboards and Events, on the
   narrowest tablets for Marketplace and the stopwatch too.
-- **Community goes last,** and a guest's globe before it: Sign in and Create an account always stay in view.
+- **Community goes last,** and a guest's languages before it: Sign in and Create an account always stay in view.
 - **Lines of 44 px** in the menus under a finger, also on a tablet on its side.
 - **The rows of shortcuts** on Puzzles and Community go there, as on a computer: the bar and More have the same places.
 - **On a computer with very large letters** words move too, before the header of before comes back: else a tablet would change its header when turned.

@@ -214,7 +214,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Remove the kill switch `ADD_FORM_KEEPS_TYPED` once it has been live a few weeks without trouble.
 
 ## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
-- [ ] The language gets the sign `lang` there too, not the globe (`world`): `desk_bar/_tools` and `desk_bar/_words`, on every page, those of online events too
+- [ ] A guest's language button gets its two letters ("DE") back where a word that moved into More has left room for them, as on a tablet at 820 px
 - [ ] After 28 February 2027: also from 576 to 991 px on the pages of online events, the Results desk and the participants sheet (`tablet_bar_is_on()` and `has-tablet-bar` go)
 - [ ] Then only letters too large for the shortest bar still get the header of before (`html.desk-off`). Give them another answer and delete it: `.topbar`, `#navbarCollapse`, `desk-off`, the old half of `base.html.twig`, mode `dropdown` of `_account_menu_items.html.twig`
 

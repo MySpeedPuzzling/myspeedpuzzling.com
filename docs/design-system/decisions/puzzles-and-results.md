@@ -950,7 +950,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: Share is the one button whose sign everybody knows. **Turned down:** Share always without its word (it
   often fits); a bell without "Follow series" (it looks like notifications).
 
-### A round's colour: a dot, never a box (`rpl`, filters and lists 25 December, live; the name 30 December, being built)
+### A round's colour: a dot, never a box (`rpl`, filters and lists 25 December, the name 30 December, live)
 
 - **What:** wherever players see a round it is a small dot of its colour and its name in dark words (light in the dark look). In
   the filters above an event's participants, in lists and menus the dot stands in the line. Where the name is a heading (the

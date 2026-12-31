@@ -97,6 +97,9 @@ export default class extends Controller {
             await this.cameraMoves();
             this.plan = measurementPlan(run.mode, this.settings);
             this.log = new MeasurementLog({ runId: run.id, plan: this.plan, startedAtMs: Date.now() });
+            // A second run in this tab starts with every picture again
+            this.ladder = new StepLadder();
+            this.callPictures = new CallPictures();
             await this.describeDevice();
             this.measure();
         } catch (e) {
@@ -238,6 +241,8 @@ export default class extends Controller {
                 this.showStep();
             }
         });
+        // All that a round's page hears of a weak line: does it say anything when only the way to us is thin?
+        session.room?.on?.('connectionQualityChanged', (value) => this.log?.moment(Date.now(), 'connection quality', `connection quality: ${value}`));
         session.onConnectionState(({ state, reason }) => {
             if (this.session === session) {
                 this.connectionChanged(state, reason);

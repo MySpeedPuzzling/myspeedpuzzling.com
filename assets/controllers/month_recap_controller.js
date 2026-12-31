@@ -36,7 +36,7 @@ const MAX_LARGE = 14;
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 export default class extends Controller {
-    static targets = ['strip', 'dots', 'undo', 'format', 'tab', 'panel', 'sheet', 'sheetBody', 'file', 'main', 'mainText', 'one', 'save', 'work', 'fallback'];
+    static targets = ['strip', 'dots', 'undo', 'format', 'tab', 'panel', 'sheet', 'sheetBody', 'file', 'actions', 'main', 'mainText', 'one', 'save', 'work', 'fallback'];
 
     static values = { facts: Object, texts: Object, logo: String, month: String, sharedUrl: String, token: String };
 
@@ -50,7 +50,7 @@ export default class extends Controller {
         this.tab = 'sets';
         this.app = takesPictures();
         this.sharesFiles = !this.app && canShareFiles();
-        this.askTheApp();
+        this.appAnswered = this.askTheApp();
         this.clearSystemBar = keepClearOfSystemBar(this.element);
         this.clearSystemBar();
         this.later('bar', 1000, this.clearSystemBar);
@@ -90,6 +90,13 @@ export default class extends Controller {
         covers.forEach((picture, i) => this.pictures.set(`c${i}`, { ...picture, stand: carousel.placeholder(picture.ratio) }));
         photos.forEach((picture, i) => this.pictures.set(`p${i}`, { ...picture, stand: carousel.placeholder(picture.ratio) }));
         this.lib = this.library();
+        // What the buttons say does not wait for the pictures
+        const { pages } = this.firstSet();
+        this.appAnswered.then(() => {
+            if (this.alive && !this.state) {
+                this.tellActions(pages.length);
+            }
+        });
         // The player's own photos stand on the first pages of some sets
         const order = [...this.covers.slice(0, FIRST_PICTURES), ...this.photos.slice(0, FIRST_PICTURES), ...this.covers.slice(FIRST_PICTURES), ...this.photos.slice(FIRST_PICTURES)];
         const first = this.loadAll(order);
@@ -104,7 +111,7 @@ export default class extends Controller {
         }
 
         engine.setLogo(logo);
-        this.state = { set: this.make(this.facts.solves.length === 1 && this.photos.length ? 'album' : 'letters', 'post'), current: 0 };
+        this.state = { set: this.firstSet(), current: 0 };
         // A browser that can not draw is found out here, before anything is shown
         carousel.renderPage(document.createElement('canvas'), this.state.set, 0, this.facts, this.lib, 0.1);
         this.element.classList.remove('is-loading');
@@ -334,6 +341,11 @@ export default class extends Controller {
 
     // ---------- drawing
 
+    /** The pages the editor opens with */
+    firstSet() {
+        return this.make(this.facts.solves.length === 1 && this.photos.length ? 'album' : 'letters', 'post');
+    }
+
     make(key, format, show = { name: !this.facts.private, times: true }) {
         return carousel.makeSet(key, this.facts, this.lib, format, show);
     }
@@ -455,10 +467,16 @@ export default class extends Controller {
         [...this.stripTarget.children].forEach((page, i) => page.classList.toggle('is-current', i === current));
         this.dotsTarget.replaceChildren(...set.pages.map((_, i) => node('i', { class: i === current ? 'is-on' : null })));
         this.dotsTarget.setAttribute('aria-label', this.textsValue.pageOf.replace('%page%', current + 1).replace('%pages%', count));
+        this.tellActions(count);
+    }
+
+    /** The row of buttons under the pages: its words, and which of them there are */
+    tellActions(count) {
         this.mainTextTarget.textContent = this.waits ? this.textsValue.loading : (this.sharesFiles || this.app ? this.textsValue.share : this.textsValue.save)[count - 1];
         this.mainTarget.querySelector('i').className = `bi bi-${this.sharesFiles || this.app ? 'share' : 'download'}`;
         // A phone's Safari keeps a download among the files - there "Save Image" is in the share window
         this.oneTarget.hidden = count === 1 || this.app || (this.sharesFiles && isAppleTouch());
+        this.actionsTarget.classList.remove('is-untold');
     }
 
     // ---------- moving between the pages

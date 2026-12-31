@@ -57,6 +57,9 @@ final class AskOwnerToLendControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter("#ask-owner-{$this->puzzle} a[href='{$this->url()}'][data-turbo-frame=modal-frame]"));
         self::assertCount(0, $crawler->filter("#ask-owner-{$lent} a"), 'Lent out: nothing to ask for');
         self::assertCount(0, $crawler->filter("#ask-owner-{$mineToo}"), 'The viewer has it already');
+        self::assertCount($crawler->filter('.ask-owner > a')->count(), $crawler->filter('.puzzle-row-side-asks'), 'On a narrow phone only a row with the button gives it a line of its own');
+        self::assertCount(0, $crawler->filter(".puzzle-row-side-asks > #ask-owner-{$lent}"));
+        self::assertCount(1, $crawler->filter(".puzzle-row-side-asks > #ask-owner-{$this->puzzle}:not(.ask-owner-asked)"));
 
         $crawler = $this->browser->request('GET', $this->url(), server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertResponseIsSuccessful();
@@ -73,6 +76,7 @@ final class AskOwnerToLendControllerTest extends WebTestCase
             $stream = (string) $this->browser->getResponse()->getContent();
             self::assertStringContainsString('target="ask-owner-' . $this->puzzle . '"', $stream);
             self::assertStringContainsString('Asked · waiting', $stream);
+            self::assertStringContainsString('ask-owner-asked"', $stream, 'The longer words take the line sooner');
             self::assertStringContainsString('floating-message is-done', $stream);
             self::assertStringContainsString('Anna &lt;b&gt;', $stream);
             self::assertStringNotContainsString('Anna <b>', $stream);
@@ -82,7 +86,7 @@ final class AskOwnerToLendControllerTest extends WebTestCase
         self::assertSame('Someday?', $this->borrowDatabase()->fetchOne('SELECT note FROM borrow_request WHERE asker_id = :id', ['id' => $this->asker]));
 
         $crawler = $this->browser->request('GET', $this->page());
-        self::assertCount(1, $crawler->filter("#ask-owner-{$this->puzzle} [data-testid=ask-owner-asked]"));
+        self::assertCount(1, $crawler->filter(".puzzle-row-side-asks > #ask-owner-{$this->puzzle}.ask-owner-asked [data-testid=ask-owner-asked]"));
 
         // The owner goes to sell it - in the modal and on the page
         TestingLogin::asPlayer($this->browser, $this->owner);

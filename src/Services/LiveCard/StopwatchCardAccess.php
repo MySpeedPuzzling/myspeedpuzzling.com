@@ -11,7 +11,8 @@ use SpeedPuzzling\Web\Value\StopwatchStatus;
 
 /**
  * "May this player open this stopwatch?" - the only place that is asked for the lock screen: when a phone registers a card's
- * token (from the page and from the app itself) and again when a push goes out. Today: is it theirs.
+ * token (from the page and from the app itself) and again when a push goes out. The rule is not ours: GetStopwatch::byId() with a
+ * player's id, the read side of Stopwatch::isUsedBy().
  */
 final readonly class StopwatchCardAccess
 {

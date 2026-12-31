@@ -112,6 +112,7 @@ final class MspRatingLadderControllerTest extends WebTestCase
         self::assertStringContainsString('#2', $positionLine);
         self::assertStringContainsString('3', $positionLine);
         self::assertSame('2', trim($ladder->filter('#my-rating-row .lb-rank')->text()));
+        self::assertCount(1, $ladder->filter('#my-rating-row .lb-player-you'), '"You" goes under the name where there is no room beside it');
     }
 
     public function testTheBoardHasNoPageNumbersAndAnOldPageLinkLandsOnTheWindow(): void

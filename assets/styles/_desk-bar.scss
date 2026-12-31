@@ -664,7 +664,7 @@ $desk-field: $fill;
         }
     }
 
-    // A guest's languages: only when the globe has no room in the bar
+    // A guest's languages: only when their button has no room in the bar
     .desk-menu-foot--moved {
         display: none;
     }
@@ -817,7 +817,7 @@ $desk-field: $fill;
     }
 }
 
-// A player's stopwatch, a guest's globe
+// A player's stopwatch, a guest's languages
 @mixin desk-moves-tool {
     .desk-tool--moves {
         display: none;

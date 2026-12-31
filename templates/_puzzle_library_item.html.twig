@@ -435,13 +435,14 @@
                     {%- endif %}
                 </div>
             {%- elseif viewer_puzzle_statuses|default(null) is not null %}
-                <div class="puzzle-row-side">
+                {#- Like on the wishlist: not for a puzzle the viewer has already #}
+                {%- set may_borrow = borrowable|default(null) is not null and (borrowable.askedFor(item.puzzleId) is not null or (item.puzzleId not in viewer_puzzle_statuses.collection and item.puzzleId not in viewer_puzzle_statuses.borrowed)) %}
+                <div class="puzzle-row-side{{ may_borrow and (borrowable.askedFor(item.puzzleId) is not null or borrowable.mayAskFor(item.puzzleId)) ? ' puzzle-row-side-asks' }}">
                     {{ include('puzzle/_wishlist_toggle.html.twig', {
                         puzzle_id: item.puzzleId,
                         puzzle_statuses: viewer_puzzle_statuses,
                     }) }}
-                    {#- Like on the wishlist: not for a puzzle the viewer has already #}
-                    {%- if borrowable|default(null) is not null and (borrowable.askedFor(item.puzzleId) is not null or (item.puzzleId not in viewer_puzzle_statuses.collection and item.puzzleId not in viewer_puzzle_statuses.borrowed)) %}
+                    {%- if may_borrow %}
                         {{ include('borrow_requests/_ask_owner_action.html.twig', {puzzle_id: item.puzzleId, borrowable: borrowable}, with_context = false) }}
                     {%- endif %}
                     {%- if removes_here %}

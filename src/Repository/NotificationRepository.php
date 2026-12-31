@@ -248,8 +248,10 @@ readonly final class NotificationRepository
             ->from(Notification::class, 'notification')
             ->join('notification.targetStopwatch', 'stopwatch')
             ->where('notification.targetStopwatch IS NOT NULL')
+            ->andWhere('notification.type = :type')
             ->andWhere('notification.readAt IS NULL')
             ->andWhere('stopwatch.status <> :running')
+            ->setParameter('type', NotificationType::StopwatchStillRunning)
             ->setParameter('running', StopwatchStatus::Running)
             ->getQuery()
             ->getResult();

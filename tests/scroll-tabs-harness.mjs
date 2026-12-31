@@ -34,6 +34,8 @@ const stimulus = path.join(path.dirname(require.resolve('@hotwired/stimulus/pack
 const { Application } = await import(pathToFileURL(stimulus).href);
 const { default: ScrollTabs } = await import('../assets/controllers/scroll_tabs_controller.js');
 const application = Application.start(window.document.documentElement);
+const errors = [];
+application.handleError = (error) => errors.push(error.message);
 application.register('scroll-tabs', ScrollTabs);
 
 const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
@@ -231,6 +233,73 @@ const scenarios = {
         const tabs = await row({ width: 320 });
         tabs.nav.remove();
         await settled();
+        assert.equal(observers.size, 0);
+    },
+    // A puzzle's times, from a tab with filters to one without: the answer turns the same element into the count or the empty place
+    async 'the row becomes something else, its marks go in one step'() {
+        const pills = await row({ width: 320, current: -1, itself: true });
+        assert.equal(pills.scroller.className, 'can-scroll-end');
+        pills.scroller.removeAttribute('data-controller');
+        pills.scroller.removeAttribute('data-scroll-tabs-target');
+        await settled();
+        assert.deepEqual(errors, []);
+        assert.equal(observers.size, 0);
+        assert.equal(pills.scroller.className, '', 'what fades is the row, not what stands in its place');
+        pills.swipe(100);
+        assert.equal(pills.scroller.className, '', 'it listens no more');
+    },
+    async 'the row alone goes: nothing fades, and a call that was on its way finds nothing'() {
+        const tabs = await row({ width: 320, current: 0 });
+        const [late] = observers;
+        assert.equal(tabs.nav.className, 'can-scroll-end');
+        tabs.scroller.remove();
+        await settled();
+        late.callback([]);
+        assert.deepEqual(errors, []);
+        assert.equal(observers.size, 0);
+        assert.equal(tabs.nav.className, '');
+    },
+    async 'a swap brings another row: that one is followed, the old one is not'() {
+        const tabs = await row({ width: 320, current: 0 });
+        const other = tabs.scroller.cloneNode(true);
+        let left = 0;
+        Object.defineProperties(other, { clientWidth: { get: () => 320 }, scrollWidth: { get: () => 600 }, scrollLeft: { get: () => left, set(value) { left = value; } } });
+        tabs.scroller.replaceWith(other);
+        await settled();
+        assert.equal(observers.size, 1);
+        assert.equal(tabs.nav.className, 'can-scroll-end');
+        left = 280;
+        other.dispatchEvent(new window.Event('scroll'));
+        assert.equal(tabs.nav.className, 'can-scroll-start');
+        tabs.swipe(0);
+        assert.equal(tabs.nav.className, 'can-scroll-start', 'the old row says nothing any more');
+        assert.deepEqual(errors, []);
+    },
+    async 'a row that leaves the page and comes back is followed again'() {
+        const tabs = await row({ width: 320, current: 0 });
+        const page = tabs.nav.parentElement;
+        tabs.nav.remove();
+        await settled();
+        assert.equal(observers.size, 0);
+        page.append(tabs.nav);
+        await settled();
+        assert.equal(observers.size, 1);
+        assert.equal(tabs.nav.className, 'can-scroll-end');
+        tabs.swipe(280);
+        assert.equal(tabs.nav.className, 'can-scroll-start');
+        assert.deepEqual(errors, []);
+    },
+    async 'without a row nothing happens, until one comes'() {
+        window.document.querySelector('main').innerHTML = '<nav data-controller="scroll-tabs"></nav>';
+        await settled();
+        assert.deepEqual(errors, []);
+        assert.equal(observers.size, 0);
+        window.document.querySelector('nav').innerHTML = '<div data-scroll-tabs-target="scroller"></div>';
+        await settled();
+        assert.equal(observers.size, 1);
+        window.document.querySelector('nav').remove();
+        await settled();
+        assert.deepEqual(errors, []);
         assert.equal(observers.size, 0);
     },
 };

@@ -54,7 +54,7 @@ share, delete, settings, report, warning, the plain tick and arrows).
 - **The plus** of live results, online rounds, the overview of results, displays and the stopwatch is still a glyph:
   those pages change after 28 February. So does the eye in the line under a countdown on the round's stopwatch page
   (`competition_toolkit/_stopwatch_reveal.html.twig`: `public` / `hidden`).
-- **The language and the messages** at the foot and the top of the page keep the old signs on the pages of online events until then
+- **The language** at the foot of the page and **the messages** at its top keep the old signs on the pages of online events until then
   (`links_as_before`). Check-in in the organisers' menus and the team in a standing's table, which its embeds print, wait too.
 - **No drawing of ours:** a link (`bi-link-45deg`), the whole world (`bi-globe2`, never for a language).
 
@@ -155,7 +155,7 @@ an icon that has one.
 | `book` | guides, documentation |
 | `faq` | FAQ |
 | `help` | help; a question that waits for your answer |
-| `lang` | choosing the language, never a flag and never the globe (`world`). The computer's top bar still has the globe, see `docs/TODO.md` |
+| `lang` | choosing the language, never a flag and never the globe (`world`). In the computer's top bar on every page, those of online events too |
 | `info` | about, information |
 | `shield` | moderation: the team's menu at the top of the page and what is in it. Not "What we ask of you" in the moderators' guide, right above "Your tools": there it would stand for two things |
 | `security` | sign-in settings: the password, the key to the account |

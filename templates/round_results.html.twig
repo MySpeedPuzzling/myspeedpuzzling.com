@@ -2,6 +2,8 @@
 
 {% set round = page.round %}
 {% set event = page.event %}
+{# A round's rows with large letters stay as they are on the pages of an online event until after 28 February 2027 (_times.scss, docs/TODO.md) #}
+{% set page_body_class = event.isOnline ? 'online-event-rounds' : null %}
 
 {# Leads with the event - its full name, with the series of an edition and the year (see EventTitle) - then the round #}
 {% block title %}

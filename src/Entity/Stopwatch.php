@@ -57,18 +57,38 @@ class Stopwatch implements EntityWithEvents
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         public Player $player,
         #[ManyToOne]
-        #[JoinColumn(onDelete: 'CASCADE')]
+        // The measured time stays when its puzzle is deleted
+        #[JoinColumn(onDelete: 'SET NULL')]
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         public null|Puzzle $puzzle,
     ) {
     }
 
+    /**
+     * May this player use it: see it, name it, say which puzzle it is. The read side's same question: GetStopwatch::byId()
+     * with a player's id
+     */
+    public function isUsedBy(Player $player): bool
+    {
+        return $this->isOwnedBy($player);
+    }
+
+    /**
+     * Is it this player's own: only the owner starts, stops, continues and deletes it. Ask this one when in doubt
+     */
+    public function isOwnedBy(Player $player): bool
+    {
+        return $this->player->id->equals($player->id);
+    }
+
     public function start(DateTimeImmutable $now): void
     {
-
         if ($this->status !== StopwatchStatus::NotStarted) {
             throw new StopwatchAlreadyStarted();
         }
+
+        // Not only a new one: a stopwatch may stand there for a while before its first Start
+        $this->recordThat(new StopwatchChanged($this->id));
 
         $this->laps[] = Lap::start($now);
         $this->status = StopwatchStatus::Running;

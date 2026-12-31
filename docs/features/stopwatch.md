@@ -92,6 +92,12 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
   the time is safe and needs the connection. A row's Continue and the puzzle picker need the server: offline they say so.
 - Reset asks first everywhere: the site's question on the web, the system's box in the apps (`assets/question.js`).
 - Also closed: Stop / Continue / rename of somebody else's stopwatch (only reset checked the owner) answer 404.
+- **Who may**: `Stopwatch::isUsedBy()` (see, name, say which puzzle; the read side asks `GetStopwatch::byId()` with the
+  player's id) and `isOwnedBy()` (start, stop, continue, delete). The same person today. In doubt ask `isOwnedBy()`: a
+  forgotten place is then closed, not open. `StopwatchAccessTest` pins every address for owner, somebody else and nobody.
+- **One that never ran** (`not_started`, no lap): nothing makes one yet. The queries return it, last in the list; Start
+  with its id starts it at the tap's moment (any other repeated Start changes nothing); it has no time to save (404).
+- **A deleted puzzle** leaves the stopwatch and its time (`ON DELETE SET NULL`); a merge moves it to the kept puzzle.
 - Not done: a reload while offline shows the site's offline page (the stopwatch page is not kept offline by the service
   worker) - the taps are safe in the outbox and sent when the page is opened again online.
 

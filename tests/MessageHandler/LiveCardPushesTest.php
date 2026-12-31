@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Entity\Stopwatch;
 use SpeedPuzzling\Web\Message\AddPuzzleToCompetitionRound;
 use SpeedPuzzling\Web\Message\AssignStopwatchPuzzle;
 use SpeedPuzzling\Web\Message\DeliverLiveCard;
@@ -21,6 +23,7 @@ use SpeedPuzzling\Web\Message\ResetStopwatch;
 use SpeedPuzzling\Web\Message\ResumeStopwatch;
 use SpeedPuzzling\Web\Message\SendStopwatchCards;
 use SpeedPuzzling\Web\Message\SignOutPushDevice;
+use SpeedPuzzling\Web\Message\StartStopwatch;
 use SpeedPuzzling\Web\Message\StopStopwatch;
 use SpeedPuzzling\Web\MessageHandler\DeliverLiveCardHandler;
 use SpeedPuzzling\Web\MessageHandler\EndStoppedStopwatchCardHandler;
@@ -167,6 +170,39 @@ final class LiveCardPushesTest extends KernelTestCase
         self::assertSame(['id' => 'stopwatch-' . self::STOPPED, 'rev' => 5], array_intersect_key((array) $aps['content-state'], ['id' => 1, 'rev' => 1]));
         self::assertSame(['event' => 'end', 'id' => 'stopwatch-' . self::STOPPED, 'rev' => 5], self::androidSays($requests[1]['body']));
         self::assertSame(0, $this->rowCount('SELECT COUNT(*) FROM live_card_token'), 'an ended card has no token any more');
+    }
+
+    public function testTheFirstStartOfAStopwatchThatNeverRanIsToldLikeAContinue(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $player = $entityManager->find(Player::class, PlayerFixture::PLAYER_REGULAR);
+        self::assertNotNull($player);
+        $stopwatch = new Stopwatch(Uuid::uuid7(), $player, null);
+        $entityManager->persist($stopwatch);
+        $entityManager->flush();
+        $id = $stopwatch->id->toString();
+
+        // No card to register for while it never ran
+        $this->iPhone('iphone-early', $id);
+        self::assertSame(0, $this->rowCount('SELECT COUNT(*) FROM live_card_token'));
+
+        $this->android('android-0001');
+        $this->android('android-tapped');
+        $start = new StartStopwatch($stopwatch->id, PlayerFixture::PLAYER_REGULAR_USER_ID, null, tappedMillisecondsAgo: 2000);
+        $this->on('android-tapped', $start);
+        $this->workOff();
+
+        self::assertCount(1, PushHttpMock::requests(), 'not the phone that was tapped');
+        $said = self::androidSays(PushHttpMock::requests()[0]['body']);
+        self::assertSame('update', $said['event']);
+        $card = (array) $said['card'];
+        self::assertSame(2, $card['rev']);
+        self::assertSame(['label' => 'Running', 'clock' => ['mode' => 'up', 'atMs' => TestClock::now()->getTimestamp() * 1000 - 2000]], $card['left']);
+
+        // Sent again (its answer was lost): nothing changes, nothing is told
+        PushHttpMock::reset();
+        $this->on('android-tapped', $start);
+        self::assertSame([], $this->sent(SendStopwatchCards::class));
     }
 
     public function testAFinishedStopwatchTakesTheCardsAway(): void

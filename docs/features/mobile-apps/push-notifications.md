@@ -172,7 +172,7 @@ sandbox), app version, created / last registered (`last_seen_at` moves only on a
 
 ## Lock screen cards: which phones hear of a change
 
-A stopwatch that is stopped, continued, saved, reset, renamed or gets another puzzle on one device changes the card
+A stopwatch that is started, stopped, continued, saved, reset, renamed or gets another puzzle on one device changes the card
 (`lock-screen.md`) on the player's other phones. The two platforms are found in two ways, because only Apple gives a card an address of
 its own:
 
@@ -196,7 +196,8 @@ phone (`HandledOutsideTransaction`, the retries of `DeliverPush`).
 
 - **The words are made when it is sent**, for the player signed in on that phone (`StopwatchCards::push()`): their language, best time and
   switches, a puzzle that is secret at that moment. A change queued before a newer one is not sent any more (`rev`), nor one older than 8 hours.
-- **"May this player open this stopwatch?"** is asked in one place, `StopwatchCardAccess`: when a token is told and again when a push goes.
+- **"May this player open this stopwatch?"** is asked in one place, `StopwatchCardAccess`, by the rule of the stopwatch itself
+  (`GetStopwatch::byId()` with the player's id, the read side of `Stopwatch::isUsedBy()`): when a token is told and again when a push goes.
   No longer theirs, saved or deleted = the card gets an `end` that names nothing.
 - **`timestamp` is the server's now**, never the tap's moment: an iPhone drops a push older than the card's last change.
 - **Tokens** come through the page (`POST /native/live-card/register`, `RegisterLiveCardTokenController`) or, while no page is open, from the app

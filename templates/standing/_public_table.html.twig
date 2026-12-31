@@ -6,7 +6,8 @@
 
     Variables: table (PublicStandingTable), standing (PublishedStandingRef), round_route, route_params, calm (true on our
     own page: the small table, DESIGN.md "Tables"; without it the look the embed keeps on other sites), names_waiting (a phone reads which rounds
-    are not published yet; not on an online event until 28 February 2027, docs/TODO.md).
+    are not published yet) and you_goes_under ("You" goes under one's own name where the line has no room for both), these
+    two not on an online event until 28 February 2027 (docs/TODO.md).
 #}
     <p class="small mb-1" data-standing-state>
         {% if table.provisional %}
@@ -56,7 +57,7 @@
 
                         <td class="lb-solver">
                             {% for entrant in public_row.entrants %}
-                                {{ include('_leaderboard_player.html.twig', {player: entrant, small: public_row.isTeam, show_tier: false, says_you: calm|default(false)}) }}
+                                {{ include('_leaderboard_player.html.twig', {player: entrant, small: public_row.isTeam, show_tier: false, says_you: calm|default(false), marks_you: you_goes_under|default(false)}) }}
                             {% endfor %}
 
                             {% if (public_row.isTeam and public_row.teamName is not null) or not row.complete %}

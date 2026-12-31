@@ -42,6 +42,9 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         load: { [weak self] in self?.loadLostPage() }
     )
 
+    /// How wide the window was when the web view left this screen, and Hotwire took a picture of its page
+    private var widthLeft: CGFloat?
+
     /// How Hotwire held this screen when it appeared last, for the lost-page report
     private var holdAtAppear: RevealedPage.Hold?
 
@@ -62,6 +65,8 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         super.viewDidLoad()
         paintGround()
         loading.install(in: visitableView)
+        // An iPad's window got narrow or wide: the tabs change their place, and with them the room the page has
+        registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (page: MspWebViewController, _) in page.insetUnderGlassBars() }
 
         guard isSheetRoot else { return }
 
@@ -76,6 +81,12 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         holdAtAppear = RevealedPage.hold(of: self)
         // The template, never the path itself: paths carry tokens
         LostPage.logger.debug("appears \(DiagnosticsScrubber.pathTemplate(of: self.initialVisitableURL), privacy: .public): \(self.holdAtAppear?.rawValue ?? "-", privacy: .public), reason \(String(describing: self.appearReason), privacy: .public)")
+        // Before Hotwire shows its picture of the page: one of another width would flash in an iPad's resized window
+        if let widthLeft, let width = navigationController?.view.bounds.width, width != widthLeft {
+            visitableView.clearScreenshot()
+            loading.pictureTakenAway()
+        }
+        widthLeft = nil
         super.viewWillAppear(animated)
         pageLook.wear()
         pageLook.coverOldPicture()
@@ -171,6 +182,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
     }
 
     override func visitableWillDeactivateWebView() {
+        widthLeft = navigationController?.view.bounds.width
         loading.webViewWillLeave()
         super.visitableWillDeactivateWebView()
         lostPage.check()
@@ -277,10 +289,11 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         }
     }
 
-    /// How far the tab bar reaches over the tab's screens from the bottom (0 without a visible bar). Measured in the tab
+    /// How far the tab bar reaches over the tab's screens from the bottom (0 without a visible bar, and with the tabs at the top
+    /// of an iPad's window). Measured in the tab
     /// bar controller, whose full height a tab's screen spans - also for a tab loading in the background (TabPreload)
     private var tabBarOverlap: CGFloat {
-        guard let controller = tabBarController, !controller.tabBar.isHidden else { return 0 }
+        guard let controller = tabBarController, !controller.tabBar.isHidden, !TabsPlace.isAtTop(in: controller) else { return 0 }
         let bar = controller.tabBar.frame
         return GlassTabBar.overlap(barTop: bar.minY, barHeight: bar.height, viewHeight: controller.view.bounds.height)
     }

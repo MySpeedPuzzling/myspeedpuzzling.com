@@ -55,9 +55,11 @@ jobs:
         runs-on: macos-26
         # A green run takes ~5 min on the runner (queue time does not count): a stuck simulator fails the job instead
         # of holding a macOS runner for the default 6 hours
-        timeout-minutes: 30
+        timeout-minutes: 45
         steps:
             -   uses: actions/checkout@v7
+            -   name: Every popover has a source (iPad)
+                run: ./check-popovers.sh
             # The newest installed Xcode, preferably 27+: App Store Connect wants the iOS 27 SDK (ITMS-90725, mandatory
             # from April 2027) and the runner image's default can lag behind
             -   name: Select Xcode
@@ -118,8 +120,8 @@ jobs:
                         -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build/dd \
                         -clonedSourcePackagesDirPath build/SourcePackages \
                         CODE_SIGNING_ALLOWED=NO build-for-testing
-            -   name: iPhone only
-                run: ./check-iphone-only.sh build/dd/Build/Products
+            -   name: iPhone and iPad (device families, orientations)
+                run: ./check-devices.sh build/dd/Build/Products
             # Booted explicitly and waited for before the tests, so `xcodebuild test` never races a half-booted simulator
             # (the launch timeouts of 2026-12-02). Not in parallel with the build: tried on #528, the boot starved the
             # runner's CPU - XcodeGen 1 s -> 33 s, build ~50 s -> 6.5 min.
@@ -158,6 +160,37 @@ jobs:
                         fi
                     done
                     exit 1
+            # The same build on iPads (docs/features/mobile-apps/ipad.md): the narrowest full screen there is (mini, 744 points) with
+            # the unit tests, the largest for its look. The pictures of both stay with the run
+            -   name: iPad (unit + launch in both orientations)
+                timeout-minutes: 20
+                run: |
+                    set -o pipefail
+                    xcrun simctl shutdown "${{ steps.sim.outputs.udid }}" || true
+                    for ipad in "iPad mini" "iPad Pro 13"; do
+                        udid=$(xcrun simctl list devices available -j | NAME="$ipad" python3 -c "import json,os,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith(os.environ['NAME'])))")
+                        only=(-only-testing:MySpeedPuzzlingUITests/IPadLaunchTests)
+                        [ "$ipad" = "iPad mini" ] && only+=(-only-testing:MySpeedPuzzlingTests -skip-testing:MySpeedPuzzlingTests/StoreKitBillingTests)
+                        xcrun simctl boot "$udid"
+                        xcrun simctl bootstatus "$udid" -b
+                        result="build/${ipad// /-}.xcresult"
+                        passed=0
+                        xcodebuild -project MySpeedPuzzling.xcodeproj -scheme MySpeedPuzzling \
+                            -destination "id=$udid" -derivedDataPath build/dd \
+                            -clonedSourcePackagesDirPath build/SourcePackages -resultBundlePath "$result" \
+                            "${only[@]}" -retry-tests-on-failure -test-iterations 2 \
+                            CODE_SIGNING_ALLOWED=NO test-without-building || passed=$?
+                        xcrun xcresulttool export attachments --path "$result" --output-path "build/pictures/${ipad// /-}" || true
+                        xcrun simctl shutdown "$udid"
+                        [ "$passed" = 0 ] || exit "$passed"
+                    done
+            -   if: always()
+                uses: actions/upload-artifact@v7
+                with:
+                    name: ipad-pictures
+                    path: ios/build/pictures
+                    if-no-files-found: ignore
+                    retention-days: 7
             -   if: failure()
                 uses: actions/upload-artifact@v7
                 with:
@@ -244,9 +277,9 @@ jobs:
                         MSP_DISPLAY_NAME="$DISPLAY_NAME" \
                         MSP_LINK_HOST="$LINK_HOST" \
                         archive
-            # Before the upload: an iPad in a released version could never be taken back
-            -   name: iPhone only
-                run: ./check-iphone-only.sh "$RUNNER_TEMP/MySpeedPuzzling.xcarchive/Products/Applications"
+            # Before the upload: the iPad in a released version can never be taken back, so not before 1.6.0
+            -   name: iPhone and iPad (device families, orientations, version)
+                run: ./check-devices.sh "$RUNNER_TEMP/MySpeedPuzzling.xcarchive/Products/Applications" upload
             # Without the shared Keychain group the My puzzling widget never finds the player's token
             -   name: Keychain group shared with the widget
                 run: ./check-keychain-group.sh "$RUNNER_TEMP/MySpeedPuzzling.xcarchive/Products/Applications"

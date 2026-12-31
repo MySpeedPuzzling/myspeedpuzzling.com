@@ -77,10 +77,10 @@ checked, **open** = code or doc work still to do, **Jan** = console, phone or pr
 Guideline numbers in brackets.
 
 **Binary (iOS)**
-- [x] done - iPhone only (`TARGETED_DEVICE_FAMILY: "1"` on the app **and** the widget target, `ios/project.yml`; the
-  project-wide value alone lost to XcodeGen's preset, so builds up to 1337 claimed the iPad too - found at the submission
-  2026-12-14, `ios/check-iphone-only.sh` guards every build): screenshots for the 6.9" iPhone only
-  (1320 × 2868 or 1290 × 2796, portrait), no iPad set. App Review may still open it on an iPad in compatibility mode.
+- [x] done - iPhone only up to 1.5.0; **iPhone and iPad from 1.6.0** ([ipad.md](ipad.md)): `TARGETED_DEVICE_FAMILY: "1,2"` on the app
+  **and** the widget target, checked in every build by `ios/check-devices.sh`, which lets no iPad into an upload before 1.6.0 - a released
+  iPad can never be taken back. The store then wants iPad screenshots as well as those for the 6.9" iPhone
+  (1320 × 2868 or 1290 × 2796, portrait).
 - [x] done - `ITSAppUsesNonExemptEncryption = NO` (HTTPS only): no export compliance question per build.
 - [x] done - Usage strings in 6 locales: camera, microphone, photo library and, since 2026-12-07, **adding to the
   photo library** (`NSPhotoLibraryAddUsageDescription` - the share sheet's "Save Image" of a result card or QR code,

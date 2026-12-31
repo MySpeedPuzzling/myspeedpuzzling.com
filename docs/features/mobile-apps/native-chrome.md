@@ -194,7 +194,8 @@ minimum version compares `app.version` only; the minimum build compares the buil
   scanner asks once (the system prompt). **Permission strings** in 6 locales (`InfoPlist.strings`), including
   `NSMicrophoneUsageDescription`: the site's photo fields have no `accept`, so iOS offers video, which records sound -
   without the string that crashed the app. The add-result form itself is unchanged.
-- **Portrait only** (Jan 2026-12-04, "yes portrait only including android"; reverses V1-PLAN §8 row 9): iOS answers
+- **Portrait only** (Jan 2026-12-04, "yes portrait only including android"; reverses V1-PLAN §8 row 9; an iPad turns from 1.6.0 on,
+  [ipad.md](ipad.md)): iOS answers
   `.portrait` from `AppDelegate.application(_:supportedInterfaceOrientationsFor:)` (`AppOrientation`) - `Info.plist`
   keeps all four orientations, because App Store upload validation refused a portrait-only list (84a54e098); the
   running app's answer replaces the list (`AppOrientationTests`). Android `screenOrientation="portrait"` on

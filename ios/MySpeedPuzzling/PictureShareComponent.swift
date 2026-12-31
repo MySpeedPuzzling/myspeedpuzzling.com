@@ -54,7 +54,7 @@ final class PictureShareComponent: BridgeComponent {
             return
         }
 
-        let sheet = UIActivityViewController(activityItems: files, applicationActivities: nil)
+        let sheet = SharePopover.make(files, for: screen, web: (screen as? Visitable)?.visitableView.webView)
         var told = false
         let tell = { [weak self] (result: String) in
             guard !told else { return }
@@ -74,8 +74,6 @@ final class PictureShareComponent: BridgeComponent {
                 }
             }
         }
-        sheet.popoverPresentationController?.sourceView = screen.view
-        sheet.popoverPresentationController?.sourceRect = CGRect(x: screen.view.bounds.midX, y: screen.view.bounds.midY, width: 0, height: 0)
         screen.present(sheet, animated: true)
         await answer(message, Answer(result: PictureShare.opened, tells: true))
     }

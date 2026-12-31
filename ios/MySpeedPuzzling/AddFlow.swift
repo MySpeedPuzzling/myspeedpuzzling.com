@@ -135,7 +135,8 @@ final class MspTabBarController: HotwireTabBarController {
     /// The bar lays its buttons out after this controller's own layout: tried again until they are there (at most a second)
     private func updateContrast(attempts: Int) {
         DispatchQueue.main.asyncAfter(deadline: .now() + (attempts == 10 ? 0 : 0.1)) { [weak self] in
-            guard let self, !self.contrast.update(self.tabBar, selectedIndex: self.selectedIndex), attempts > 1 else { return }
+            // At the top of an iPad's window the tabs are words between our buttons: nothing to put behind them
+            guard let self, !TabsPlace.isAtTop(in: self), !self.contrast.update(self.tabBar, selectedIndex: self.selectedIndex), attempts > 1 else { return }
             self.updateContrast(attempts: attempts - 1)
         }
     }

@@ -256,12 +256,29 @@ extension MspTabBarController {
     }
 }
 
+/// Where the system shows the five tabs. In a wide window of an iPad they float at the top, between the buttons of the
+/// navigation bar (iPadOS 18+), else they are the bar at the bottom. It changes while a window is resized
+/// (docs/features/mobile-apps/ipad.md)
+enum TabsPlace {
+    /// Pure: what UIKit goes by
+    static func isAtTop(idiom: UIUserInterfaceIdiom, width: UIUserInterfaceSizeClass) -> Bool {
+        guard #available(iOS 18.0, *) else { return false }
+        return idiom == .pad && width == .regular
+    }
+
+    @MainActor static func isAtTop(in controller: UITabBarController) -> Bool {
+        isAtTop(idiom: controller.traitCollection.userInterfaceIdiom, width: controller.traitCollection.horizontalSizeClass)
+    }
+}
+
 /// iOS 26+ (review R1-2): the page scrolls on under the floating Liquid Glass tab bar, as native lists do - the glass
 /// shows the content through it instead of a hard edge and an empty band around the capsule. MspWebViewController gives
 /// the web view the bar's strip as obscured inset (WebKit's layout viewport ends above the bar, so `position: fixed`
 /// elements stay above it) and as scroll inset (the last row scrolls up above the bar); MspWebView keeps the strip out
 /// of `env(safe-area-inset-bottom)`. The page sees the same viewport as when it ended above the bar (simulator iOS 26.1
 /// and 27.2, native-chrome.md "Night 2026-12-04"). iOS 17-18 keep the page ending at the opaque classic bar.
+///
+/// On an iPad the bar may stand at the top (TabsPlace): it covers nothing at the bottom then.
 enum GlassTabBar {
     static var extendedEdges: UIRectEdge {
         if #available(iOS 26.0, *) { return .bottom }
@@ -305,6 +322,17 @@ final class MspWebView: WKWebView {
     }
 
     let answerClock = AnswerClock()
+
+    /// Where the page was touched last, and when (seconds since the start of the device): the share sheet of an iPad comes from
+    /// there (SharePopover)
+    private(set) var lastTouch: (point: CGPoint, at: TimeInterval)?
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let view = super.hitTest(point, with: event)
+        // Not a pointer that only passes over the page
+        if view != nil, let event, event.type == .touches { lastTouch = (point, event.timestamp) }
+        return view
+    }
 
     @discardableResult
     override func load(_ request: URLRequest) -> WKNavigation? {

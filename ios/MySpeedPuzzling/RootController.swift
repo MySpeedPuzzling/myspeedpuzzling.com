@@ -15,9 +15,14 @@ final class RootController: UIViewController {
     let menuHost = UIView()
     /// Behind the clock: the menu's lines go under it when they are scrolled, never through it
     private let menuClock = UIView()
+    private lazy var menuClockBottom = menuClock.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor)
     private(set) lazy var menuWidth = menuHost.widthAnchor.constraint(equalToConstant: 0)
     /// VoiceOver's two-finger scrub; true when it closed something
     var onAccessibilityEscape: () -> Bool = { false }
+
+    /// The window has another size (an iPad's window, turned or dragged)
+    var onResize: () -> Void = {}
+    private var laidOutSize: CGSize?
 
     static let corners: CGFloat = 44
 
@@ -55,7 +60,7 @@ final class RootController: UIViewController {
             menuClock.topAnchor.constraint(equalTo: menuHost.topAnchor),
             menuClock.leadingAnchor.constraint(equalTo: menuHost.leadingAnchor),
             menuClock.trailingAnchor.constraint(equalTo: menuHost.trailingAnchor),
-            menuClock.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            menuClockBottom,
         ])
 
         addChild(content)
@@ -63,6 +68,27 @@ final class RootController: UIViewController {
         fill(card, with: clip)
         fill(clip, with: content.view)
         content.didMove(toParent: self)
+
+        if traitCollection.userInterfaceIdiom == .pad {
+            let tell = { (root: RootController) in CrashReporting.window(isWide: root.traitCollection.horizontalSizeClass == .regular) }
+            registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (root: RootController, _) in tell(root) }
+            tell(self)
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        menuClockBottom.constant = windowControlsHeight
+        let before = laidOutSize
+        laidOutSize = view.bounds.size
+        if let before, before != view.bounds.size { onResize() }
+    }
+
+    /// How far the three dots of an iPad's window reach below the clock: the menu lies in their corner. The card does not need
+    /// it, a navigation bar moves its buttons beside them by itself. 0 on an iPhone and in a window without them
+    var windowControlsHeight: CGFloat {
+        guard #available(iOS 26.0, *), traitCollection.userInterfaceIdiom == .pad else { return 0 }
+        return max(0, view.edgeInsets(for: .safeArea(cornerAdaptation: .vertical)).top - view.safeAreaInsets.top)
     }
 
     /// Constraints, not frames: a frame set while the card is moved aside would fight with its transform

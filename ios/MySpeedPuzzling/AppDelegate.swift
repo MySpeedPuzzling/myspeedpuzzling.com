@@ -42,12 +42,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         PushNotifications.shared.didFailToRegister()
     }
 
-    /// Portrait only (Jan 2026-12-04, docs/features/mobile-apps/native-chrome.md "Portrait only"): the app no longer
-    /// turns with the phone - every sheet, the system browser sheets and the camera pages included. Locked here rather
+    /// Portrait only on the iPhone (Jan 2026-12-04, docs/features/mobile-apps/native-chrome.md "Portrait only"): the app no
+    /// longer turns with the phone - every sheet, the system browser sheets and the camera pages included. Locked here rather
     /// than in Info.plist: App Store upload validation refused a portrait-only UISupportedInterfaceOrientations (commit
     /// 84a54e098), and once the app runs this answer replaces that list.
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        AppOrientation.supported
+        AppOrientation.supported(on: UIDevice.current.userInterfaceIdiom)
     }
 
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
@@ -184,7 +184,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-/// The orientations the app shows (AppDelegate) - portrait only, the button at the bottom
+/// The orientations the app shows (AppDelegate): on the iPhone portrait only, the button at the bottom; an iPad every one -
+/// iPadOS turns the window whatever an app says (docs/features/mobile-apps/ipad.md)
 enum AppOrientation {
-    static let supported: UIInterfaceOrientationMask = .portrait
+    static func supported(on idiom: UIUserInterfaceIdiom) -> UIInterfaceOrientationMask {
+        idiom == .pad ? .all : .portrait
+    }
 }

@@ -45,6 +45,8 @@ final class VerifyViewController: UIViewController, WKNavigationDelegate {
         // The default data store = the cookie store of the app's Hotwire web views; the same user agent as theirs
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
+        // As Hotwire's web views: an iPad would else say it is a Mac here, and be another visitor to the check
+        configuration.defaultWebpagePreferences.preferredContentMode = .mobile
         configuration.applicationNameForUserAgent = Hotwire.config.userAgent
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self

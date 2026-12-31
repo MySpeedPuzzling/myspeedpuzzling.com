@@ -66,6 +66,7 @@ final class SideMenu: NSObject {
             return true
         }
         root.view.addGestureRecognizer(pan)
+        root.onResize = { [weak self] in self?.windowChanged() }
 
         page.onProposal = { [weak self] in self?.open($0) }
         page.policy = { [weak self] action in
@@ -238,6 +239,20 @@ final class SideMenu: NSObject {
         animator.startAnimation()
     }
 
+    /// An iPad's window was turned or resized: the menu is as wide as it may be there, and the card lies where it belongs
+    private func windowChanged() {
+        page.keepClear(of: root.windowControlsHeight)
+        guard isAside else { return }
+        letGoOfTheFinger()
+        halt()
+        root.menuWidth.constant = motion.width
+        place(isOpen ? 1 : 0)
+        // The shadow is drawn from the card's outline
+        root.card.layoutIfNeeded()
+        root.setAside(true)
+        if !isOpen { arrived() }
+    }
+
     /// Stops where it is on the way
     private func halt() {
         animator?.stopAnimation(true)
@@ -274,6 +289,7 @@ final class SideMenu: NSObject {
         if aside {
             root.menuWidth.constant = motion.width
             root.view.layoutIfNeeded()
+            page.keepClear(of: root.windowControlsHeight)
             place(progress)
             root.view.endEditing(true)
             page.loadIfNeeded()
@@ -322,6 +338,8 @@ final class SideMenu: NSObject {
 extension SideMenu: UIGestureRecognizerDelegate {
     func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         if isAside { return true }
+        // The strip with the tabs in it slides them under the finger, and an iPad's window is moved by it
+        if TabsPlace.isAtTop(in: tabs), touch.location(in: root.view).y < tabs.view.safeAreaInsets.top { return false }
         return canOpen && !Self.belongsToSomethingElse(touch.view, in: root.view)
     }
 

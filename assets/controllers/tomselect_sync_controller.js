@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
+import { showWaitingRows } from '../waiting_rows.js';
 
 /**
  * Enhances a <select> bound to a LiveComponent model with Tom Select.
@@ -41,7 +42,7 @@ export default class extends Controller {
         const remoteOptions = this.hasOptionsUrlValue && this.optionsUrlValue !== '';
         const remoteSearch = !remoteOptions && this.hasSearchUrlValue && this.searchUrlValue !== '';
 
-        this.tomSelect = new TomSelect(this.element, {
+        const options = {
             // No sortField override: options keep the order the server produced
             // (brands are intentionally ordered by popularity).
             // Typing happens in the control itself, like the add-form selects -
@@ -72,7 +73,14 @@ export default class extends Controller {
                 // it answered is shown as it came
                 score: () => () => 1,
             } : {}),
-        });
+        };
+
+        if (options.load) {
+            // Only one query's answer is listed, with the selected one
+            showWaitingRows(options, { kind: this.optionsKeyValue === 'manufacturers' ? 'logo' : 'words', whole: remoteOptions, replaces: remoteSearch });
+        }
+
+        this.tomSelect = new TomSelect(this.element, options);
 
         this.tomSelect.on('change', () => {
             this.tomSelect.blur();
@@ -127,8 +135,6 @@ export default class extends Controller {
                 return;
             }
 
-            // Only this query's options - clearOptions() keeps the selected one
-            this.tomSelect.clearOptions();
             callback(data[this.optionsKeyValue] ?? []);
         } catch (e) {
             callback();

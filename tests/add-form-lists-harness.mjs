@@ -671,6 +671,7 @@ async function keysScenario(item, form, application) {
             failedHeights: [form.querySelector('[data-testid="list-failed"]'), tom('puzzle').dropdown.querySelector('.ts-list-failed')].map((box) => box?.offsetHeight ?? 0),
             nothingFound: ['brand', 'puzzle', 'competition'].flatMap((name) => (tom(name).isOpen ? [...tom(name).dropdown_content.querySelectorAll('.no-results')].map((row) => `${name}: ${row.innerHTML}`) : [])),
             competitionOpen: tom('competition').isOpen,
+            competitionFailed: tom('competition').isOpen ? (tom('competition').dropdown.querySelector('.ts-list-failed')?.textContent ?? null) : null,
             competitionLoading: tom('competition').isOpen && tom('competition').dropdown_content.querySelector('.spinner') !== null,
             failedLines: form.querySelectorAll('.ts-list-failed').length,
         });
@@ -717,7 +718,8 @@ async function scenario(item) {
         competitions: item.competitionAnswers ?? [{ status: 200, body: COMPETITIONS, delayMs: item.competitionDelayMs ?? 0 }],
     };
 
-    window.document.body.innerHTML = page(item.page ?? {});
+    window.document.body.innerHTML = page(item.page ?? {})
+        + '<div id="toast-container" data-lost-view="Not loaded" data-again-text="Again" data-working-text="Loading" data-slow-text="Slow"></div>';
     const form = window.document.querySelector('form');
     const brandInput = form.querySelector('[name="puzzle_add_form[brand]"]');
     const competitionInput = form.querySelector('[name="puzzle_add_form[competition]"]');

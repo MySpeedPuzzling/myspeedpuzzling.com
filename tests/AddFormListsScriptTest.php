@@ -1573,11 +1573,11 @@ final class AddFormListsScriptTest extends TestCase
      * @param array<string, mixed> $scenario
      */
     #[DataProvider('provideEventsNotKnown')]
-    public function testAnEventSearchThatFailedSaysNothing(array $scenario): void
+    public function testAnEventSearchThatFailedSaysSoAndNeverThatNothingWasFound(array $scenario): void
     {
         [$step] = $this->typed([['into' => 'competition', 'keys' => 'zz', 'wait' => 1500]], $scenario);
 
-        self::assertSame([[], false], [$step['nothingFound'], $step['competitionOpen']]);
+        self::assertSame([[], true, 'Not loadedAgain'], [$step['nothingFound'], $step['competitionOpen'], $step['competitionFailed']]);
     }
 
     /**

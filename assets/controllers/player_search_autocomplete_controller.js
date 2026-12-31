@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { playerFace } from '../player_face.js';
+import { showWaitingRows } from '../waiting_rows.js';
 
 export default class extends Controller {
     static values = {
@@ -63,5 +64,7 @@ export default class extends Controller {
                 .then(data => callback(data))
                 .catch(() => callback());
         };
+
+        showWaitingRows(event.detail.options, { kind: 'person' });
     }
 }

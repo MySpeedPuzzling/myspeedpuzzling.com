@@ -4,6 +4,7 @@ import { Modal } from 'bootstrap';
 import { getComponent } from '@symfony/ux-live-component';
 import { chooseTranslation } from '../translation_choice.js';
 import { ownIconHtml } from '../own_icon.js';
+import { showWaitingRows } from '../waiting_rows.js';
 
 // "Your favorites" shows this many rows, then "Show all (N)"; with more favorites than that it gets a filter too
 const FAVORITES_PREVIEW = 8;
@@ -453,7 +454,7 @@ export default class extends Controller {
                 return;
             }
 
-            this.tomSelect = new TomSelect(this.searchTarget, {
+            const options = {
                 valueField: 'ref',
                 labelField: 'label',
                 searchField: ['label', 'sub', 'members'],
@@ -473,14 +474,16 @@ export default class extends Controller {
                     option: (item) => `<div class="cmp-option cmp-option--result${item.disabled ? ' is-added' : ''}">${this.optionHtml(item, { added: item.disabled, plus: false, star: true })}</div>`,
                     item: (item) => `<div>${escapeHtml(item.label)}</div>`,
                     no_results: () => `<div class="no-results">${escapeHtml(this.textsValue.noResults)}</div>`,
-                    loading: () => `<div class="no-results">${escapeHtml(this.textsValue.loading)}</div>`,
                 },
                 onItemAdd: (ref) => {
                     this.tomSelect.clear(true);
                     this.tomSelect.clearOptions();
                     this.pick(ref);
                 },
-            });
+            };
+
+            showWaitingRows(options, { kind: 'compared', replaces: true });
+            this.tomSelect = new TomSelect(this.searchTarget, options);
 
             // Enter never submits or navigates: with something typed TomSelect picks the highlighted option, on an
             // empty box it does nothing
@@ -524,7 +527,6 @@ export default class extends Controller {
                     ? (Array.isArray(data) ? data : []).map((person) => this.personItem(person))
                     : this.teamsFromSearch(data);
 
-                this.tomSelect.clearOptions();
                 callback(items.map((item) => ({ ...item, disabled: excluded.has(item.ref) })));
             })
             .catch(() => callback());

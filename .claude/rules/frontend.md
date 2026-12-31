@@ -135,6 +135,8 @@ address to nobody. Two independent halves:
   rows' boxes, after 10 s and on a failure "Try again". Never a spinner of its own. In a window somebody opened the shapes stand from the start
   (`ls-now` on the place: the bell, `players/_card_waiting.html.twig`, the line-up sheet). The page's own window (`modal-frame`) does it
   by itself, after 300 ms, and holds what was tapped pressed until then (`data-window-coming`): a link needs nothing for it.
+- **A picker that fetches its entries = `showWaitingRows()`** (`assets/waiting_rows.js`, last before Tom Select starts; loading.md "An open list"): grey rows after 1 s,
+  words after 10 s and on a failure (`callback()` without a list = it failed, `callback([])` = there is none). People offered before anything is typed: `fetchFirstRows()`, never waited for before the picker is there. `TurningWheelGuardTest`, `WaitingRowsScriptTest`.
 - **A list a Live component filters or sorts = `ls-list`** around its rows and their number, never around the filters: the old rows stay
   and fade after 1 s (`_loading.scss` reads the component's `aria-busy`; nothing fades for "Show more"). No `data-loading="show"` wheel.
 - **A Live component's request that was cut off** ends by itself and is said once (`assets/live_lost_request.js`): a view "This did

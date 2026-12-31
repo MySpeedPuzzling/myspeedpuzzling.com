@@ -1,0 +1,150 @@
+// The open list of a picker while its entries are on their way (assets/waiting_rows.js; docs/design-system/loading.md "An open list"):
+// grey rows in the boxes of the real ones, so nothing moves when they come. The script says what is seen when
+
+// Instead of Tom Select's turning wheel, whose class it keeps
+.ts-dropdown .ts-waiting {
+  display: block;
+  width: auto;
+  height: auto;
+  margin: 0;
+
+  &::after {
+    content: none;
+  }
+}
+
+// The box of an `.option`
+.ts-waiting__row {
+  padding: 3px .75rem;
+
+  .ts-create-last & {
+    @media (pointer: coarse) {
+      min-height: 44px;
+      align-content: center;
+    }
+  }
+
+  .ls-block,
+  .ls-face {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+
+  // A line of words keeps its height, whatever the letters
+  .ls-bar {
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .pick-row__name {
+    display: block;
+  }
+
+  .pick-row__facts > span::before {
+    content: none;
+  }
+
+  // As between two real rows
+  & + & .pick-row::before {
+    content: "";
+    position: absolute;
+    top: -3px;
+    inset-inline: -.75rem;
+    border-top: 1px solid $line;
+  }
+
+  .cmp-option .ls-face {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+  }
+}
+
+.ts-waiting__two {
+  flex: 1;
+
+  > .ls-bar {
+    display: block;
+  }
+
+  > .ls-bar + .ls-bar {
+    margin-top: .4375rem;
+  }
+}
+
+// A person on one line: the small face and the name (`.copuzzler-avatar`)
+.ts-waiting__person {
+  display: flex;
+  align-items: center;
+
+  > .ls-face {
+    width: 28px;
+    height: 28px;
+    margin-right: .4rem;
+    border-radius: 50%;
+  }
+}
+
+// A brand of a filter: its small logo and its name
+.ts-waiting__logo {
+  display: flex;
+  align-items: center;
+
+  > .ls-block {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin-right: .5rem;
+    border-radius: var(--#{$prefix}border-radius-sm);
+  }
+}
+
+// Nothing is known in the first second, so nothing is shown. The list is there already: it has its size when it comes into sight
+.ts-dropdown.ts-waits-quiet {
+  visibility: hidden !important; // Tom Select writes "visible" on the element when it opens
+}
+
+.ts-dropdown.ts-waits-empty {
+  > .ts-dropdown-content {
+    position: relative;
+    overflow: hidden;
+
+    // A finger's list has no room over its rows (_tom-select.scss)
+    .ts-create-last & {
+      @media (pointer: coarse) {
+        padding-block: 0 2px;
+      }
+    }
+  }
+
+  // Whoever cannot see yet what there is adds it a second time
+  .create {
+    display: none;
+  }
+}
+
+// The last answer's rows while the next one is on its way
+.ts-dropdown.ts-waits-over .ts-dropdown-content {
+  .option,
+  .optgroup-header,
+  .no-results {
+    opacity: .5;
+    transition: opacity .2s;
+  }
+}
+
+// In place of the last row that is seen
+.ts-waiting__late {
+  position: absolute;
+  inset: auto 0 0;
+  min-height: 56px;
+  // A small phone's keyboard leaves less than large letters need: the words scroll, from their first line on
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: flex-start;
+  align-content: safe center;
+  padding-block: .25rem;
+  background: $raised;
+}

@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { playerFaceHtml } from '../player_face.js';
+import { fetchFirstRows, showWaitingRows } from '../waiting_rows.js';
 
 /**
  * "They have an account now" of a guest on the Pairs & teams page: finds the player by name or by code.
@@ -48,13 +49,26 @@ export default class extends Controller {
 
         this.loading = true;
 
-        Promise.all([import('tom-select'), this.loadSuggestions()]).then(([{ default: TomSelect }, people]) => {
+        import('tom-select').then(({ default: TomSelect }) => {
             if (!this.element.isConnected || this.tomSelect) {
                 return;
             }
 
-            this.tomSelect = new TomSelect(this.inputTarget, this.options());
-            people.forEach(person => this.tomSelect.addOption({ ...this.ranked(person), suggested: 1 }));
+            const options = this.options();
+            showWaitingRows(options, { kind: 'person' });
+            this.tomSelect = new TomSelect(this.inputTarget, options);
+            fetchFirstRows(this.tomSelect, isAgain => this.loadSuggestions(isAgain), people => {
+                people.forEach(person => {
+                    const option = { ...this.ranked(person), suggested: 1 };
+
+                    // Somebody named like the guest may be here already, as a stranger (preloadGuestName())
+                    if (this.tomSelect?.options[option.code]) {
+                        this.tomSelect.updateOption(option.code, option);
+                    } else {
+                        this.tomSelect?.addOption(option);
+                    }
+                });
+            });
             this.preloadGuestName();
         }).catch(() => {
             // The plain code input keeps working
@@ -103,18 +117,17 @@ export default class extends Controller {
         };
     }
 
-    loadSuggestions() {
+    loadSuggestions(isAgain) {
         const url = this.suggestionsUrlValue;
 
-        if (!suggestionsCache.has(url)) {
+        if (isAgain || !suggestionsCache.has(url)) {
             suggestionsCache.set(url, fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
                 .then(response => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
                 .then(data => data.people || [])
-                .catch(() => {
+                .catch((error) => {
                     suggestionsCache.delete(url);
 
-                    // Search by name and code still works without them
-                    return [];
+                    throw error;
                 }));
         }
 

@@ -164,6 +164,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: the standings of an online event name the rounds not published yet on a phone too - `names_waiting`
   goes from `standing/_public_table.html.twig` with `isOnline` of `PublicStandingHead` and `PublicStandingTableView`
 
+## The month's picture editor while it opens (`docs/design-system/loading.md`, 2026-12-31)
+
+- [ ] Its main button says "Share", then "Save 3 pages", and gets narrower when "This page" comes beside it: its final words and width from the
+      start, where the page can know them.
+
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
@@ -380,6 +385,8 @@ On both phones with an app 1.4.0:
   in `app.scss` goes
 - [ ] After 28 February: the pages of online events get the ring in the button too: `body.links-as-before` in `assets/sending.js`, `inMiddle` in
   `assets/question.js` and `assets/button_ring.js` go (`docs/design-system/buttons.md` "While it works")
+- [ ] After 28 February: the lists of pickers show grey rows while they load on those pages too: `isAsBefore` in `assets/waiting_rows.js` and the wheel in
+  `puzzle_search_picker_controller.js` go. The wheels of the Results desk, the participants sheet, venue and compete: the list in `TurningWheelGuardTest`
 - [ ] After 28 February: Start and Stop get the darker green and red of your own stopwatch (`$success-button`, `$danger-button`,
   `components/_stopwatch.scss`) on the pages of an online event and on the organisers' round stopwatch too
 - [ ] After 28 February: a picker of one thing keeps its height without the cursor on those pages too: the condition with

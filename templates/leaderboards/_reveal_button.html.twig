@@ -8,10 +8,11 @@
                                                     keeps its scroll position (frame optional); with `stream: true` the
                                                     answer is a Turbo Stream (data-turbo-stream - the Times boards' new
                                                     rows only, LadderRowsController)
-    Params: label (text), title (optional), class (button classes), icon (optional Bootstrap icon class before the label).
+    Params: label (text), title (optional), class (button classes), icon (optional Bootstrap icon class before the label),
+    dots (true: ⋯ before the label). While the rows come a ring turns in the icon's or the dots' place, else left of the words.
 -#}
 {%- set button_class = class|default('link-button w-100 lb-gap-button') -%}
-{%- set icon_html = icon|default(null) ? '<i class="' ~ icon|e('html_attr') ~ ' lb-reveal-icon" aria-hidden="true"></i>' : '' -%}
+{%- set icon_html = icon|default(null) ? '<i class="' ~ icon|e('html_attr') ~ ' lb-reveal-icon" aria-hidden="true"></i>' : (dots|default(false) ? '<span aria-hidden="true">⋯</span> ' : '') -%}
 {%- if live_action|default(null) is not null -%}
     <button
         type="button"
@@ -20,7 +21,7 @@
         data-live-action-param="{{ live_action }}"
         data-loading="addAttribute(disabled)"
         {% if title|default(null) %}title="{{ title }}"{% endif %}
-    >{{ icon_html|raw }}{{ label }}<span class="spinner-border spinner-border-sm ms-1 d-none" role="status" data-show-more-wheel data-loading="action({{ live_action }})|removeClass(d-none)"></span></button>
+    ><span class="show-more-words"><span class="btn-ring show-more-ring{{ icon_html is empty ? '' : ' is-in-place' }} d-none" aria-hidden="true" data-show-more-wheel data-loading="action({{ live_action }})|removeClass(d-none)"></span>{{ icon_html|raw }}{{ label }}</span></button>
 {%- else -%}
     <form method="get" action="{{ form.action }}" class="lb-reveal-form"{% if form.frame|default(null) %} data-turbo-frame="{{ form.frame }}"{% endif %}{% if form.stream|default(false) %} data-turbo-stream{% endif %}>
         {%- for name, value in form.params|default({}) %}

@@ -73,8 +73,10 @@ export default class extends Controller {
         // Capture: before Turbo's own submit listener, which leaves a prevented submit alone
         this.board?.addEventListener('submit', this.onSubmit, true);
         // The copy kept for Back holds no button that waits
-        this.onBeforeCache = () => this.giveUp();
-        document.addEventListener('turbo:before-cache', this.onBeforeCache);
+        this.letGo = () => this.giveUp();
+        document.addEventListener('turbo:before-cache', this.letGo);
+        // "Try again" (show_more_late.js): this one is let go, then the button is pressed again
+        this.board?.addEventListener('show-more:again', this.letGo);
         document.addEventListener('turbo:submit-end', this.onSubmitEnd);
         document.addEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
     }
@@ -82,11 +84,12 @@ export default class extends Controller {
     disconnect() {
         this.waiting?.();
         this.giveUp();
-        document.removeEventListener('turbo:before-cache', this.onBeforeCache);
+        document.removeEventListener('turbo:before-cache', this.letGo);
         this.component?.off('render:started', this.onRender);
         this.component?.off('render:finished', this.onRendered);
         this.component = null;
         this.board?.removeEventListener('submit', this.onSubmit, true);
+        this.board?.removeEventListener('show-more:again', this.letGo);
         document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
         document.removeEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
     }

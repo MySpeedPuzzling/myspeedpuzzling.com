@@ -534,7 +534,7 @@ final class NativePageCacheScriptTest extends TestCase
 
     public function testNothingOpenOverAPageIsKept(): void
     {
-        foreach (['modal', 'search', 'busy', 'date-picker', 'typed'] as $what) {
+        foreach (['modal', 'search', 'busy', 'show-more', 'date-picker', 'typed'] as $what) {
             $result = $this->harness(['scenario' => 'open-over-the-page', 'what' => $what, 'cacheControl' => 'no-preview', 'module' => true]);
             self::assertSame([], $this->paths($result, 'cachedBefore'), $what);
             self::assertSame(['/en/faq'], $this->paths($result, 'requests'), $what);

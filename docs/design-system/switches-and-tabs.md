@@ -43,3 +43,7 @@ A tab leads to a sister page (a player's profile, statistics, calendar; requests
 - **Android:** the line is as wide as the words, round at the top. **From 768 px:** from the left, as wide as the words, which are 1.0625rem there.
 - A number: grey for how many there are, solid coral only for what waits for you. No icons.
 - In the apps a tab takes the page's place, so Back leaves the page.
+
+**The end of any row that slides** (tabs, piece counts, shortcuts, the people of a comparison): it fades only while the row goes on there, by the mixin
+`fades-where-it-goes-on` and `scroll-tabs` on the element around it. A mask, never a colour painted over the end (`RowFadeGuardTest`): on another
+ground that is a patch, as it was on the comparison in dark.

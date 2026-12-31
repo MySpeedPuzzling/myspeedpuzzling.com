@@ -27,17 +27,7 @@ $shortcuts-fade: 2.5rem;
     }
 
     // scroll_tabs_controller.js: the edge that hides more
-    .can-scroll-end > & {
-        mask-image: linear-gradient(to right, #000 calc(100% - #{$shortcuts-fade}), transparent);
-    }
-
-    .can-scroll-start > & {
-        mask-image: linear-gradient(to left, #000 calc(100% - #{$shortcuts-fade}), transparent);
-    }
-
-    .can-scroll-start.can-scroll-end > & {
-        mask-image: linear-gradient(to right, transparent, #000 $shortcuts-fade, #000 calc(100% - #{$shortcuts-fade}), transparent);
-    }
+    @include fades-where-it-goes-on($shortcuts-fade);
 
     > li {
         flex: none;

@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { Dropdown } from 'bootstrap';
 import * as Turbo from '@hotwired/turbo';
 import { COALESCE_MS } from '../refresh_coalesce.js';
+import { keepsPlaceOnce } from '../scroll_anchoring.js';
 import { pressAgain, wordsUnder } from '../show_more_late.js';
 
 /**
@@ -197,6 +198,8 @@ export default class extends Controller {
         try {
             const html = await this.fetchText(next.dataset.url, abort.signal);
             const fragment = document.createRange().createContextualFragment(html);
+            // Rows that come under the screen, also while somebody stands at the end of the list
+            keepsPlaceOnce();
             next.replaceWith(fragment);
             this.numberArticles();
         } catch {

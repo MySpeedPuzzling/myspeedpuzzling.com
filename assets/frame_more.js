@@ -1,3 +1,4 @@
+import { keepsPlaceUntilNow } from './scroll_anchoring.js';
 import { pressAgain, wordsUnder } from './show_more_late.js';
 
 // "Show 50 more" and the quiet lines that bring the rest ("Show earlier comments")
@@ -37,10 +38,14 @@ export function installFrameMore(doc = document) {
         const ring = button.querySelector('[data-show-more-wheel]') ?? button.appendChild(newRing(doc));
         button.parentElement.querySelectorAll('.show-more-late').forEach((words) => words.remove());
         ring.classList.remove('d-none');
+        const letGo = keepsPlaceUntilNow();
         going.set(frame, {
             link,
             button,
-            stop: () => ring.matches('.show-more-behind') ? ring.remove() : ring.classList.add('d-none'),
+            stop: () => {
+                letGo();
+                ring.matches('.show-more-behind') ? ring.remove() : ring.classList.add('d-none');
+            },
         });
     };
 

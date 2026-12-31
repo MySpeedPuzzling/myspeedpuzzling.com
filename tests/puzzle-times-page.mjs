@@ -3,7 +3,7 @@
 // browser (tests/puzzle-times-browser.mjs) and jsdom (tests/native-page-refresh-harness.mjs, scenario "times") - with the real Turbo,
 // Stimulus and Live Component library: only they show whether rows a tap brought outlive the list they came for.
 
-const TOTAL = 900;
+export const TOTAL = 900;
 const OWN = 600;
 const BEFORE = 'leaderboard-row-';
 
@@ -17,7 +17,9 @@ const parts = ({ limit, above }) => ({ from: OWN - 2 - above, closed: limit >= O
 const form = (chart, window, step, button) => `<form method="get" action="/times-rows" data-turbo-stream>${hidden({ list: markOf(chart), chart, ...window, step })}${button}</form>`;
 const gapRow = (chart, window) => `<tr class="lb-gap-row" id="puzzle-times-gap-${markOf(chart)}"><td colspan="2">${form(chart, window, 'down', '<button type="submit" data-tap="down">The next 50</button>')}
     ${form(chart, window, 'up', '<button type="submit" data-tap="up">50 above you</button>')}</td></tr>`;
-const more = (chart, window) => `<div id="puzzle-times-more-${markOf(chart)}">${form(chart, window, 'more', '<button type="submit" data-tap="more">Show 100 more</button>')}</div>`;
+// _show_more.html.twig: its script gives the focus and keeps the place
+const more = (chart, window) => `<div id="puzzle-times-more-${markOf(chart)}" data-controller="show-more" data-action="click->show-more#tapped:capture" data-show-more-list-value="#puzzle-times .times-row">${form(chart, window, 'more', '<button type="submit" data-tap="more" data-show-more-target="button">Show 100 more</button>')}
+    ${form(chart, window, 'all', '<button type="submit" data-tap="all" data-show-more-target="button">Show all</button>')}</div>`;
 
 let drawings = 0;
 const component = (chart) => {
@@ -57,6 +59,12 @@ export const answer = (query) => {
         const first = Math.max(window.limit + 1, from - 50);
         came = `<turbo-stream action="after" target="${gap}"><template>${rows(chart, first, from - 1)}</template></turbo-stream>${said(first)}`;
         window.above += 50;
+    } else if (step === 'all') {
+        const last = OWN + 2 + window.below;
+        came = `<turbo-stream action="before" target="${gap}"><template>${rows(chart, window.limit + 1, from - 1)}</template></turbo-stream>`
+            + `<turbo-stream action="append" target="puzzle-times-rows-${markOf(chart)}"><template>${rows(chart, last + 1, TOTAL)}</template></turbo-stream>`;
+        window.limit = TOTAL;
+        window.below = TOTAL;
     } else {
         const last = OWN + 2 + window.below;
         came = `<turbo-stream action="append" target="puzzle-times-rows-${markOf(chart)}"><template>${rows(chart, last + 1, Math.min(TOTAL, last + 100))}</template></turbo-stream>`;
@@ -68,7 +76,7 @@ export const answer = (query) => {
 };
 
 /** Runs in the page. `server` is what it says: { wait: ms, fails: true } - a real browser's fetch and jsdom's both read it */
-export const inThePage = ({ server, laysOut }) => {
+export const inThePage = ({ server, laysOut, TOTAL }) => {
     const pause = (time) => new Promise((resolve) => { setTimeout(resolve, time); });
     const button = (name) => document.querySelector(`[data-tap="${name}"]`);
     const listed = () => [...document.querySelectorAll('#puzzle-times .times-row')].map(({ id }) => id.slice('leaderboard-row-'.length));
@@ -226,6 +234,57 @@ export const inThePage = ({ server, laysOut }) => {
                 stood = topOf('time-602');
                 await tap('more');
                 check('the rows over the button', topOf('time-602'), stood);
+            },
+            // It fills the gap too, thousands of pixels over whoever pressed it at the end of the list
+            async showAllLeavesTheReaderWhereTheyAre() {
+                document.getElementById('leaderboard-row-time-602').scrollIntoView({ block: 'center' });
+                await pause(100);
+                const stood = topOf('time-602');
+                await tap('all');
+                check('every row', listed(), run('time', [1, TOTAL]));
+                check('the last row over the button', topOf('time-602'), stood);
+                check('the focus: the first new row under it', document.activeElement.id, 'leaderboard-row-time-603');
+                await pause(100);
+                check('the browser holds on again', document.documentElement.style.overflowAnchor, '');
+            },
+            // The browser holds on to nothing from the tap on. However it ends, it does again
+            async itHoldsOnAgainWhateverComes() {
+                const holds = () => document.documentElement.style.overflowAnchor !== 'none';
+                server.wait = 1500;
+                button('more').click();
+                check('while it waits', holds(), false);
+                await pause(1200);
+                check('it still waits', holds(), false);
+                await until('the rows', () => listed().length > 105);
+                await pause(80);
+                check('the rows are there', holds(), true);
+                // Two taps, one of them given up: the first one's end is not the second one's
+                server.wait = 700;
+                button('more').click();
+                document.querySelector('[data-tap="more"]').dispatchEvent(new CustomEvent('show-more:again', { bubbles: true }));
+                button('all').click();
+                await pause(100);
+                check('the second tap', holds(), false);
+                await until('every row', () => listed().length === TOTAL);
+                await pause(80);
+                check('after both', holds(), true);
+            },
+            async itHoldsOnAgainWithoutRows() {
+                const holds = () => document.documentElement.style.overflowAnchor !== 'none';
+                server.fails = true;
+                button('more').click();
+                check('while it waits', holds(), false);
+                await until('the browser holds on after no answer', holds);
+                server.fails = false;
+                server.wait = 1000;
+                button('more').click();
+                button('chart').click();
+                await drawn('ranking');
+                await until('the browser holds on after another list', holds);
+                button('more').click();
+                check('it waits', holds(), false);
+                document.dispatchEvent(new CustomEvent('turbo:before-render', { detail: {} }));
+                check('the page is left', holds(), true);
             },
         } : {}),
     };

@@ -43,6 +43,7 @@ final class LinksAndSignInTests: XCTestCase {
             "https://myspeedpuzzling.com/verify-email?token=abc.def",
             "https://myspeedpuzzling.com/password-reset/\(String(repeating: "a", count: 64))",
             "https://myspeedpuzzling.com/delete-account/\(String(repeating: "a", count: 64))",
+            "https://myspeedpuzzling.com/s/\(String(repeating: "a", count: 32))",
         ] {
             XCTAssertNil(IncomingLinks.appURL(for: URL(string: link)!, linkHost: "myspeedpuzzling.com", baseURL: local), link)
             XCTAssertEqual(IncomingLinks.appURL(for: URL(string: link)!, linkHost: "myspeedpuzzling.com", baseURL: production), URL(string: link), link)

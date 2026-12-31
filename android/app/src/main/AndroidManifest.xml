@@ -138,6 +138,7 @@
                 <data android:pathPattern="/fr/my-registration/........-....-....-....-............" />
                 <data android:pathPattern="/ja/my-registration/........-....-....-....-............" />
                 <data android:pathPattern="/moje-registrace/........-....-....-....-............" />
+                <data android:pathPattern="/s/................................" />
             </intent-filter>
             <!-- Social sign-in: the Custom Tab fallback returns through the app's custom scheme (NativeSignIn);
                  the Auth Tab needs no filter. Ignored unless a sign-in is pending. -->

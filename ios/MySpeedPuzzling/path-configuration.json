@@ -1276,6 +1276,7 @@
                 "^/de/print-round-seating/[^/?]+(?:\\?.*)?$",
                 "^/connect/social/[^/?]+/finish/[^/?]+(?:\\?.*)?$",
                 "^/embed/standing/[^/?]+(?:/[^/?]+)?(?:\\?.*)?$",
+                "^/s/[^/?]+(?:\\?.*)?$",
                 "^/undo-email-change/[^/?]+(?:\\?.*)?$",
                 "^/xp-card/[^/?]+/[^/?]+(?:\\?.*)?$",
                 "^/online-kola/[^/?]+/presnost\\?(?:.*&)?format=csv(?:&.*)?$",
@@ -1729,7 +1730,8 @@
         {
             "patterns": [
                 "^/native/shortcut/add(?:\\?.*)?$",
-                "^/native/shortcut/stopwatch(?:\\?.*)?$"
+                "^/native/shortcut/stopwatch(?:\\?.*)?$",
+                "^/s/[0-9a-f]{32}(?:\\?.*)?$"
             ],
             "properties": {
                 "tab": "add"

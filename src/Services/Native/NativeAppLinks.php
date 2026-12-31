@@ -55,6 +55,9 @@ final readonly class NativeAppLinks
         // the event notifications open in (PushCategory::tab()). The personal link of somebody without an account
         // (guest_registration_link) stays in the browser: its address is the secret
         'my_registration' => 'home',
+        // The QR code of a stopwatch for several people (docs/features/stopwatch.md "The join address"): the address is in
+        // the Android build before the feature exists. In the tab of the stopwatch's quick action
+        'stopwatch_join' => 'add',
     ];
 
     /**
@@ -65,6 +68,7 @@ final readonly class NativeAppLinks
     private const array TOKEN_PARAMETERS = [
         'password_reset' => ['token' => PasswordResetToken::LENGTH],
         'confirm_account_deletion' => ['token' => AccountDeletionToken::LENGTH],
+        'stopwatch_join' => ['token' => 32],
     ];
 
     /** The route whose parameter is a player's code (ProfileLinkUrl): one shape per length, `{code:3}` … `{code:8}` */

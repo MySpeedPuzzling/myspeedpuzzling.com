@@ -1008,6 +1008,18 @@ $you-edge-in-row: $primary !default;
             > :not(:first-child) {
                 grid-row: 3;
             }
+
+            // With more than one line under it (an unfinished result) the room above would double the row: all of it in the middle.
+            // A wide table has the room
+            @container result-table (max-width: #{$result-table-wide-more - .02px}) {
+                &:has(> .result-row-under > small + small) {
+                    grid-template-rows: auto;
+
+                    > * {
+                        grid-row: auto;
+                    }
+                }
+            }
         }
 
         .result-row-time small,

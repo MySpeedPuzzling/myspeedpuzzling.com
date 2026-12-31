@@ -193,10 +193,24 @@
         grid-column: 1 / -1;
     }
 
+    // A tablet on its side: five beside each other would break the names. Of five the first one takes two places, so no gap is
+    // left; a visitor may see fewer
     @include media-breakpoint-up(lg) {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
 
         > :first-child:nth-last-child(odd) {
+            grid-column: auto;
+        }
+
+        > :first-child:nth-last-child(5) {
+            grid-column: span 2;
+        }
+    }
+
+    @include media-breakpoint-up(xl) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+
+        > :first-child:nth-last-child(5) {
             grid-column: auto;
         }
     }

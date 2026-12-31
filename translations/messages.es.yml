@@ -11280,7 +11280,8 @@ participants_sheet_people:
   "add_event": "Añadir evento"
   "guide": "Guía para organizadores"
   "search":
-    "placeholder": "Busca eventos, series, lugares"
+    "placeholder": "Eventos, series, lugares"
+    "label": "Busca eventos, series, lugares"
     "upcoming": "Próximos"
     "past": "Pasados"
     "series": "Series"

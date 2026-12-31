@@ -52,10 +52,15 @@
 
     @include media-breakpoint-up(lg) {
         display: grid;
-        grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr);
+        // The narrow field leaves the countries one line on a tablet on its side
+        grid-template-columns: 15rem minmax(0, 1fr);
         gap: .875rem;
         align-items: center;
         padding-top: .625rem;
+    }
+
+    @include media-breakpoint-up(xl) {
+        grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr);
     }
 }
 

@@ -191,6 +191,8 @@ that would otherwise be forgotten. Newest section on top.
   reader's letters on the pages of online events too
 - [ ] Marketplace on a computer at 200 % letters: a long seller's name is still cut beside "Message". It could have a line of its own as on a
   phone (`offer-seller--message` in `_offer-card.scss`)
+- [ ] Somebody else's collection on a wide computer window at 200 % letters: "Ask to borrow" still leaves the puzzle's name little room, the
+  page stops growing before the window does (`puzzle-row-without-room` in `_puzzle-row.scss`)
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `with-the-keyboard` goes, the two pills are away while somebody types
   on the pages of online events too
 - [ ] With "reduced motion" on the phone the two pills (Compare, "Your event is live") still slide away and back: there they should only fade

@@ -668,7 +668,8 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## Pushes to the lock screen cards (`LIVE_CARD_PUSHES`)
 
 - **What it gates:** what our server sends to the cards on a phone's lock screen (`docs/features/mobile-apps/push-notifications.md` "Lock
-  screen cards"): a stopwatch changed on another device, and the end of an iPhone's card two hours after a Stop.
+  screen cards", "The card of a round"): a stopwatch changed on another device, the end of an iPhone's card two hours after a Stop, and
+  everything about the card of a competition round, its switch "Your competitions" in the settings and the card on the pages included.
 - **Flag:** env var `LIVE_CARD_PUSHES`, **default `0`** (`.env`), read by `Services\LiveCard\LiveCardPushSwitch`.
 - **Off:** nothing is queued or sent. The page still tells its own app about every tap, phones still register their cards' tokens, so
   switching on needs no waiting. A stopped card can stay on an iPhone for up to 8 hours.

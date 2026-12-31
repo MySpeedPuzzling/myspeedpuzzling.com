@@ -50,6 +50,8 @@ use SpeedPuzzling\Web\Message\MatchImportPuzzlesFuzzy;
 use SpeedPuzzling\Web\Message\ParseImportSheet;
 use SpeedPuzzling\Web\Message\ProcessImportBatch;
 use SpeedPuzzling\Web\Message\AnswerImportPuzzlePile;
+use SpeedPuzzling\Web\Message\DeliverRoundCards;
+use SpeedPuzzling\Web\Message\LookAtRoundCard;
 use SpeedPuzzling\Web\Message\ProcessImportGroupAnswer;
 use SpeedPuzzling\Web\Message\ProcessImportUndo;
 use SpeedPuzzling\Web\Message\ProcessUnlistedPairing;
@@ -63,6 +65,7 @@ use SpeedPuzzling\Web\Message\RecalculateRanking;
 use SpeedPuzzling\Web\Message\RecalculateRankingRound;
 use SpeedPuzzling\Web\Message\RecalculateXpChainForSolve;
 use SpeedPuzzling\Web\Message\RecalculateXpForPlayer;
+use SpeedPuzzling\Web\Message\RemindOfRoundWithoutCard;
 use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
 use SpeedPuzzling\Web\Message\SendPartnerListingReminder;
 use SpeedPuzzling\Web\Message\SendBorrowRequestEmail;
@@ -293,6 +296,10 @@ return App::config([
                 SendStopwatchCards::class => 'async',
                 DeliverLiveCard::class => 'async',
                 EndStoppedStopwatchCard::class => 'async',
+                // The card of a competition round: one look a minute per round - delayed -, then up to 100 phones a message
+                LookAtRoundCard::class => 'async',
+                DeliverRoundCards::class => 'async',
+                RemindOfRoundWithoutCard::class => 'async',
                 SendPlayerContentDigest::class => 'content_digest_emails',
                 // Home's feed log (docs/features/home-feed/phase-2-feed.md "Write path"): queued by the sync
                 // PuzzleSolved / PuzzleSolvingTimeModified handlers - the facts are never worked out in the request that
@@ -371,6 +378,8 @@ return App::config([
                 // Which phone changed a stopwatch only the request knows (TellPhonesOfStopwatchChange); the rest is queued
                 'SpeedPuzzling\Web\Events\StopwatchChanged' => 'sync',
                 'SpeedPuzzling\Web\Events\StopwatchDeleted' => 'sync',
+                // Only puts the look at the round's card in the queue (LookAtRoundCardOnStopwatchChange)
+                'SpeedPuzzling\Web\Events\RoundStopwatchChanged' => 'sync',
                 // All other events can run asynchronously
                 'SpeedPuzzling\Web\Events\*' => 'async',
             ],

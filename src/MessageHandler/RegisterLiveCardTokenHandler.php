@@ -11,7 +11,9 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\RegisterLiveCardToken;
 use SpeedPuzzling\Web\Repository\LiveCardTokenRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\LiveCard\RoundCards;
 use SpeedPuzzling\Web\Services\LiveCard\StopwatchCardAccess;
+use SpeedPuzzling\Web\Value\RoundCardId;
 use SpeedPuzzling\Web\Value\StopwatchCardId;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -28,6 +30,7 @@ readonly final class RegisterLiveCardTokenHandler
         private PlayerRepository $playerRepository,
         private LiveCardTokenRepository $liveCardTokenRepository,
         private StopwatchCardAccess $stopwatchCardAccess,
+        private RoundCards $roundCards,
         private ClockInterface $clock,
     ) {
     }
@@ -78,6 +81,11 @@ readonly final class RegisterLiveCardTokenHandler
     private function mayHave(string $cardId, string $playerId): bool
     {
         $stopwatchId = StopwatchCardId::stopwatchIdOf($cardId);
+        $roundId = RoundCardId::roundIdOf($cardId);
+
+        if ($roundId !== null) {
+            return $this->roundCards->mayHave($roundId, $playerId);
+        }
 
         return $stopwatchId !== null && $this->stopwatchCardAccess->openStopwatch($stopwatchId, $playerId) !== null;
     }

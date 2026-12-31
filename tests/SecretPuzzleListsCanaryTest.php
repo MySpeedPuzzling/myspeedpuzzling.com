@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use Symfony\Component\DomCrawler\Crawler;
+use SpeedPuzzling\Web\Services\LiveCard\RoundCards;
 use SpeedPuzzling\Web\Services\LiveCard\StopwatchCards;
 use SpeedPuzzling\Web\Entity\Stopwatch;
 use SpeedPuzzling\Web\Entity\Puzzle;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Query\GetCollectionsSharedWithViewer;
 use SpeedPuzzling\Web\Query\GetLentPuzzles;
 use SpeedPuzzling\Web\Query\GetPlayerCollectionsWithCounts;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Query\GetRoundCard;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetWishListItems;
@@ -439,6 +441,28 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
                 self::assertStringNotContainsString(self::WORDS[self::WHOLE][0], $said, $where);
             }
             self::assertSame($puzzleId === self::OPEN, str_contains($push, self::WORDS[self::OPEN][0]), 'the control');
+        }
+    }
+
+    /**
+     * The card of a competition round is read by the whole hall: it never names what is solved there, revealed or not
+     */
+    public function testTheCardOfARoundNamesNoPuzzle(): void
+    {
+        self::createClient();
+        $this->seedPuzzles();
+        $this->hideInARound();
+        $this->database()->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = ? WHERE id = ?", [TestClock::now()->format('Y-m-d H:i:s'), CompetitionRoundFixture::ROUND_WJPC_FINAL]);
+        $getRoundCard = self::getContainer()->get(GetRoundCard::class);
+        $facts = $getRoundCard->facts(CompetitionRoundFixture::ROUND_WJPC_FINAL);
+        $people = $getRoundCard->people(CompetitionRoundFixture::ROUND_WJPC_FINAL);
+        self::assertNotNull($facts);
+        self::assertNotSame([], $people);
+
+        foreach ($people as $person) {
+            $card = self::getContainer()->get(RoundCards::class)->compose($facts, $person, null, 1);
+            self::assertNotNull($card);
+            self::assertStringNotContainsString(self::WORDS[self::WHOLE][0], (string) json_encode($card));
         }
     }
 

@@ -257,7 +257,7 @@ meant or came with an older form cannot be told, and guessing would send somebod
 notification, but this is where a player looks for it. `NotificationTopic::LockScreen` has no push category and no field of the bell: its
 switches are `LockScreenSwitch` (Running stopwatch, Your competitions, Your best time beside the clock), all on by default, stored in
 `push_settings.lock_screen` by `EditLockScreenSettings` with "only what was flipped" as everywhere (`PostedSwitches`). "Your competitions" is
-stored but not shown before there is such a card (`LockScreenSwitch::isOffered()`). On the web and in an older app the topic is not listed and its
+shown while our server sends such cards (`LIVE_CARD_PUSHES`, `ShownNotificationKinds`), and only then the topic's line names them. On the web and in an older app the topic is not listed and its
 address is a 404. The page says what the app told it when the phone itself forbids the cards; a switch turned off takes the card, or the best
 time on it, away at once.
 

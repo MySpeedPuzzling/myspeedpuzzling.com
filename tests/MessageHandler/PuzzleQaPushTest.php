@@ -9,6 +9,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Services\LiveCard\LiveCardPushSwitch;
+use SpeedPuzzling\Web\Repository\NotificationRepository;
+use SpeedPuzzling\Web\Query\GetRoundCardPhones;
+use SpeedPuzzling\Web\Query\GetRoundCard;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
@@ -137,6 +141,10 @@ final class PuzzleQaPushTest extends KernelTestCase
             self::limiter('push_qa_per_player'),
             $clock,
             self::getContainer()->get(MessageBusInterface::class),
+            $container->get(NotificationRepository::class),
+            $container->get(GetRoundCard::class),
+            $container->get(GetRoundCardPhones::class),
+            $container->get(LiveCardPushSwitch::class),
         );
     }
 

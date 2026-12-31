@@ -3618,6 +3618,7 @@ final class BlocklistCanaryTest extends WebTestCase
         yield 'site search results' => ['/en/search/results?q=Sarah'];
         yield 'site search page' => ['/en/search?q=Sarah'];
         yield 'marketplace' => ['/en/marketplace'];
+        yield 'marketplace, the next offers' => ['/en/marketplace-offers?offset=0'];
         yield 'feature requests' => ['/en/feature-requests'];
         // The marketplace card's seller faces (docs/features/marketplace/11-events.md) and the participants below it
         yield 'event page with the marketplace card' => ['/en/events/' . MarketplaceEventFixture::COMPETITION_SWAP_FAIR_SLUG];

@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
+use SpeedPuzzling\Web\Value\RememberedFilters;
 use SpeedPuzzling\Web\Value\ShowAll;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -173,6 +174,11 @@ final class MarketplaceListing
 
     private bool $estimatesResolved = false;
 
+    /** The rows of one answer of marketplace_offers. The page itself shows them all from the first: `page` */
+    private int $offset = 0;
+
+    private null|int $limit = null;
+
     public function __construct(
         readonly private GetMarketplaceListings $getMarketplaceListings,
         readonly private GetPuzzleOverview $getPuzzleOverview,
@@ -259,9 +265,10 @@ final class MarketplaceListing
     public function openAsItWasLeft(): void
     {
         $kept = $this->requestedKeptRows->of('marketplace');
+        // From the start: `page` grows in the browser, and the first render after that may be of another list
+        $this->filterHash = $this->computeFilterHash();
 
-        if ($kept !== null && $kept->list === $this->computeFilterHash()) {
-            $this->filterHash = $kept->list;
+        if ($kept !== null && $kept->list === $this->filterHash) {
             $this->page = max(1, (int) ceil($kept->rows / self::PER_PAGE));
             $this->openedList = $kept->asLastTime ? $kept->list : '';
         }
@@ -274,19 +281,81 @@ final class MarketplaceListing
      */
     public function getKeptRows(): null|string
     {
-        return $this->page > 1 || $this->isAsLastTime()
-            ? new KeptRows($this->listNow(), $this->page * self::PER_PAGE, asLastTime: $this->isAsLastTime())->attribute('marketplace')
-            : null;
+        return $this->page > 1 || $this->isAsLastTime() ? $this->rowsToKeep() : null;
+    }
+
+    /**
+     * The same after the next rows came, said by their own answer
+     */
+    public function rowsToKeep(): string
+    {
+        return new KeptRows($this->listNow(), $this->page * self::PER_PAGE, asLastTime: $this->isAsLastTime())->attribute('marketplace');
+    }
+
+    /**
+     * Only the offers after the first $offset, of the list an address describes: "Show more" brings these and leaves the ones that
+     * are shown alone (Controller\Marketplace\MarketplaceOffersController)
+     *
+     * @param array<mixed> $query as getNextOffersUrl() writes it, checked like any address
+     *
+     * @return bool false: the address is of another list than this viewer has now
+     */
+    public function openNextOffers(array $query): bool
+    {
+        $address = RememberedFilters::ofAddress($query);
+        $this->takeFilters($address);
+        $this->search = $address->text('search');
+        $this->event = $address->text('event');
+        $this->onlyBringing = $address->isOn('onlyBringing');
+        $this->puzzleId = $address->text('puzzleId');
+        $this->normalizePieces();
+
+        $this->offset = min($address->wholeNumber('offset') ?? 0, $this->getResultCount());
+        $this->limit = $address->isOn('all') && $this->getResultCount() <= ShowAll::UP_TO ? ShowAll::UP_TO : self::PER_PAGE;
+        $isSameList = in_array($address->textOrNull('list'), [null, $this->nameOfTheList()], true);
+        $shown = $isSameList ? $this->getShownCount() : $this->offset + $this->rowsAsked();
+        $this->page = max(1, (int) ceil($shown / self::PER_PAGE));
+
+        return $isSameList;
+    }
+
+    /**
+     * What the address says is not the whole list: some filters are only for somebody signed in, or for members
+     */
+    private function nameOfTheList(): string
+    {
+        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+
+        return substr(hash('sha256', serialize([$this->whatTheAddressSays(), $this->puzzleId, $viewer?->playerId, $viewer?->activeMembership])), 0, 12);
+    }
+
+    public function getShownCount(): int
+    {
+        return $this->offset + count($this->getItems());
+    }
+
+    public function getNextOffersUrl(bool $all = false): string
+    {
+        return $this->urlGenerator->generate('marketplace_offers', [
+            ...$this->whatTheAddressSays(),
+            ...($this->puzzleId !== '' ? ['puzzleId' => $this->puzzleId] : []),
+            'list' => $this->nameOfTheList(),
+            'offset' => $this->getShownCount(),
+            ...($all ? ['all' => 1] : []),
+        ]);
     }
 
     private function takeFiltersFromLastTime(): void
     {
         $kept = $this->takeWhatWasRemembered();
 
-        if ($kept === null) {
-            return;
+        if ($kept !== null) {
+            $this->takeFilters($kept);
         }
+    }
 
+    private function takeFilters(RememberedFilters $kept): void
+    {
         $this->manufacturer = $kept->text('manufacturer');
         $this->artist = $kept->text('artist');
         $this->piecesMin = $kept->wholeNumber('piecesMin');
@@ -392,8 +461,8 @@ final class MarketplaceListing
             puzzleId: $this->visiblePuzzleId(),
             wishlistPlayerId: $this->getMyWishlistPlayerId(),
             sort: $this->sort,
-            limit: $this->page * self::PER_PAGE,
-            offset: 0,
+            limit: $this->rowsAsked(),
+            offset: $this->offset,
             difficultyTiers: $this->getDifficultyFilter(),
             event: $this->getChosenEvent()?->competitionId,
             onlyBringing: $this->onlyBringing,
@@ -795,16 +864,21 @@ final class MarketplaceListing
 
     public function hasMoreItems(): bool
     {
-        return ($this->page * self::PER_PAGE) < $this->getResultCount();
+        return ($this->offset + $this->rowsAsked()) < $this->getResultCount();
     }
 
+    private function rowsAsked(): int
+    {
+        return $this->limit ?? $this->page * self::PER_PAGE;
+    }
+
+    // These two: only a tab opened before the offers came one page at a time still asks for them (docs/TODO.md)
     #[LiveAction]
     public function loadMore(): void
     {
         $this->page++;
     }
 
-    // Offered only for a list that fits (_show_more.html.twig); a longer one grows step by step
     #[LiveAction]
     public function showAllRows(): void
     {
@@ -934,6 +1008,20 @@ final class MarketplaceListing
 
     public function getReturnUrl(): string
     {
+        $params = $this->whatTheAddressSays();
+
+        if ($this->puzzleId !== '') {
+            return $this->urlGenerator->generate('marketplace_puzzle', array_merge(['puzzleId' => $this->puzzleId], $params));
+        }
+
+        return $this->urlGenerator->generate('marketplace', $params);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function whatTheAddressSays(): array
+    {
         $params = $this->filtersInTheAddress();
 
         if ($this->search !== '') {
@@ -948,11 +1036,7 @@ final class MarketplaceListing
             }
         }
 
-        if ($this->puzzleId !== '') {
-            return $this->urlGenerator->generate('marketplace_puzzle', array_merge(['puzzleId' => $this->puzzleId], $params));
-        }
-
-        return $this->urlGenerator->generate('marketplace', $params);
+        return $params;
     }
 
     /**

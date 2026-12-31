@@ -1057,12 +1057,22 @@ final class PrivateProfileCanaryTest extends WebTestCase
             foreach (
                 [
                 '/en/marketplace',
+                '/en/marketplace-offers?offset=0',
                 '/en/lend-borrow-history/' . $viewerId,
                 '/en/sold-swapped-history/' . $viewerId,
                 '/en/manage-event-referees/' . $event,
                 ] as $url
             ) {
                 $content = $this->get($browser, $url);
+
+                // The next offers come as the HTML in an answer for a script
+                if (str_contains($url, '-offers')) {
+                    $answer = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
+                    self::assertIsArray($answer);
+                    self::assertIsString($answer['html']);
+                    $content = $answer['html'];
+                }
+
                 self::assertStringContainsString(self::OWNER_NAME, $content, "No canary: {$url} does not name her to {$who}.");
 
                 if ($who === 'friend') {

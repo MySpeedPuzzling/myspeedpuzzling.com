@@ -182,10 +182,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
   `@media (max-width: 18.75rem)`): until then the header of an online event's page is wider than a phone with large letters
-- [ ] After 28 February 2027: `online-event-rounds` goes (`_times.scss`, `page_body_class` of four pages): a round's rows stand on two storeys
-  with large letters at online events too, and "You" goes under one's own name there
+- [ ] After 28 February 2027: `online-event-rounds` goes (`_times.scss`, `_event-rounds.scss`, `page_body_class` of five pages): the rows of a round
+  and of a standing stand on two storeys with large letters at online events too, and "You" goes under one's own name there
 - [ ] A round at 320 px and normal letters: a long word in somebody's name still breaks ("Christophe / r"). The two gaps keep their column
-  that wide, though there is room to the left of the time: they could go under both columns there
+  that wide, though there is room to the left of the time: they could go under both columns there. Tried on 31 December 2026: a column that
+  asks for its longest word (`minmax(min-content, 1fr)`) moved rows where nothing was broken, and most of the broken words stayed
+- [ ] A public standing with one round, or one finished round, says the missing pieces twice under each other: in the line of rounds ("R1 … • 150 pieces
+  missing (4.)") and on a line of its own. Once is enough, in the line of rounds
+- [ ] A public standing by stages: "Qualified for …" starts a few pixels further right than "Stage 1: …"
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `footer-large-letters` (`_footer.scss`) goes: until then the footer
   of an online event's page is wider than a tablet's window with large letters
 - [ ] After 28 February 2027: `body:not(.links-as-before)` around `.btn-xs` in `assets/styles/app.scss` goes: small buttons grow with the

@@ -66,6 +66,7 @@ final class RememberMyFiltersTest extends WebTestCase
                 self::assertMatchesRegularExpression($list === 'solved' ? '~^$~' : '~^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$~', $said['seen']['newest'], $url);
                 self::assertCount(1, $page->filter('script[data-kept="msp-filters:' . self::OWNER . ':' . $list . '"] + .filter-place'), $url . ': decided before the pills are painted');
                 self::assertCount(1, $page->filter('script[data-kept]'), $url);
+                self::assertCount(1, $page->filter('.opens-later-shapes + script'), $url . ': the way out when the scripts never come');
                 self::assertNull($page->filter('[data-remembers]')->attr('checked'), 'Off until they switch it on');
                 self::assertNotNull($page->filter('.filter-note')->attr('hidden'));
                 self::assertSame($list === 'offers' ? '%found% of %count%[ offers]' : '%found% of %count%[ puzzles]', $page->filter('[data-filter-words-of]')->attr('data-filter-words-of'));

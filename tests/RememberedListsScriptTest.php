@@ -24,7 +24,7 @@ final class RememberedListsScriptTest extends TestCase
      * @var array{
      *     request: mixed, opened: mixed, off: mixed, address: string, left: int, failed: bool, noAnswer: bool, path: bool, quiet: mixed, showMore: mixed, lateAnswer: mixed,
      *     everybodys: mixed, database: mixed, boards: array<string, mixed>, cleared: mixed, gone: mixed, switchedOn: mixed, switchedOff: mixed, fullLoad: mixed,
-     *     room: mixed, inVain: mixed, pulled: mixed, pulledWithTheAddress: mixed, linkAfterAPull: mixed, fromAnotherPage: mixed, afterAPausePrivate: Look, afterAPauseWithTheAddress: mixed, changed: Look, fullLoadAnswered: Look, reloaded: mixed, reloadedElse: Look, back: Look, linkWithAFilter: Look, added: Look,
+     *     room: mixed, height: mixed, noRows: mixed, inVain: mixed, pulled: mixed, pulledWithTheAddress: mixed, linkAfterAPull: mixed, fromAnotherPage: mixed, afterAPausePrivate: Look, afterAPauseWithTheAddress: mixed, changed: Look, fullLoadAnswered: Look, reloaded: mixed, reloadedElse: Look, back: Look, linkWithAFilter: Look, added: Look,
      * }
      */
     private static array $facts;
@@ -198,6 +198,19 @@ final class RememberedListsScriptTest extends TestCase
             'cleared' => '',
             'off' => '',
         ], self::$facts['room'], 'Room for the line about last time only where it will come');
+        self::assertSame([
+            'newVisit' => '82.5px',
+            'pulled' => '82.5px',
+            'reload' => '82.5px',
+            'reloadedWhole' => '',
+            'linkWithAFilter' => '',
+            'added' => '',
+            'turned' => '',
+            'anotherLanguage' => '',
+            'largerLetters' => '',
+            'notSaid' => '',
+        ], self::$facts['height'], 'The room of the pills, never a wrong one');
+        self::assertSame(['waited' => true, 'after' => 3000, 'waits' => false, 'withRows' => 0], self::$facts['noRows'], 'A page without rows does not wait for ever');
         self::assertSame([
             'browser' => ['after' => [3000], 'waits' => false],
             'asked' => ['after' => [3000], 'waits' => true],

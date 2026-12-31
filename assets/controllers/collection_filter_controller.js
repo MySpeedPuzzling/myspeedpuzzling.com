@@ -5,7 +5,7 @@ import { FarRows } from '../far_rows.js';
 import { holdRow } from '../held_row.js';
 import { brandAndRest, choicesOf, inOrder, inRange, searchedIn, stays } from '../list_rows.js';
 import { chosenSort, markSort } from '../list_sort.js';
-import { RememberedFilters, isLeftHere, isPulled, saidLastTime, saysLastTime, showRows } from '../remembered_filters.js';
+import { RememberedFilters, isLeftHere, isPulled, roomOf, saidLastTime, saysLastTime, showRows } from '../remembered_filters.js';
 import { keyOfRow } from '../row_data.js';
 import { ROWS_IN_A_STEP, RowsInSteps } from '../rows_in_steps.js';
 import { searchKeyMatcher } from '../search_fold.js';
@@ -132,6 +132,7 @@ export default class extends Controller {
         showRows(this.element);
         // A kept filter this list has no use for any more
         if (this.isAsRemembered) this.writeAddress();
+        this.keepRoom();
     }
 
     get fetchesRows() {
@@ -146,6 +147,7 @@ export default class extends Controller {
         this.writeAddress();
         this.apply();
         if (this.changedEarly) this.keepChosen();
+        this.keepRoom();
     }
 
     /** Whether the page's first rows are not what the person asked for */
@@ -611,11 +613,26 @@ export default class extends Controller {
 
         // Of a big list nobody knows yet, a kept brand is not in its field
         if (this.ready) this.remembered?.changed(this.chosenAsAddress());
+        this.keepRoom();
     }
 
     remember(event) {
         event.currentTarget.checked = this.remembered.turn(event.currentTarget.checked, this.chosenAsAddress());
         this.changedEarly = !this.ready;
+        this.keepRoom();
+    }
+
+    // How high the pills are, for the next first paint. Said by the browser after it has laid them out: now, and when a turned phone or the
+    // font changes it. What was typed is not kept, so its row is not either
+    keepRoom() {
+        this.room?.disconnect();
+        if (!this.ready || this.pills === null || !this.remembered?.isOn) return;
+
+        const row = this.placeTarget.querySelector('.filter-row');
+        this.room = new ResizeObserver(() => {
+            if (!this.isSearched()) this.remembered.tookRoom(this.chosenAsAddress(), roomOf(this.element, row));
+        });
+        this.room.observe(row);
     }
 
     chosenAsAddress() {
@@ -854,6 +871,7 @@ export default class extends Controller {
         this.element.removeEventListener('msp:put-back', this.onPutBack);
         document.removeEventListener('turbo:load', this.onLoad);
         this.ready = false;
+        this.room?.disconnect();
         window.clearTimeout(this.typing);
         this.cancelReconcile();
         // The rows leave with the page and the brand select loses its value below: nobody chose another list, what the apps

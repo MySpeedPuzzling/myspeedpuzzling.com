@@ -16,12 +16,14 @@
             const list = script.closest('[data-controller~="collection-filter"], [data-controller~="remembered-list"], [data-controller~="remembered-page"]');
             let waits = order !== undefined && location.search !== '';
             let told = false;
+            let room = null;
             try {
                 waits ||= order !== undefined && !!localStorage.getItem(order);
                 const entry = kept === undefined ? null : JSON.parse(localStorage.getItem(kept));
                 // A list the server filters says what its address brought: with a filter in it the rows are right already, but for the private ones
                 const { chosen: said = '', opened = false } = JSON.parse(list.querySelector('[data-state]')?.dataset.state ?? '{}');
-                const again = sessionStorage.getItem('msp-last-page') === location.pathname || ['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type);
+                const asLeft = ['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type);
+                const again = asLeft || sessionStorage.getItem('msp-last-page') === location.pathname;
                 let lacksTheLine = alwaysSaid !== undefined && !opened && again && said !== '' && entry?.chosen === said;
                 // A page whose address is its filters has the line here already, out of sight
                 const line = list.querySelector('[data-remembered-page-target="note"]');
@@ -34,12 +36,23 @@
                 const now = JSON.parse(seen ?? 'null');
                 const filters = new URLSearchParams(entry?.chosen ?? '');
                 if (alwaysSaid === undefined) ['sort', 'sortBy', 'category', 'period'].forEach((name) => filters.delete(name));
+                const hasMore = now?.newest > entry?.seen.newest || now?.rows > entry?.seen.rows;
+                // How high the row of pills was with these filters: other ones, another width, language or size of letters, and nothing is kept
+                const { height, width, language, letters } = entry?.room ?? {};
+                const [here, last] = [location.search === '' && !asLeft && !hasMore ? entry?.chosen : location.search, entry?.chosen]
+                    .map((address) => [...new URLSearchParams(address)].map(String).sort().join('&'));
+                if (here === last && width === innerWidth && language === document.documentElement.lang && letters === getComputedStyle(list).fontSize) room = height;
                 told = lacksTheLine || location.search === '' && (alwaysSaid !== undefined || !again)
-                    && (filters.toString() !== '' || !!entry?.private) && now.newest <= entry.seen.newest && now.rows <= entry.seen.rows;
+                    && (filters.toString() !== '' || !!entry?.private) && !hasMore;
             } catch {}
             if (waits) {
                 list.classList.add('opens-later');
                 list.classList.toggle('opens-told', told);
+                if (room > 0) list.style.setProperty('--filter-row-height', `${room}px`);
+                // The way out when the scripts never come is counted from the rows (_remembered_rows.html.twig). A page without them has it too
+                document.addEventListener('DOMContentLoaded', () => {
+                    if (!list.querySelector('.opens-later-shapes')) setTimeout(() => list.classList.remove('opens-later'), 3000);
+                });
             }
         })(document.currentScript);
     }

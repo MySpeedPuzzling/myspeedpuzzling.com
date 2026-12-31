@@ -208,6 +208,8 @@ His pick was for every list with filters. A sheet without the switch has its rea
   (`far_rows.js`) uses the same class. Without JavaScript the list is there at once.
   A list filtered in the browser decides it before its pills (`_list`), not at its rows: on a slow line the page is painted in between, and the pills
   stood there with nothing chosen. While a big list is still asked for, the line stands there already.
+  The entry also keeps how high the row of pills was, with the screen's width, the language and the size of the letters: the first paint keeps that room
+  while all of them and the filters are the same, until the right pills stand there.
 - **One's results, the marketplace and the puzzle database are filtered on the server**, so it is handed what was kept (`Value\RememberedFilters`) and checks it like a tap:
   - A visit inside the site brings it with the page's request, in the header Back uses too (`X-Kept-Rows`, `remembered_lists.js`), only on the page it was kept on: the first
     answer is filtered already. The script then writes the public filters into the address.

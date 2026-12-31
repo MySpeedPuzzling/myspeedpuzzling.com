@@ -1209,6 +1209,11 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
         visibility: hidden;
     }
 
+    // As high as it was with these filters (_remembered_opens.html.twig), until the right pills stand there
+    .filter-row {
+        height: var(--filter-row-height, auto);
+    }
+
     // The room of .filter-note, which comes together with the rows
     &.opens-told .filter-place::after {
         height: 1.4em;

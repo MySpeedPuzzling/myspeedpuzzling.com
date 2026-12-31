@@ -96,6 +96,7 @@ final class MonthRecapPagesTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertCount(1, $editor->filter('.rpe.rpe--app[data-native-prevent-pull-to-refresh] [data-testid="month-recap-save"]'), $platform);
             self::assertCount(0, $editor->filter('.rpe-head .web-back'), 'the app has its own way out');
+            self::assertCount($platform === 'Android' ? 1 : 0, $editor->filter('.rpe > script:first-child'), 'the room over the phone\'s own bar, before the first paint');
             self::assertSame($platform === 'iOS' ? 'image/*' : null, $editor->filter('[data-month-recap-target="file"]')->attr('accept'));
             /** @var array{saved: list<string>} $texts */
             $texts = self::value($editor, 'texts');

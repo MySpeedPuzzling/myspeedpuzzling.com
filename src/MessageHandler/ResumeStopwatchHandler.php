@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\StopwatchCouldNotBeResumed;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Message\ResumeStopwatch;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -16,6 +17,7 @@ readonly final class ResumeStopwatchHandler
 {
     public function __construct(
         private StopwatchRepository $stopwatchRepository,
+        private PlayerRepository $playerRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -28,8 +30,10 @@ readonly final class ResumeStopwatchHandler
     {
         $stopwatch = $this->stopwatchRepository->get($message->stopwatchId->toString());
 
+        $player = $this->playerRepository->findByUserId($message->userId);
+
         // Somebody else's stopwatch is not there for this player
-        if ($stopwatch->player->userId !== $message->userId) {
+        if ($player === null || $stopwatch->isOwnedBy($player) === false) {
             throw new StopwatchNotFound();
         }
 

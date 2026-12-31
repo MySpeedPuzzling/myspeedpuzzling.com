@@ -31,7 +31,7 @@ readonly final class ResetStopwatchHandler
         $player = $this->playerRepository->getByUserIdCreateIfNotExists($message->userId);
         $stopwatch = $this->stopwatchRepository->get($message->stopwatchId->toString());
 
-        if ($stopwatch->player->userId !== $player->userId) {
+        if ($stopwatch->isOwnedBy($player) === false) {
             throw new CanNotResetStopwatchForDifferentPlayer();
         }
 

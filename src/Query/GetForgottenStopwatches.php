@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\NotifiedStopwatch;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 
@@ -51,11 +52,13 @@ FROM (
 ) running
 -- As text with milliseconds, as the laps are stored, which sorts like the time: one odd row must not stop the job for everybody
 WHERE running.started_at BETWEEN :from AND :to
-    AND NOT EXISTS (SELECT 1 FROM notification told WHERE told.target_stopwatch_id = running.id)
+    -- Told of exactly this: any other news about the stopwatch does not count
+    AND NOT EXISTS (SELECT 1 FROM notification told WHERE told.target_stopwatch_id = running.id AND told.type = :told)
 ORDER BY running.started_at, running.id
 SQL,
             [
                 'running' => StopwatchStatus::Running->value,
+                'told' => NotificationType::StopwatchStillRunning->value,
                 'from' => $now->modify('-' . self::HOURS_AT_MOST . ' hours')->format('Y-m-d H:i:s.v'),
                 'to' => $now->modify('-' . self::HOURS_AT_LEAST . ' hours')->format('Y-m-d H:i:s.v'),
             ],

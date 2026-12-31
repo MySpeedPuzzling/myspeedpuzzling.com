@@ -64,7 +64,7 @@ function answerFromApp() {
 export default class extends Controller {
     static targets = [
         'stage', 'canvas', 'guide', 'hint', 'undo', 'format', 'tab', 'panel', 'styles', 'tones', 'photos', 'keep', 'edits',
-        'facts', 'locked', 'lockedText', 'caption', 'place', 'file', 'camera', 'sheet', 'corners', 'main', 'save', 'story', 'label', 'joins', 'fallback', 'work',
+        'facts', 'locked', 'lockedText', 'caption', 'place', 'file', 'camera', 'sheet', 'corners', 'actions', 'main', 'save', 'story', 'label', 'joins', 'fallback', 'work',
     ];
 
     static values = {
@@ -110,8 +110,11 @@ export default class extends Controller {
         this.sharesFiles = !this.native && canShareFiles();
         // Chrome's photo picker on Android has no camera (docs/features/result-photos.md "Camera on Android")
         this.camera = this.hasCameraTarget && /Android/i.test(navigator.userAgent);
+        const first = this.firstFormat();
+        this.press(this.formatTargets, (button) => button.value === first);
+        this.element.style.setProperty('--rpe-shape', engine.FORMATS[first][0] / engine.FORMATS[first][1]);
         this.showActions();
-        this.askTheApp();
+        this.askTheApp().then(() => this.tellActions());
         this.clearSystemBar = keepClearOfSystemBar(this.element);
         this.clearSystemBar();
         this.later('bar', 1000, () => this.clearSystemBar());
@@ -160,7 +163,7 @@ export default class extends Controller {
 
         const remembered = this.remembered();
         this.state = {
-            format: engine.FORMATS[remembered.format] ? remembered.format : 'story',
+            format: this.firstFormat(),
             style: source === null ? 'full' : this.box === null ? 'on_card' : 'on_box',
             // Somebody who keeps a private profile puts their name on it only by their own choice
             show: { time: true, puzzle: true, pieces: true, brand: true, name: !this.factsValue.private, event: true, round: true, first: true, best: true, team: true, ...remembered.show },
@@ -178,6 +181,7 @@ export default class extends Controller {
         this.picture = source === null ? this.box : this.pictures.get(source);
         this.fallbackTarget.hidden = true;
         this.element.classList.remove('is-loading');
+        this.tellActions();
         this.resizes = new ResizeObserver(() => this.redraw());
         this.resizes.observe(this.stageTarget);
         this.showTab('style');
@@ -1538,6 +1542,11 @@ export default class extends Controller {
         this.labelTarget.hidden = shares;
     }
 
+    /** The row is seen from now on: nothing in it changes its words or its width */
+    tellActions() {
+        this.actionsTarget.classList.remove('is-untold');
+    }
+
     /** An app that takes the picture itself also says what else the phone can do */
     async askTheApp() {
         if (this.direct) {
@@ -1553,7 +1562,7 @@ export default class extends Controller {
     /** Instagram gets what is on the screen: only a picture in the shape of a story */
     offerStory() {
         if (this.hasStoryTarget) {
-            this.storyTarget.hidden = !(this.can?.stories === true && this.storyAppValue !== '' && this.state?.format === 'story');
+            this.storyTarget.hidden = !(this.can?.stories === true && this.storyAppValue !== '' && (this.state?.format ?? this.firstFormat()) === 'story');
         }
     }
 
@@ -1872,6 +1881,13 @@ export default class extends Controller {
     }
 
     // ---------- the choices of this device
+
+    /** The format used last time, a story at first */
+    firstFormat() {
+        const { format } = this.remembered();
+
+        return Object.keys(engine.FORMATS).includes(format) ? format : 'story';
+    }
 
     remembered() {
         try {

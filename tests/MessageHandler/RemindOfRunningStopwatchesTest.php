@@ -145,6 +145,30 @@ final class RemindOfRunningStopwatchesTest extends KernelTestCase
         self::assertNotNull($this->lines()[0]->readAt);
     }
 
+    /**
+     * Other news about a stopwatch, of a type this release does not know: it is neither "told already" nor read by itself
+     */
+    public function testOtherNewsAboutItCountsForNothing(): void
+    {
+        $other = Uuid::uuid7()->toString();
+        $this->database->insert('notification', [
+            'id' => $other,
+            'player_id' => PlayerFixture::PLAYER_ADMIN,
+            'type' => 'SomethingNew',
+            'notified_at' => TestClock::now()->format('Y-m-d H:i:s'),
+            'target_stopwatch_id' => $this->stopwatchId,
+        ]);
+
+        $this->hoursLater(19);
+        self::assertCount(1, $this->said());
+
+        $this->messageBus->dispatch(new StopStopwatch(Uuid::fromString($this->stopwatchId), PlayerFixture::PLAYER_REGULAR_USER_ID, null));
+        $this->hoursLater(0, 5);
+
+        self::assertNotNull($this->lines()[0]->readAt);
+        self::assertNull($this->database->fetchOne('SELECT read_at FROM notification WHERE id = ?', [$other]));
+    }
+
     private function hoursLater(int $hours, int $minutes = 0): void
     {
         self::getContainer()->get(ClockInterface::class)->sleep($hours * 3600 + $minutes * 60);

@@ -4,12 +4,6 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
-## A list that takes long (`docs/design-system/buttons.md` "While it works", 2026-12-31)
-
-- [ ] The full boards of Records: "Show more" and the gap's buttons turn a ring, but say nothing after ten seconds. They send a form through Turbo
-  (`leaderboards/_reveal_button.html.twig`, ring by `assets/sending.js`), and `times_board_controller.js` cannot stop that request yet, so "Try
-  again" needs that first
-
 ## Reminders of rounds and events (`docs/features/event-reminders.md`, 2026-12-30)
 
 - [ ] After 28 February 2027: online events are reminded of by themselves from 1 March (`GetDueEventReminders::ONLINE_EVENTS_FROM`).

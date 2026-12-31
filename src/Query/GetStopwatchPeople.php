@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Results\StopwatchPersonOnList;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
+
+/**
+ * The people of a stopwatch, for its owner. They put everybody on the list themselves, so a later block takes nobody off it, as
+ * in the form of a result
+ */
+readonly final class GetStopwatchPeople
+{
+    public function __construct(
+        private Connection $database,
+        private PrivateProfileAccess $privateProfileAccess,
+    ) {
+    }
+
+    /**
+     * @return list<StopwatchPersonOnList>
+     */
+    public function ofStopwatch(string $stopwatchId): array
+    {
+        return $this->ofStopwatches([$stopwatchId])[$stopwatchId] ?? [];
+    }
+
+    /**
+     * All of a shelf in one go
+     *
+     * @param list<string> $stopwatchIds
+     * @return array<string, list<StopwatchPersonOnList>> by the stopwatch's id, one with nobody else is not there
+     */
+    public function ofStopwatches(array $stopwatchIds): array
+    {
+        if ($stopwatchIds === []) {
+            return [];
+        }
+
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('player');
+
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+SELECT
+    person.id AS person_id,
+    person.stopwatch_id,
+    person.guest_name,
+    player.code AS player_code,
+    CASE WHEN {$isPrivate} THEN NULL ELSE player.id END AS player_id,
+    CASE WHEN {$isPrivate} THEN NULL ELSE player.name END AS player_name,
+    CASE WHEN {$isPrivate} THEN NULL ELSE player.country END AS player_country,
+    CASE WHEN {$isPrivate} THEN NULL ELSE player.avatar END AS player_avatar,
+    COALESCE({$isPrivate}, false) AS player_hidden
+FROM stopwatch_person person
+LEFT JOIN player ON player.id = person.player_id
+WHERE person.stopwatch_id IN (:stopwatchIds)
+ORDER BY person.stopwatch_id, person.position
+SQL,
+            ['stopwatchIds' => $stopwatchIds],
+            ['stopwatchIds' => ArrayParameterType::STRING],
+        );
+
+        $people = [];
+
+        foreach ($rows as $row) {
+            /** @var array{person_id: string, stopwatch_id: string, guest_name: null|string, player_code: null|string, player_id: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, player_hidden: bool} $row */
+            $code = $row['player_code'];
+            $guestName = $row['guest_name'] ?? '';
+
+            $people[$row['stopwatch_id']][] = new StopwatchPersonOnList(
+                personId: $row['person_id'],
+                value: $code !== null ? '#' . strtoupper($code) : $guestName,
+                label: $code !== null ? PlayerDisplayName::of($row['player_name'], $code) : $guestName,
+                playerId: $row['player_id'],
+                countryCode: $row['player_country'],
+                avatar: $row['player_avatar'],
+                isGuest: $code === null,
+                isHidden: $row['player_hidden'],
+            );
+        }
+
+        return $people;
+    }
+}

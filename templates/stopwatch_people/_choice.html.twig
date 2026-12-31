@@ -1,0 +1,14 @@
+{#
+    A line to tick: face, name, what is known, a round tick. The whole line is one place to tap.
+    face (markup), label, meta (null|string), value, chosen, target (person | team), text: what the search looks through, more_attributes
+#}
+<li class="swp-line" data-stopwatch-people-target="{{ target }}" data-text="{{ text }}"{{ hidden|default(false) ? ' hidden' }}>
+    <label class="swp-row">
+        {{ face }}
+        <span class="swp-row__words">
+            <span class="swp-row__name" data-swp="name">{{ label }}</span>
+            <span class="swp-row__meta" data-swp="meta"{{ meta is empty ? ' hidden' }}>{{ meta }}</span>
+        </span>
+        <input type="checkbox" class="form-check-input swp-row__tick" name="people[]" value="{{ value }}"{{ chosen ? ' checked' }} data-action="stopwatch-people#ticked">
+    </label>
+</li>

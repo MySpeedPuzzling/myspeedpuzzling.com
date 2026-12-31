@@ -512,6 +512,17 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Before `everybody`:** a walk of the add form on a real iPhone (Safari and app) and a real Android phone (Chrome and app)
 - **Remove when:** a few weeks after on for everybody, with `listEnd()` and the 320 px in `native_keyboard_fields_controller.js`
 
+## A stopwatch for several people (`STOPWATCH_TOGETHER`)
+
+- **Feature:** a stopwatch is prepared with the people it is for, and more can be added to it (`docs/features/stopwatch.md` "Together").
+  Being prepared: no page links the windows yet
+- **Flag:** env var → parameter `stopwatchTogether` (`config/services.php`, **no `.env` line**) → `StopwatchTogether::isOn()`. Values
+  `nobody` | `admins` | `everybody`; any other word = `nobody`
+- **Default: `nobody`.** `/stopwatch-people/new` and `/stopwatch-people/{id}/add` answer 404
+- **Kill switch:** `nobody`. Nobody is added any more; a list that exists is still shown, people can be taken off it, and "Back to 0:00"
+  keeps it
+- **Remove when:** a few weeks after on for everybody
+
 ## The website's bar on a phone (`PHONE_BAR_WEB`)
 
 - **Feature:** the five places at the bottom of the website up to 575.98 px, the header that goes with them, the menu behind its ☰ and the page Me

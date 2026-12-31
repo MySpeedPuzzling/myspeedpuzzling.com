@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Message\RenameStopwatch;
 use SpeedPuzzling\Web\Message\ResetStopwatch;
 use SpeedPuzzling\Web\Message\ResumeStopwatch;
 use SpeedPuzzling\Web\Message\SendStopwatchCards;
+use SpeedPuzzling\Web\Message\SetStopwatchBackToZero;
 use SpeedPuzzling\Web\Message\SignOutPushDevice;
 use SpeedPuzzling\Web\Message\StartStopwatch;
 use SpeedPuzzling\Web\Message\StopStopwatch;
@@ -203,6 +204,31 @@ final class LiveCardPushesTest extends KernelTestCase
         PushHttpMock::reset();
         $this->on('android-tapped', $start);
         self::assertSame([], $this->sent(SendStopwatchCards::class));
+    }
+
+    /** "Back to 0:00" of a stopwatch for several people is a new one: its number starts again without ever falling */
+    public function testBackToZeroEndsTheOldCardAndTheNewOneWaitsForItsFirstStart(): void
+    {
+        $this->iPhone('iphone-other', self::STOPPED);
+        $this->android('android-0001');
+        $me = PlayerFixture::PLAYER_REGULAR_USER_ID;
+        $new = Uuid::uuid7();
+
+        $this->on(null, new SetStopwatchBackToZero(Uuid::fromString(self::STOPPED), $new, $me));
+        $this->workOff();
+        $requests = PushHttpMock::requests();
+        self::assertSame(['end', 'end'], self::events());
+        $old = ['id' => 'stopwatch-' . self::STOPPED, 'rev' => 3];
+        self::assertSame($old, array_intersect_key((array) self::aps($requests[0]['body'])['content-state'], $old));
+        self::assertSame(['event' => 'end', ...$old], self::androidSays($requests[1]['body']));
+
+        PushHttpMock::reset();
+        $this->on(null, new StartStopwatch($new, $me, null));
+        $this->workOff();
+        self::assertCount(1, PushHttpMock::requests());
+        $said = self::androidSays(PushHttpMock::requests()[0]['body']);
+        self::assertSame('update', $said['event']);
+        self::assertSame(['id' => 'stopwatch-' . $new->toString(), 'rev' => 2], array_intersect_key((array) $said['card'], $old));
     }
 
     public function testAFinishedStopwatchTakesTheCardsAway(): void

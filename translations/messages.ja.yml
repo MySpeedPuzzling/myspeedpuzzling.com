@@ -28667,3 +28667,12 @@ puzzle_chess:
     label_begins: "%name%から始める"
     label_starts: "開始：%name%がタップし、%other%が最初のピースを置きます"
     label_turn: "%name%、ピースを置きました"
+stopwatch_people:
+    with_you: "誰と一緒に解きますか？"
+    who: "一緒に解く人"
+    add: "追加"
+    add_somebody: "人を追加"
+    guest_note: "ゲストも、ほかの人と同じように記録に入ります。"
+    not_added: "「%text%」はまだ追加されていません。入力欄の下の名前をタップするか、入力欄を空にしてください。"
+    nobody: "1人以上選んでください。"
+    expired: "ページを開いてから時間が経ちすぎました。もう一度お試しください。"

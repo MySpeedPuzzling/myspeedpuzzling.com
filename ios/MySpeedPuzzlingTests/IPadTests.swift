@@ -111,6 +111,7 @@ final class IPadTests: XCTestCase {
                         screen.tabBarItem = UITabBarItem(title: title, image: images.idle, selectedImage: images.selected)
                         return screen
                     }
+                    BarMiddlePlace.settle(on: try XCTUnwrap(stack.topViewController).navigationItem, tabsAtTop: atTop)
                     let window = try show(tabs, width: CGFloat(width), look: look)
                     defer { window.isHidden = true }
                     try await Task.sleep(for: .milliseconds(700))
@@ -181,25 +182,65 @@ final class IPadTests: XCTestCase {
         XCTAssertFalse(tabs.traitOverrides.contains(UITraitHorizontalSizeClass.self))
     }
 
-    /// The page's name comes into the bar while one scrolls: the bar must not grow then, or the page would jump
-    func testThePagesNameDoesNotMoveThePage() async throws {
+    /// A name or a title would get a row of its own under the tabs, also an empty one
+    func testNoEmptyRowUnderTheTabs() async throws {
         try XCTSkipUnless(isPad, "An iPad only")
+        guard #available(iOS 18.0, *) else { throw XCTSkip("The tabs are at the bottom") }
         let tabs = UITabBarController()
         let stack = try self.stack(page: true)
         tabs.viewControllers = [stack, UIViewController()]
         tabs.viewControllers?.forEach { $0.tabBarItem = UITabBarItem(title: "Home", image: UIImage(systemName: "circle"), selectedImage: nil) }
-        let window = try show(tabs, width: nil)
+        let window = try show(tabs)
         defer { window.isHidden = true }
-        try await Task.sleep(for: .seconds(1))
         let page = try XCTUnwrap(stack.topViewController)
-        let before = page.view.safeAreaInsets.top
-        keepPicture(of: window, "name before")
-
-        PageName.show("Ravensburger Neuschwanstein im Winter 1000 Teile", of: nil, on: page.navigationItem)
         try await Task.sleep(for: .seconds(1))
-        keepPicture(of: window, "name after")
-        print("STRIP name", before, page.view.safeAreaInsets.top)
-        XCTAssertEqual(page.view.safeAreaInsets.top, before)
+        let withRow = page.view.safeAreaInsets.top
+
+        // As Hotwire after a load
+        page.navigationItem.title = "Neuschwanstein im Winter"
+        BarMiddlePlace.settle(on: page)
+        try await Task.sleep(for: .seconds(1))
+        keepPicture(of: window, "no row under the tabs")
+        let without = page.view.safeAreaInsets.top
+        print("STRIP row", withRow, without)
+        XCTAssertLessThan(without, withRow - 30)
+
+        // The name while scrolling does not bring it back
+        PageName.show("Neuschwanstein im Winter", of: nil, on: page.navigationItem)
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(page.view.safeAreaInsets.top, without)
+
+        // The tabs go to the bottom: the name is in the bar
+        tabs.traitOverrides.horizontalSizeClass = .compact
+        BarMiddlePlace.settle(on: page)
+        XCTAssertEqual((page.navigationItem.titleView as? BarMiddle)?.shownName, "Neuschwanstein im Winter")
+    }
+
+    func testTheMiddleStepsAsideAndComesBack() throws {
+        let item = UINavigationItem(title: "Neuschwanstein im Winter")
+        let middle = BarMiddle(spoken: "Puzzle")
+        item.titleView = middle
+
+        BarMiddlePlace.settle(on: item, tabsAtTop: false)
+        XCTAssertIdentical(item.titleView, middle, "an iPhone: nothing changes")
+        XCTAssertNil(item.backButtonTitle)
+
+        BarMiddlePlace.settle(on: item, tabsAtTop: true)
+        XCTAssertNil(item.titleView)
+        XCTAssertNil(item.title)
+        XCTAssertEqual(item.backButtonTitle, "Neuschwanstein im Winter", "the menu of Back")
+        XCTAssertTrue(BarMiddlePlace.isAside(on: item))
+
+        BarMiddlePlace.settle(on: item, tabsAtTop: false)
+        XCTAssertIdentical(item.titleView, middle)
+        XCTAssertEqual(item.title, "Neuschwanstein im Winter")
+        XCTAssertNil(item.backButtonTitle)
+
+        // The page's bar is taken away meanwhile: nothing old comes back
+        BarMiddlePlace.settle(on: item, tabsAtTop: true)
+        BarMiddlePlace.forget(middle, on: item)
+        BarMiddlePlace.settle(on: item, tabsAtTop: false)
+        XCTAssertNil(item.titleView)
     }
 
     /// A tab's first screen as the site makes its bar, or a page over it

@@ -64,6 +64,46 @@ enum PageName {
     }
 }
 
+/// The middle of the bar while an iPad's tabs stand at the top: it is theirs, and a name - even the empty one of BarMiddle, or the
+/// title Hotwire sets after every load - gets a second row under them, 54 points of nothing on every page. So both step aside,
+/// and come back when the tabs go to the bottom (docs/features/mobile-apps/ipad.md). An iPhone never gets here.
+@MainActor
+enum BarMiddlePlace {
+    private static let aside = NSMapTable<UINavigationItem, BarMiddle>.weakToStrongObjects()
+
+    /// Called whenever one of them was put in, and when the tabs moved
+    static func settle(on screen: UIViewController) {
+        settle(on: screen.navigationItem, tabsAtTop: screen.tabBarController.map { TabsPlace.isAtTop(in: $0) } ?? false)
+    }
+
+    static func settle(on item: UINavigationItem, tabsAtTop: Bool) {
+        if tabsAtTop {
+            if let middle = item.titleView as? BarMiddle {
+                aside.setObject(middle, forKey: item)
+                item.titleView = nil
+            }
+            // The menu of a long press on Back still names the page
+            if let title = item.title {
+                item.backButtonTitle = title
+                item.title = nil
+            }
+        } else if let middle = aside.object(forKey: item) {
+            aside.removeObject(forKey: item)
+            item.title = item.backButtonTitle
+            item.backButtonTitle = nil
+            item.titleView = middle
+            middle.show(PageName.of(item), animated: false)
+        }
+    }
+
+    static func isAside(on item: UINavigationItem) -> Bool { aside.object(forKey: item) != nil }
+
+    /// Its owner takes it out (NavBarItems)
+    static func forget(_ middle: UIView?, on item: UINavigationItem) {
+        if let middle, aside.object(forKey: item) === middle { aside.removeObject(forKey: item) }
+    }
+}
+
 /// The middle of our top bar: empty, naming the screen for VoiceOver, with the page's name in it while its heading is out of
 /// sight. The label itself is not read out: the page and the middle say it already
 final class BarMiddle: UIView {

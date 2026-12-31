@@ -1,8 +1,9 @@
 # The iPad app (apps 1.6.0) - plan
 
 Until 1.5.0 the iPhone app was iPhone only on purpose; an iPad shows it in a phone-sized window. From 1.6.0 it is an iPad app: every window
-size, both ways up. Same shell, same website, same five places. Nothing here was seen on an iPad yet: what has to be looked at stands under
-"To walk", and until then a sentence marked **(walk)** is what Apple's documentation says, not what we saw.
+size, both ways up. Same shell, same website, same five places. Seen so far: the bars and the start on GitHub's iPad simulators, without the
+site. No page of ours was seen on an iPad yet: that stands under "To walk", and until then a sentence marked **(walk)** is what Apple's
+documentation says, not what we saw.
 
 **One-way door.** Apple takes no update that runs on fewer devices than the version in the store
 ([QA1623](https://developer.apple.com/library/archive/qa/qa1623/_index.html), an old note, but the only source). So the door closes when the first
@@ -23,7 +24,7 @@ version with the iPad is **released**. A TestFlight build is not that: builds up
 |---|---|---|---|
 | **Where the tabs stand** | Where iPadOS puts them: at the top when the window is wide, in the same strip as our buttons; at the bottom, as on the phone, when it is narrow. iPadOS 17: always at the bottom **(walk)** | [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars): "near the top of the screen"; [toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars): both may share the strip. The website's bar on a tablet stands at the top too | A sidebar (`sidebarAdaptable`): Jan wants no column at the side. Tabs held at the bottom at every width: a stretched phone; kept as the way back if the top strip gets too full (one line, `traitOverrides`) |
 | **What is in the top bar** | The phone's: ☰ and the logo left, Search, Messages, Notifications right, the tabs between them. Only this bar, never the website's tablet bar as well | One bar, the same functions at every size | Leaderboards, Events and Marketplace as further tabs: they would vanish when the window gets narrow |
-| **The page's name in the bar** | As on the phone while the tabs are at the bottom. With the tabs at the top the middle is theirs, and the heading of a page stays on the screen longer anyway | The middle holds one thing | The name beside Back: it would push the tabs |
+| **The page's name in the bar** | As on the phone while the tabs are at the bottom. With the tabs at the top the middle is theirs, and the heading of a page stays on the screen longer anyway | The middle holds one thing | The name beside Back: it would push the tabs. A row of its own under the tabs, as the system makes it: 54 points of every page, empty most of the time |
 | **The menu (☰)** | The phone's: the page moves aside, the menu is 340 pt wide and never more | One menu to learn, and the page beside it stays readable | A popover at ☰: a second look of the same list |
 | **Sheets** | The system's page sheet in the middle; from the bottom when narrow | [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets): page or form sheet on an iPad | Full screen |
 | **Share** | A small window at the finger that asked for it | On an iPad the share sheet must be a popover ([UIActivityViewController](https://developer.apple.com/documentation/uikit/uiactivityviewcontroller)), and one without a source ends the app | In the middle of the page, as before: safe, but the arrow points at nothing. It stays the fallback, without an arrow |
@@ -42,6 +43,12 @@ version with the iPad is **released**. A TestFlight build is not that: builds up
   (Hotwire, the Verify page, Safari), the menu behind ⋯ (it grows from its button), WebKit's own file and photo picker, the system's sign-in,
   purchase, "manage subscription" and rating windows (each gets our window or scene).
 - **The bars' room** (`GlassTabBar`, `TabBarContrast`): nothing is kept free at the bottom while the tabs stand at the top (`TabsPlace`).
+- **The strip at the top** (measured on iPadOS 26, 2026-12-31): the tabs are about 415 points in English and 465 in German, and stand in the
+  middle; our four buttons need about 245 beside them. At 1024 all of it fits. At 834 and 744 the system puts what does not fit behind "…"
+  (Messages, Notifications, ☰ - and their dots with them) and in German at 744 "Ich" behind ">". `TabsPlace.bottomWhereNotAllFits` puts the
+  tabs at the bottom in such a window, by the words and the width, never by the device (`allFits`); the screen in front stays, only the bar
+  moves. **Off until Jan has chosen.**
+- **No row under the tabs**: the page's name and Hotwire's title step aside while the tabs are at the top (`BarMiddlePlace`).
 - **The menu while the window changes**: it takes its new width where it is, open or closed, and a finger lets go of it.
 - **The window's three dots** lay over the menu's heading: the menu starts below them (iPadOS 26, `cornerAdaptation`).
 - **Back's picture**: Hotwire shows a picture of the page while it loads again. One of another width is taken away before, else a narrow page
@@ -70,8 +77,8 @@ Changes of the look, **not made, for Jan**:
 On an iPad with iPadOS 26 and with 27, in the light and the dark look, English and German. Sizes: mini upright (744, the tightest) and on its side,
 13" both ways, a window of half and of a third of the screen, dragged slowly from wide to narrow and back.
 
-1. The top strip at 744 in German: ☰ and logo, five tabs, Search, Messages, Notifications. Does all of it fit, is "Add" still seen as a button, does
-   the player's picture show in "Me"? If it is too full: tabs at the bottom (`traitOverrides`)
+1. The bars as Jan chose them, with the dots of Messages and Notifications and the player's picture. At the top the tabs are words only: is "Add"
+   still found?
 2. Tabs between top and bottom while the window is dragged, on Home, a puzzle and a half-filled result: the words stay, nothing loads again, no
    empty strip where the bar was
 3. The menu open while the window is turned and dragged; its heading below the three dots; the page beside it

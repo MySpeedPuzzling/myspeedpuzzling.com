@@ -66,7 +66,10 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         paintGround()
         loading.install(in: visitableView)
         // An iPad's window got narrow or wide: the tabs change their place, and with them the room the page has
-        registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (page: MspWebViewController, _) in page.insetUnderGlassBars() }
+        registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (page: MspWebViewController, _) in
+            BarMiddlePlace.settle(on: page)
+            page.insetUnderGlassBars()
+        }
 
         guard isSheetRoot else { return }
 
@@ -300,6 +303,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
 
     override func visitableDidRender() {
         super.visitableDidRender()
+        BarMiddlePlace.settle(on: self)
         loading.pageRendered(in: visitableView.webView)
         PageName.rendered(visitableView.webView?.url, on: navigationItem)
         pageLook.rendered()

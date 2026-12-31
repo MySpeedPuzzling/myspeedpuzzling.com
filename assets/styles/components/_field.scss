@@ -498,9 +498,12 @@ $form-end-on-a-page: ':where(:not(#{$form-end-later}))';
       line-height: $btn-line-height;
     }
 
-    .btn:not(.btn-icon-from-md) > i:first-child,
-    .btn:not(.btn-icon-from-md) > i:first-child ~ i {
-      margin-right: .5rem;
+    // Only where the rule above counts: beside the gap of a flex box the room would be double
+    @supports selector(:has(*)) {
+      .btn:not(.btn-icon-from-md) > i:first-child,
+      .btn:not(.btn-icon-from-md) > i:first-child ~ i {
+        margin-right: .5rem;
+      }
     }
   }
 }

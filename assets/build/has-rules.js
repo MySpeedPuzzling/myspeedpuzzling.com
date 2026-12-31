@@ -62,8 +62,11 @@ const isNumbered = (inside) => /:nth-(?:last-)?(?:child|of-type)\(/.test(inside)
 // A name of its own (class, id, element, attribute) is thrown out at once, "anything" is not
 const isBare = (inside) => cut(inside, ',').some((one) => /^[*:]/.test(cut(one, ' >+~').pop() ?? ''));
 
-/** A class, an id or an attribute of its own. Inside `:is()` / `:where()` every choice needs one; what other brackets say is no name */
-const isNamed = (compound) => {
+/**
+ * A class, an id or an attribute of its own. Inside `:is()` / `:where()` every choice needs one, and no element name may stand
+ * before it (`span:where(.name)` still counts as `span`); what other brackets say is no name
+ */
+const isNamed = (compound, element = /^[a-z]/i.test(compound)) => {
     const open = compound.indexOf('(');
 
     if (open === -1) {
@@ -71,10 +74,11 @@ const isNamed = (compound) => {
     }
 
     const close = closing(compound, open);
+    const before = compound.slice(0, open);
 
-    return /[.#[]/.test(compound.slice(0, open))
-        || (/:(?:is|where)$/.test(compound.slice(0, open)) && cut(compound.slice(open + 1, close), ',').every((choice) => isNamed(cut(choice, ' >+~').pop() ?? '')))
-        || isNamed(compound.slice(close + 1));
+    return /[.#[]/.test(before)
+        || (!element && /^:(?:is|where)$/.test(before) && cut(compound.slice(open + 1, close), ',').every((choice) => isNamed(cut(choice, ' >+~').pop() ?? '')))
+        || isNamed(compound.slice(close + 1), element);
 };
 
 /** The `:has()` stands at an element before the one that is styled, and that one has no name */

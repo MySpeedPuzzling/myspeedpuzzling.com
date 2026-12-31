@@ -2943,8 +2943,11 @@ html:has(.has-bar) {
     }
 }
 
-.mng-option.mng-option--only > .mng-option-label > input {
-    display: none;
+// Only where the block above counts: its list has a `:has()`
+@supports selector(:has(*)) {
+    .mng-option.mng-option--only > .mng-option-label > input {
+        display: none;
+    }
 }
 
 .mng-option-more .form-control {

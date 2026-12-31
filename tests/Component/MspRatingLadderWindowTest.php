@@ -131,6 +131,7 @@ final class MspRatingLadderWindowTest extends WebTestCase
         self::assertSame(range(1, 25), $this->ranks($board));
         self::assertCount(0, $board->filter('[data-testid="lb-position"]'));
         self::assertCount(1, $board->filter('.lb-show-more'));
+        self::assertNotCount(0, $board->filter((string) $board->filter('.lb-show-more')->attr('data-show-more-list-value')), 'The rows its button keeps in place');
 
         $more = $this->root($this->browserLiveRequest($this->client, $board, 'showMore'));
         $afterMore = $this->ranks($more);

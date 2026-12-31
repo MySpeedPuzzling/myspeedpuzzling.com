@@ -15,7 +15,7 @@ use Ramsey\Uuid\Uuid;
 trait ClonesSolvingTimes
 {
     /**
-     * @param array<string, int|bool|string> $changes column => value, plus 'days_ago' for the finish/tracked date
+     * @param array<string, mixed> $changes column => value, plus 'days_ago' for the finish/tracked date
      */
     private function cloneSolvingTime(string $sourceTimeId, array $changes = []): string
     {
@@ -23,7 +23,7 @@ trait ClonesSolvingTimes
         $columns = ['id' => $timeId];
 
         foreach ($changes as $column => $value) {
-            if ($column === 'days_ago') {
+            if ($column === 'days_ago' && is_int($value)) {
                 $date = TestClock::now()->modify("-{$value} days")->format('Y-m-d H:i:s');
                 $columns['finished_at'] = $date;
                 $columns['tracked_at'] = $date;

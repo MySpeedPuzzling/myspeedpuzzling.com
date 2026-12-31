@@ -305,11 +305,12 @@ final class PushNotificationsTest extends WebTestCase
             self::assertCount(0, $crawler->filter('[data-testid="push-card"]'), 'never the notifications page\'s offer');
         }
 
-        self::assertCount(count(PushCategory::cases()) - 4, $on);
+        self::assertCount(count(PushCategory::cases()) - 5, $on);
         self::assertNotContains('categories[followed]', $on);
         self::assertNotContains('categories[faster]', $on);
         self::assertNotContains('categories[wishlist_offers]', $on);
         self::assertNotContains('categories[month_ready]', $on);
+        self::assertNotContains('categories[year_ago]', $on);
 
         $form = $crawler->filter('form[name="notification_topic"]')->form();
         $marketplace = $form['categories[marketplace]'];

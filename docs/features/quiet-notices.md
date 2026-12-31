@@ -3,7 +3,7 @@
 Notifications that are nice to have. Every new kind of notification is one more source of noise, so these are **off until the player
 says yes**, and that is **asked once**. (Jan, December 2026, for the apps 1.6.0; `docs/features/mobile-apps/lock-screen.md` "The switches".)
 
-Shipped: *a puzzle from your wishlist*, *your month is ready*. To come: *a year ago today*.
+Shipped: *a puzzle from your wishlist*, *your month is ready*, *a year ago today*.
 
 ## What they share
 
@@ -80,3 +80,31 @@ quiet lines there are above the search, never a third.
   ("Your October in puzzles", the first Monday) - so they are not offered the notice; the switch is there for them all the same.
 
 **Offered** under the card on Home. It goes with the card (`month_card_controller.js` `leave()`).
+
+## A year ago today
+
+On the phone "A year ago today you finished Harbour lights. A nice one to remember.", of an older one "On this day in 2023 you finished ...". In the bell,
+where a line is read days later, by its date: "On 10 June 2025 you finished ...". It opens the result.
+
+**Never** a time, a place or a comparison, and nobody else's name: a warm word about something finished, not a measure of today.
+
+**A nice memory** (`Services\YearAgoRules`, the one place): the player's own result - tracked by them, or as one of its pair or team, also when nobody
+tracked it (an event's imported result they claimed) - that is finished, knows its day, does not wait for verification, is no share of a
+relay, of no secret puzzle, and with nobody blocked either way: the page it opens names them all. A result hidden until later is none yet.
+Asked when they are told, when the push goes out, and when the line is listed or counted.
+
+**Its day** is the one the player typed (`finished_at`, as on their calendar), never when it was tracked: an imported spreadsheet would come back
+on the anniversary of its import. 29 February comes every four years.
+
+**Told** (`GetYearAgoToTell`, `TellYearAgoHandler`) from ten to eleven in the morning of the player, only when there is something nice about it. In this order: the first
+puzzle ever, a result at an event, a photo, 1000 pieces or more, a first try.
+
+**Once a week at most, and of the nicest day of the seven that begin today**: somebody with a result for every day of the year is not told of the
+first one that comes. As nice as a later one: today. Several on one day: the nicest, then the latest year. Each result once, so next year it
+is another one's turn.
+
+**With many yeses** the results are read in the same portions (`TellYearAgo` → `TellPortionOfYearAgo`), never of thousands of people in one statement.
+
+**Where else it is said**: nowhere.
+
+**Offered** on one's own activity calendar, once there is a result older than a year.

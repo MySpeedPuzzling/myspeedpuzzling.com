@@ -16085,6 +16085,12 @@ quiet_notice:
             several: "{0,1}A puzzle from your wishlist is offered|[2,Inf[%count% new offers of puzzles from your wishlist"
     month_ready:
         offer: "Shall we tell you when your next month is ready?"
+    year_ago:
+        offer: "We can remind you of a nice puzzle from this day a year ago."
+        line: "On %date% you finished %puzzle%. A nice one to remember."
+        push:
+            one: "A year ago today you finished %puzzle%. A nice one to remember."
+            more: "On this day in %year% you finished %puzzle%. A nice one to remember."
 wishlist_availability:
     offers: "{1}1 offer|[0,Inf[%count% offers"
     ships_to_you: "Ships to you"
@@ -21269,6 +21275,7 @@ native_app:
             event_changed: "Something changed at your event"
             wishlist_offers: "From your wishlist"
             month_ready: "Your month in puzzles"
+            year_ago: "On this day"
             stopwatch_running: "Your stopwatch is still running"
         categories:
             messages:
@@ -21322,6 +21329,9 @@ native_app:
             month_ready:
                 label: "Your month is ready"
                 help: "On the first days of a new month: the last one in pictures, ready to share"
+            year_ago:
+                label: "A year ago today"
+                help: "A nice puzzle of yours from the same day of an earlier year, once a week at most"
         settings:
             expired: "The form expired. Please try again."
         card:

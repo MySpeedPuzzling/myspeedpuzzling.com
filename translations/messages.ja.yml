@@ -15830,6 +15830,12 @@ quiet_notice:
             several: "{0,1}ウィッシュリストのパズルが出品されました|[2,Inf[ウィッシュリストのパズルに新しい出品が%count%件あります"
     month_ready:
         offer: "次の月のまとめができたら、お知らせしましょうか？"
+    year_ago:
+        offer: "1年前の同じ日のすてきなパズルをお知らせします。"
+        line: "%date%に%puzzle%が完成しました。すてきな思い出ですね。"
+        push:
+            one: "1年前の今日、%puzzle%が完成しました。すてきな思い出ですね。"
+            more: "%year%年の今日、%puzzle%が完成しました。すてきな思い出ですね。"
 wishlist_availability:
     offers: "%count%件の出品"
     ships_to_you: "あなたの国へ発送可"
@@ -21005,6 +21011,7 @@ native_app:
             event_changed: "参加するイベントに変更があります"
             wishlist_offers: "ウィッシュリストから"
             month_ready: "パズルのひと月"
+            year_ago: "この日の思い出"
             stopwatch_running: "ストップウォッチがまだ動いています"
         categories:
             messages:
@@ -21058,6 +21065,9 @@ native_app:
             month_ready:
                 label: "月のまとめができました"
                 help: "新しい月の最初の数日に、先月のまとめ画像ができたことをお知らせします"
+            year_ago:
+                label: "1年前の今日"
+                help: "過去の同じ日に完成したすてきなパズルを、多くても週に1回お知らせします"
         settings:
             expired: "フォームの有効期限が切れました。もう一度お試しください。"
         card:

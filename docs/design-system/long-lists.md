@@ -25,7 +25,7 @@ everything is shown nothing stands there. In code: `_show_more.html.twig`, howev
 
 ### Nothing moves when the rows come
 
-The row somebody looks at stays where it is on the screen, and the first new row under the last one takes the focus. Three things can move it:
+The row somebody looks at stays where it is on the screen, and the first new row under the last one takes the focus. Four things can move it:
 
 - **The browser holds on to what stands below the button** (scroll anchoring; Chrome, and Safari since iOS 27). Safari on an iPhone took the
   page's footer when somebody had rested for about seven seconds before the tap, and "Show 34 more" went past every new row. A quick
@@ -35,6 +35,9 @@ The row somebody looks at stays where it is on the screen, and the first new row
   again", another list and the page.
 - **"Show all" of a leaderboard fills the gap above too.** `show_more_controller.js` holds the last row above the button. Whoever
   scrolled on while the rows were on their way looks at something else: then it is the row nearest the middle of the screen.
+- **At the very end of a page** (the apps, where no footer follows) Safari pushes the page back by the height of the button that goes,
+  although the new rows are longer. The place is taken again before anything is drawn. The leaderboards' own button has the same controller
+  without texts (`leaderboards/_show_more.html.twig`, `rows`): their announcer speaks and moves the focus.
 - **A list redrawn in a frame** loses the place for a moment: there it goes back to where the page stood.
 
 Rows that come **above** what somebody reads ("Show earlier comments") are the other way round: there the browser's hold keeps the

@@ -11,6 +11,8 @@
 
     {{ include('_page_head.html.twig', {title: 'activity_calendar.page_title'|trans}, with_context = false) }}
 
+    {% if logged_user.profile is not null and logged_user.profile.playerId == player.playerId and quiet_notice_to_offer('year_ago') %}{{ include('notifications/_quiet_notice_offer.html.twig', {notice: 'year_ago'}, with_context = false) }}{% endif %}
+
     <twig:ActivityCalendar playerId="{{ player.playerId }}" :year="year" :month="month" :streakOptedOut="player.streakOptedOut" />
     {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
 

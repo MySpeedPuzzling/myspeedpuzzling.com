@@ -269,7 +269,10 @@ As built (2026-12-17):
 - **The page** (`puzzle_library.html.twig`, `templates/puzzle_library/`): tiles in two columns on phones (the first one
   takes the whole row when their number is odd), three in a row from 992 px (five beside each
   other broke the names on a tablet; of five the first one takes two places, four stand two and two), five from 1280 px; rows in one white card on phones, in two
-  (992 px) and three (1200 px) columns of small cards that read **from the top down**, so "Move up" is up. The name is one
+  (992 px) and three (1280 px) columns of small cards that read **from the top down**, so "Move up" is up. From 576 to 991 px
+  the card ends at 480 px, with "Reorder" and "Create collection" above it: the number of puzzles stands next to its name
+  (`name-and-number-list`). The columns have no such end: they are narrow, so the number is near its name already, and one list
+  would make the page two or three times as long for somebody with many collections. The name is one
   line, cut with "…"; the default collection shows "Default" instead of its type (it always holds own puzzles), a visitor
   sees the type only when it is not "My puzzles". On phones the web has the apps' toolbar (Add puzzle, Scan, ⋯). Create
   collection stands at "My collections" (and in ⋯ on phones).

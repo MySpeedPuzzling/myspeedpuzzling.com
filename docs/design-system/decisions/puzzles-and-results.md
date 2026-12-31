@@ -261,6 +261,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** on a tablet and a computer the number stood at the far edge, up to 800 px from its name, and the eye landed in the wrong row.
 - **In Records the puzzle went under the name** at every width: as a column between the name and the time it was what held them apart.
 - **Close calls:** the bar is 88 px long instead of 140, a whole name is worth more than a long bar; all bars start on one line.
+- **The collections of a library** end at 480 px from 576 to 991 px. From 992 px they stay in columns of small cards: the number is near
+  its name there, and one list would make the page two or three times as long.
+- **The example of XP**, a name and one number, ends there too (`small-table-short`). The rules of karma do not: rows with sentences stay
+  as wide as their card, at 480 px one took five lines.
 - **Not in it:** Latest times and a player's results (tables one reads across), the home feed, brands and artists, histories, league tables;
   the lists of an event follow after 28 February 2027 (`docs/TODO.md`).
 

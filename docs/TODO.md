@@ -13,7 +13,6 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] After 28 February 2027: an event's lists too (`times-list-event`: a round's results, the latest results, the participants) - the time right after
   the name, as in Records. Then the event's own columns from 560 and 1100 px in `_times.scss` go
-- [ ] Small tables of rules (name and number) end at 480 px as well
 
 ## The hint for a start in the early hours (`templates/competition/_start_time_hint.html.twig`, 2026-12-31)
 

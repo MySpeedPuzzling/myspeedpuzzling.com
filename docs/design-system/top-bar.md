@@ -94,10 +94,12 @@ The bar gives things up one after the other, only as many as it has to:
 6. the header of before (`html.desk-off`), for letters so large that even that is too wide. So its parts stay in `base.html.twig`.
 
 An upright tablet of 768 px misses Events and Leaderboards, one of 600 px Marketplace as well. `fitDeskBar` measures it right after the header, before
-anything is drawn, so nothing moves while the page loads: the browser holds the first picture back for it (`rel="expect"` in `_critical.html.twig`; one
-without that attribute may show the bar for a frame without its words, everything else in place). What it found stays on `<html>` for the next page
+anything is drawn, so nothing moves while the page loads: the browser holds the first picture back for it (`rel="expect"` in `_critical.html.twig`). What it found stays on `<html>` for the next page
 Turbo brings. It asks again when the window turns. A moved word is in the page twice and shown
 once, so a screen reader and the keyboard meet it once.
+
+**Known limit:** Chrome before 124, Safari before 18.2 and Firefox before 162 do not know `rel="expect"`. There a first load shows the bar now and then
+for one frame without its words, and search and Add may move once in it. A click to the next page and Back never do.
 
 **The menus** are never wider than the window: under 700 px (or with letters as much larger) the three columns are two, then one, and in a low window
 they scroll inside.

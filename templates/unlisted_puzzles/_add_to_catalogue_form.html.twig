@@ -93,7 +93,7 @@
     {# One added by hand may have nothing that could move #}
     {% if puzzle.results is not empty or puzzle.marks is not empty %}
         <p class="fs-sm d-flex gap-2" data-testid="catalogue-what-happens">
-            <i class="bi bi-eye flex-shrink-0" aria-hidden="true"></i>
+            {{ own_icon('public', 'line', 'bi flex-shrink-0') }}
             <span>{{ 'unlisted_puzzles.catalogue.what_happens'|trans }}</span>
         </p>
     {% endif %}

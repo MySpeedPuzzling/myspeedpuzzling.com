@@ -8999,7 +8999,7 @@ puzzle_picker:
         not_solved_yet: "このパズルはまだ組んでいません"
         first_time: "初回タイム："
         community: "コミュニティ："
-        community_stats: "平均 %average% · ソロ%count%件"
+        community_stats: "{0}平均 %average% · ソロ%count%件|]0,Inf[平均 %average% · ソロ%count%件"
         community_none: "ソロのタイムはまだありません – 最初の一人になりましょう"
         sign_in_for_times: "サインインすると、ここに自分のタイムが表示されます。"
         sign_in_to_solve: "サインインして始める"

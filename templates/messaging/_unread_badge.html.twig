@@ -2,13 +2,19 @@
     The letter in the website's header with the number of new messages; replaced live by _unread_badge_stream.html.twig. That
     stream is rendered in the sender's request, so no words in here: they would come in the sender's language. The link takes
     its name from the words on the reader's own page (base.html.twig) and from the number.
+
+    The pages of online events keep the letter until 28 February 2027 (`links_as_before`, docs/TODO.md). The stream does not know
+    whose page it reaches: it carries both signs (`in_stream`) and _own-icons.scss shows the page's own.
 #}
+{% set in_stream = in_stream|default(false) %}
+{% set as_before = links_as_before|default(false) %}
 <div id="unread-badge-container">
     <a class="navbar-tool {% if (app.request.attributes.get('_route') ?? '') starts with 'conversation' %}active{% endif %}" href="{{ path('conversations_list') }}" aria-labelledby="{{ count > 0 ? 'messages-name-new messages-number' : 'messages-name' }}">
         <div class="navbar-tool-icon-box {{ count > 0 ? 'bg-secondary' }}">
             {# Nothing new: no number, like the bell #}
             <span id="messages-number" class="navbar-tool-label {{ count == 0 ? 'bg-secondary text-dark' }}"{{ count == 0 ? ' hidden' }}>{{ count }}</span>
-            <i class="navbar-tool-icon ci-mail" aria-hidden="true"></i>
+            {% if in_stream or as_before %}<i class="navbar-tool-icon ci-mail" aria-hidden="true"></i>{% endif %}{% if in_stream or not as_before %}{{ own_icon('chat', 'line', 'bi navbar-tool-icon') }}{% endif %}
+
         </div>
     </a>
 </div>

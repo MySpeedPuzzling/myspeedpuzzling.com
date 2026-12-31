@@ -20,6 +20,9 @@ readonly final class LeagueSeasonPuzzle
         public bool $imageHidden,
         /** @var list<string> the league's nights holding it, in the season's order ("Round 3 · 21 Mar" on the page) */
         public array $roundIds = [],
+        /** The usual solo time (PuzzleOverview::$usualTimeSolo) and how many times the puzzle was solved; nothing with a kept back picture */
+        public null|int $usualTime = null,
+        public int $solvedTimes = 0,
     ) {
     }
 }

@@ -11,7 +11,7 @@
     {% set places = note.places|join(', ') %}
     {% embed 'organizer/_notice.html.twig' with {
         tone: 'info',
-        icon: 'bi-geo-alt',
+        icon: 'pin',
         title: 'event_manage.league_places.title'|trans({'%places%': places, '%league%': note.leagueName}),
         attr: 'data-event-league-places' ~ (lands|default(false) and loop.first ? ' id="event-leagues"'),
         note: note,

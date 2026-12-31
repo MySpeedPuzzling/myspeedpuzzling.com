@@ -14,7 +14,7 @@
 {% else %}
     {% set seen_by = gallery.linkWorks() ? 'link' : (visibility in ['chosen', 'profile'] ? visibility : 'nobody') %}
     {{ include('_status_line.html.twig', {
-        icon: {link: 'bi-link-45deg', chosen: 'team', profile: 'bi-person-badge', nobody: 'hidden'}[seen_by],
+        icon: {link: 'bi-link-45deg', chosen: 'shared', profile: 'bi-person-badge', nobody: 'hidden'}[seen_by],
         text: {link: 'gallery.page.owner_bar', chosen: 'gallery.page.owner_bar_chosen', profile: 'gallery.page.owner_bar_profile', nobody: 'gallery.page.owner_bar_off'}[seen_by]|trans,
         link: manage,
         note: seen_by != 'nobody' and readiness is not null and readiness.hasSwitchable() ? 'gallery.manage.readiness'|trans({'%count%': readiness.switchablePhotos}) : null,

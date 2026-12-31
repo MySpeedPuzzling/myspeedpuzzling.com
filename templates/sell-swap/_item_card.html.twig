@@ -74,9 +74,9 @@
         </{{ offer_url is null ? 'div' : 'a' }}>
 
         <div class="offer-line{{ not isOwnProfile and logged_user.profile is not null ? ' offer-line--message' }}">
-        {% if insight is not null %}
-            <div class="fs-xs text-muted mb-1">
-                <span class="puzzle-solved-times">{{ 'puzzle_solved_times'|trans({'%count%': insight.solvedTimes})|capitalize|raw }}</span>
+        {% if insight is not null and insight.solvedTimes > 0 %}
+            <div class="puzzle-row-facts mt-0 mb-1">
+                {{- include('puzzle/_row_facts.html.twig', {my_time: null, usual_time: null, solved_times: insight.solvedTimes}, with_context = false) -}}
             </div>
         {% endif %}
 

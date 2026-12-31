@@ -9519,7 +9519,7 @@ puzzle_picker:
         not_solved_yet: "You haven't solved this one yet"
         first_time: "First time:"
         community: "Community:"
-        community_stats: "avg. %average% · %count% solo solves"
+        community_stats: "{0}avg. %average% · %count% solo solves|{1}avg. %average% · 1 solo solve|]1,Inf[avg. %average% · %count% solo solves"
         community_none: "no solo times yet – be the first"
         sign_in_for_times: "Sign in and your own times will show up here."
         sign_in_to_solve: "Sign in to start solving"

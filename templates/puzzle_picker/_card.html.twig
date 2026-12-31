@@ -68,7 +68,7 @@
             {% else %}
                 <div>
                     <span class="text-muted">{{ 'puzzle_picker.card.you'|trans }}</span>
-                    {{ 'puzzle_picker.card.solved_times'|trans({'%count%': suggestion.mySolveCountAny}) }}
+                    {{ include('puzzle/_row_facts.html.twig', {my_time: null, usual_time: null, solved_times: suggestion.mySolveCountAny, solved_words: 'puzzle_picker.card.solved_times'|trans({'%count%': suggestion.mySolveCountAny})}, with_context = false) }}
                     {% if suggestion.myLastSolvedAt is not null %}
                         <span class="text-muted">· {{ 'puzzle_picker.card.last_solved'|trans({'%ago%': suggestion.myLastSolvedAt|ago}) }}</span>
                     {% endif %}

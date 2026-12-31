@@ -9032,7 +9032,7 @@ puzzle_picker:
         not_solved_yet: "Vous n'avez pas encore fait ce puzzle"
         first_time: "Premier temps :"
         community: "Communauté :"
-        community_stats: "moy. %average% · %count% temps en solo"
+        community_stats: "{0}moy. %average% · %count% temps en solo|{1}moy. %average% · 1 temps en solo|]1,Inf[moy. %average% · %count% temps en solo"
         community_none: "pas encore de temps en solo – soyez le premier"
         sign_in_for_times: "Connectez-vous et vos propres temps apparaîtront ici."
         sign_in_to_solve: "Se connecter pour commencer"

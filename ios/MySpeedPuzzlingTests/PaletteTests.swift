@@ -22,8 +22,8 @@ final class PaletteTests: XCTestCase {
             ("tabPlate", Palette.tabPlate, "#FFFFFF", "#29324C"),
         ]
         for row in expected {
-            XCTAssertEqual(hexOf(row.colour.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))), row.light, row.name)
-            XCTAssertEqual(hexOf(row.colour.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))), row.dark, row.name)
+            XCTAssertEqual(Self.hexOf(row.colour.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))), row.light, row.name)
+            XCTAssertEqual(Self.hexOf(row.colour.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))), row.dark, row.name)
         }
     }
 
@@ -33,7 +33,7 @@ final class PaletteTests: XCTestCase {
         XCTAssertEqual(Palette.dimming.resolvedColor(with: light).cgColor.alpha, 0.45, accuracy: 0.001)
         XCTAssertEqual(Palette.dimming.resolvedColor(with: dark).cgColor.alpha, 0.5, accuracy: 0.001)
         XCTAssertEqual(Palette.cardEdge.resolvedColor(with: light).cgColor.alpha, 0)
-        XCTAssertEqual(hexOf(Palette.cardEdge.resolvedColor(with: dark)), "#4A5676")
+        XCTAssertEqual(Self.hexOf(Palette.cardEdge.resolvedColor(with: dark)), "#4A5676")
     }
 
     /// The app can turn dark, and says so to the site; whether a page does is the site's switch (LookTests: silent = light)
@@ -51,8 +51,8 @@ final class PaletteTests: XCTestCase {
     func testTheAccentCanBeReadInTheSystemsWindows() throws {
         let accent = try XCTUnwrap(UIColor(named: "AccentColor"))
         let light = UITraitCollection(userInterfaceStyle: .light), dark = UITraitCollection(userInterfaceStyle: .dark)
-        XCTAssertEqual(hexOf(accent.resolvedColor(with: light)), "#FE696A")
-        XCTAssertEqual(hexOf(accent.resolvedColor(with: dark)), "#8A74F0")
+        XCTAssertEqual(Self.hexOf(accent.resolvedColor(with: light)), "#FE696A")
+        XCTAssertEqual(Self.hexOf(accent.resolvedColor(with: dark)), "#8A74F0")
         let purple = accent.resolvedColor(with: dark)
         XCTAssertGreaterThanOrEqual(contrast(purple, .white), 3.5)
         XCTAssertGreaterThanOrEqual(contrast(purple, Palette.menuGround.resolvedColor(with: dark)), 3.5)
@@ -80,7 +80,7 @@ final class PaletteTests: XCTestCase {
         return (max(light[0], light[1]) + 0.05) / (min(light[0], light[1]) + 0.05)
     }
 
-    private func hexOf(_ colour: UIColor) -> String {
+    static func hexOf(_ colour: UIColor) -> String {
         var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
         colour.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         XCTAssertEqual(alpha, 1)

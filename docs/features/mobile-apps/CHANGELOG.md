@@ -16,6 +16,9 @@ request moves its item from here to the version's lines below when it merges; a 
   below): tried on a real phone before the review
 - **1.6.0 (after 1.5.0; Jan, 2026-12-30):** the running stopwatch and the competition one is in on the lock screen and in the Dynamic
   Island, start by voice or button, a switch for each *(both)* - [lock-screen.md](lock-screen.md)
+  - On iPhone *(iOS, built, waits for 1.5.0 to be out)*: the card on the lock screen, in the Dynamic Island, in StandBy, on a paired Apple
+    Watch and in CarPlay; its clock runs by itself, a tap opens the page, "Continue" goes on from that moment
+  - "Start stopwatch" for Siri, Spotlight, the Action button and Shortcuts, from iOS 18 also in Control Center *(iOS, built)*
 - **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
   there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
   else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first

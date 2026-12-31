@@ -167,3 +167,38 @@ priority 5 for counts and 10 for a start, stop or end. Android: an FCM data mess
 Planned apart from 1.6.0. The card already fits: it changes without a tap on this phone (pushes, `rev`), and who takes part or who
 stopped it are words in `note`. A phone whose owner did not start it hears of it by an ordinary push; its card comes when they open the
 stopwatch: Google does not allow a Live Update that somebody else set off.
+
+## As built on the iPhone
+
+Apps 1.6.0. A Live Activity in the widget extension; no capability in Apple's developer portal, no App Group, no broadcast channel.
+
+| File in `ios/` | What it does |
+|---|---|
+| `Shared/LiveCard.swift` | The card (`ContentState`) and `LiveCardAttributes`. Default decoding for the page and a push alike; `kind`, `action` and `mode` are plain strings, so an unknown word breaks nothing; no range can run backwards (that would end the process) |
+| `Shared/LiveCardViews.swift` | Lock screen, StandBy, Apple Watch and CarPlay. In `Shared` so the unit tests can measure it |
+| `MySpeedPuzzlingWidget/LiveCardWidget.swift` | `ActivityConfiguration` and the Dynamic Island |
+| `MySpeedPuzzling/LiveCards.swift` | Shows, changes and ends; the rules without ActivityKit are `LiveCardRules` |
+| `MySpeedPuzzling/LiveCardTokens.swift` | Push tokens: to a page, else by the app's own call; the secret is in the Keychain |
+| `MySpeedPuzzling/LiveCardTaps.swift`, `Shared/LiveCardLink.swift` | A tap on the card, and the one waiting tap for a page |
+| `MySpeedPuzzling/LiveCardComponent.swift` | The bridge component |
+| `Shared/StartStopwatchIntent.swift`, `MySpeedPuzzling/StopwatchShortcuts.swift`, `MySpeedPuzzlingWidget/StopwatchControl.swift` | "Start stopwatch": Siri, Spotlight, Action button, Shortcuts; Control Center from iOS 18 |
+
+- **160 points is all iOS gives a card.** `LiveCardLockScreen` takes the first layout that fits: the approved one with the wide button; the
+  button beside the title (a bar **and** a note, or large letters); then without the bar, without the note, with a smaller clock.
+- **Clocks** are the system's timer text. It takes all the width it is offered, so a hidden widest time holds its place.
+- **The smallest places** (Dynamic Island, Apple Watch, StandBy) show the side with a clock, wherever it stands on the card.
+- **Swiped away** is only seen by the card not being there: `LiveCardMemory` keeps which cards were up, for the 8 hours iOS keeps one.
+- **`goneAtMs`**: iOS has no "end then" for a card that is still up. The app gives it as the stale date (the card turns pale) and takes the card
+  away when it gets to run; in time it goes only by the server's delayed `end` push. Without that push a stopped card stays up to 8 hours.
+- **Whose cards**: the player's id of `auth-state` is kept over launches, so a sign-out or another player found at the next launch ends
+  them as well. A card that a push starts while nobody is signed in ends at once.
+- **Tokens** are told once per launch and player; the app cannot know whether the page's request got through. With the app in the background and no
+  page to take one it calls `/native/live-card/token` itself: three tries, then the next page that sends `token`. Never logged: the crash
+  trail has a bridge message's component and event only, the address of the call has no token. Hotwire prints whole messages in Debug builds alone.
+- **The card's buttons are links** (`com.myspeedpuzzling.app:/live-card/…`, not registered, the path checked like a push's), not intents. The
+  moment of "Continue" is noted when iOS hands the link over, so after Face ID on a locked phone.
+- **A start** is noted in the Keychain group the app and the extension share, so it does not matter which process runs the intent. From iOS 26 it is
+  noted before the app comes up, on 17 and 18 after. The app then opens `/native/shortcut/stopwatch`.
+- **Languages**: the control's label follows the app's language. The names in Shortcuts, Spotlight and the control gallery are looked up by iOS.
+  Siri knows no Czech; the Czech phrases help in Spotlight and Shortcuts only.
+- The narrow Dynamic Island of iOS 27 gets a ring instead of the clock; that part is compiled by Xcode 27 and later only.

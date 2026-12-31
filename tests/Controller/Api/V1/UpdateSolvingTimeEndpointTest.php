@@ -210,6 +210,12 @@ final class UpdateSolvingTimeEndpointTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame([...$team, 'comment' => 'By the partner'], $this->row($timeId));
 
+        // A name longer than a team can keep is refused on its field, nothing is saved
+        $this->putTime($browser, $timeId, ['group_players' => [str_repeat('a', 251)], 'comment' => 'Refused']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('"propertyPath":"group_players"', (string) $browser->getResponse()->getContent());
+        self::assertSame([...$team, 'comment' => 'By the partner'], $this->row($timeId));
+
         $this->putTime($browser, $timeId, ['group_players' => []]);
         self::assertResponseIsSuccessful();
         $solo = $this->row($timeId);

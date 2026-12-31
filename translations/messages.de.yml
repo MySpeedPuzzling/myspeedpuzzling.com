@@ -680,6 +680,7 @@ sending:
   "required_field": "Dieses Feld ist erforderlich!"
   "empty_group_error": "Du kannst keine Gruppe nur mit dir selbst bilden, das ist kein Gruppenpuzzeln :-)"
   "empty_group_player": "Einer der Puzzler ist leer - gib seinen Namen oder Code ein oder entferne ihn."
+  "puzzler_name_too_long": "Einer der Namen ist zu lang - höchstens %max% Zeichen."
   "too_high_ppm": "Bitte prüfe die eingegebene Zeit, so schnell lässt sich das Puzzle nicht lösen! :-) Die Zeit wird im Format HH:MM:SS eingegeben. Deine Zeit wäre ein neuer Weltrekord! :-)"
   "could_not_save": "Beim Speichern ist etwas schiefgelaufen. Bitte sieh in deinen Ergebnissen nach, bevor du es erneut versuchst – das Ergebnis ist möglicherweise schon gespeichert."
   "ppm_warning_title": "Bitte prüfe deine Zeit"

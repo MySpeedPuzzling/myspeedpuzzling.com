@@ -71,6 +71,8 @@ final class ChangeWhoSolvedController extends AbstractController
         if ($request->request->getBoolean('confirm') && $timeIds !== []) {
             if ($alone === false && $groupPlayers === []) {
                 $problem = 'nobody';
+            } elseif ($alone === false && PuzzlersGrouping::hasTooLongName($groupPlayers)) {
+                $problem = 'name_too_long';
             } else {
                 try {
                     $outcome = $this->messageBus

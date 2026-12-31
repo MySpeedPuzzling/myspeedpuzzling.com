@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\PuzzlersGroup;
+use SpeedPuzzling\Web\Value\TeamComposition;
 
 readonly final class PuzzlersGrouping
 {
@@ -131,6 +132,17 @@ readonly final class PuzzlersGrouping
         }
 
         return $inputs;
+    }
+
+    /**
+     * Whether one of the names typed is longer than a pair or team can keep - asked by every form that takes the inputs, so
+     * it is a mistake there and not a failed save
+     *
+     * @param array<mixed> $teamPlayers
+     */
+    public static function hasTooLongName(array $teamPlayers): bool
+    {
+        return array_any(self::splitInputs($teamPlayers), static fn (string $input): bool => mb_strlen($input) > TeamComposition::LONGEST_GUEST_NAME);
     }
 
     private function getPuzzlerFromUserInput(string $playerCodeOrName): Puzzler

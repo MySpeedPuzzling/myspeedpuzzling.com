@@ -744,6 +744,7 @@ forms:
     required_field: "This field is required!"
     empty_group_error: "You cannot create a group with yourself only, that's not group assembling :-)"
     empty_group_player: "One of the puzzlers is empty - fill in their name or code, or remove them."
+    puzzler_name_too_long: "One of the puzzlers' names is too long - use at most %max% characters."
     too_high_ppm: "Please check the time you entered, there is no way you can solve the puzzle that fast! :-) The time should be entered in HH:MM:SS format. The time you entered would be a new world record! :-)"
     could_not_save: "Something went wrong while saving. Please check your results before you try again – the result may already be there."
     ppm_warning_title: "Please verify your time"

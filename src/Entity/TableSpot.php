@@ -16,6 +16,9 @@ use Ramsey\Uuid\UuidInterface;
 #[Entity]
 class TableSpot
 {
+    /** Characters of a name typed by hand: the length of its column */
+    public const int LONGEST_NAME = 255;
+
     public function __construct(
         #[Id]
         #[Immutable]

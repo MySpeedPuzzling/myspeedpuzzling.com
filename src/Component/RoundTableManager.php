@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Component;
 
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\TableSpot;
 use SpeedPuzzling\Web\Message\AddRoundTable;
 use SpeedPuzzling\Web\Message\AddTableRow;
 use SpeedPuzzling\Web\Message\AddTableSpot;
@@ -177,6 +178,11 @@ final class RoundTableManager
     public function assignManualName(#[LiveArg] string $spotId, #[LiveArg] string $playerName): void
     {
         $this->assertPartOfThisRound('spot', $spotId);
+
+        // The field takes no more (its `maxlength`) - a request made without it leaves the seat open
+        if (mb_strlen($playerName) > TableSpot::LONGEST_NAME) {
+            return;
+        }
 
         $this->messageBus->dispatch(new AssignPlayerToSpot(
             spotId: $spotId,

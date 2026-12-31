@@ -695,6 +695,7 @@ sending:
     "submit": "Añadir a la colección"
   "empty_group_error": "No puedes crear un grupo solo contigo, eso no es armado en grupo :-)"
   "empty_group_player": "Uno de los puzzleros está vacío - completa su nombre o código, o elimínalo."
+  "puzzler_name_too_long": "Uno de los nombres es demasiado largo: como máximo %max% caracteres."
   "too_high_ppm": "Por favor verifica el tiempo que ingresaste, ¡no hay manera de que puedas resolver el puzzle tan rápido! :-) El tiempo debe ingresarse en formato HH:MM:SS. ¡El tiempo que ingresaste sería un nuevo récord mundial! :-)"
   "could_not_save": "Algo salió mal al guardar. Revisa tus resultados antes de volver a intentarlo: es posible que el resultado ya esté guardado."
   "ppm_warning_title": "Por favor verifica tu tiempo"

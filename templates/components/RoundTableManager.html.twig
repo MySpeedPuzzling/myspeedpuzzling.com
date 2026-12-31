@@ -44,7 +44,7 @@
                                                         id: 'seat-' ~ spot.id,
                                                         value: this.searchQuery,
                                                         placeholder: 'competition.tables.search_player'|trans,
-                                                        attributes: {'data-model': 'debounce(200)|searchQuery', autofocus: ''},
+                                                        attributes: {'data-model': 'debounce(200)|searchQuery', maxlength: constant('SpeedPuzzling\\Web\\Entity\\TableSpot::LONGEST_NAME'), autofocus: ''},
                                                     }, with_context: false) }}
                                                     {% if this.searchQuery|length >= 2 %}
                                                         {% set results = computed.searchResults %}

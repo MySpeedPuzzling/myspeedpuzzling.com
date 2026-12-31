@@ -50,6 +50,22 @@ final class TeamCompositionTest extends TestCase
         self::assertSame('g:babicka marie', $guests[0]->memberKey);
     }
 
+    /**
+     * Longer than anything a form takes - a name of an organiser's list. "ﬄ" is three
+     * letters once decomposed
+     */
+    public function testTheLongestNamesFitTheirColumnsAndStayTwoPeople(): void
+    {
+        $composition = $this->composition([str_repeat('ﬄ', 255), str_repeat('ﬄ', 255)]);
+
+        self::assertCount(2, $composition->members);
+
+        foreach ($composition->members as $member) {
+            self::assertLessThanOrEqual(255, mb_strlen($member->memberKey));
+            self::assertLessThanOrEqual(255, mb_strlen((string) $member->guestName));
+        }
+    }
+
     public function testGuestNamedLikeAPlayerIsNotThatPlayer(): void
     {
         self::assertNotSame(

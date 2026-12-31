@@ -141,6 +141,9 @@ word - TomSelect empties its box when it loses focus, and the server never sees 
   inputs on the server (the group, the first-try rules, the pace check's head count, the picker's chips on a
   re-render); the picker splits the same way (`typedPeople()`): the search offers "Add 3 people: Anna, Ben,
   Clara", several people in Pair mode switch to Team, Undo removes them again.
+- **A name has at most 250 characters** (`TeamComposition::LONGEST_GUEST_NAME`): the guest's key, "g:" + the name, is a column of 255.
+  Longer was an error page; now every form that takes the inputs asks `PuzzlersGrouping::hasTooLongName()` and says it like any other
+  mistake. Names nobody typed there (an organiser's list, a profile) are cut in the key and the pair's list, the result keeps them whole.
 - **A submit is stopped** (`guardSubmit()`, a capture listener on the surrounding form - the one place the picker
   touches the form) while text typed into the search was not added (remembered from TomSelect's `type` event), or
   Pair/Team holds nobody. TomSelect empties its box on blur; the picker puts the text back so it stays visible,

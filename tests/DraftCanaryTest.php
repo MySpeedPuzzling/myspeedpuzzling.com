@@ -2110,6 +2110,28 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
+     * "Something changed" (docs/features/event-changed.md): the bell line and the push of somebody going there
+     */
+    public function testWhatChangedAtADraftIsNotInTheBell(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $ids = ['event' => OrganizationFixture::COMPETITION_DRAFT_NIGHT, 'player' => PlayerFixture::PLAYER_REGULAR, 'row' => Uuid::uuid7()->toString(), 'line' => Uuid::uuid7()->toString()];
+        $connection->executeStatement("UPDATE competition SET location = 'Canary Hall' WHERE id = ?", [$ids['event']]);
+        $connection->insert('competition_participant', ['id' => $ids['row'], 'name' => 'Regular', 'competition_id' => $ids['event'], 'player_id' => $ids['player'], 'source' => 'self_joined']);
+        $connection->executeStatement("INSERT INTO notification (id, player_id, type, notified_at, target_competition_participant_id) VALUES (?, ?, 'EventChanged', " . TestClock::SQL_NOW . ', ?)', [$ids['line'], $ids['player'], $ids['row']]);
+        $connection->insert('event_as_told', ['id' => Uuid::uuid7()->toString(), 'player_id' => $ids['player'], 'competition_id' => $ids['event'], 'notification_id' => $ids['line'], 'changes' => '[{"kind": "place", "round": null, "day": false}]']);
+        TestingLogin::asPlayer($browser, $ids['player']);
+
+        foreach ([false, true] as $draft) {
+            $this->setDraft(self::COMPETITION, $ids['event'], $draft);
+            $browser->request('GET', '/en/notifications');
+            self::assertResponseIsSuccessful();
+            self::assertSame($draft ? 0 : 1, substr_count((string) $browser->getResponse()->getContent(), 'New place: Canary Hall'), $draft ? 'What changed at a draft is in the bell' : 'No canary: the line is not there');
+        }
+    }
+
+    /**
      * Puzzled 2026, the story page (docs/features/puzzled-2026.md): the events of the year are tickets - never a draft,
      * in the owner's own story, an admin's preview of it, nor the owner's opt-in public page
      */

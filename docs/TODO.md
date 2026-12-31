@@ -7,7 +7,7 @@ that would otherwise be forgotten. Newest section on top.
 ## Reminders of rounds and events (`docs/features/event-reminders.md`, 2026-12-30)
 
 - [ ] After 28 February 2027: online events are reminded of by themselves from 1 March (`GetDueEventReminders::ONLINE_EVENTS_FROM`).
-  Take the constant and its condition out, and look at the first online event with it.
+  Take the constant and its condition out (`GetEventsOfPeopleNow` too), and look at the first online event with it.
 
 ## The number next to the name (`docs/features/list-of-times.md`, 2026-12-31)
 

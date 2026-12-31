@@ -6881,6 +6881,18 @@ round_registration:
         round_soon: "%event%: %round% brzy začíná"
         event: "Připrav se na %event%: %when%"
         table: "Tvůj stůl: %table%"
+    changed:
+        event: "%event%: %what%"
+        day: "Nový den: %day%"
+        round_time: "%round% nově začíná v %time%"
+        round_day_and_time: "%round% má nový termín: %when%"
+        round_day: "%round% má nový den: %day%"
+        round_online: "%round% má nový čas"
+        place: "Nové místo: %place%"
+        table: "Tvůj stůl je nově %table%"
+        table_in_round: "Tvůj stůl (%round%) je nově %table%"
+        more: "Další novinky jsou na stránce akce"
+        something: "Něco se změnilo. Jak to je teď, najdeš na stránce akce"
     teammate_left:
         who: "%name%"
         pair: "%name% už není ve tvé dvojici: %round%, %event%"
@@ -20871,6 +20883,7 @@ native_app:
             waitlist: "Máš místo!"
             round_soon: "Tvoje kolo brzy začíná"
             event_tomorrow: "Zítra máš akci"
+            event_changed: "Na tvé akci se něco změnilo"
             stopwatch_running: "Tvoje stopky pořád běží"
         categories:
             messages:
@@ -20910,8 +20923,8 @@ native_app:
                 label: "Tvoje kolo brzy začíná"
                 help: "Asi čtvrt hodiny předem, i s tvým stolem, pokud ho máš"
             event_tomorrow:
-                label: "Zítra máš akci"
-                help: "Odpoledne předem, s časem a tvým stolem"
+                label: "Zítra máš akci, nebo se na ní něco změnilo"
+                help: "Odpoledne předem, s časem a tvým stolem. A když se změní čas, místo nebo tvůj stůl"
             stopwatch_running:
                 label: "Tvoje stopky pořád běží"
                 help: "Po 12 hodinách, kdyby se na ně zapomnělo"

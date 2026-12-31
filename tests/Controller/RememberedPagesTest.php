@@ -84,6 +84,12 @@ final class RememberedPagesTest extends WebTestCase
         }
     }
 
+    public function testTheAppsHaveTheLineToo(): void
+    {
+        TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->assertTheAppsHaveTheLine($this->client, array_column(iterator_to_array(self::pages()), 1));
+    }
+
     public function testNobodyElseGetsThem(): void
     {
         foreach (self::pages() as [$list, $url, $chosen]) {

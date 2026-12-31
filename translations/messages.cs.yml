@@ -432,7 +432,7 @@ live_refresh:
   "remembered":
     "switch": "Pamatovat si moje filtry"
     "switch_hint": "Seznam se otevře tak, jak ho necháš."
-    "hint_times": "Časy u každého puzzle se otevřou tak, jak je necháš."
+    "hint_times": "Tvoje filtry zůstanou zapnuté u každého puzzle."
     "hint_records": "Tvoje filtry zůstanou zapnuté u všech rekordů."
     "hint_page": "Stránka se otevře tak, jak ji necháš."
     "opened": "Otevřeno s tvými filtry z minula."

@@ -22,6 +22,8 @@ readonly final class RegistrationQuestionCounts
         public int $notKnownYet,
         // No answer is not "No"
         public int $notAnswered,
+        // Of the question about the pair or team: whoever is in one by now is not waited for, whatever they answered
+        public int $inTeam,
         /** @var array<string, int> option id, `yes` or `no` => people; every one that is offered, those put aside with somebody only */
         public array $byOption,
         // Of a number
@@ -31,19 +33,20 @@ readonly final class RegistrationQuestionCounts
     }
 
     /**
-     * @param list<RegistrationOwnAnswer> $answers of everybody it is about, an empty one too
+     * @param list<RegistrationOwnAnswer> $answers of everybody it is about, an empty one too, without those in a pair or team
      * @param bool $waitsForAnswers else a missing answer says nothing: it may be deleted by now
      */
-    public static function of(RegistrationQuestion $question, array $answers, bool $waitsForAnswers): self
+    public static function of(RegistrationQuestion $question, array $answers, bool $waitsForAnswers, int $inTeam = 0): self
     {
         $states = array_count_values(array_map(static fn (RegistrationOwnAnswer $answer): string => RegistrationAnswerState::of($answer)->value, $answers));
         $isNumber = $question->kind === RegistrationQuestionKind::Number;
 
         return new self(
-            people: count($answers),
+            people: count($answers) + $inTeam,
             answered: $states[RegistrationAnswerState::Answered->value] ?? 0,
             notKnownYet: $states[RegistrationAnswerState::NotKnownYet->value] ?? 0,
             notAnswered: $waitsForAnswers ? $states[RegistrationAnswerState::NotAnswered->value] ?? 0 : 0,
+            inTeam: $inTeam,
             byOption: self::byOption($question, $answers),
             sum: $isNumber ? array_sum(array_map(static fn (RegistrationOwnAnswer $answer): int => (int) $answer->text, $answers)) : 0,
             aboveTheLimit: count(array_filter($answers, $question->isAboveTheLimit(...))),

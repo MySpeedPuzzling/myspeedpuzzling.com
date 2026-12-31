@@ -40,6 +40,8 @@ import {
 import { IN, OUT, TEAM_SIZE_MAX, TEAM_SIZE_MIN, cleanName, cleanTeamName, hasOfficialData, parsePlace, teamPlace } from '../sheet_model.js';
 import { newClientId } from '../../official_results_api.js';
 import { answerWish, onWishMouseDown, wishesHtml } from '../round/team_wishes.js';
+import { namelessTeam } from '../registration_answers.js';
+import { openTogether, togetherHtml } from '../round/put_together_window.js';
 import {
     feedback,
     flagHtml,
@@ -192,11 +194,15 @@ export class TeamRoundView {
         this.wishes = document.createElement('section');
         this.wishes.className = 'sheet-round-wishes';
         this.wishes.setAttribute('aria-label', this.t('wishes_title'));
-        root.replaceChildren(this.toolbar, this.wishes, this.gridRoot, this.hint, this.tray);
+        // What the wishes of the registration make of the tray's people
+        this.together = document.createElement('div');
+        this.together.className = 'sheet-round-together';
+        root.replaceChildren(this.toolbar, this.wishes, this.gridRoot, this.hint, this.together, this.tray);
 
         this.on(this.toolbar, 'click', (event) => this.onToolbarClick(event));
         this.on(this.toolbar, 'change', (event) => this.onToolbarChange(event));
         this.on(this.tray, 'click', (event) => this.onTrayClick(event));
+        this.on(this.together, 'click', (event) => this.onTogetherClick(event));
         this.on(this.wishes, 'click', (event) => this.onWishClick(event));
         this.on(this.wishes, 'mousedown', onWishMouseDown);
 
@@ -204,6 +210,7 @@ export class TeamRoundView {
             const observer = new ResizeObserver(() => this.fitTray());
             observer.observe(this.tray);
             observer.observe(this.hint);
+            observer.observe(this.together);
             this.listeners.push(() => observer.disconnect());
         }
 
@@ -738,7 +745,7 @@ export class TeamRoundView {
             const marker = this.context.markerFor(`team:${team.id}:name`) ?? this.context.markerFor(`team:${team.id}:delete`);
 
             if (team.name === null) {
-                return { text: '', html: `<span class="sheet-muted">${escapeHtml(this.core.t('team_no_name'))}</span>`, copy: '', marker };
+                return { text: '', html: `<span class="sheet-muted">${escapeHtml(namelessTeam(this.model, team.id, (key, params) => this.core.t(key, params)))}</span>`, copy: '', marker };
             }
 
             return { text: team.name, marker };
@@ -1837,7 +1844,41 @@ export class TeamRoundView {
         }
     }
 
+    renderTogether() {
+        const html = togetherHtml(this.model, this.roundId, this.texts, { button: 'btn btn-sm btn-primary' });
+
+        if (this.together.dataset.html === html) {
+            return;
+        }
+
+        const focused = this.together.contains(document.activeElement);
+        this.together.innerHTML = html;
+        this.together.dataset.html = html;
+        this.together.hidden = html === '';
+
+        if (focused) {
+            this.focusTogether();
+        }
+    }
+
+    /** The button while there is more to put together, else the people who are left */
+    focusTogether() {
+        (this.together.querySelector('[data-together]') ?? this.tray.querySelector('[data-person]') ?? this.tray.querySelector('[data-tray-add]'))?.focus({ preventScroll: true });
+    }
+
+    onTogetherClick(event) {
+        if (event.target.closest('[data-together]')) {
+            openTogether({
+                context: this.context,
+                roundId: this.roundId,
+                run: (action, success) => this.run(action, { success, anchor: this.together.querySelector('[data-together]') }),
+                returnFocus: () => this.focusTogether(),
+            });
+        }
+    }
+
     renderTray() {
+        this.renderTogether();
         const tray = this.model.trayOf(this.roundId);
         const chips = tray.map((person) => {
             const marker = this.context.markerFor(`place:${person.id}:${this.roundId}`);
@@ -1864,7 +1905,7 @@ export class TeamRoundView {
 
     /** The grid's scroller leaves room for the tray below it (the scroller fills the viewport otherwise). */
     fitTray() {
-        this.context.root.style.setProperty('--sheet-round-tray-h', `${Math.min(this.tray.offsetHeight, 240) + (this.hint?.offsetHeight ?? 0)}px`);
+        this.context.root.style.setProperty('--sheet-round-tray-h', `${Math.min(this.tray.offsetHeight, 240) + (this.hint?.offsetHeight ?? 0) + (this.together?.offsetHeight ?? 0)}px`);
     }
 
     onTrayClick(event) {

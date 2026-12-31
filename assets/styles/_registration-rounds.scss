@@ -668,7 +668,9 @@ html.native-keyboard-up .rr-bar-ground::before {
         margin-bottom: .5rem;
     }
 
+    // The dashes in the edge of a field: the pale one is hardly there
     .copuzzler-option--ghost {
+        border-color: $field-edge;
         color: $ink;
     }
 }

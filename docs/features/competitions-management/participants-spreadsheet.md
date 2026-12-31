@@ -455,6 +455,8 @@ changed, and from what.
   the changes that put the person there (the usual `newParticipant`, `player`, `restore`, `place`), so all of it happens or none; the page says before what they are ("New on the list.", "Moves here from …") and lets the
   organiser choose when several people have that name (`round/team_wishes.js`). It answers every wish of that pair or team for the same person. The undo of a yes sends nothing for the wish: with the person
   out again it waits by itself. A no is asked first and is never undone. After an answer the next row stands where the button was: for half a second it takes no answer, and the focus is on that row, never on its button. Refusals: `wish_not_found`, `wish_nobody_added`, `wish_team_full`. The state has `wishes` only while there is one, so an event without own questions has the state it always had.
+- **"Put 4 pairs together"** (registration.md "Put together") sends nothing new: `newTeam` and `place`, a group for each pair or team, through the same preview with its dry run as a paste (`matchPreview()`; the window draws its
+  own lines, `linesHtml`). In the state an answer about the pair or team carries `wants` (`{name?, people: [{name, id?}]}`, `id` = a row of the event) and its question `teamRounds`; without such a question neither is there.
 - **Rules are refusals per group**, with a text reason: the results guard (D11) on `out` and `remove`, the connect
   rule (a profile linked elsewhere in the event), a blank name, max lengths, a team of another round, a team of
   another event. Warnings (sizes, same names, probably the same person - the import's `ParticipantNameKey`) never

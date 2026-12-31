@@ -22,6 +22,7 @@
     {% endif %}
     {% if counts.aboveTheLimit > 0 %}<li>{{ 'registration_question.settings.above_the_limit'|trans({'%limit%': question.maxNumber}) }} <strong>{{ counts.aboveTheLimit }}</strong></li>{% endif %}
     {% if counts.notKnownYet > 0 %}<li>{{ 'registration_question.sheet.not_known_yet'|trans }} <strong>{{ counts.notKnownYet }}</strong></li>{% endif %}
+    {% if counts.inTeam > 0 %}<li>{{ 'registration_question.sheet.in_team'|trans }} <strong>{{ counts.inTeam }}</strong></li>{% endif %}
     {% if counts.notAnswered > 0 %}<li>{{ 'registration_question.sheet.not_answered'|trans }} <strong>{{ counts.notAnswered }}</strong></li>{% endif %}
 {% endmacro %}
 <div class="own-question-numbers" data-own-question-numbers>

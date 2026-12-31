@@ -127,6 +127,43 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
         self::assertArrayHasKey($size, $this->answers(Cup::PARTICIPANT_EVA));
     }
 
+    /** What "Put together" starts from: the row of whoever was picked, and only the name where the account may not be known */
+    public function testWhomSomebodyWantsInTheirPairIsARowOfTheEventOrOnlyAName(): void
+    {
+        $pair = $this->ask(Kind::PairOrTeam, new Draft(asksTeamName: true, asksPeople: true, roundIds: [Cup::ROUND_PAIRS]));
+        self::assertSame([Cup::ROUND_PAIRS], $this->questions()[0]['teamRounds'] ?? null);
+        $answer = $this->answer($pair, Cup::PARTICIPANT_IVAN, 'Edge Pieces');
+        $this->database->executeStatement('UPDATE competition_participant SET player_id = NULL WHERE competition_id = ? AND player_id = ?', [self::EVENT, PlayerFixture::PLAYER_WITH_FAVORITES]);
+        $this->database->executeStatement('UPDATE competition_participant SET player_id = ? WHERE id = ?', [PlayerFixture::PLAYER_WITH_FAVORITES, Cup::PARTICIPANT_DAN]);
+        $this->database->insert('competition_registration_named_puzzler', ['id' => Uuid::uuid7()->toString(), 'answer_id' => $answer, 'position' => 0, 'name' => 'Robin Hill', 'player_id' => PlayerFixture::PLAYER_WITH_FAVORITES]);
+        $wants = fn (): mixed => $this->answers(Cup::PARTICIPANT_IVAN)[$pair]['wants'] ?? null;
+        $onlyTheName = ['name' => 'Edge Pieces', 'people' => [['name' => 'Robin Hill']]];
+
+        $said = ['picked' => $wants()];
+        $version = $this->version();
+
+        // Whose account it is stays unsaid
+        $this->database->executeStatement('UPDATE player SET is_private = true WHERE id = ?', [PlayerFixture::PLAYER_WITH_FAVORITES]);
+        $said['private'] = $wants();
+        $this->database->executeStatement('UPDATE player SET is_private = false WHERE id = ?', [PlayerFixture::PLAYER_WITH_FAVORITES]);
+
+        $this->database->executeStatement("UPDATE competition_participant SET deleted_at = '2026-10-10 10:00:00' WHERE id = ?", [Cup::PARTICIPANT_DAN]);
+        $said['cancelled'] = $wants();
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = NULL WHERE id = ?', [Cup::PARTICIPANT_DAN]);
+
+        // "This is not me": an open sheet hears of it
+        $this->database->executeStatement('UPDATE competition_registration_named_puzzler SET player_id = NULL');
+        $said['not me'] = $wants();
+
+        self::assertSame([
+            'picked' => ['name' => 'Edge Pieces', 'people' => [['name' => 'Robin Hill', 'id' => Cup::PARTICIPANT_DAN]]],
+            'private' => $onlyTheName,
+            'cancelled' => $onlyTheName,
+            'not me' => $onlyTheName,
+        ], $said);
+        self::assertNotSame($version, $this->version());
+    }
+
     /** As on "Your registration": whoever is in none of its rounds was not asked */
     public function testAQuestionForSomeRoundsIsAboutThePeopleInThem(): void
     {
@@ -209,6 +246,26 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
         self::assertSame([$inIt, 0], [$numbers->going->people, $numbers->waiting->people]);
     }
 
+    /** The organisers put them together: nobody waits for whom they want any more */
+    public function testWhoeverIsInAPairIsNotAskedForOneAnyMore(): void
+    {
+        $pair = $this->ask(Kind::PairOrTeam, new Draft(asksTeamName: true, asksPeople: true, roundIds: [Cup::ROUND_PAIRS]));
+        $this->answer($pair, Cup::PARTICIPANT_IVAN, 'Edge Pieces');
+        $team = Uuid::uuid7()->toString();
+        $this->database->insert('competition_team', ['id' => $team, 'round_id' => Cup::ROUND_PAIRS, 'name' => 'Corners']);
+        $this->database->executeStatement('DELETE FROM competition_participant_round WHERE round_id = ?', [Cup::ROUND_PAIRS]);
+
+        foreach ([[Cup::PARTICIPANT_IVAN, $team], [Cup::PARTICIPANT_ANNA, $team], [Cup::PARTICIPANT_DAN, null]] as [$participant, $theirTeam]) {
+            $this->database->insert('competition_participant_round', ['id' => Uuid::uuid7()->toString(), 'participant_id' => $participant, 'round_id' => Cup::ROUND_PAIRS, 'team_id' => $theirTeam]);
+        }
+
+        $counts = self::getContainer()->get(RegistrationAnswersForOrganisers::class)->numbersAt(self::EVENT)[$pair]->going;
+        self::assertSame([2, 0, $counts->people - 2], [$counts->inTeam, $counts->answered, $counts->notAnswered]);
+
+        $cells = array_map(fn (string $participant): null|string => array_last($this->exportedAnswers($participant)), [Cup::PARTICIPANT_IVAN, Cup::PARTICIPANT_ANNA, Cup::PARTICIPANT_DAN]);
+        self::assertSame(['(in a pair or team)', '(in a pair or team)', '(not answered yet)'], $cells);
+    }
+
     public function testTheImportReadsNothingFromTheAnswers(): void
     {
         // Called like columns the import knows
@@ -270,22 +327,22 @@ final class RegistrationAnswersForOrganisersTest extends KernelTestCase
     }
 
     /**
-     * @return list<array{id: string, label: string, aside?: true, edit?: string, max?: int, notKnownYet?: true, theirs?: true}>
+     * @return list<array{id: string, label: string, aside?: true, edit?: string, max?: int, notKnownYet?: true, theirs?: true, teamRounds?: list<string>}>
      */
     private function questions(): array
     {
-        /** @var array{competition: array{questions?: list<array{id: string, label: string, aside?: true, edit?: string, max?: int, notKnownYet?: true, theirs?: true}>}} $state */
+        /** @var array{competition: array{questions?: list<array{id: string, label: string, aside?: true, edit?: string, max?: int, notKnownYet?: true, theirs?: true, teamRounds?: list<string>}>}} $state */
         $state = json_decode($this->state(), true, flags: JSON_THROW_ON_ERROR);
 
         return $state['competition']['questions'] ?? [];
     }
 
     /**
-     * @return array<string, array{state: string, text?: string}>
+     * @return array<string, array{state: string, text?: string, wants?: array{name?: string, people: list<array{name: string, id?: string}>}}>
      */
     private function answers(string $participantId): array
     {
-        /** @var array{people: list<array{id: string, answers: array<string, array{state: string, text?: string}>}>} $state */
+        /** @var array{people: list<array{id: string, answers: array<string, array{state: string, text?: string, wants?: array{name?: string, people: list<array{name: string, id?: string}>}}>}>} $state */
         $state = json_decode($this->state(), true, flags: JSON_THROW_ON_ERROR);
 
         return array_column($state['people'], 'answers', 'id')[$participantId];

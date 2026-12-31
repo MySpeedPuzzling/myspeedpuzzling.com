@@ -22,7 +22,7 @@ import { addPerson } from '../sheet_changes.js';
 import { parsePlace } from '../sheet_model.js';
 import { searchFieldHtml } from '../sheet_search.js';
 import { isGuest, performRegistrationAction, registrationStatus } from '../registration_actions.js';
-import { answerHtml, answerOf, parseAnswerFilter, questionLabel, questionsOf } from '../registration_answers.js';
+import { answerHtml, namelessTeam, parseAnswerFilter, questionLabel, questionsOf, answerNow } from '../registration_answers.js';
 import { currentSuggestions, loadSuggestions, openSuggestionsDialog, rememberSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
 import {
     FILTERS,
@@ -379,7 +379,7 @@ export class PeopleListView {
         const say = (key, params) => this.say(key, params);
 
         return `<span class="sheet-pcard-question">${escapeHtml(questionLabel(filtered.question, say))}</span>
-                <span class="sheet-pcard-answer">${answerHtml(answerOf(person, filtered.question.id), say)}</span>`;
+                <span class="sheet-pcard-answer">${answerHtml(answerNow(this.model, person, filtered.question), say)}</span>`;
     }
 
     renderList() {
@@ -462,7 +462,7 @@ export class PeopleListView {
                 problems.push(this.say(round.category === 'duo' ? 'card_no_pair' : 'card_no_team', { round: round.name }));
             } else {
                 const team = this.model.team(place.teamId);
-                summary.push(this.say('card_round_team', { round: round.name, team: team?.name ?? this.t('team_no_name') }));
+                summary.push(this.say('card_round_team', { round: round.name, team: team?.name ?? namelessTeam(this.model, place.teamId, (key, params) => this.t(key, params)) }));
             }
         }
 

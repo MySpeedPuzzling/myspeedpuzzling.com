@@ -43,6 +43,8 @@ export class PreviewDialog {
      * @param {Array<{text: string, tone?: string}>} [options.counts]
      * @param {Element|null} [options.summary]     shown above the lines (what would be replaced)
      * @param {Array<object>} [options.lines]
+     * @param {function(object): string} [options.linesHtml]   draws the lines in place of the list, from the ticks (put_together_window.js):
+     *                                              its boxes carry `data-tick`, `lines` has only their ids and ticks
      * @param {boolean} [options.loading]
      * @param {boolean} [options.long]             false = never more than a few lines: as high as they are (window_html.js)
      * @param {string} [options.confirmLabel]
@@ -82,7 +84,7 @@ export class PreviewDialog {
                 <p class="fw-semibold" data-preview-counts></p>
                 <div class="mb-3" data-preview-summary></div>
                 <div data-preview-loading role="status"></div>
-                <ul class="list-unstyled mb-0" data-preview-lines></ul>`,
+                ${this.options.linesHtml ? '<div data-preview-lines></div>' : '<ul class="list-unstyled mb-0" data-preview-lines></ul>'}`,
             end: `<div class="sheet-preview-message small" data-preview-message role="alert"></div>${windowEndHtml({
                 main: { words: '', attributes: 'type="submit" data-preview-confirm' },
                 cancel: { words: this.t('preview_cancel'), attributes: 'data-preview-cancel' },
@@ -153,7 +155,6 @@ export class PreviewDialog {
         loadingElement.innerHTML = loading ? `<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>${escapeHtml(this.t('preview_checking'))}` : '';
 
         const list = dialog.querySelector('[data-preview-lines]');
-        list.innerHTML = loading ? '' : (lines ?? []).map((line) => this.lineHtml(line)).join('');
 
         for (const line of lines ?? []) {
             if (line.choices && !(line.id in this.choices)) {
@@ -164,6 +165,8 @@ export class PreviewDialog {
                 this.ticks[line.id] = line.tick.checked === true;
             }
         }
+
+        list.innerHTML = loading ? '' : (this.options.linesHtml ? this.options.linesHtml(this.ticks) : (lines ?? []).map((line) => this.lineHtml(line)).join(''));
 
         const messageElement = dialog.querySelector('[data-preview-message]');
         messageElement.textContent = message ?? '';

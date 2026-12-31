@@ -15,7 +15,8 @@ final class IPadWalkTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         XCUIDevice.shared.appearance = environment["MSP_WALK_LOOK"] == "dark" ? .dark : .light
         app = XCUIApplication()
-        app.launchArguments = german ? ["-AppleLanguages", "(de)"] : ["-AppleLanguages", "(en)"]
+        // A page that fails to load asks nobody on the internet for the reason (LoadReason): a walk stays on its local site
+        app.launchArguments = ["-MSPProbeNoInternet", "YES", "-AppleLanguages", german ? "(de)" : "(en)"]
     }
 
     @MainActor override func tearDown() async throws {

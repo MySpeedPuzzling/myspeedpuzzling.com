@@ -54,7 +54,7 @@ language() { printf "update player set locale = :'l' where id = '018d0000-0000-0
 # An old build looks like a working site: old pages, and no card or menu without a word about why. So before every walk: the scripts
 # know the app's newest part, and a page made for the app has it
 check_site() {
-    local site=$1 jar page token agent='Hotwire Native iOS; Turbo Native iOS; bridge-components: [live-card top-bar side-menu]'
+    local site=$1 jar page token plist agent='Hotwire Native iOS; Turbo Native iOS; bridge-components: [live-card top-bar side-menu]'
     curl -sf -m 60 "$site/build/app.js" | grep -q native_live_card || { echo "$site serves scripts without native_live_card: an old public/build (docs/worktrees.md)" >&2; return 1; }
     jar=$(mktemp)
     token=$(curl -s -m 60 -A "$agent" -c "$jar" -b "$jar" "$site/login" | grep -oE 'name="_csrf_token"[^>]*value="[^"]*"' | head -1 | sed 's/.*value="//;s/"$//')
@@ -63,6 +63,10 @@ check_site() {
     page=$(curl -sL -m 60 -A "$agent" -c "$jar" -b "$jar" "$site/en/stopwatch")
     rm -f "$jar"
     grep -q 'data-controller="native-live-card"' <<< "$page" || { echo "$site: the stopwatch page has no part for the card (signed in as $EMAIL?)" >&2; return 1; }
+    # The app and its widgets as well: a walk never touches the real site
+    for plist in ios/build/walk/dd/Build/Products/Debug-iphonesimulator/MySpeedPuzzling.app/{Info.plist,PlugIns/*.appex/Info.plist}; do
+        [ ! -f "$plist" ] || [ "$(plutil -extract MSPBaseURL raw "$plist")" = "$site" ] || { echo "$plist is built for another site" >&2; return 1; }
+    done
     echo "the site is right: $site"
 }
 
@@ -126,7 +130,7 @@ by_hand() {
     boot "$ipad"
     xcrun simctl install "$ipad" ios/build/walk/dd/Build/Products/Debug-iphonesimulator/MySpeedPuzzling.app
     open -a Simulator --args -CurrentDeviceUDID "$ipad"
-    xcrun simctl launch "$ipad" com.myspeedpuzzling.app
+    xcrun simctl launch "$ipad" com.myspeedpuzzling.app -MSPProbeNoInternet YES
     echo "sign in: $EMAIL / $PASSWORD. Afterwards: xcrun simctl shutdown $ipad"
 }
 

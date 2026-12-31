@@ -282,7 +282,9 @@
 }
 
 .guest-home-subline {
-    margin: .5rem 0 1.125rem;
+    // On an iPad a line of 150 letters otherwise
+    max-width: 34rem;
+    margin: .5rem auto 1.125rem;
     font-size: .9375rem;
     line-height: 1.5;
     text-align: center;

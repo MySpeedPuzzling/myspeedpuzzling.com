@@ -276,10 +276,17 @@ final class NativeChromeTest extends WebTestCase
         self::assertSame('FAQ', $short('/en/faq'), 'a long heading: the short name of the page');
         self::assertNull($short('/en/marketplace'), 'a short one is read from the page');
         // A person's name is only ever read from the heading, where a private player is masked
-        foreach (['player-profile', 'player-results', 'player-statistics'] as $page) {
-            foreach ([PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_REGULAR] as $playerId) {
-                self::assertNull($short('/en/' . $page . '/' . $playerId), $page);
-            }
+        // (a private player's statistics send a visitor to the profile)
+        foreach (
+            [
+            '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE,
+            '/en/player-results/' . PlayerFixture::PLAYER_PRIVATE,
+            '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR,
+            '/en/player-results/' . PlayerFixture::PLAYER_REGULAR,
+            '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR,
+            ] as $playerPage
+        ) {
+            self::assertNull($short($playerPage), $playerPage);
         }
         self::assertSame(0, $asks('/en/faq', self::ios('button', 'auth-state', 'top-bar')), 'the installed apps');
         self::assertSame(0, $asks('/en/faq', 'Mozilla/5.0'), 'the web');

@@ -11,13 +11,13 @@
         {{ 'feature_requests.create_title'|trans }}
     </h1>
 
-    <p class="text-muted">{{ 'feature_requests.create_help'|trans }}</p>
-
     {% form_theme form 'form/fields.html.twig' %}
     {# What is typed stays on the device until it is sent (assets/kept_words.js) #}
     {% set keep = {'data-controller': 'kept-words', 'data-kept-words-player-value': logged_user.profile.playerId} %}
     {% set refused = form.vars.submitted and not form.vars.valid %}
     <div class="form-one-column form-one-column-group">
+        <p class="text-muted">{{ 'feature_requests.create_help'|trans }}</p>
+
         {{ form_start(form, {attr: is_native_app() ? {'data-turbo-action': 'replace'} : {}}) }}
             {% for error in form.vars.errors %}{{ include('form/_refused.html.twig', {words: error.message, inside: false}, with_context = false) }}{% endfor %}
             {% embed 'form/_section.html.twig' %}

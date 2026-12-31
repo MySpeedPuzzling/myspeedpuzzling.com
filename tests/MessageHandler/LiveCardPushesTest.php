@@ -176,7 +176,9 @@ final class LiveCardPushesTest extends KernelTestCase
 
         $this->from('iphone-tapped', function (): void {
             $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-            self::getContainer()->get(StopwatchRepository::class)->get(self::STOPPED)->finish($entityManager->find(Puzzle::class, PuzzleFixture::PUZZLE_500_01));
+            $puzzle = $entityManager->find(Puzzle::class, PuzzleFixture::PUZZLE_500_01);
+            self::assertNotNull($puzzle);
+            self::getContainer()->get(StopwatchRepository::class)->get(self::STOPPED)->finish($puzzle);
             $entityManager->flush();
         });
         $this->workOff();
@@ -382,6 +384,12 @@ final class LiveCardPushesTest extends KernelTestCase
         PushHttpMock::queue(404, (string) json_encode(['error' => ['code' => 404, 'status' => 'NOT_FOUND', 'details' => [['@type' => 'type.googleapis.com/google.firebase.fcm.v1.FcmError', 'errorCode' => 'UNREGISTERED']]]]));
         $this->deliver(self::STOPPED, 3, platform: PushPlatform::Android);
         self::assertSame(0, $this->rowCount('SELECT COUNT(*) FROM push_device'));
+
+        // A mistake in what we send is no dead phone: it keeps its other notifications
+        $this->android('android-0001');
+        PushHttpMock::queue(400, (string) json_encode(['error' => ['code' => 400, 'status' => 'INVALID_ARGUMENT', 'message' => 'Android message is too big']]));
+        $this->deliver(self::STOPPED, 3, platform: PushPlatform::Android);
+        self::assertSame(1, $this->rowCount('SELECT COUNT(*) FROM push_device'));
 
         // One slow provider must not hold a transaction
         self::assertContains(HandledOutsideTransaction::class, class_implements(DeliverLiveCard::class));

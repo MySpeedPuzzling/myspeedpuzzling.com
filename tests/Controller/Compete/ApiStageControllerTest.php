@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\SetOnlineStage;
 use SpeedPuzzling\Web\Query\GetCompetitionPermissions;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
@@ -306,10 +307,12 @@ final class ApiStageControllerTest extends WebTestCase
 
     /**
      * While solving (lounge_talk_panel.js): whether the stage is live and whose voices it has, nothing
-     * else of it - a page that is not told hears nobody (host_voices.js)
+     * else of it - a page that is not told hears nobody (host_voices.js). Here in a round whose camera is only for the photos,
+     * Live video off (venue-parts.md §3 "As built: hosts are heard in every round")
      */
     public function testSomebodySolvingLearnsOnlyWhetherTheHostsAreOnAir(): void
     {
+        self::assertTrue(self::getContainer()->get(OnlineRoundRepository::class)->get(OnlineRoundsFixture::ONLINE_ROUND_SOLO)->puzzlersOnlyListen());
         $this->hostOnAir();
         $this->round("starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00'");
         $answer = function (): array {
@@ -321,6 +324,8 @@ final class ApiStageControllerTest extends WebTestCase
         // `changesAtMs`: when to ask again - a host whose page died goes with nobody left to signal it
         $goneAtMs = TestClock::timestamp() * 1000 + StagePresence::GONE_AFTER_MS;
         self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true, 'voices' => [self::HALL_ID], 'changesAtMs' => $goneAtMs], $answer(), 'a draft event is heard too');
+        $heard = $this->read(OnlineRoundsFixture::TOKEN_CONNECTED, '?hear=1');
+        self::assertSame([true, [self::HALL_ID]], [$heard['live'] ?? null, $heard['voices'] ?? null], 'the same for the page that plays them');
 
         $this->publish();
         self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true, 'voices' => [self::HALL_ID], 'changesAtMs' => $goneAtMs], $answer());

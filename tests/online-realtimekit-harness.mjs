@@ -2319,15 +2319,18 @@ const scenarios = {
             removeEventListener: (type, listener) => listeners.get(type) === listener && listeners.delete(type),
         };
         let answer = () => Promise.reject(new TypeError('offline'));
-        globalThis.fetch = async () => {
+        const urls = [];
+        globalThis.fetch = async (url) => {
             asked += 1;
+            urls.push(String(url));
 
             return answer();
         };
 
         try {
             const statuses = [];
-            const link = new RoomLink({ tokenUrl: '/token', room: 'hall', csrfToken: 't', join: async () => assert.fail('no key'), onStatus: (status) => statuses.push(status) });
+            let join = async () => assert.fail('no key');
+            const link = new RoomLink({ tokenUrl: '/token', room: 'hall', csrfToken: 't', join: (options) => join(options), onStatus: (status) => statuses.push(status) });
             await link.connect();
             assert.deepEqual([asked, statuses.at(-1)], [1, 'failed']);
             answer = async () => new Response('{"error":"video_unavailable"}', { status: 409, headers: { 'Content-Type': 'application/json' } });
@@ -2343,6 +2346,29 @@ const scenarios = {
             await settle();
             await settle();
             assert.deepEqual([asked, statuses.at(-1), REFUSED.includes(statuses.at(-1))], [3, 'unavailable', true]);
+
+            // Switched on again, the day at its next round: the address of now. Tapped while it asks, joins or is in: one key,
+            // one connection
+            let joins = 0;
+            let joined;
+            join = () => {
+                joins += 1;
+
+                return new Promise((resolve) => { joined = resolve; });
+            };
+            answer = async () => new Response(JSON.stringify({ provider: 'realtimekit', token: 'k' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+            link.tokenUrl = '/token/second-round';
+            link.retryNow();
+            link.retryNow();
+            await settle();
+            await settle();
+            link.retryNow();
+            joined({ leave: async () => {}, onConnectionState: () => () => {} });
+            await settle();
+            assert.equal(statuses.at(-1), 'connected');
+            link.retryNow();
+            await settle();
+            assert.deepEqual([asked, joins, statuses.at(-1), urls.at(-1), urls[0]], [4, 1, 'connected', '/token/second-round', '/token']);
             link.close();
             assert.equal(listeners.size, 0);
         } finally {

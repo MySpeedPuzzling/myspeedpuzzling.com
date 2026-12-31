@@ -81,6 +81,9 @@ final class OnlineStageEndpointsTest extends WebTestCase
         // Beside the preview (the side column), so the scenes, Mute and Off air keep their place on the first screen
         $puzzle = $crawler->filter('.online-stage-side .online-host-puzzle[data-host-puzzle]');
         self::assertCount(1, $puzzle);
+        // The round's Live video is off: its hosts can go live all the same
+        self::assertCount(0, $crawler->filter('[data-online-stage-missing="video"]'));
+        self::assertCount(1, $crawler->filter('[data-online-stage-target="start"]'));
         self::assertSame('', (string) $puzzle->attr('data-host-puzzle-url'));
         self::assertNotNull($puzzle->filter('[data-puzzle-card="card"]')->attr('hidden'));
         self::assertSame('', trim($puzzle->text()));
@@ -575,6 +578,9 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $crawler = $browser->request('GET', self::BASE);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-host-puzzle]'));
+        // Nobody could be live: one sentence instead of a "Go live" that leads nowhere
+        self::assertCount(1, $crawler->filter('[data-online-stage-missing="video"]'));
+        self::assertCount(0, $crawler->filter('[data-online-stage-target="start"], [data-online-stage-target="startOther"]'));
         $browser->request('GET', self::BASE . '/state');
         $state = $this->json($browser);
         self::assertArrayHasKey('puzzle', $state);

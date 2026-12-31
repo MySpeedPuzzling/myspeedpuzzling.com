@@ -2,6 +2,7 @@
 
     .venv/bin/python capture/all.py --ios <simulator> --android emulator-5554                  goes on where it was stopped
     .venv/bin/python capture/all.py --ios .. --android .. --locales de ja --names lent         some of them again
+    .venv/bin/python capture/all.py --ios .. --android .. --ipad <simulator>                   the 13" iPad as well
 
 The apps show pages in the language of the signed-in account, so both accounts are switched before each language. They are put
 back to English at the end, also after an error or Ctrl-C; if that fails, the last line says so. Then: look.py captures
@@ -57,10 +58,13 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ios", required=True, help="simulator name or udid")
     ap.add_argument("--android", required=True, help="adb serial (emulator-5554)")
+    ap.add_argument("--ipad", help="simulator name or udid; without it no iPad pictures")
     ap.add_argument("--locales", nargs="*", choices=pages.LOCALES, default=pages.LOCALES)
     ap.add_argument("--names", nargs="*", choices=known, help="take only these, also when they are there already")
     a = ap.parse_args()
     DEVICES.update(ios=a.ios, android=a.android)
+    if a.ipad:
+        DEVICES["ipad"] = a.ipad
     sandbox = not a.names or "activity" in a.names
     failed: list[str] = []
     both: list[threading.Thread] = []

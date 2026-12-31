@@ -90,7 +90,8 @@ struct ErrorScreen: ErrorPresentableView {
         let content = content()
         return GeometryReader { screen in
             ScrollView {
-                content.frame(maxWidth: .infinity, minHeight: screen.size.height)
+                // 480: a readable line and a button of a sensible width on an iPad; no phone is as wide
+                content.frame(maxWidth: 480).frame(maxWidth: .infinity, minHeight: screen.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -398,6 +399,7 @@ enum ErrorKind: String {
     }
 
     var message: String {
-        AppLanguage.text("error.\(rawValue).message")
+        // The words of a page that keeps ending name the device
+        AppLanguage.text("error.\(rawValue).message").replacingOccurrences(of: "iPhone", with: UIDevice.current.model)
     }
 }

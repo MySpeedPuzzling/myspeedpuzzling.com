@@ -205,5 +205,6 @@ setTimeout(function(){""" + CLEAN + scroll_to("document.querySelector('#insights
 
 NAMES = {
     "ios": ("year", "board", "cmp-d", "cmp-f", "lent", "prediction", "picker", "10-community", "progress", "activity"),
+    "ipad": ("lent", "prediction", "picker", "10-community", "progress"),  # slides.py IPAD_SLIDES
     "android": ("year", "board", "lent", "prediction", "picker", "10-community", "progress", "activity"),
 }

@@ -48,6 +48,24 @@ class Images(unittest.TestCase):
         check.check_image("size", png(self.tmp / "sz.png", 1080, 1920, False), check.APPLE_SCREENSHOT_SIZES, False)
         self.assertEqual(2, len(check.errors), check.errors)
 
+    def test_the_ipad_set_is_there_in_every_language_or_in_none(self) -> None:
+        def problems(ipad: dict[str, int]) -> list[str]:
+            shutil.rmtree(self.tmp / "shots", ignore_errors=True)
+            check.errors.clear()
+            for loc in check.IOS_LOCALES:
+                (self.tmp / "shots" / loc).mkdir(parents=True)
+                shutil.copy(phone, self.tmp / "shots" / loc / "01.png")
+                for n in range(ipad.get(loc, 0)):
+                    shutil.copy(pad, self.tmp / "shots" / loc / f"ipad-{n}.png")
+            with unittest.mock.patch.object(check, "IOS_SCREENSHOTS", self.tmp / "shots"):
+                check.check_images(set())
+            return [e for e in check.errors if e.startswith("ios/")]
+
+        phone, pad = png(self.tmp / "p.png", 1320, 2868, False), png(self.tmp / "i.png", 2064, 2752, False)
+        self.assertEqual([], problems({}))
+        self.assertEqual([], problems({loc: check.IPAD_SLIDES for loc in check.IOS_LOCALES}))
+        self.assertEqual(len(check.IOS_LOCALES) - 1, len(problems({"en-US": check.IPAD_SLIDES})))
+
     def test_play_screenshot_ratio_limit(self) -> None:
         check.check_image("ok", png(self.tmp / "ok.png", 1080, 1920, False), None, False)
         self.assertEqual([], check.errors)

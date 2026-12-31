@@ -66,6 +66,7 @@ final class EndedPageTests: XCTestCase {
         XCTAssertFalse(ConnectionReturn.retries(.ended), "never by itself")
         XCTAssertNotEqual(ErrorKind.ended.title, "error.ended.title")
         XCTAssertNotEqual(ErrorKind.ended.message, "error.ended.message")
+        XCTAssertTrue(ErrorKind.ended.message.contains(UIDevice.current.model), "an iPad is not called an iPhone")
     }
 
     /// Pins the gap in Hotwire 1.3.1 that EndedPage closes: a page loaded in a screen that never appeared is not its

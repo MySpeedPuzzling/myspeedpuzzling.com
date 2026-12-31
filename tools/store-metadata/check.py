@@ -324,7 +324,9 @@ def check_slides() -> None:
 # screenshots 1080 x 1920 (sides 320-3840, long side <= 2.3 x short), feature graphic 1024 x 500 without alpha,
 # icon 512 x 512 (32-bit PNG allowed).
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
-APPLE_SCREENSHOT_SIZES = {(1320, 2868), (1290, 2796), (1260, 2736)}
+APPLE_IPAD_SIZES = {(2064, 2752), (2048, 2732)}  # 13"; the store sorts the pictures into phones and iPads by size
+APPLE_SCREENSHOT_SIZES = {(1320, 2868), (1290, 2796), (1260, 2736)} | APPLE_IPAD_SIZES
+IPAD_SLIDES = 5  # tools/store-assets/slides.py IPAD_SLIDES
 
 
 def image_info(path: Path) -> tuple[int, int, bool] | None:
@@ -392,16 +394,25 @@ def check_frame_sets(data: dict) -> None:
 def check_images(require: set[str]) -> None:
     data = json.loads(CAPTIONS.read_text(encoding="utf-8")) if CAPTIONS.exists() else {}
     frames = {"apple": len(slides()["en"]), "play": len(frames_for("play", data))}
+    ipads: dict[str, int] = {}
     for loc in IOS_LOCALES:
         shots = images_in(IOS_SCREENSHOTS / loc)
         if not shots and loc == "en-GB":
             continue  # the workflow uploads the en-US set for en-GB (storyboard "Sizes")
         for shot in shots:
             check_image(f"ios/screenshots/{loc}/{shot.name}", shot, APPLE_SCREENSHOT_SIZES, alpha_ok=False)
+        ipad = [shot for shot in shots if (image_info(shot) or (0, 0))[:2] in APPLE_IPAD_SIZES]
+        shots = [shot for shot in shots if shot not in ipad]
+        ipads[loc] = len(ipad)
         if "apple" in require and len(shots) != frames["apple"]:
             errors.append(f"ios/screenshots/{loc}: {len(shots)} image(s), the set has {frames['apple']} slides")
         elif len(shots) > 10:
             errors.append(f"ios/screenshots/{loc}: {len(shots)} images, Apple takes at most 10")
+    # All languages or none: a version with the iPad cannot be sent without them, one before 1.6.0 has none
+    if any(ipads.values()):
+        errors.extend(f"ios/screenshots/{loc}: {n} iPad image(s), the set has {IPAD_SLIDES}" for loc, n in ipads.items() if n != IPAD_SLIDES)
+    elif "apple" in require:
+        warnings.append("ios/screenshots: no iPad images - a version for the iPad (from 1.6.0) needs at least one of 13 inches")
     for loc in ANDROID_LOCALES:
         images = ANDROID / loc / "images"
         shots = images_in(images / "phoneScreenshots")

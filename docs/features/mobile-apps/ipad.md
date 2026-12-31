@@ -50,3 +50,43 @@ version with the iPad is **released**. A TestFlight build is not that: builds up
   `UIRequiresFullScreen`. On an upload also: **no iPad before 1.6.0**, so a repair of 1.5.0 never goes through the one-way door by accident.
 - Not touched: push, quick actions, links from other apps, the scanner (the page's own camera), the icon (one picture of 1024 for all), crash
   reports (Sentry sends the model, so "iPad" is there; the size of the window is added as `app.window` = `narrow` / `wide`).
+
+## The website at iPad width
+
+Walked on 2026-12-31 in Chrome with the app's user agent, about 30 pages at 744 and 1180 points (some at 1376), signed in and as a guest: nothing
+is wider than the window, and pages take the layout the website has for tablets (two columns of puzzles from 744, forms at a readable width,
+windows in the middle). Repaired apart from this, on the branch `ipad-pages`: the guests' welcome sentence, the buttons of "Sign in to continue",
+and the strip behind the bar under a sheet that is narrower than the window.
+
+Changes of the look, **not made, for Jan**:
+- Sign in and Create an account at 744 points: the form stands at the left with an empty third beside it. Better in the middle.
+- The small print under the MSP Rating runs over the whole page (about 165 letters a line at 1180). The website has the same.
+
+## To walk
+
+On an iPad with iPadOS 26 and with 27, in the light and the dark look, English and German. Sizes: mini upright (744, the tightest) and on its side,
+13" both ways, a window of half and of a third of the screen, dragged slowly from wide to narrow and back.
+
+1. The top strip at 744 in German: ☰ and logo, five tabs, Search, Messages, Notifications. Does all of it fit, is "Add" still seen as a button, does
+   the player's picture show in "Me"? If it is too full: tabs at the bottom (`traitOverrides`)
+2. Tabs between top and bottom while the window is dragged, on Home, a puzzle and a half-filled result: the words stay, nothing loads again, no
+   empty strip where the bar was
+3. The menu open while the window is turned and dragged; its heading below the three dots; the page beside it
+4. Share a result, a puzzle and a picture: the small window at the finger; turn the iPad while it is open. Long press on a link and on a photo
+5. Search: open, type, ✕, with a keyboard attached and without. The barcode scanner upright and on the side
+6. A photo for a result from the camera, the library and Files. Sign in with Apple, Google, Microsoft and Facebook
+7. The membership page, the purchase window (sandbox), Manage subscription. The filters, a question, the ⋯ list, a photo full size
+8. Back after the window got another width: no flash of the old page
+9. A push and its tap, a quick action on the icon, a link from Mail, the widgets on the home and the lock screen, the running stopwatch's card
+10. A page of an online event (personal link, camera): only looked at, those pages stay as they are until 28 February 2027
+
+## What the store needs
+
+- **Pictures**: at least one for the 13" iPad
+  ([sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)). Five are prepared in the
+  scripts, none is taken: `tools/store-assets/README.md` "The iPad's five". They need the walk done, a release build and the hero account signed in on
+  the iPad's simulator.
+- **Apple's next one** (the same page): from April 2027 an app built with the iOS 27.1 SDK or later needs pictures for the iPhone Duo too.
+- **Texts**: the descriptions name no device. "What's new" of 1.6.0 has to tell about the iPad (1.5.0's says "your iPhone").
+- **Website, once the iPad is out**: "the MySpeedPuzzling app for iPhone and Android" in the notification settings (`messages.en.yml`, six
+  languages), the privacy page's "the iPhone app". An iPad's Safari says it is a Mac, so `ClientDevice` offers it no app.

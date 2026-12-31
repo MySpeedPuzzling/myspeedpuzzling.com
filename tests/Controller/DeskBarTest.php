@@ -252,6 +252,21 @@ final class DeskBarTest extends WebTestCase
         }
     }
 
+    public function testTheRowIsEmptyUntilItIsKnownWhatFits(): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', '/en/faq');
+        $html = (string) $browser->getResponse()->getContent();
+
+        foreach (['has-desk-bar', 'has-tablet-bar'] as $bar) {
+            self::assertStringContainsString(':root:not(.desk-fitted) .' . $bar . '>.navbar{visibility:hidden}', $html);
+        }
+
+        // Whatever happens while it measures, the row appears
+        self::assertStringContainsString("finally { document.documentElement.classList.add('desk-fitted'); }", $html);
+        self::assertGreaterThan(strpos($html, '</header>'), strpos($html, "classList.add('desk-fitted')"));
+    }
+
     public function testTheAppsKeepTheirHeader(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);

@@ -1,10 +1,10 @@
 {#
     What the computer's top bar leaves out when its words do not fit (a tablet, a long language, large letters), decided here,
-    right after the header and before anything is drawn: nothing moves while the page loads. The steps are classes on the page
-    (_desk-bar.scss): first what costs nothing, then the words that stand at the top of More instead, the last one brings back
-    the header of before. Asked again when the window changes (desk_menu_controller.js). While it measures nothing in the bar may
-    move (desk-measuring): with "reduce motion" every element has a transition of 0.01 ms, and a width read then is still the one
-    of the step before.
+    right after the header and before anything is drawn: nothing moves while the page loads (until then the row is empty,
+    _critical.html.twig). The steps are classes on the page (_desk-bar.scss): first what costs nothing, then the words that stand
+    at the top of More instead, the last one brings back the header of before. Asked again when the window changes
+    (desk_menu_controller.js). While it measures nothing in the bar may move (desk-measuring): with "reduce motion" every element
+    has a transition of 0.01 ms, and a width read then is still the one of the step before.
 #}
 <script>
     window.fitDeskBar = function () {
@@ -34,5 +34,5 @@
         void bar.offsetWidth;
         page.classList.remove('desk-measuring');
     };
-    window.fitDeskBar();
+    try { window.fitDeskBar(); } finally { document.documentElement.classList.add('desk-fitted'); }
 </script>

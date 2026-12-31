@@ -36,7 +36,7 @@ readonly final class AssignStopwatchPuzzleHandler
         $stopwatch = $this->stopwatchRepository->get($message->stopwatchId->toString());
 
         // Somebody else's stopwatch is not there for this player
-        if ($stopwatch->player->id->equals($player->id) === false) {
+        if ($stopwatch->isUsedBy($player) === false) {
             throw new StopwatchNotFound();
         }
 

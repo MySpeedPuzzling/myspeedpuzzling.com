@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * One run of the call's measuring page (CallMeasurementRuns): its own meeting and what the phone measures - kept in the
- * cache for as long as a run can take, never in the database.
+ * One run of the call's measuring page (CallMeasurementRuns): its own meeting - kept in the cache for as long as a run
+ * can take. What it found out is a CallMeasurementResult.
  */
 final readonly class CallMeasurementRun
 {

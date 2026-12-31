@@ -145,6 +145,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Query/GetAdvanceMediaPastRetention.php' => 'Which pictures of a run have outlived their days - the prune asks, nobody sees it.',
         'Query/GetOnlineAdvanceRounds.php' => self::OWN,
         'Query/GetOnlinePeople.php' => 'directory(): `advance` and `filmingUntilMs` stay on the server (LoungeAccess, LoungeVenue). What others are sent changes only with a camera that is on in the lounge (AdvanceRunInLoungeTest).',
+        'Query/GetPlacesOfName.php' => 'Where a name to be deleted for good is stored, the typed name of a request to solve in advance among them - for an admin, nothing of a run.',
         'Query/OnlineAdvanceSolvers.php' => 'The SQL of the two above.',
         'Query/GetOnlineLiveParticipants.php' => 'The hosts\' control room says "Solved offline" instead of "Offline" (`ahead`, behind ONLINE_ROUNDS_MANAGE); its pictures and results leave the run out (AdvanceRunSecrecyTest: the only difference there).',
         'Query/GetOnlineTimelapseVideos.php' => self::OFFICIAL,
@@ -165,6 +166,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Services/OnlineAdvance/AdvanceRunState.php' => self::PERSON,
         'Services/OnlineAdvance/AdvanceSolving.php' => self::OWN,
         'Services/OnlineRounds/OnlineRoundEndSafetyNet.php' => self::WRITE,
+        'Services/DeletedNames/StoredNames.php' => self::WRITE,
     ];
 
     private const string NAMES_AN_ENTRY = '/\bonline_(?:entry(?:_media|_event|_device)?|timelapse_video|media_check|review_moment_verdict)\b|\bOnline(?:Entry(?:Media|Event|Device)?|TimelapseVideo|MediaCheck|ReviewMomentVerdict)(?:Repository)?\b|(?:->|\.)onlineEntry\b/';

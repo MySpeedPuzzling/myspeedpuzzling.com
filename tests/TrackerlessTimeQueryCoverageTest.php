@@ -46,6 +46,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetAiExportRows.php' => self::MEMBERS . ' The AI solves export: a solo result is its tracker\'s record, a pair/team result one record per registered member - an imported result nobody has claimed has no player and gives no record. The predictions export: `playerId` = a solo result\'s tracker (null on a pair/team result or a tracker-less one), never used to drop a row.',
         'Query/GetGroupMemberSoloCounts.php' => self::SOLO . ' Model v3: the solo results of pair/team members (`player_id IN (registered members)`).',
         'Query/GetBeatYourTime.php' => self::SOLO . ' Both sides are solo results of a player (`player_id = :viewerId`, an inner join on the other player).',
+        'Query/GetPlacesOfName.php' => 'Where a name is stored, for the admin who deletes it for good (hidden-names.md): an imported result nobody has claimed is one of the places, a partner on results is found with a tracker or not.',
         'Query/GetPlayerUsualChange.php' => 'v13\'s inputs of one player: their own solo results (`player_id = :playerId`).',
         'Query/GetPlayerOwnRecord.php' => 'v12\'s inputs of one player: their own solo results (`player_id = :playerId`), and the days of every result they took part in - also as a member of a pair/team result nobody tracks.',
         'Query/GetQuestionsForYou.php' => self::SOLO . ' The viewer\'s own best solo time on the routed question\'s puzzle (`mine.player_id = :viewer`).',

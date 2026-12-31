@@ -38,6 +38,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'MessageHandler/CloseFinishedPartnerListingsHandler.php' => self::WRITE,
         'MessageHandler/ConvertCompetitionToSeriesHandler.php' => self::WRITE,
         'MessageHandler/DeleteCompetitionSeriesHandler.php' => self::WRITE,
+        'Query/GetPlacesOfName.php' => 'Where a name is stored, for the admin who deletes it for good (hidden-names.md): a draft keeps the name as well, so it is looked through too.',
         'Query/OnlineAutomaticResult.php' => 'A SQL fragment inside organiser readers of one event\'s entries (results desk, participants sheet, referees): reads competition.added_by_player_id of that same event to recognise an automatic online result - lists no event, a draft\'s entries included on purpose.',
         'Query/GetEventResultClaims.php' => 'Names the event of one imported result in its claim modal - the import creates its events published, never as drafts (docs/features/event-results-import).',
         'Query/GetLiveVideoMeetings.php' => 'The daily deletion of people at the video provider (docs/features/online-competitions/venue.md §2.8): reads only when an event ended and returns the ids of its video rooms - shown to nobody, a draft\'s rooms included on purpose.',

@@ -4,6 +4,7 @@
 // clock moved by hand. Prints what each did as JSON.
 
 import { createRequire, registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pictureShell } from './picture-share-shell.mjs';
 
@@ -935,6 +936,15 @@ for (const ratios of [[0.75, 0.75, 1.5], [1.5, 0.75, 0.75], [0.75, 1.5], [1.5, 1
     });
 }
 results.chosenPhoto = { small };
+
+// templates/result_picture/_room_for_the_bar.html.twig, before anything is drawn: the WebView's version, what it says of the bar
+const [, room] = readFileSync(new URL('../templates/result_picture/_room_for_the_bar.html.twig', import.meta.url), 'utf8').match(/<script>([\s\S]*)<\/script>/);
+results.roomAtOnce = Object.fromEntries([['133', '0px'], ['143', '0px'], ['143', '24px'], ['144', '0px'], ['150', '48px'], ['', '0px']].map(([version, paddingBottom]) => {
+    const parentElement = w.document.createElement('section');
+    new Function('document', 'navigator', 'getComputedStyle', room)({ currentScript: { parentElement } }, { userAgent: `Android 16; wv${version && ` Chrome/${version}.0.0.0 Mobile`}` }, () => ({ paddingBottom }));
+
+    return [`${version} says ${paddingBottom}`, parentElement.classList.contains('is-over-bar')];
+}));
 
 process.stdout.write(JSON.stringify({ results, failures }));
 process.exit(0);

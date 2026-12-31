@@ -55,6 +55,7 @@
     data-month-recap-shared-url-value="{{ path('answer_month_recap_card', {month: month, answer: 'shared'}) }}"
     data-month-recap-token-value="{{ csrf_token('month_recap') }}"
     data-testid="month-recap-editor">
+    {{ include('result_picture/_room_for_the_bar.html.twig', with_context = false) }}
     <header class="rpe-head">
         {% if is_web() %}<a class="rpe-icon web-back" href="{{ back_url }}" aria-label="{{ 'month_recap.back'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></a>{% endif %}
         <h1 class="rpe-head__title{{ is_native_app() ? ' visually-hidden' }}">{{ facts.title }}</h1>
@@ -91,10 +92,11 @@
             <div class="rpe-panel" id="mre-panel" role="tabpanel" aria-labelledby="mre-tab-sets" data-month-recap-target="panel"></div>
         </div>
 
-        {# Out of sight until the script knows how many pages there are: neither the words nor the width of a button change then #}
+        {# Out of sight until the script knows how many pages there are: neither the words nor the width of a button change then.
+           After a second a grey shape stands in the main button's place, as wide as the button will be #}
         <div class="rpe-actions is-untold" data-month-recap-target="actions">
             <button type="button" class="btn btn-primary rpe-actions__main" data-month-recap-target="main" data-action="month-recap#lead" data-testid="month-recap-main"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-share" aria-hidden="true"></i><span data-month-recap-target="mainText">{{ 'share_card.share'|trans }}</span></button>
-            <button type="button" class="rpe-actions__small" hidden data-month-recap-target="one" data-action="month-recap#saveThis"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-download" aria-hidden="true"></i>{{ 'month_recap.save_this'|trans }}</button>
+            <button type="button" class="rpe-actions__small"{{ is_native_app() ? ' hidden' }} data-month-recap-target="one" data-action="month-recap#saveThis"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-download" aria-hidden="true"></i>{{ 'month_recap.save_this'|trans }}</button>
             {% if is_native_app() %}<button type="button" class="rpe-actions__small" data-month-recap-target="save" data-action="month-recap#saveAll" data-testid="month-recap-save"><span class="rpe-busy" aria-hidden="true"></span><i class="bi bi-download" aria-hidden="true"></i>{{ 'result_picture.save_short'|trans }}</button>{% endif %}
             <button type="button" class="rpe-actions__small" data-action="month-recap#copyText"><i class="bi bi-clipboard" aria-hidden="true"></i>{{ 'result_picture.copy_text'|trans }}</button>
         </div>

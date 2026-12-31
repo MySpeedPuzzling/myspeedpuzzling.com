@@ -95,6 +95,7 @@
 
     data-result-picture-title-value="{{ 'share_card.text'|trans({'%puzzle%': result.puzzleName}) }}"
     data-testid="result-picture-editor">
+    {{ include('result_picture/_room_for_the_bar.html.twig', with_context = false) }}
     <header class="rpe-head">
         {% if is_web() %}<a class="rpe-icon web-back" href="{{ back_url }}" aria-label="{{ 'result_picture.back'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></a>{% endif %}
         <h1 class="rpe-head__title{{ is_native_app() ? ' visually-hidden' }}">{{ 'result_picture.title'|trans }}</h1>

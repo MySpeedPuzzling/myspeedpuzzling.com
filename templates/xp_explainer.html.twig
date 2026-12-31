@@ -91,7 +91,7 @@
                     '%pieces%': 1000|plain_number,
                     '%tier%': '<span class="text-nowrap">' ~ difficulty_icon(example_tier, false, 20) ~ ' ' ~ example_tier_name|e ~ '</span>',
                 })|raw }}</p>
-                <table class="small-table small-table-numbers xp-explainer-example mb-2">
+                <table class="small-table small-table-numbers small-table-short xp-explainer-example mb-2">
                     <tbody>
                         {% for row in example %}
                             <tr data-xp-example-line="{{ row.line }}" data-xp="{{ row.xp }}">

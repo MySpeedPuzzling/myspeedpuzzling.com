@@ -9,6 +9,8 @@
 //   -tight     many short lines, or rows of two lines (XP levels, a pair's results)
 //   -words     no column of numbers to compare: ordinary digits, so its brackets are not set as wide as a digit; also on one cell
 //              or one word in brackets of a table of numbers
+//   -short     a name and one number: from a tablet on it ends at 480 px, so the number stands next to its name. Not for
+//              rows with sentences, those stay as wide as their card
 //   -folds     more columns than a phone has room for: in a narrow card the first two stay, the others follow under them as
 //              "name value", the name from `data-label` (empty: left out there). Needs the card around it.
 //              It gives up its table boxes there, so the roles stand in the markup, as in the list of times (SmallTableGuardTest)
@@ -79,6 +81,10 @@ $small-table-folds: 640px;
     > tfoot > tr > * {
         white-space: nowrap;
     }
+}
+
+.small-table-short {
+    @include name-and-number-list;
 }
 
 .small-table-tight {

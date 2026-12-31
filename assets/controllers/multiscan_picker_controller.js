@@ -49,10 +49,11 @@ export default class extends Controller {
             dataAttr: 'data',
             searchField: brand ? ['text', 'eanPrefix', 'loose'] : ['text', 'code'],
             ...(brand ? { score: scoreWithoutPunctuation } : {}),
-            // Hundreds of brands match one letter; the most common ones are first anyway
+            // Hundreds of brands match one letter
             maxOptions: brand ? 60 : 50,
-            // Pre-rendered suggestions keep their order (most useful first)
-            sortField: [{ field: '$order' }, { field: '$score' }],
+            // Pre-rendered suggestions keep their order (most useful first). Brands stand as in the add form, by Tom Select's own rule: the
+            // best match of what was typed ("r": Ravensburger before Trefl), among equals and with nothing typed the most common
+            sortField: brand ? '$order' : [{ field: '$order' }, { field: '$score' }],
             // No × on the collection: a target is changed by picking another one (Move's empty start shows the
             // placeholder); the × sat far from the name at the right edge (a member's report, 2026-11-24)
             plugins: this.modeValue === 'collection' ? {} : { clear_button: { title: '' } },
@@ -123,16 +124,14 @@ export default class extends Controller {
                 return;
             }
 
-            const brands = await response.json();
+            // The list's own order for all of them: the brand of the barcode stands in the field before the list is here, and Tom Select
+            // counts it as the first (the add form does the same in _applyBrandOptions()). From 100: its row ids are made of the number
+            const brands = (await response.json()).map((brand, index) => ({ ...brand, $order: 100 + index }));
             this.brandsLoaded = true;
+            // The one that was there keeps its data when the list is added: it gets its logo and its place first, callback() draws the list
+            brands.filter((brand) => this.tomSelect.options[brand.value] !== undefined)
+                .forEach((brand) => this.tomSelect.updateOption(brand.value, brand));
             callback(brands);
-
-            // The pre-rendered selected option (the brand the barcode belongs to) is kept by addOption(): give it its logo
-            const selected = this.tomSelect.getValue();
-            const loaded = selected ? brands.find((option) => option.value === selected) : null;
-            if (loaded) {
-                this.tomSelect.updateOption(selected, loaded);
-            }
         } catch (e) {
             callback();
         }

@@ -77,6 +77,7 @@ final class ResultsDeskControllerTest extends WebTestCase
         self::assertStringContainsString('private', $cacheControl);
         self::assertStringContainsString('no-store', $cacheControl);
         self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
+        self::assertStringContainsString(' desk-as-before', (string) $crawler->filter('body')->attr('class'), 'The keyboard ring stays as it is until March 2027 (docs/TODO.md)');
 
         $desk = $crawler->filter('[data-controller="results-desk"]');
         self::assertCount(1, $desk);

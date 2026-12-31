@@ -103,7 +103,7 @@
                 <a href="{{ path('notifications') }}" data-native-nav-buttons-target="button" data-id="notifications" data-side="right" data-title="{{ 'notifications.title'|trans }}"
                    data-ios-image="{{ nav_bell.isLit ? 'bell.badge' : 'bell' }}" data-android-image="{{ nav_bell.isLit ? 'notifications_unread' : 'notifications' }}"></a>
             {% endif %}
-        {% else %}
+        {% elseif viewer_is_known() %}
             <a href="{{ path('login', {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')}) }}"
                data-native-nav-buttons-target="button" data-id="account" data-side="right" data-style="text" data-title="{{ 'native_app.welcome.sign_in'|trans }}"></a>
         {% endif %}

@@ -169,6 +169,7 @@
 @import 'history';
 @import 'api-list';
 @import 'search-field';
+@import 'field-width';
 // What happened and when, as rows (sign-ins, logs)
 @import 'happened-rows';
 // The puzzle database's starting view: "Popular" + the window switch, the row chip, the strips
@@ -659,7 +660,7 @@ td.rank {
 .shadow-custom {
     box-shadow: $ring-flag;
 
-    // The organiser pages and those of a live round keep the grey shadow until 28 February 2027 (docs/TODO.md)
+    // The pages of a live round, the Results desk and the participants sheet keep the grey shadow until 28 February 2027 (docs/TODO.md)
     &#{$focus-kept} {
         box-shadow: rgba(0, 0, 0, .16) 0 0 13px 0;
     }

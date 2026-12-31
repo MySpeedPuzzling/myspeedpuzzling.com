@@ -430,7 +430,7 @@ sending:
   "remembered":
     "switch": "Garder mes filtres"
     "switch_hint": "Cette liste s’ouvre comme vous l’avez laissée."
-    "hint_times": "Les temps de chaque puzzle s’ouvrent comme vous les avez laissés."
+    "hint_times": "Vos filtres restent actifs pour chaque puzzle."
     "hint_records": "Vos filtres restent actifs pour tous les records."
     "hint_page": "Cette page s’ouvre comme vous l’avez laissée."
     "opened": "Ouverte avec vos filtres de la dernière fois."
@@ -11361,7 +11361,8 @@ participants_sheet_people:
   "add_event": "Ajouter un événement"
   "guide": "Guide pour les organisateurs"
   "search":
-    "placeholder": "Rechercher un événement, une série, un lieu"
+    "placeholder": "Événements, séries, lieux"
+    "label": "Rechercher un événement, une série, un lieu"
     "upcoming": "À venir"
     "past": "Passés"
     "series": "Séries"
@@ -20631,6 +20632,7 @@ native_app:
         guide_average: "Temps moyens"
         guide_how_long: "1000 pièces : durée ?"
         puzzle_library: "Bibliothèque"
+        lending: "Prêt & Emprunt"
         activity_calendar: "Calendrier d'activité"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
         manage_events: "Gérer les événements"

@@ -81,10 +81,10 @@
     {{ include('_part_head.html.twig', {title: 'pairs_and_teams.new_title'|trans}, with_context = false) }}
     <p class="fs-sm text-muted">{{ 'pairs_and_teams.new_help'|trans }}</p>
 
-    <form action="{{ path('pairs_and_teams_prepare') }}" method="post" name="prepare_team">
+    <form action="{{ path('pairs_and_teams_prepare') }}" method="post" name="prepare_team" class="form-one-column">
         <input type="hidden" name="_token" value="{{ csrf }}">
         {{ include('_copuzzler_picker.html.twig', {copuzzler_picker_without_solo: true}) }}
-        <button type="submit" class="btn btn-primary">{{ 'pairs_and_teams.new_submit'|trans }}</button>
+        {{ include('form/_end.html.twig', {main: 'pairs_and_teams.new_submit'|trans}, with_context: false) }}
     </form>
 </div>
 {% endif %}

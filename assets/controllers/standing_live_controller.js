@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { dateLocale } from '../date_locale.js';
 import { StandingLive } from '../standing_live.js';
 import { carryChoices, keepScroll } from '../live_swap_choices.js';
 import { followDivision, listIsOpen } from '../league_divisions.js';
@@ -128,7 +129,7 @@ export default class extends Controller {
         }
 
         const label = this.statusTarget.dataset.standingLiveUpdated ?? '';
-        const time = new Date().toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
+        const time = new Date().toLocaleTimeString(dateLocale(document.documentElement.lang), { hour: '2-digit', minute: '2-digit' });
         this.statusTarget.textContent = label.replace('%time%', time);
     }
 }

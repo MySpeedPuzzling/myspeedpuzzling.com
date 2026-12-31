@@ -111,6 +111,10 @@ input[type="search"]::-webkit-search-results-decoration {
   }
 }
 
+.links-as-before :is(.form-switch .form-check-input, .field-choice--switch > .form-check-input, .mng-switch-input, .rr-choice-input):not(:checked) {
+  background-color: $form-switch-bg-old;
+}
+
 
 // Disabled inputs
 
@@ -684,13 +688,15 @@ input[type="search"]::-webkit-search-results-decoration {
   }
 }
 
+$photos-ios-switch-off: rgba(120, 120, 128, .16) !default;
+
 // iOS (Human Interface Guidelines): the 51 x 31 switch, a white 27 px knob with its shadow, the brand coral when on
 .result-photos-public-ios .result-photos-public-switch {
   width: 51px;
   height: 31px;
   border: 0;
   border-radius: 15.5px;
-  background-color: rgba(120, 120, 128, .16);
+  background-color: $photos-ios-switch-off;
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='31' height='31'%3e%3cdefs%3e%3cfilter id='s' x='-50%25' y='-50%25' width='200%25' height='200%25'%3e%3cfeDropShadow dx='0' dy='2' stdDeviation='2' flood-opacity='.18'/%3e%3c/filter%3e%3c/defs%3e%3ccircle cx='15.5' cy='15.5' r='13.5' fill='%23fff' filter='url(%23s)'/%3e%3c/svg%3e");
   background-size: 31px 31px;
   background-position: left center;

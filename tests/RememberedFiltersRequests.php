@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests;
 
 use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -54,5 +55,22 @@ trait RememberedFiltersRequests
         parse_str($this->state($list)['chosen'], $said);
 
         return $said;
+    }
+
+    /**
+     * @param list<string> $urls
+     */
+    private function assertTheAppsHaveTheLine(KernelBrowser $client, array $urls): void
+    {
+        foreach (['iOS', 'Android'] as $app) {
+            $agent = "MySpeedPuzzling {$app}/1.4.0; Hotwire Native {$app}; Turbo Native {$app}; bridge-components: [appearance button search top-bar]";
+
+            foreach ($urls as $url) {
+                $client->request('GET', $url, server: ['HTTP_USER_AGENT' => $agent]);
+                self::assertResponseIsSuccessful();
+                $lines = $client->getCrawler()->filter('.filter-sheet .filter-part');
+                self::assertCount(1, $lines->last()->filter('[data-testid="remember-filters"]'), "{$app}, {$url}: the last line of the filters");
+            }
+        }
     }
 }

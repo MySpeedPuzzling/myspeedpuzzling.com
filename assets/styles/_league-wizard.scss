@@ -101,9 +101,8 @@
         border-color: $primary;
     }
 
-    &:focus-within {
-        outline: 2px solid $primary;
-        outline-offset: 1px;
+    &:has(input:focus-visible) {
+        @include focus-ring;
     }
 
     // Ticked = no puzzling that week (the browser's own state too, before the strip is read again)

@@ -190,6 +190,11 @@ $desk-field: $fill;
             margin-left: 2px;
         }
 
+        // Nobody knows who is here: an icon without a ring, so the gap of the other words
+        .desk-word--me-plain {
+            gap: 3px;
+        }
+
         // The player's face, the level ring 4 px outside it (XpRing)
         .desk-face {
             display: block;

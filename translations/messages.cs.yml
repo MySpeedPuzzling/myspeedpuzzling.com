@@ -432,7 +432,7 @@ live_refresh:
   "remembered":
     "switch": "Pamatovat si moje filtry"
     "switch_hint": "Seznam se otevře tak, jak ho necháš."
-    "hint_times": "Časy u každého puzzle se otevřou tak, jak je necháš."
+    "hint_times": "Tvoje filtry zůstanou zapnuté u každého puzzle."
     "hint_records": "Tvoje filtry zůstanou zapnuté u všech rekordů."
     "hint_page": "Stránka se otevře tak, jak ji necháš."
     "opened": "Otevřeno s tvými filtry z minula."
@@ -11369,7 +11369,8 @@ participants_sheet_people:
   "add_event": "Přidat událost"
   "guide": "Průvodce pro organizátory"
   "search":
-    "placeholder": "Hledat události, série, místa"
+    "placeholder": "Události, série, místa"
+    "label": "Hledat události, série, místa"
     "upcoming": "Nadcházející"
     "past": "Proběhlé"
     "series": "Série"
@@ -20634,6 +20635,7 @@ native_app:
         guide_average: "Průměrné časy"
         guide_how_long: "Jak dlouho 1000 dílků"
         puzzle_library: "Puzzle knihovna"
+        lending: "Půjčování"
         activity_calendar: "Kalendář aktivity"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
         manage_events: "Správa událostí"

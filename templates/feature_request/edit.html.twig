@@ -12,13 +12,15 @@
     </h1>
 
     {% form_theme form 'form/fields.html.twig' %}
-    {{ form_start(form) }}
-        {% embed 'form/_section.html.twig' %}
-            {% block fields %}
-                {{ form_row(form.title) }}
-                {{ form_row(form.description) }}
-            {% endblock %}
-        {% endembed %}
-        {{ include('form/_end.html.twig', {main: 'feature_requests.form.save'|trans, cancel: {href: path('feature_request_detail', {featureRequestId: feature_request.id})}, form: form}, with_context: false) }}
-    {{ form_end(form) }}
+    <div class="form-one-column form-one-column-group">
+        {{ form_start(form) }}
+            {% embed 'form/_section.html.twig' %}
+                {% block fields %}
+                    {{ form_row(form.title) }}
+                    {{ form_row(form.description) }}
+                {% endblock %}
+            {% endembed %}
+            {{ include('form/_end.html.twig', {main: 'feature_requests.form.save'|trans, cancel: {href: path('feature_request_detail', {featureRequestId: feature_request.id})}, form: form}, with_context: false) }}
+        {{ form_end(form) }}
+    </div>
 {% endblock %}

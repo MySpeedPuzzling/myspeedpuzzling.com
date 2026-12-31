@@ -22,6 +22,19 @@ $mng-radius: .875rem;
 $mng-edge: $line-old;
 $mng-shadow: 0 1px 2px rgba($shadow-tone, .06), 0 .375rem 1.125rem -.25rem rgba($shadow-tone, .12);
 $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
+// Online events, displays, the Results desk and the participants sheet: as they were until 28 February 2027 (docs/TODO.md)
+$mng-as-before: '.links-as-before, .desk-as-before';
+
+// The keyboard's ring on a part of these pages that draws it itself
+@mixin mng-ring($inside: false) {
+    @include focus-ring($inside);
+
+    :where(#{$mng-as-before}) & {
+        outline: 0;
+        box-shadow: if($inside, inset $mng-focus, $mng-focus);
+    }
+}
+
 // What has just been saved or added, for a moment; the shadow of a column that stays over the ones that pass under it
 $mng-landed: #fff3dc !default;
 $mng-under: rgba(33, 37, 41, .14) !default;
@@ -53,9 +66,7 @@ $mng-under: rgba(33, 37, 41, .14) !default;
         color: $mng-coral-ink;
     }
 
-    a:focus-visible,
-    button:focus-visible,
-    summary:focus-visible {
+    :where(#{$mng-as-before}) & :is(a, button, summary):focus-visible {
         outline: 2px solid $mng-coral-ink;
         outline-offset: 2px;
 
@@ -1324,8 +1335,8 @@ fieldset.field:has(> .field-choice) + fieldset.field {
         background: $chosen-ground;
     }
 
-    &:has(:focus-visible) {
-        box-shadow: $mng-focus;
+    &:has(input:focus-visible) {
+        @include mng-ring;
     }
 
     .form-check-input {
@@ -1333,6 +1344,11 @@ fieldset.field:has(> .field-choice) + fieldset.field {
         float: none;
         margin: 0;
     }
+}
+
+// One ring: the box draws it, so the tick or circle in it draws none
+:where(body:not(#{$mng-as-before})) :is(.mng-tick, .mng-option > .mng-option-label) > .form-check-input:focus-visible {
+    outline: 0;
 }
 
 .mng-check {
@@ -1401,7 +1417,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     }
 
     &:has(> .mng-option-label > input:focus-visible) {
-        box-shadow: $mng-focus;
+        @include mng-ring;
     }
 }
 
@@ -1462,7 +1478,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 
     > .mng-option:has(> .mng-option-label > input:focus-visible) {
         border-radius: .5rem;
-        box-shadow: $mng-focus;
+        @include mng-ring;
     }
 
     > .mng-option > .mng-option-label {
@@ -3150,7 +3166,7 @@ html:has(.has-bar) {
         outline: 0;
 
         &::before {
-            box-shadow: $mng-focus;
+            @include mng-ring;
         }
     }
 
@@ -3208,7 +3224,7 @@ html:has(.has-bar) {
 
         &::after {
             border-radius: .5rem;
-            box-shadow: $mng-focus;
+            @include mng-ring;
         }
     }
 }
@@ -4089,8 +4105,12 @@ html:has(.has-bar) {
         }
 
         &:has([data-round-switch]:focus-visible) .mng-round-title {
-            outline: 2px solid $mng-info;
-            outline-offset: 1px;
+            @include focus-ring;
+
+            :where(#{$mng-as-before}) & {
+                outline: 2px solid $mng-info;
+                outline-offset: 1px;
+            }
         }
 
         [data-round-switch] {

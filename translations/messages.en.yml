@@ -440,7 +440,7 @@ filters:
     remembered:
         switch: "Remember my filters"
         switch_hint: "This list opens the way you left it."
-        hint_times: "The times of every puzzle open the way you left them."
+        hint_times: "Your filters stay on for every puzzle."
         hint_records: "Your filters stay on for all records."
         hint_page: "This page opens the way you left it."
         opened: "Opened with your filters from last time."
@@ -1165,7 +1165,8 @@ events_page:
     add_event: "Add event"
     guide: "Guide for organisers"
     search:
-        placeholder: "Search events, series, places"
+        placeholder: "Events, series, places"
+        label: "Search events, series, places"
         upcoming: "Upcoming"
         past: "Past"
         series: "Series"
@@ -20891,6 +20892,7 @@ native_app:
         guide_average: "Average puzzle times"
         guide_how_long: "1000 pieces: how long?"
         puzzle_library: "Puzzle library"
+        lending: "Lend & Borrow"
         activity_calendar: "Activity calendar"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
         manage_events: "Manage events"

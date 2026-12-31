@@ -48,7 +48,8 @@ final class NotificationsFoldController extends AbstractController
 
         // The look of the list it stands in: under another one the rows may belong to another heading
         $since = NotificationsSeen::since($request, $this->clock->now(), goesOn: true);
-        $finishes = array_values($this->getNotifications->ofFold($player->playerId, $fold, $offset, new NotificationLook($since, HomeFeedReader::zoneOf($player))));
+        $look = new NotificationLook($since, HomeFeedReader::zoneOf($player));
+        $finishes = array_values($this->getNotifications->ofFold($player->playerId, $fold, $offset, $look));
 
         $response = $this->render('notifications/_fold_more.html.twig', [
             'finishes' => $finishes,
@@ -56,6 +57,7 @@ final class NotificationsFoldController extends AbstractController
             'offset' => $offset,
             'next_offset' => count($finishes) === GetNotifications::FOLD_ROWS ? $offset + GetNotifications::FOLD_ROWS : null,
             'since' => $since,
+            'zone' => $look->zone,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->setVary('Turbo-Frame');

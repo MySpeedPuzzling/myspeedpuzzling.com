@@ -130,7 +130,6 @@ final class PuzzleQaPushTest extends KernelTestCase
             $container->get(PushComposer::class),
             new PushFanOut($container->get(MessageBusInterface::class), self::limiter('push_per_player'), $container->get(SentPushRepository::class), $container->get(PlayerRepository::class), $clock, new NullLogger()),
             $container->get(SentPushRepository::class),
-            self::limiter('push_reactions_per_result'),
             self::limiter('push_reactions_per_player'),
             self::limiter('push_comments_per_result'),
             self::limiter('push_comments_per_player'),

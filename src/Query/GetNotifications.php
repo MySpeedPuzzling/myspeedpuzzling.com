@@ -131,6 +131,37 @@ SQL;
     }
 
     /**
+     * The applauded finishes of one month the reader has not seen in the bell yet, the newest first: the phone's one note tells
+     * them all (PushOnNotificationCreated), as the bell's newest row does. Asked from a worker without a viewer, so the reader's
+     * own blocks count.
+     *
+     * @return list<string> their notifications, for peopleOfFolds()
+     */
+    public function unreadApplause(string $playerId, DateTimeImmutable $monthBegan): array
+    {
+        $notHidden = self::notHiddenForReader();
+        $socialShown = $this->socialRowsShown();
+
+        /** @var list<string> $ids */
+        $ids = $this->database->fetchFirstColumn(
+            <<<SQL
+SELECT id
+FROM notification
+WHERE player_id = :playerId
+    AND read_at IS NULL
+    AND type = 'ResultReactions'
+    AND notified_at >= :monthBegan
+    {$notHidden}
+    {$socialShown}
+ORDER BY notified_at DESC, id DESC
+SQL,
+            ['playerId' => $playerId, 'monthBegan' => self::utc($monthBegan), 'now' => $this->clock->now()->format('Y-m-d H:i:s')],
+        );
+
+        return $ids;
+    }
+
+    /**
      * What is new in one of the lists in a look that goes on ("Show new", "Show all", Back - docs/features/notifications.md "New and seen"): unread
      * or read since it began, up to BADGE_CAP. Reads the reader's whole history (12 ms for the heaviest) - the first
      * load of a look counts its unread rows instead (countUnreadForPlayer()).

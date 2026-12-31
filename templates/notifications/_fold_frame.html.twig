@@ -10,7 +10,7 @@
     {% block who %}{% endblock %}
 
     <div class="ntf-main">
-        {{ include('home_feed/_when.html.twig', {at: first.notifiedAt}) }}
+        {{ include('home_feed/_when.html.twig', {at: first.notifiedAt, zone: look.zone}) }}
         <div class="ntf-fold-line">
             {%- if is_new %}<span class="visually-hidden" data-new-word>{{ 'new_badge'|trans }}: </span>{% endif -%}
             {%- block text %}{% endblock -%}

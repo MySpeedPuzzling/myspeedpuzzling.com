@@ -2635,7 +2635,7 @@ notifications:
         puzzles: "%count% puzzle|%count% puzzles"
         show: "%player%: show the puzzle|%player%: show all %count% puzzles"
         applause:
-            finishes: "%count% of your finishes"
+            finishes: "%count% of your finishes"
             show: "Show the %count% finishes"
             one: "%name% applauded %finishes%"
             one_and_others: "%name% and 1 other applauded %finishes%|%name% and %count% others applauded %finishes%"
@@ -2645,7 +2645,7 @@ notifications:
             by: "%name% and 1 other|%name% and %count% others"
             by_anonymous: "1 puzzler|%count% puzzlers"
         faster:
-            finishes: "1 puzzle|%count% puzzles"
+            finishes: "1 puzzle|%count% puzzles"
             show: "Show the %count% times"
             one: "%name% was faster than you on %finishes%"
             one_and_others: "%name% and 1 other were faster than you on %finishes%|%name% and %count% others were faster than you on %finishes%"

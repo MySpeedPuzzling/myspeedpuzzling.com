@@ -877,8 +877,6 @@ readonly final class HomeFeedReader
      */
     public static function zoneOf(null|PlayerProfile $viewer): DateTimeZone
     {
-        return new DateTimeZone(TimezoneIdentifier::normalize($viewer?->timezone)
-            ?? TimezoneIdentifier::mainOf($viewer?->country)
-            ?? 'UTC');
+        return TimezoneIdentifier::daysOf($viewer?->timezone, $viewer?->country);
     }
 }

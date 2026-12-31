@@ -2122,7 +2122,7 @@ competition_referees:
     "puzzles": "%count% puzzle|%count% puzzles"
     "show": "%player%: ver el puzzle|%player%: ver los %count% puzzles"
     applause:
-      finishes: "%count% de tus resultados"
+      finishes: "%count% de tus resultados"
       show: "Mostrar los %count% resultados"
       one: "Aplausos de %name% para %finishes%"
       one_and_others: "Aplausos de %name% y 1 más para %finishes%|Aplausos de %name% y %count% más para %finishes%"
@@ -2132,7 +2132,7 @@ competition_referees:
       by: "%name% y 1 más|%name% y %count% más"
       by_anonymous: "1 puzzler|%count% puzzlers"
     faster:
-      finishes: "1 puzzle|%count% puzzles"
+      finishes: "1 puzzle|%count% puzzles"
       show: "Mostrar los %count% tiempos"
       one: "%name% fue más rápido que tú en %finishes%"
       one_and_others: "%name% y 1 más fueron más rápidos que tú en %finishes%|%name% y %count% más fueron más rápidos que tú en %finishes%"

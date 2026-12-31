@@ -478,6 +478,9 @@ On both phones with an app 1.4.0:
 - [ ] The streak reads UTC's day (`ActivityCalendarStreakCalculator`), the calendar's marked day is the viewer's: on an American evening that day can hold a result while the flame still says "not today".
 
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
+- [ ] Letters at 200 % on a phone: the tier sign of a name on two lines stands at the right edge, far from it. Right after the name's last word, for every player
+- [ ] "You" under one's own name by itself on the boards of players (Level, MSP Rating) and in the public standings too: on a phone of 320 px it still cuts a
+  name of 12 to 14 letters there
 - [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more`, `.lb-relax-heading`, `.lb-relax-note` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
   no user left: remove them together with the next change of the standings embed (it shares the file, so its CSS changes with it)
 - [ ] The same for `.lb-table .official-profile-action` and `.lb-table .official-entry-puzzles` there (the results of a round are the list of times now)

@@ -29,6 +29,7 @@ final class OnlineEventPagesTest extends KernelTestCase
             'finish_stopwatch',
             'manage_round_stopwatch',
             'stopwatch',
+            'stopwatch_join',
             'stopwatch_puzzle',
         ],
         'no page: it leads on, or a script reads it' => [

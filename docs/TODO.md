@@ -236,6 +236,7 @@ On both phones with an app 1.4.0:
 
 ## Ends of forms made by hand (`docs/design-system/forms.md` "The end of a form", 2026-12-30)
 - [ ] After 28 February 2027: the pages of `OTHER_PAGES` in `tests/HandMadeFormEndGuardTest.php` (registration, personal links, online events, leagues, seating) get `form/_end` or `.two-answers`, and leave that list
+- [ ] After 28 February 2027: an event's registration settings (`manage_competition_registration.html.twig`, open for online events too) write four switches as lines with Bootstrap's form theme; they take the shared fields, and the page leaves `FormFieldMarkupTest::testNoFormTakesTheOldThemeInTheApps`
 - [ ] The page where an app asks for access (`oauth2/consent.html.twig`) has the device's typeface: it is a document of its own and never loads Rubik (`base.html.twig` does)
 - [ ] After 28 February 2027: no Cancel on the apps' pages of online events, the Results desk, the participants sheet, leagues and an event's own registration questions either: `staysAsBefore()` in `CancelOnPages` goes
 - [ ] A walk in both apps: a few forms without Cancel (edit a collection, lend, add a round), Back with something typed, "Later" on "Finish your profile"

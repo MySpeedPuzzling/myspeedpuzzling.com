@@ -51,6 +51,22 @@ final class FormFieldMarkupTest extends TestCase
     }
 
     /**
+     * The apps' look of a field is a matter of the styles (.ns-ios, .ns-android), never of a second theme: that one knows no
+     * marks and keeps the help beside an error.
+     */
+    public function testNoFormTakesTheOldThemeInTheApps(): void
+    {
+        $others = [];
+
+        foreach ((new Finder())->files()->in(__DIR__ . '/../templates')->name('*.twig')->notPath('#^form/#')->contains('bootstrap_5_layout.html.twig') as $file) {
+            $others[] = $file->getRelativePathname();
+        }
+
+        // Four switches there are lines written by the page
+        self::assertSame(['manage_competition_registration.html.twig'], $others);
+    }
+
+    /**
      * A new step of a wizard gets our fields too, or one step says " * Required" between those with a plain star.
      */
     public function testEveryStepOfAWizardHasOurFields(): void

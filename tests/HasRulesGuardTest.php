@@ -40,7 +40,6 @@ final class HasRulesGuardTest extends TestCase
      */
     private const array MAY_HAVE_NO_NAME = [
         'body:has(> main .participants-sheet) > main' => 'a page has one <main>',
-        '.results-desk-table tr:has(td.is-table > [role=alert]) > td' => 'cells alone, and the rows of the Results desk are drawn by its script: every cell would need the name',
     ];
 
     public function testNoRuleOfEveryPageCountsInsideHas(): void

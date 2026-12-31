@@ -280,6 +280,8 @@ the last one had a name.
   the element itself is not on the list, only what stands behind it.
 - **A name that every row carries is no help on the list itself:** `:has(…) > .times-people` still means each of 500 rows. So the
   rows of a round say themselves what stands in them (`times-row-no-facts`, `times-row-with-actions`, …): from 6,000 elements to 30.
+- **A tag counts on every page, not only on its own:** one `> td` of the organisers' Results desk meant every cell of every list of
+  results on a computer, 2,000 to 3,500 of them. Its rows hand down `--desk-cells` now.
 - What does *not* help: `> span:where(.name)` and `> :where(.name) > span` still count as `span`.
 
 `HasRulesGuardTest` finds a new one and holds the exceptions with their reasons. Safari and the iPhone app work another way: they pay

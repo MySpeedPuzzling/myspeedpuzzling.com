@@ -18,7 +18,7 @@ const form = (chart, window, step, button) => `<form method="get" action="/times
 const gapRow = (chart, window) => `<tr class="lb-gap-row" id="puzzle-times-gap-${markOf(chart)}"><td colspan="2">${form(chart, window, 'down', '<button type="submit" data-tap="down">The next 50</button>')}
     ${form(chart, window, 'up', '<button type="submit" data-tap="up">50 above you</button>')}</td></tr>`;
 // _show_more.html.twig: its script gives the focus and keeps the place
-const more = (chart, window) => `<div id="puzzle-times-more-${markOf(chart)}" data-controller="show-more" data-action="click->show-more#tapped:capture" data-show-more-list-value="#puzzle-times .times-row">${form(chart, window, 'more', '<button type="submit" data-tap="more" data-show-more-target="button">Show 100 more</button>')}
+const more = (chart, window) => `<div id="puzzle-times-more-${markOf(chart)}" data-controller="show-more" data-action="click->show-more#tapped:capture" data-show-more-list-value="#puzzle-times .times-row" data-show-more-came-value="More is shown" data-show-more-all-came-value="All are shown">${form(chart, window, 'more', '<button type="submit" data-tap="more" data-show-more-target="button">Show 100 more</button>')}
     ${form(chart, window, 'all', '<button type="submit" data-tap="all" data-show-more-target="button">Show all</button>')}</div>`;
 
 let drawings = 0;

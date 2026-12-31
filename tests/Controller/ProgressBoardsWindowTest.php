@@ -63,6 +63,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertStringContainsString('63 XP to the top 100', $position->text());
         self::assertCount(1, $position->filter('a[href="#board-row-' . self::VIEWER . '"]'), 'Jump to me');
         self::assertStringContainsString('Show 17 more', $crawler->filter('.lb-show-more')->text());
+        self::assertNotCount(0, $crawler->filter((string) $crawler->filter('.lb-show-more')->attr('data-show-more-list-value')), 'The rows its button keeps in place');
         self::assertCount(0, $crawler->filter('[data-testid="lb-not-on-board"], [data-controller="leaderboard-window"]'));
 
         // One of them only on a session's first page: what the viewer organizes, for the menu (ViewerOrganizing)

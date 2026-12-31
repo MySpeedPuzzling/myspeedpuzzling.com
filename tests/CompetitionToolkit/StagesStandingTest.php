@@ -138,6 +138,17 @@ final class StagesStandingTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-standing-row] .label-pill--you'));
         self::assertStringContainsString('Hugo Slow', $crawler->filter('.small-table-lit')->text());
         self::assertSame('You', $crawler->filter('.small-table-lit .label-pill--you')->text());
+        // "You" may go under the name where there is no room beside it - at an online event only after 28 February 2027
+        self::assertCount(1, $crawler->filter('.small-table-lit .lb-player-you'));
+        $this->database->executeStatement('UPDATE competition SET is_online = true WHERE id = (SELECT competition_id FROM competition_standing WHERE id = :id)', ['id' => $standingId]);
+
+        foreach ([$url, '/en/standing-table/' . $standingId] as $address) {
+            $online = $this->browser->request('GET', $address);
+            self::assertCount(1, $online->filter('.small-table-lit .label-pill--you'));
+            self::assertCount(0, $online->filter('.lb-player-you'));
+        }
+
+        $this->database->executeStatement('UPDATE competition SET is_online = false WHERE id = (SELECT competition_id FROM competition_standing WHERE id = :id)', ['id' => $standingId]);
 
         // The table fragment an open page reloads (v2 S4) shows the same classification
         $this->browser->restart();

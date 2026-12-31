@@ -7,7 +7,7 @@
     fragment (the organiser's own: competition_toolkit/_stages_preview.html.twig).
 
     Variables: table (StandingTable), items (list<PublicStandingRow>), round_route + route_params (the round pages),
-    calm (as in _public_table.html.twig).
+    calm, you_goes_under (as in _public_table.html.twig).
 #}
 {% set numbered = table.standing.numberedAcrossStages %}
 <table class="{{ calm|default(false) ? 'small-table lb-table standing-table' : 'table custom-table lb-table standing-table mb-0' }}" data-standing-table data-standing-stages="{{ numbered ? 'numbered' : 'per-stage' }}">
@@ -62,7 +62,7 @@
             </td>
             <td class="lb-solver">
                 {% for entrant in item.entrants %}
-                    {{ include('_leaderboard_player.html.twig', {player: entrant, small: item.isTeam, show_tier: false, says_you: calm|default(false)}) }}
+                    {{ include('_leaderboard_player.html.twig', {player: entrant, small: item.isTeam, show_tier: false, says_you: calm|default(false), marks_you: you_goes_under|default(false)}) }}
                 {% endfor %}
                 {% if item.isTeam and item.teamName is not null %}
                     <div class="lb-badges"><span class="result-pill result-pill-neutral result-pill-wraps"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ item.teamName }}</span></div>

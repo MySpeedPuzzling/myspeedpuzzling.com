@@ -111,7 +111,7 @@ function page({ own = null, rows = [], facts = {}, shown = true, element = true,
         <button id="stop-${entry.id}" data-action="stopwatch#stopOther" data-stopwatch-stopwatch-id-param="${entry.id}"></button></li>`;
 
     return `<div data-controller="stopwatch"${attributes('stopwatch', {
-        status: own === null ? '' : (own.running ? 'running' : 'paused'),
+        status: own === null ? '' : (own.status ?? (own.running ? 'running' : 'paused')),
         'stopwatch-id': own?.id ?? '',
         'total-milliseconds': own?.totalMs ?? 0,
         'last-start': own?.running ? iso(own.lastStartAt) : '',
@@ -520,6 +520,17 @@ const scenarios = {
         // A tap handed out here is not lost: it goes along to the stopwatch
         appSays('tap', { action: 'start', id: null, atMs: clock.now() });
         assert.deepEqual(globalThis.visits, ['/en/stopwatch?new=1']);
+    },
+
+    async 'one that never ran has no card before its Start, and one like any other after it'() {
+        await open(page({ own: { id: FIRST, status: 'not_started', running: false, laps: 0, totalMs: 0, lastStartAt: null } }));
+        assert.equal(heard('show').length + heard('end').length, 0);
+
+        const tappedAt = clock.now();
+        await click('start');
+        const { card: shown, tapped } = heard('show').at(-1);
+        assert.deepEqual([tapped, shown.rev, shown.left.clock.atMs, shown.action], [true, 2, tappedAt, 'open']);
+        assert.equal(shown.id, `stopwatch-${server.sent[0].body.stopwatchId}`, 'the one the tap started');
     },
 
     async 'a card of another account is not this page\'s'() {

@@ -105,6 +105,9 @@ final class StagesStandingTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-standing-stage-qualified]'));
         self::assertStringContainsString('Qualified for Final', $crawler->filter('[data-standing-stage-qualified]')->text());
         self::assertStringContainsString('Stage 1: Group A / Group B', $crawler->filter('[data-standing-stage="1"]')->text());
+        // With large letters its rows are no table rows any more (_event-rounds.scss): the roles say what they are
+        self::assertCount(1, $crawler->filter('table[role="table"].standing-table'));
+        self::assertCount(0, $crawler->filter('.standing-table')->filter('thead:not([role]), tbody:not([role]), tr:not([role]), th:not([role]), td:not([role])'));
         // Parallel groups: a sub-header per round, linking its published results
         self::assertSame(
             ['/en/events/results-cup/results/group-a', '/en/events/results-cup/results/group-b'],

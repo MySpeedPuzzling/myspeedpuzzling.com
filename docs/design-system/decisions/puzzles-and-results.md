@@ -1056,3 +1056,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **"You"** goes under one's own name in a round by itself, at normal letters too (the designer): beside it a name broke into "Sarah / Willia / ms" at 320 px.
 - **A button in the time's place** ("This is me") comes after the fact it belongs to, on a line of its own as the other buttons (the designer).
 - **Waits:** the rounds of online events, until after 28 February 2027.
+
+### Large letters, a row of a standing stands on two storeys too (31 December, coordinator)
+
+- **What:** place and result on top, then the names whole over the whole width, the team, the rounds (R1, R2 …) and the missing pieces. The names of the
+  columns stay for screen readers only. On a screen from 992 px the columns of the rounds first become the phone's line of rounds.
+- **The problem:** at 200 % every name on a phone was cut to two or three letters, the result ran out of the card, and on a computer the columns left
+  a name as little.
+- **Turned down:** scrolling the table sideways, because the result is what one looks for. A smaller type for the names: the letters are large on purpose.
+- **Stays:** everything at normal letters, the standings of online events until after 28 February 2027, and the tables on other sites (embeds).

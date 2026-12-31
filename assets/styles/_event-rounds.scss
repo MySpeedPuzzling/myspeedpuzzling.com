@@ -522,6 +522,193 @@ $ev-round-hover: rgba($ev-sunken, .45) !default; // a round with results under t
     }
 }
 
+// Large letters: a row on two storeys, as a round's rows (_times.scss). Place and result on top, under them the name whole, the team, the
+// rounds. It gives up its table boxes there, so the roles stand in the markup (SmallTableGuardTest)
+@mixin standing-two-storeys {
+    &,
+    > tbody {
+        display: block;
+    }
+
+    > thead {
+        @include visually-hidden;
+    }
+
+    > tbody > tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        border-bottom: 1px solid $border-color;
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        > * {
+            display: block;
+            border-bottom: 0;
+        }
+
+        > th {
+            grid-column: 1 / -1;
+        }
+
+        // The ground of the whole row, with the bar of your own in the dark
+        > td.rank {
+            grid-area: 1 / 1 / span 2 / -1;
+            width: auto;
+            padding: var(--small-table-line) var(--small-table-side);
+            text-align: left;
+        }
+
+        > td:is(.lb-time, .small-table-ranked-by) {
+            grid-area: 1 / 2;
+            width: auto;
+            margin: var(--small-table-line) var(--small-table-side) 0 calc(var(--small-table-side) + 2rem * var(--letters, 1));
+            padding: 0;
+            white-space: normal !important;
+        }
+
+        > td.lb-solver {
+            grid-area: 2 / 1 / auto / -1;
+            width: auto;
+            max-width: none;
+            margin: .125rem var(--small-table-side) var(--small-table-line);
+            padding: 0;
+        }
+
+        &.small-table-lit > td:not(.rank) {
+            background: none;
+        }
+    }
+
+    .lb-rank,
+    .lb-rank:not(.lb-rank-podium),
+    .lb-time-value {
+        line-height: 1.375rem;
+    }
+
+    .lb-rank {
+        width: fit-content;
+    }
+
+    .lb-rank-podium {
+        width: calc(1.375rem * var(--letters, 1));
+        height: calc(1.375rem * var(--letters, 1));
+        margin-top: 0;
+    }
+
+    .lb-player {
+        align-items: flex-start;
+        min-height: 28px;
+    }
+
+    .lb-name,
+    .label-pill--you {
+        align-self: baseline;
+    }
+
+    .lb-player + .lb-player {
+        margin-top: .125rem;
+    }
+
+    .lb-name {
+        overflow: visible;
+        line-height: 1.35;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    // In the middle of the name's first line
+    .lb-avatar {
+        margin-top: calc((1.35 * .9375rem * var(--letters, 1) - 28px) / 2);
+    }
+
+    .lb-player-sm .lb-avatar {
+        margin-top: calc((1.35 * .9375rem * var(--letters, 1) - 22px) / 2);
+    }
+
+    .lb-badges {
+        margin-block: .25rem;
+        margin-left: 0;
+    }
+
+    .standing-round-line {
+        margin-right: 0;
+        line-height: 1.5;
+
+        > li {
+            white-space: normal !important;
+        }
+    }
+}
+
+.small-table.standing-table:not(:where(.online-event-rounds *)) {
+    // As high as its words: with large letters the people of a team stood in each other's lines
+    .lb-player {
+        height: auto;
+        min-height: calc(28px * var(--letters, 1));
+    }
+
+    // A medal stays round, in the middle of the name's line. In the apps the line height grows by itself, so it is divided
+    .lb-rank-podium {
+        --medal: max(28px, 1.3rem * var(--letters, 1));
+
+        width: var(--medal);
+        height: var(--medal);
+        margin-top: calc((max(28px, 1.40625rem) * var(--letters, 1) - var(--medal)) / 2);
+        line-height: calc(var(--medal) / var(--letters, 1));
+    }
+
+    // The place and the result stay on the line of the name
+    .lb-rank:not(.lb-rank-podium),
+    .lb-time-value {
+        line-height: max(28px, 1.40625rem);
+    }
+
+    // A screen from 992 px with letters so large that the columns of the rounds press the names: a phone's line of rounds instead
+    @media (min-width: 992px) {
+        @include large-letters(42rem, small-table) {
+            .d-lg-table-cell,
+            .d-lg-block {
+                display: none !important;
+            }
+
+            .d-lg-none {
+                display: block !important;
+            }
+        }
+    }
+
+    @include large-letters(19.9rem, small-table, $screen: 19.9rem) {
+        @include standing-two-storeys;
+    }
+
+    // A tablet has more room at normal letters, so the limit may be higher: a name stands whole there too
+    @media (min-width: 576px) {
+        @include large-letters(29rem, small-table) {
+            @include standing-two-storeys;
+        }
+    }
+}
+
+// Its legend is as wide as the table: what R1 and R2 are stands there as soon as they do
+.standing-legend:not(:where(.online-event-rounds *)) {
+    @media (min-width: 992px) {
+        container: small-table / inline-size;
+
+        // A container keeps the last line's margin inside
+        > li:last-child {
+            margin-bottom: 0;
+        }
+
+        > .d-lg-none {
+            @include large-letters(42rem, small-table) {
+                display: list-item !important;
+            }
+        }
+    }
+}
+
 // The names of rounds: in the head, between the parallel rounds of a stage and in the line under the table
 .small-table.standing-table th a,
 .standing-legend a {

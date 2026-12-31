@@ -28,7 +28,8 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   under them. The rows of a round too: place and time on top, the names, the facts and gaps, the puzzles, the button (a list without
   places begins with the names), already from 130 % at 390 px and 115 % at 360 px, because their gaps
   stand beside the name. The rows of online events wait until after 28 February 2027 (`online-event-rounds` on the `<body>`),
-  with "You" under one's own name at every width too.
+  with "You" under one's own name at every width too. The public standings follow the same limits (`standing-two-storeys` in
+  `_event-rounds.scss`): place and result on top, the names whole under them, then the team and the line of rounds.
 - **Large letters on a tablet or a computer** take a list back to the look before, down to the phone's, before a name is cut: the widths
   above are asked in `rem` too (`times-wide`, `times-narrow` in `_times.scss`). An event's lists go by their width alone.
 - On a phone it runs from edge to edge (`list-edge-room`); on a wider screen it is a white card. In our iPhone app the lines

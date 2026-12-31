@@ -99,6 +99,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             // A page without Turbo (the edge's check page) fails at once, not after Hotwire's 30 s (BlockCheck.swift)
             contentController.addUserScript(TurboLessPage.script)
             contentController.add(ConfirmHints.handler, name: ConfirmHints.handlerName)
+            // The strip behind an iPad's top bar dims with the page (TopStrip.swift). The page looks for the handler
+            if TopStrip.isNeeded(on: UIDevice.current.userInterfaceIdiom) {
+                contentController.add(TopStrip.handler, name: TopStrip.handlerName)
+            }
             configuration.userContentController = contentController
             let webView = MspWebView(frame: .zero, configuration: configuration)
             // On for the link menu (LinkMenu.swift): WebKit asks UIController for a context menu only with this on - and

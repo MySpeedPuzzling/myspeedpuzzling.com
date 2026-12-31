@@ -334,6 +334,27 @@ final class MspWebView: WKWebView {
 
     let answerClock = AnswerClock()
 
+    /// An iPad's only (TopStrip.swift), from the first window on
+    private(set) var topStrip: TopStrip?
+
+    /// The bar covers more or less of the page than before: the iPad was turned with a window open
+    @available(iOS 26.0, *)
+    func moveTopStrip() {
+        topStrip?.reach(down: obscuredContentInsets.top)
+    }
+
+    /// A sheet's page has no strip: it begins under its bar
+    func wearTopStrip(_ said: String) {
+        guard #available(iOS 26.0, *), topStrip != nil || TopStrip.colour(of: said) != nil else { return }
+        let strip = topStrip ?? TopStrip()
+        if topStrip == nil {
+            addSubview(strip)
+            topStrip = strip
+        }
+        strip.reach(down: obscuredContentInsets.top)
+        strip.wear(said)
+    }
+
     /// Where the page was touched last, and when (seconds since the start of the device): the share sheet of an iPad comes from
     /// there (SharePopover)
     private(set) var lastTouch: (point: CGPoint, at: TimeInterval)?
@@ -348,6 +369,7 @@ final class MspWebView: WKWebView {
     @discardableResult
     override func load(_ request: URLRequest) -> WKNavigation? {
         hasEnded = false
+        wearTopStrip("")
         let navigation = super.load(LoadLimit.limited(request))
         // Only where somebody takes the failure (Hotwire's cold boot). Its session's delegate does not: a new window's address
         // loaded over the page in use is cancelled there, and giving up later would stop that page's own requests.
@@ -406,6 +428,7 @@ final class MspWebView: WKWebView {
     /// The web content process ended: reported, then who brings the page back - true: Hotwire (EndedPage.Recovery)
     private func processEnded() -> Bool {
         hasEnded = true
+        wearTopStrip("")
         awaitsPage = true
         let appState = UIApplication.shared.applicationState
         CrashReporting.webContentProcessTerminated(url: url, inFront: WebProcessWatch.isInFront(inWindow: window != nil, appState: appState))

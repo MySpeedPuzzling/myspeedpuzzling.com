@@ -25,10 +25,12 @@ final class IPadWalkTests: XCTestCase {
 
     /// First, by its name: the later ones are signed in by it
     @MainActor func test00SignIn() {
+        // What only a guest sees comes first; an iPad stays signed in from walk to walk
+        open("/logout")
+        app.terminate()
         app.launch()
         sleep(12)
-        // What only a guest sees, on an iPad nobody has signed in on yet
-        if app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Sign in', 'Anmelden'}")).firstMatch.exists {
+        if app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Sign in', 'Anmelden'}")).firstMatch.waitForExistence(timeout: 20) {
             bothWays("00-guest-welcome")
             app.terminate()
             open("/en/messages")
@@ -108,12 +110,11 @@ final class IPadWalkTests: XCTestCase {
 
     @MainActor func test06FiltersAndAList() {
         open("/en/puzzle")
-        let filters = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Filter'")).firstMatch
-        XCTAssertTrue(filters.waitForExistence(timeout: 15), "the filters")
-        if filters.exists {
-            filters.tap()
+        if tapFilters() {
             sleep(3)
             bothWays("06-filters")
+        } else {
+            XCTFail("no filters")
         }
         app.terminate()
 
@@ -124,6 +125,40 @@ final class IPadWalkTests: XCTestCase {
         more.tap()
         sleep(2)
         bothWays("06-list")
+    }
+
+    /// The strips above and below under a sheet a finger opened (a script's click is not the same for WebKit)
+    @MainActor func test09TheStripsUnderATouch() {
+        open("/en/puzzle")
+        guard tapFilters() else { return XCTFail("no filters") }
+        sleep(2)
+        bothWays("09-strips")
+        let close = app.webViews.buttons.matching(NSPredicate(format: "label IN {'Close', 'Schließen'}")).firstMatch
+        guard close.waitForExistence(timeout: 5) else { return XCTFail("no close") }
+        close.tap()
+        sleep(2)
+        shot("09-strips-closed")
+        // Once more on a page that has moved: its rows are behind the bar
+        app.webViews.firstMatch.swipeUp(velocity: .slow)
+        sleep(1)
+        app.webViews.firstMatch.swipeDown(velocity: 150)
+        sleep(2)
+        shot("09-strips-moved")
+        if tapFilters() {
+            sleep(2)
+            shot("09-strips-moved-open")
+        }
+    }
+
+    /// Scrolled by a finger: what stands at the upper edge, and what passes under the bar above it
+    @MainActor func test10Scrolled() {
+        for page in Self.pages where ["puzzle", "profile", "library", "events", "ladder", "marketplace", "players", "faq"].contains(page.name) {
+            open(page.path)
+            app.webViews.firstMatch.swipeUp(velocity: .slow)
+            sleep(2)
+            bothWays("10-scrolled-\(page.name)")
+            app.terminate()
+        }
     }
 
     /// What was typed stays while the iPad turns and the tabs change their place
@@ -171,7 +206,9 @@ final class IPadWalkTests: XCTestCase {
 
     /// StoreShots: a tab after 5 s, the page 4 s later
     @MainActor private func open(_ path: String) {
-        app.launchEnvironment = ["MSP_SHOT_TAB": "1", "MSP_SHOT_URL": (environment["MSP_WALK_SITE"] ?? "") + path]
+        // Symfony's black bar covers the foot of the page: folded for this page and, remembered, for the later ones
+        let noToolbar = "localStorage.setItem('symfony/profiler/toolbar/displayState','none');document.querySelectorAll('.sf-toolbar').forEach(function(e){e.remove()})"
+        app.launchEnvironment = ["MSP_SHOT_TAB": "1", "MSP_SHOT_URL": (environment["MSP_WALK_SITE"] ?? "") + path, "MSP_SHOT_JS": noToolbar + ";" + (environment["MSP_WALK_JS"] ?? "")]
         app.launch()
         sleep(18)
         app.launchEnvironment = [:]
@@ -187,6 +224,14 @@ final class IPadWalkTests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground, name)
     }
 
+    /// A button that opens a dialog is an "other" to XCUITest, in a row that is called the same: the last one is the button
+    @MainActor private func tapFilters() -> Bool {
+        let filters = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label IN {'Filters', 'Filter'}"))
+        guard filters.firstMatch.waitForExistence(timeout: 15) else { return false }
+        filters.element(boundBy: filters.count - 1).tap()
+        return true
+    }
+
     @MainActor private func tapInTheBar(_ labels: [String]) -> Bool {
         let button = app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
         guard button.waitForExistence(timeout: 20) else { return false }
@@ -195,8 +240,8 @@ final class IPadWalkTests: XCTestCase {
     }
 
     @MainActor private func shot(_ name: String) {
-        // The app's own picture is turned as one sees it, the screen's is not
-        let screenshot = app.screenshot()
+        // The whole screen: it lies on its side when the iPad does (turn it by -90), but the app's own picture is cut off then
+        let screenshot = XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways

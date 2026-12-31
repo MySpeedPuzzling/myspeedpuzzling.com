@@ -59,6 +59,8 @@ version with the iPad is **released**. A TestFlight build is not that: builds up
   `UIRequiresFullScreen`. On an upload also: **no iPad before 1.6.0**, so a repair of 1.5.0 never goes through the one-way door by accident. The
   price: once this is on `main`, nothing from `main` gets to TestFlight until the version there is 1.6.0, and a repair of 1.5.x is built from its own
   commit.
+- **The strip at the top dims with the page** (`TopStrip.swift`): on an iPad WebKit gives it a colour only until a finger touches the page, so the
+  page tells the app and the app paints it (native-chrome.md "The strips and the dim"). A script's click hides the fault: always look with a finger.
 - Not touched: push, quick actions, links from other apps, the scanner (the page's own camera), the icon (one picture of 1024 for all), crash
   reports (Sentry sends the model, so "iPad" is there; the size of the window is added as `app.window` = `narrow` / `wide`).
 
@@ -92,7 +94,7 @@ On an iPad with iPadOS 26 and with 27, in the light and the dark look, English a
    only, there it may point at an older one); turn the iPad while it is open. Long press on a link and on a photo
 5. Search: open, type, ✕, with a keyboard attached and without. The barcode scanner upright and on the side
 6. **By hand.** A photo for a result from the camera, the library and Files. Sign in with Apple, Google, Microsoft and Facebook
-7. The membership page, the purchase window (sandbox), Manage subscription. The filters, a question, the ⋯ list, a photo full size
+7. The strips above and below while a window is open, opened **by a finger**. The membership page, the purchase window (sandbox), Manage subscription. The filters, a question, the ⋯ list, a photo full size
 8. Back after the window got another width: no flash of the old page
 9. **By hand.** A push and its tap, a quick action on the icon, a link from Mail, the widgets on the home and the lock screen, the running stopwatch's card
 10. A page of an online event (personal link, camera): only looked at, those pages stay as they are until 28 February 2027

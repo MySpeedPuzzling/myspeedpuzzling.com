@@ -22,6 +22,42 @@ final class IPadTests: XCTestCase {
         XCTAssertFalse(TabsPlace.isAtTop(idiom: .phone, width: .compact))
     }
 
+    // MARK: The strip behind the bar while the page is dimmed
+
+    func testThePageSaysTheColourOfTheStripAndNothingElseMovesIt() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("No glass bar, no strip") }
+        XCTAssertTrue(TopStrip.isNeeded(on: .pad, glass: true))
+        XCTAssertFalse(TopStrip.isNeeded(on: .phone, glass: true), "WebKit does it there")
+
+        let web = MspWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 1000), configuration: WKWebViewConfiguration())
+        web.wearTopStrip("")
+        XCTAssertNil(web.topStrip, "No window, no strip")
+
+        web.obscuredContentInsets.top = 80
+        web.wearTopStrip("rgb(160, 164, 171)")
+        let strip = try XCTUnwrap(web.topStrip)
+        XCTAssertEqual(strip.frame, CGRect(x: 0, y: 0, width: 800, height: 80))
+        XCTAssertEqual(strip.backgroundColor, UIColor(red: 160 / 255, green: 164 / 255, blue: 171 / 255, alpha: 1))
+        XCTAssertFalse(strip.isHidden)
+        XCTAssertFalse(strip.isUserInteractionEnabled, "A tap goes to the page")
+
+        web.obscuredContentInsets.top = 74
+        web.moveTopStrip()
+        XCTAssertEqual(strip.frame.height, 74, "Turned with a window open")
+
+        web.wearTopStrip("")
+        XCTAssertTrue(strip.isHidden)
+        web.wearTopStrip("rgb(0, 0, 0)")
+        web.load(URLRequest(url: try XCTUnwrap(URL(string: "about:blank"))))
+        XCTAssertTrue(strip.isHidden, "Another page: its own window says its own colour")
+    }
+
+    func testOnlyAWholeColourCounts() {
+        for said in ["", "rgb(1, 2)", "rgb(1, 2, 300)", "rgba(1, 2, 3, .5)", "white", "rgb(a, b, c)"] {
+            XCTAssertNil(TopStrip.colour(of: said), said)
+        }
+    }
+
     // MARK: Share
 
     private let page = CGRect(x: 0, y: 0, width: 1024, height: 1200)

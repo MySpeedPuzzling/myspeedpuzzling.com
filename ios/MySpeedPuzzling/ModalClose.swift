@@ -262,6 +262,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         // shown, so its page loaded without the inset - it would sit under the bar once the inset arrives
         let atTop = GlassTopBar.isAtTop(offset: scrollView.contentOffset.y, adjustedTop: scrollView.adjustedContentInset.top)
         webView.obscuredContentInsets.top = overlap
+        (webView as? MspWebView)?.moveTopStrip()
         // MspWebView reports its safe area net of this inset: let WebKit read it again
         webView.safeAreaInsetsDidChange()
         let automatic = scrollView.adjustedContentInset.top - scrollView.contentInset.top

@@ -616,6 +616,51 @@ final class ApplyParticipantSheetChangesHandlerTest extends KernelTestCase
         self::assertSame('in', self::storedPlace($this->database, Cup::PARTICIPANT_FILIP, Cup::ROUND_PAIRS));
     }
 
+    public function testTheUndoOfNewPairsTakesBackOnlyThoseNobodyHasChangedSince(): void
+    {
+        $ids = static fn (int $count): array => array_map(static fn (): string => Uuid::uuid7()->toString(), range(1, $count));
+        [$asMade, $renamed, $joined, $atTable, $withResult] = $teams = $ids(5);
+        $people = $ids(10);
+        $added = Uuid::uuid7()->toString();
+        $pairs = array_chunk($people, 2);
+        $made = $this->applySheetChanges(array_map(static fn (string $team, array $pair): array => self::sheetGroup(
+            ['op' => 'newTeam', 'id' => $team, 'round' => Cup::ROUND_PAIRS_FINAL, 'name' => $team === $asMade ? null : 'Pair ' . substr($team, -4)],
+            ...array_map(static fn (string $id): array => ['op' => 'newParticipant', 'id' => $id, 'name' => 'Person ' . substr($id, -6)], $pair),
+            ...array_map(static fn (string $id): array => self::placeChange($id, Cup::ROUND_PAIRS_FINAL, 'out', 'team:' . $team), $pair),
+        ), $teams, $pairs));
+        self::assertSame(array_fill(0, 5, 'applied'), self::groupStatuses($made));
+
+        // Somebody else, before the undo arrives
+        $this->applySheetChanges([
+            self::sheetGroup(['op' => 'renameTeam', 'team' => $renamed, 'from' => 'Pair ' . substr($renamed, -4), 'to' => 'Ours']),
+            self::sheetGroup(['op' => 'newParticipant', 'id' => $added, 'name' => 'One More'], self::placeChange($added, Cup::ROUND_PAIRS_FINAL, 'out', 'team:' . $joined)),
+        ]);
+        $this->database->executeStatement('UPDATE competition_team SET table_number = 7 WHERE id = ?', [$atTable]);
+        $this->database->executeStatement('UPDATE competition_team SET result_seconds = 3600 WHERE id = ?', [$withResult]);
+
+        $undone = $this->applySheetChanges(array_map(static fn (string $team, array $pair): array => self::sheetGroup(
+            ...array_map(static fn (string $id): array => self::placeChange($id, Cup::ROUND_PAIRS_FINAL, 'team:' . $team, 'in'), $pair),
+            ...[['op' => 'deleteTeam', 'team' => $team, 'asMade' => true, 'noTable' => true, 'name' => $team === $asMade ? null : 'Pair ' . substr($team, -4)]],
+        ), $teams, $pairs));
+
+        self::assertSame(['applied', 'conflict', 'conflict', 'conflict', 'refused'], self::groupStatuses($undone));
+        self::assertSame(['skipped', 'skipped', 'conflict:changed_meanwhile'], self::changeStatuses($undone, 1));
+        self::assertSame(['skipped', 'skipped', 'conflict:changed_meanwhile'], self::changeStatuses($undone, 3));
+        self::assertEqualsCanonicalizing([$renamed, $joined, $atTable, $withResult], $this->database->fetchFirstColumn('SELECT id FROM competition_team WHERE id IN (?, ?, ?, ?, ?)', $teams));
+
+        foreach ($pairs as $index => $pair) {
+            foreach ($pair as $id) {
+                self::assertSame($index === 0 ? 'in' : 'team:' . $teams[$index], self::storedPlace($this->database, $id, Cup::ROUND_PAIRS_FINAL));
+            }
+        }
+
+        // One typed or pasted with its table number: that number is no change, the page takes it back after the pair
+        self::assertSame(['applied'], self::groupStatuses($this->applySheetChanges([self::sheetGroup(
+            ...array_map(static fn (string $id): array => self::placeChange($id, Cup::ROUND_PAIRS_FINAL, 'team:' . $atTable, 'in'), $pairs[3]),
+            ...[['op' => 'deleteTeam', 'team' => $atTable, 'asMade' => true, 'name' => 'Pair ' . substr($atTable, -4)]],
+        )])));
+    }
+
     public function testATypedPairIsCreatedWithItsPeopleAndNamesAreCheckedPerRound(): void
     {
         $teamId = Uuid::uuid7()->toString();

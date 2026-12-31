@@ -43,9 +43,12 @@ export class PreviewDialog {
      * @param {Array<{text: string, tone?: string}>} [options.counts]
      * @param {Element|null} [options.summary]     shown above the lines (what would be replaced)
      * @param {Array<object>} [options.lines]
+     * @param {function(object): string} [options.linesHtml]   draws the lines in place of the list, from the ticks (put_together_window.js):
+     *                                              its boxes carry `data-tick`, `lines` has only their ids and ticks
      * @param {boolean} [options.loading]
      * @param {boolean} [options.long]             false = never more than a few lines: as high as they are (window_html.js)
      * @param {string} [options.confirmLabel]
+     * @param {boolean} [options.onlyToRead]       nothing in it can be confirmed: it ends with Close alone
      * @param {string} [options.message]          a note above the buttons (e.g. "Could not check with the server")
      * @param {function(object): (Promise<object|void>|object|void)} [options.onConfirm]
      * @param {function(): void} [options.returnFocus]   where the focus goes when the dialog closes (default: where it was)
@@ -82,10 +85,10 @@ export class PreviewDialog {
                 <p class="fw-semibold" data-preview-counts></p>
                 <div class="mb-3" data-preview-summary></div>
                 <div data-preview-loading role="status"></div>
-                <ul class="list-unstyled mb-0" data-preview-lines></ul>`,
+                ${this.options.linesHtml ? '<div data-preview-lines></div>' : '<ul class="list-unstyled mb-0" data-preview-lines></ul>'}`,
             end: `<div class="sheet-preview-message small" data-preview-message role="alert"></div>${windowEndHtml({
-                main: { words: '', attributes: 'type="submit" data-preview-confirm' },
-                cancel: { words: this.t('preview_cancel'), attributes: 'data-preview-cancel' },
+                main: this.options.onlyToRead ? null : { words: '', attributes: 'type="submit" data-preview-confirm' },
+                cancel: { words: this.t(this.options.onlyToRead ? 'preview_close' : 'preview_cancel'), attributes: 'data-preview-cancel' },
             })}`,
         });
         dialog.querySelector(`#${this.id}-title`).tabIndex = -1;
@@ -125,7 +128,7 @@ export class PreviewDialog {
             const title = this.dialog.querySelector(`#${this.id}-title`);
             const confirm = this.dialog.querySelector('[data-preview-confirm]');
 
-            if (wasLoading && !this.options.loading && (document.activeElement === title || !this.dialog.contains(document.activeElement)) && !confirm.disabled) {
+            if (wasLoading && !this.options.loading && (document.activeElement === title || !this.dialog.contains(document.activeElement)) && confirm?.disabled === false) {
                 confirm.focus({ preventScroll: true });
             }
         }
@@ -153,7 +156,6 @@ export class PreviewDialog {
         loadingElement.innerHTML = loading ? `<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>${escapeHtml(this.t('preview_checking'))}` : '';
 
         const list = dialog.querySelector('[data-preview-lines]');
-        list.innerHTML = loading ? '' : (lines ?? []).map((line) => this.lineHtml(line)).join('');
 
         for (const line of lines ?? []) {
             if (line.choices && !(line.id in this.choices)) {
@@ -165,13 +167,18 @@ export class PreviewDialog {
             }
         }
 
+        list.innerHTML = loading ? '' : (this.options.linesHtml ? this.options.linesHtml(this.ticks) : (lines ?? []).map((line) => this.lineHtml(line)).join(''));
+
         const messageElement = dialog.querySelector('[data-preview-message]');
         messageElement.textContent = message ?? '';
         messageElement.hidden = !message;
 
         const confirm = dialog.querySelector('[data-preview-confirm]');
-        confirm.textContent = confirmLabel ?? this.t('preview_confirm');
-        confirm.disabled = loading || this.confirming === true;
+
+        if (confirm !== null) {
+            confirm.textContent = confirmLabel ?? this.t('preview_confirm');
+            confirm.disabled = loading || this.confirming === true;
+        }
     }
 
     lineHtml(line) {
@@ -218,7 +225,7 @@ export class PreviewDialog {
     }
 
     async confirm() {
-        if (this.options.loading || this.confirming) {
+        if (this.options.loading || this.confirming || this.options.onlyToRead) {
             return;
         }
 

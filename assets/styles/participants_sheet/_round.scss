@@ -221,6 +221,92 @@
     gap: .5rem;
 }
 
+// ---------------------------------------------------------------- "Put 4 pairs together" (round/put_together_window.js)
+
+.sheet-round-together {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem .75rem;
+    margin: .5rem;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.sheet-together-hint {
+    margin: 0;
+    color: $ink;
+
+    .sheet-cards-tray & {
+        margin: .5rem 0 .75rem;
+    }
+}
+
+.sheet-together-part {
+    + .sheet-together-part {
+        margin-top: 1.25rem;
+    }
+
+    > h3 {
+        margin-bottom: .25rem;
+    }
+
+    > ul {
+        margin: 0;
+    }
+
+    li {
+        margin: 0;
+    }
+
+    .form-check-label {
+        font-weight: $font-weight-semibold;
+        overflow-wrap: anywhere;
+    }
+}
+
+.sheet-together-text {
+    display: block;
+    color: $text;
+    font-size: $font-size-sm;
+    overflow-wrap: anywhere;
+}
+
+// The server or an earlier line says no
+.sheet-together-note {
+    display: block;
+    color: $sheet-danger-text;
+}
+
+.sheet-together-waits {
+    display: flex;
+    align-items: flex-start;
+    gap: 0 .75rem;
+    padding: .625rem 0;
+    color: $ink;
+    line-height: 24px;
+
+    .field-choice-words {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .sheet-together-text {
+        line-height: $line-height-base;
+    }
+
+    // Under the middle of the ticks above it
+    > .sheet-together-icon {
+        flex: none;
+        width: 24px;
+        height: 24px;
+        text-align: center;
+    }
+}
+
 // ---------------------------------------------------------------- the tray ("In the round without a pair")
 
 .sheet-round-tray {

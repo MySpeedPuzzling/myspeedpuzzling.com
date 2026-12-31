@@ -57,9 +57,11 @@ readonly final class CompetitionParticipantExporter
      */
     public const string QUESTION_COLUMN_PREFIX = 'question:';
 
-    /** Two of the three things a cell can say, beside the answer. An empty one: the question is not about this person */
+    /** What a cell can say beside the answer. An empty one: the question is not about this person */
     public const string NOT_KNOWN_YET = '(not known yet)';
     public const string NOT_ANSWERED = '(not answered yet)';
+    /** Asked whom they want in their pair or team, and in one by now: its name stands in the round's column */
+    public const string IN_TEAM = '(in a pair or team)';
 
     /** A column "division: <round>" holds the entry's division in that round (ColumnMapping reads it back) */
     public const string DIVISION_COLUMN_PREFIX = 'division:';
@@ -135,6 +137,8 @@ readonly final class CompetitionParticipantExporter
 
         $answers = $competition->registrationHasOwnQuestions ? $this->registrationAnswers->atEvent($competitionId) : null;
 
+        $inTeams = $answers !== null ? $this->registrationAnswers->inTeams($competitionId, $answers) : [];
+
         foreach ($answers->questions ?? [] as $question) {
             $headers[] = self::QUESTION_COLUMN_PREFIX . ' ' . $question->label;
         }
@@ -204,11 +208,12 @@ readonly final class CompetitionParticipantExporter
 
             foreach ($answers->questions ?? [] as $question) {
                 $answer = $theirAnswers[$question->id] ?? null;
-                $values[] = match ($answer?->state) {
-                    null => null,
-                    RegistrationAnswerState::Answered => $answer->text,
-                    RegistrationAnswerState::NotKnownYet => self::NOT_KNOWN_YET,
-                    RegistrationAnswerState::NotAnswered => self::NOT_ANSWERED,
+                $values[] = match (true) {
+                    $answer === null => null,
+                    isset($inTeams[$participant->participantId][$question->id]) => self::IN_TEAM,
+                    $answer->state === RegistrationAnswerState::Answered => $answer->text,
+                    $answer->state === RegistrationAnswerState::NotKnownYet => self::NOT_KNOWN_YET,
+                    default => self::NOT_ANSWERED,
                 };
             }
 

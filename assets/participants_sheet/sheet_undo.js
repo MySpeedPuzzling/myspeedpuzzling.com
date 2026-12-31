@@ -18,13 +18,21 @@
  * - results changes of a step (`inverseResults`) tied to a sheet group (`inverseOf` - a deleted pair's table number)
  *   are undone only when that group went through;
  * - a place change of somebody removed from the event since then is left out of the undo (the server would refuse
- *   the whole group) and reported in `skipped` - e.g. the members of a deleted pair are put back only if still active.
+ *   the whole group) and reported in `skipped` - e.g. the members of a deleted pair are put back only if still active;
+ * - a step that made many pairs/teams at once (`each: true`, "Put together") is taken back but for those changed since: left out, their ids
+ *   in `kept`.
  */
 
 import { newClientId } from '../official_results_api.js';
-import { invertGroups } from './sheet_changes.js';
+import { invertGroups, stateOfUndo } from './sheet_changes.js';
+import { parsePlace } from './sheet_model.js';
 
 export const UNDO_LIMIT = 100;
+
+/** The new pair or team a group of an undo deletes again, or the one it takes somebody out of */
+function teamTakenBack(group) {
+    return group.changes.find((change) => change.op === 'deleteTeam')?.team ?? parsePlace(group.changes.find((change) => change.op === 'place')?.from).teamId ?? null;
+}
 
 const UNDOABLE = new Set(['pending', 'applied']);
 
@@ -98,6 +106,20 @@ export class SheetUndo {
         return forward === 'conflict' || forward === 'refused' ? `${reversal}_unsaved` : reversal;
     }
 
+    /**
+     * The undo this group belongs to when its step made many pairs/teams at once, with which of them stay: those left out from the
+     * start and those the server did not take back. Null for the undo of any other step.
+     */
+    keptOf(groupId) {
+        const action = this.redoStack.find((step) => step.each === true && step.groups.some((group) => group.id === groupId)) ?? null;
+
+        return action === null ? null : {
+            teams: [...action.kept, ...action.groups.filter((group) => ['conflict', 'refused'].includes(this.statuses.get(group.id))).map(teamTakenBack)],
+            in: action.keptIn,
+            groups: new Set(action.groups.map((group) => group.id)),
+        };
+    }
+
     canUndo() {
         return this.undoStack.length > 0;
     }
@@ -136,12 +158,20 @@ export class SheetUndo {
             }
 
             const skipped = [];
+            const states = step.each === true && kind === 'undo'
+                ? step.inverse.filter((group) => this.wentThrough(group.inverseOf)).map((group) => [group.id, stateOfUndo(this.applicable(group.changes, model, []), model)])
+                : [];
+            const left = new Set(states.filter(([, state]) => state !== 'as_made').map(([id]) => id));
+            const changed = new Set(states.filter(([, state]) => state === 'changed').map(([id]) => id));
+            const kept = step.inverse.filter((group) => changed.has(group.id)).map(teamTakenBack);
             const groups = step.inverse
+                .filter((group) => !left.has(group.id))
                 .filter((group) => this.wentThrough(group.inverseOf))
                 .map((group) => ({
                     id: this.newId(),
                     inverseOf: group.inverseOf,
-                    changes: this.applicable(group.changes, model, skipped),
+                    // Made without a table (stateOfUndo() looked): one given since is somebody's work
+                    changes: this.applicable(group.changes, model, skipped).map((change) => (step.each === true && change.asMade === true ? { ...change, noTable: true } : change)),
                     // An approval: the server takes it back from what it kept of that step (sheet_save_queue.js `undoes`)
                     ...(group.alone ? { alone: true, isUndo: kind === 'undo' } : {}),
                 }))
@@ -149,9 +179,9 @@ export class SheetUndo {
             const results = (step.inverseResults ?? []).filter((change) => change.inverseOf === undefined || this.wentThrough(change.inverseOf));
 
             if (groups.length === 0 && results.length === 0) {
-                if (skipped.length > 0) {
-                    // Everything left to take back concerns people removed meanwhile - said, and the step is gone
-                    return { label: step.label, kind, origin: step.origin ?? null, groups: [], inverse: [], errors: [], results: [], inverseResults: [], skipped };
+                if (skipped.length > 0 || kept.length > 0) {
+                    // Everything left to take back concerns people removed meanwhile, or was changed - said, and the step is gone
+                    return { label: step.label, kind, origin: step.origin ?? null, groups: [], inverse: [], errors: [], results: [], inverseResults: [], skipped, kept, keptIn: step.keptIn };
                 }
 
                 // Nothing of the step went through - nothing to take back; the next step is the one
@@ -169,6 +199,8 @@ export class SheetUndo {
                 results,
                 inverseResults: (step.results ?? []).filter((change) => change.inverseOf === undefined || this.wentThrough(change.inverseOf)),
                 skipped,
+                // Undone again after a redo it is the same step
+                ...(step.each === true ? { each: true, kept, keptIn: step.keptIn } : {}),
             };
 
             return action;

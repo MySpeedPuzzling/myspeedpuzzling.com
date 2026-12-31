@@ -176,7 +176,7 @@ SQL,
         $teams = [];
         $teamRows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT ct.id, ct.round_id, ct.name, ct.division_id
+SELECT ct.id, ct.round_id, ct.name, ct.division_id, ct.table_number
 FROM competition_team ct
 INNER JOIN competition_round cr ON cr.id = ct.round_id
 WHERE cr.competition_id = :competitionId
@@ -185,8 +185,8 @@ SQL,
             $parameters,
         );
         foreach ($teamRows as $row) {
-            /** @var array{id: string, round_id: string, name: null|string, division_id: null|string} $row */
-            $teams[$row['id']] = ['id' => $row['id'], 'roundId' => $row['round_id'], 'name' => $row['name'], 'divisionId' => $row['division_id'] !== null ? strtolower($row['division_id']) : null];
+            /** @var array{id: string, round_id: string, name: null|string, division_id: null|string, table_number: null|int} $row */
+            $teams[$row['id']] = ['id' => $row['id'], 'roundId' => $row['round_id'], 'name' => $row['name'], 'divisionId' => $row['division_id'] !== null ? strtolower($row['division_id']) : null, 'hasTable' => $row['table_number'] !== null];
         }
 
         // A result in a round of this event - the player's own, or as a member of a pair/team (D11)

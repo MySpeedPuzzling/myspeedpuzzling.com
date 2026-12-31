@@ -455,6 +455,8 @@ changed, and from what.
   the changes that put the person there (the usual `newParticipant`, `player`, `restore`, `place`), so all of it happens or none; the page says before what they are ("New on the list.", "Moves here from …") and lets the
   organiser choose when several people have that name (`round/team_wishes.js`). It answers every wish of that pair or team for the same person. The undo of a yes sends nothing for the wish: with the person
   out again it waits by itself. A no is asked first and is never undone. After an answer the next row stands where the button was: for half a second it takes no answer, and the focus is on that row, never on its button. Refusals: `wish_not_found`, `wish_nobody_added`, `wish_team_full`. The state has `wishes` only while there is one, so an event without own questions has the state it always had.
+- **"Put 4 pairs together"** (registration.md "Put together") sends nothing new: `newTeam` and `place`, a group for each pair or team, through the same preview with its dry run as a paste (`matchPreview()`; the window draws its
+  own lines, `linesHtml`). In the state an answer about the pair or team carries `wants` (`{name?, people: [{name, id?}]}`, `id` = a row of the event) and its question `teamRounds`; without such a question neither is there.
 - **Rules are refusals per group**, with a text reason: the results guard (D11) on `out` and `remove`, the connect
   rule (a profile linked elsewhere in the event), a blank name, max lengths, a team of another round, a team of
   another event. Warnings (sizes, same names, probably the same person - the import's `ParticipantNameKey`) never
@@ -499,6 +501,9 @@ changed, and from what.
 - A **client-side stack of applied groups**: Ctrl+Z / Ctrl+Shift+Z (also Ctrl+Y), plus buttons in the top bar. Undo
   sends the inverse group (`from` ↔ `to`) as a new changeset, so it is checked like any edit. If someone changed the
   cell meanwhile, the undo is refused with "Can't undo - Kim's pair was changed by someone else".
+- **Undo of a new pair or team** says what it was made as (`deleteTeam` with `asMade` and its first `name`): the server refuses it (`changed_meanwhile`)
+  once it has another name or somebody else in it (also somebody its people asked for who was added since), and always one with a result (`team_has_result`). A wish of its people that still waits goes with it, as with any deleted one. "Put together" makes many at once (`each`): its undo takes back all that are as they were made. Such an undo says `noTable`, so the server keeps one at a table, too; a pair typed or pasted with its table number does not. Those
+  somebody has renamed, joined, left, or given a table or a result stay, and one message says which one, or how many (`stateOfUndo()`, `SheetUndo.keptOf()`), without a problem to decide on. For one made by hand "Keep mine" takes it back all the same.
 - **Undo of an approval** (a link request the organiser said yes to): the yes also removed or let go of the player's other rows,
   gave rounds back and took places along, which the change turned round would not bring back. So the change set's receipt keeps what
   the approval wrote (`changes[].approval`: rows before and after, by id - never a phone number, an answer or a claim token, and

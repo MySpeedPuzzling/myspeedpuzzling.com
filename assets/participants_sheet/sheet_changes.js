@@ -699,7 +699,8 @@ function invertChange(change, before) {
         case 'place':
             return [{ op: 'place', participant: change.participant, round: change.round, from: change.to, to: change.from }];
         case 'newTeam':
-            return before.team(change.id) === null ? [{ op: 'deleteTeam', team: change.id }] : [];
+            // Only as it was made: renamed or with somebody else in it since, it stays
+            return before.team(change.id) === null ? [{ op: 'deleteTeam', team: change.id, asMade: true, name: cleanTeamName(change.name) }] : [];
         case 'renameTeam':
             return [{ op: 'renameTeam', team: change.team, from: cleanTeamName(change.to), to: change.from }];
         case 'deleteTeam': {
@@ -753,6 +754,38 @@ export function invertGroups(groups, model, newId = newClientId) {
     }
 
     return inverse;
+}
+
+/**
+ * Whether what a group of an undo takes back is still as its step left it: 'as_made', 'changed' (somebody renamed the pair, moved or added
+ * people, gave it a table or a result), 'gone' (its pair or team is not there any more). What the page knows; the server checks again.
+ */
+export function stateOfUndo(changes, model) {
+    const working = model.scratch();
+    const team = changes.find((change) => change.op === 'deleteTeam')?.team ?? null;
+
+    if (team !== null && working.team(team) === null) {
+        return 'gone';
+    }
+
+    for (const change of changes) {
+        if (checkChange(change, working) !== null || (change.op === 'place' && working.placeValue(change.participant, change.round) !== change.from)) {
+            return 'changed';
+        }
+
+        if (change.op === 'deleteTeam' && change.asMade === true) {
+            const now = working.team(change.team);
+            const someoneIn = working.placesInTeam(change.team).some((place) => (working.person(place.participantId)?.removedAt ?? null) === null);
+
+            if (cleanTeamName(now.name) !== change.name || someoneIn || (now.table ?? null) !== null) {
+                return 'changed';
+            }
+        }
+
+        working.apply(change);
+    }
+
+    return 'as_made';
 }
 
 // ---------------------------------------------------------------- actions

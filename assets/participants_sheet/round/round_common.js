@@ -20,6 +20,7 @@ import { escapeHtml, listLineHtml } from '../sheet_grid.js';
 import { IN, OUT, cleanTeamName, hasOfficialData, nameKey, parsePlace, roundTableLookup, roundTableText } from '../sheet_model.js';
 import { keepMineInEditor, openEditor, savedMeanwhile } from '../../official_results_pending_changes.js';
 import { refusalDetails } from '../sheet_changes.js';
+import { namelessTeam } from '../registration_answers.js';
 import { searchFieldHtml } from '../sheet_search.js';
 import { buildAction } from '../sheet_changes.js';
 import {
@@ -148,7 +149,7 @@ export function takeTeamOutAction(model, roundId, teamId, options = {}) {
 export function teamLabelText(model, teamId, texts, { members = true, table = undefined } = {}) {
     const label = model.teamLabel(teamId);
     const shownTable = table === undefined ? label.table : table;
-    const parts = [label.name ?? texts.t('team_no_name')];
+    const parts = [label.name ?? namelessTeam(model, teamId, (key, params) => texts.t(key, params))];
 
     if (shownTable !== null && shownTable !== undefined) {
         parts.push(texts.t('label_table', { table: roundTableText(model, model.team(teamId)?.roundId ?? null, shownTable) }));
@@ -1689,8 +1690,8 @@ export async function previewResults(view, plan, entries) {
     }
 }
 
-/** Per pasted row: the server's dry run said no (a refusal - `status: error`) or warned. */
-export function dryRunNotes(answer, action, notPossible) {
+/** Per pasted row: the server's dry run said no (a refusal - `status: error`) or warned (`without` = codes the window says itself). */
+export function dryRunNotes(answer, action, notPossible, without = []) {
     const notes = new Map();
 
     if (answer?.kind !== 'ok') {
@@ -1709,8 +1710,12 @@ export function dryRunNotes(answer, action, notPossible) {
         if (group.status === 'refused' || group.status === 'conflict') {
             const change = (group.changes ?? []).find((candidate) => candidate.status === 'refused' || candidate.status === 'conflict');
             notes.set(lineId, { status: 'error', note: change?.message ?? notPossible });
-        } else if ((group.warnings ?? []).length > 0) {
-            notes.set(lineId, { status: 'warning', note: group.warnings.map((warning) => warning.message).filter(Boolean).join(' ') });
+        } else {
+            const warnings = (group.warnings ?? []).filter((warning) => !without.includes(warning.code));
+
+            if (warnings.length > 0) {
+                notes.set(lineId, { status: 'warning', note: warnings.map((warning) => warning.message).filter(Boolean).join(' ') });
+            }
         }
     }
 
@@ -1729,7 +1734,8 @@ export function dryRunNotes(answer, action, notPossible) {
  *          describe: function(object, Map<string, object>, object): {lines: Array<object>, counts: Array<object>},
  *          undecided: function(object): string[], confirmLabel: function(number): string,
  *          refusalText: function(object): string, returnFocus?: function(): void,
- *          texts: {checking: string, unchecked: string, notPossible: string, choose: function(number): string}}} options
+ *          texts: {checking: string, unchecked: string, notPossible: string, choose: function(number): string},
+ *          needsOne?: boolean}} options `needsOne` = no Confirm while nothing is ticked
  *        `build(selection, skip)` → an action with `lineIds`, `refusedLines`; `describe(selection, notes, action)` →
  *        the dialog's lines and counts (`notes` = lineId → {status, note} from the checks)
  * @returns {Promise<object|null>}
@@ -1739,6 +1745,7 @@ export async function matchPreview(context, options) {
     let seq = 0;
     let skip = new Set();
     let checking = false;
+    let count = 0;
 
     const sync = (patch) => {
         if (dialog.settled) {
@@ -1752,7 +1759,7 @@ export async function matchPreview(context, options) {
         dialog.update(patch);
         const confirm = dialog.dialog?.querySelector('[data-preview-confirm]');
 
-        if (confirm && (checking || options.undecided(dialog.selection()).length > 0)) {
+        if (confirm && (checking || options.undecided(dialog.selection()).length > 0 || (options.needsOne === true && count === 0))) {
             confirm.disabled = true;
         }
 
@@ -1782,7 +1789,7 @@ export async function matchPreview(context, options) {
 
             checking = false;
 
-            for (const [lineId, note] of dryRunNotes(answer, forward, options.texts.notPossible)) {
+            for (const [lineId, note] of dryRunNotes(answer, forward, options.texts.notPossible, options.withoutWarnings)) {
                 notes.set(lineId, note);
             }
 
@@ -1792,10 +1799,11 @@ export async function matchPreview(context, options) {
         skip = new Set([...notes].filter(([, note]) => note.status === 'error').map(([lineId]) => lineId));
         const open = options.undecided(selection);
         const shown = options.describe(selection, notes, forward);
-        const count = forward.lineIds.filter((lineId) => lineId !== null && !skip.has(lineId)).length;
+        count = forward.lineIds.filter((lineId) => lineId !== null && !skip.has(lineId)).length;
         sync({
             loading: false,
             lines: shown.lines,
+            ...(shown.linesHtml ? { linesHtml: shown.linesHtml } : {}),
             counts: shown.counts,
             confirmLabel: options.confirmLabel(count),
             message: open.length > 0 ? options.texts.choose(open.length) : message,
@@ -1808,8 +1816,10 @@ export async function matchPreview(context, options) {
         intro: options.intro,
         counts: first.counts,
         lines: first.lines,
+        ...(first.linesHtml ? { linesHtml: first.linesHtml } : {}),
         loading: true,
         confirmLabel: options.confirmLabel(0),
+        onlyToRead: options.onlyToRead === true,
         returnFocus: options.returnFocus,
         // A choice still open, or the check still running: the dialog stays and says so
         onConfirm: (selection) => {

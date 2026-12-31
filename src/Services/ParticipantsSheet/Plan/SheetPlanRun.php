@@ -1177,6 +1177,14 @@ final class SheetPlanRun
             ]);
         }
 
+        // The undo of a new one: renamed, with somebody else in it or at a table since, it stays
+        if (
+            $change->asMade
+            && ($team['name'] !== CompetitionTeam::cleanName($change->name) || $this->activeMembers($id) > 0 || ($change->noTable && ($this->site->teams[$id]['hasTable'] ?? false)))
+        ) {
+            return $this->outcome($change, $index, SheetChangeStatus::Conflict, 'changed_meanwhile');
+        }
+
         $this->deleteTeam($id);
 
         return $this->outcome($change, $index, SheetChangeStatus::Applied);

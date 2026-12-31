@@ -34,11 +34,13 @@ readonly final class ParticipantsSheetQuestion implements \JsonSerializable
         public bool $isTheirs = false,
         // The highest number the organiser takes
         public null|int $maxNumber = null,
+        /** @var list<string> the rounds whose pairs or teams it is about, of the question about them alone */
+        public array $teamRoundIds = [],
     ) {
     }
 
     /**
-     * @return array{id: string, label: string, aside?: true, edit?: string, max?: int, limit?: int, options?: list<array{id: string, label: string, aside?: true}>, notKnownYet?: true, theirs?: true}
+     * @return array{id: string, label: string, aside?: true, edit?: string, max?: int, limit?: int, options?: list<array{id: string, label: string, aside?: true}>, notKnownYet?: true, theirs?: true, teamRounds?: list<string>}
      */
     public function jsonSerialize(): array
     {
@@ -55,6 +57,7 @@ readonly final class ParticipantsSheetQuestion implements \JsonSerializable
             )] : []),
             ...($this->edit !== null && $this->offersNotKnownYet ? ['notKnownYet' => true] : []),
             ...($this->isTheirs ? ['theirs' => true] : []),
+            ...($this->teamRoundIds !== [] ? ['teamRounds' => $this->teamRoundIds] : []),
         ];
     }
 }

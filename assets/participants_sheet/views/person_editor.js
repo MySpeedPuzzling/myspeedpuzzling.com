@@ -49,7 +49,7 @@ import { parsePlace } from '../sheet_model.js';
 import { allowedActions, byRound, inRound, isGuest, paidAhead, paidBefore, performRegistrationAction, registrationStatus, waitlistPositions } from '../registration_actions.js';
 import { canMerge, candidateHtml, ensureSuggestions, onSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
 import { NOT_KNOWN_YET_VALUE, answerValue, chosenIds, cleanAnswer, valueOfIds, valueText } from '../answer_values.js';
-import { QUESTION_COLUMN, answerHtml, answerOf, questionLabel, questionOfColumn, questionsOf } from '../registration_answers.js';
+import { IN_TEAM, QUESTION_COLUMN, answerHtml, answerOf, questionLabel, questionOfColumn, questionsOf, answerNow } from '../registration_answers.js';
 import { askDecline, askNotThisPerson, formatDate, linkedViaText, notify, reasonFor, phonesOffered, requestedBy, searchPlayers, suggestionLabels, teamLabelText } from './people_view.js';
 
 const PHONE_QUERY = '(max-width: 767.98px)';
@@ -498,7 +498,7 @@ export class PersonEditor {
     renderAnswers(person, initial) {
         const host = this.body.querySelector('[data-answers]');
         const theirs = questionsOf(this.model.competition)
-            .map((question) => ({ question, answer: answerOf(person, question.id) }))
+            .map((question) => ({ question, answer: answerNow(this.model, person, question) }))
             .filter(({ answer }) => answer !== null)
             // What is asked first, then what was asked once
             .sort((one, other) => Number(one.question.aside === true) - Number(other.question.aside === true));
@@ -550,7 +550,7 @@ export class PersonEditor {
 
         for (const { question, answer } of theirs) {
             if (question.edit === undefined) {
-                read.push(`<dt>${escapeHtml(questionLabel(question, say))}</dt><dd>${answerHtml(answer, say)}</dd>`);
+                read.push(`<dt>${escapeHtml(questionLabel(question, say))}</dt><dd>${answer.state === IN_TEAM && answer.text === '' ? escapeHtml(say('answer_in_team')) : answerHtml(answer, say)}</dd>`);
             } else {
                 endOfRead();
                 parts.push(this.answerFieldHtml(question, answerValue(answer)));

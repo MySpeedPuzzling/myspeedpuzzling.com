@@ -55,6 +55,18 @@ final class SheetChangesParserTest extends TestCase
         self::assertSame(4, $changes[9]->to);
     }
 
+    public function testTheUndoOfANewPairSaysWhatItWasMadeAs(): void
+    {
+        foreach (['Corners' => [], '' => ['noTable' => true]] as $name => $more) {
+            $sent = ['op' => 'deleteTeam', 'team' => self::ID_LOWER, 'asMade' => true, 'name' => $name !== '' ? $name : null, ...$more];
+            $change = SheetChangesParser::parse(['changesetId' => self::ID, 'groups' => [['id' => 'a', 'changes' => [$sent]]]])['groups'][0]->changes[0];
+
+            self::assertTrue($change->asMade);
+            self::assertSame($more !== [], $change->noTable);
+            self::assertSame($sent, $change->toArray());
+        }
+    }
+
     public function testADivisionChangeNamesAnEntryOrAPairAndItsDivisionOrNone(): void
     {
         $parsed = SheetChangesParser::parse([

@@ -651,6 +651,17 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
     the asker and when they pick the same person again. Pressed late on an older page (the round began, the pair is complete) it works all the same, and at an event
     that is hidden meanwhile the same sentence stands on the events page.
   - The lines and the "not me" are deleted with the answers, 60 days after the event, and with either account.
+- **Put together** (`round/put_together.js`, `round/put_together_window.js`): on the tab of a round for pairs or teams that a question asks about, one button makes the pairs and teams people wished for.
+  Coral above the people without a pair on a computer, white among them on a phone, where "New pair" is coral already. "Put 4 pairs together", with nothing agreed "Check 2 pairs", else no button.
+  - **The window lists everything, nothing happens before it is confirmed.** "They named each other" (or gave the same name, and it fits the size): ticked. "Only one of them named the other", different names for the pair,
+    two who want the same person: not ticked, the organiser decides. More people than places stand there too, without a box: the organiser chooses and adds them by hand (with nothing else left the window only closes). "Wait for now", with the reason: not registered,
+    not in the round, on the waitlist, with somebody else, a full team, several people of that name.
+  - **A word that says there is no name yet is no name** (`givenName()`: "TBD", "?", "nevím", "未定"…, or nothing with a letter or number): two strangers who both wrote it have agreed on nothing, and no pair is called so.
+  - **Who is meant:** the row of the account that was picked, else the only one with that name. A private or hidden player's account is not matched, only the name: a match would tell the organiser whose account it is.
+  - **Only ever adds:** whoever is in a pair or team of the round stays there. Somebody can come into a team that has room. Nobody is put in twice: the later line says so and is left out.
+    Where people do not choose their rounds, whoever answered is put into the round, too, and the window says it. Different names = the pair or team starts without one. A team with fewer people than places is ticked all the same: the line says "2 of 4 people so far".
+  - Confirmed it is the sheet's own changes (`newTeam`, `place`), a group for each pair, checked by the dry run first, taken back by one undo. A pair or team somebody has changed since stays (another name, other people, a table, a result), and the message says which one, or how many. Who was also asked for on a free place there is answered by the same step (`teamWish`).
+  - A team without a name is called after the first one in it ("Kim's team") in the sheet, only where a question asks about teams. It is a label: nothing is written.
 - **The answers on it:** what is still open first, then what they answered. The page sends along what it showed (`had_own`), and only what differs is
   written. A question still open holds nothing back. After the last day the same as plain lines, always what is kept; nothing once they are deleted. The card
   counts what is open while it can be answered.
@@ -664,9 +675,11 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
   not bind the organiser, and a question that has to be answered may be left empty. "Not known yet" can be set and taken away where the question offers it.
   An option put aside stays with whoever chose it, is called "M (no longer offered)" in the lists and cannot be chosen. What the person changed meanwhile is the sheet's usual conflict. Names of people and
   "Pair or team" are only read. The change trail of 90 days keeps that an answer changed, never the answer (as for the phone number).
-  Names of others are text: whose account they belong to is not in the page's data. **An event without questions has the state, the version and the
+  Names of others are text: whose account they belong to is not in the page's data. For "Put together" the state says at most which row of the event is meant, and never of a private or hidden player.
+  **Whoever is in a pair or team** in every round of that question they are in is not asked any more, whatever they answered: the column has the name the pair or team has now, nothing while it has none,
+  the filter and the counts in the settings say "In a pair or team already", the export "(in a pair or team)" (`answerNow()`, `RegistrationAnswersForOrganisers::inTeams()`). "Your registration" keeps what they wrote. **An event without questions has the state, the version and the
   export it always had** (`RegistrationAnswersForOrganisersTest`).
-- **The export** has a column `question: <the question>` for each, after all others, as text. `(not known yet)`, `(not answered yet)`, and an empty cell where
+- **The export** has a column `question: <the question>` for each, after all others, as text. `(not known yet)`, `(not answered yet)`, `(in a pair or team)`, and an empty cell where
   it was not asked. The import knows the columns by the word before the colon and reads nothing from them.
 - **The e-mails** of a registration hold a link to that page, also after the last day, never an answer.
 - **"Who gets my data?"** lists the questions, also with an account.

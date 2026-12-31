@@ -34,6 +34,22 @@
     > :first-child:not(.rx-row) {
         margin-left: 6px;
     }
+
+    // Large letters: the hands and the signs beside them grow with the words, all to the same size, 28 px at most
+    @include any-large-letters {
+        --post-icon: 28px;
+
+        .rx-glyph {
+            min-width: max-content;
+        }
+
+        .own-icon svg,
+        .rx-clap-icon svg {
+            width: min(28px, 1.923ex);
+            height: min(28px, 1.923ex);
+            margin: 0;
+        }
+    }
 }
 
 .hf-row-card > .post-footer {

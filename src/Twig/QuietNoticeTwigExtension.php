@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Twig;
 
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Query\GetYearAgoResults;
 use SpeedPuzzling\Web\Repository\QuietNoticeAnswerRepository;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
 use SpeedPuzzling\Web\Value\QuietNotice;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -20,6 +23,8 @@ final class QuietNoticeTwigExtension extends AbstractExtension
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private QuietNoticeAnswerRepository $quietNoticeAnswerRepository,
+        readonly private GetYearAgoResults $getYearAgoResults,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -48,6 +53,12 @@ final class QuietNoticeTwigExtension extends AbstractExtension
             return false;
         }
 
-        return $this->quietNoticeAnswerRepository->find($player->playerId, $quietNotice) === null;
+        if ($this->quietNoticeAnswerRepository->find($player->playerId, $quietNotice) !== null) {
+            return false;
+        }
+
+        // Nothing to remember yet: asked once there is
+        return $quietNotice !== QuietNotice::YearAgo
+            || $this->getYearAgoResults->hasAnyBefore($player->playerId, $this->clock->now()->setTimezone(TimezoneIdentifier::daysOf($player->timezone, $player->country))->modify('-1 year'));
     }
 }

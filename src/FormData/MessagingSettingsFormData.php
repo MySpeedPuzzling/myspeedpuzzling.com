@@ -38,6 +38,7 @@ final class MessagingSettingsFormData
     // Off until the player says yes (docs/features/quiet-notices.md) - filled from quiet_notice_answer
     public bool $notifyWishlistOffers = false;
     public bool $notifyMonthReady = false;
+    public bool $notifyYearAgo = false;
 
     public static function fromPlayerProfile(PlayerProfile $playerProfile): self
     {

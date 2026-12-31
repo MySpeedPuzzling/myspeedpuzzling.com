@@ -15806,6 +15806,12 @@ quiet_notice:
             several: "{0,1}Se ofrece un puzzle de tu lista de deseos|[2,Inf[%count% ofertas nuevas de puzzles de tu lista de deseos"
     month_ready:
         offer: "¿Te avisamos cuando esté listo tu próximo mes?"
+    year_ago:
+        offer: "Podemos recordarte un puzzle bonito de este mismo día de hace un año."
+        line: "El %date% terminaste %puzzle%. Un bonito recuerdo."
+        push:
+            one: "Hoy hace un año terminaste %puzzle%. Un bonito recuerdo."
+            more: "Un día como hoy de %year% terminaste %puzzle%. Un bonito recuerdo."
 wishlist_availability:
     offers: "{1}1 oferta|[0,Inf[%count% ofertas"
     ships_to_you: "Envía a tu país"
@@ -20983,6 +20989,7 @@ native_app:
             event_changed: "Algo ha cambiado en tu evento"
             wishlist_offers: "De tu lista de deseos"
             month_ready: "Tu mes en puzzles"
+            year_ago: "Un día como hoy"
             stopwatch_running: "Tu cronómetro sigue en marcha"
         categories:
             messages:
@@ -21036,6 +21043,9 @@ native_app:
             month_ready:
                 label: "Tu mes está listo"
                 help: "En los primeros días de un mes nuevo: el anterior en imágenes, listo para compartir"
+            year_ago:
+                label: "Hoy hace un año"
+                help: "Un puzzle bonito tuyo del mismo día de un año anterior, como mucho una vez por semana"
         settings:
             expired: "El formulario ha caducado. Inténtalo de nuevo."
         card:

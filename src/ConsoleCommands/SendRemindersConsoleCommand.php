@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\SendEventReminders;
 use SpeedPuzzling\Web\Message\TellEventChanges;
 use SpeedPuzzling\Web\Message\TellMonthReady;
 use SpeedPuzzling\Web\Message\TellWishlistOffers;
+use SpeedPuzzling\Web\Message\TellYearAgo;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -24,7 +25,7 @@ use Throwable;
  * changes of events come after the reminders - what a reminder has just said is not told twice (within four minutes,
  * TellEventChangesHandler::JUST_REMINDED) - and last: they look at everybody going anywhere.
  */
-#[AsCommand('myspeedpuzzling:send-reminders', 'Reminds players of their round that starts soon, their event tomorrow and a stopwatch still running, and tells them of offers from their wishlist, their finished month and what changed at their event')]
+#[AsCommand('myspeedpuzzling:send-reminders', 'Reminds players of their round that starts soon, their event tomorrow and a stopwatch still running, and tells them of offers from their wishlist, their finished month, a puzzle of theirs a year ago and what changed at their event')]
 final class SendRemindersConsoleCommand extends Command
 {
     public function __construct(
@@ -44,6 +45,7 @@ final class SendRemindersConsoleCommand extends Command
                 'reminders of stopwatches' => new RemindOfRunningStopwatches(),
                 'told of offers from their wishlist' => new TellWishlistOffers(),
                 'told that their month is ready' => new TellMonthReady(),
+                'reminded of a puzzle a year ago' => new TellYearAgo(),
                 'told of a change' => new TellEventChanges(),
             ] as $what => $message
         ) {

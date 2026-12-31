@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\SendEventReminders;
 use SpeedPuzzling\Web\Message\TellEventChanges;
 use SpeedPuzzling\Web\Message\TellMonthReady;
 use SpeedPuzzling\Web\Message\TellWishlistOffers;
+use SpeedPuzzling\Web\Message\TellYearAgo;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -54,7 +55,7 @@ final class SendRemindersConsoleCommandTest extends TestCase
             self::assertSame('One odd row of ' . SendEventReminders::class, $exception->getMessage(), 'the first one');
         }
 
-        self::assertSame([SendEventReminders::class, RemindOfRunningStopwatches::class, TellWishlistOffers::class, TellMonthReady::class, TellEventChanges::class], $bus->sent);
-        self::assertStringContainsString("1 reminders of stopwatches\nFailed: told of offers from their wishlist\n1 told that their month is ready\n1 told of a change", $tester->getDisplay());
+        self::assertSame([SendEventReminders::class, RemindOfRunningStopwatches::class, TellWishlistOffers::class, TellMonthReady::class, TellYearAgo::class, TellEventChanges::class], $bus->sent);
+        self::assertStringContainsString("1 reminders of stopwatches\nFailed: told of offers from their wishlist\n1 told that their month is ready\n1 reminded of a puzzle a year ago\n1 told of a change", $tester->getDisplay());
     }
 }

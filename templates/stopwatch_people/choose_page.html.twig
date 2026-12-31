@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'stopwatch_people.with_you'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_page_head.html.twig', {title: 'stopwatch_people.with_you'|trans}, with_context: false) }}
+    <div class="swp-page pb-4">
+        {{ include('stopwatch_people/_choose.html.twig', {in_window: false}) }}
+        {{ include('form/_end.html.twig', {main: 'stopwatch_people.add'|trans, main_attributes: {form: 'stopwatch-people'}, cancel: {href: back_url}}, with_context: false) }}
+    </div>
+{% endblock %}

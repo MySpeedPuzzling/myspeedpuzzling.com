@@ -12,7 +12,8 @@ use Symfony\Component\Process\Process;
 /**
  * What a sent form shows (assets/sending.js, assets/button_ring.js): a ring in the tapped button once the answer takes longer
  * than a blink, no second tap, the button as it was after a refusal, no ring in a page that comes back, and the words when
- * there is no connection - the real Turbo in jsdom, tests/sending-harness.mjs. Every scenario must report "ok".
+ * there is no connection - the real Turbo in jsdom, tests/sending-harness.mjs. The same for a link that
+ * brings a list's next rows into a frame (assets/frame_more.js). Every scenario must report "ok".
  */
 final class SendingScriptTest extends TestCase
 {

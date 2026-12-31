@@ -1,4 +1,4 @@
-{#- One page of the Q&A list, then its "Show more" frame (`next_offset`) -#}
+{#- One page of the Q&A list, then its "Show more" frame (`next_offset`). Every step's frame has a name of its own: the next one stands inside it -#}
 {% for entry in entries %}
     {% if guest|default(false) %}
         {{ include(kind == 'tips' ? 'puzzle_qa/_guest_tip.html.twig' : 'puzzle_qa/_guest_question_row.html.twig', {entry: entry}) }}
@@ -10,7 +10,7 @@
 {% endfor %}
 {% if next_offset is not null %}
     <li class="qa-list-more">
-        <turbo-frame id="qa-list-more" class="d-block">
+        <turbo-frame id="qa-list-from-{{ next_offset }}" class="d-block">
             {% set entries_total = kind == 'tips' ? section.tipsCount : section.questionsCount %}
             {% set entries_left = entries_total - next_offset %}
             {{ include('_show_more.html.twig', {
@@ -18,7 +18,7 @@
                 step: entries_left > 0 ? min(constant('SpeedPuzzling\\Web\\Query\\GetPuzzleQa::LIST_PAGE'), entries_left) : null,
                 shown: entries_left > 0 ? next_offset : null,
                 total: entries_left > 0 ? entries_total : null,
-                button: {href: path('puzzle_qa_list', {puzzleId: puzzle.puzzleId, kind: kind, offset: next_offset}), rel: 'nofollow', 'data-turbo-frame': 'qa-list-more'},
+                button: {href: path('puzzle_qa_list', {puzzleId: puzzle.puzzleId, kind: kind, offset: next_offset}), rel: 'nofollow', 'data-turbo-frame': 'qa-list-from-' ~ next_offset},
             }, with_context = false) }}
         </turbo-frame>
     </li>

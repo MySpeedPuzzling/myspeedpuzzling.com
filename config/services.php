@@ -294,6 +294,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(SIDE_MENU_ANDROID)', 'everybody');
     $parameters->set('sideMenuAndroid', '%env(string:SIDE_MENU_ANDROID)%');
 
+    // A stopwatch for several people (docs/features/feature_flags.md "STOPWATCH_TOGETHER"): nobody | admins | everybody, any other
+    // word = nobody
+    $parameters->set('env(STOPWATCH_TOGETHER)', 'nobody');
+    $parameters->set('stopwatchTogether', '%env(string:STOPWATCH_TOGETHER)%');
+
     // The website's bar with the five places on a phone (docs/features/feature_flags.md "PHONE_BAR_WEB"): nobody | admins |
     // everybody, any other word = nobody
     $parameters->set('env(PHONE_BAR_WEB)', 'admins');
@@ -373,6 +378,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$sideMenuIos', '%sideMenuIos%')
         ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
         ->bind('$phoneBarWeb', '%phoneBarWeb%')
+        ->bind('$stopwatchTogetherAudience', '%stopwatchTogether%')
         ->bind('$listsToKeyboardAudience', '%listsToKeyboard%')
         ->bind('$puzzleChessAudience', '%puzzleChess%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')

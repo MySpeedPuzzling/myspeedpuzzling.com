@@ -50,7 +50,9 @@ const dynamicImports = [];
 const queue = [path.join(root, process.argv[2] ?? path.join('assets', 'live_entry.js'))];
 
 while (queue.length > 0) {
-    const file = queue.shift();
+    const asked = queue.shift();
+    // Bootstrap's own sources leave the ending out
+    const file = fs.existsSync(asked) ? asked : `${asked}.js`;
 
     if (seen.has(file)) {
         continue;

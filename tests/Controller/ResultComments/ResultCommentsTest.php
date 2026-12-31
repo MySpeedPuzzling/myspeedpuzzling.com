@@ -297,6 +297,7 @@ final class ResultCommentsTest extends WebTestCase
         $link = $crawler->filter('turbo-frame#' . $frame . ' a.rc-earlier');
         self::assertCount(1, $link);
         self::assertSame($frame, $link->attr('data-turbo-frame'));
+        self::assertNotNull($link->attr('data-brings-more'), 'after ten seconds it says that it takes long (assets/frame_more.js)');
 
         $crawler = $this->browser->request('GET', (string) $link->attr('href'), server: ['HTTP_TURBO_FRAME' => $frame]);
         self::assertResponseIsSuccessful();
@@ -305,6 +306,7 @@ final class ResultCommentsTest extends WebTestCase
 
         $next = $crawler->filter('turbo-frame#' . $frame . ' turbo-frame a.rc-earlier');
         self::assertCount(1, $next);
+        self::assertNotNull($next->attr('data-brings-more'));
         $nested = (string) $next->attr('data-turbo-frame');
         self::assertStringStartsWith($frame . '-', $nested);
 

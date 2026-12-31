@@ -99,7 +99,7 @@ readonly final class TeamComposition
         return sha1(implode('|', $memberKeys));
     }
 
-    private static function cleanGuestName(string $name): string
+    public static function cleanGuestName(string $name): string
     {
         return trim(mb_substr(trim((string) preg_replace('/\s+/u', ' ', $name)), 0, self::LONGEST_GUEST_NAME));
     }

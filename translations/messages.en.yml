@@ -28939,3 +28939,12 @@ puzzle_chess:
     label_begins: "%name% begins"
     label_starts: "Start: %name% taps, %other% lays the first piece"
     label_turn: "%name%, my piece is in"
+stopwatch_people:
+    with_you: "Who is solving with you?"
+    who: "Who is solving"
+    add: "Add"
+    add_somebody: "Add somebody"
+    guest_note: "A guest is in the result like everybody else."
+    not_added: "“%text%” is not added yet. Tap the name under the field, or clear the field."
+    nobody: "Choose at least one person."
+    expired: "The page was open too long. Try again."

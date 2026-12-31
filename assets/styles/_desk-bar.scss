@@ -205,7 +205,7 @@ $desk-field: $fill;
 
     .desk-word--me {
         display: flex;
-        gap: clamp(1px, 30px - var(--word-line), 4px);
+        gap: clamp(1px, 28px - var(--word-line), 4px);
         margin-right: -8px;
         margin-left: 2px;
     }

@@ -86,6 +86,22 @@ final class HomeFeedNewItemsScriptTest extends TestCase
         self::assertSame(['manual' => 'true', 'button' => 'btn btn-outline-primary hf-show-more', 'skeleton' => false, 'room' => true], $result['failed']);
     }
 
+    public function testAnotherChipDropsThePageOnItsWayAndTheNewListLoadsItsOwn(): void
+    {
+        $result = $this->harness(['scroll' => true, 'otherChip' => true]);
+
+        self::assertTrue($result['dropped']);
+        self::assertSame(['feed-card-photo-1'], $result['ids']);
+        self::assertSame(['/en/hub/feed?chip=photos&cursor=P2&page=2'], $result['observed'], 'The new list\'s end is watched');
+        self::assertSame([
+            '/en/hub/feed?chip=all&cursor=C2&page=2',
+            'https://msp.test/en/hub/feed?chip=photos&seen=done',
+            '/en/hub/feed?chip=photos&cursor=P2&page=2',
+        ], $result['fetched']);
+        self::assertSame(['feed-card-photo-1', 'feed-card-p2-1', 'feed-card-p2-2'], $result['then'], 'The new list does not wait for the old one\'s page');
+        self::assertSame('false', $result['isBusy']);
+    }
+
     /**
      * @return iterable<string, array{array<string, mixed>, null|string, int, bool}>
      */

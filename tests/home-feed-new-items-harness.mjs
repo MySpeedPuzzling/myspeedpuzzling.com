@@ -7,7 +7,8 @@
 // - shown again in the apps (`shownAgain`): visibilitychange, msp:shown-again and the morph's msp:page-refreshed arrive
 //   together - one new-count ask (assets/refresh_coalesce.js);
 // - "Show more" tapped (`tapped`): the ring, a second tap asks nothing, the words after ten seconds or when it fails;
-// Input on stdin: {replaces?: list<string>, reducedMotion?: bool, scroll?: bool, failNext?: bool, silentNext?: bool, tapped?: 'comes'|'fails'|'silent', shownAgain?: bool};
+// - another chip picked while the next page is on its way (`otherChip`): that request is dropped, the new list loads its own;
+// Input on stdin: {replaces?: list<string>, reducedMotion?: bool, scroll?: bool, failNext?: bool, silentNext?: bool, tapped?: 'comes'|'fails'|'silent', otherChip?: bool, shownAgain?: bool};
 // prints facts as JSON.
 
 import { readFileSync } from 'node:fs';
@@ -49,6 +50,7 @@ const dom = new JSDOM('<!doctype html><html><head><style>.d-none { display: none
     + card('feed-card-old-2', 'old two')
     + '<div class="hf-next" data-home-feed-target="next" data-url="/en/hub/feed?chip=all&cursor=C2&page=2" data-manual="false"><div class="hf-skeleton"></div><a class="visually-hidden-focusable" href="/en/hub/feed?chip=all&cursor=C2&page=2" data-action="home-feed#loadNext"><span class="show-more-words">Show more<span class="btn-ring show-more-ring d-none" data-show-more-wheel></span></span></a></div>'
     + '</div></div>'
+    + '<a class="hf-chip" href="/en/hub?chip=photos" data-chip="photos" data-action="home-feed#switchChip">Photos</a>'
     + '<button data-home-feed-target="pill" hidden><span data-home-feed-target="pillText"></span></button>'
     + '</div><div id="toast-container" data-lost-view="This did not load." data-slow-text="This takes longer than usual." data-again-text="Try again"></div></body></html>', { url: 'https://msp.test/en/hub', pretendToBeVisual: true });
 const { window } = dom;
@@ -90,6 +92,13 @@ globalThis.fetch = async (url, { signal } = {}) => {
     if (String(url).includes('cursor=')) {
         const page = Number(new URL(String(url), 'https://msp.test').searchParams.get('page'));
 
+        if (input.otherChip === true && fetched.length === 1) {
+            return new Promise((resolve, reject) => signal.addEventListener('abort', () => {
+                globalThis.isDropped = true;
+                reject(signal.reason);
+            }));
+        }
+
         // From the second question on the scenario says how a tap is answered
         const answer = fetched.length > 1 ? input.tapped : null;
 
@@ -111,6 +120,15 @@ globalThis.fetch = async (url, { signal } = {}) => {
 
     if (String(url).includes('/new-count')) {
         return { ok: true, json: async () => ({ count: 0 }), text: async () => '', headers: { get: () => null } };
+    }
+
+    // The list of another chip, with a next page of its own
+    if (String(url).includes('chip=photos')) {
+        return {
+            ok: true,
+            text: async () => card('feed-card-photo-1', 'a photo') + '<div class="hf-next" data-home-feed-target="next" data-url="/en/hub/feed?chip=photos&cursor=P2&page=2" data-manual="false"><div class="hf-skeleton"></div></div>',
+            headers: { get: () => null },
+        };
     }
 
     const headers = { 'X-Feed-Top': 'TOP2', 'X-Feed-Replaces': (input.replaces ?? []).join(' ') };
@@ -142,6 +160,16 @@ if (input.scroll === true) {
     globalThis.feedObserver.intersect();
     await settle();
     scrolled.afterFirst = { ids: ids(), fetched: [...fetched], observed: observed.map((target) => target.dataset.url) };
+
+    if (input.otherChip === true) {
+        window.document.querySelector('.hf-chip').click();
+        await settle();
+        const other = { dropped: globalThis.isDropped === true, ids: ids(), observed: observed.map((target) => target.dataset.url) };
+        globalThis.feedObserver.intersect();
+        await settle();
+        process.stdout.write(JSON.stringify({ ...other, fetched, then: ids(), isBusy: element.querySelector('[role="feed"]').getAttribute('aria-busy') }));
+        process.exit(0);
+    }
 
     if (input.silentNext === true) {
         await settle(320);

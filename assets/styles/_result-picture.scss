@@ -153,12 +153,12 @@ $rpe-tick-edge: $text-soft !default; // on its white disc, so dark in every look
 
     // As big as the picture will be: result_picture_controller.js and month_recap_controller.js leave the same room round it
     &::before {
-        aspect-ratio: 9 / 16;
+        aspect-ratio: var(--rpe-shape, .5625); // a story, or the format used last
         background: $rpe-wait;
         border-radius: 10px;
         content: "";
         height: calc(100% - 24px);
-        height: min(100cqh - 24px, (100cqw - 24px) * 16 / 9);
+        height: min(100cqh - 24px, (100cqw - 24px) / var(--rpe-shape, .5625));
         left: 50%;
         position: absolute;
         top: 50%;
@@ -193,6 +193,51 @@ $rpe-tick-edge: $text-soft !default; // on its white disc, so dark in every look
     .rpe-actions {
         opacity: .4;
         pointer-events: none;
+    }
+}
+
+// The script tells the buttons what this phone, computer or app can do (and a month how many pages it has). Until then they are out of
+// sight; the row keeps its place and its line
+.rpe-actions.is-untold > * {
+    visibility: hidden;
+}
+
+// After a second a grey shape in the main button's place, together with the picture's and as grey. The line stays as pale as it is
+.rpe.is-loading .rpe-actions.is-untold {
+    border-color: color-mix(in srgb, $line 40%, transparent);
+    opacity: 1;
+
+    .rpe-actions__main {
+        position: relative;
+
+        &::before {
+            animation: rpe-late 0s $loading-wait both;
+            background: $rpe-wait;
+            border-radius: inherit;
+            content: "";
+            inset: -1px;
+            position: absolute;
+            visibility: visible;
+        }
+    }
+
+    // As wide as the button will be: the small ones beside it that will not be there take no room (canShareFiles(), isAppleTouch())
+    @media (pointer: coarse) {
+        .is-for-a-mouse {
+            display: none;
+        }
+    }
+
+    @media not all and (pointer: coarse) {
+        .is-for-a-finger {
+            display: none;
+        }
+    }
+
+    @supports (-webkit-touch-callout: none) {
+        .is-not-on-iphone {
+            display: none;
+        }
     }
 }
 

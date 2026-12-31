@@ -138,38 +138,6 @@
 
 // ---------- the editor
 
-// The script tells the buttons once it knows how many pages there are; the row keeps its place and its line until then
-.rpe-actions.is-untold > * {
-    visibility: hidden;
-}
-
-// After a second a grey shape in the main button's place, together with the picture's and as grey. The line stays as pale as it is
-.rpe.is-loading .rpe-actions.is-untold {
-    border-color: rgba($line, alpha($line) * .4);
-    opacity: 1;
-
-    .rpe-actions__main {
-        position: relative;
-
-        &::before {
-            animation: rpe-late 0s $loading-wait both;
-            background: $rpe-wait;
-            border-radius: inherit;
-            content: "";
-            inset: -1px;
-            position: absolute;
-            visibility: visible;
-        }
-    }
-
-    // "This page" is beside it, but not on an iPhone or iPad (the script's isAppleTouch())
-    @supports (-webkit-touch-callout: none) {
-        [data-month-recap-target="one"] {
-            display: none;
-        }
-    }
-}
-
 .mre-stage {
     display: flex;
     flex-direction: column;

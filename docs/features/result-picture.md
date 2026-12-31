@@ -139,6 +139,10 @@ filters are under "Photo".
 | Phone's browser | Share (the file itself) | Save, Text |
 | Our apps | Share (the shell's share window) | Save (into Photos), Instagram story (from 1.2.0), Text |
 
+- The buttons are out of sight, their place kept, until the script (and an app from 1.2.0) has said which of them there are; then they
+  have their words and their width at once (`tellActions()`), also while the picture is on its way. The page prints the row as near to
+  that as the server can know. When the script takes longer than a second, a grey shape stands in the main button's place, together with
+  the picture's grey place, which has the format used last time. The month's editor does the same.
 - Safari lets a page share only right after a tap, so the file is made half a second after the last change, not in the tap.
 - An app from 1.2.0 takes the picture itself, straight from the page ([share-studio.md](mobile-apps/share-studio.md)).
 - The older shells take a picture only from a path of this site, without cookies. So their picture is sent to the

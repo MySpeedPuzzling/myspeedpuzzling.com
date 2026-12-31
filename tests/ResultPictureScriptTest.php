@@ -185,6 +185,26 @@ final class ResultPictureScriptTest extends TestCase
         );
     }
 
+    public function testTheButtonsSayTheirLastWordsWhileThePicturesAreOnTheirWay(): void
+    {
+        $rows = [
+            'computer' => ['save', ['label'], 'story'],
+            'phone' => ['share', ['save'], 'story'],
+            'app' => ['share', ['save'], 'story'],
+            'oldApp' => ['share', [], 'story'],
+            'appWithStories' => ['share', ['save', 'story'], 'story'],
+            'appWithoutSave' => ['share', [], 'story'],
+            'postLastTime' => ['share', ['save'], 'post'],
+            'nonsenseLastTime' => ['save', ['label'], 'story'],
+        ];
+
+        foreach ($rows as $name => [$does, $small, $format]) {
+            $scenario = self::scenario('opens-' . $name);
+            $row = ['told' => true, 'does' => $does, 'small' => $small, 'format' => $format, 'shape' => $format === 'post' ? 0.75 : 0.5625];
+            self::assertSame([['loading' => true] + $row, ['loading' => false] + $row], [$scenario['opening'], $scenario['opened']], $name);
+        }
+    }
+
     public function testInTheAppsPhotosJoinOnlyOnceThePictureIsSaved(): void
     {
         self::assertSame([['a', 'b'], ['[a!]', 'b!', '/mine!']], [self::scenario('app-saved')['sent'], self::scenario('app-saved')['shown']]);

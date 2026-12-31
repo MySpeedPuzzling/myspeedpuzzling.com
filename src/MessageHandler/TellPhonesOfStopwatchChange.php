@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Events\StopwatchChanged;
 use SpeedPuzzling\Web\Events\StopwatchDeleted;
+use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Message\SendStopwatchCards;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\LiveCard\LiveCardPushSwitch;
@@ -34,7 +35,12 @@ readonly final class TellPhonesOfStopwatchChange
     public function changed(StopwatchChanged $event): void
     {
         if ($this->switch->isOn) {
-            $stopwatch = $this->stopwatchRepository->get($event->stopwatchId->toString());
+            try {
+                $stopwatch = $this->stopwatchRepository->get($event->stopwatchId->toString());
+            } catch (StopwatchNotFound) {
+                // Changed and deleted in one go: the deletion tells the phones
+                return;
+            }
 
             $this->send($stopwatch->id->toString(), $stopwatch->player->id->toString(), null);
         }

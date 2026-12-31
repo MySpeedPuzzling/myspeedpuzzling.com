@@ -223,6 +223,22 @@ final class LiveCardPushesTest extends KernelTestCase
         self::assertSame(0, $this->rowCount('SELECT COUNT(*) FROM live_card_token'));
     }
 
+    public function testChangedAndDeletedInOneGoItIsToldAsDeleted(): void
+    {
+        $this->iPhone('iphone-other');
+
+        $this->from('iphone-tapped', function (): void {
+            $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+            $stopwatch = self::getContainer()->get(StopwatchRepository::class)->get(self::RUNNING);
+            $stopwatch->rename('Last words');
+            $entityManager->remove($stopwatch);
+            $entityManager->flush();
+        });
+        $this->workOff();
+
+        self::assertSame(['end'], self::events());
+    }
+
     public function testSwitchedOffByTheOperatorsNothingIsSent(): void
     {
         $this->iPhone('iphone-other');

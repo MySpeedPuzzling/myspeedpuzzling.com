@@ -8,8 +8,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * An organiser may hide a participant's name from the public (docs/features/competitions-management/hidden-names.md). Every
- * statement that reads a participant's name either knows who is hidden or says here why its readers may see the name. What the
- * pages then show is ParticipantNamesCanaryTest's.
+ * file whose SQL reads a participant's name either asks who is hidden or says here why its readers may see the name. It looks at
+ * whole files: a second statement in a file that asks already is not told apart, nor is a name read from the entity. What the
+ * pages then show is ParticipantNamesCanaryTest's - a new public surface goes in there.
  */
 final class HiddenNamesCoverageTest extends TestCase
 {
@@ -31,7 +32,6 @@ final class HiddenNamesCoverageTest extends TestCase
         'Query/GetLeagueTeamLinks.php' => self::ORGANISER,
         'Query/GetLiveResultsEntrant.php' => self::ORGANISER,
         'Query/GetLiveResultsEventPeople.php' => self::ORGANISER,
-        'Query/GetOnlineBoardRows.php' => self::NOT_SHOWN,
         'Query/GetOnlineGiveawayPool.php' => self::ORGANISER,
         'Query/GetOnlineHostMessages.php' => self::ORGANISER,
         'Query/GetOnlineLinks.php' => self::ORGANISER,

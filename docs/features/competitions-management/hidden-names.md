@@ -42,7 +42,8 @@ readers are the same ones, and an organiser, a judge, the check-in and one's own
   only way on a phone), at once and with Undo. A mark beside the name, and the filter "Hidden from public" once somebody is.
 - It is the sheet's field `nameHidden` (`'yes'` or null), so conflicts, Undo and the live update are those of every other field.
 - Export: a column `hidden_from_public`, only when somebody is hidden. An import does not read it and leaves hidden people hidden.
-- Cached standings and league tables start anew in the same request, so the name is gone at once.
+- Cached standings, league tables and rankings over time start anew in the same request (`HiddenNamesLiveUpdates`), so the name is
+  gone at once.
 
 ## Not covered
 

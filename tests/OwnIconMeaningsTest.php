@@ -392,6 +392,7 @@ final class OwnIconMeaningsTest extends TestCase
                 'assets/displays/' => self::ORGANISER,
                 'assets/controllers/password_toggle_controller.js' => 'shows and hides a password, a control',
                 'assets/controllers/results_desk_controller.js' => self::ORGANISER,
+                'assets/participants_sheet/' => self::ORGANISER,
                 'templates/admin/' => 'administration',
                 'templates/competition_toolkit/' => self::ORGANISER,
                 'templates/manage_round_stopwatch.html.twig' => self::ORGANISER,

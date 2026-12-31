@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\TestWith;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\CompetitionToolkit\DeclaredAdvancementStep;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture as F;
@@ -199,7 +200,8 @@ final class ParticipantNamesCanaryTest extends WebTestCase
             ['b' => F::ROUND_GROUP_B, 'pairs' => F::ROUND_PAIRS],
         );
         $database->executeStatement('UPDATE competition SET competitor_pages = true, participant_names = :shown WHERE id = :id', ['id' => F::COMPETITION_RESULTS_CUP, 'shown' => $shown]);
-        PublishedStanding::insert($database, F::COMPETITION_RESULTS_CUP, 'overall-solo', 'Overall solo', 'solo', [F::ROUND_GROUP_A, F::ROUND_GROUP_B]);
+        $standing = PublishedStanding::insert($database, F::COMPETITION_RESULTS_CUP, 'overall-solo', 'Overall solo', 'solo', [F::ROUND_GROUP_A, F::ROUND_GROUP_B]);
+        DeclaredAdvancementStep::insert($database, F::COMPETITION_RESULTS_CUP, [F::ROUND_GROUP_A, F::ROUND_GROUP_B], [F::ROUND_FINAL], qualifyCount: 2);
         // Linked to a public profile, linked to nobody, and a team called by a hidden member's name
         $database->executeStatement(
             'UPDATE competition_participant SET name_hidden_at = ' . TestClock::SQL_NOW . ' WHERE id IN (:anna, :hugo, :ivan, :cara)',
@@ -219,30 +221,37 @@ final class ParticipantNamesCanaryTest extends WebTestCase
             '/en/competitor/' . F::COMPETITION_RESULTS_CUP . '/p/' . F::PARTICIPANT_IVAN => 'Hidden Puzzler',
             '/en/competitor/' . F::COMPETITION_RESULTS_CUP . '/p/' . F::PARTICIPANT_HUGO => 'Hidden Puzzler',
             '/en/events/results-cup/standings/overall-solo' => 'Hidden Puzzler',
+            '/embed/standing/' . $standing => 'Hidden Puzzler',
+            '/api/competition-standings/' . $standing => 'Hidden Puzzler',
+            '/en/events/results-cup/bracket' => 'Hidden Puzzler',
             '/analytics-studio/' . F::ROUND_GROUP_B . '/state' => 'Hidden Puzzler',
             '/display/' . $token . '/state' => 'Hidden Puzzler',
             '/display/' . $token => 'Hidden Puzzler',
         ];
 
-        foreach ([null, PlayerFixture::PLAYER_WITH_FAVORITES] as $viewer) {
+        // A guest, somebody else, and the person themself (their own page names their profile, never the event's name)
+        foreach ([null, PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_REGULAR] as $viewer) {
             $browser->restart();
+            $own = $viewer === PlayerFixture::PLAYER_REGULAR ? ['John Doe', PlayerFixture::PLAYER_REGULAR] : [];
+            // The names one may join under: signed in only, and without the hidden ones
+            $ofViewer = $viewer === PlayerFixture::PLAYER_WITH_FAVORITES ? ['/en/join-event/' . F::COMPETITION_RESULTS_CUP => $shown === null ? 'Ben Steady' : 'Ben S.'] : [];
             if ($viewer !== null) {
                 TestingLogin::asPlayer($browser, $viewer);
             }
             $this->clearAnalyticsStudioCache();
 
-            foreach ($surfaces as $url => $inPlace) {
+            foreach ($surfaces + $ofViewer as $url => $inPlace) {
                 $content = html_entity_decode($this->get($browser, $url), ENT_QUOTES | ENT_HTML5);
                 self::assertStringContainsString($inPlace, $content, "No canary: {$url} does not show a hidden person.");
 
                 // Their names whole or shortened, and the profiles behind two of them: by name, address and code
-                foreach (['Anna Fast', 'Anna F.', 'Hugo Slow', 'Hugo S.', 'Ivan Last', 'Ivan L.', 'Cara Tied', 'Cara T.', 'John Doe', 'Admin User', PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN] as $gone) {
+                foreach (array_diff(['Anna Fast', 'Anna F.', 'Hugo Slow', 'Hugo S.', 'Ivan Last', 'Ivan L.', 'Cara Tied', 'Cara T.', 'John Doe', 'Admin User', PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN], $own) as $gone) {
                     self::assertStringNotContainsString($gone, $content, "{$url} gives a hidden person away: {$gone}.");
                 }
             }
 
             // Everybody else as before
-            self::assertStringContainsString($gina, $this->get($browser, '/en/events/results-cup/results/group-b'));
+            self::assertStringContainsString($viewer === PlayerFixture::PLAYER_REGULAR ? 'Dan U' : $gina, $this->get($browser, '/en/events/results-cup/results/' . ($viewer === PlayerFixture::PLAYER_REGULAR ? 'pairs' : 'group-b')));
         }
 
         // The organisers go on seeing who it is, marked
@@ -286,6 +295,67 @@ final class ParticipantNamesCanaryTest extends WebTestCase
         }
 
         self::assertStringContainsString('Kim Marsh', $this->get($browser, $rankingPage));
+    }
+
+    /**
+     * Hidden in the sheet = gone from answers that were cached a moment before, and back at once when shown again.
+     */
+    public function testHidingANameReachesCachedStandingsLeaguesAndRankingsAtOnce(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('hc_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/participant-names-canary')));
+        $database = self::getContainer()->get(Connection::class);
+        $data = $this->rankingData();
+        $data->event('Spring', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900]);
+        $ranking = $data->ranking();
+        $rankingPage = $data->published($ranking);
+        $standing = PublishedStanding::insert($database, F::COMPETITION_RESULTS_CUP, 'overall-solo', 'Overall solo', 'solo', [F::ROUND_GROUP_A]);
+
+        $cases = [
+            'Ben Steady' => ['/en/events/results-cup/standings/overall-solo', '/embed/standing/' . $standing, '/api/competition-standings/' . $standing],
+            'Ivy Brook' => ['/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS],
+            'Robin Vale' => [$rankingPage, '/api/leagues/' . $ranking, '/embed/league/' . $ranking],
+        ];
+        // An admin edits every event
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        foreach ($cases as $name => $urls) {
+            $row = $database->fetchAssociative('SELECT id, competition_id FROM competition_participant WHERE name = ? ORDER BY id LIMIT 1', [$name]);
+            self::assertIsArray($row);
+            $seen = array_filter($urls, fn (string $url): bool => str_contains($this->get($browser, $url), $name));
+            self::assertSame($urls, $seen, 'Not cached with the name before it is hidden.');
+
+            $this->setNameHidden($browser, $row, null, 'yes');
+            foreach ($urls as $url) {
+                self::assertStringNotContainsString($name, $this->get($browser, $url), "{$url} still shows a name hidden a moment ago.");
+            }
+
+            $this->setNameHidden($browser, $row, 'yes', null);
+            foreach ($urls as $url) {
+                self::assertStringContainsString($name, $this->get($browser, $url), "{$url} does not show the name again.");
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $participant
+     */
+    private function setNameHidden(KernelBrowser $browser, array $participant, null|string $from, null|string $to): void
+    {
+        self::assertIsString($participant['competition_id']);
+        $browser->request('POST', '/en/participants-sheet-api/' . $participant['competition_id'] . '/changes', server: [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_ORIGIN' => 'http://localhost',
+            'HTTP_X_CSRF_TOKEN' => 'csrf-token',
+        ], content: json_encode([
+            'changesetId' => Uuid::uuid7()->toString(),
+            'dryRun' => false,
+            'groups' => [['id' => 'g', 'changes' => [['op' => 'field', 'participant' => $participant['id'], 'field' => 'nameHidden', 'from' => $from, 'to' => $to]]]],
+        ], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('"applied"', (string) $browser->getResponse()->getContent());
     }
 
     private function shortenAfterTheEvent(): Connection

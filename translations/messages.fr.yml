@@ -11414,7 +11414,7 @@ participants_sheet_people:
   row_edit: "Modifier…"
   row_registration: "Inscription…"
   row_hide_name: "Masquer le nom au public"
-  row_hide_name_help: "Tu le vois toujours ici. Le temps et la place restent."
+  row_hide_name_help: "Vous le voyez toujours ici. Le temps et la place restent."
   row_show_name: "Afficher de nouveau le nom au public"
   name_hidden_done: "Le public voit maintenant « %hidden% » au lieu de %name%."
   name_shown_done: "Le public voit de nouveau le nom %name%."

@@ -39,6 +39,33 @@ final class CompetitionParticipantExportRegistrationTest extends KernelTestCase
         self::assertNotContains('phone', $headers);
     }
 
+    /** hidden-names.md: the organiser's file keeps the name and says it is hidden; importing it back shows nobody again */
+    public function testHiddenPeopleAreMarkedAndStayHiddenAfterAnImport(): void
+    {
+        self::bootKernel();
+        $database = self::getContainer()->get(Connection::class);
+        self::assertNotContains(CompetitionParticipantExporter::HIDDEN_HEADER, $this->exportedRows()[0]);
+        $database->executeStatement('UPDATE competition_participant SET name_hidden_at = now() WHERE id = ?', [CompetitionParticipantFixture::PARTICIPANT_CONNECTED]);
+
+        $rows = $this->exportedRows();
+        $column = array_search(CompetitionParticipantExporter::HIDDEN_HEADER, $rows[0], true);
+        self::assertIsInt($column);
+        $marked = array_values(array_filter($rows, static fn (array $row): bool => in_array($row[$column], [null, '', CompetitionParticipantExporter::HIDDEN_HEADER], true) === false));
+        self::assertCount(1, $marked);
+        self::assertContains(CompetitionParticipantFixture::PARTICIPANT_CONNECTED, $marked[0]);
+        self::assertContains($database->fetchOne('SELECT name FROM competition_participant WHERE id = ?', [CompetitionParticipantFixture::PARTICIPANT_CONNECTED]), $marked[0]);
+
+        $file = tempnam(sys_get_temp_dir(), 'test_export_');
+        assert(is_string($file));
+        file_put_contents($file, self::getContainer()->get(CompetitionParticipantExporter::class)->export(self::WJPC));
+        $result = self::getContainer()->get(CompetitionParticipantImporter::class)->import(self::WJPC, $file);
+        unlink($file);
+
+        self::assertSame([], $this->texts($result->warnings));
+        self::assertSame(0, $result->updated);
+        self::assertSame([CompetitionParticipantFixture::PARTICIPANT_CONNECTED], $database->fetchFirstColumn('SELECT id FROM competition_participant WHERE name_hidden_at IS NOT NULL'));
+    }
+
     /** registration.md "Phone number": the last column where the registration asks for one, never read back */
     public function testThePhoneNumbersAreTheLastColumn(): void
     {

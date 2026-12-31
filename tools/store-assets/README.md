@@ -152,8 +152,8 @@ What the repository cannot hold:
 The script stops, and says why, when the app shows another page (signed out) or the page lacks what the picture needs. Its errors
 do not reach the page's error beacon, so a try reports nothing to Sentry.
 
-All frames were taken with the hero account on both phones on 30 and 31 Dec 2026, `lent` still to come. `prediction` needs Solo chosen on a
-puzzle page (the account remembers it).
+All frames were taken on both phones, in every language, on 30 and 31 Dec 2026. `prediction` needs Solo chosen on a puzzle page (the
+account remembers it).
 
 `lent` needs open loans: lend four puzzles to **typed names, never to an account**, so nobody is told, take the pictures and return them all.
 A loan and its return each leave a line in the lending history; taking those out is the account owner's decision.

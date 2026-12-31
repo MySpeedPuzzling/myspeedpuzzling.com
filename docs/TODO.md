@@ -3090,6 +3090,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] iPhone app, iOS 26.1 with Reduce Motion: the selected tab's coral is missing for up to four frames when the page under the
       bar jumps from dark to white during a tap ([native-chrome.md](features/mobile-apps/native-chrome.md) "Tab bar look";
       iOS 27.2 does not do it). Also there: a look at the bar on a real iPhone, and with VoiceOver's own voice.
+- [ ] Both apps, after 1.5.0: after a switch between the light and the dark look, a page kept open in another tab shows the old look
+      for a moment when it is first opened again (seen on a real phone with a 1.5.0 test build, 2026-12-31; far better than
+      1.4.0, accepted for 1.5.0). To find out: can the kept page be repainted before it is shown.
 - [ ] Android app: the same question for its tab bar - the pink tile behind the active tab has 1.2:1 against the white bar
       (Jan 2026-12-15: separately, it does not block iOS).
 - [x] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator

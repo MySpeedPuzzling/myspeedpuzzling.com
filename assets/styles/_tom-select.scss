@@ -560,14 +560,15 @@
 }
 // A finger needs 44px for a row, and its words stand in the middle of them
 @media (pointer: coarse) {
-    // Every list, and it weighs nothing: a picker with taller rows keeps them
-    :where(body:not(.links-as-before, .desk-as-before) .ts-dropdown) .option {
+    // Every list, its grey rows too (_waiting-rows.scss), or it would jump when the real ones come. It weighs nothing: a picker with
+    // taller rows keeps them
+    :where(body:not(.links-as-before, .desk-as-before) .ts-dropdown) :is(.option, .ts-waiting__row) {
         min-height: 44px;
         align-content: center;
     }
 
     // What Android asks for a row
-    :where(html.platform-android body:not(.links-as-before, .desk-as-before) .ts-dropdown) .option {
+    :where(html.platform-android body:not(.links-as-before, .desk-as-before) .ts-dropdown) :is(.option, .ts-waiting__row) {
         min-height: 48px;
     }
 

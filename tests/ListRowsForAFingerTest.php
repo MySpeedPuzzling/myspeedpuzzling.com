@@ -18,7 +18,7 @@ final class ListRowsForAFingerTest extends TestCase
     public function testEveryListHasRowsForAFinger(): void
     {
         $sheet = (string) file_get_contents(self::STYLES . '/_tom-select.scss');
-        $pages = 'body:not(.links-as-before, .desk-as-before) .ts-dropdown) .option {';
+        $pages = 'body:not(.links-as-before, .desk-as-before) .ts-dropdown) :is(.option, .ts-waiting__row) {';
 
         self::assertMatchesRegularExpression('/:where\(' . preg_quote($pages, '/') . '\s+min-height: 44px;/', $sheet);
         self::assertMatchesRegularExpression('/:where\(html\.platform-android ' . preg_quote($pages, '/') . '\s+min-height: 48px;/', $sheet);

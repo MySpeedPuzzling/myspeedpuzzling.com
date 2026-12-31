@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use DateTimeImmutable;
+use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\EventAsTold;
 use SpeedPuzzling\Web\Entity\Notification;
@@ -16,13 +18,20 @@ use SpeedPuzzling\Web\Repository\EventAsToldRepository;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Results\EventComparison;
 use SpeedPuzzling\Web\Results\EventOfPersonNow;
+use SpeedPuzzling\Web\Results\UnreadableEventOfPerson;
 use SpeedPuzzling\Web\Services\EventChangesToTell;
 use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Throwable;
 
 /**
  * Compares every event ahead with what each person going to it knows, and tells what is news once nobody edits any more
  * (docs/features/event-changed.md).
+ *
+ * One person's or one event's bad data stops nobody else: reading and comparing (GetEventsOfPeopleNow, EventChangesToTell)
+ * write nothing and ask the database nothing, so whoever fails there is left out as they were. Writing is not caught: once a
+ * statement or the flush fails, PostgreSQL refuses the rest of the transaction and the EntityManager is closed - so all of it
+ * is taken back, nobody is half told, and the next run tells them.
  */
 #[AsMessageHandler]
 readonly final class TellEventChangesHandler
@@ -43,6 +52,10 @@ readonly final class TellEventChangesHandler
 
     private const string IS_OVER_AFTER = '-1 day';
 
+    /** An event that cannot be compared is said once a day, not every five minutes */
+    private const string SAID_KEY_PREFIX = 'event-changes-unreadable-';
+    private const int SAID_FOR_SECONDS = 86400;
+
     /** The first run ever meets everybody going anywhere: a part of them each time */
     private const int NEW_PEOPLE_AT_ONCE = 1000;
 
@@ -52,6 +65,8 @@ readonly final class TellEventChangesHandler
         private NotificationRepository $notificationRepository,
         private CompetitionParticipantRepository $participantRepository,
         private ClockInterface $clock,
+        private CacheItemPoolInterface $cache,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -67,10 +82,23 @@ readonly final class TellEventChangesHandler
         }
 
         $compared = [];
+        /** @var array<string, Throwable> $unreadable by event, the first of each */
+        $unreadable = [];
         $told = 0;
         $new = 0;
 
         foreach ($this->getEventsOfPeopleNow->ofEverybody($now, $now->modify(self::JUST_REMINDED)) as $event) {
+            if ($event instanceof UnreadableEventOfPerson) {
+                $unreadable[$event->competitionId] ??= $event->why;
+
+                if ($event->toldId !== null) {
+                    // What they know stays, for when it can be read again
+                    $compared[$event->toldId] = true;
+                }
+
+                continue;
+            }
+
             if ($event->endsAt !== null && $event->endsAt < $now->modify(self::IS_OVER_AFTER)) {
                 continue;
             }
@@ -92,7 +120,13 @@ readonly final class TellEventChangesHandler
                 continue;
             }
 
-            $comparison = EventChangesToTell::compare($event, $event->known, $now);
+            try {
+                $comparison = EventChangesToTell::compare($event, $event->known, $now);
+            } catch (Throwable $why) {
+                $unreadable[$event->competitionId] ??= $why;
+
+                continue;
+            }
 
             // Nearly everybody, every five minutes: nothing is loaded for them
             if ($comparison->changes === [] && $event->isWaiting === false && $comparison->meanwhile->isTheSameAs($event->known)) {
@@ -113,7 +147,35 @@ readonly final class TellEventChangesHandler
             }
         }
 
+        $this->say($unreadable);
+
         return $told;
+    }
+
+    /**
+     * One warning for all of them
+     *
+     * @param array<string, Throwable> $unreadable
+     */
+    private function say(array $unreadable): void
+    {
+        $new = [];
+
+        foreach ($unreadable as $competitionId => $why) {
+            $said = $this->cache->getItem(self::SAID_KEY_PREFIX . $competitionId);
+
+            if ($said->isHit() === false) {
+                $new[$competitionId] = $why;
+                $this->cache->save($said->set(true)->expiresAfter(self::SAID_FOR_SECONDS));
+            }
+        }
+
+        if ($new !== []) {
+            $this->logger->warning('Some events could not be compared with what their people know: they hear of no change there', [
+                'exception' => array_first($new),
+                'competitionIds' => array_keys($new),
+            ]);
+        }
     }
 
     private function settle(EventAsTold $eventAsTold, EventOfPersonNow $event, EventComparison $comparison, DateTimeImmutable $now): bool

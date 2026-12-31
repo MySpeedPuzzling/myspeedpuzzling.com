@@ -9,6 +9,7 @@ use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\EventOfPersonNow;
 use SpeedPuzzling\Web\Results\RoundOfPersonNow;
+use SpeedPuzzling\Web\Results\UnreadableEventOfPerson;
 use SpeedPuzzling\Web\Value\EventAsKnown;
 use SpeedPuzzling\Web\Value\EventChange;
 use SpeedPuzzling\Web\Value\GeneratedRoundName;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
 use SpeedPuzzling\Web\Value\RoundAsKnown;
 use SpeedPuzzling\Web\Value\RoundTimezone;
+use Throwable;
 
 /**
  * The events people are going to as they are now, beside what each of them was last told (docs/features/event-changed.md).
@@ -39,7 +41,7 @@ readonly final class GetEventsOfPeopleNow
      *
      * @param DateTimeImmutable $remindedSince a reminder from then on has just told them of its round
      *
-     * @return list<EventOfPersonNow>
+     * @return list<EventOfPersonNow|UnreadableEventOfPerson>
      */
     public function ofEverybody(DateTimeImmutable $now, DateTimeImmutable $remindedSince): array
     {
@@ -47,7 +49,7 @@ readonly final class GetEventsOfPeopleNow
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $isOnline = EventIsOnline::sql('c', 'cs');
 
-        return $this->read(
+        $people = $this->read(
             <<<SQL
 {$going}
     AND {$visible}
@@ -65,6 +67,14 @@ SQL,
             ],
             $remindedSince,
         );
+
+        return array_map(static function (array $rows): EventOfPersonNow|UnreadableEventOfPerson {
+            try {
+                return self::person($rows);
+            } catch (Throwable $why) {
+                return new UnreadableEventOfPerson($rows[0]['competition_id'], $rows[0]['told_id'], $why);
+            }
+        }, $people);
     }
 
     /**
@@ -72,16 +82,18 @@ SQL,
      */
     public function ofPerson(string $playerId, string $competitionId): null|EventOfPersonNow
     {
-        return $this->read(
+        $rows = $this->read(
             'cp.player_id = :playerId AND c.id = :competitionId AND cp.deleted_at IS NULL',
             ['playerId' => $playerId, 'competitionId' => $competitionId],
         )[0] ?? null;
+
+        return $rows !== null ? self::person($rows) : null;
     }
 
     /**
      * @param array<string, string> $parameters
      *
-     * @return list<EventOfPersonNow>
+     * @return list<non-empty-list<Row>> by person and event
      */
     private function read(string $where, array $parameters, null|DateTimeImmutable $remindedSince = null): array
     {
@@ -138,7 +150,7 @@ SQL,
             $people[$row['player_id'] . $row['competition_id']][] = $row;
         }
 
-        return array_map(self::person(...), array_values($people));
+        return array_values($people);
     }
 
     /**

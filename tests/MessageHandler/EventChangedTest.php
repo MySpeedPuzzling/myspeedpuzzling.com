@@ -9,7 +9,12 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\AssignTableNumbers;
 use SpeedPuzzling\Web\Message\SendEventReminders;
 use SpeedPuzzling\Web\Message\TellEventChanges;
+use SpeedPuzzling\Web\MessageHandler\TellEventChangesHandler;
+use SpeedPuzzling\Web\Query\GetEventsOfPeopleNow;
 use SpeedPuzzling\Web\Query\GetNotifications;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\EventAsToldRepository;
+use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Security\UserAccountProvider;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
@@ -17,12 +22,15 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Throwable;
 
 /**
  * docs/features/event-changed.md. The suite's now is Wednesday 14 October 2026, 14:00 in Prague; the two rounds are on
@@ -382,6 +390,42 @@ final class EventChangedTest extends RoundRegistrationTestCase
         $this->lookAt('2026-10-19 08:20:00');
 
         self::assertSame([self::EVENT_NAME . ": Final Round now starts at 10:30. Second round now starts at 14:30. There is more new on the event's page"], $this->said());
+    }
+
+    public function testWhatCannotBeReadOfOnePersonStopsNobodyElse(): void
+    {
+        $this->choose(self::FAVORITES, [self::FIRST]);
+        $this->look();
+        // The one who is read first
+        $this->sql(["UPDATE event_as_told SET known = known || '{\"rounds\": 7}' WHERE player_id = '" . self::REGULAR . "' AND competition_id = '" . self::EVENT . "'"]);
+        $this->round(self::FIRST, "starts_at = '2026-10-20 08:30:00'");
+        $this->toldAfter('2026-10-14 12:20:00');
+
+        self::assertSame([], $this->lines());
+        self::assertSame([self::EVENT_NAME . ': Final Round now starts at 10:30'], $this->said(self::FAVORITES));
+        self::assertSame('7', $this->database->fetchOne("SELECT known ->> 'rounds' FROM event_as_told WHERE player_id = ? AND competition_id = ?", [self::REGULAR, self::EVENT]), 'As it was');
+        self::assertTrue(self::getContainer()->get(EntityManagerInterface::class)->isOpen());
+
+        // Said once, not with every run
+        $log = new BufferingLogger();
+        $container = self::getContainer();
+        $handler = new TellEventChangesHandler(
+            $container->get(GetEventsOfPeopleNow::class),
+            $container->get(EventAsToldRepository::class),
+            $container->get(NotificationRepository::class),
+            $container->get(CompetitionParticipantRepository::class),
+            $this->clock,
+            new ArrayAdapter(),
+            $log,
+        );
+        $handler(new TellEventChanges());
+        $handler(new TellEventChanges());
+        /** @var list<array{string, string, array{exception: mixed, competitionIds: mixed}}> $said */
+        $said = $log->cleanLogs();
+        self::assertCount(1, $said);
+        self::assertSame('warning', $said[0][0]);
+        self::assertInstanceOf(Throwable::class, $said[0][2]['exception']);
+        self::assertSame([self::EVENT], $said[0][2]['competitionIds']);
     }
 
     /**

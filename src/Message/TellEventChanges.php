@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Message;
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 
 /**
- * "Something changed at your event" (docs/features/event-changed.md), every five minutes, right after SendEventReminders. Two
+ * "Something changed at your event" (docs/features/event-changed.md), every five minutes, after SendEventReminders. Two
  * at once would tell everybody twice.
  */
 readonly final class TellEventChanges implements SerializedByLock

@@ -7,8 +7,8 @@ same visibility and the same first day for online events.
 
 > Puzzle Cup: Round 1 now starts at 10:30. New place: Sports hall, Olomouc
 
-`NotificationType::EventChanged`, sent by `TellEventChanges` in `myspeedpuzzling:send-reminders` (every five minutes, lily), right
-after the reminders.
+`NotificationType::EventChanged`, sent by `TellEventChanges` in `myspeedpuzzling:send-reminders` (every five minutes, lily), after
+the reminders and as the last one there.
 
 ## How a change is noticed
 
@@ -49,6 +49,14 @@ has them take the event as it is now for known. A change it does not see is told
   begins the wait anew.
 - Not between 21:00 and 8:00 by the clock of the event, unless it is about the next twelve hours.
 - A round a reminder has just named (its time and table) is not told again.
+
+## When something is wrong
+
+- It comes last in `myspeedpuzzling:send-reminders`: whatever happens here keeps neither the reminders nor "Still running" back.
+- Data of one person or one event that cannot be read or compared leaves out only them, as they were; one warning with the exception
+  names the events, each at most once a day.
+- A failure while **writing** stops the run as a whole and nothing of it stays: PostgreSQL refuses everything after a failed statement, and
+  what is half written would be told twice or never. The next run does it again.
 
 ## What it says (`EventChangeWords`)
 

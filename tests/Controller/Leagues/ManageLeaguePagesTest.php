@@ -174,6 +174,14 @@ final class ManageLeaguePagesTest extends WebTestCase
         self::assertFalse($row['published']);
         self::assertIsString($row['id']);
         self::assertSame('/en/manage-league/' . $row['id'], $this->browser->getResponse()->headers->get('Location'));
+
+        // Nothing in it yet: once its form is open, nothing else stands in the box. The styles hide the rest by these two names
+        foreach (['weeks', 'teams'] as $part) {
+            $ways = $this->browser->request('GET', '/en/manage-league/' . $row['id'] . '/' . $part)->filter('.mng-empty-actions');
+            self::assertCount(1, $ways->filter('.mng-add'), $part);
+            self::assertCount(0, $ways->children()->reduce(static fn (Crawler $way): bool => !$way->matches('.mng-add, .mng-empty-other')), $part);
+            self::assertCount(1, $ways->filter('.mng-empty-other'), $part);
+        }
     }
 
     public function testAnEmptyNameIsRefusedWith422(): void

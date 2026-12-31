@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
-import { hideRing, showRing } from '../button_ring.js';
+import { RING_AFTER_MS } from '../button_ring.js';
 import { announce } from '../live_region.js';
 
 /* stimulusFetch: 'lazy' */
@@ -283,11 +283,16 @@ export default class extends Controller {
         if (this.box !== null) {
             this.revealButtons().forEach((button) => button.setAttribute('aria-disabled', 'true'));
 
-            // "Show more" has a wheel of its own, a button of the gap row turns the site's ring once it takes longer than a blink
+            // "Show more" has a wheel of its own, a button of the gap row turns the ring of button_ring.js once it takes longer than
+            // a blink - drawn by the stylesheet: an element put in styles the page anew
             if (tapped?.querySelector('[data-show-more-wheel]')) {
-                tapped.setAttribute('data-bringing', '');
+                tapped.setAttribute('data-bringing', 'wheel');
             } else if (tapped) {
-                showRing(tapped, { onDrawn: () => announce(document.getElementById('toast-container')?.dataset.workingText ?? '') });
+                this.ringTimer = setTimeout(() => {
+                    tapped.setAttribute('data-bringing', tapped.querySelector('.lb-reveal-icon') ? 'icon' : 'words');
+                    tapped.setAttribute('aria-busy', 'true');
+                    announce(document.getElementById('toast-container')?.dataset.workingText ?? '');
+                }, RING_AFTER_MS);
             }
 
             return;
@@ -307,11 +312,12 @@ export default class extends Controller {
 
     // Whatever reveal button is on screen works
     ready() {
+        clearTimeout(this.ringTimer);
         this.revealButtons().forEach((button) => {
             if (this.box !== null) {
                 button.removeAttribute('aria-disabled');
                 button.removeAttribute('data-bringing');
-                hideRing(button);
+                button.removeAttribute('aria-busy');
                 return;
             }
 

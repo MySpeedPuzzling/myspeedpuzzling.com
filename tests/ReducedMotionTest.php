@@ -57,6 +57,8 @@ final class ReducedMotionTest extends TestCase
         // Busy indicators keep turning
         self::assertStringContainsString('.spinner-border', $reset);
         self::assertStringContainsString('.btn-ring', $reset);
+        // The same ring drawn by the stylesheet (_times.scss)
+        self::assertStringContainsString('.lb-reveal-icon, .lb-gap-button[data-bringing]', $reset);
     }
 
     /**

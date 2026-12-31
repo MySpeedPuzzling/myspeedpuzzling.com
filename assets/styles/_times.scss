@@ -662,6 +662,40 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     display: inline-block !important;
 }
 
+// The ring of _button-ring.scss, in the place and size button_ring.js gives it: where the arrow is, else where the words are
+[data-times-board-box] .lb-reveal-icon {
+    position: relative;
+}
+
+[data-times-board-box] [data-bringing="icon"] > .lb-reveal-icon::before {
+    opacity: 0;
+}
+
+[data-times-board-box] [data-bringing="words"] {
+    -webkit-text-fill-color: transparent;
+}
+
+[data-times-board-box] [data-bringing="icon"] > .lb-reveal-icon::after,
+[data-times-board-box] [data-bringing="words"]::after {
+    --ring: max(12px, 1em);
+    position: absolute;
+    top: calc(50% - var(--ring) / 2);
+    left: calc(50% - var(--ring) / 2);
+    box-sizing: border-box;
+    width: var(--ring);
+    height: var(--ring);
+    border: 2px solid currentcolor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+    animation: spinner-border .75s linear infinite;
+}
+
+[data-times-board-box] [data-bringing="words"]::after {
+    --ring: .875em;
+}
+
 // The first row a tap brought has the focus
 .times-table .times-row:focus-visible {
     @include focus-ring($inside: true);

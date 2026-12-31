@@ -166,11 +166,22 @@ export const inThePage = ({ server, laysOut }) => {
             check('the buttons', ready(), true);
         },
         async anAnswerThatComesTooLateHasNoPlace() {
-            server.wait = 400;
+            server.wait = 900;
+            const changes = [];
+            const watch = new MutationObserver((records) => changes.push(...records
+                // The apps' mark goes in once, with the first tap (hold())
+                .filter(({ addedNodes }) => !addedNodes[0]?.hasAttribute?.('data-msp-refresh-hold'))
+                .map(({ type, attributeName }) => attributeName ?? type)));
+            watch.observe(document.querySelector('[data-times-board-box]'), { attributes: true, childList: true, subtree: true });
             button('down').click();
             await pause(50);
             check('the others wait for it', button('more').getAttribute('aria-disabled'), 'true');
-            check('it works, for now without a ring', [button('down').hasAttribute('data-working'), document.querySelector('.btn-ring')], [true, null]);
+            check('for now without a ring', button('down').dataset.bringing, undefined);
+            await pause(500);
+            check('the ring turns', button('down').dataset.bringing, button('down').querySelector('.lb-reveal-icon') ? 'icon' : 'words');
+            // A class, `disabled` or an element put in has Chrome style the whole page anew (_times.scss)
+            check('waiting is told by attributes no :has() rule looks at', [...new Set(changes)].filter((name) => !['aria-disabled', 'aria-busy', 'data-bringing'].includes(name)), []);
+            watch.disconnect();
             button('chart').click();
             await drawn('ranking');
             await pause(700);

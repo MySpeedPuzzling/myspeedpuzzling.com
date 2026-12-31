@@ -27,7 +27,8 @@ the wire once more and were compared one by one in the browser, so each tap cost
 - **The page is styled once per tap.** In Chrome a changed class, a `disabled` or an element that comes or goes styles the whole page
   anew, because the site has `:has()` rules on `body`. Turbo's own handling of the form and of the streams did that six times a tap,
   the component's render three times, so with 1,000 rows open the new way was the slower one. So here the script fetches the rows
-  (`fetchRows()`), waits with attributes only (`aria-disabled`, `data-bringing`) and puts all actions of the answer in at once
+  (`fetchRows()`), waits with attributes only (`aria-disabled`, `data-bringing`; the ring of a gap button is
+  the one of `button_ring.js`, drawn by `_times.scss`) and puts all actions of the answer in at once
   (`putIn()`). An error, a redirect or no connection goes through Turbo again, which knows what to show. The boards keep Turbo's way.
 - **Back** asks for the opened rows again with the same `data-kept-rows` as before; it stands beside "Show more" and each answer renews it.
 - **Tests:** `PuzzleTimesRowsTest` (`PuzzleTimesOnScreen` applies the answers like Turbo), the canaries, and the same scenarios twice with

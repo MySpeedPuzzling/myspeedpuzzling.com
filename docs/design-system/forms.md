@@ -188,9 +188,14 @@ the page for it a second time and leave Puzzle too low.
   with the tap as well (`awaitsLetters()`), or the page would move under the typing. The × is there only while the words are in sight.
 - With a mouse: `fitToRoom()` in `tom_select_create_option.js`, no switch.
 - **A long list of its own** (Nationality, Time zone: `installLongList()` in `assets/long_list.js`): what is chosen is marked and
-  stays in view while the list gets its height. Rows are 44 px on a touch screen, 48 px in the Android app.
+  stays in view while the list gets its height.
+- **Rows for a finger**: in every list that opens at the tap a row is at least 44 px high on a touch screen, 48 px in the Android app
+  (`_tom-select.scss`, one rule for all pickers; a picker may have higher rows, never lower ones). With a mouse they stay as they are.
+  Lists with "Add as a new …" are the one exception and keep 44 px in the Android app: with 48 px less of the third row shows above it.
+  The list itself is up to 236 px high on a touch screen, 256 px in the Android app, so that four rows are seen whole; with "Add as a new
+  …" 200 px as before. Where a script knows the room, its height counts.
 
-Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKeyboardTest`.
+Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKeyboardTest`, `ListRowsForAFingerTest`.
 
 ## The end of a form
 

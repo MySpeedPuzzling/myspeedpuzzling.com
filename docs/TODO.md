@@ -28,6 +28,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Then `LISTS_TO_KEYBOARD=everybody`, a few weeks later the switch goes
 - [ ] After 28 February 2027: the paler letters of a list's marked row on the pages of online events, the Results desk and the participants
   sheet (`:is(.links-as-before, .desk-as-before) .ts-dropdown .active` in `_tom-select.scss`) go
+- [ ] After 28 February 2027: rows for a finger (44 px, 48 px in the Android app) and the higher list (236 px, 256 px) on those pages too,
+  one condition less in `_tom-select.scss`
 - [ ] After 28 February: the pink ground of typed letters on online events' pages (`.links-as-before` in `_tom-select.scss`) and
   `staysAsItIs()` in `ListsToKeyboard` go
 

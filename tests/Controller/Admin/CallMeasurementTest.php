@@ -77,7 +77,15 @@ final class CallMeasurementTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
             self::assertCount(1, $crawler->filter(sprintf('[data-controller~="%s"]', $controller)));
+
+            if ($address === '/admin/call') {
+                // Shown only when this browser has a finished run
+                self::assertCount(1, $crawler->filter('form button[type="button"][data-call-measurement-phone-target="last"][data-action="call-measurement-phone#showLast"][hidden]'));
+            }
         }
+
+        // Said only once a run is there and the browser gives no sound
+        self::assertCount(1, $crawler->filter('[data-call-measurement-pictures-target="silent"][hidden] button[data-action="call-measurement-pictures#startVoice"]'));
     }
 
     public function testThePhoneAndThePicturesMeetInOneRun(): void

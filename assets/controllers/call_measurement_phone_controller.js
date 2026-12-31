@@ -28,7 +28,7 @@ const SMALL = { width: 320, height: 180 };
  * camera and receives the step's pictures. Nothing it films is kept or uploaded: pictures are counted and let go.
  */
 export default class extends Controller {
-    static targets = ['setup', 'mode', 'codec', 'detection', 'battery', 'running', 'video', 'line', 'step', 'pictures', 'result', 'text', 'batteryAfter', 'error', 'errorText', 'copied'];
+    static targets = ['setup', 'mode', 'codec', 'detection', 'battery', 'last', 'running', 'video', 'line', 'step', 'pictures', 'result', 'text', 'batteryAfter', 'error', 'errorText', 'copied'];
 
     static values = { url: String, csrfToken: String, detector: Object };
 
@@ -103,15 +103,22 @@ export default class extends Controller {
         }
     }
 
-    /** The page was loaded again in the middle of a run: it goes on by itself, and the load is counted */
-    async goOnAfterReload() {
-        let saved = null;
-
+    /** What a tab of this browser saved last - another tab's run too */
+    saved() {
         try {
-            saved = JSON.parse(localStorage.getItem(SAVED) ?? 'null');
+            return JSON.parse(localStorage.getItem(SAVED) ?? 'null');
         } catch (e) {
             // Nothing usable
+            return null;
         }
+    }
+
+    /**
+     * The page was loaded again in the middle of a run: it goes on by itself, and the load is counted. A run that is over
+     * never comes back by itself: the page starts a new one, its result waits behind a button.
+     */
+    async goOnAfterReload() {
+        const saved = this.saved();
 
         if (saved === null) {
             return;
@@ -120,9 +127,7 @@ export default class extends Controller {
         const plan = measurementPlan(saved.log.mode, saved.settings);
 
         if (stepAt(plan, Date.now() - saved.log.startedAtMs) === null) {
-            this.plan = plan;
-            this.log = new MeasurementLog({ plan, saved: saved.log });
-            this.showResult();
+            this.offerLast(saved);
 
             return;
         }
@@ -132,11 +137,8 @@ export default class extends Controller {
 
             if (run === null) {
                 // Closed meanwhile: what was measured until then is still worth reading
-                this.finished = true;
-                this.plan = plan;
-                this.log = new MeasurementLog({ plan, saved: saved.log });
-                this.log.tell('Cut short', 'the run was closed before its end');
-                this.showResult();
+                saved.log.environment['Cut short'] = 'the run was closed before its end';
+                this.offerLast(saved);
 
                 return;
             }
@@ -154,6 +156,19 @@ export default class extends Controller {
         } catch (e) {
             this.fail(e);
         }
+    }
+
+    offerLast(saved) {
+        this.last = saved;
+        this.lastTarget.hidden = false;
+    }
+
+    showLast() {
+        this.finished = true;
+        this.settings = this.last.settings;
+        this.plan = measurementPlan(this.last.log.mode, this.last.settings);
+        this.log = new MeasurementLog({ plan: this.plan, saved: this.last.log });
+        this.showResult();
     }
 
     unlockSound() {
@@ -258,6 +273,10 @@ export default class extends Controller {
             this.pictures = Array.isArray(other?.identities) ? other.identities : this.pictures;
             this.judge = other?.judge ?? null;
             this.source = other?.source ?? null;
+
+            if (other?.voice === false) {
+                this.log?.tell('Voice of the computer', 'missing for a while, so "voice recognised" is too low');
+            }
 
             if (run === null) {
                 this.log?.event('the run was closed on the server');
@@ -415,8 +434,19 @@ export default class extends Controller {
 
     save() {
         if (this.log && this.finished !== true) {
-            localStorage.setItem(SAVED, JSON.stringify({ atMs: Date.now(), log: this.log.toJSON(), settings: this.settings }));
+            this.keep();
         }
+    }
+
+    /** Never over a run that another tab began later */
+    keep() {
+        const other = this.saved();
+
+        if (other !== null && other.log.startedAtMs > this.log.data.startedAtMs) {
+            return;
+        }
+
+        localStorage.setItem(SAVED, JSON.stringify({ atMs: Date.now(), log: this.log.toJSON(), settings: this.settings }));
     }
 
     showStep() {
@@ -554,7 +584,7 @@ export default class extends Controller {
 
     async finish() {
         this.finished = true;
-        localStorage.setItem(SAVED, JSON.stringify({ log: this.log.toJSON(), settings: this.settings }));
+        this.keep();
         this.showResult();
         // The computer takes the result from the last beat, then the meeting is closed: every open minute costs
         await this.beat({ step: 'finished', result: this.textTarget.value });
@@ -595,7 +625,6 @@ export default class extends Controller {
     }
 
     again() {
-        localStorage.removeItem(SAVED);
         window.location.reload();
     }
 

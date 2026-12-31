@@ -834,6 +834,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why one rule:** every list has the same field. At normal letters nothing moves.
 - **Stays:** the pages of online events, the Results desk, the participants sheet and the competitors' list wait for March 2027.
 
+### A seller's name on an offer with large letters (31 December)
+
+- **What:** it may take a second line, also beside "Message" on a computer. What needs more ends in "…"; a word longer than the line is broken
+  without a hyphen. In a wide window the flag stands clear of "Message", and the gap beside the face does not grow with the letters.
+- **The problem:** one line left "Maximilia…" of a long name beside "Message".
+- **Why two lines:** most names fit, and the card keeps its shape. At normal letters nothing moves: one line.
+- **Turned down:** "Message" under the name on a computer too. Every card would be higher for a few very long names, and the whole name is one
+  tap away on the seller's page.
+
 ### Folds (`fold`, `dfold`, 23 December, live)
 
 - **What:** one list of lines, an arrow that turns; one column in the middle on a computer. "The Fold Rule".

@@ -21,9 +21,14 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
 - The page and the dropdown show the same list, `notifications/_sections.html.twig` ("The headings", "The rows").
 - **"A puzzler you follow added a time"** (`NotifyWhenPuzzleSolved`) goes to the followers of every member of the result,
   once each, but never to whoever saved it (2026-12-16, a player who follows their pair partner was told about their
-  own pair result). A partner among them gets `TimeAddedWithYou` instead ("X added your shared result for Y", 2026-12-28):
-  news about them, counted in the bell's number, in the bell's list. Rows written before stay times of followed puzzlers.
-  A partner who follows nobody in the result is still told nothing (docs/TODO.md).
+  own pair result).
+- **"X added your shared result for Y"** (`TimeAddedWithYou`, 2026-12-28) goes to **everybody else with an account in the
+  pair or team, whether they follow anybody or not** (since 2026-12-31; before, only to who follows somebody in it), instead of
+  the row above: news about them, counted in the bell's number, in the bell's list. Nothing to a member who blocks somebody in
+  the group; nothing for an import, a backlog marked as solved or official times saved together; a result not shown yet when
+  it is shown. "New times from people you follow" does not switch it off. Its push did not change: category `followed`, off
+  by default, and only to a member who follows somebody in the group. Somebody added by a later edit is told by
+  "X edited your shared result for Y" (group-time-editing.md). Rows written before 2026-12-28 stay times of followed puzzlers.
 - **The page is for the notifications** (2026-12-12, an Android tester: "a banner saying I denied these … takes up
   screen estate and seems impossible to hide"): the title, ⚙ (→ Notification settings, below) and the list. No status
   banner about the phone ever: granted and denied show nothing here - the state and the way to the phone's settings

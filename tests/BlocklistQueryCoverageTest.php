@@ -100,6 +100,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetExportableSolvingTimes' => self::OWN_DATA,
         'GetFeatureRequestVoters' => self::BACKGROUND,
         'GetMonthReadyToTell' => 'The job that tells of a finished month (docs/features/quiet-notices.md): each player of their own one.',
+        'GetYearAgoToTell' => 'The job that reminds of a result a year ago (docs/features/quiet-notices.md): each player of their own; none with somebody blocked either way (YearAgoRules).',
         'GetWishlistOffersToTell' => 'The job that tells of new offers from the wishlist (docs/features/quiet-notices.md): no viewer; blocks both ways between the reader and the seller are WishlistOfferRules\'s, with the reader named. Names nobody.',
         'GetForgottenStopwatches' => 'The job that reminds of a running stopwatch (docs/features/stopwatch.md "Still running"): the player row is the owner of the stopwatch, for their time zone, and only the owner is told.',
         'GetFreeTrialsEndingSoon' => self::BACKGROUND,

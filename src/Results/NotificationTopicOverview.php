@@ -87,6 +87,7 @@ readonly final class NotificationTopicOverview
             'notifyFaster' => $stored->notifyFaster,
             'notifyWishlistOffers' => $stored->notifyWishlistOffers,
             'notifyMonthReady' => $stored->notifyMonthReady,
+            'notifyYearAgo' => $stored->notifyYearAgo,
             'notifyReactions' => $stored->notifyReactions,
             'notifyComments' => $stored->notifyComments,
             'notifyCommentReplies' => $stored->notifyCommentReplies,

@@ -424,6 +424,13 @@ final readonly class PushComposer
                     $this->path('month_recap', ['month' => $month->format('Y-m')]),
                 ];
             })(),
+            NotificationType::YearAgo => [
+                $this->trans('quiet_notice.year_ago.push.' . ($n->yearAgo?->yearsBefore($n->notifiedAt) === 1 ? 'one' : 'more'), [
+                    '%puzzle%' => $n->yearAgo->puzzleName ?? '',
+                    '%year%' => $n->yearAgo?->finishedOn->format('Y') ?? '',
+                ]),
+                $n->yearAgo !== null ? $this->path('puzzle_result_detail', ['timeId' => $n->yearAgo->timeId]) : $notifications,
+            ],
             // Never composed, see forNotification()
             NotificationType::TeammateLeft, NotificationType::NamedAsTeammate => ['', $notifications],
             NotificationType::EventCommunityPhotosAdded => [

@@ -256,6 +256,12 @@
     {%- set who = {name: null, icon: 'bi-images'} -%}
     {%- set month = month_recap_told(n.notifiedAt) -%}
     {%- set text = m.sentence(path('month_recap', {month: month.month}), 'month_recap.card.title'|trans({'%month%': month.name})) -%}
+{%- elseif n.notificationType.value == 'YearAgo' -%}
+    {#- An own result of the same day of an earlier year (docs/features/quiet-notices.md): read days later, so by its date and never "today" -#}
+    {%- set testid = 'year-ago-notification' -%}
+    {%- set who = {name: null, icon: 'cal'} -%}
+    {%- set sentence -%}{{ 'quiet_notice.year_ago.line'|trans({'%puzzle%': '<b>' ~ n.yearAgo.puzzleName|e ~ '</b>', '%date%': n.yearAgo.finishedOn|format_date('long')|e})|raw }}{%- endset -%}
+    {%- set text = m.sentence(path('puzzle_result_detail', {timeId: n.yearAgo.timeId}), sentence) -%}
 {%- elseif n.isEventReminderNotification or n.isEventChangedNotification -%}
     {#- The reader's round soon, their event tomorrow (docs/features/event-reminders.md), what changed there (event-changed.md) -#}
     {%- set testid = n.isEventChangedNotification ? 'event-changed-notification' : 'event-reminder-notification' -%}

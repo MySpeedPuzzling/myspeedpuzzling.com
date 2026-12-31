@@ -114,7 +114,7 @@ corrected rule needs no new app. Native code decides nothing about privacy and n
 | page to app | `show` | `{"card": …, "tapped": bool}` - also for a change; `tapped` = this follows a start or continue on this phone |
 | page to app | `secret` | `{"secret": "…" or null}` - for the app's own calls ("Tokens"), after the push-to-start token was registered |
 | page to app | `end` | `{"id": …}` - finished, reset, deleted, switched off |
-| app to page | `tap` | as in the answer of `connect`, for a page that is already open |
+| app to page | `tap` | the tap itself, `{action, id, atMs}` - not wrapped as in the answer of `connect`; for a page that is already open. A start is never given to the page in between of a redirect (`/native/…`): it would start it and be gone |
 | app to page | `token` | `{"installationId", "environment", "cardId": null or id, "token"}`; `cardId` null = the iPhone's push-to-start token. The page registers it like a push device |
 
 **How the app reaches an open page**: a shell can only answer a message of the page. So the page also sends `tap` `{}` and `token` `{}`; the

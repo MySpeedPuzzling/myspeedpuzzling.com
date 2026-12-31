@@ -619,6 +619,9 @@ asks too, with the page's own window - one question everywhere, no texts in the 
     asks instead; the long press of Back has no menu of the screens below (choosing one popped past `backAction`).
   - Android (`LeaveGuardComponent.kt`): system Back (`HeldBack`, shared with `overlay`) and the toolbar's ←, which Hotwire
     pops past system Back. What is open over the page closes first.
+- **A sheet and a full-screen page ask too** (iPhone and iPad, from 1.6.0): their first page has no Back, only the ✕, which closed
+  it without asking. While `held`, the ✕ asks the same question, and a sheet pulled down springs back and asks. With a card open
+  over the page both close that card first, as Back does. Android asked there already: its ← and system Back go the same way.
 - **Never a dead Back**: the page says `asked` at once. Without it the shell leaves after a second (the page's process ended,
   it hangs); a new visit or an error screen releases Back on Android at once. A question nobody answered never stays
   waiting (`giveUp`), else it would swallow every later Back.

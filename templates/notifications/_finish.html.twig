@@ -49,7 +49,7 @@
                     {%- endif -%}
                 {%- endfor -%}
             </span>
-            {{ include('home_feed/_when.html.twig', {at: notification.notifiedAt}) }}
+            {{ include('home_feed/_when.html.twig', {at: notification.notifiedAt, zone: look.zone}) }}
         </div>
 
         {{ include('notifications/_finish_lines.html.twig') }}

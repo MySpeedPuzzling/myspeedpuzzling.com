@@ -73,7 +73,7 @@ minutes. When it comes and something was decided for the player since, it ends -
 for all unread ones since the player's previous push about decisions (24 hours at most): one = the text and the page of its bell
 row, several = "12 of your suggestions were approved" ("… were reviewed" once one was declined), opening the notifications. So a
 single decision comes 10 minutes later than before - nobody waits for it. The bell keeps a row for each. Turned down: a limiter
-that drops the rest (as for reactions) - the player would hear of the first one only.
+that drops the rest - the player would hear of the first one only.
 
 A decision on one's own suggestion creates no notification at all: the internal API files and approves in the reviewer's name.
 

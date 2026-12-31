@@ -34,6 +34,6 @@
     {%- endmacro -%}
 
     {%- block rows -%}
-        {{ include('notifications/_fold_about_rows.html.twig', {finishes: group.notifications, fold_key: fold.key, next_offset: fold.size > group.notifications|length ? constant('SpeedPuzzling\\Web\\Query\\GetNotifications::FOLD_ROWS') : null, since: look.since}, with_context = false) }}
+        {{ include('notifications/_fold_about_rows.html.twig', {finishes: group.notifications, fold_key: fold.key, next_offset: fold.size > group.notifications|length ? constant('SpeedPuzzling\\Web\\Query\\GetNotifications::FOLD_ROWS') : null, since: look.since, zone: look.zone}, with_context = false) }}
     {%- endblock -%}
 {%- endembed -%}

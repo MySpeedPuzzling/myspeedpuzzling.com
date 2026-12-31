@@ -7,7 +7,7 @@
     link to the profile (never to one closed to the reader); names, puzzles and texts are escaped by hand: the
     translations print with raw.
 
-    Inputs: notification (PlayerNotification), position (int), is_new (bool)
+    Inputs: notification (PlayerNotification), position (int), is_new (bool), look (NotificationLook, optional: the reader's zone for the date)
 #}
 {%- import _self as m -%}
 
@@ -501,7 +501,7 @@
     <div class="ntf-who">{{ include('notifications/_who.html.twig', who, with_context = false) }}</div>
 
     <div class="ntf-main">
-        {{ include('home_feed/_when.html.twig', {at: n.notifiedAt}) }}
+        {{ include('home_feed/_when.html.twig', {at: n.notifiedAt, zone: look.zone ?? null}) }}
         <div class="ntf-text">
             {%- if is_new %}<span class="visually-hidden" data-new-word>{{ 'new_badge'|trans }}: </span>{% endif -%}
             {{ text }}

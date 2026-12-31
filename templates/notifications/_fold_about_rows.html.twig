@@ -1,7 +1,8 @@
 {#
     The finishes of an opened fold of applause or "faster than you": picture, puzzle, who (or both times), when. A big fold
     brings its newest ones, the rest comes when the reader has scrolled to their end.
-      - finishes (list<PlayerNotification>), fold_key, next_offset (null|int: null = nothing more), since (DateTimeImmutable)
+      - finishes (list<PlayerNotification>), fold_key, next_offset (null|int: null = nothing more), since (DateTimeImmutable),
+        zone (DateTimeZone, the reader's)
 #}
 {%- for n in finishes -%}
     <li class="ntf-fold-row" data-ntf="{{ n.id }}" data-controller="row-link" data-action="click->row-link#open">
@@ -9,7 +10,7 @@
         <div class="ntf-main">
             <div class="ntf-line">
                 <span class="ntf-puzzle"><a href="{{ path('puzzle_result_detail', {timeId: n.resultTimeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-row-link-target="link">{{ n.puzzleName }}</a></span>
-                {{ include('home_feed/_when.html.twig', {at: n.notifiedAt}) }}
+                {{ include('home_feed/_when.html.twig', {at: n.notifiedAt, zone: zone}) }}
             </div>
             <div class="ntf-fold-who">
                 {%- if n.isResultReactionsNotification -%}

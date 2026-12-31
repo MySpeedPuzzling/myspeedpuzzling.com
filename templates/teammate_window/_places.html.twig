@@ -1,0 +1,32 @@
+{#
+    Who is in somebody's pair or team, and its free places with "Add" (registration.md "Own questions"). It stands in the form of the answers:
+    what is taken back is sent by a form of its own after it (_registration_answers.html.twig).
+
+    - places (TeamPlaces), round_id
+    - url: of the window (MyTeammateController, GuestTeammateController). Null: nobody can be asked for here
+    - contact_url: where the organisers can be written to, null where they left no address
+#}
+{% set part = places.team.isPair ? 'pair' : 'team' %}
+<div id="team-places-{{ round_id }}" data-team-places>
+    <ul class="own-question-mates">
+        {% for mate in places.team.mates %}<li>{{ mate }}</li>{% endfor %}
+        {% for number, wish in places.free %}
+            <li class="own-question-place" data-free-place="{{ wish ? (wish.isMine ? 'mine' : 'asked') : 'free' }}">
+                {% if wish and wish.isMine %}
+                    <span><strong>{{ wish.name }}</strong> <span class="text-muted">{{ 'registration_teammate.waits'|trans }}</span></span>
+                    {% if url %}<button type="submit" form="take-back-{{ round_id }}" name="take_back" value="{{ wish.id }}" class="link-button link-button--quiet" aria-label="{{ 'registration_teammate.take_back_name'|trans({'%name%': wish.name}) }}">{{ 'registration_teammate.take_back'|trans }}</button>{% endif %}
+                {% elseif wish %}
+                    <span class="text-muted">{{ 'registration_teammate.asked_by_another'|trans }}</span>
+                {% else %}
+                    <span class="text-muted">{{ ('registration_question.' ~ part ~ '.free_place')|trans({'%number%': number}) }}</span>
+                    {% if url and places.canAsk %}<a href="{{ url }}" class="btn btn-outline-primary" data-turbo-frame="modal-frame" data-add-teammate aria-label="{{ ('registration_teammate.add_to.' ~ part)|trans({'%number%': number}) }}">{{ 'registration_teammate.add'|trans }}</a>{% endif %}
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    {% if places.declined %}<div class="form-text mt-0 mb-2" data-teammate-declined>{{ 'registration_teammate.declined'|trans({'%name%': places.declined.name}) }}</div>{% endif %}
+    {% if places.free and not (url and places.team.isNameOpen) %}
+        {% set organisers %}{% if contact_url|default(null) %}<a href="{{ contact_url }}" class="link-underline text-reset"{% if contact_url starts with 'http' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'registration_answers.write_to_organisers'|trans }}</a>{% else %}{{ 'registration_answers.write_to_organisers'|trans }}{% endif %}{% endset %}
+        <div class="form-text mt-0 mb-2">{{ 'registration_question.to_add_somebody'|trans|e|replace({'%write%': organisers})|raw }}</div>
+    {% endif %}
+</div>

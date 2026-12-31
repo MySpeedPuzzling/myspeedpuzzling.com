@@ -21,6 +21,11 @@ readonly final class PersonsTeam
         public bool $isNameOpen,
         /** @var list<string> the others in it */
         public array $mates,
+        /** @var list<TeammateWish> asked for on its free places, the oldest first, and the reader's own the organisers said no to */
+        public array $wishes = [],
+        public bool $isPair = false,
+        // How many others one pair or team of the round has
+        public int $partners = 0,
     ) {
     }
 }

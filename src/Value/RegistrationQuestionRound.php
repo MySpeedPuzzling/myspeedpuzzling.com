@@ -22,6 +22,11 @@ readonly final class RegistrationQuestionRound
     /** The others in one pair or team of it - as many as a question may name where nobody said how many a team has */
     public function partners(): int
     {
-        return min(($this->expectedTeamSize ?? RegistrationQuestion::MAX_PEOPLE + 1) - 1, RegistrationQuestion::MAX_PEOPLE);
+        return self::partnersOf($this->expectedTeamSize);
+    }
+
+    public static function partnersOf(null|int $expectedTeamSize): int
+    {
+        return min(($expectedTeamSize ?? RegistrationQuestion::MAX_PEOPLE + 1) - 1, RegistrationQuestion::MAX_PEOPLE);
     }
 }

@@ -72,6 +72,7 @@
                 contact_url: contact_url,
                 known_contact_url: known_contact_url,
                 suggests: true,
+                teammate_route: {name: 'my_teammate', parameters: {competitionId: competition.id}, csrf_id: constant('SpeedPuzzling\\Web\\Controller\\MyTeammateController::CSRF_PREFIX') ~ competition.id},
             }, with_context: false) }}
         {% endif %}
         {% if answers is null or answers.canChange %}

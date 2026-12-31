@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use DateTimeZone;
 use IntlTimeZone;
 
 /**
@@ -139,6 +140,14 @@ final class TimezoneIdentifier
         $main = CountryCode::fromCode($countryCode)?->defaultTimezone();
 
         return in_array($main, $zones, true) ? $main : $zones[0] ?? null;
+    }
+
+    /**
+     * Whose days a player's lists are cut by: their time zone, else their country's main zone, else UTC
+     */
+    public static function daysOf(null|string $timezone, null|string $countryCode): DateTimeZone
+    {
+        return new DateTimeZone(self::normalize($timezone) ?? self::mainOf($countryCode) ?? 'UTC');
     }
 
     /**

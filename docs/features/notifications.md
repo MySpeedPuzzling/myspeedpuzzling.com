@@ -132,7 +132,8 @@ folds the same way in a row of its own (`_fold_about.html.twig`, `NotificationFo
   the picking would have turned eight rows into one or two.
 - **Under "For you" and "Earlier" one per month** (the reader's months): "Earlier" has no end, and a fold that grew for ever would
   say nothing. Its name (`applause-earlier-2026-11`, `data-fold`) stays the same however much comes in, so an open one is found
-  again after Back (`notifications_place_controller.js`).
+  again after Back (`notifications_place_controller.js`). The dates at the bell's rows are of the reader's days too (`look.zone`), so a
+  row of November never says "1 Dec".
 - **The newest 20 finishes come with it** (`GetNotifications::FOLD_ROWS`), the next ones when the reader has scrolled to their end
   (`notifications_fold`, a lazy frame that knows the look of its list; one that fails says so, `docs/design-system/loading.md`).
 - **Everybody is counted once**, however many finishes they applauded (`peopleOfFolds()`, one statement for all folds of the
@@ -142,7 +143,8 @@ folds the same way in a row of its own (`_fold_about.html.twig`, `NotificationFo
   "solved twice".
 - **New** = one new finish in it is enough. "Show all, 3 more new" counts the finishes inside as shown.
 - The bell's number is unchanged: it counts finishes with news, not folds.
-- The followed puzzlers' times, the push note and the counts read the same rows as before: `forPlayer()` without a look and
+- **The phone** has one note for all applause, at most every three hours, with the same words (`docs/features/home-feed/phase-3-reactions-share.md`).
+- The followed puzzlers' times and the counts read the same rows as before: `forPlayer()` without a look and
   `oneForPlayer()` pick by time.
 
 ## New and seen (2026-12-17)
@@ -227,7 +229,8 @@ is switched off in one place:
 - **the phone**: only once a phone of the player is registered (`GetPushTargets::hasDevice()`), on the web too. In an app the phone's permission
   stands on top of the topic until then, with "Turn on" (or "Open phone settings" after a no), so that nobody misses the switches without a way
   to them; once allowed the page is fetched again and has them. The switches are for all their phones. A kind with one bell switch that is off (followed, reactions, faster) has its phone line greyed and says why, the moment the bell's
-  switch is flipped (`.ns-off-in-bell`, CSS `:has()`); its own value is kept;
+  switch is flipped (`.ns-off-in-bell`, CSS `:has()`); its own value is kept. Under Reactions the phone's line says "At most once every 3 hours."
+  (`NotificationKind::phoneHelpKey()`, the limiter `push_reactions_per_player`);
 - **e-mail**: switches, for the unread messages also how often. The activity e-mail and the feature requests are a choice. The e-mail about
   a spreadsheet import stands in "Events and results": its line in the bell and its push are of that kind (`PushCategory::Events`).
 

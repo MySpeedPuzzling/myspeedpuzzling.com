@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Value\RegistrationOwnAnswersRead;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
 use SpeedPuzzling\Web\Value\RegistrationQuestionRefusal;
+use SpeedPuzzling\Web\Value\TeammateWishRefusal;
 
 /**
  * The organiser's own questions in a registration (docs/features/competitions-management/registration.md "Own questions"): whom
@@ -238,6 +239,44 @@ readonly final class RegistrationOwnQuestions
         foreach ($renamed as [$entity, $teamId, $name]) {
             $this->renameTeam($entity, $teamId, $name, $now);
         }
+    }
+
+    /**
+     * The question about the pair or team of this round, when it asks who plays in it
+     */
+    public function aboutTeamIn(Competition $competition, string $roundId): null|RegistrationQuestion
+    {
+        if ($competition->asksOwnRegistrationQuestions() === false) {
+            return null;
+        }
+
+        foreach ($this->questionRepository->ofCompetition($competition->id->toString()) as $entity) {
+            $question = $entity->question();
+
+            if ($question->kind === RegistrationQuestionKind::PairOrTeam && $question->isAside === false && $question->asksPeople && in_array($roundId, $question->roundIds, true)) {
+                return $question;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Somebody asked for on a free place, by the same rules as a name in an answer: the account stays only when it was offered to them
+     *
+     * @param null|string $askerId whose account it is - only they pick others from the suggestions
+     */
+    public function readTeammate(Competition $competition, RegistrationQuestion $question, string $name, null|string $pickedPlayerId, null|string $askerId): RegistrationNamedPerson|TeammateWishRefusal
+    {
+        $answer = $question->read(new RegistrationOwnAnswer(people: [new RegistrationNamedPerson($name, $pickedPlayerId)]));
+
+        if ($answer instanceof RegistrationQuestionRefusal) {
+            return $answer === RegistrationQuestionRefusal::PersonNameTooLong ? TeammateWishRefusal::NameTooLong : TeammateWishRefusal::NameInvalid;
+        }
+
+        $offered = $this->offered($competition, new RegistrationOwnAnswers([$question->id => $answer]), $askerId);
+
+        return self::withAccounts($answer, $offered)->people[0] ?? TeammateWishRefusal::NameMissing;
     }
 
     /**

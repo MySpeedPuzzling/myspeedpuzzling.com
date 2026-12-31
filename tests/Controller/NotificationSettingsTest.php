@@ -167,6 +167,12 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertCount(0, $followed->filter('.ns-kind-help'));
         self::assertStringNotContainsString('this can be a lot', $followed->filter('.ns-row-way')->eq(0)->text());
         self::assertStringContainsString('this can be a lot', $followed->filter('.ns-row-way')->eq(1)->text());
+
+        // How often applause may come is said beside the phone's switch alone (push_reactions_per_player)
+        $reactions = $browser->request('GET', self::URL . '/puzzling')->filter('[data-testid="notification-kind-reactions"]');
+        self::assertSame('Applause on your results', $reactions->filter('.ns-kind-help')->text());
+        self::assertStringNotContainsString('3 hours', $reactions->filter('.ns-row-way')->eq(0)->text());
+        self::assertStringContainsString('At most once every 3 hours.', $reactions->filter('.ns-row-way')->eq(1)->text());
     }
 
     /**

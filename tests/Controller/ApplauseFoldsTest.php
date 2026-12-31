@@ -148,6 +148,33 @@ final class ApplauseFoldsTest extends WebTestCase
         self::assertSame(2 * 16, $folded);
     }
 
+    /**
+     * The month of a fold and the dates in it are both of the reader's own days
+     */
+    public function testAtTheEdgeOfAMonthTheDateBelongsToTheReadersMonth(): void
+    {
+        $this->db()->executeStatement("UPDATE player SET timezone = 'America/New_York' WHERE id = :reader", ['reader' => self::READER]);
+        // 1 September, 2:00 UTC: still 31 August, 22:00 in New York, and 4:00 of the first in Prague
+        $edge = 43 * self::DAY + 10 * 60;
+        $this->applauded($edge, by: [PlayerFixture::PLAYER_REGULAR], read: true);
+
+        for ($finish = 1; $finish <= GetNotifications::FOLD_ROWS; $finish++) {
+            $this->applauded($edge + $finish, by: [PlayerFixture::PLAYER_REGULAR], read: true);
+        }
+
+        $this->notify(self::NEWS, $edge, read: true);
+        $list = $this->dropdown();
+        $fold = $list->filter('.ntf-fold');
+        self::assertSame('applause-earlier-2026-08', $fold->attr('data-fold'));
+        $more = $this->frame($fold->filter('turbo-frame'));
+
+        foreach ([$fold->filter('time'), $more->filter('time'), $list->filter('[data-type="' . self::NEWS . '"] time')] as $dates) {
+            self::assertGreaterThan(0, count($dates));
+            self::assertSame(['31 Aug'], array_values(array_unique($dates->each(static fn (Crawler $date): string => $date->text()))));
+            self::assertStringContainsString('31 Aug 2026, 2', (string) $dates->first()->attr('title'));
+        }
+    }
+
     public function testEverybodyIsCountedOnceAndOnlyWhoTheReaderMaySeeIsNamed(): void
     {
         $this->applauded(minutesAgo: 1, by: [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE]);
@@ -226,6 +253,9 @@ final class ApplauseFoldsTest extends WebTestCase
         self::assertSame('John Doe was faster than you on 2 puzzles', $this->sentence($folds->first()));
         self::assertStringContainsString('John Doe · 01:00:00 vs your 02:00:00', $folds->first()->filter('.ntf-fold-who')->first()->text());
         self::assertSame('Admin User applauded 2 of your finishes', $this->sentence($folds->last()));
+        // A number never stands at the end of a line without its word
+        self::assertStringContainsString("2\u{00A0}puzzles", $folds->first()->text());
+        self::assertStringContainsString("2\u{00A0}of your finishes", $folds->last()->text());
 
         // Somebody else on one of the two puzzles
         $theirs = $this->finish(PlayerFixture::PLAYER_ADMIN, minutesAgo: 0, seconds: 3500, puzzleOf: $mine);
@@ -269,7 +299,7 @@ final class ApplauseFoldsTest extends WebTestCase
 
     private function sentence(Crawler $row): string
     {
-        return str_replace('New: ', '', $row->filter('.ntf-fold-line')->text());
+        return str_replace(['New: ', "\u{00A0}"], ['', ' '], $row->filter('.ntf-fold-line')->text());
     }
 
     /**

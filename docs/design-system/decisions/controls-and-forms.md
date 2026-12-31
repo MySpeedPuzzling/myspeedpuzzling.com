@@ -863,6 +863,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The rounds of a registration ask too** (ours, 29 December), with and without an account: ticks that look like a registration are
   easily left unsaved. Only a tick of the person's own counts, not the ones an e-mail's link set. The first choice asks nothing.
 - **"Fix time" of a hidden result does not ask** (ours): it holds hardly more than a time, which is quickly typed again.
+- **The organisers' pages ask at the apps' own Back too** (ours, 31 December). **The problem:** the phone's Back left "Add an event" at
+  once and the typed name was gone, while the page's own Back asked. **Why this way:** the same question in the same words, so nothing
+  new to learn; one change in the script all these forms share, so no page can forget it. The online events' own pages wait until
+  after 28 February 2027.
 - **Turned down:** the phones' own box in the apps, because Edit profile already asks with the page's window there; a question at a
   second tap on the same tab or a push message, which needs new apps.
 

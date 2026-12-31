@@ -57,6 +57,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetAchievementRarity' => self::AGGREGATE,
         'GetAdminCompetitions' => self::ADMIN,
         'GetPuzzleMergeOverlap' => 'The merge review (admins and moderators): who has results on more than one of the reported puzzles and what the merge does with them - moderation tooling sees everyone by design; private players are masked through PrivateProfileAccess.',
+        'GetRoundCard' => 'The lock screen card of a round (a phone\'s own player is the only viewer): their table, their time and place, and how many finished - no other person is on it, the partner included. BlocklistCanaryTest pins it.',
         'GetEventClaimBlocks' => self::ADMIN,
         'GetAdminOrganizations' => self::ADMIN,
         'GetAdminReferralDetail' => self::ADMIN,

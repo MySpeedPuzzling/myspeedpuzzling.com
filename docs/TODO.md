@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The card of a round on the lock screen (`docs/features/mobile-apps/lock-screen.md` "A round", 2026-12-31)
+
+- [ ] On a real iPhone and a real Android phone, against APNs and FCM themselves, before `LIVE_CARD_PUSHES=1`: what the phone does with a start when
+  Live Activities are off in its settings (does it still say the alert?), whether the card's token comes with the app closed, the second start at the
+  beginning of the round, one round after another, the countdown at 0:00, the count every minute
+- [ ] `own_round` in the apps opens the competition page without what the path configuration says for `compete_page` (no pull to refresh), like
+  the personal link `compete_link`. A rule for it, or the app follows the redirect
+- [ ] After 28 February 2027: `GetRoundCard::people()` loses its condition with `GetDueEventReminders::ONLINE_EVENTS_FROM`
+
 ## Puzzle chess (`docs/features/puzzle-chess.md`, 2026-12-31)
 
 - [ ] A whole game on a real iPhone and a real Android phone, in the browser and in both apps: two hands at once, the locked phone, Back in the app's
@@ -191,7 +200,10 @@ that would otherwise be forgotten. Newest section on top.
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
-  `@media (max-width: 18.75rem)`): until then the header of an online event's page is wider than a phone with large letters
+  `@media (max-width: 18.75rem)`), in the number of messages and the bell and in `.navbar-tool-icon-box` below them: until then the header
+  of an online event's page is wider than a phone with large letters (an organiser at 320 px from 165 %, up to 390 px at 200 %)
+- [ ] The number of messages in the header from 100 on: "99+" in the wide shape, like the bell (three digits fill the round one to its edges;
+  `messaging/_unread_badge.html.twig`). Look at 320 px then: the bell beside it has to be seen
 - [ ] After 28 February 2027: `online-event-rounds` goes (`_times.scss`, `_event-rounds.scss`, `page_body_class` of five pages): the rows of a round
   and of a standing stand on two storeys with large letters at online events too, and "You" goes under one's own name there
 - [ ] A round at 320 px and normal letters: a long word in somebody's name still breaks ("Christophe / r"). The two gaps keep their column
@@ -1347,6 +1359,7 @@ every modal and sheet on the site and in the apps and unify:
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 
+- [ ] On a phone "Show more" is as wide as its words; every other "Show more" is as wide as its list (`.show-more-button`)
 - [ ] After the deploy (Claude): the prune crontab line on lily (`47 3 * * *`; no system-cards cron in v1), then
   `myspeedpuzzling:feed:backfill --days=1` at night (timed), then `--days=30`; read-only `EXPLAIN` of the feed
   statements on production before the flag goes on

@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { Dropdown } from 'bootstrap';
 import * as Turbo from '@hotwired/turbo';
 import { COALESCE_MS } from '../refresh_coalesce.js';
+import { pressAgain, wordsUnder } from '../show_more_late.js';
 
 /**
  * Home's feed (docs/features/home-feed/phase-2-feed.md): infinite scroll, the chips (in place - no navigation), "↑ N new"
@@ -22,6 +23,8 @@ import { COALESCE_MS } from '../refresh_coalesce.js';
 const POLL_MS = 60000;
 const IDLE_STOP_MS = 30 * 60 * 1000;
 const SLOW_MS = 300;
+// The grey shapes of the next page do not wait for ever
+const NEXT_PAGE_LIMIT_MS = 15000;
 const SEEN_MIN_VISIBLE_MS = 2000;
 const NEW_HIGHLIGHT_MS = 1600;
 
@@ -177,21 +180,42 @@ export default class extends Controller {
             next.classList.add('is-loading');
             this.listTarget.setAttribute('aria-busy', 'true');
         }, SLOW_MS);
+        const abort = new AbortController();
+        this.nextAbort = abort;
+        // "Show more" was tapped: the ring turns in it, and after ten seconds it says so and offers "Try again" (show_more_late.js)
+        const button = next.dataset.manual === 'true' ? next.querySelector('a') : null;
+        const ring = button?.querySelector('[data-show-more-wheel]');
+        const limit = button === null ? window.setTimeout(() => abort.abort(), NEXT_PAGE_LIMIT_MS) : null;
+        let isLetGo = false;
+        button?.addEventListener('show-more:again', () => {
+            isLetGo = true;
+            abort.abort();
+        }, { once: true });
+        next.querySelector('.show-more-late')?.remove();
+        ring?.classList.remove('d-none');
 
         try {
-            const html = await this.fetchText(next.dataset.url);
+            const html = await this.fetchText(next.dataset.url, abort.signal);
             const fragment = document.createRange().createContextualFragment(html);
             next.replaceWith(fragment);
             this.numberArticles();
         } catch {
-            // A failed page shows its "Show more" (it was only there for keyboards): a tap tries again
+            // A page that failed or took too long shows its "Show more" (it was only there for keyboards): a tap tries again. It
+            // stands in the room of the grey shapes, so nothing moves
             next.classList.remove('is-loading');
+            next.classList.toggle('has-room', button === null || next.classList.contains('has-room'));
             next.dataset.manual = 'true';
             next.querySelector('.hf-skeleton')?.remove();
             next.querySelector('a.visually-hidden-focusable')?.classList.replace('visually-hidden-focusable', 'btn');
             next.querySelector('a.btn')?.classList.add('btn-outline-primary', 'hf-show-more');
+            ring?.classList.add('d-none');
+
+            if (button !== null && !isLetGo && next.isConnected) {
+                wordsUnder(button, document.getElementById('toast-container')?.dataset.lostView ?? '', (tap) => pressAgain(button, tap));
+            }
         } finally {
             window.clearTimeout(slow);
+            window.clearTimeout(limit);
             this.listTarget.setAttribute('aria-busy', 'false');
             this.loadingNext = false;
             this.observeNext();
@@ -200,8 +224,8 @@ export default class extends Controller {
 
     // A next page's fragment - infinite scroll's only request. Before 2026-12-09 this method was missing: every load
     // threw, the catch above turned the sentinel manual, and the list never grew by scrolling
-    async fetchText(url) {
-        const response = await fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
+    async fetchText(url, signal) {
+        const response = await fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin', signal });
 
         if (!response.ok) {
             throw new Error(String(response.status));
@@ -334,6 +358,8 @@ export default class extends Controller {
             }
 
             list.innerHTML = html;
+            // The old list's next page is not wanted any more, and the new list's must not wait for it
+            this.nextAbort?.abort();
             this.top = response.headers.get('X-Feed-Top') ?? '';
             this.writeState();
             this.numberArticles();

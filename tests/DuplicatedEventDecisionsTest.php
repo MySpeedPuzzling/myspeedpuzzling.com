@@ -122,6 +122,8 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
         'participant_sheet_change_receipt' => self::HAPPENED,
         'partner_listing' => self::HAPPENED,
         'puzzle_solving_time' => self::HAPPENED,
+        // What the phones of its people were last told
+        'round_card' => self::HAPPENED,
         'round_result_change_receipt' => self::HAPPENED,
         'round_unofficial_result' => self::HAPPENED,
         'sell_swap_list_item_event' => self::HAPPENED,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\LiveCard\SaysRoundCards;
 use SpeedPuzzling\Web\Message\PrepareStopwatch;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
@@ -80,6 +81,7 @@ use SpeedPuzzling\Web\Message\GrantModeratorRole;
  */
 final class PrivateProfileCanaryTest extends WebTestCase
 {
+    use SaysRoundCards;
     use WithRankingData;
 
     use InteractsWithLiveComponents;
@@ -5504,6 +5506,19 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 }
             }
         }
+    }
+
+    /**
+     * The card of a round on the lock screen, read by whoever holds the partner's phone
+     */
+    public function testTheCardOfARoundNeverNamesHer(): void
+    {
+        self::createClient();
+        $this->pairInARound(PlayerFixture::PLAYER_REGULAR, self::OWNER, self::OWNER_NAME);
+        $said = $this->everythingTheRoundCardSaysTo(PlayerFixture::PLAYER_REGULAR);
+
+        self::assertStringNotContainsString(self::OWNER_NAME, $said);
+        self::assertStringNotContainsString(self::OWNER, $said);
     }
 
     /**

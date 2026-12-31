@@ -17,11 +17,9 @@ use Symfony\Component\Finder\Finder;
 final class CardFrameGuardTest extends TestCase
 {
     private const string ERROR = 'the red frame of an error';
-    private const string NOTICE = 'a message, becomes a notice';
 
     /** @var array<string, array{int, string}> template => [how many, why it is coloured] */
     private const array COLOURED = [
-        'data_import/_answer_said_message.html.twig' => [1, self::NOTICE],
         'data_import/_to_fix_group.html.twig' => [1, self::ERROR],
         'data_import/sheet.html.twig' => [1, self::ERROR],
     ];

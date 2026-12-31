@@ -9,6 +9,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: online events are reminded of by themselves from 1 March (`GetDueEventReminders::ONLINE_EVENTS_FROM`).
   Take the constant and its condition out, and look at the first online event with it.
 
+## The hint for a start in the early hours (`templates/competition/_start_time_hint.html.twig`, 2026-12-31)
+
+- [ ] On a phone it says "Starting at 12 AM … choose 12 PM" while the field above it may show "00:00". Look on a real iPhone and
+  Android phone, set to 12 and to 24 hours, how the field shows the time, then let the hint say it the same way.
+
 ## The list under a field on a phone (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard", 2026-12-30)
 
 - [ ] Walk the add form with `LISTS_TO_KEYBOARD` on real phones: Safari, Chrome, both apps; Brand → Puzzle → save, the ×, "Done" and Back

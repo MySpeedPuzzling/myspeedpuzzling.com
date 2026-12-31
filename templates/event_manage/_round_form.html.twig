@@ -122,7 +122,7 @@
                     {# A league night whose day is not known yet (RoundDay) #}
                     {% if form.dayUnknown is defined %}<div class="mng-field--wide" data-round-day-unknown>{{ form_row(form.dayUnknown, {attr: week_field ? {'data-round-day-unknown-target': 'checkbox'} : {}}) }}</div>{% endif %}
                 </div>
-                {{ start_time_hint.alert(start.vars.value, start_zone_label, 'mt-3', true) }}
+                {{ start_time_hint.alert(start.vars.value, start_zone_label, 'mt-3') }}
             </div>
         </div>
     </section>

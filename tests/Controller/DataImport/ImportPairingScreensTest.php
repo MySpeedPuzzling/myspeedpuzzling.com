@@ -918,16 +918,16 @@ final class ImportPairingScreensTest extends WebTestCase
         self::assertSame($return, $refused->filter('[data-testid="import-flow-back-link"]')->attr('href'));
         self::assertSame($return, $refused->filter('[data-testid="import-row-form"] input[name="return"]')->attr('value'));
 
-        // Saved: back to where the player came from, which names the row - fixed in view, the page being scrolled
+        // Saved: back to where the player came from, which names the row in the floating message, the page being scrolled
         // to the group. The row's own group (it was its only row) is gone by then: the list of groups it is
         $piecesKey = (string) $toFix->filter('[data-testid="import-to-fix-group"]')->eq(1)->filter('input[name="group"]')->first()->attr('value');
         $this->browser->request('POST', $base . '/rows/' . $row5, ['_token' => $token, 'stamp' => $stampOf($row5), 'action' => 'save', 'return' => $base . '/to-fix#group-' . $piecesKey, 'answers' => ['pieces' => '500']]);
         self::assertResponseRedirects($base . '/to-fix#import-to-fix-count');
         $back = $this->browser->followRedirect();
-        self::assertStringContainsString('Row 5 is saved. We can read all of it now.', $back->filter('[data-testid="import-saved-notice"]')->text());
+        self::assertStringContainsString('Row 5 is saved. We can read all of it now.', $back->filter('.floating-message[data-flash="success"]')->text());
         self::assertCount(1, $back->filter('[data-testid="import-to-fix-page"] #import-to-fix-count'));
         // Said once
-        self::assertCount(0, $this->browser->request('GET', $base . '/to-fix')->filter('[data-testid="import-saved-notice"]'));
+        self::assertCount(0, $this->browser->request('GET', $base . '/to-fix')->filter('.floating-message[data-flash="success"]'));
 
         // A group that is still there keeps its anchor (below: the way back travels on unchanged)
         // "Save and fix the next one" is offered while another row needs a look, and takes the way back along

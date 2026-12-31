@@ -609,7 +609,7 @@ final class DraftCanaryTest extends WebTestCase
             self::assertStringContainsString($name, $week->filter('#popular-strip-events')->text(), 'No canary: the published event is not at events this week.');
             self::assertStringContainsString('Draftwood Hollow', $week->filter('#popular-strip-events')->text(), 'No canary: the card does not show its place.');
             self::assertStringContainsString('draft-canary-logo', $week->filter('#popular-strip-events')->html(), 'No canary: the card does not show its logo.');
-            self::assertStringContainsString($name, $week->filter('#puzzle-list-item-' . $weekRow . ' .popular-chip-event')->attr('title') ?? '', 'No canary: the published event is not the row\'s chip.');
+            self::assertStringContainsString($name, $week->filter('#puzzle-list-item-' . $weekRow . ' [data-popular-chip="event"]')->attr('title') ?? '', 'No canary: the published event is not the row\'s chip.');
             $allTime = $browser->request('GET', '/en/puzzle?period=all-time');
             self::assertStringContainsString($name, $allTime->filter('#puzzle-list-item-' . $allTimeRow)->outerHtml(), 'No canary: All time\'s row does not name the published event\'s tag.');
 

@@ -232,6 +232,20 @@ final class PushSoftAskTest extends WebTestCase
         self::assertTrue($settings['messages']);
     }
 
+    public function testFollowedTimesTheyNeverTouchedComeOnAfterAnotherSwitch(): void
+    {
+        $browser = $this->signedIn(self::IOS_UA, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditPushSettings(PlayerFixture::PLAYER_WITH_FAVORITES, ['marketplace' => false]));
+
+        $this->switchOnFollowed($browser);
+
+        self::assertResponseIsSuccessful();
+        $settings = self::getContainer()->get(GetPushTargets::class)->settingsOf(PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertTrue($settings['followed']);
+        self::assertFalse($settings['marketplace']);
+    }
+
     public function testFollowedOnWithoutASettingsRowKeepsTheDefaults(): void
     {
         $browser = $this->signedIn(self::ANDROID_UA);

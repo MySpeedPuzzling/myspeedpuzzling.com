@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { say } from '../floating_message.js';
 
 /*
  * The settings pages (docs/features/settings.md): a switch saves as it is flipped, like the phones' own settings - no
@@ -15,8 +16,8 @@ import { Controller } from '@hotwired/stimulus';
  * - **A failure puts the form back** to what was last stored (switches, selects, radios), so the page never shows a value
  *   that was not saved, and it keeps saying it could not save until the next save succeeds.
  * - **Said where the player looks**: "✓ Saved" next to the changed row's label for a moment, a failure under it. The words
- *   come from the page's status line (`.ns-toast`, settings/_saved_line.html.twig), which screen readers read out; it is
- *   shown itself only when the changed control has no row.
+ *   come from the page's invisible status line (settings/_saved_line.html.twig), which screen readers read out. Without a row
+ *   "Saved" is the floating message, and a failure stands at the end of the form: that message leaves by itself.
  * - A row's help may depend on its switch: `data-ns-when="on|off"`.
  * - `reload` (value): show the page again once saved - the change takes the switch itself away.
  */
@@ -181,37 +182,42 @@ export default class extends Controller {
     }
 
     announce(saved, rows) {
-        const toast = document.querySelector('.ns-toast');
+        const line = document.querySelector('.settings-said');
 
-        if (toast === null) {
+        if (line === null) {
             return;
         }
 
-        const savedWords = toast.querySelector('.ns-toast-saved');
-        const failedWords = toast.querySelector('.ns-toast-failed');
+        const savedWords = line.querySelector('[data-said="saved"]');
+        const failedWords = line.querySelector('[data-said="failed"]');
+        const floats = saved && rows.size === 0;
 
         // A new answer replaces what was said before
         document.querySelectorAll('.ns-row-saved, .ns-row-failed').forEach((note) => note.remove());
         rows.forEach((failedOn, row) => this.noteIn(row, saved, saved ? savedWords : failedWords, failedOn));
 
-        savedWords.hidden = !saved;
+        // The floating message is read out by itself
+        savedWords.hidden = !saved || floats;
         failedWords.hidden = saved;
-        toast.classList.toggle('is-shown', rows.size === 0);
-        toast.classList.toggle('is-failed', !saved);
-        clearTimeout(this.constructor.toastTimer);
+        clearTimeout(this.constructor.savedTimer);
 
-        // "Saved" for a moment; "Could not save" stays until a save succeeds
-        if (saved) {
-            this.constructor.toastTimer = setTimeout(() => {
-                toast.classList.remove('is-shown');
+        if (floats) {
+            say(savedWords.textContent.trim());
+        } else if (saved) {
+            // For a moment; "Could not save" stays until a save succeeds
+            this.constructor.savedTimer = setTimeout(() => {
                 savedWords.hidden = true;
                 document.querySelectorAll('.ns-row-saved').forEach((note) => note.remove());
             }, SAVED_FOR_MS);
+        } else if (rows.size === 0) {
+            const note = this.note(false, failedWords);
+            note.classList.add('ns-row');
+            this.element.append(note);
         }
     }
 
     // Read out by the status line - here only for the eyes
-    noteIn(row, saved, words, failedOn) {
+    note(saved, words, failedOn) {
         const note = document.createElement('span');
         note.className = saved ? 'ns-row-saved' : 'ns-row-failed';
         note.setAttribute('aria-hidden', 'true');
@@ -221,9 +227,14 @@ export default class extends Controller {
             note.lastChild.textContent = failedOn;
         }
 
-        const label = row.querySelector('.ns-row-label');
+        return note;
+    }
 
+    noteIn(row, saved, words, failedOn) {
+        const note = this.note(saved, words, failedOn);
+        const label = row.querySelector('.ns-row-label');
         const head = row.querySelector('.ns-row-head');
+        const height = row.offsetHeight;
 
         if (saved && head !== null) {
             // After the ⓘ, so nothing moves under the finger
@@ -232,6 +243,13 @@ export default class extends Controller {
             label.append(note);
         } else {
             (row.querySelector('.ns-row-main') ?? row).append(note);
+        }
+
+        // No room behind the name: only the tick, else the rows below move down and up again under the next tap. The word is
+        // still read out from the status line
+        if (saved && row.offsetHeight > height) {
+            note.lastChild.remove();
+            note.classList.add('is-tick');
         }
     }
 }

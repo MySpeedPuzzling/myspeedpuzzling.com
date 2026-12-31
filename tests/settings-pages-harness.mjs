@@ -66,7 +66,8 @@ const html = `<!doctype html><html><body>
     </div>
     <form id="features" method="post" action="/en/settings/features" data-controller="settings-autosave">${row('streak', 'f[streak]', true)}</form>
     <form id="reloading" method="post" action="/en/settings/privacy" data-controller="settings-autosave" data-settings-autosave-reload-value="true">${row('ended', 'v[ended]', true)}</form>
-    <div class="ns-toast"><span class="ns-toast-saved" hidden><i></i>Saved</span><span class="ns-toast-failed" hidden><i></i>Failed</span></div>
+    <div class="settings-said"><span data-said="saved" hidden><i></i>Saved</span><span data-said="failed" hidden><i></i>Failed</span></div>
+    <div id="toast-container"></div>
 </div>
 <div data-controller="native-leave-guard" data-native-leave-guard-windows-value="true"></div>
 <div id="profile" data-controller="profile-form native-leave-guard" data-action="native-leave-guard:back->profile-form#askBeforeNativeBack" data-profile-form-code-value="#EMMA" data-profile-form-refused-value="false">
@@ -184,7 +185,8 @@ await check('"Saved" stands next to the switch and the help follows it', async (
     requests.at(-1).answer(true);
     await tick();
     if ($('row-streak').querySelector('.ns-row-head .ns-row-saved')?.textContent !== 'Saved') return 'no "Saved" in the row';
-    if (window.document.querySelector('.ns-toast').classList.contains('is-shown')) return 'said twice';
+    if (window.document.querySelector('[data-said="saved"]').hidden) return 'not read out';
+    if (window.document.getElementById('toast-container').childElementCount !== 0) return 'said twice';
     await tick(1850);
     if ($('row-streak').querySelector('.ns-row-saved')) return '"Saved" never goes';
 });

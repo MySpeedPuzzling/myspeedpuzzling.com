@@ -34,7 +34,13 @@ const html = `<!doctype html><html><body>
     <input type="radio" id="fr-upvoted" name="notification_settings_email[featureRequestEmails]" value="upvoted" checked>
     <input type="hidden" name="notification_settings_email[_token]" value="t2">
 </form>
-<div class="ns-toast" role="status"><span class="ns-toast-saved" hidden>Saved</span><span class="ns-toast-failed" hidden>Failed</span></div>
+<form id="rows" name="rows" method="post" action="/en/notification-settings" data-controller="settings-autosave">
+    <div class="ns-row" id="long-row"><label class="ns-row-main" for="long"><span class="ns-row-label">A long name</span></label><input type="checkbox" id="long" name="rows[long]" value="1" checked></div>
+    <div class="ns-row" id="short-row"><label class="ns-row-main" for="short"><span class="ns-row-label">Name</span></label><input type="checkbox" id="short" name="rows[short]" value="1" checked></div>
+</form>
+<div class="settings-said" role="status"><span data-said="saved" hidden><i></i>Saved</span><span data-said="failed" hidden>Failed</span></div>
+<div id="toast-container"></div>
+<template id="floating-message-template"><div data-kind="done"><p data-floating-message-text></p></div><div data-kind="trouble"><p data-floating-message-text></p></div></template>
 </body></html>`;
 
 const dom = new JSDOM(html, { url: 'https://msp.test/en/notification-settings' });
@@ -67,12 +73,16 @@ const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
 await tick(20);
 
 const $ = (id) => window.document.getElementById(id);
-const toast = window.document.querySelector('.ns-toast');
-const shown = () => toast.classList.contains('is-shown');
-const failedShown = () => shown() && !toast.querySelector('.ns-toast-failed').hidden;
-const savedShown = () => shown() && !toast.querySelector('.ns-toast-saved').hidden;
+const line = window.document.querySelector('.settings-said');
+const said = (which) => !line.querySelector(`[data-said="${which}"]`).hidden;
+const floating = () => [...window.document.querySelectorAll('#toast-container [data-kind]')];
+// These controls have no row: a failure stands at the end of its form, "Saved" floats and is read out from there
+const failedShown = () => said('failed') && window.document.querySelectorAll('form > .ns-row-failed').length === 1;
+const savedShown = () => !said('failed') && !said('saved') && floating().length === 1 && floating()[0].dataset.kind === 'done'
+    && floating()[0].textContent === 'Saved' && window.document.querySelector('.ns-row-failed') === null;
 
 const flip = (id) => {
+    floating().forEach((message) => message.remove());
     const control = $(id);
     control.checked = !control.checked;
     control.dispatchEvent(new window.Event('change', { bubbles: true }));
@@ -211,6 +221,24 @@ await check('changes waiting in the queue ride with one request of their form', 
     if (requests.length !== before + 2) return `${requests.length - before} requests for two sections`;
     const sent = requests.at(-1).form.find(([name]) => name === 'notification_settings_email[newsletterEnabled]');
     if (sent === undefined) return 'the last state (on) was not sent';
+});
+
+await check('beside a name without room only the tick stands, the row never grows', async () => {
+    // No layout here: "Saved" makes the long row a line higher
+    Object.defineProperty($('long-row'), 'offsetHeight', { get: () => ($('long-row').textContent.includes('Saved') ? 80 : 60) });
+    Object.defineProperty($('short-row'), 'offsetHeight', { get: () => 60 });
+
+    for (const [id, words] of [['short', 'Saved'], ['long', '']]) {
+        flip(id);
+        await tick();
+        answer(requests.at(-1));
+        await tick();
+        const notes = window.document.querySelectorAll('.ns-row-saved');
+        if (notes.length !== 1 || notes[0].closest('.ns-row').id !== `${id}-row`) return `${id}: not beside its name`;
+        if (notes[0].textContent !== words || notes[0].querySelector('i') === null) return `${id}: "${notes[0].textContent}"`;
+        if (notes[0].classList.contains('is-tick') !== (words === '')) return `${id}: takes the wrong room`;
+        if (!said('saved')) return `${id}: "Saved" is not read out`;
+    }
 });
 
 process.stdout.write(JSON.stringify({ scenarios }));

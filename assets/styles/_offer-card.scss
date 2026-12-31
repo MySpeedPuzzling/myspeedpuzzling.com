@@ -635,6 +635,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
       > .offer-line-actions {
         grid-area: 4 / 1 / 5 / -1;
+        gap: 8px;
       }
     }
   }
@@ -676,6 +677,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
       > .offer-actions {
         grid-area: 3 / 1 / 4 / -1;
         justify-self: end;
+        gap: 16px; // 8 px beside the flag, whose own margin takes the other 8: nobody reports a seller by mistake
         margin-top: .25rem;
       }
     }
@@ -821,8 +823,8 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   flex: none;
   align-items: center;
   gap: .35rem;
-  height: 36px;
-  padding: 0 .875rem;
+  min-height: 36px; // higher only with large letters
+  padding: .25rem .875rem;
   border: 1px solid $edge;
   border-radius: 99px;
   background: $button;
@@ -834,7 +836,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   transition: border-color .15s ease-in-out;
 
   @media (max-width: $offer-narrow) {
-    padding: 0 .6rem;
+    padding-inline: .6rem;
   }
 
   // 48 px to touch

@@ -29,8 +29,8 @@ const ADDING = ['before', 'after', 'append'];
  *
  * One puzzle's times stand in a component that draws them anew: another tab, filter or chart. The Live library keeps whatever
  * did not come from it, so the rows a tap brought would stay between those of the new list - the box around the list
- * (`data-times-board-box`) is emptied right before such a render, in the same moment, and filled by it; an answer still on its
- * way is given up. Which list it is says the mark its ids end with (PuzzleTimes::getListMark()). The same list drawn again (a tap
+ * (`data-times-board-box`) is emptied right before such a render, in the same moment, and filled by it (emptyBox()); an answer still
+ * on its way is given up. Which list it is says the mark its ids end with (PuzzleTimes::getListMark()). The same list drawn again (a tap
  * on the tab that is open) leaves the box as it is, with the rows and the answer on its way.
  *
  * In that box this script fetches the rows and puts all of an answer in at once. In Chrome a changed class, a disabled button or
@@ -114,12 +114,28 @@ export default class extends Controller {
             }
 
             this.giveUp();
-            this.box.replaceChildren();
+            this.emptyBox();
         };
         this.onRendered = () => this.box.removeAttribute('data-live-ignore');
         this.component = component;
         component.on('render:started', this.onRender);
         component.on('render:finished', this.onRendered);
+    }
+
+    // For the rows of another list. The Live library books every element a script puts in, and strikes out only what is itself taken
+    // out of a parent still in the page: emptied in one piece, the rows of each list left would stay in memory. So the table and
+    // the line for what is said stay, empty, and the render fills them - with this controller, which starts anew
+    emptyBox() {
+        const said = this.box.querySelector('[id^="puzzle-times-said-"]');
+
+        this.element.tBodies[0].replaceChildren();
+        said?.replaceChildren();
+        [...this.box.children].filter((part) => part !== said && !part.contains(this.element)).forEach((part) => part.remove());
+
+        this.brought = false;
+        this.inFlight = false;
+        this.markedNow = false;
+        this.tapped = null;
     }
 
     isRevealForm(form) {

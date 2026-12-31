@@ -125,6 +125,9 @@ export const inThePage = ({ server, laysOut }) => {
                 await drawn(chart);
                 check(`only the rows of "${chart}"`, listed(), run(chart, [1, 100], [598, 602]));
                 check('one row for the gap', document.querySelectorAll('.lb-gap-row').length, 1);
+                // The Live library books what a script put in: a row of a list left that still stands there is never let go
+                const { externalMutationTracker: book } = document.querySelector('[data-live-name-value="PuzzleTimes"]').__component;
+                check('no row of the list left is held', book.getAddedElements().map(({ id }) => id), []);
                 await tap('up');
                 check('a tap on it', listed(), run(chart, [1, 100], [548, 602]));
             }

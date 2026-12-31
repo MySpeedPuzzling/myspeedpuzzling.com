@@ -260,3 +260,24 @@ Tests: `WishlistWindowTest`, `FarRowsScriptTest`, the canary of secret puzzles.
 - **When the list's filters leave the edited result out**, the message says so instead of "Edited information has been saved."
   (`EditedResultInList`). A new list of own results with filters calls it, as `PlayerSolvedPuzzles` and `MyDataController` do
   (`EditedResultInListTest`).
+
+## What a change costs
+
+A button that is disabled for a moment or a row that is put in should cost the same on a page of 5 rows and of 500. In Chrome and
+the Android app it did not, because of how styles were written: the browser keeps **one** list of everything that is styled *behind*
+a `:has()` - `.card:has(.open) > .foot` puts `.foot` on it. When something on the page changes and a `:has()` could be about it, all
+elements on that list are styled again, wherever they stand. `:has(…) > *`, `> :last-child` or `> :not([open])` has no name to put
+on the list, so it stands for every element, and `> span` for every `<span>`.
+
+Measured with 500 invented rows of one puzzle's times (12,600 elements): disabling one button styled all of them again, on a
+fast computer 150 ms, on a phone several times that. One such rule is enough, so the gain came only when the last one had a name.
+
+- **What is styled behind a `:has()` has a class from its template.** `:where(.name)` keeps the weight of a rule that had none.
+- **Often no `:has()` is needed:** the template knows that a cell has two lines (`result-row-number--lines`) or a table a column
+  (`result-table-place`) and prints it.
+- **Or the element with the `:has()` sets a custom property** and the plain rule of its child reads it (`--mng-head-words`):
+  the element itself is not on the list, only what stands behind it.
+- What does *not* help: `> span:where(.name)` and `> :where(.name) > span` still count as `span`.
+
+`HasRulesGuardTest` finds a new one and holds the exceptions with their reasons. Safari and the iPhone app work another way: they pay
+for each `:has()` rule when elements come in, so fewer of them helps there too (`.claude/rules/frontend.md`).

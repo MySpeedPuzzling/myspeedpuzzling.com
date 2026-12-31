@@ -220,7 +220,8 @@ Paths, in order:
   images. Picking one **links the EAN** to that puzzle (permanent: the next person scans clean).
 - **Add new puzzle** — brand and EAN prefilled, name + pieces typed, and a **photo of the box, required**
   like on the add form (changed 2026-09-28: the optional photo let 16 image-less puzzles in within four
-  days). `AddPuzzle::$puzzlePhoto` is non-nullable and `PuzzleBoxPhoto::constraint()` is the one rule for
+  days). One quiet line under the name says that everybody will see the puzzle (2026-12-31): here is no "Only me" to choose, that is
+  the add form's alone. `AddPuzzle::$puzzlePhoto` is non-nullable and `PuzzleBoxPhoto::constraint()` is the one rule for
   both places; quick-add answers "take a photo of the box first" / "not a usable photo" inline and keeps
   everything typed. The sheet scrolls inside, so a refusal brings its line into sight and a missing photo its field
   (`showInSheet()` in `multiscan_controller.js`, `MultiscanRefusalScriptTest`). The explanation what to do with an

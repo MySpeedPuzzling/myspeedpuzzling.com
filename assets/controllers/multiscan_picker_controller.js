@@ -4,6 +4,7 @@ import { realMatchesFirst, renderCreateOption } from '../tom_select_create_optio
 import { ownIconHtml } from '../own_icon.js';
 import { pickRow } from '../pick_row.js';
 import { playerFaceHtml } from '../player_face.js';
+import { playerRow } from '../player_row.js';
 import { sameBrandName } from '../same_brand_name.js';
 import { scoreWithoutPunctuation } from '../tom_select_punctuation.js';
 import { chooseTranslation } from '../translation_choice.js';
@@ -77,7 +78,7 @@ export default class extends Controller {
         };
 
         if (options.load) {
-            showWaitingRows(options, { kind: brand ? 'brand' : 'person', whole: brand });
+            showWaitingRows(options, { kind: brand ? 'brand' : 'player', whole: brand });
         }
 
         this.tomSelect = new TomSelect(this.element, options);
@@ -109,8 +110,8 @@ export default class extends Controller {
             const option = document.createElement('option');
             option.value = value;
             option.textContent = picked.text;
-            const { code, avatar, logo, created } = picked;
-            option.dataset.data = JSON.stringify({ code, avatar, logo, created });
+            const { code, id, avatar, country, hidden, logo, created } = picked;
+            option.dataset.data = JSON.stringify({ code, id, avatar, country, hidden, logo, created });
             this.element.append(option);
         }
 
@@ -210,11 +211,17 @@ export default class extends Controller {
     }
 
     renderPerson(data, escape, item = false) {
-        const avatar = data.code
-            ? playerFaceHtml({ ...data, label: data.text }, 'copuzzler-avatar--line')
-            : (this.modeValue === 'person' ? '<i class="bi-person-lines-fill me-2 text-muted"></i>' : '');
-        const code = data.code && !item ? `<small class="text-muted ms-1">#${escape(data.code)}</small>` : '';
+        const person = this.modeValue === 'person';
 
-        return `<div class="d-flex align-items-center">${avatar}<span class="text-truncate">${escape(data.text)}</span>${code}</div>`;
+        // Somebody lent to by a typed name has the grey figure there: all names begin at one place
+        if (person && !item) {
+            return playerRow({ ...data, label: data.text });
+        }
+
+        const face = data.code
+            ? playerFaceHtml({ ...data, label: data.text }, 'copuzzler-avatar--line')
+            : (person ? '<i class="bi-person-lines-fill me-2 text-muted"></i>' : '');
+
+        return `<div class="d-flex align-items-center">${face}<span class="text-truncate">${escape(data.text)}</span></div>`;
     }
 }

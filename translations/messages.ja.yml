@@ -9725,6 +9725,7 @@ multiscan:
             preparing: "写真を準備しています…"
         create: "パズルを追加"
         full_form: "完全なフォームを開く"
+        who_sees: "誰でも見られます。パズルデータベースに追加されます。"
         create_help: "誰でもパズルが分かるよう、箱の写真が必要です。パズルはすぐに使用でき、後ほどモデレーターが確認します。"
         skip: "今はスキップ"
         # "Not this puzzle?" - the code is in the catalogue, the box is another puzzle

@@ -9815,6 +9815,7 @@ multiscan:
             preparing: "Připravuju fotku…"
         create: "Přidat puzzle"
         full_form: "Otevřít celý formulář"
+        who_sees: "Uvidí ho všichni: přidá se do databáze puzzle."
         create_help: "Fotka krabice je potřeba, aby puzzle všichni poznali. Puzzle jde používat hned, naši moderátoři ho zkontrolují později."
         skip: "Zatím přeskočit"
         # "Not this puzzle?" - the code is in the catalogue, the box is another puzzle

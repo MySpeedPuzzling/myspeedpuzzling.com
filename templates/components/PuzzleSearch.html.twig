@@ -72,6 +72,8 @@
                     'data-model': 'on(change)|brandId',
                     'data-tomselect-sync-options-url-value': path('puzzle_search_filter_options'),
                     'data-tomselect-sync-options-key-value': 'manufacturers',
+                    'data-tomselect-sync-kind-value': 'brand',
+                    'data-tomselect-sync-count-value': browser_translation('puzzle_box.count')|json_encode,
                 },
                 options: options,
             }, with_context = false) }}
@@ -82,7 +84,7 @@
             {% set options %}
                 <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
                 {% if this.selectedArtistLabel %}
-                    <option value="{{ this.artistId }}" selected>{{ this.selectedArtistLabel }}</option>
+                    <option value="{{ this.artistId }}" selected data-data="{{ {name: this.selectedArtistLabel}|json_encode|e('html_attr') }}">{{ this.selectedArtistLabel }}</option>
                 {% endif %}
             {% endset %}
             {{ include('filters/_select.html.twig', {
@@ -94,6 +96,8 @@
                     'data-model': 'on(change)|artistId',
                     'data-tomselect-sync-search-url-value': path('artist_filter_options'),
                     'data-tomselect-sync-options-key-value': 'artists',
+                    'data-tomselect-sync-kind-value': 'artist',
+                    'data-tomselect-sync-count-value': browser_translation('puzzle_box.count')|json_encode,
                 },
                 options: options,
             }, with_context = false) }}

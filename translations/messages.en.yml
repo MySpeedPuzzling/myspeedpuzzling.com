@@ -10247,6 +10247,7 @@ multiscan:
             preparing: "Preparing the photo…"
         create: "Add puzzle"
         full_form: "Open the full form"
+        who_sees: "Everybody will see it: it goes into the puzzle database."
         create_help: "A photo of the box is needed so everyone recognises the puzzle. It is usable right away and our moderators review it later."
         skip: "Skip for now"
         # "Not this puzzle?" - the code is in the catalogue, the box is another puzzle

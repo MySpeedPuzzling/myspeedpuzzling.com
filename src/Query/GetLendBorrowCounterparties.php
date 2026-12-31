@@ -46,8 +46,9 @@ SELECT
     mine.role,
     p.code AS player_code,
     p.name AS player_name,
-    p.avatar AS player_avatar,
+    CASE WHEN {$isPrivate} THEN NULL ELSE p.avatar END AS player_avatar,
     CASE WHEN {$isPrivate} THEN NULL ELSE p.country END AS player_country,
+    COALESCE({$isPrivate}, false) AS is_hidden,
     NULLIF(TRIM(mine.other_name), '') AS other_name,
     COUNT(*) AS times,
     MAX(mine.transferred_at) AS last_at
@@ -59,7 +60,7 @@ ORDER BY times DESC, last_at DESC
 LIMIT :limit
 SQL;
 
-        /** @var list<array{role: string, player_code: null|string, player_name: null|string, player_avatar: null|string, player_country: null|string, other_name: null|string, times: int|string, last_at: string}> $rows */
+        /** @var list<array{role: string, player_code: null|string, player_name: null|string, player_avatar: null|string, player_country: null|string, is_hidden: bool, other_name: null|string, times: int|string, last_at: string}> $rows */
         $rows = $this->database
             ->executeQuery($query, ['playerId' => $playerId, 'limit' => self::LIMIT])
             ->fetchAllAssociative();
@@ -68,7 +69,8 @@ SQL;
 
         foreach ($rows as $row) {
             if ($row['player_code'] !== null) {
-                $value = '#' . $row['player_code'];
+                // As the player search writes it, or the person it finds stands in the list a second time
+                $value = '#' . strtoupper($row['player_code']);
                 $label = PlayerDisplayName::of($row['player_name'], $row['player_code']);
             } elseif ($row['other_name'] !== null) {
                 $value = $row['other_name'];
@@ -85,6 +87,7 @@ SQL;
                 avatar: $row['player_avatar'],
                 country: $row['player_country'],
                 times: (int) $row['times'],
+                isHidden: $row['is_hidden'],
             );
         }
 

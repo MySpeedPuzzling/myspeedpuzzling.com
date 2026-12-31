@@ -1,11 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
 import { playerFace } from '../player_face.js';
+import { playerRow } from '../player_row.js';
 import { showWaitingRows } from '../waiting_rows.js';
 
 export default class extends Controller {
     static values = {
         url: String,
-        // The town after the code in the list, and the face as everywhere; an online event's pages say false
+        // The shared row with the town, and the face as everywhere; an online event's pages say false
         town: { type: Boolean, default: true },
     };
 
@@ -45,16 +46,7 @@ export default class extends Controller {
         event.detail.options.render = {
             ...event.detail.options.render,
             // The town comes escaped too; the chosen person's chip keeps name and code only
-            option: (item) => {
-                const option = row(item);
-
-                if (showsTown && item.town) {
-                    // Among the name's words: on a narrow phone it goes under the name
-                    option.querySelector('[data-player-words]')?.insertAdjacentHTML('beforeend', `&ensp;<small class="text-muted d-inline-block">${item.town}</small>`);
-                }
-
-                return option;
-            },
+            option: (item) => (showsTown && item.face ? playerRow(item.face, { facts: [item.town ?? ''] }) : row(item)),
             item: (item) => row(item),
         };
 
@@ -65,6 +57,7 @@ export default class extends Controller {
                 .catch(() => callback());
         };
 
-        showWaitingRows(event.detail.options, { kind: 'person' });
+        // The server decides who matches: whoever an earlier word found would stand above them. The chosen ones stay
+        showWaitingRows(event.detail.options, { kind: showsTown ? 'player' : 'person', replaces: showsTown });
     }
 }

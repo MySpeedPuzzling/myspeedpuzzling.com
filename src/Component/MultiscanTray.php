@@ -2183,7 +2183,7 @@ final class MultiscanTray
         $favorites = [];
 
         foreach ($this->getFavoritePlayers->forPlayerId($profile->playerId) as $favorite) {
-            if (!isset($seen['#' . $favorite->playerCode])) {
+            if (!isset($seen['#' . strtoupper($favorite->playerCode)])) {
                 $favorites[] = $favorite;
             }
         }

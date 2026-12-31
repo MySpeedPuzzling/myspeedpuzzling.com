@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
+import { filterOptionRow } from '../filter_option_row.js';
 import { showWaitingRows } from '../waiting_rows.js';
 
 /**
@@ -34,6 +35,10 @@ export default class extends Controller {
         // A search endpoint answering `?q=` with {[optionsKey]: [{value, text}]} - for lists too long to load at once
         // (artists: artist_filter_options). The options of the previous query are dropped, the selected one stays.
         searchUrl: String,
+        // 'brand' or 'artist': the list has the shared row, its options carry `name` and `count` beside `text`
+        kind: String,
+        // What `count` counts, "28 puzzles" with all its forms: browser_translation()
+        count: Object,
     };
 
     optionsLoaded = false;
@@ -55,7 +60,7 @@ export default class extends Controller {
             // TomSelect looks the JSON up in the option's dataset, so `data-data` is 'data'.
             dataAttr: 'data',
             render: {
-                option: (data, escape) => this.renderWithLogo(data, escape),
+                option: (data, escape) => filterOptionRow(this.kindValue, data, this.countValue, escape) ?? this.renderWithLogo(data, escape),
                 item: (data, escape) => this.renderWithLogo(data, escape),
             },
             ...(remoteOptions ? {
@@ -77,7 +82,7 @@ export default class extends Controller {
 
         if (options.load) {
             // Only one query's answer is listed, with the selected one
-            showWaitingRows(options, { kind: this.optionsKeyValue === 'manufacturers' ? 'logo' : 'words', whole: remoteOptions, replaces: remoteSearch });
+            showWaitingRows(options, { kind: this.kindValue || 'words', whole: remoteOptions, replaces: remoteSearch });
         }
 
         this.tomSelect = new TomSelect(this.element, options);
@@ -106,8 +111,12 @@ export default class extends Controller {
             }
 
             const data = await response.json();
+            const options = data[this.optionsKeyValue] ?? [];
             this.optionsLoaded = true;
-            callback(data[this.optionsKeyValue] ?? []);
+            // The chosen ones were in the page with their words only: their rows get the logo and the number too
+            options.filter((option) => this.tomSelect.options[option.value] !== undefined)
+                .forEach((option) => this.tomSelect.updateOption(option.value, { ...option, text: this.tomSelect.options[option.value].text }));
+            callback(options);
         } catch (e) {
             callback();
         }

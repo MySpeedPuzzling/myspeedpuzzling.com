@@ -9736,6 +9736,7 @@ multiscan:
             preparing: "Preparando la foto…"
         create: "Añadir puzzle"
         full_form: "Abrir el formulario completo"
+        who_sees: "Lo verán todos: se añade a la base de datos de puzzles."
         create_help: "Hace falta una foto de la caja para que todos reconozcan el puzzle. Se puede usar de inmediato y nuestros moderadores lo revisarán más tarde."
         skip: "Omitir por ahora"
         # "Not this puzzle?" - the code is in the catalogue, the box is another puzzle

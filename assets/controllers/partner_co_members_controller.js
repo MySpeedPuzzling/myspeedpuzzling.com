@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { playerFaceHtml } from '../player_face.js';
+import { playerRow } from '../player_row.js';
 import { fetchFirstRows, showWaitingRows } from '../waiting_rows.js';
 
 /**
@@ -35,7 +36,7 @@ export default class extends Controller {
             }
 
             const options = this.options();
-            showWaitingRows(options, { kind: 'person' });
+            showWaitingRows(options, { kind: 'player' });
             this.tomSelect = new TomSelect(this.pickerTarget, options);
             this.selectedValue.forEach(person => this.tomSelect.addOption({ ...person, favorite: 0, suggested: 1 }));
             this.tomSelect.setValue(this.selectedValue.map(person => person.key), true);
@@ -88,7 +89,7 @@ export default class extends Controller {
                     .catch(() => callback());
             },
             render: {
-                option: person => `<div class="d-flex align-items-center">${playerFaceHtml({ ...person, id: person.key })}<span>${escapeHtml(person.label)}</span>${this.codeHtml(person)}${person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : ''}</div>`,
+                option: person => playerRow({ ...person, id: person.key }, { after: person.favorite && this.hasFavoriteIconTarget ? this.favoriteIconTarget.innerHTML : '' }),
                 item: person => `<div class="d-flex align-items-center">${playerFaceHtml({ ...person, id: person.key })}<span>${escapeHtml(person.label)}</span></div>`,
                 no_results: () => `<div class="no-results">${escapeHtml(texts.noResults)}</div>`,
                 not_loading: () => (this.tomSelect && this.tomSelect.isFull() ? `<div class="no-results">${escapeHtml(texts.full)}</div>` : null),
@@ -147,9 +148,6 @@ export default class extends Controller {
         return person.guest === false && Boolean(person.key) && person.key !== this.viewerValue;
     }
 
-    codeHtml(person) {
-        return person.code && person.label !== `#${person.code}` ? `<small class="text-muted ms-1">#${escapeHtml(person.code)}</small>` : '';
-    }
 }
 
 function escapeHtml(value) {

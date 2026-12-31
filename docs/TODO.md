@@ -31,6 +31,13 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February: the pink ground of typed letters on online events' pages (`.links-as-before` in `_tom-select.scss`) and
   `staysAsItIs()` in `ListsToKeyboard` go
 
+## Rows of found players (`docs/design-system/forms.md` "The list under a field", 2026-12-31)
+
+- [ ] After 28 February 2027: the organisers' player search on the pages of online events and their series gets the shared row too:
+  `data-player-search-autocomplete-town-value` goes (`edit_competition`, `edit_competition_series`, `competition_referees`,
+  `event_wizard/extras`), with it the grey row `person` of `assets/waiting_rows.js` and `text` of `PlayerSearchAutocompleteController` for the list
+- [ ] After 28 February 2027: the search for a person in the participants sheet and in the tables of a round (`RoundTableManager`) too
+
 ## "Offer a puzzle" from the list beside "Add..." (`docs/features/data-import/unlisted-puzzles.md` "Added by hand", 2026-12-30)
 
 - [ ] "Scan barcode" beside the search: who offers a puzzle often holds its box.

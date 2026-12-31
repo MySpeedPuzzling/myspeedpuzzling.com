@@ -12,8 +12,8 @@ const require = createRequire(import.meta.url);
 const { chosen, leftFirst } = JSON.parse(readFileSync(0, 'utf8'));
 const { JSDOM } = require('jsdom');
 
-const dom = new JSDOM('<!doctype html><html><body><div id="box"><select data-controller="marketplace-brand-filter">'
-    + '<option value="">Search by name...</option><option value="Trefl">Trefl (6)</option><option value="Harbour Press">Harbour Press (2)</option>'
+const dom = new JSDOM('<!doctype html><html><body><div id="box"><select data-controller="marketplace-brand-filter" data-marketplace-brand-filter-kind-value="brand" data-marketplace-brand-filter-count-value=\'{"message":"{1}%count% offer|[0,Inf[%count% offers","locale":"en"}\'>'
+    + '<option value="">Search by name...</option><option value="Trefl" data-data=\'{"name":"Trefl","count":6,"logo":"/trefl.png"}\'>Trefl (6)</option><option value="Harbour Press" data-data=\'{"name":"Harbour Press","count":2,"logo":null}\'>Harbour Press (2)</option>'
     + '</select></div></body></html>', { url: 'https://example.test/', pretendToBeVisual: true });
 
 for (const name of ['document', 'navigator', 'HTMLElement', 'Element', 'Node', 'Event', 'KeyboardEvent', 'MouseEvent', 'FocusEvent', 'CustomEvent', 'MutationObserver']) {
@@ -64,5 +64,12 @@ const restored = { value: copy.value, first: copy.options[0].value };
 box.replaceChildren(copy);
 await pause();
 
-process.stdout.write(JSON.stringify({ before, restored, after: state() }));
+const after = state();
+const picker = box.querySelector('select').tomselect;
+picker.refreshOptions(true);
+const listed = [...picker.dropdown_content.querySelectorAll('.option')].map((row) => [
+    row.querySelector('.pick-row--brand .pick-row__name')?.textContent, row.querySelector('.pick-row__facts')?.textContent.trim(), row.querySelector('img')?.getAttribute('src') ?? null,
+]);
+
+process.stdout.write(JSON.stringify({ before, restored, after, listed }));
 process.exit(0);

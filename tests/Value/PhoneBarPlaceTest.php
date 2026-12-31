@@ -36,6 +36,7 @@ final class PhoneBarPlaceTest extends TestCase
         yield 'the page Me' => ['me', null, self::VIEWER, PhoneBarPlace::Me];
         yield 'the page Me, a guest' => ['me', null, null, PhoneBarPlace::Me];
         yield 'the settings' => ['settings_privacy', null, self::VIEWER, PhoneBarPlace::Me];
+        yield 'a topic of the notifications' => ['notification_settings_topic', null, self::VIEWER, PhoneBarPlace::Me];
         yield 'messages' => ['conversations_list', null, self::VIEWER, null];
         yield 'help' => ['faq', null, self::VIEWER, null];
         yield 'membership, a guest' => ['membership', null, null, null];

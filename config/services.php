@@ -283,6 +283,10 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(VISITOR_LISTS_WINDOW)', 'admins');
     $parameters->set('visitorListsWindow', '%env(string:VISITOR_LISTS_WINDOW)%');
 
+    // One puzzle's times: a tap brings only its new rows (docs/features/feature_flags.md "PUZZLE_TIMES_IN_STEPS")
+    $parameters->set('env(PUZZLE_TIMES_IN_STEPS)', 'admins');
+    $parameters->set('puzzleTimesInSteps', '%env(string:PUZZLE_TIMES_IN_STEPS)%');
+
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per
     // phone: nobody | admins | everybody, any other word = nobody
     $parameters->set('env(SIDE_MENU_IOS)', 'everybody');
@@ -358,6 +362,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$visitorCollectionWindowAudience', '%visitorCollectionWindow%')
         ->bind('$solvedWindowAudience', '%solvedWindow%')
         ->bind('$unsolvedWindowAudience', '%unsolvedWindow%')
+        ->bind('$puzzleTimesInStepsAudience', '%puzzleTimesInSteps%')
         ->bind('$wishlistWindowAudience', '%wishlistWindow%')
         ->bind('$visitorListsWindowAudience', '%visitorListsWindow%')
         ->bind('$sideMenuIos', '%sideMenuIos%')

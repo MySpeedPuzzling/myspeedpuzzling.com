@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Push;
 
 use SpeedPuzzling\Web\Results\BoxSuggestionNews;
+use SpeedPuzzling\Web\Results\NotificationFoldPeople;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderUrls;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
+use SpeedPuzzling\Web\Services\EventReminderWords;
 use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
@@ -29,6 +31,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class PushComposer
 {
+    private const string APPLAUSE_SLOT = 'reactions';
+
     public const array LOCALES = ['en', 'cs', 'de', 'es', 'fr', 'ja'];
 
     // What fits a lock screen; the page has the rest
@@ -41,6 +45,7 @@ final readonly class PushComposer
         private PartnerFinderUrls $partnerFinderUrls,
         private PuzzlingTimeFormatter $puzzlingTimeFormatter,
         private RoundNames $roundNames,
+        private EventReminderWords $eventReminderWords,
     ) {
     }
 
@@ -105,6 +110,35 @@ final readonly class PushComposer
             path: $this->path('notifications'),
             threadId: 'catalogue-decisions',
         ));
+    }
+
+    /**
+     * Several finishes applauded: the words of the bell's one row (notifications/_fold_about.html.twig), plain
+     */
+    public function forApplause(NotificationFoldPeople $people, int $finishes, null|string $locale): PushMessage
+    {
+        return $this->localeSwitcher->runWithLocale(self::locale($locale), function () use ($people, $finishes): PushMessage {
+            $names = array_column($people->named, 'name');
+            $words = match (count($names)) {
+                0 => 'anonymous',
+                1 => 'one',
+                default => 'two',
+            };
+            $others = $people->others();
+
+            return new PushMessage(
+                category: PushCategory::Reactions,
+                title: $this->trans('native_app.push.title.reactions'),
+                body: self::shorten($this->trans('notifications.fold.applause.' . $words . ($names !== [] && $others > 0 ? '_and_others' : ''), [
+                    '%count%' => $names === [] ? $people->count : $others,
+                    '%name%' => $names[0] ?? '',
+                    '%other%' => $names[1] ?? '',
+                    '%finishes%' => $this->trans('notifications.fold.applause.finishes', ['%count%' => $finishes]),
+                ])),
+                path: $this->path('notifications'),
+                threadId: self::APPLAUSE_SLOT,
+            );
+        });
     }
 
     private function compose(NotificationType $type, PlayerNotification $n, string $notificationId): PushMessage
@@ -357,6 +391,15 @@ final readonly class PushComposer
                 ]),
                 $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
             ],
+            NotificationType::RoundStartsSoon,
+            NotificationType::EventTomorrow => [
+                $this->eventReminderWords->of($n),
+                $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
+            ],
+            NotificationType::StopwatchStillRunning => [
+                $this->trans('stopwatch.still_running.' . ($n->stopwatch?->name === null ? 'unnamed' : 'named'), ['%name%' => $n->stopwatch->name ?? '']),
+                $n->stopwatch !== null ? $this->path('stopwatch', ['stopwatchId' => $n->stopwatch->id]) : $notifications,
+            ],
             // Never composed, see forNotification()
             NotificationType::TeammateLeft, NotificationType::NamedAsTeammate => ['', $notifications],
             NotificationType::EventCommunityPhotosAdded => [
@@ -381,9 +424,9 @@ final readonly class PushComposer
             },
             body: self::shorten($body),
             path: $path,
-            // One lock-screen slot per result (reactions) / per puzzle (faster): a new push replaces, never stacks
+            // One lock-screen slot for all applause, one per puzzle (faster): a new push replaces, never stacks
             threadId: match ($type) {
-                NotificationType::ResultReactions => 'reactions-' . ($n->resultTimeId ?? $notificationId),
+                NotificationType::ResultReactions => self::APPLAUSE_SLOT,
                 NotificationType::FasterThanYou => 'faster-' . ($n->puzzleId ?? $notificationId),
                 NotificationType::ResultComments, NotificationType::ResultCommentReplies => 'comments-' . ($n->resultTimeId ?? $notificationId),
                 // The lock screen groups one question

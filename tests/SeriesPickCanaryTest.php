@@ -115,6 +115,12 @@ final class SeriesPickCanaryTest extends WebTestCase
     {
         $this->assertSeriesBadge($this->page('/en/puzzle/' . $this->seriesLevelPuzzleId));
         $this->assertEditionBadge($this->page('/en/puzzle/' . $this->automaticPuzzleId));
+
+        // The rows a tap brings there (PuzzleTimesRowsController)
+        $this->seedSoloTime($this->seriesLevelPuzzleId, PlayerFixture::PLAYER_WITH_STRIPE, 60);
+        $this->seedSoloTime($this->automaticPuzzleId, PlayerFixture::PLAYER_WITH_STRIPE, 60);
+        $this->assertSeriesBadge(new Crawler(PuzzleTimesOnScreen::rowsAfterTheFirst($this->browser, $this->seriesLevelPuzzleId)));
+        $this->assertEditionBadge(new Crawler(PuzzleTimesOnScreen::rowsAfterTheFirst($this->browser, $this->automaticPuzzleId)));
     }
 
     public function testLadder(): void

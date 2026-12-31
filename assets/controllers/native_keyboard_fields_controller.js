@@ -68,6 +68,8 @@ export default class extends Controller {
         // first letter, which then moved the field
         this.listObserver = new MutationObserver(() => this.fit());
         this.tallest = Math.max(window.innerHeight || 0, this.viewport ? this.viewport.height : 0);
+        // The picker that was tapped and has neither a list nor a letter yet
+        this.tapped = null;
 
         this.onFocusIn = (event) => {
             this.pageLeaves = false;
@@ -78,6 +80,7 @@ export default class extends Controller {
             if (this.keepValue && this.keyboardUp()) this.scheduleReveal();
         };
         this.onInput = (event) => {
+            this.tapped = null;
             if (this.pickerOf(event.target)) this.schedule();
             if (this.keeps(event.target)) this.scheduleKeep();
         };
@@ -121,6 +124,9 @@ export default class extends Controller {
         // phase, before Tom Select hears of it, and only for the text field: ×, the arrow and the entries are not it
         this.onClick = (event) => {
             if (this.isOpenPickersField(event.target)) event.stopPropagation();
+
+            this.tapped = event.target instanceof Element && event.target.closest('.ts-control') !== null ? this.pickerOf(event.target) : null;
+            if (this.tapped !== null) this.schedule();
         };
 
         this.onPageScroll = () => this.trimRoom();
@@ -469,10 +475,22 @@ export default class extends Controller {
         });
     }
 
+    // A search that shows its list from the first letters on ("Somebody else?"): the tap brings it to its place already, or the page
+    // would move under the typing
+    awaitsLetters(wrapper) {
+        const tom = wrapper.previousElementSibling?.tomselect;
+
+        return listsFillTheScreen() && this.tapped === wrapper && this.overlap() > 0 && document.activeElement.value === ''
+            && tom !== undefined && !tom.settings.preload && (!tom.settings.openOnFocus || Object.keys(tom.options).length === 0);
+    }
+
     fit() {
         try {
             const wrapper = this.pickerOf(document.activeElement);
-            if (!wrapper || !wrapper.classList.contains('dropdown-active')) return;
+            const isOpen = wrapper !== null && wrapper.classList.contains('dropdown-active');
+            if (!wrapper || (!isOpen && !this.awaitsLetters(wrapper))) return;
+            // Its list was there: closed again it moves nothing
+            if (isOpen) this.tapped = null;
 
             const dropdown = wrapper.querySelector('.ts-dropdown');
             const content = wrapper.querySelector('.ts-dropdown-content');
@@ -500,6 +518,8 @@ export default class extends Controller {
             // the keyboard - no client coordinates, which mean another thing once iOS has panned the page
             const dock = this.keyboardUp() && this.viewport ? wrapper.closest('[data-native-keyboard-dock]') : null;
             if (dock) {
+                if (!isOpen) return;
+
                 const below = dock.getBoundingClientRect().bottom - dropdown.getBoundingClientRect().bottom;
                 const up = Math.floor(this.viewport.height - below - margin);
 
@@ -518,7 +538,7 @@ export default class extends Controller {
             // The lines under and over the rows (tom_select_list_help.js, tom_select_list_failed.js) stay above the keyboard
             // with them
             const help = [...dropdown.querySelectorAll('.ts-list-help, .ts-list-failed')].reduce((sum, line) => sum + line.offsetHeight, 0);
-            const wanted = Math.min(content.scrollHeight, fills ? LIST_AT_MOST : 320) + help;
+            const wanted = isOpen ? Math.min(content.scrollHeight, fills ? LIST_AT_MOST : 320) + help : LIST_AT_MOST;
             const words = this.labelAbove(wrapper, visibleBottom - visibleTop - 3 * margin);
             // Under a window's title a little less, or the lowest strokes of the words above the field show there
             const above = (fields ? margin / 2 : margin) + words;
@@ -533,7 +553,12 @@ export default class extends Controller {
                 wrapper.style.scrollMarginTop = '';
             }
 
-            if (fills && words > 0 && !wrapper.closest(OWN_SCROLLER)) {
+            if (!isOpen) return;
+
+            // The keyboard's bar may give some room back after the field went up without its words: it stays, and they do too
+            const wordsAreSeen = words > 0 && wrapper.getBoundingClientRect().top - words >= visibleTop - 1;
+
+            if (fills && wordsAreSeen && !wrapper.closest(OWN_SCROLLER)) {
                 giveCloseButton(wrapper, () => closeList(wrapper));
             } else {
                 takeCloseButton(wrapper);

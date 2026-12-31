@@ -407,6 +407,64 @@ html:has(.ins-asks) {
     }
 }
 
+.ins-sec .puzzle-rows-compact {
+    @include name-and-number-list;
+}
+
+// With bars (Close calls): the number and its word have one column in the whole list, so every bar starts on the same line. A
+// long word takes two lines before the name loses its room; a shorter bar leaves the name more of it
+@media (min-width: 576px) {
+    .ins-sec .puzzle-rows-compact-bars {
+        container: puzzle-rows-compact puzzle-list / inline-size;
+        // The picture and the number with the row's own side room
+        grid-template-columns: calc(48px + .375rem) minmax(0, 1fr) fit-content(11.125rem);
+        column-gap: .625rem;
+
+        > li,
+        .puzzle-row {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
+            column-gap: normal;
+            container: none;
+        }
+
+        .puzzle-row-body {
+            display: grid;
+            grid-column: 2 / -1;
+            grid-template-columns: subgrid;
+            column-gap: normal;
+        }
+
+        // A word of two lines stands beside all three lines of the puzzle and does not push them apart
+        .puzzle-row-body > :not(.puzzle-row-time) {
+            grid-column: 1;
+        }
+
+        .puzzle-row-time {
+            grid-row: 1 / span 3;
+            justify-content: flex-end;
+
+            > :last-child {
+                flex: 1 1 auto;
+            }
+
+            small {
+                white-space: normal;
+            }
+        }
+
+        .puzzle-row-bar {
+            flex: none;
+            width: 88px;
+
+            @container puzzle-rows-compact (min-width: 26rem) {
+                display: block;
+            }
+        }
+    }
+}
+
 // Straight under a sentence
 .ins-take + .puzzle-rows-compact {
     margin-top: .5rem;

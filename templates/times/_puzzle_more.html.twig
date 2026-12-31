@@ -1,0 +1,25 @@
+{#-
+    The end of one puzzle's times while a tap brings only its new rows (PuzzleTimesRowsController): "Show more", how many of how
+    many, "Show all" - a GET form with the list and the window on screen. The box stays when nothing is left below: what Back asks
+    for again stands on it. Buttons, not links: pages 2..N of one puzzle would be near-duplicate addresses for a crawler.
+    Inputs: window (LeaderboardWindow), list_mark, url, params (PuzzleTimes::revealParamsOf()), kept_rows (PuzzleTimes::keptRowsOf())
+-#}
+<div id="puzzle-times-more-{{ list_mark }}"{% if kept_rows %} data-kept-rows="{{ kept_rows }}"{% endif %}>
+    {%- if window.rowsBelow > 0 %}
+        <form method="get" action="{{ url }}" data-turbo-stream>
+            {%- for name, value in params %}
+                {%- if value is not same as('') %}
+                    <input type="hidden" name="{{ name }}" value="{{ value }}">
+                {%- endif %}
+            {%- endfor %}
+            {{ include('_show_more.html.twig', {
+                list: '#puzzle-times .times-row',
+                step: window.showMoreCount,
+                shown: window.visiblePositions|length,
+                total: window.totalRows,
+                button: {type: 'submit', name: 'step', value: 'more'},
+                show_all: {type: 'submit', name: 'step', value: 'all'},
+            }, with_context = false) }}
+        </form>
+    {%- endif %}
+</div>

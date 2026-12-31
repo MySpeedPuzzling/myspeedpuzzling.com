@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventSetupFacts;
+use SpeedPuzzling\Web\Query\GetTeamWishes;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueNightsNow;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\EventRounds;
@@ -36,6 +37,7 @@ final class ManageCompetitionController extends AbstractController
         private readonly EventWizardResume $eventWizardResume,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly OnlineEventHostCards $onlineEventHostCards,
+        private readonly GetTeamWishes $getTeamWishes,
     ) {
     }
 
@@ -79,6 +81,7 @@ final class ManageCompetitionController extends AbstractController
             'get_ready' => $getReady,
             'get_ready_published' => $justPublished,
             'wizard_continue' => $wizardContinue,
+            'teammates_to_answer' => $competition->registrationHasOwnQuestions ? $this->getTeamWishes->waitingAt($competitionId) : [],
         ]);
     }
 }

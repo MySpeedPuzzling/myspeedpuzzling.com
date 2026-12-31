@@ -34,7 +34,7 @@
             </h1>
         </div>
 
-        <twig:Players:Directory :criteria="criteria" />
+        <twig:Players:Directory :criteria="criteria" :remembered="remembered" />
 
         <p class="players-directory-back web-back">
             <a class="text-decoration-none" href="{{ path('players', scope.isWorld ? {} : {scope: scope.queryValue}) }}">

@@ -11,6 +11,8 @@ paths:
   - "src/**/EventSpot*.php"
   - "templates/registrations_by_round.html.twig"
   - "assets/participants_sheet/registration_actions.js"
+  - "assets/participants_sheet/registration_answers.js"
+  - "assets/participants_sheet/round/put_together*.js"
   - "assets/controllers/round_choice_controller.js"
   - "assets/controllers/round_places_controller.js"
   - "assets/styles/_registration-rounds.scss"
@@ -112,6 +114,10 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
   whoever is picked for a pair or team reads one line in the bell and "This is not me" on "Your registration" (doc "Named as a teammate"). A new way to a place needs nothing for it: `RegistrationPlacesChanged` is recorded by
   the rows - a bulk SQL write of places or answers would have to dispatch it. In a pair or team already = nothing is asked; its name is
   changed on the team itself, by anybody in it, until the round begins or it has a result (`renameTeam()`).
+  **Whom they want on a free place** (`CompetitionTeamWish`, doc "Asked for on a free place") is a wish the organisers answer in the sheet. Its name is for whoever asked and the organisers: a refusal
+  that depends on somebody else's wish must be the same for every name. Whether it still waits is worked out when it is read (`TeammateWishWaits`), never stored.
+  **"Put 4 pairs together"** (`round/put_together.js`, doc "Put together") is the sheet's own changes after a window that lists them: it only ever adds, and nothing is chosen for the organiser where one side alone said it.
+  A named person is matched to a row on the server, never a private or hidden player's. Whoever is in a pair or team is not asked any more: `answerNow()` in the browser and `inTeams()` on the server say the same.
   Every form shows them by `RegistrationQuestionForm` + `_registration_questions.html.twig` and catches `RegistrationAnswersMissing` with
   `messages()` (its `refusals` alone leave the own questions out). A field always sends `own[<id>][asked]`. A refused form, an expired token
   too, answers 422 with everything typed. What the page and the handler ask is one rule, `RegistrationQuestion::isAsked()`.

@@ -12,6 +12,8 @@
     The current filters come from the page: records_filter (Records), selected_country + favorites_only (progress
     boards), the query (MSP Rating - its Live Component keeps them in the URL, so leaderboards_nav_controller.js reads
     them again at the click, after filtering without a reload).
+    Only the filters chosen now: with the line "Opened with your filters from last time." on the page a tab leads to the plain board,
+    which opens with what was kept for it (docs/design-system/filters.md "Remember my filters").
 #}
 {%- set current_route = app.request.attributes.get('_route') -%}
 {%- set current_board = tab is defined and current_route in ['level_leaderboard', 'achievement_points_leaderboard', 'karma_leaderboard'] ? tab : null -%}
@@ -64,7 +66,7 @@
 {%- endif -%}
 {%- set tabs = [] -%}
 {%- for board in boards -%}
-    {%- set attr = is_msp_page ? {'data-base': board.base} : {} -%}
+    {%- set attr = {'data-base': board.base} -%}
     {%- if is_msp_page and board.country_param|default(null) -%}{%- set attr = attr|merge({'data-country-param': board.country_param}) -%}{%- endif -%}
     {%- if is_msp_page and board.favorites_param|default(null) -%}{%- set attr = attr|merge({'data-favorites-param': board.favorites_param}) -%}{%- endif -%}
     {%- set tabs = tabs|merge([{label: board.label, url: board.href, active: board.active, class: 'leaderboards-nav-pill', attr: attr}]) -%}
@@ -73,5 +75,5 @@
     label: 'ladder.title'|trans,
     tabs: tabs,
     class: 'leaderboards-nav',
-    attr: {'data-controller': 'leaderboards-nav'}|merge(is_msp_page ? {'data-action': 'click->leaderboards-nav#carryFilters', 'data-leaderboards-nav-live-filters-value': 'true'} : {}),
+    attr: {'data-controller': 'leaderboards-nav', 'data-action': 'click->leaderboards-nav#carryFilters'}|merge(is_msp_page ? {'data-leaderboards-nav-live-filters-value': 'true'} : {}),
 }, with_context = false) }}

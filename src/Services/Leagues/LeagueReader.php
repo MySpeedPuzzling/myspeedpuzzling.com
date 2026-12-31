@@ -733,7 +733,7 @@ readonly class LeagueReader
         // by any round holding it is left out, its picture kept back when any round keeps it
         $hiddenSomewhere = [];
         $imageHiddenSomewhere = [];
-        /** @var array<string, array{name: string, pieces: int, brand: null|string, image: null|string, rounds: list<string>}> $display */
+        /** @var array<string, array{name: string, pieces: int, brand: null|string, image: null|string, rounds: list<string>, usual_time: null|int, solved_times: int}> $display */
         $display = [];
 
         foreach ($allRounds as $round) {
@@ -750,7 +750,7 @@ readonly class LeagueReader
 
             foreach ($round['puzzles'] as $puzzle) {
                 $puzzleId = $puzzle['puzzle_id'];
-                $display[$puzzleId] ??= ['name' => $puzzle['name'], 'pieces' => $puzzle['pieces'], 'brand' => $puzzle['brand'], 'image' => null, 'rounds' => []];
+                $display[$puzzleId] ??= ['name' => $puzzle['name'], 'pieces' => $puzzle['pieces'], 'brand' => $puzzle['brand'], 'image' => null, 'rounds' => [], 'usual_time' => $puzzle['usual_time'], 'solved_times' => $puzzle['solved_times']];
                 $display[$puzzleId]['image'] ??= $puzzle['image'];
 
                 if (isset($roundsById[$roundId])) {
@@ -826,6 +826,8 @@ readonly class LeagueReader
                 $imageHidden ? null : $display[$puzzleId]['image'] ?? null,
                 $imageHidden,
                 $display[$puzzleId]['rounds'] ?? [],
+                $imageHidden ? null : $display[$puzzleId]['usual_time'] ?? null,
+                $imageHidden ? 0 : $display[$puzzleId]['solved_times'] ?? 0,
             );
         }
 

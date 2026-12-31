@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Services;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetNotifications;
+use SpeedPuzzling\Web\Results\NotificationFoldPeople;
 use SpeedPuzzling\Web\Results\NotificationListSection;
+use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
 use SpeedPuzzling\Web\Value\NotificationList;
@@ -65,19 +67,21 @@ final readonly class NotificationsPage
      * between is in the list and still unread.
      *
      * @param int $arrived how many the list has for the first time (up to GetNotifications::BADGE_CAP)
-     * @return array{sections: list<NotificationListSection>, look: NotificationLook, position_offset: int, next_offset: null|int, new_since: null|\DateTimeImmutable, list: NotificationList, arrived: bool}
+     * @return array{sections: list<NotificationListSection>, fold_people: array<string, NotificationFoldPeople>, look: NotificationLook, position_offset: int, next_offset: null|int, new_since: null|\DateTimeImmutable, list: NotificationList, arrived: bool}
      */
     public function read(Request $request, NotificationsVisit $visit, NotificationList $list, int $arrived): array
     {
         $since = $visit->look->since;
         $rows = $visit->isMore ? self::PAGE_SIZE : ($visit->sitting?->rowsOf($list->value, $arrived, self::PAGE_SIZE) ?? self::PAGE_SIZE);
 
-        // One row more than the page tells whether "Show more" has anything to show; a later page also reads the last
-        // row of the one before: their section goes on without a second heading
+        // Counted in places: applause of one month is one of them. One more than the page tells whether "Show more" has
+        // anything to show; a later page also reads the last one of the page before: their section goes on without a
+        // second heading
         $skip = $visit->isMore ? 1 : 0;
         $notifications = array_values($this->getNotifications->forPlayer($visit->playerId, $skip + $rows + 1, $visit->offset - $skip, $visit->look, $list));
         $before = $visit->isMore ? ($notifications[0] ?? null) : null;
-        $notifications = array_slice($notifications, $skip);
+        $ofPage = array_values(array_filter($notifications, static fn (PlayerNotification $notification): bool => $notification->place->position > $skip && $notification->place->position <= $skip + $rows));
+        $sections = NotificationListBuilder::build($ofPage, $visit->look, $before);
 
         // A "Show more" of a page left open since an earlier sitting says nothing about this one
         if ($visit->isLook || ($visit->isMore && $visit->sitting?->since === $since->getTimestamp() && PrefetchRequest::is($request) === false)) {
@@ -85,10 +89,11 @@ final readonly class NotificationsPage
         }
 
         return [
-            'sections' => NotificationListBuilder::build(array_slice($notifications, 0, $rows), $visit->look, $before),
+            'sections' => $sections,
+            'fold_people' => $this->getNotifications->peopleOfFolds($visit->playerId, NotificationListBuilder::folds($sections)),
             'look' => $visit->look,
             'position_offset' => $visit->offset,
-            'next_offset' => count($notifications) > $rows ? $visit->offset + $rows : null,
+            'next_offset' => array_any($notifications, static fn (PlayerNotification $notification): bool => $notification->place->position > $skip + $rows) ? $visit->offset + $rows : null,
             'new_since' => $visit->isMore || $visit->isLook ? $since : null,
             'list' => $list,
             'arrived' => $arrived > 0,

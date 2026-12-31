@@ -191,6 +191,11 @@ export function changeTarget(change, model = null) {
 
             return { key: participantId !== null ? `person:${participantId}:player` : `request:${change.request}`, people: participantId !== null ? [participantId] : [], teams: [], rounds: [] };
         }
+        case 'teamWish': {
+            const wish = model?.wish?.(change.wish) ?? null;
+
+            return { key: `wish:${change.wish}`, people: [], teams: wish !== null ? [wish.teamId] : [], rounds: wish !== null ? [wish.roundId] : [] };
+        }
         default:
             return { key: `change:${change.op}`, people: [], teams: [], rounds: [] };
     }
@@ -313,6 +318,24 @@ export function checkChange(change, state, { countries = null } = {}) {
             const request = typeof state.request === 'function' ? state.request(change.request) : null;
 
             return request === null || request.status !== 'pending' ? 'request_not_found' : null;
+        }
+
+        case 'teamWish': {
+            const wish = typeof state.wish === 'function' ? state.wish(change.wish) : null;
+
+            if (wish === null || wish.declined === true) {
+                return 'wish_not_found';
+            }
+
+            if (change.to === 'declined') {
+                return null;
+            }
+
+            if (!change.participant || state.placeValue(change.participant, wish.roundId) !== teamPlace(wish.teamId)) {
+                return 'wish_nobody_added';
+            }
+
+            return state.activeMemberCount(wish.teamId) > wish.places ? 'wish_team_full' : null;
         }
 
         case 'place': {
@@ -603,6 +626,8 @@ export function refusalDetails(error, state) {
 
             return { key, params: { team: record?.name ?? null, round: roundName(record?.roundId) } };
         }
+        case 'wish_team_full':
+            return { key: reason, params: { team: team(state?.wish?.(change.wish)?.teamId)?.name ?? null } };
         case 'not_in_round':
         case 'unknown_division':
         case 'division_of_team':
@@ -658,6 +683,9 @@ function invertChange(change, before) {
         case 'declineLinkRequest':
             // Never undone - a refused pair stays on the record (participant-linking.md D11); the step says so (irreversible)
             return [];
+        case 'teamWish':
+            // Of a yes: whoever was put in goes out again with the other changes of its group, and is asked for as before
+            return [];
         case 'player': {
             const previous = before.person(change.participant)?.player ?? null;
             const inverse = { op: 'player', participant: change.participant, from: change.to, to: change.from };
@@ -671,7 +699,8 @@ function invertChange(change, before) {
         case 'place':
             return [{ op: 'place', participant: change.participant, round: change.round, from: change.to, to: change.from }];
         case 'newTeam':
-            return before.team(change.id) === null ? [{ op: 'deleteTeam', team: change.id }] : [];
+            // Only as it was made: renamed or with somebody else in it since, it stays
+            return before.team(change.id) === null ? [{ op: 'deleteTeam', team: change.id, asMade: true, name: cleanTeamName(change.name) }] : [];
         case 'renameTeam':
             return [{ op: 'renameTeam', team: change.team, from: cleanTeamName(change.to), to: change.from }];
         case 'deleteTeam': {
@@ -725,6 +754,38 @@ export function invertGroups(groups, model, newId = newClientId) {
     }
 
     return inverse;
+}
+
+/**
+ * Whether what a group of an undo takes back is still as its step left it: 'as_made', 'changed' (somebody renamed the pair, moved or added
+ * people, gave it a table or a result), 'gone' (its pair or team is not there any more). What the page knows; the server checks again.
+ */
+export function stateOfUndo(changes, model) {
+    const working = model.scratch();
+    const team = changes.find((change) => change.op === 'deleteTeam')?.team ?? null;
+
+    if (team !== null && working.team(team) === null) {
+        return 'gone';
+    }
+
+    for (const change of changes) {
+        if (checkChange(change, working) !== null || (change.op === 'place' && working.placeValue(change.participant, change.round) !== change.from)) {
+            return 'changed';
+        }
+
+        if (change.op === 'deleteTeam' && change.asMade === true) {
+            const now = working.team(change.team);
+            const someoneIn = working.placesInTeam(change.team).some((place) => (working.person(place.participantId)?.removedAt ?? null) === null);
+
+            if (cleanTeamName(now.name) !== change.name || someoneIn || (now.table ?? null) !== null) {
+                return 'changed';
+            }
+        }
+
+        working.apply(change);
+    }
+
+    return 'as_made';
 }
 
 // ---------------------------------------------------------------- actions
@@ -1169,6 +1230,50 @@ export function putInTeam(model, roundId, teamId, member, options = {}) {
     changes.push({ op: 'place', participant: personId, round: roundId, from, to: teamPlace(teamId) });
 
     return { ...buildAction(model, [changes], { label: { key: 'put_in_team' }, ...actionOptions(options) }), personId };
+}
+
+/**
+ * The organisers' yes to somebody asked for on a free place (registration.md "Own questions"): the same changes as putting them in by
+ * hand - on the list first where they are not, linked to the account whoever asked picked - and the answer in one group: all or nothing.
+ *
+ * @param {string|null} personId whose row it is (team_wishes.js whoIsAskedFor()), null = somebody new
+ */
+export function addAskedFor(model, wish, personId, options = {}) {
+    const newId = options.newId ?? newClientId;
+    const changes = [];
+    let id = personId;
+    let from = OUT;
+
+    if (id === null) {
+        const change = newPersonChange({ name: wish.name }, newId);
+        changes.push(change);
+        id = change.id;
+
+        if (wish.playerId) {
+            changes.push({ op: 'player', participant: id, from: null, to: wish.playerId, _player: { id: wish.playerId, visible: true, name: wish.name, code: null, country: null, avatar: null, profileUrl: null } });
+        }
+    } else {
+        if (model.isRemoved(id)) {
+            changes.push({ op: 'restore', participant: id });
+        }
+
+        from = model.placeValue(id, wish.roundId);
+    }
+
+    if (from !== teamPlace(wish.teamId)) {
+        changes.push({ op: 'place', participant: id, round: wish.roundId, from, to: teamPlace(wish.teamId) });
+    }
+
+    changes.push({ op: 'teamWish', wish: wish.id, participant: id, from: 'waiting', to: 'added' });
+
+    return buildAction(model, [changes], { label: { key: 'add_asked_for' }, ...actionOptions(options) });
+}
+
+/** Their no: whoever asked reads it, so it is never undone. */
+export function declineAskedFor(model, wish, options = {}) {
+    const action = buildAction(model, [[{ op: 'teamWish', wish: wish.id, participant: null, from: 'waiting', to: 'declined' }]], { label: { key: 'decline_asked_for' }, ...actionOptions(options) });
+
+    return { ...action, irreversible: action.groups.length > 0 };
 }
 
 /** Clear a member cell: the person stays in the round without a pair/team (the tray). `options.from` = the pair/team shown. */

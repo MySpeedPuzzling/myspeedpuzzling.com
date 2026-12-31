@@ -52,10 +52,15 @@
 
     @include media-breakpoint-up(lg) {
         display: grid;
-        grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr);
+        // The narrow field leaves the countries one line on a tablet on its side
+        grid-template-columns: 15rem minmax(0, 1fr);
         gap: .875rem;
         align-items: center;
         padding-top: .625rem;
+    }
+
+    @include media-breakpoint-up(xl) {
+        grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr);
     }
 }
 
@@ -585,11 +590,12 @@
 // Stays while the countries scroll under it
 .ev-sheet-search {
     flex: none;
-    margin: 1rem var(--#{$prefix}modal-padding) .75rem;
+    margin: calc(1rem - #{$modal-title-room}) var(--#{$prefix}modal-padding) .75rem;
 }
 
 .ev-sheet-list {
     padding-top: .25rem;
+    @include fades-where-it-goes-on-below;
 }
 
 // On phones the window keeps its height while a search makes the list short (in the iPhone app, where it is no tall sheet)

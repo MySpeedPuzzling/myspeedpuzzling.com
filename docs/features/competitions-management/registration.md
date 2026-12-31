@@ -552,12 +552,30 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
   that player by these very words, `SearchPlayers::namesToPick()`). **The account is never kept across a block, whoever made it, but the suggestions still offer somebody who blocked
   the person, as every search here does: a block works one way, and leaving them out in this one field - or saying that the account was not kept - would tell of it.** Do not "repair" that.
 - **Somebody in a pair or team already** (`GetPersonsTeams`, `PersonsRegistrationQuestions::teamOf()`) is asked nothing any more: "Your registration" and the personal link show who is in it,
-  each free place ("Teammate 2: not known yet"), and that the organisers add somebody (a link only where they left an address, `OrganisersContactUrl::known()`). Where the
+  each free place ("Teammate 2: not known yet") with "Add" ("Asked for on a free place" below). Where the
   organiser asks for a name, **anybody in it changes the name** of the pair or team itself, not an answer of their own (`RegistrationOwnQuestions::renameTeam()`). It is written into
   the answers of the others in it who wrote one too, so the sheet's column shows the newest. Nobody is told. Refused once when somebody else changed it meanwhile (the page says the name that is there now, a second save is on purpose), and for good once the round has
   begun or the pair or team has a result (`PersonsTeam::$isNameOpen`): then it stands on boards. The last day for changes holds too. The name is public on the event's pages, and the field says so - also before they are put together, where "Only the organisers see your answers" stands above it. Whom they named before stays as it was.
 - **The names somebody gave** are shown to whoever wrote them and to the organisers only: on no public page, in no e-mail, not in the API (`NamedPuzzlersCanaryTest`).
   One person hears of it, of their own name alone: whoever is picked for a pair or team ("Named as a teammate" below). The field says so where there are suggestions to pick from.
+- **Asked for on a free place** ("Add"; `CompetitionTeamWish`, `AskForTeammate`, `TeammateWindow`): whoever is in a pair or team that is not full writes down whom they want there - from the
+  suggestions with an account, a typed name on the personal link. **It is a wish and gives nobody a place: the organisers decide.** Free places are the size of the round without those who are in it and those who
+  are asked for. A window over the page, a page of its own without it; what is not saved in the answers stays.
+  - **Who sees the name:** whoever asked and the organisers. The others in the pair or team read "Somebody is asked for this place. The organisers decide." - not whom, not by whom. The person asked for hears nothing
+    before they are in, and nothing on their own pages says that anybody asked or was refused; they can still register alone.
+  - **A refusal tells nothing either:** only one's own wishes count as "asked for already" or "the organisers did not add them". With somebody else's the answer is the same whatever name is written, by the page and
+    by the personal link (`RegistrationTeammateControllerTest`). Two in one team may therefore ask for the same person; one yes answers both.
+  - **Asked for twice by the same one is one wish:** the same account, or the same name with an account at most once (typed first and picked later, it gets the account). Two accounts of one name are two people.
+    **Who was picked decides the answer, not whether the account may be kept:** for somebody who blocked whoever asks, went private or said "This is not me" it is the same answer and the same page as for anybody (`AskForTeammateTest`); a typed name is never compared with the accounts.
+    **Accepted limit:** "This is not me" takes the account off every wish of whoever asked, those the organisers refused included. Picked once more after that, the person is asked for again instead of being refused. A person's own word weighs more than the same answer in a case that needs the refusal, the button and another try together.
+  - **Taken back** by whoever asked, while it waits. After a no the place is free at once for anybody else; the same person again is refused with the sentence that says so. A name without an account that is only similar is not guessed at.
+  - **It waits only while** (`TeammateWishWaits`) the round is ahead, whoever asked is still in that pair or team, and the person is not in it. So it ends by itself, and waits again when the organisers take the person out by an undo.
+  - An account is kept by the same rule as in an answer (`namesToPick()`, never across a block, never said). "This is not me" takes it off; the name stays.
+  - **The organisers answer in the sheet** (change `teamWish`, participants-spreadsheet.md): "Asked for" above the round's pairs or teams, the number on the round's tab and, where they come in, on the
+    event's Overview ("2 teammates asked for"). No bell and no e-mail to them yet.
+  - Two askers for the last place, or a yes when it was filled meanwhile, are decided under the event's participants lock, each with a sentence that says what happened.
+  - Deleted with the answers 60 days after the event, with the account of whoever is asked for, with the row or the account of whoever asked, and **with the pair or team: one that is deleted in the sheet and brought back by the
+    undo has no wishes any more**, whoever is in it asks again.
 - **"See the form as people see it"** shows the questions with the template of the registration forms, every round ticked, without a form around them.
 - **The last day for changes** ("People can change their answers until") is a field of the settings, there once the event has a question. A settings page opened
   before that does not send it, and then the day stays as it is.
@@ -633,6 +651,17 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
     the asker and when they pick the same person again. Pressed late on an older page (the round began, the pair is complete) it works all the same, and at an event
     that is hidden meanwhile the same sentence stands on the events page.
   - The lines and the "not me" are deleted with the answers, 60 days after the event, and with either account.
+- **Put together** (`round/put_together.js`, `round/put_together_window.js`): on the tab of a round for pairs or teams that a question asks about, one button makes the pairs and teams people wished for.
+  Coral above the people without a pair on a computer, white among them on a phone, where "New pair" is coral already. "Put 4 pairs together", with nothing agreed "Check 2 pairs", else no button.
+  - **The window lists everything, nothing happens before it is confirmed.** "They named each other" (or gave the same name, and it fits the size): ticked. "Only one of them named the other", different names for the pair,
+    two who want the same person: not ticked, the organiser decides. More people than places stand there too, without a box: the organiser chooses and adds them by hand (with nothing else left the window only closes). "Wait for now", with the reason: not registered,
+    not in the round, on the waitlist, with somebody else, a full team, several people of that name.
+  - **A word that says there is no name yet is no name** (`givenName()`: "TBD", "?", "nevím", "未定"…, or nothing with a letter or number): two strangers who both wrote it have agreed on nothing, and no pair is called so.
+  - **Who is meant:** the row of the account that was picked, else the only one with that name. A private or hidden player's account is not matched, only the name: a match would tell the organiser whose account it is.
+  - **Only ever adds:** whoever is in a pair or team of the round stays there. Somebody can come into a team that has room. Nobody is put in twice: the later line says so and is left out.
+    Where people do not choose their rounds, whoever answered is put into the round, too, and the window says it. Different names = the pair or team starts without one. A team with fewer people than places is ticked all the same: the line says "2 of 4 people so far".
+  - Confirmed it is the sheet's own changes (`newTeam`, `place`), a group for each pair, checked by the dry run first, taken back by one undo. A pair or team somebody has changed since stays (another name, other people, a table, a result), and the message says which one, or how many. Who was also asked for on a free place there is answered by the same step (`teamWish`).
+  - A team without a name is called after the first one in it ("Kim's team") in the sheet, only where a question asks about teams. It is a label: nothing is written.
 - **The answers on it:** what is still open first, then what they answered. The page sends along what it showed (`had_own`), and only what differs is
   written. A question still open holds nothing back. After the last day the same as plain lines, always what is kept; nothing once they are deleted. The card
   counts what is open while it can be answered.
@@ -646,9 +675,11 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
   not bind the organiser, and a question that has to be answered may be left empty. "Not known yet" can be set and taken away where the question offers it.
   An option put aside stays with whoever chose it, is called "M (no longer offered)" in the lists and cannot be chosen. What the person changed meanwhile is the sheet's usual conflict. Names of people and
   "Pair or team" are only read. The change trail of 90 days keeps that an answer changed, never the answer (as for the phone number).
-  Names of others are text: whose account they belong to is not in the page's data. **An event without questions has the state, the version and the
+  Names of others are text: whose account they belong to is not in the page's data. For "Put together" the state says at most which row of the event is meant, and never of a private or hidden player.
+  **Whoever is in a pair or team** in every round of that question they are in is not asked any more, whatever they answered: the column has the name the pair or team has now, nothing while it has none,
+  the filter and the counts in the settings say "In a pair or team already", the export "(in a pair or team)" (`answerNow()`, `RegistrationAnswersForOrganisers::inTeams()`). "Your registration" keeps what they wrote. **An event without questions has the state, the version and the
   export it always had** (`RegistrationAnswersForOrganisersTest`).
-- **The export** has a column `question: <the question>` for each, after all others, as text. `(not known yet)`, `(not answered yet)`, and an empty cell where
+- **The export** has a column `question: <the question>` for each, after all others, as text. `(not known yet)`, `(not answered yet)`, `(in a pair or team)`, and an empty cell where
   it was not asked. The import knows the columns by the word before the colon and reads nothing from them.
 - **The e-mails** of a registration hold a link to that page, also after the last day, never an answer.
 - **"Who gets my data?"** lists the questions, also with an account.
@@ -661,6 +692,7 @@ An organiser adds questions of their own to the registration: a T-shirt size, a 
 | `competition_registration_question_round` | the rounds it is about |
 | `competition_registration_answer` | one person's answer: text, option ids; one row per question and person |
 | `competition_registration_named_puzzler` | somebody named in an answer: the name, and the account when picked from one |
+| `competition_team_wish` | whom somebody wants on a free place of their pair or team: the name, the account when picked, who asked, the organisers' no, or whom they put in |
 | `competition_registration_name_declined` | "This is not me": at which event, who named them, who they are |
 
 ## Import / export

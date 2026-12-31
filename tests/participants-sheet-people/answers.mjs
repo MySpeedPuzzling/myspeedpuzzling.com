@@ -25,19 +25,43 @@ function asked(overrides = {}) {
 export default function (test) {
     test('three states and not asked: each person is in one of them or in none', () => {
         const state = asked();
-        const which = (value) => state.people.filter((row) => matchesAnswerFilter(state.competition, row, value)).map((row) => row.id);
+        const which = (value) => state.people.filter((row) => matchesAnswerFilter({ competition: state.competition }, row, value)).map((row) => row.id);
 
-        assert.deepEqual(ANSWER_STATES.map((name) => which(`q1:${name}`)), [['p-kim'], ['p-pat'], ['p-jo']]);
+        assert.deepEqual(ANSWER_STATES.map((name) => which(`q1:${name}`)), [['p-kim'], ['p-pat'], ['p-jo'], []]);
         assert.equal(which('').length, state.people.length);
         assert.equal(parseAnswerFilter(state.competition, 'gone:answered'), null, 'a question deleted meanwhile filters nobody out');
         assert.equal(parseAnswerFilter(state.competition, 'q1:nonsense'), null);
+    });
+
+    test('whoever is in a pair or team is not asked any more: its name in place of the wish, a number of their own', async () => {
+        const state = smallState();
+        state.competition = { ...state.competition, questions: [{ id: 'q', label: 'Wants to puzzle with', teamRounds: ['r-pairs'] }] };
+        state.people = state.people.map((row) => ({ ...row, answers: { q: row.id === 'p-kim' ? { state: 'answered', text: 'Somebody Else', wants: { people: [{ name: 'Somebody Else' }] } } : { state: 'not_answered' } } }));
+        const { view } = await setup({ state });
+        const cell = (row) => view.grid.cellElement(row, 'question:q').textContent.trim();
+        const model = view.model;
+        const partners = model.membersOf(model.place('p-kim', 'r-pairs').teamId);
+        const name = model.team(model.place('p-kim', 'r-pairs').teamId).name;
+
+        assert.notEqual(name, null);
+        partners.forEach((person) => assert.equal(cell(person.id), name));
+        const without = model.trayOf('r-pairs')[0];
+        assert.equal(cell(without.id), 'answer_not_answered');
+        assert.ok(matchesAnswerFilter(model, partners[0], 'q:in_team'));
+        assert.ok(!matchesAnswerFilter(model, partners[0], 'q:answered'));
+        assert.ok(!matchesAnswerFilter(model, without, 'q:in_team'));
+        const inTeams = model.people().filter((person) => matchesAnswerFilter(model, person, 'q:in_team')).length;
+        assert.ok(answerFilterHtml(model, model.people(), '', say).includes(`answer_in_team ${inTeams}`));
+        // A name the organisers change is the one here, too
+        model.applyLocalMany([{ id: 'g1', changes: [{ op: 'renameTeam', team: model.place('p-kim', 'r-pairs').teamId, from: name, to: 'New Name' }] }]);
+        assert.equal(cell('p-kim'), 'New Name');
     });
 
     test('what people wrote is escaped, what nobody wrote is quieter', () => {
         assert.equal(answerHtml({ state: 'answered', text: '<img src=x>' }, say), '&lt;img src=x&gt;');
         assert.equal(answerHtml({ state: 'not_answered' }, say), '<span class="sheet-answer-open">answer_not_answered</span>');
         assert.equal(answerHtml(null, say), '');
-        assert.ok(answerFilterHtml(asked().competition, asked().people, '', say).includes('label="T-shirt &lt;size&gt;"'));
+        assert.ok(answerFilterHtml({ competition: asked().competition }, asked().people, '', say).includes('label="T-shirt &lt;size&gt;"'));
     });
 
     test('an event without questions: no select, no column, nothing in the Columns menu, no answers in the editor', async () => {

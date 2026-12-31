@@ -66,6 +66,7 @@ export function snapshotModel(model) {
         people: working.order.map((id) => working.people.get(id)).filter(Boolean),
         places: [...working.places.values()],
         teams: [...working.teams.values()],
+        wishes: [...working.wishes.values()],
     }, { now: model.now });
 }
 

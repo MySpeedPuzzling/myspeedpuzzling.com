@@ -149,6 +149,38 @@ export default function (test) {
         toasts.destroy();
     });
 
+    test('a press is a click: the toast goes to the stack after it, never while the button is held down', async () => {
+        const { toasts, region, time } = await setup();
+        placeAt(document.getElementById('cell'), { top: 200, left: 300, width: 120, height: 32 });
+        const button = document.getElementById('elsewhere');
+        const anchored = () => region.querySelector('.sheet-toast').classList.contains('is-anchored');
+        const press = (type) => button.dispatchEvent(new window.Event(type, { bubbles: true }));
+
+        for (const end of ['pointerup', 'pointercancel']) {
+            toasts.show('Edge has 3 people', { kind: 'warning', anchor: { row: 'kim' } });
+            await time.advance(0);
+            press('pointerdown');
+            // The button takes the focus while it is held
+            button.dispatchEvent(new window.FocusEvent('focusin', { bubbles: true }));
+            await time.advance(500);
+            assert.equal(anchored(), true, 'held down, however long');
+            press(end);
+            assert.equal(anchored(), true, 'the click comes right after');
+            await time.advance(100);
+            assert.equal(anchored(), false);
+        }
+
+        // Gone meanwhile, by its button or its time
+        const handle = toasts.show('Edge has 3 people', { kind: 'warning', anchor: { row: 'kim' } });
+        await time.advance(0);
+        press('pointerdown');
+        handle.dismiss();
+        press('pointerup');
+        await time.advance(100);
+        assert.equal(toasts.shown().length, 0);
+        toasts.destroy();
+    });
+
     test('the person\'s panel opens over the table: a note about a cell goes, what was refused or can be undone stays', async () => {
         const { toasts } = await setup();
         toasts.show('Not saved', { kind: 'error', anchor: { row: 'kim', col: 'x' } });

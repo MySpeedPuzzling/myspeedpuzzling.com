@@ -1,0 +1,9 @@
+{#
+    Why a request was not sent, in the form of its row (form/_refused_stream.html.twig). `is_over`: this listing can never be asked
+    again, so the button and the line about what they will be told go. The note stays, to be copied for somebody else.
+#}
+{{ include('form/_refused_stream.html.twig', {target: 'partner-refused-' ~ listing_id, words: words, class: 'pf-refused'}, with_context = false) }}
+{% if is_over %}
+    <turbo-stream action="remove" target="pf-note-{{ listing_id }}-help"></turbo-stream>
+    <turbo-stream action="remove" target="partner-send-{{ listing_id }}"></turbo-stream>
+{% endif %}

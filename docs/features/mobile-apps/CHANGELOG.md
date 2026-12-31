@@ -72,6 +72,9 @@ Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' o
 
 - The bundled path configuration knows the form of "Only a puzzle": pulling down does not reload it and lose what was typed. A copy of the
   server's, which reaches every installed version *(both)*
+- The bundled path configuration knows the window "Add a teammate" of a registration without an account (`/en/registration/…/teammate/…`): its
+  address carries the secret of the personal link, so a long press offers no sharing. A copy of the server's as well *(both)* -
+  [registration.md](../competitions-management/registration.md) "Own questions"
 - The dark look's main colour is purple, as on the website: the chosen tab, the round Add, buttons, "Cancel", the initials. Unread
   counts and "Delete" stay red, the light look stays coral, and so do the widgets and the app's icon. The page and the bars turn
   together: an older app keeps the coral dark look in both *(both)* - [dark-mode.md](dark-mode.md) "The main colour is purple in the dark"

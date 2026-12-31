@@ -854,6 +854,7 @@ final class SerializedByLockMessagesTest extends TestCase
      * Messages whose handler touches the participant model and that deliberately do not take the event's lock.
      */
     private const array NOT_LOCKED = [
+        \SpeedPuzzling\Web\Message\SendEventReminders::class => 'reminders of rounds and events (docs/features/event-reminders.md): only reads the participant and the round, writes notifications',
         \SpeedPuzzling\Web\Events\NotificationCreated::class => 'a phone note for a line in the bell (mobile-apps/push-notifications.md): reads the participant only to see that the spot of the waitlist is still theirs, writes only sent_push - never a participant, entry, team or official result',
         \SpeedPuzzling\Web\Message\RequestGuestRegistration::class => 'a registration without an account (competitions-management/registration.md): writes only its own guest_registration row and mails the link, under a key of the event and the address - the participant and the place are made by ConfirmGuestRegistration, under the lock; a stranger\'s form must not queue behind the organiser',
         RecordAdvanceRunEvents::class => 'a phone recording in advance (venue-parts.md 7): reads the participant to check the run is theirs, writes only online_advance_event and its own online_entry_media under the run\'s key - never a participant, entry, team or official result; a decided run refuses it, and the decision holds the event\'s key and the run\'s',

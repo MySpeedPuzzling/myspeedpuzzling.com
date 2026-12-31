@@ -211,6 +211,12 @@
     max-height: 200px;
     scroll-behavior: smooth;
 }
+@media (pointer: coarse) {
+    // At its top or its end: the page behind the list stays (where nothing scrolls: `assets/list_swipe.js`)
+    .lists-to-keyboard .ts-dropdown-content {
+        overscroll-behavior: contain;
+    }
+}
 
 .ts-wrapper.plugin-drag_drop .ts-dragging {
     color: transparent !important;
@@ -461,6 +467,7 @@
     margin: 0;
     padding: 0.5rem 0.75rem;
     border-top: 1px solid var(--#{$prefix}border-color-translucent);
+    touch-action: pinch-zoom; // not part of the rows that scroll: a swipe that starts here would move the page behind the list
 }
 .ts-dropdown:has(.create) > .ts-list-help,
 .ts-dropdown.has-that-name > .ts-list-help, // the brand that was typed is there: nothing to add

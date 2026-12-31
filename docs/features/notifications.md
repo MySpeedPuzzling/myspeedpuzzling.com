@@ -99,8 +99,10 @@ of `Value\NotificationSection`, in this order:
 2. **New finishes**. Only in the times' list.
 3. **Today**, **This week** (the last 7 days), **Earlier** - the rest. The reader's own days (`HomeFeedReader::zoneOf()`).
 
-- **The page is picked in that order in SQL** (`firstOfTheLook()`, the same two rules). The union gives the rows back by
-  time; `forPlayer()` sorts them again.
+- **The page is picked in that order in SQL** (`GetNotifications::places()`, the same rules; `ApplauseFoldsTest` compares the
+  two). Under a heading comments stand first - somebody wrote words -, under "Earlier", which has no end, first in their month.
+  A reminder (a round, an event, a stopwatch still running) stands above them while it is new and its round or event has not
+  started (`EventRemindersTest`); once read or started it stands by its time like any other row.
 - "Show more" reads one row before its offset: a section that goes on gets no second heading (`is-continued`). It is cut
   from the order of the page before, **however late it is asked** (an app's tab stays open for hours): for a further page
   `NotificationsSeen::since()` takes the look of any age, and "today" is the look's day, not the request's.
@@ -108,7 +110,9 @@ of `Value\NotificationSection`, in this order:
   line every frame). The list closed = "New for you" turns into "For you" and the line into the one without anything new
   (`data-new-heading`, `data-only-new`).
 
-## Folding (2026-12-17)
+## Folding (2026-12-17, applause 2026-12-30)
+
+### A followed puzzler's day
 
 One puzzler's finishes of one day in one section are **one row from three on** (`NotificationListBuilder::FOLD_FROM`; on
 production 39 % fewer rows, and two finishes keep their own applause in sight): how many, the puzzles' names, two
@@ -116,6 +120,32 @@ pictures (a puzzle solved twice = "Rolling Hills ×2"). A click on the row or it
 `notification_fold_controller.js`), each finish with its time, pills, applause and comments. **Never folded**: pairs and
 teams, a Hidden Puzzler's (a folded row would say that the three are one person), a secret puzzle. Everything is in the
 answer already - opening asks for nothing.
+
+### Applause, and "was faster than you"
+
+A puzzler whose finishes many people applaud saw nothing but applause. From two finishes on, the applause under one heading is one
+row: "Anna, Petr and 5 others applauded 4 of your finishes", the puzzles' names, two faces, two pictures. "Was faster than you"
+folds the same way in a row of its own (`_fold_about.html.twig`, `NotificationFold`). One finish alone keeps its sentence.
+
+- **A place, not a row.** The limit and the offset of a look count places: a fold is one, however many finishes it has. So the
+  bell's eight places are eight different things, "Show more" never cuts a fold in two, and nothing comes twice. Folding after
+  the picking would have turned eight rows into one or two.
+- **Under "For you" and "Earlier" one per month** (the reader's months): "Earlier" has no end, and a fold that grew for ever would
+  say nothing. Its name (`applause-earlier-2026-11`, `data-fold`) stays the same however much comes in, so an open one is found
+  again after Back (`notifications_place_controller.js`). The dates at the bell's rows are of the reader's days too (`look.zone`), so a
+  row of November never says "1 Dec".
+- **The newest 20 finishes come with it** (`GetNotifications::FOLD_ROWS`), the next ones when the reader has scrolled to their end
+  (`notifications_fold`, a lazy frame that knows the look of its list; one that fails says so, `docs/design-system/loading.md`).
+- **Everybody is counted once**, however many finishes they applauded (`peopleOfFolds()`, one statement for all folds of the
+  answer). The two newest have their name and face. Whom the reader blocks is left out, of the count too, and applause of theirs alone
+  makes no row. Whoever is private to the reader, or blocks them, is a number.
+- "Faster than you on 2 puzzles" counts each puzzle once, whoever was faster on it, and writes no "×2" after a name: that means
+  "solved twice".
+- **New** = one new finish in it is enough. "Show all, 3 more new" counts the finishes inside as shown.
+- The bell's number is unchanged: it counts finishes with news, not folds.
+- **The phone** has one note for all applause, at most every three hours, with the same words (`docs/features/home-feed/phase-3-reactions-share.md`).
+- The followed puzzlers' times and the counts read the same rows as before: `forPlayer()` without a look and
+  `oneForPlayer()` pick by time.
 
 ## New and seen (2026-12-17)
 
@@ -173,61 +203,86 @@ counted as seen, and what was open was closed. Looks at the page close together 
   (`?since=`), where the same rows are still new. Closed = the plain link again. The number is the bell's own; only "Show new" asks `countNewSince()` (the look's read rows too).
 - `notifications_dropdown` answers only its frame (anything else is redirected to the page), `private, no-store`.
 
-## Settings (Notification settings, 2026-12-12)
+## Settings (2026-12-12, topics first since 2026-12-31)
 
-One page for the three ways we tell a player something - `push_notification_settings`,
-`/en/notification-settings` (cs `/nastaveni-upozorneni`, …; the route name stays from the time it held only the push
-switches, its old addresses `/en/push-notifications` … redirect with 301 - `PushNotificationSettingsRedirectController`,
-older app builds' notes and bookmarks). Reached from the ⚙ on the notifications page and the Settings list
-(docs/features/settings.md); the feature request list links `#feature-request-emails`, My activity the digest
-(`#email-notifications`).
+What a player is told about, and where. The reasons: `docs/design-system/decisions/controls-and-forms.md` "Notification settings".
 
-- **In the app**: "The bell and its count - Always on" (said, not switchable), then the switches of the kinds a player
-  may silence: new times from followed puzzlers, applause, comments, replies, "Someone was faster than you", Q&A (being
-  asked, answers). They decide
-  what reaches the bell - and so the phone: a push is a bell row on its way out. A footer says that messages,
-  requests and events always reach the bell.
-  **"New times from puzzlers I follow"** (`feed_settings.notify_followed_times`, 2026-12-19 - an organiser who follows
-  many puzzlers lost "your suggestion was accepted" among their times): off = `NotifyWhenPuzzleSolved` writes no row
-  and asks for no push, from then on (older rows stay). A result the reader is a member of still comes - nothing else
-  says it was added to their profile. Home's Following is not touched. Named the same in the phone's section ("New times
-  from puzzlers you follow", push category `followed`, off by default), so the choices are: bell only, bell and phone,
-  neither. The phone's row of a kind that is off in the bell (followed, reactions, faster) is greyed and says why, the
-  moment the bell's switch is flipped (`.ns-off-in-bell`, CSS `:has()`); its own value is kept. The soft ask after a saved
-  time is not shown to who switched them off (`followed_times_in_bell()`).
-- **On this phone** (web: "On your phone"): push - see push-notifications.md "Notification settings". The web says
-  where phone notifications come from (the apps) and shows the categories and phones only once a phone of the player
-  receives them; an app built before push asks to update.
-- **E-mail**: the unread-messages digest (+ frequency, shown while it is on), newsletter, results, partner finder,
-  borrow and listing requests, imports, the activity digest (once XP is visible), feature request e-mails.
-- **Saving**: every switch saves as it is flipped (`settings_autosave_controller.js`: the whole form with header
-  `X-Settings-Autosave: 1`; the answer is `{"saved": true|false}` with 200/422 and no flash):
-  - **one request at a time on the whole page** (a module-level chain - the sections share stored rows); a change made
-    while its form waits in the chain rides with that request;
-  - **saved = the server said so**: 2xx, not redirected (signed out → /login answers 200) and `{"saved": true}`;
-  - **a failure puts the form back** to what was last stored (switches, selects, radios; a `change` keeps the digest's
-    frequency in step, not saved again) and "Couldn't save - it's back as it was" stays until a save succeeds.
-  Without the script a form posts as before (303 back at its section `#in-app-notifications` / `#email-notifications`
-  / `#push-notifications` with its own flash; an expired token = 422 with the error as the group's first row;
-  `<noscript>` Save). **The same messages as before**: the bell's and the e-mail switches are two named forms of
-  `MessagingSettingsFormType` (`section` `in_app` / `email`, names `notification_settings_in_app` / `_email`) saved by
-  `MessagingSettingsForms` into one `EditMessagingSettings` - **every field of it is null = keep** (since the review of
-  #811: before, five fields were always written from the profile read at the start, so a bell save racing a newsletter
-  save could switch the newsletter back on and push it to Listmonk); a form sends only its own fields. The push
-  categories stay `EditPushSettings`. Settings → Privacy has "Messages from others" (`section` `messages`, the same
-  message) - who may write to you is not a notification. The old `/en/push-notifications` answers 301 with its query
-  string (a POST 307).
-- **Look per platform** (server-side `is_ios()` / `is_android()`, root `.ns-ios|android|web`, body `ns-body-*`,
-  `_notification-settings.scss`): iOS an inset grouped list on the grouped grey (#f2f2f7; uppercase footnote headers,
-  hairlines inset to the text, 51 × 31 switches - HIG "Lists and tables", the Settings app); Android a Material 3
-  settings list (subheaders in the primary colour, full-width rows, dividers between sections, M3 switches 52 × 32 whose
-  handle grows when on); the web white cards with the soft shadow and the titles outside (Jan 2026-12-09: white on
-  white gets a shadow). Rows: label + help leading, the control trailing (all three platforms' convention).
-- Tests: `NotificationSettingsTest` (sections, per platform, state row, autosave JSON, no-script save + flash per
-  section, expired form, a section never writes what it does not show - non-default values stored first, Edit profile's
-  switch alone), `SettingsAutosaveScriptTest` (jsdom: confirmed save, redirect / 200 without `saved` / 422 / 500 /
-  offline put the control back, the failure stays, sections one after another), `PushNotificationsTest` (categories,
-  phones, the offer, the old address + query + 307).
+**The first page** (`push_notification_settings`, `/en/notification-settings`, cs `/nastaveni-upozorneni`, …; the route name stays
+from the time it held only the push switches) is reached from the ⚙ on the notifications page and from the Settings list
+(docs/features/settings.md). It has no switch:
+
+- in an app that can push, **this phone's permission** (push-notifications.md "The bridge component");
+- **five topics** (`NotificationTopic`): Your events, Other puzzlers, Your puzzling, Puzzles, News from us. Each line says what is in it
+  and the ways something of it arrives now (`NotificationTopicOverview`): Bell, Phone, E-mail, or "Off". Phone is said only where a phone of
+  the player receives notifications; in an app whose permission is not known yet it joins with the shell's answer
+  (target `way` of `native_push_controller.js`);
+- a footer: messages, requests and events always reach the bell;
+- **the phones that receive notifications**, with Remove. Without one the web says where phone notifications come from (the apps), and an
+  app built before push asks to update.
+
+**A topic's page** (`notification_settings_topic`, the same address + `/events`, `/puzzlers`, `/puzzling`, `/puzzles`, `/news` - the
+word is English in every language, the pages are `noindex`) has a card per kind, with every way of the kind together, so that applause, say,
+is switched off in one place:
+
+- **the bell**: a switch, or "Always on" where nothing can be switched off. The switches decide what reaches the bell - and so the phone: a
+  push is a line of the bell on its way out;
+- **the phone**: only once a phone of the player is registered (`GetPushTargets::hasDevice()`), on the web too. In an app the phone's permission
+  stands on top of the topic until then, with "Turn on" (or "Open phone settings" after a no), so that nobody misses the switches without a way
+  to them; once allowed the page is fetched again and has them. The switches are for all their phones. A kind with one bell switch that is off (followed, reactions, faster) has its phone line greyed and says why, the moment the bell's
+  switch is flipped (`.ns-off-in-bell`, CSS `:has()`); its own value is kept. Under Reactions the phone's line says "At most once every 3 hours."
+  (`NotificationKind::phoneHelpKey()`, the limiter `push_reactions_per_player`);
+- **e-mail**: switches, for the unread messages also how often. The activity e-mail and the feature requests are a choice. The e-mail about
+  a spreadsheet import stands in "Events and results": its line in the bell and its push are of that kind (`PushCategory::Events`).
+
+**`NotificationKind` is the only place that says what stands where**: the topic of a kind, its push category, its fields of
+`MessagingSettingsFormType`. The pages, the line of ways and what a form may save read it. Kinds that are off by default stand last in their
+topic. A new `PushCategory` or a new field gets its place there, else `NotificationKindTest` fails. A kind that is not built yet is not shown.
+`ShownNotificationKinds` leaves out what the player hides everywhere (applause, comments), questions and the activity e-mail while they are not
+open for them; the topic's line then does not name applause and comments either.
+
+**"New times from people you follow"** (`feed_settings.notify_followed_times`, 2026-12-19 - an organiser who follows many puzzlers lost "your
+suggestion was accepted" among their times): off in the bell = `NotifyWhenPuzzleSolved` writes no row and asks for no push, from then on (older
+rows stay). A result the reader is a member of still comes - nothing else says it was added to their profile. Home's Following is not touched. The
+phone's switch (push category `followed`) is off by default, so the choices are: bell only, bell and phone, neither; each of the two lines says its own, the card has none for both. The soft ask after a saved
+time is not shown to who switched them off (`followed_times_in_bell()`). An "off" that is stored for the phone is left as it is: whether it was
+meant or came with an older form cannot be told, and guessing would send somebody a push for every time.
+
+**Saving**: every switch saves as it is flipped (`settings_autosave_controller.js`: the whole form with header `X-Settings-Autosave: 1` and
+`changed[]` = the names of what was flipped; the answer is `{"saved": true|false}` with 200/422 and no flash):
+
+- **only what was flipped is saved.** The bell's and the e-mails' switches go through `MessagingSettingsForms` into one
+  `EditMessagingSettings`, where null = keep, the phone's through `PushSettingsForm` into `EditPushSettings`, where a missing kind = keep. So a
+  page left open does not undo what was changed on the phone meanwhile;
+- **one request at a time on the whole page**; a change made while its form waits rides with that request;
+- **saved = the server said so**: 2xx, not redirected (signed out → /login answers 200) and `{"saved": true}`;
+- **a failure puts the form back** to what was last stored (switches, selects, radios; a `change` keeps the digest's frequency in step, not
+  saved again) and "Couldn't save - it's back as it was" stays until a save succeeds.
+
+Without the script a topic posts as a form (303 back at the topic with "Saved.", an expired token = 422 with the error on top, `<noscript>`
+Save) and is compared with what is stored. `phone_shown` in the form says that it had the phone's switches: without it a missing one would read as
+"off" when the player's first phone was registered after the page was opened.
+
+**Addresses that keep working**: `#in-app-notifications`, `#email-notifications` (the whole list, so nothing is marked: `data-unmarked`),
+`#push-notifications` on the first page,
+`#feature-request-emails` leads on to the topic News (`settings_page_controller.js`, `moved`); `/en/push-notifications` and its translations answer
+301 with the query string, a POST 307 (`PushNotificationSettingsRedirectController`). **The three forms of the page before** (until 2026-12-31: in
+the app, on this phone, e-mail) are still saved when a page opened before posts them, as the apps keep a page for the whole session
+(`FORMER_BELL_FORM`, `FORMER_EMAIL_FORM`). Links that mean one thing lead to its topic: the feature requests, "My activity"
+(`#activity-email`), the newsletter's unsubscribe pages.
+
+**Not here**: who may write to the player and what others may see is no notification: Settings → Privacy.
+
+**Look per platform** (server-side `is_ios()` / `is_android()`, root `.ns-ios|android|web`, body `ns-body-*`,
+`_notification-settings.scss`): iOS an inset grouped list on the grouped grey (#f2f2f7; hairlines inset to the text, 51 × 31 switches - HIG
+"Lists and tables", the Settings app); Android a Material 3 settings list (full-width rows, dividers, M3 switches 52 × 32 whose handle grows
+when on); the web white cards with the soft shadow and the titles outside (Jan 2026-12-09: white on white gets a shadow). Rows: label + help
+leading, the control trailing (all three platforms' convention). A way's switch has the kind's name in its label for screen readers
+("Someone was faster than you: In the bell").
+
+Tests: `NotificationSettingsTest` (first page, topics, per platform, state row, autosave, no-script save, expired form, a topic never writes what
+it does not show, the forms of the page before), `PushStateRowScriptTest` (jsdom: never without a way to turn them on), `NotificationKindTest` (nothing without a place), `NotificationTopicOverviewTest` (the ways),
+`SettingsPagesTest` (every topic in six languages), `SettingsAutosaveScriptTest` (jsdom), `PushNotificationsTest` (the phone's switches, phones,
+the offer, the old address).
 
 ## The query (`GetNotifications::forPlayer()`)
 

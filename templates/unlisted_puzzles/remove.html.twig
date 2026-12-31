@@ -13,12 +13,11 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-{{ include('_page_crumbs.html.twig', {levels: (puzzle.hasImports ? [{name: 'data_import.home.title'|trans, url: path('data_imports')}] : [])|merge([
-    {name: 'unlisted_puzzles.title'|trans, url: path('unlisted_puzzles')},
-    {name: puzzle.name, url: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id})},
-])}) }}
-
 <div class="mx-auto" style="max-width: 720px;" data-testid="unlisted-remove-page" data-results="{{ results }}" data-marks="{{ marks }}" data-real="{{ real }}">
+    {{ include('_page_crumbs.html.twig', {levels: (puzzle.hasImports ? [{name: 'data_import.home.title'|trans, url: path('data_imports')}] : [])|merge([
+        {name: 'unlisted_puzzles.title'|trans, url: path('unlisted_puzzles')},
+        {name: puzzle.name, url: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id})},
+    ])}) }}
     <h1 class="page-title mb-2">{{ 'unlisted_puzzles.remove.title'|trans }}</h1>
     <p class="fw-medium text-break mb-3" data-testid="unlisted-remove-name">{{ puzzle.name }}</p>
 
@@ -39,7 +38,7 @@
         {{ include('form/_end.html.twig', {
             main: 'unlisted_puzzles.remove.button'|trans,
             main_attributes: {class: ['btn-delete'], 'data-testid': 'unlisted-remove-button'},
-            cancel: {href: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}), words: 'unlisted_puzzles.remove.cancel'|trans, attributes: {'data-testid': 'unlisted-remove-cancel'}},
+            cancel: {href: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id}), words: 'unlisted_puzzles.remove.cancel'|trans, stays: true, attributes: {'data-testid': 'unlisted-remove-cancel'}},
         }, with_context: false) }}
     </form>
 </div>

@@ -27,18 +27,11 @@
 
     {{ include('pairs_and_teams/_guest_doubles.html.twig', {doubles: link_request.doubles, own: not claim, partner: link_request.askerLabel, player: link_request.askerLabel}) }}
 
-    <div class="d-flex flex-wrap gap-2 mb-4">
-        <form action="{{ path('pairs_and_teams_guest_link_answer', {requestId: link_request.requestId}) }}" method="post">
-            <input type="hidden" name="_token" value="{{ csrf }}">
-            <input type="hidden" name="answer" value="accept">
-            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ (claim ? 'pairs_and_teams.guest_claims.confirm' : 'pairs_and_teams.guest_link.accept')|trans({'%player%': link_request.askerLabel}) }}</button>
-        </form>
-        <form action="{{ path('pairs_and_teams_guest_link_answer', {requestId: link_request.requestId}) }}" method="post">
-            <input type="hidden" name="_token" value="{{ csrf }}">
-            <input type="hidden" name="answer" value="decline">
-            <button type="submit" class="btn btn-outline-secondary">{{ (claim ? 'pairs_and_teams.guest_claims.refuse' : 'pairs_and_teams.guest_link.decline')|trans({'%player%': link_request.askerLabel}) }}</button>
-        </form>
-    </div>
+    <form action="{{ path('pairs_and_teams_guest_link_answer', {requestId: link_request.requestId}) }}" method="post" class="two-answers mb-4">
+        <input type="hidden" name="_token" value="{{ csrf }}">
+        <button type="submit" name="answer" value="accept" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ (claim ? 'pairs_and_teams.guest_claims.confirm' : 'pairs_and_teams.guest_link.accept')|trans({'%player%': link_request.askerLabel}) }}</button>
+        <button type="submit" name="answer" value="decline" class="btn btn-outline-secondary">{{ (claim ? 'pairs_and_teams.guest_claims.refuse' : 'pairs_and_teams.guest_link.decline')|trans({'%player%': link_request.askerLabel}) }}</button>
+    </form>
 {% else %}
     <div class="mb-3">
         {{ include('_notice.html.twig', {

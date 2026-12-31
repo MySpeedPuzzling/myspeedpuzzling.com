@@ -194,6 +194,14 @@ readonly final class HiddenResultRow
         return $seconds !== null && $seconds > 0 ? $seconds : null;
     }
 
+    /**
+     * A time, not an unfinished result or a relax solve
+     */
+    public function hasTime(): bool
+    {
+        return $this->kind === HiddenResultKind::Finished && $this->seconds() !== null;
+    }
+
     public function needsAttention(): bool
     {
         return $this->status === HiddenResultStatus::NeedsAttention;

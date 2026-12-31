@@ -26,7 +26,7 @@ enum DeskBarWord: string
     private const string MORE = '/^(comparison|partner_finder|recent_activity|puzzle_brands|artists|artist_detail(_page)?|multiscan|getting_started|guides|guide_\w+|faq|contact|get_app|feedback|feature_requests|feature_request_detail|puzzles_needing_improvement|for_(organizers|artists|developers))$/';
     /** Pages about one player: the viewer's own are Me, everybody else's Community */
     private const string PLAYER = '/^(player_(profile|results|statistics|achievements|galleries|photos|ratings|favorite_puzzlers)|activity_calendar|puzzle_library|photo_wall|(solved_puzzles|unsolved_puzzles|wish_list|lend_borrow_list|sell_swap_list|system_collection)_detail|lend_borrow_history|sold_swapped_history)$/';
-    private const string ME = '/^(me|my_\w+|insights(_\w+)?|xp_history|pairs_and_teams(_archive)?|puzzle_picker|membership|organized_events|unlisted_puzzles|data_imports|export_puzzler_data|affiliate_dashboard|settings(_\w+)?|edit_profile|push_notification_settings)$/';
+    private const string ME = '/^(me|my_\w+|insights(_\w+)?|xp_history|pairs_and_teams(_archive)?|puzzle_picker|membership|organized_events|unlisted_puzzles|data_imports|export_puzzler_data|affiliate_dashboard|settings(_\w+)?|edit_profile|push_notification_settings|notification_settings_topic)$/';
 
     /**
      * @param null|string $playerId the player the page is about, from its address

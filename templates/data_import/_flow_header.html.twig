@@ -25,9 +25,6 @@
 {% set keys = {1: 'file', 2: 'check', 3: 'people', 4: 'puzzles', 5: 'add'} %}
 {% set flow_csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ImportsHomeController::CSRF_TOKEN_ID')) %}
 
-{# "Row 14 is saved", fixed in view on the screen a save in the row's editor leads to #}
-{{ include('data_import/_saved_notice.html.twig') }}
-
 {# On "Where you are" the header follows the page's live re-read (`live_header`): the dots and "Step N of 5" are in a
    frame of their own, loaded again with the list of steps (data_import_setup_controller.js) #}
 {% if live_header|default(false) %}<turbo-frame id="import-flow-header-live" data-import-live target="_top">{% endif %}

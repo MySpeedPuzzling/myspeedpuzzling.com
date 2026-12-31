@@ -193,7 +193,29 @@
         grid-column: 1 / -1;
     }
 
-    @include media-breakpoint-up(lg) {
+    // A tablet on its side: five beside each other would break the names, so three in a row. Of five the first one takes two
+    // places, so no gap is left; a visitor may see fewer: four stand two and two
+    @include media-breakpoint-down(xl) {
+        @include media-breakpoint-up(lg) {
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+
+            > *,
+            > :first-child:nth-last-child(odd) {
+                grid-column: span 2;
+            }
+
+            > :first-child:nth-last-child(5) {
+                grid-column: span 4;
+            }
+
+            > :first-child:nth-last-child(4),
+            > :first-child:nth-last-child(4) ~ * {
+                grid-column: span 3;
+            }
+        }
+    }
+
+    @include media-breakpoint-up(xl) {
         grid-template-columns: repeat(5, minmax(0, 1fr));
 
         > :first-child:nth-last-child(odd) {
@@ -425,6 +447,11 @@
     gap: .25rem .75rem;
     min-height: 2.75rem;
     margin-bottom: .25rem;
+
+    // "Reorder" and "Create collection" end where the list under them ends
+    @include media-breakpoint-down(lg) {
+        @include name-and-number-list;
+    }
 }
 
 // What the owner does with a collection, beside "Display": the links can take two lines, each 44 px to hit
@@ -483,14 +510,16 @@
     }
 }
 
-// Phones: one white card with lines between the rows. Wide screens: two or three columns of small cards that read from
-// the top down, like the list on a phone - so "Move up" is up.
+// Phones: one white card with lines between the rows; from 576 px it ends at 480 px, so the number of puzzles stands next to
+// the name. Wide screens: two or three columns of small cards that read from the top down, like the list on a phone - so
+// "Move up" is up. A column is narrow, the number is near its name there without an end at 480 px, and many collections stay short.
 .library-rows {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
 
     @include media-breakpoint-down(lg) {
         @include white-card;
+        @include name-and-number-list;
     }
 
     @include media-breakpoint-up(lg) {

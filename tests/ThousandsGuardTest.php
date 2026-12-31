@@ -28,21 +28,9 @@ final class ThousandsGuardTest extends TestCase
         'insights/frames/top.html.twig' => [1, 'a value with decimals'],
         'methodology/index.html.twig' => [3, 'a value with decimals'],
         'my_data/_results.html.twig' => [1, 'a value with decimals'],
-        'puzzled/_macros.html.twig' => [2, 'Puzzled 2026: waits for a decision'],
-        'puzzled/slides/_community.html.twig' => [2, 'Puzzled 2026: waits for a decision'],
-        'puzzled/slides/_pieces.html.twig' => [2, 'Puzzled 2026: waits for a decision'],
-        'puzzled/slides/_single.html.twig' => [1, 'Puzzled 2026: waits for a decision'],
-        'puzzled/slides/_speed.html.twig' => [2, 'Puzzled 2026: waits for a decision'],
         'result_page/month.html.twig' => [1, 'a place in words ("3rd")'],
         'round_results/_official_row.html.twig' => [1, 'a place in words ("3rd")'],
         'skill_tier/_card_frame.html.twig' => [1, 'a value with decimals'],
-    ];
-
-    /** @var array<string, int> template => how many at most: the search, not moved yet */
-    private const array NOT_YET = [
-        // Another session's
-        'site_search/_filters.html.twig' => 1,
-        'site_search/_results.html.twig' => 1,
     ];
 
     /** @var array<string, string> script => why it writes numbers itself */
@@ -51,7 +39,6 @@ final class ThousandsGuardTest extends TestCase
         'controllers/barcode_scanner_controller.js' => 'the zoom, a value with decimals',
         'controllers/store_subscription_controller.js' => 'prices and lengths with their unit',
         'analytics-studio/format.js' => 'the page for commentators, moves with the Studio',
-        'puzzled/story_controller.js' => 'Puzzled 2026: waits for a decision',
     ];
 
     private const string TEMPLATES = __DIR__ . '/../templates';
@@ -66,7 +53,7 @@ final class ThousandsGuardTest extends TestCase
             $found = (int) preg_match_all('~\|\s*format_number\b~', $template);
             $path = $file->getRelativePathname();
 
-            if ($found > (self::STAY[$path][0] ?? self::NOT_YET[$path] ?? 0)) {
+            if ($found > (self::STAY[$path][0] ?? 0)) {
                 $tooMany[$path] = $found;
             }
         }

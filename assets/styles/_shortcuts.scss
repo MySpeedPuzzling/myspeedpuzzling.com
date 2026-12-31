@@ -27,17 +27,7 @@ $shortcuts-fade: 2.5rem;
     }
 
     // scroll_tabs_controller.js: the edge that hides more
-    .can-scroll-end > & {
-        mask-image: linear-gradient(to right, #000 calc(100% - #{$shortcuts-fade}), transparent);
-    }
-
-    .can-scroll-start > & {
-        mask-image: linear-gradient(to left, #000 calc(100% - #{$shortcuts-fade}), transparent);
-    }
-
-    .can-scroll-start.can-scroll-end > & {
-        mask-image: linear-gradient(to right, transparent, #000 $shortcuts-fade, #000 calc(100% - #{$shortcuts-fade}), transparent);
-    }
+    @include fades-where-it-goes-on($shortcuts-fade);
 
     > li {
         flex: none;
@@ -104,7 +94,7 @@ $shortcuts-fade: 2.5rem;
 }
 
 // Either the row or the buttons beside the page's name: the row in the apps and on the website without the computer's top bar
-// (narrower than 992 px, or letters too large for it: _desk-bar.scss)
+// (narrower than 576 px, or letters too large for it: _desk-bar.scss)
 .puzzle-page-head {
     margin-bottom: .5rem;
 
@@ -113,7 +103,7 @@ $shortcuts-fade: 2.5rem;
     }
 }
 
-@media (min-width: 992px) {
+@media (min-width: 576px) {
     :root:not(.desk-off) {
         .shortcuts--web {
             display: none;

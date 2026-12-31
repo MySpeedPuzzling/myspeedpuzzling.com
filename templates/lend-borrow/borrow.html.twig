@@ -28,19 +28,13 @@
 
                 {% if locked %}
                     {{ include('members_only/_glass.html.twig', {feature: 'lending', size: 'tall', bare: true, testid: 'lending-locked'}, with_context = false) }}
-                    <div class="text-center">
-                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-quiet">{{ 'forms.cancel'|trans }}</a>
-                    </div>
+                    {{ include('form/_end.html.twig', {class: 'form-end-column px-3 mt-0', cancel: {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}}, with_context: false) }}
                 {% elseif context == 'box' and (chosen_loan is null or not chosen_loan.isPossible) %}
                     <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'lend_borrow.box.nothing'|trans}, with_context = false) }}</div>
-                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-outline-secondary">
-                        {{ 'forms.cancel'|trans }}
-                    </a>
+                    {{ include('form/_end.html.twig', {cancel: {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}}, with_context: false) }}
                 {% elseif is_already_borrowed and context != 'box' %}
                     <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'lend_borrow.already_borrowed'|trans}, with_context = false) }}</div>
-                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="btn btn-outline-secondary">
-                        {{ 'forms.cancel'|trans }}
-                    </a>
+                    {{ include('form/_end.html.twig', {cancel: {href: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}}, with_context: false) }}
                 {% else %}
                     {{ include('lend-borrow/_borrow_form.html.twig', {in_modal: false}) }}
                 {% endif %}

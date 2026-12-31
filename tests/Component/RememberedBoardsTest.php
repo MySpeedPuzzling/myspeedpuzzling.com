@@ -124,6 +124,12 @@ final class RememberedBoardsTest extends WebTestCase
         }
     }
 
+    public function testTheAppsHaveTheLineToo(): void
+    {
+        TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->assertTheAppsHaveTheLine($this->client, array_column(self::LISTS, 0));
+    }
+
     public function testAMembershipThatEndedDropsItsFiltersWithoutAWord(): void
     {
         TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_REGULAR);

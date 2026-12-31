@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\PushPhoneSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -26,6 +27,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class ReactionsOptOutTest extends WebTestCase
 {
     use HomeFeedSeeding;
+    use PushPhoneSeeding;
 
     private const string TIME = PuzzleSolvingTimeFixture::TIME_18;
     private const string OWNER = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -62,8 +64,12 @@ final class ReactionsOptOutTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('{"counts":{}}', (string) $this->browser->getResponse()->getContent());
 
+        // Neither the switch nor the word: the topic's line speaks of what is left in it
         $crawler = $this->browser->request('GET', '/en/notification-settings');
+        self::assertStringNotContainsString('Reactions', $crawler->filter('[data-testid="notification-topics"]')->text());
+        $crawler = $this->browser->request('GET', '/en/notification-settings/puzzling');
         self::assertCount(0, $crawler->filter('[name$="[notifyReactions]"]'));
+        $crawler = $this->browser->request('GET', '/en/notification-settings/puzzlers');
         self::assertCount(1, $crawler->filter('[name$="[notifyFaster]"]'), '"faster" is not applause');
 
         $crawler = $this->browser->request('GET', '/en/settings/features');
@@ -150,16 +156,17 @@ final class ReactionsOptOutTest extends WebTestCase
     {
         $this->browser->setServerParameter('HTTP_USER_AGENT', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Hotwire Native iOS; MySpeedPuzzling iOS/1.0.0; build/1300; bridge-components: [button tab-links share haptic search overlay link-menu push]');
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        self::seedPhone(PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $this->browser->request('GET', '/en/notification-settings');
+        $crawler = $this->browser->request('GET', '/en/notification-settings/puzzling');
         self::assertCount(1, $crawler->filter('#push-category-reactions'), 'Not listed while shown - no test.');
 
         $this->storePush(PlayerFixture::PLAYER_REGULAR, '{"reactions": false}');
         $this->optOut(PlayerFixture::PLAYER_REGULAR);
-        $crawler = $this->browser->request('GET', '/en/notification-settings');
+        $crawler = $this->browser->request('GET', '/en/notification-settings/puzzling');
         self::assertCount(0, $crawler->filter('#push-category-reactions'));
-        self::assertCount(1, $crawler->filter('#push-category-faster'), '"faster" is not applause.');
-        $this->browser->submit($crawler->filter('[data-testid="push-settings-form"]')->form());
+        self::assertCount(1, $crawler->filter('#push-category-stopwatch_running'), 'The others stay.');
+        $this->browser->submit($crawler->filter('form[name="notification_topic"]')->form());
         self::assertResponseStatusCodeSame(303);
         self::assertFalse($this->storedPush(PlayerFixture::PLAYER_REGULAR)['reactions']);
     }

@@ -92,7 +92,7 @@ Turbo, design work, lists, forms and everything else of the frontend: `frontend.
   under it, it stands in a `<div class="mb-3">`, an answer to a sent form also with `role="alert"`.
 
 ## The computer's top bar
-From 992 px on the web only; **a new menu line goes into two lists**, or `DeskBarTest` fails: `docs/design-system/top-bar.md`.
+From 576 px on the web only (on the pages of `OnlineEventPages::staysLight()` from 992 px until 28 February 2027); words without room move into More; **a new menu line goes into two lists**, or `DeskBarTest` fails: `docs/design-system/top-bar.md`.
 
 ## The website's bar on a phone
 Below 576 px, behind `PHONE_BAR_WEB`: `docs/design-system/phone-bar.md`. A new page belongs to one of its five places (`PhoneBarPlace`), a link taken out of

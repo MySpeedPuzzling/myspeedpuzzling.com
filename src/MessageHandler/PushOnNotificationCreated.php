@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use DateTimeImmutable;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Events\NotificationCreated;
 use SpeedPuzzling\Web\Message\PushCatalogueDecisions;
 use SpeedPuzzling\Web\Query\GetNotifications;
@@ -17,6 +19,8 @@ use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
 use SpeedPuzzling\Web\Services\Push\PushFanOut;
 use SpeedPuzzling\Web\Value\PushCategory;
+use SpeedPuzzling\Web\Value\PushMessage;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -42,7 +46,6 @@ readonly final class PushOnNotificationCreated
         private PushComposer $pushComposer,
         private PushFanOut $pushFanOut,
         private SentPushRepository $sentPushRepository,
-        private RateLimiterFactoryInterface $pushReactionsPerResultLimiter,
         private RateLimiterFactoryInterface $pushReactionsPerPlayerLimiter,
         private RateLimiterFactoryInterface $pushCommentsPerResultLimiter,
         private RateLimiterFactoryInterface $pushCommentsPerPlayerLimiter,
@@ -108,8 +111,8 @@ readonly final class PushOnNotificationCreated
             return true;
         }
 
-        // Taken back, or given up, before the worker came to it
-        if ($type === NotificationType::SpotGiven && $notification->participantLinkParticipantId !== null && $this->participantRepository->get($notification->participantLinkParticipantId)->isGoing() === false) {
+        // The spot was taken back, or given up, before the worker came to it
+        if (in_array($type, [NotificationType::SpotGiven, NotificationType::RoundStartsSoon, NotificationType::EventTomorrow], true) && $notification->participantLinkParticipantId !== null && $this->participantRepository->get($notification->participantLinkParticipantId)->isGoing() === false) {
             return true;
         }
 
@@ -125,11 +128,9 @@ readonly final class PushOnNotificationCreated
             return true;
         }
 
-        $message = $this->pushComposer->forNotification(
-            $notification,
-            $notificationId,
-            $this->playerRepository->get($playerId)->locale,
-        );
+        $player = $this->playerRepository->get($playerId);
+        $message = ($type === NotificationType::ResultReactions ? $this->allApplause($player, $notification->notifiedAt) : null)
+            ?? $this->pushComposer->forNotification($notification, $notificationId, $player->locale);
 
         if ($message !== null) {
             return $this->pushFanOut->send($playerId, $deviceIds, $message, $type, $notificationId);
@@ -139,8 +140,8 @@ readonly final class PushOnNotificationCreated
     }
 
     /**
-     * A reactions row pushes on its creation and on every reopen - but at most once per result per 6 hours and 8 times
-     * a day per player, and only for results of the last 30 days: applause on an old result goes to the bell only
+     * A reactions row pushes on its creation and on every reopen - but the player hears of applause at most once in three
+     * hours, and only for results of the last 30 days: applause on an old result goes to the bell only
      * (docs/features/home-feed/phase-3-reactions-share.md D-push-batch)
      */
     private function reactionPushAllowed(string $playerId, PlayerNotification $notification): bool
@@ -153,11 +154,27 @@ readonly final class PushOnNotificationCreated
             return false;
         }
 
-        if ($this->pushReactionsPerResultLimiter->create($playerId . '|' . strtolower($notification->resultTimeId))->consume()->isAccepted() === false) {
-            return false;
+        return $this->pushReactionsPerPlayerLimiter->create($playerId)->consume()->isAccepted();
+    }
+
+    /**
+     * Several finishes applauded since the player last looked: one note for all of them, in place of the one before. Those of the
+     * player's own month, as the bell's newest row - a number that grew for months would say nothing. Null = it is one finish,
+     * with a text and a page of its own
+     */
+    private function allApplause(Player $player, DateTimeImmutable $notifiedAt): null|PushMessage
+    {
+        $playerId = $player->id->toString();
+        $month = $notifiedAt->setTimezone(TimezoneIdentifier::daysOf($player->timezone, $player->country))->modify('first day of this month')->setTime(0, 0);
+        $finishes = $this->getNotifications->unreadApplause($playerId, $month);
+
+        if (count($finishes) < 2) {
+            return null;
         }
 
-        return $this->pushReactionsPerPlayerLimiter->create($playerId)->consume()->isAccepted();
+        $people = $this->getNotifications->peopleOfFolds($playerId, ['applause' => $finishes])['applause'] ?? null;
+
+        return $people === null ? null : $this->pushComposer->forApplause($people, count($finishes), $player->locale);
     }
 
     /**

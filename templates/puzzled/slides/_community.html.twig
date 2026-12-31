@@ -4,7 +4,7 @@
 {%- import 'puzzled/_macros.html.twig' as pz -%}
 {%- set community = recap.community -%}
 {%- set own = recap.solves > 0 -%}
-<p class="pz-k pz-pop">{{ (own ? voice ~ 'community.kicker' : 'puzzled.story.community.kicker_guest')|trans({'%count%': community.puzzlers, '%puzzlers%': community.puzzlers|format_number, '%player%': ownerName}) }}</p>
+<p class="pz-k pz-pop">{{ (own ? voice ~ 'community.kicker' : 'puzzled.story.community.kicker_guest')|trans({'%count%': community.puzzlers, '%puzzlers%': community.puzzlers|plain_number, '%player%': ownerName}) }}</p>
 {{ pz.count(community.pieces, 'pz-odo') }}
 <p class="pz-mid pz-mid--small pz-pop" style="--d:.2s">{{ 'puzzled.story.community.pieces'|trans({'%year%': year}) }}</p>
 {%- if recap.percentile is not null -%}
@@ -21,7 +21,7 @@
             <div class="pz-pop" style="--d:{{ 1.6 + loop.index0 * 0.1 }}s">
                 {{ pz.cover(entry.puzzle, 'puzzle_medium', 'pz-cover', eager) }}
                 <b>{{ entry.puzzle.name }}</b>
-                {{ 'puzzled.story.community.puzzlers'|trans({'%count%': entry.players, '%puzzlers%': entry.players|format_number}) }}
+                {{ 'puzzled.story.community.puzzlers'|trans({'%count%': entry.players, '%puzzlers%': entry.players|plain_number}) }}
                 <i style="--h:{{ heights[rank] }};--i:{{ loop.index0 }}">{{ rank + 1 }}</i>
             </div>
         {%- endfor -%}

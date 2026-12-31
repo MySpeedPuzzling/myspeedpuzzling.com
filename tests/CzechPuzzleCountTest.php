@@ -39,7 +39,7 @@ final class CzechPuzzleCountTest extends TestCase
 
                 preg_match_all('~%\w+%~', $message, $placeholders);
                 $parameters = array_fill_keys($placeholders[0], '5');
-                $text = strip_tags($translator->trans($message, ['%count%' => 5, '%nth%' => '5.'] + $parameters, null, 'cs'));
+                $text = str_replace("\u{00A0}", ' ', strip_tags($translator->trans($message, ['%count%' => 5, '%nth%' => '5.'] + $parameters, null, 'cs')));
                 $checked++;
 
                 if (preg_match(self::FIVE_PUZZLE, $text) === 1) {

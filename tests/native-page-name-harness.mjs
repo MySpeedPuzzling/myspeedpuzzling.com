@@ -109,11 +109,11 @@ const scrollTo = async (y) => {
 
     return said();
 };
-const open = async (content, at = 0) => {
+const open = async (content, at = 0, shortName = '') => {
     document.body.innerHTML = '';
     await settle();
     said();
-    document.body.innerHTML = `<main id="main-content">${content}</main><div hidden data-controller="native-page-name"></div>`;
+    document.body.innerHTML = `<main id="main-content">${content}</main><div hidden data-controller="native-page-name"${shortName && ` data-native-page-name-short-value="${shortName}"`}></div>`;
     scroll = 0;
     await settle();
     const beforeTheFirstFrame = said();
@@ -162,6 +162,14 @@ await open(heading('Hidden by a script'));
 document.querySelector('h1').className = 'gone-by-script';
 await frame();
 facts.hiddenByAScript = said();
+
+// A short name of the page's own instead of a long heading; the heading still decides when
+facts.shortName = await open(heading('Your puzzling, explained'), 0, 'Insights');
+facts.shortNameGone = await scrollTo(200);
+document.querySelector('h1').textContent = 'Other words';
+await frame();
+facts.shortNameStays = said();
+facts.shortNameNoHeading = await open('<p>No heading</p>', 0, 'Insights');
 
 facts.names = {
     onOneLine: await nameOf(heading('\n   A   puzzle\n of cats  ')),

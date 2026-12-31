@@ -61,7 +61,7 @@
         {% endif %}
 
         <div class="col-12{{ shows_picture ? ' col-sm-6' }}">
-            <div class="file-drop-area rounded-3 h-100 d-flex flex-column justify-content-center align-items-center" data-drop-text="{{ 'forms.drop_file'|trans }}" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
+            <div class="file-drop-area rounded-3 h-100 d-flex flex-column justify-content-center align-items-center" data-drop-text="{{ (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans }}" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
                 <div class="file-drop-icon" data-role="drop-icon">
                     {% if kept_photo is not null %}
                         {{ include('photo_stash/_kept_photo_preview.html.twig', {photo: kept_photo}) }}
@@ -69,9 +69,9 @@
                         <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
                     {% endif %}
                 </div>
-                <span class="file-drop-message" data-kept-photo-target="message">{{ kept_photo is not null ? kept_photo.fileName : 'forms.drop_file'|trans }}</span>
+                {{ include('photo_stash/_drop_message.html.twig', {kept_photo: kept_photo}, with_context = false) }}
                 {{ form_widget(form.boxPhoto, {attr: {class: 'file-drop-input', accept: 'image/*'}}) }}
-                <button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">{{ 'forms.choose_file'|trans }}</button>
+                {{ include('photo_stash/_drop_button.html.twig', with_context = false) }}
                 {% if box_picture is not null %}
                     <div class="small text-muted mt-2">A new photo is used instead of the current one, which stays in the history.</div>
                 {% endif %}

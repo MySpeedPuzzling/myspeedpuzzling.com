@@ -1,0 +1,7 @@
+<turbo-frame id="modal-frame">
+    <div class="modal-header">
+        <h2 class="modal-title h5">{{ ('registration_teammate.title.' ~ (places.team.isPair ? 'pair' : 'team'))|trans }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+    <div class="modal-body">{{ include('teammate_window/_form.html.twig', {in_window: true}) }}</div>
+</turbo-frame>

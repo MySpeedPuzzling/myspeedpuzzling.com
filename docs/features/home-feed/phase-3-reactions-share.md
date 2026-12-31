@@ -120,7 +120,7 @@ Notes:
 - **The beat switch has a second home.** With `HOME_FEED` off, Customize feed cannot be reached, so the "Someone was
   faster than you" switch also sits in Edit profile → Messaging & notifications (both write
   `feed_settings.kinds.beat_your_time`; D2's default stays: off for players opted out of rankings). While
-  `HOME_FEED` is visible to the viewer, its help text says "Also hides the card on Home".
+  `HOME_FEED` is visible to the viewer, its help text says "Off = no card on Home either.".
 - **The writers ask about the receiver**, not the session: an admin who applauds a non-admin's result while the flag is
   off creates the reaction row (it shows once the flag is on) but no notification for that player.
 - **Rollout order** ([D-rollout](#decisions)): switch `HOME_FEED` on for everybody first (or both together). With
@@ -404,13 +404,13 @@ precedent); over it the POST answers 429 and the row reverts with "Too many taps
   result has 👏, else "Want it". Body = the bell text built **in the worker, where nobody is revealed**: the named
   applauder is the newest one who is public and not blocked either way by the receiver
   (`GetUserBlocks::blockedEitherWay()`); a private applauder is **never** named in a push.
-  `PushOnNotificationCreated::namedPlayerIds()` gets `reactionNamedPlayerId`. Path = the result detail, `threadId`
-  `reactions-<timeId>` (the lock screen replaces, never stacks). When a push goes:
-  - on the row's creation and on each reopen/bump, **at most once per (receiver, result) per 6 h** (Redis limiter
-    `push_reactions_per_result`), so an owner who never opens the bell still gets the updated "Anna and 11 others"
-    later;
-  - **at most 8 reaction pushes per receiver per 24 h** (limiter `push_reactions_per_player`), on top of the existing
-    `push_per_player` burst limit in `PushFanOut` (20 per 10 minutes, `config/packages/rate_limiter.php`);
+  `PushOnNotificationCreated::namedPlayerIds()` gets `reactionNamedPlayerId`. Path = the result detail. **One note for all
+  applause** (2026-12-31): `threadId` is always `reactions`, so a new note replaces the one before, and with several finishes
+  applauded since the reader last looked it tells of all of them (of the reader's own month, as the bell's newest row): "Anna, Petr and 3 others applauded 4 of your finishes"
+  (`GetNotifications::unreadApplause()`, `PushComposer::forApplause()`), opening the notifications. When a push goes:
+  - on the row's creation and on each reopen/bump, **at most once per receiver in 3 hours** (limiter
+    `push_reactions_per_player`; before: once per result in 6 hours and 8 a day, so ten applauded finishes were eight notes
+    side by side); what falls between is in the bell and in the next note. On top of the existing `push_per_player` burst limit in `PushFanOut` (20 per 10 minutes, `config/packages/rate_limiter.php`);
   - **only for results tracked in the last 30 days**; applause on an older result (from a profile, months later) goes
     to the bell only.
 
@@ -740,7 +740,7 @@ The entry to add (the `HOME_FEED` shape):
 - `assets/controllers/reactions_controller.js`, `assets/controllers/result_share_controller.js` (was `story_share_controller.js`),
   `assets/styles/_result-social.scss`.
 - Rate limiters `result_social_react`, `reaction_notify_per_reactor` (1 / 24 h per reactor + result),
-  `push_reactions_per_result` (1 / 6 h), `push_reactions_per_player` (8 / 24 h).
+  `push_reactions_per_player` (1 / 3 h).
 - The migration (diff): `result_reaction`, `feed_settings.notify_reactions`.
 
 ### Change
@@ -794,7 +794,7 @@ další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like `O
 | `notifications.reactions.*` | `applause_named` ICU "%name% and {others} others applauded your finish of %puzzle%" (0 others → "%name% applauded your finish of %puzzle%") · `applause_anonymous` ICU "{count} puzzlers applauded your finish of %puzzle%" · `and_want` ICU " · {count} want this puzzle" · `want_only` ICU "{count} puzzlers want %puzzle% after your finish" |
 | `notifications.faster.*` | `text` %name% was faster than you on %puzzle% · `times` %time% vs your %yours% |
 | `native_app.push.*` | `title.reactions` Applause · `title.want` Want it · `faster_body` %name% finished in %time% - ahead of your best %yours% (title = the puzzle name) · `categories.reactions.label` Reactions · `.help` Applause and "want it" on your results · `categories.faster.label` Someone was faster than you · `.help` A puzzler finished a puzzle you solved faster than your best |
-| `edit_profile.*` | `in_app_notifications` In MySpeedPuzzling · `notify_reactions` Reactions to my results · `notify_faster` Someone was faster than me · `notify_faster_feed_help` Also hides the card on Home |
+| `edit_profile.*` | `in_app_notifications` In MySpeedPuzzling · `notify_reactions` Reactions to my results · `notify_faster` Someone was faster than me · `notify_faster_feed_help` Off = no card on Home either. |
 | `home_feed.*` | `menu.share` Share (key exists, unused) · `settings.kind.beat_your_time_help_notification` Also as a notification |
 | privacy policy V2 | the reactions lines - drafted in the PR, added to `privacy_policy.content_v2` only after Jan's OK ([D-legal](#decisions)) |
 
@@ -812,7 +812,7 @@ další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like `O
 - `ReactionNotificationsTest` - one row per (receiver, result) ever: **two reactions with a read in between → the same
   row, unread, at the top, no second row**; **one reactor toggling on/off/on reopens it once a day at most**; no actor stored; blocked reactor → nothing (no create, no bump, no reopen);
   setting off → nothing; flag off for the receiver → nothing (admin receiver → yes); team members each; concurrent
-  reactions (lock) one row; pushes: one per row per 6 h, 8 per receiver per day, none for a result older than 30 days;
+  reactions (lock) one row; pushes: one per receiver in 3 hours for everything unread (since 2026-12-31), none for a result older than 30 days;
   a push never names a blocked applauder **nor a private one** (worker side).
 - `GetOvertakenPlayersTest` + `GetOvertakenPlayersParityTest` (against `GetBeatYourTime`, at send time, before caps).
 - `NotifyFasterThanYouTest` - live only (backfill and edit refresh write none); the 60-minute `DelayStamp`; **edited
@@ -966,7 +966,7 @@ default and listed in the PR.
 - **D-optout (reactions off on one's own results, hidden counts):** not in v1; the notification switch exists, counts
   never appear on profiles. Revisit together with phase 4's "allow comments" setting.
 - **D-push-batch (old results, owners who never open the bell):** a push on creation and on each bump, at most once per
-  result per 6 h and 8 per receiver per day; results older than 30 days go to the bell only. *Why:* the batched text
+  result per 6 h and 8 per receiver per day (since 2026-12-31 one note for all, once in 3 hours); results older than 30 days go to the bell only. *Why:* the batched text
   reaches the lock screen without one push per reaction.
 - **D-rollout (which flag first):** `HOME_FEED` first, or both together. `FEED_REACTIONS` alone is a supported state
   (a quiet test, the feed's kill switch), not the launch order.

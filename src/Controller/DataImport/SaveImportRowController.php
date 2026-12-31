@@ -43,7 +43,7 @@ final class SaveImportRowController extends AbstractController
 {
     /**
      * "Row 14 is saved" - a flash of its own: the screen it is shown on is scrolled to the row or group the player
-     * came from, so it is said fixed in view (data_import/_saved_notice.html.twig) and not at the top of the page
+     * came from, so it is always the floating message (base.html.twig), however long, and never at the top of the page
      */
     public const string SAVED_FLASH = 'data_import_saved';
 

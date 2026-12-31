@@ -1,6 +1,6 @@
 <turbo-stream action="replace" target="unread-badge-container">
     <template>
-        {{ include('messaging/_unread_badge.html.twig') }}
+        {{ include('messaging/_unread_badge.html.twig', {in_stream: true}) }}
     </template>
 </turbo-stream>
 {# The apps' native top bar (native/_nav_badge.html.twig; nothing to replace on the web) #}

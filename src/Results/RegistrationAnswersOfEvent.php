@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetAnswer;
+use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetNamedPerson;
 use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetQuestion;
+use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetWantedTeam;
 use SpeedPuzzling\Web\Value\RegistrationAnswerState;
+use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
@@ -28,9 +31,11 @@ readonly final class RegistrationAnswersOfEvent
         private array $answers,
         public bool $choosesRounds,
         // Somebody can still answer: else a missing answer says nothing (it may be deleted by now)
-        private bool $waitsForAnswers,
+        public bool $waitsForAnswers,
         private string $yes,
         private string $no,
+        /** @var array<string, array<string, array<int, string>>> participant id => question id => place in the answer => the row of whom they named */
+        private array $named = [],
     ) {
     }
 
@@ -54,7 +59,7 @@ readonly final class RegistrationAnswersOfEvent
                 continue;
             }
 
-            $shown[$id] = new ParticipantsSheetAnswer($state, $state === RegistrationAnswerState::Answered ? $this->text($asked, $answer) : '', SheetAnswerValue::of($answer));
+            $shown[$id] = new ParticipantsSheetAnswer($state, $state === RegistrationAnswerState::Answered ? $this->text($asked, $answer) : '', SheetAnswerValue::of($answer), $this->wants($participantId, $asked, $answer));
         }
 
         return $shown;
@@ -64,19 +69,24 @@ readonly final class RegistrationAnswersOfEvent
      * How many people say what to every question that is asked, in the organiser's order
      *
      * @param list<RegistrantInRounds> $people whoever is registered now
+     * @param array<string, array<string, true>> $inTeams RegistrationAnswersForOrganisers::inTeams()
      *
      * @return array<string, RegistrationQuestionNumbers> question id => the numbers
      */
-    public function count(array $people): array
+    public function count(array $people, array $inTeams = []): array
     {
         $going = [];
         $waiting = [];
+        $inTeam = ['going' => [], 'waiting' => []];
 
         foreach ($people as $person) {
             $answers = $this->answers[$person->participantId] ?? new RegistrationOwnAnswers();
 
             foreach ($this->theirs($answers, $person->roundIds()) as $id => $asked) {
-                if ($person->waitsFor($asked->question)) {
+                if (isset($inTeams[$person->participantId][$id])) {
+                    $where = $person->waitsFor($asked->question) ? 'waiting' : 'going';
+                    $inTeam[$where][$id] = ($inTeam[$where][$id] ?? 0) + 1;
+                } elseif ($person->waitsFor($asked->question)) {
                     $waiting[$id][] = $answers->to($id);
                 } else {
                     $going[$id][] = $answers->to($id);
@@ -89,13 +99,18 @@ readonly final class RegistrationAnswersOfEvent
         foreach ($this->asked as $id => $asked) {
             if ($asked->question->isAside === false) {
                 $numbers[$id] = new RegistrationQuestionNumbers(
-                    RegistrationQuestionCounts::of($asked->question, $going[$id] ?? [], $this->waitsForAnswers),
-                    RegistrationQuestionCounts::of($asked->question, $waiting[$id] ?? [], $this->waitsForAnswers),
+                    RegistrationQuestionCounts::of($asked->question, $going[$id] ?? [], $this->waitsForAnswers, $inTeam['going'][$id] ?? 0),
+                    RegistrationQuestionCounts::of($asked->question, $waiting[$id] ?? [], $this->waitsForAnswers, $inTeam['waiting'][$id] ?? 0),
                 );
             }
         }
 
         return $numbers;
+    }
+
+    public function asksAboutTeams(): bool
+    {
+        return array_any($this->questions, static fn (ParticipantsSheetQuestion $one): bool => $one->teamRoundIds !== []);
     }
 
     public function question(string $id): null|RegistrationQuestion
@@ -127,6 +142,21 @@ readonly final class RegistrationAnswersOfEvent
     private function theirs(RegistrationOwnAnswers $answers, array $roundIds): array
     {
         return new PersonsRegistrationQuestions($this->asked, $this->choosesRounds, $answers, $roundIds, isFirstTime: $this->choosesRounds && $roundIds === [])->theirsWithThosePutAside();
+    }
+
+    private function wants(string $participantId, RegistrationQuestionAsked $asked, RegistrationOwnAnswer $answer): null|ParticipantsSheetWantedTeam
+    {
+        if ($asked->question->kind !== RegistrationQuestionKind::PairOrTeam) {
+            return null;
+        }
+
+        $rows = $this->named[$participantId][$asked->question->id] ?? [];
+
+        return new ParticipantsSheetWantedTeam($answer->text, array_map(
+            static fn (RegistrationNamedPerson $person, int $place): ParticipantsSheetNamedPerson => new ParticipantsSheetNamedPerson($person->name, $rows[$place] ?? null),
+            $answer->people,
+            array_keys($answer->people),
+        ));
     }
 
     private function text(RegistrationQuestionAsked $asked, RegistrationOwnAnswer $answer): string

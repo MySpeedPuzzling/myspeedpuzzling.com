@@ -14,8 +14,10 @@ use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Query\GetPlayerReviewCounts;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
+use SpeedPuzzling\Web\Tests\PushPhoneSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\NotificationTopic;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Routing\RouterInterface;
@@ -25,6 +27,8 @@ use Symfony\Component\Routing\RouterInterface;
  */
 final class SettingsPagesTest extends WebTestCase
 {
+    use PushPhoneSeeding;
+
     private const array PAGES = [
         'settings',
         'edit_profile',
@@ -48,6 +52,9 @@ final class SettingsPagesTest extends WebTestCase
             self::assertTrue($browser->getResponse()->isRedirect(), $route);
             self::assertStringContainsString('/login', (string) $browser->getResponse()->headers->get('Location'), $route);
         }
+
+        $browser->request('GET', '/en/notification-settings/news');
+        self::assertStringContainsString('/login', (string) $browser->getResponse()->headers->get('Location'));
     }
 
     /**
@@ -92,6 +99,22 @@ final class SettingsPagesTest extends WebTestCase
                 self::assertSame($router->generate($parent, ['_locale' => $locale]), $back->attr('href'), $route);
                 self::assertStringContainsString('web-back', $crawler->filter('.settings-back')->outerHtml(), $route);
             }
+        }
+
+        // The topics of the notifications, a level deeper
+        $notifications = $router->generate('push_notification_settings', ['_locale' => $locale]);
+        self::seedPhone(PlayerFixture::PLAYER_WITH_STRIPE);
+
+        foreach (NotificationTopic::cases() as $topic) {
+            $crawler = $browser->request('GET', $notifications . '/' . $topic->value);
+            self::assertResponseIsSuccessful($topic->value);
+            self::assertStringContainsString('noindex', (string) $crawler->filter('meta[name="robots"]')->attr('content'), $topic->value);
+            self::assertSame($notifications, $crawler->filter('.settings-back.web-back a')->attr('href'), $topic->value);
+            self::assertDoesNotMatchRegularExpression(
+                '/\b(settings|notification_settings|edit_profile|native_app|activity_digest|partner_finder|data_import|forms)\.[a-z_]+/',
+                $crawler->filter('main')->text(),
+                $topic->value . ' shows a translation key',
+            );
         }
     }
 

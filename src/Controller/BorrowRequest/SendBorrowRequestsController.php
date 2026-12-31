@@ -141,17 +141,19 @@ final class SendBorrowRequestsController extends AbstractController
 
     private function refused(Request $request, string $askerId, string $message): Response
     {
-        $this->addFlash('warning', $this->translator->trans($message));
-
         if ($request->headers->get('Turbo-Frame') !== 'modal-frame') {
+            $this->addFlash('warning', $this->translator->trans($message));
+
             return $this->redirectToRoute('wish_list_detail', ['playerId' => $askerId], Response::HTTP_SEE_OTHER);
         }
 
         $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
-        return new Response(
-            $this->renderView('_refresh_in_place_stream.html.twig'),
-            headers: ['Content-Type' => TurboBundle::STREAM_MEDIA_TYPE],
-        );
+        // The sheet stays open as it is: the notes, and who is asked for which puzzle. 422: the selection under it stays too
+        // (collection_selection_controller.js clears it on success only)
+        return $this->render('form/_refused_stream.html.twig', [
+            'target' => 'borrow-ask-refused',
+            'words' => $this->translator->trans($message),
+        ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 }

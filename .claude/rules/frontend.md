@@ -51,6 +51,12 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **An error page inside the site** (a link or a form that ends in 404 / 500) runs no script again: Turbo would run `app.js` a second
   time, so its tags carry `data-turbo-eval="false"` and `error_page.js` brings the late styles along; a page of another build loads in
   full. It starts at its top (Turbo scrolls no error page). A new head script that must run once per document gets the attribute too. Guards: `ErrorPageScriptTest`, `ErrorPagesTest`
+- **An address no route knows (or a wrong method) is refused before the sign-in is read**: `logged_user.profile` is null there for a
+  signed-in player too. What the frame says to guests only ("Sign in", the newsletter) or tells the apps about the sign-in
+  (`auth-state`, `widget`, `msp-native-auth`) asks `viewer_is_known()` first (`ViewerIsKnown`, `ErrorPageViewerTest`); in place of the face
+  or "Sign in" stands a plain "Me", the phone bar's address (`desk_bar/_me_unknown`). The sign-in is
+  not read for it: mostly bots ask for such addresses, their page costs no session and no query. Its language is the beginning of the
+  address (`/de/…`, `UnknownAddressLocaleSubscriber`), never the visitor's; without one (our Czech addresses too) it is English.
 - **A form that leads to a place** (`redirectToRoute(…, ['_fragment' => 'hidden-results'])`) needs nothing more: `fetch()` drops the
   `#…` of a redirect, so `AnchorAfterFormSubscriber` names the place in the header `X-Page-Anchor` of the page the redirect ends at
   (session, only for the request that follows, known by Turbo's `Accept` of a form), and `anchor_after_form.js` goes there in
@@ -138,7 +144,7 @@ address to nobody. Two independent halves:
   (`filters/_search`). In the address, so Back brings them again; a members' filter is dropped in the component for everybody
   else. No spinner in the row. More than yes/no filters: every field once in `filters/_sheet` (`_part` each; phones and apps a
   sheet, a computer a panel under the pill), the order beside the count = `filters/_sort`. Lists of one's own: "Remember my filters"
-  (`remembered_filters.js`; what the server filters, also marketplace, puzzle database, a puzzle's times, MSP Rating, Insights: `remembered_lists.js`, a new filter goes into its `LISTS`; `filters/_remember`; never on somebody else's or a club's list). Pages not moved yet keep theirs.
+  (`remembered_filters.js`; what the server filters, also marketplace, puzzle database, a puzzle's times, MSP Rating, Insights: `remembered_lists.js`, a new filter goes into its `LISTS`; Players, Records, Level/AP/Karma: also `RememberedPages::FILTERS`; `filters/_remember`; never on somebody else's or a club's list). Pages not moved yet keep theirs.
 - **The end of a list that goes on = `_show_more.html.twig`** (DESIGN.md "The Show More Rule"): hand it how the list grows (a Live
   action, a frame, a link, a script's `data-*`), what is shown and the total if the page knows it; "Show all" needs a
   `showAllRows` action or an address and is offered up to `ShowAll::UP_TO`. `show_more_controller.js` moves the focus and speaks
@@ -155,7 +161,7 @@ address to nobody. Two independent halves:
 - **A page glides only within itself**: `scroll-behavior: smooth` sits on `html:where(:not([aria-busy]))` (app.scss), so a tapped link's page starts at its top, or at its `#place`, at once. A plain `#place` link on the same page is a Turbo visit too (it asks for the page again and jumps): on the web give it, or what holds the links, `jump_link_controller.js` `glide` (Membership, Insights, the moderator guide; a holder needs `click->`), in the apps leave it plain. `jump` = at once, for long lists - and for every such link in or beside a form: in the apps a plain one is a visit and what was typed is gone (`SamePageLinksInTheAppsTest`; "Go there" of a refused form is `field`).
 - **A refused form shows its topmost mistake by itself** (`assets/refused_form.js`, `docs/design-system/forms.md`): nothing to add per
   form. A script that refuses by itself calls `showThisField()` / `moveIntoSight()` of `assets/first_wrong_field.js`, never `scrollIntoView`.
-- **Less motion when asked for** (polish.md "Reduced motion"): `assets/styles/_reduced-motion.scss`, imported LAST in `app.scss`, ends every transition/animation at once under `prefers-reduced-motion: reduce` (Android "Remove animations", iOS Reduce Motion) - .01ms, so the end events still fire; busy spinners keep turning (add a new one to its list). Scripts take `scrollBehavior()` / `prefersReducedMotion()` from `assets/reduced_motion.js` - never a literal `behavior: 'smooth'` (`ReducedMotionTest`); charts draw without animation
+- **Less motion when asked for** (polish.md "Reduced motion"): `assets/styles/_reduced-motion.scss`, imported LAST in `app.scss`, ends every transition/animation at once under `prefers-reduced-motion: reduce` (Android "Remove animations", iOS Reduce Motion) - .01ms, so the end events still fire (`_reduced-motion-first.scss`, imported FIRST: what declares no transition has none, so a size set by a script is there at once); busy spinners keep turning (add a new one to its list). Scripts take `scrollBehavior()` / `prefersReducedMotion()` from `assets/reduced_motion.js` - never a literal `behavior: 'smooth'` (`ReducedMotionTest`); charts draw without animation
 - **Lazy puzzle pictures** (`lazy_puzzle_image()`): transparent over the grey box until `loaded` - the first four of a list rendered with it, the rest by their `onload`. A morph that keeps an `<img>` can take `loaded` away from a picture that never loads again (a re-sorted Live list moving a row out of the first four - grey boxes, 2026-12-12), so `assets/lazy_image_reveal.js` gives it back after every Live Component render and Turbo render/morph (`LazyImageRevealScriptTest`, the real library)
 - **The end of the screen = three lengths** of `:root` in `app.scss`, never `env(safe-area-inset-bottom)` of your own (`PageEndTest`):
   a bar at the very edge has `bottom: var(--page-bar)` and `var(--page-safe)` in its padding, what floats above the edge

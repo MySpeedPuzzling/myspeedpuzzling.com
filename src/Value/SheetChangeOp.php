@@ -28,4 +28,7 @@ enum SheetChangeOp: string
     // Somebody's answer to one of the organiser's own registration questions (registration.md "Own questions"); `from` / `to` =
     // SheetAnswerValue
     case Answer = 'answer';
+    // The organisers' yes or no to somebody asked for on a free place of a pair or team (CompetitionTeamWish); `to` = added / declined. The
+    // yes comes in one group with the changes that put the person in, the no is never undone
+    case TeamWish = 'teamWish';
 }

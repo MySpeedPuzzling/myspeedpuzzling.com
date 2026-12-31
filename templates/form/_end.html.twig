@@ -13,19 +13,24 @@
       - second: another answer than the main button ("I solved them alone"): {words, attributes}, a white outlined button that
         sends this form, or the one its `form` names; {words, href} = a link. Phone: over the whole width under the main one; computer: left of it
       - cancel: the way out. {href} = a link, {attributes: {'data-bs-dismiss': 'modal'}} = a button that closes the window;
-        `words` instead of "Cancel". Leave it out where there is none
+        `words` instead of "Cancel". Leave it out where there is none. On a page of the apps a link is left out by itself, because
+        Back is at the top (page_shows_cancel()); `stays: true` keeps it: an answer ("Later", "Keep it"), or Back leads elsewhere
       - delete: {words, form} = a button that sends the small <form id="…"> which the page has AFTER this one (a form cannot
         stand in a form); that form asks first (data-turbo-confirm, data-native-confirm-*). {words, href, attributes} = a link
         or a window that asks. {markup} = something ready
       - form: the whole Symfony form: a refused one says above the button how many fields need a look and leads to the first.
         By hand: wrong = {count, first: the id of the first one, all_empty: true when they are only missing}
-      - class, attributes: of the whole block; `form-end-column` = under each other on a computer too (three answers in a small window)
+      - class, attributes: of the whole block; `form-end-column` = under each other on a computer too (three answers in a small window,
+        a Cancel alone under something in the middle: plain words)
 #}
 {%- set end_wrong = wrong ?? form.vars.wrong_fields ?? null -%}
 {%- set end_main = main ?? null -%}
 {%- set end_second = second ?? null -%}
 {%- set end_cancel = cancel ?? null -%}
+{%- if end_cancel.href is defined and not (end_cancel.stays ?? false) and not page_shows_cancel() %}{% set end_cancel = null %}{% endif -%}
 {%- set end_delete = delete ?? null -%}
+{# Nothing left (a page with only a way out, in the apps): no empty row #}
+{% if end_main is not null or end_second is not null or end_cancel is not null or end_delete is not null -%}
 <div {{ html_attr({class: ['form-end', class ?? '']|filter(name => name)}, attributes ?? {}) }}>
     {% if end_wrong %}
         <p class="form-end-wrong invalid-feedback d-block">
@@ -61,3 +66,4 @@
         </div>
     {% endif %}
 </div>
+{% endif %}

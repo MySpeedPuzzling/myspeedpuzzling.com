@@ -1,0 +1,33 @@
+{#
+    The shell of a folded row, the same for every fold (docs/features/notifications.md "Folding"): who, what and the
+    puzzles' names, two pictures with the round button, the list under it (notification_fold_controller.js). For `embed`,
+    with the blocks who, text and rows.
+      - group (NotificationGroup), position, is_new, kind, list_id, toggle_label
+#}
+{%- set first = group.first -%}
+{%- set pictures = group.notifications|filter(n => n.puzzleImage is not null)|slice(0, 2) -%}
+<li class="ntf-row ntf-fold{{ is_new ? ' is-new' }}" data-ntf="{{ first.id }}"{% if group.fold is not null %} data-fold="{{ group.fold.key }}"{% endif %} data-notification-kind="{{ kind }}"{% if is_new %} data-new{% endif %} data-controller="notification-fold" data-action="click->notification-fold#tapped">
+    {% block who %}{% endblock %}
+
+    <div class="ntf-main">
+        {{ include('home_feed/_when.html.twig', {at: first.notifiedAt, zone: look.zone}) }}
+        <div class="ntf-fold-line">
+            {%- if is_new %}<span class="visually-hidden" data-new-word>{{ 'new_badge'|trans }}: </span>{% endif -%}
+            {%- block text %}{% endblock -%}
+        </div>
+        <p class="ntf-fold-names">{{ group.puzzleNames|join(', ') }}</p>
+    </div>
+
+    <div class="ntf-side ntf-stack{{ pictures|length < 2 ? ' ntf-stack-one' }}">
+        {%- for finish in pictures -%}
+            <img class="ntf-stack-picture" src="{{ finish.puzzleImage|thumbnail('puzzle_small') }}" alt=""{{ position > 6 ? ' loading="lazy"' }} decoding="async">
+        {%- else -%}
+            <span class="ntf-no-picture" aria-hidden="true">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}</span>
+        {%- endfor -%}
+        <button type="button" class="ntf-fold-toggle" aria-expanded="false" aria-controls="{{ list_id }}" aria-label="{{ toggle_label }}" data-notification-fold-target="toggle" data-action="notification-fold#toggle"><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+    </div>
+
+    <ul class="ntf-fold-list" id="{{ list_id }}" data-notification-fold-target="list" hidden>
+        {%- block rows %}{% endblock -%}
+    </ul>
+</li>

@@ -4,7 +4,8 @@ import { Controller } from '@hotwired/stimulus';
  * Every settings page (settings/_layout.html.twig, docs/features/settings.md):
  * - ⓘ opens the long explanation of a row;
  * - a link from another page ends with the id of a row ("Change in settings" → `#feature-ranking`): the row is shown
- *   highlighted. `:target` would not do - Turbo changes the address without a navigation;
+ *   highlighted. `:target` would not do - Turbo changes the address without a navigation. A whole list (`data-unmarked`) is
+ *   only shown: everything marked marks nothing;
  * - Edit profile: the addresses of what moved away from it (`#danger-zone`, ... - `moved`) go to where it is now. A
  *   fragment never reaches the server, so no redirect could do it.
  */
@@ -26,7 +27,7 @@ export default class extends Controller {
 
         const target = document.getElementById(id);
 
-        if (target !== null && this.element.contains(target)) {
+        if (target !== null && this.element.contains(target) && !('unmarked' in target.dataset)) {
             (target.closest('.ns-row, .set-field') ?? target).classList.add('is-linked');
         }
     }

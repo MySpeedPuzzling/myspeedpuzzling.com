@@ -4,10 +4,27 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Reminders of rounds and events (`docs/features/event-reminders.md`, 2026-12-30)
+
+- [ ] After 28 February 2027: online events are reminded of by themselves from 1 March (`GetDueEventReminders::ONLINE_EVENTS_FROM`).
+  Take the constant and its condition out, and look at the first online event with it.
+
+## The number next to the name (`docs/features/list-of-times.md`, 2026-12-31)
+
+- [ ] After 28 February 2027: an event's lists too (`times-list-event`: a round's results, the latest results, the participants) - the time right after
+  the name, as in Records. Then the event's own columns from 560 and 1100 px in `_times.scss` go
+
+## The hint for a start in the early hours (`templates/competition/_start_time_hint.html.twig`, 2026-12-31)
+
+- [ ] On a phone it says "Starting at 12 AM … choose 12 PM" while the field above it may show "00:00". Look on a real iPhone and
+  Android phone, set to 12 and to 24 hours, how the field shows the time, then let the hint say it the same way.
+
 ## The list under a field on a phone (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard", 2026-12-30)
 
 - [ ] Walk the add form with `LISTS_TO_KEYBOARD` on real phones: Safari, Chrome, both apps; Brand → Puzzle → save, the ×, "Done" and Back
+  (31 December: walked on the simulator and the emulator; an iPhone's flick of 33 ms at a tap on Minutes with the list open is WebKit's own and stays)
 - [ ] The brand field of the scanner's "Puzzle not found" sheet in a real Safari: the list above the keyboard, the page behind back in its place
+- [ ] Left as it is: on a very short Android phone (450 px of page) Brand moves a second time in the app, by 27 px, and its × shows for half a second
 - [ ] Then `LISTS_TO_KEYBOARD=everybody`, a few weeks later the switch goes
 - [ ] After 28 February: the pink ground of typed letters on online events' pages (`.links-as-before` in `_tom-select.scss`) and
   `staysAsItIs()` in `ListsToKeyboard` go
@@ -38,7 +55,6 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] Both apps: the switch on, the app closed and opened again, the list has its filters from the first picture on
 - [ ] A puzzle's times with a filter on: "9 of 40 times", as on one's own lists, instead of "9 times"
-- [ ] Players, Records and the boards of Level, Achievement Points and Karma (plain pages; the script needs a part for them)
 - [ ] The partner finder has its own look of filters: move it to the shared parts (`FilterPartsGuardTest`)
 
 ## Two puzzles with one barcode (`docs/design-system/puzzles-and-results.md` "Two puzzles to compare", 2026-12-30)
@@ -151,6 +167,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
   `@media (max-width: 18.75rem)`): until then the header of an online event's page is wider than a phone with large letters
+- [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `footer-large-letters` (`_footer.scss`) goes: until then the footer
+  of an online event's page is wider than a tablet's window with large letters
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `with-the-keyboard` goes, the two pills are away while somebody types
   on the pages of online events too
 - [ ] With "reduced motion" on the phone the two pills (Compare, "Your event is live") still slide away and back: there they should only fade
@@ -177,7 +195,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Remove the kill switch `ADD_FORM_KEEPS_TYPED` once it has been live a few weeks without trouble.
 
 ## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
-- [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
+- [ ] The language gets the sign `lang` there too, not the globe (`world`): `desk_bar/_tools` and `desk_bar/_words`, on every page, those of online events too
+- [ ] After 28 February 2027: also from 576 to 991 px on the pages of online events, the Results desk and the participants sheet (`tablet_bar_is_on()` and `has-tablet-bar` go)
+- [ ] Then only letters too large for the shortest bar still get the header of before (`html.desk-off`). Give them another answer and delete it: `.topbar`, `#navbarCollapse`, `desk-off`, the old half of `base.html.twig`, mode `dropdown` of `_account_menu_items.html.twig`
 
 ## The website's bar on a phone (`docs/design-system/phone-bar.md`, 2026-12-28)
 - [ ] `PHONE_BAR_WEB` to `everybody`, a few weeks later the switch and the old header below 576 px go
@@ -203,7 +223,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.
 
 ## The page "Appearance" (`docs/features/dark-mode.md` "The page", 2026-12-28)
-- [ ] In dark a switch that is off hardly stands out from a sheet (#3a4563 on #29324c): a lighter ground for the shared switch, #59647f for example
+- [ ] After 28 February 2027: on the pages of online events a switch that is off gets its lighter ground in dark too: `$form-switch-bg-old` and its rule in `components/_forms.scss` go
 - [ ] Offline page: round "Try again" like the site's buttons, together with the next `CACHE_VERSION` bump that is needed anyway
 
 On both phones with an app 1.4.0:
@@ -217,8 +237,28 @@ On both phones with an app 1.4.0:
 ## A lock beside every name (`docs/features/list-of-times.md`, 2026-12-26)
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
 
+## Notification settings, topics first (`docs/features/notifications.md` "Settings", 2026-12-31)
+- [ ] After 28 February 2027: `PushNotificationSettingsController` no longer saves the three forms of the page before (`FORMER_BELL_FORM`, `FORMER_EMAIL_FORM`, the plain `categories[]`), nobody has that page open any more
+- [ ] The Android channel "Events und Ergebnisse" (`android/app/src/main/res/values-de/strings.xml`) says "Veranstaltungen" like the website, with app version 1.5.0
+- [ ] A walk in both apps: the state row allowed, not asked and forbidden, a topic and Back, the phone's switches after the first permission
+
+## Ends of forms made by hand (`docs/design-system/forms.md` "The end of a form", 2026-12-30)
+- [ ] After 28 February 2027: the pages of `OTHER_PAGES` in `tests/HandMadeFormEndGuardTest.php` (registration, personal links, online events, leagues, seating) get `form/_end` or `.two-answers`, and leave that list
+- [ ] After 28 February 2027: `as_before` of the photo fields goes (`photo_stash/_photo_drop_area.html.twig`, `_drop_message`, `_drop_button`,
+  the logo and the round puzzle of an online event). With it "or drop them here" on a tablet in an event's photo upload (`event_photos/_upload.html.twig`):
+  that page does not know whether its event is online
+- [ ] After 28 February 2027: an event's registration settings (`manage_competition_registration.html.twig`, open for online events too) write four switches as lines with Bootstrap's form theme; they take the shared fields, and the page leaves `FormFieldMarkupTest::testNoFormTakesTheOldThemeInTheApps`
+- [ ] The page where an app asks for access (`oauth2/consent.html.twig`) has the device's typeface: it is a document of its own and never loads Rubik (`base.html.twig` does)
+- [ ] After 28 February 2027: no Cancel on the apps' pages of online events, the Results desk, the participants sheet, leagues and an event's own registration questions either: `staysAsBefore()` in `CancelOnPages` goes
+- [ ] A walk in both apps: a few forms without Cancel (edit a collection, lend, add a round), Back with something typed, "Later" on "Finish your profile"
+
 ## A refused form shows its topmost mistake (`docs/design-system/forms.md`, 2026-12-30)
+- [ ] A refused field keeps its red edge and the sentence under it while it is being filled in again, until the form is sent once more. The cards
+  with an icon in the wizards lose the red as soon as one is chosen: decide it once for every field, in the shared field
 - [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet: `PAGES_AS_BEFORE` in `assets/refused_form.js` goes, with its scenario in `tests/first-mistake-harness.mjs`
+
+## Fields at most 640 px wide (`docs/design-system/forms.md`, 2026-12-30)
+- [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet: `body:not(.links-as-before)` and the two sheets in `assets/styles/_field-width.scss` go
 
 ## Back on the web (`.claude/rules/frontend.md` "Turbo Configuration", 2026-12-24)
 - [ ] After 28 February 2027: a form that leads to a place on a page opens it there on the pages of online events too: `isAsBefore` in `assets/anchor_after_form.js` and the cases `toOnline`, `fromOnline` in `AnchorAfterFormScriptTest` go
@@ -298,7 +338,9 @@ On both phones with an app 1.4.0:
 - [ ] After 28 February: a page of an online event that held Back and leaves waits for the iPhone too, else its swipe back can stay dead on the next page:
   `isPageAsBefore()` in `native_leave_guard_controller.js` goes (stage, control room, the panels of the compete page)
 - [ ] After 28 February: Back closes what is open on the pages of online events too: `not links_as_before` at `native-leave-guard` in `base.html.twig`
-  and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`)
+  and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`).
+  With it the apps' Back also asks before typed words are lost on the organiser's forms there, as on every other organiser page since
+  31 December 2026: a round's online settings with its cards, the displays' list and a display's settings (`organizer_leave_guard.js`)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
   configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
 - [ ] After 28 February: the round's name on the displays (`round_badge` in `assets/displays/render.js`, its presets and the editor) is still words
@@ -317,6 +359,13 @@ On both phones with an app 1.4.0:
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in
   `base.html.twig`, `links-as-before` on two `<body>`s and in `_links.scss`, and its test in `LinkColourGuardTest` go; once nobody else asks
   them, `OnlineEventPages`, its Twig function and its test too
+- [ ] After 28 February: the line of a scrolled window stands .5rem below its title on those pages, the Results desk and the participants
+  sheet too: the rule with `--window-title-room: 0px` in `_window.scss` goes
+- [ ] After 28 February: the footer's language button and the header's messages have our own signs on those pages too: `links_as_before` in
+  `_footer.html.twig` and `messaging/_unread_badge.html.twig` goes, with `in_stream` and its two rules in `_own-icons.scss`
+- [ ] After 28 February: check-in gets `checkin` in `event_manage/more`, `event_manage/overview` and `events/_manage_items`, a team in
+  `standing/_public_table` and `_stages_table` (the embeds print them) gets `team`, the participants in
+  `official_results/_round_tool_links` and `seating/round_seating` get `participants`; the places leave `OwnIconMeaningsTest`
 - [ ] After 28 February: no grey 0 on the letter of the phone's header on those pages either: `#messages-number` under `links-as-before`
   in `app.scss` goes
 - [ ] After 28 February: the pages of online events get the ring in the button too: `body.links-as-before` in `assets/sending.js`, `inMiddle` in
@@ -388,7 +437,6 @@ On both phones with an app 1.4.0:
 - [ ] The pages of the results desk, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
 
 ## Puzzle page (`docs/features/puzzle-page.md` "My card first", 2026-12-26)
-- [ ] A result of one's own that waits for its verification is said nowhere in one's card, only a missing place hints at it. It was in the drawing's table, not in a picture
 - [ ] `.lb-mine` and `.lb-relax-faces` in `_leaderboard.scss` have no user left, and `.my-attempts-fold` there is undone by `_puzzle-me.scss`: remove all three with the next change of the standings embed (it shares the file)
 - [ ] When WebKit has `reading-flow`: put the keyboard's order right on a phone (chips, switch, my card). Until then left on purpose, the doc says what was tried
 - [ ] Without a membership a puzzle where only pairs have a time opens on Pair, also when one has a relax or unfinished solo result of one's own: then it should open on
@@ -3175,16 +3223,15 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 "Put them together", in this order:
 
-- [ ] Whoever is in a pair or team with a free place adds somebody to it on "Your registration" ("Add"); it waits for the organisers, who say yes. Until then the page says "To add somebody, write to the organisers."
-- [ ] "Put together" for pairs and teams from the names people gave
+- [ ] Whether the organisers get a line in the bell or an e-mail when somebody is asked for on a free place ("Add"): with the button that writes to people. Until then the number stands on the event's Overview and on the round's tab
+- [x] "Put together" for pairs and teams from the names people gave
 - [ ] The captain registers the whole pair or team: a setting per round, "Everybody registers for themselves" (today's way, stays the first choice) or "One person registers the whole pair or team". Needs a plan of its own: places counted by team, people not known yet, one payment for the team, check-in, a teammate who registered alone as well, a teammate who takes their place by a link, the waitlist, guests, results
-- [ ] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
-- [ ] In the sheet's column whom somebody wants to puzzle with is empty once they are in the pair or team of that round; on "Your registration" it may stay
-- [ ] The dashed frame of "Use “Sar” as written" is hardly visible: the grey of the field's frame
+- [x] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
+- [x] In the sheet's column whom somebody wants to puzzle with is empty once they are in the pair or team of that round; on "Your registration" it may stay
+- [x] The dashed frame of "Use “Sar” as written" is hardly visible: the grey of the field's frame
 
 The rest:
 
-- [ ] "Choose your rounds" and the other buttons of the registration card (`_event_registration_card.html.twig`, on the event page too) are `btn-sm`, about 36 px high on a phone: at least 44
 - [x] The forms ask: with an account, at the choice of rounds, without an account; a refused form keeps every answer, also after the session ended
 - [x] "Your registration": the person sees where they stand and changes their answers, with and without an account
 - [x] The organiser's settings: add, change, order, put aside, delete a short or longer text question; the last day for changes
@@ -4556,6 +4603,14 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] iPhone app, "Move to…" with three ticked puzzles: at the tap into the field the page behind scrolls by about 100 points and the
       window bounces once. Probably iOS itself; scrolling the page back while the keyboard is up was tried and dropped
       (`docs/features/mobile-apps/keyboard.md`). Try on the simulator.
+- [ ] One puzzle's times (`docs/features/puzzle-leaderboard-chart.md` "Update 2026-12-30"): at most about 150 rows in the page at a time, as in the
+      big collections. Not now, on purpose: this list has no search of its own, so the browser's own search would stop finding rows the
+      reader has opened, and the page grows only by what they tap for. Worth it once the list has a search, or if long lists still
+      feel heavy on phones with rows in steps
+- [ ] The same list: after "Show all" with a gap still open the focus goes to the sixth new row, not the first (`show_more_controller.js`
+      counts rows, the gap fills above the viewer's own). As before the steps
+- [ ] The same list draws the ring of a waiting gap button in `_times.scss`, because an element put in styles the whole page anew in Chrome.
+      Once the site's `:has()` rules no longer do that, `showRing()` (`button_ring.js`) can take over again
 - [ ] Marketplace cards: `offer_comment_controller.js` changes the page and reads a width card by card, as the cut comments did before
       #2115. The cards come in steps, so it stays small; one shared observer like `expandable_text_controller.js` when it is touched
 
@@ -4585,14 +4640,20 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] The admin pages (approvals, merge and change requests, reports, imports) still have solid red buttons, too; no hurry.
 - [ ] Participants sheet: the row "All / Not in any round / Not linked" is a dark chip; it becomes the pale coral pill of the players' pages (`.filter-pill` with `aria-pressed`).
 - [ ] Participants sheet: when phones get the ticks too, Stop in "3 of 12 done" (`runInDialog()`) becomes a white button with its frame there; now it stands in the place of Cancel, as plain words.
-- [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`) or an event's photos while they upload (`event_photos_upload_controller.js`): all together, `turbo:before-visit` needs its answer at once.
+- [ ] Leaving an organiser page with unsaved changes (`organizer_leave_guard.js`, `sheet_save_queue.js`, `round_seating_controller.js`): all together, `turbo:before-visit` needs its answer at once, so the visit is stopped first and goes on after "yes", as `event_photos_upload_controller.js` does. The apps' own Back
+  (`askBeforeAppsBack()`) can wait for the window already: it leaves with `detail.leave()`.
+- [ ] After 28 February 2027: the apps' own Back (the arrow, the iPhone's swipe) leaves these at once, though a link asks: the results desk, the participants
+  sheet, the editor of a display, the order of a round's seating and an event's photos on their way. Each `held` as in `organizer_leave_guard.js`.
+- [ ] A code at the check-in desk that could not be claimed (`claim_qr_controller.js`): an `alert()`, it becomes `say()` of `assets/floating_message.js`.
+
+What goes is taken off the list in `BrowserBoxGuardTest`.
 
 ## The list behind ⋯ on the organiser pages (`docs/features/organizer-pages.md`, DESIGN.md "The List Rule", 2026-12-24)
 
 - [ ] After 28 February 2027 (a live online event uses these pages until then): on a phone from the bottom, for all organiser lists together (`organizer/_menu.html.twig`, the results desk's rows, `mng-pop`), with arrow keys inside the list (today only Tab and Escape) and what removes always last, in red ("Clear all marks" under "Qualified" is grey and third, "Clear all" of the seating is red and last).
 - [ ] After 28 February 2027: the ⋯ of a row on the results desk (`results_desk_controller.js`) with `moreIcon()` of `assets/more_icon.js`, then off the list in `MoreIconGuardTest`.
 - [ ] March 2027: the online rounds' settings get the shared end of a form, too: take `old_end` out of `organizer/_edit_row.html.twig` and out of the embeds in `online_rounds/` and `online_advance/`.
-- [ ] After 28 February 2027: the one keyboard ring (DESIGN.md "The Focus Rule") also on the organiser pages and those of a live online round: `$focus-kept-pages` in `components/_buttons.scss` goes, with the rules for `$focus-kept`.
+- [ ] After 28 February 2027: the one keyboard ring (DESIGN.md "The Focus Rule") also on the pages of a live online round, the displays, the Results desk and the participants sheet: `$focus-kept-pages` in `components/_buttons.scss` goes, with the rules for `$focus-kept`, `$mng-as-before` in `_organizer.scss` and the class `desk-as-before`.
 - [ ] After 28 February 2027: `ink` for the headings and names of fields on the pages of online events too, and the one grey while they load: the two blocks `.links-as-before` in `app.scss` and `$shape-bar-as-before` go, and the typed colour in `_live-event-pill.scss`.
 - [ ] When the menu is decided: the apps' menu (`_native-app.scss`: tiles, words, language row) takes `$gray-200` and `$gray-900` along, and the site's top bar with it.
 - [ ] After 28 February 2027: the thin line of a flag also there: the grey shadow for `$focus-kept` in `.shadow-custom` (`app.scss`) goes, and what the rule for every flag above it leaves out; then the class goes from all flags (`FlagLineGuardTest` counts them).
@@ -4603,6 +4664,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] "Rate transaction" is missing on a "sold" line that arrives live, until the page is loaded again: `MercureNotifier::notifySystemMessage()` does not know the sale (`rating_info`). The same for older messages loaded on scrolling (`ConversationOlderMessagesController`).
 
 ## What a tap opens (`docs/features/puzzle-card.md` "One tap, one meaning", 2026-12-30)
+- [ ] A guard for people like `PuzzleLinksOpenTheCardTest` for puzzles: a link to a profile says `player_card()` or stands in a list with its reason. The site search, the ways back and a card's own links lead to the profile on purpose.
 - [ ] March 2027: a competitor's page (behind the QR code) opens the puzzle's page, not its card (`competitor_page/_puzzle.html.twig`).
   Online rounds use it, and its script changes the puzzle during a round. Then it leaves the list in `PuzzleLinksOpenTheCardTest`.
 - [ ] "Your official times": a time that is on the profile leads to the puzzle's page. `OwnOfficialTime` needs the result's id first, then
@@ -4617,7 +4679,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
   - [x] the text of a transaction's rating, without the stars
   - [x] "The time is correct": the message, per result
 - [ ] Forms of many fields or over a saved text ask before leaving instead (`assets/back_question.js`, `assets/organizer_leave_guard.js`), a change of its own: a listing and the list's settings, editing a result and a hidden result (its handlers stay as they are), the artist page's editing, the request for API access
-- As they are, on purpose: the short notes (asking to borrow, the partner finder), a collection, a gallery, lending, the moderators' notes. The add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
+- As they are, on purpose: the short notes (asking to borrow, the partner finder; a refusal leaves them in the open window), a collection, a gallery, lending, the moderators' notes. The add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
 
 ## Ask only when something is lost (`docs/features/undo.md`, 2026-12-26)
 

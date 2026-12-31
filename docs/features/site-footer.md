@@ -8,6 +8,10 @@ Redesigned on 2026-10-02. Before, it was one wrap of 26 links on the same pale g
 - **Straight top edge.** The "puzzle-tab" bump was rejected; don't re-propose it.
 - **No "New" badges** (removed 2026-11-11, navbar and user menu too).
 - **Phones show the brand block after the link columns.** It is after them in the markup; from `lg` up, CSS grid moves it to the left column.
+- **Large letters on a tablet or a computer have the room of a phone.** Under 48rem of the reader's own letter size (768 px at
+  normal letters) the links and the popular searches stand in two columns, the newsletter and the bottom bar as on a phone;
+  under 62rem the brand block is below the columns, as on a tablet. The limits are in rem beside the breakpoints in px, so
+  normal letters never come there.
 - **Players get the same columns as guests.** Option C, a slim strip for players, was not chosen.
 
 ## Structure

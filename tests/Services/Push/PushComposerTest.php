@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
 use SpeedPuzzling\Web\Events\GroupSolvingTimeEdited;
 use SpeedPuzzling\Web\MessageHandler\NotifyWhenGroupSolvingTimeEdited;
 use SpeedPuzzling\Web\Query\GetNotifications;
+use SpeedPuzzling\Web\Results\NotificationFoldPeople;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -133,6 +134,46 @@ final class PushComposerTest extends KernelTestCase
             yield "comment without a text {$locale}" => [$locale, NotificationType::ResultComments, ['commentCount' => 3, 'commentNamedPlayerId' => self::ID, 'commentNamedPlayerName' => 'Anna'], ['Anna', 'Night Sky'], []];
             yield "reply named {$locale}" => [$locale, NotificationType::ResultCommentReplies, ['commentCount' => 1, 'commentNamedPlayerId' => self::ID, 'commentNamedPlayerName' => 'Anna', 'commentText' => 'Agreed', 'commentNewestId' => self::ID], ['Anna', 'Agreed'], []];
         }
+    }
+
+    /**
+     * The one note for several applauded finishes, in the bell's words: nobody named, one name, two names, and others
+     */
+    #[DataProvider('applause')]
+    public function testSeveralApplaudedFinishesAreOneNoteInTheBellsWords(string $locale, string $two, string $nobody): void
+    {
+        self::bootKernel();
+        $composer = self::getContainer()->get(PushComposer::class);
+        $people = static fn (int $count, string ...$names): NotificationFoldPeople => new NotificationFoldPeople($count, 0, array_map(
+            static fn (string $name): array => ['id' => self::ID, 'name' => $name, 'avatar' => null, 'country' => null],
+            array_values($names),
+        ));
+
+        $note = $composer->forApplause($people(10, 'Anna', 'Petr'), 3, $locale);
+        self::assertSame($two, $note->body);
+        self::assertSame($nobody, $composer->forApplause($people(1), 2, $locale)->body);
+        self::assertSame(PushCategory::Reactions, $note->category);
+
+        foreach ([$people(1, 'Anna'), $people(2, 'Anna'), $people(2, 'Anna', 'Petr')] as $others) {
+            $body = $composer->forApplause($others, 5, $locale)->body;
+            self::assertStringContainsString('Anna', $body);
+            self::assertStringContainsString('5', $body);
+            self::assertStringNotContainsString('%', $body);
+            self::assertStringNotContainsString('notifications.', $body);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function applause(): iterable
+    {
+        yield 'en' => ['en', 'Anna, Petr and 8 others applauded 3 of your finishes', '1 puzzler applauded 2 of your finishes'];
+        yield 'cs' => ['cs', 'Anna, Petr a 8 dalších ti tleská za 3 tvé výsledky', '1 skládač ti tleská za 2 tvé výsledky'];
+        yield 'de' => ['de', 'Applaus von Anna, Petr und 8 weiteren für 3 deiner Ergebnisse', 'Applaus von 1 Puzzler für 2 deiner Ergebnisse'];
+        yield 'es' => ['es', 'Aplausos de Anna, Petr y 8 más para 3 de tus resultados', 'Aplausos de 1 puzzler para 2 de tus resultados'];
+        yield 'fr' => ['fr', 'Applaudissements de Anna, Petr et 8 autres pour 3 de vos résultats', 'Applaudissements de 1 puzzleur pour 2 de vos résultats'];
+        yield 'ja' => ['ja', 'Annaさん、Petrさんほか8人が3件の完成に拍手しました', '1人のパズラーが2件の完成に拍手しました'];
     }
 
     /**

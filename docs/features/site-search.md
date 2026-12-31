@@ -55,7 +55,8 @@ One markup for every host (`mode` = overlay | page | native):
   `role=group`, outside the results' listbox (a listbox holds options only); Tab reaches them, Enter/Space choose and
   keep the focus on the chip; a mouse click leaves the focus in the field (the arrow keys keep moving through the
   results); the status line says the type ("Puzzles – Results: 30"). **Pinned** (`position: sticky`) at the top of
-  the results: the overlay's scroller, under the site header on the search page (`--header-height`), right under the
+  the results, one block with the field (`.ss-body` has no room above it: a pinned part stands below its scroller's padding, and the
+  results showed in that strip): the overlay's scroller, under the site header on the search page (`--header-height`), right under the
   shell's field in the apps (the search screen keeps its white bar - not under the iOS 26 glass); options reached by
   the arrow keys scroll clear of it (`scroll-margin-top`). The search page renders them as its form's submit buttons
   (`?q=&type=` without JavaScript) and keeps `?type=` in the address. On a phone the row scrolls sideways; the chosen
@@ -123,6 +124,18 @@ even when a puzzle is named "Ravensburger" too.
   **Boxes with several puzzles** (`GetPuzzleBoxes::named()`, `BOXES_LIMIT` 3) stand above the puzzles, a row each that leads to the
   box's page; never by a hidden puzzle, and without one. A box named exactly as typed brings the group up like a puzzle would. One
   statement more, only when puzzles were found and from three letters on: under 1 ms with 41 boxes among 49,000 puzzles.
+  **How they look:** the shared compact row (`puzzle/_row_compact.html.twig`, puzzle-search-filters.md "Compact rows") inside the
+  hit's own link, boxes too: the picture whole, the pieces first, then the brand, below them the estimate or one's own best time.
+  On the picture sit the tick or the heart and, for members, the difficulty. The typed text stays marked in the name and in the
+  code. What is the player's own comes from `GetOwnMarksOnPuzzles`, `GetPlayerBestSoloTimes` and `GetPuzzleDifficulty`, asked for
+  the puzzles shown only, never for the whole history: the answer is fetched while somebody types. In the first the team half
+  (`IN`) is read once a statement; joined to the own half with `OR` in one `EXISTS` it was read again for every puzzle.
+  **"Your copy"** (a puzzle the player has; with more of them "· 2 copies") is a line of its own close under the facts, its icon under
+  theirs; on a wide list (36 rem) it stands at the end of the facts' line. One place in every language: put in the line wherever it
+  fits, one list had both. It is a link beside the row's, never inside it. "In your collection" is said to screen readers.
+  **Side room:** the rows stand 16 px from the edge of a phone everywhere. In the overlay the list brings them itself, on the
+  search page and in the apps the page's column has them already (`.ss-mode-page`, `.ss-mode-native`); there the filter chips
+  and their line run out of the screen (`edge-to-edge`).
 - **Players**: `SearchPlayers::fulltext()` - blocked players never (`HiddenPlayers`), a private player only by the exact
   code and then masked (`PrivateProfileAccess`); a leading `#` is dropped (codes are shown as `#CODE`). Names via
   `player_display_name()`.
@@ -155,7 +168,8 @@ even when a puzzle is named "Ravensburger" too.
 - Every value is escaped (`highlight()` escapes before it marks; "No matches for “…”" is a translation without
   `|raw`) - `HtmlEscapingCanaryTest::testSiteSearch`.
 - Statement budget pinned by `SiteSearchQueryBudgetTest`: 6 statements a guest's search (7 with the puzzles' count),
-  +2 signed in; the favourites 1 (+2). The chips' numbers cost no statement more (window counts / the PHP lists), a
+  +2 signed in, with puzzles found another +2 (tick and heart, own best times) and a member's +1 (difficulty); the
+  favourites 1 (+2). The chips' numbers cost no statement more (window counts / the PHP lists), a
   chosen type neither.
 
 ### Nothing found as typed

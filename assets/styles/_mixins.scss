@@ -22,6 +22,15 @@
 }
 
 
+// A list with only a name and a number ends early on a wide screen: at its far edge the number would stand up to 800 px from its name.
+// Large letters make it wider
+@mixin name-and-number-list {
+    @media (min-width: 576px) {
+        max-width: max(480px, 26.6rem);
+    }
+}
+
+
 // Every list on a phone runs from edge to edge (DESIGN.md "The Edge to Edge Rule"): puzzles, results, times, offers. Below
 // 576 px, like the tables of times (app.scss) - not `sm`, which is 500 px here. The rows and their lines fill the screen and
 // bring their own small side room; a disc may hang out into it. `$rows`: the selector of the rows or cards inside the list,
@@ -269,6 +278,40 @@ $letter-steps: 115, 130, 165, 200;
   &:hover {
     border-color: rgba($color, .3);
     color: $color;
+  }
+}
+
+// A row that slides, inside an element with scroll_tabs_controller.js: the edge that hides more fades, and only while it hides something.
+// A mask, never a colour painted over the end: that one is a patch as soon as the row stands on another ground (RowFadeGuardTest)
+
+@mixin fades-where-it-goes-on($fade) {
+  .can-scroll-end > & {
+    mask-image: linear-gradient(to right, #000 calc(100% - #{$fade}), transparent);
+  }
+
+  .can-scroll-start > & {
+    mask-image: linear-gradient(to left, #000 calc(100% - #{$fade}), transparent);
+  }
+
+  .can-scroll-start.can-scroll-end > & {
+    mask-image: linear-gradient(to right, transparent, #000 $fade, #000 calc(100% - #{$fade}), transparent);
+  }
+}
+
+// A list that scrolls inside a menu or a window: its lower end fades while something is below it and stands in full at its end
+// (docs/design-system/windows.md "A list that goes on"). The mask is a part of the animation, so a list that does not scroll has
+// none; browsers that do not know `scroll()` and forced colours show no fade. For the element that scrolls: its own shadow would be cut off with it
+
+$goes-on-below: 28px;
+
+@mixin fades-where-it-goes-on-below {
+  @supports (animation-timeline: scroll()) {
+    @media (forced-colors: none) {
+      scroll-padding-bottom: $goes-on-below + 4px; // what is reached with Tab does not stop in the fade, nor does its line
+      animation: goes-on-below linear both;
+      animation-timeline: scroll(self);
+      animation-range: calc(100% - #{$goes-on-below}) 100%;
+    }
   }
 }
 

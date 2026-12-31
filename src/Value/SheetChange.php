@@ -43,6 +43,12 @@ readonly final class SheetChange
         public bool $notThem = false,
         // answer: one of the organiser's own registration questions
         public null|string $questionId = null,
+        // teamWish: whom somebody asked for (CompetitionTeamWish) - never the name, a receipt keeps the change
+        public null|string $wishId = null,
+        // deleteTeam that takes a new pair/team back: only while it still has the `name` it was made with and nobody else in it
+        public bool $asMade = false,
+        // ... and only while it has no table: many made at once have none, one typed or pasted may come with its number
+        public bool $noTable = false,
     ) {
     }
 
@@ -89,6 +95,12 @@ readonly final class SheetChange
         return new self(SheetChangeOp::DeleteTeam, teamId: $teamId);
     }
 
+    /** The undo of a new pair/team, after its people have left it in the same group */
+    public static function takeBackNewTeam(string $teamId, null|string $name, bool $noTable = false): self
+    {
+        return new self(SheetChangeOp::DeleteTeam, teamId: $teamId, name: $name, asMade: true, noTable: $noTable);
+    }
+
     public static function remove(string $participantId): self
     {
         return new self(SheetChangeOp::Remove, participantId: $participantId);
@@ -122,6 +134,14 @@ readonly final class SheetChange
     }
 
     /**
+     * @param null|string $participantId who is put in for it, with a yes
+     */
+    public static function teamWish(string $wishId, null|string $from, null|string $to, null|string $participantId): self
+    {
+        return new self(SheetChangeOp::TeamWish, participantId: $participantId, from: $from, to: $to, wishId: $wishId);
+    }
+
+    /**
      * The change in the wire format SheetChangesParser reads (ids canonical, values as parsed) - the change trail of a
      * change set's receipt (ParticipantSheetChangeReceipt::$changes); parsed again, it is this change.
      *
@@ -138,13 +158,14 @@ readonly final class SheetChange
             SheetChangeOp::Place => ['op' => $this->op->value, 'participant' => $this->participantId, 'round' => $this->roundId, 'from' => $this->from, 'to' => $this->to],
             SheetChangeOp::NewTeam => ['op' => $this->op->value, 'id' => $this->id, 'round' => $this->roundId, 'name' => $this->name],
             SheetChangeOp::RenameTeam => ['op' => $this->op->value, 'team' => $this->teamId, 'from' => $this->from, 'to' => $this->to],
-            SheetChangeOp::DeleteTeam => ['op' => $this->op->value, 'team' => $this->teamId],
+            SheetChangeOp::DeleteTeam => ['op' => $this->op->value, 'team' => $this->teamId, ...($this->asMade ? ['asMade' => true, 'name' => $this->name] : []), ...($this->noTable ? ['noTable' => true] : [])],
             SheetChangeOp::Remove, SheetChangeOp::Restore => ['op' => $this->op->value, 'participant' => $this->participantId],
             SheetChangeOp::TeamSize => ['op' => $this->op->value, 'round' => $this->roundId, 'from' => $this->from, 'to' => $this->to],
             SheetChangeOp::DeclineLinkRequest => ['op' => $this->op->value, 'request' => $this->requestId, 'from' => $this->from],
             SheetChangeOp::Division => $this->teamId !== null
                 ? ['op' => $this->op->value, 'round' => $this->roundId, 'team' => $this->teamId, 'from' => $this->from, 'to' => $this->to]
                 : ['op' => $this->op->value, 'round' => $this->roundId, 'participant' => $this->participantId, 'from' => $this->from, 'to' => $this->to],
+            SheetChangeOp::TeamWish => ['op' => $this->op->value, 'wish' => $this->wishId, 'participant' => $this->participantId, 'from' => $this->from, 'to' => $this->to],
             SheetChangeOp::Answer => ['op' => $this->op->value, 'participant' => $this->participantId, 'question' => $this->questionId, 'from' => $this->from, 'to' => $this->to],
         };
     }

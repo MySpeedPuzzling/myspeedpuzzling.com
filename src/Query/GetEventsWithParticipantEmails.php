@@ -45,6 +45,13 @@ WHERE COALESCE(c.date_to, c.date_from) IS NOT NULL
             INNER JOIN competition_registration_answer answer ON answer.question_id = question.id
             WHERE question.competition_id = c.id
         ))
+        OR EXISTS (
+            SELECT 1
+            FROM competition_round round
+            INNER JOIN competition_team team ON team.round_id = round.id
+            INNER JOIN competition_team_wish wish ON wish.team_id = team.id
+            WHERE round.competition_id = c.id
+        )
         OR EXISTS (SELECT 1 FROM competition_registration_name_declined declined WHERE declined.competition_id = c.id)
         OR c.id IN (
             SELECT told_of.competition_id

@@ -123,14 +123,14 @@ final class GetMyNumbersTest extends WebTestCase
 
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         // Of another size: the card shows 500 pieces
-        $entityManager->persist(new PlayerElo(Uuid::uuid7(), $this->player, 1000, TestClock::now(), 1234.0));
+        $entityManager->persist(new PlayerElo(Uuid::uuid7(), $this->player, 1000, TestClock::now(), 0.4321));
         $entityManager->flush();
         self::assertSame('this_year', $this->numbers()?->third());
 
-        $entityManager->persist(new PlayerElo(Uuid::uuid7(), $this->player, 500, TestClock::now(), 1741.6));
+        $entityManager->persist(new PlayerElo(Uuid::uuid7(), $this->player, 500, TestClock::now(), 0.7416));
         $entityManager->flush();
         self::assertSame('rating', $this->numbers()?->third());
-        self::assertSame(1742, $this->numbers()?->rating);
+        self::assertSame(742, $this->numbers()?->rating, 'points, as on the MSP Rating page');
 
         // Who left the rankings sees no rating, as in the apps' widget
         $this->database->executeStatement('UPDATE player SET ranking_opted_out = true WHERE id = :id', ['id' => $this->player->id->toString()]);

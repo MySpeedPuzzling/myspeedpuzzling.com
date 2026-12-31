@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Controller\Native\RegisterPushDeviceController;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PushInstallationCookie;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -31,6 +32,7 @@ final class PushNotificationsTest extends WebTestCase
 
     private const string IOS_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
     private const string INSTALLATION = '6f1c2a5e-8d3b-4c7a-9e21-0b5d4f3a2c11';
+    private const string OTHER_INSTALLATION = '6f1c2a5e-8d3b-4c7a-9e21-0b5d4f3a2c12';
 
     protected function tearDown(): void
     {
@@ -237,12 +239,13 @@ final class PushNotificationsTest extends WebTestCase
             ['id' => PlayerFixture::PLAYER_REGULAR, 'categories' => '{"comments": true, "reactions": false}'],
         );
 
-        $crawler = $browser->request('GET', '/en/notification-settings');
+        $this->register($browser, self::iosDevice());
+        $crawler = $browser->request('GET', '/en/notification-settings/puzzling');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#push-category-reactions'), 'Applause hidden - its switch is hidden.');
         self::assertCount(0, $crawler->filter('#push-category-comments'), 'Comments hidden - its switch is hidden.');
-        self::assertCount(1, $crawler->filter('#push-category-faster'));
-        $browser->submit($crawler->filter('[data-testid="push-settings-form"]')->form());
+        self::assertCount(1, $crawler->filter('#push-category-stopwatch_running'));
+        $browser->submit($crawler->filter('form[name="notification_topic"]')->form());
         self::assertResponseStatusCodeSame(303);
 
         $categories = $connection->fetchOne('SELECT categories FROM push_settings WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
@@ -267,9 +270,10 @@ final class PushNotificationsTest extends WebTestCase
             ['id' => PlayerFixture::PLAYER_REGULAR, 'categories' => '{"questions": false}'],
         );
 
-        $crawler = $browser->request('GET', '/en/notification-settings');
+        $this->register($browser, self::iosDevice());
+        $crawler = $browser->request('GET', '/en/notification-settings/puzzles');
         self::assertCount(0, $crawler->filter('#push-category-questions'), 'Puzzle Q&A hidden - its switch is hidden.');
-        $browser->submit($crawler->filter('[data-testid="push-settings-form"]')->form());
+        $browser->submit($crawler->filter('form[name="notification_topic"]')->form());
         self::assertResponseStatusCodeSame(303);
         $categories = $connection->fetchOne('SELECT categories FROM push_settings WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
         self::assertIsString($categories);
@@ -279,25 +283,33 @@ final class PushNotificationsTest extends WebTestCase
 
         self::ensureKernelShutdown();
         $this->overrideFeatureFlagEnv('FEED_QA', true);
-        $crawler = $this->signedInApp()->request('GET', '/en/notification-settings');
+        $crawler = $this->signedInApp()->request('GET', '/en/notification-settings/puzzles');
         self::assertCount(1, $crawler->filter('#push-category-questions'));
         self::assertCount(0, $crawler->filter('#push-category-questions[checked]'), 'the stored "off"');
     }
 
-    public function testTheSwitchesPageSavesTheCategories(): void
+    public function testATopicSavesItsPhoneSwitches(): void
     {
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
         $browser = $this->signedInApp();
-        $crawler = $browser->request('GET', '/en/notification-settings');
+        self::assertCount(0, $browser->request('GET', '/en/notification-settings/puzzlers')->filter('[name^="categories"]'), 'no phone, no switches of it');
 
-        self::assertResponseIsSuccessful();
+        $this->register($browser, self::iosDevice());
         // Everything on but the followed players' times and "faster"
-        self::assertCount(8, $crawler->filter('[data-testid="push-settings-form"] input[type="checkbox"][checked]'));
-        self::assertCount(0, $crawler->filter('#push-category-followed[checked]'));
-        // The phone's state row, never the notifications page's offer
-        self::assertCount(1, $crawler->filter('[data-testid="push-state"][data-native-push-mode-value="settings"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="push-card"]'));
+        $on = [];
 
-        $form = $crawler->filter('[data-testid="push-settings-form"]')->form();
+        foreach (['events', 'puzzling', 'puzzles', 'puzzlers'] as $topic) {
+            $crawler = $browser->request('GET', '/en/notification-settings/' . $topic);
+            self::assertResponseIsSuccessful();
+            array_push($on, ...$crawler->filter('[name^="categories"][checked]')->extract(['name']));
+            self::assertCount(0, $crawler->filter('[data-testid="push-card"]'), 'never the notifications page\'s offer');
+        }
+
+        self::assertCount(count(PushCategory::cases()) - 2, $on);
+        self::assertNotContains('categories[followed]', $on);
+        self::assertNotContains('categories[faster]', $on);
+
+        $form = $crawler->filter('form[name="notification_topic"]')->form();
         $marketplace = $form['categories[marketplace]'];
         $followed = $form['categories[followed]'];
         self::assertInstanceOf(ChoiceFormField::class, $marketplace);
@@ -317,10 +329,41 @@ final class PushNotificationsTest extends WebTestCase
         self::assertIsArray($saved);
         ksort($saved);
         self::assertSame(
-            // The questions category is hidden while FEED_QA is off for this player: saving keeps its stored value - none
-            // yet, so its default (D-push-keep); "faster" is off until the player turns it on
-            ['catalogue' => true, 'comments' => true, 'events' => true, 'faster' => false, 'followed' => true, 'marketplace' => false, 'messages' => true, 'questions' => true, 'reactions' => true, 'together' => true, 'waitlist' => true],
+            // Only the two that were changed: whoever left the others alone has not chosen anything about them
+            ['followed' => true, 'marketplace' => false],
             $saved,
+        );
+    }
+
+    /**
+     * The script sends the whole form and names what was flipped. A page kept open since before a change on another phone
+     * must not undo that change, and a kind it does not show or know is left alone. A choice missing from it is no error
+     */
+    public function testOneFlipChangesOneCategory(): void
+    {
+        $browser = $this->signedInApp();
+        $database = self::getContainer()->get(Connection::class);
+        $this->register($browser, self::iosDevice());
+        $token = $browser->request('GET', '/en/notification-settings/puzzlers')->filter('[name="notification_topic[_token]"]')->attr('value');
+        $database->executeStatement(
+            'INSERT INTO push_settings (player_id, categories) VALUES (:player, :categories)',
+            ['player' => PlayerFixture::PLAYER_REGULAR, 'categories' => '{"messages": false, "faster": true, "questions": false}'],
+        );
+
+        $browser->request('POST', '/en/notification-settings/puzzlers', [
+            'notification_topic' => ['_token' => $token],
+            'phone_shown' => '1',
+            'categories' => ['messages' => '1', 'together' => '1'],
+            // Not its own, and one nobody knows
+            'changed' => ['categories[marketplace]', 'categories[events]', 'categories[nothing_we_know]'],
+        ], server: ['HTTP_ORIGIN' => 'http://localhost', 'HTTP_X_SETTINGS_AUTOSAVE' => '1']);
+
+        self::assertResponseIsSuccessful();
+        $categories = $database->fetchOne('SELECT categories FROM push_settings WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertIsString($categories);
+        self::assertEquals(
+            ['messages' => false, 'faster' => true, 'questions' => false, 'marketplace' => false],
+            json_decode($categories, true),
         );
     }
 
@@ -340,16 +383,16 @@ final class PushNotificationsTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $crawler = $browser->request('GET', '/en/notification-settings');
         self::assertCount(0, $crawler->filter('[data-testid="push-phone"]'));
-        $browser->request('POST', '/push-notifications/phones/' . $other . '/remove', [
-            '_token' => $crawler->filter('[data-testid="push-settings-form"] input[name="_token"]')->attr('value'),
-        ]);
-        self::assertCount(1, $this->devices());
+        $this->register($browser, self::iosDevice(str_repeat('c', 64), self::OTHER_INSTALLATION));
+        $token = $browser->request('GET', '/en/notification-settings')->filter('[data-testid="push-phone"] input[name="_token"]')->attr('value');
+        $browser->request('POST', '/push-notifications/phones/' . $other . '/remove', ['_token' => $token]);
+        self::assertCount(2, $this->devices());
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', '/en/notification-settings');
         $browser->submit($crawler->filter('[data-testid="push-phone"] form')->form());
         self::assertResponseStatusCodeSame(303);
-        self::assertSame([], $this->devices());
+        self::assertSame([PlayerFixture::PLAYER_ADMIN], array_column($this->devices(), 'player_id'));
     }
 
     public function testTheCardIsOfferedOnlyByAnAppThatCanPush(): void

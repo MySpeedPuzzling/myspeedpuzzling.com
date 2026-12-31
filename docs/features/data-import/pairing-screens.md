@@ -422,12 +422,10 @@ origin: the back link is "Back to “Rows we could not read”", as before. Both
 hidden `return`, so it survives a refused save (422) and the redirect after a save.
 
 **Said where the player lands.** The page a save leads to is scrolled to the row or group the player came from, so
-"Row 14 is saved" is a flash of its own (`SaveImportRowController::SAVED_FLASH`) that the flow header renders
-**fixed in view right under the sticky site header** (`_saved_notice.html.twig`, `.import-saved-notice`: `top` =
-`--header-height`, the header's measured height) - on every screen of an import, at any width, never over the
-buttons a screen keeps at its bottom. It fades by itself after six seconds (CSS; still in the page for a screen
-reader, × closes it at once). Anchored rows, groups and puzzles land below the header - and below the notice while
-it is shown (`assets/styles/_data-import.scss`: `scroll-margin-top` from `--header-height`). A group the player came
+"Row 14 is saved" is a flash of its own (`SaveImportRowController::SAVED_FLASH`) that `base.html.twig` always says as the
+**floating message** at the bottom, like every other "Saved" (it was a green box under the header until 2026-12-30). It
+stands above the bars a screen keeps at its bottom (`toast_controller.js`). Anchored rows, groups and puzzles land below the
+header (`assets/styles/_data-import.scss`: `scroll-margin-top` from `--header-height`). A group the player came
 from that is gone after the save (its last row was the one fixed) gives way to `#import-to-fix-count`, the line
 above the groups.
 

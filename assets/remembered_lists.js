@@ -10,6 +10,9 @@ import { RememberedFilters, sayWhichPageGoes } from './remembered_filters.js';
  * playerIn: where the address says whose list it is; else it is for whoever is signed in, and the server is told who that was
  * alwaysSaid: a board or numbers. Filtered they look like the whole, so the line about last time stands there after a reload too
  * placeOf: the page as it is known by, where one switch is for many pages
+ *
+ * Players, Records and the boards of Level, Achievement Points and Karma have no Live component: their address is their filters, and
+ * remembered_page_controller.js is around them. The server reads what was kept as if the address had said it (Services\RememberedPages).
  */
 const LISTS = {
     results: {
@@ -34,6 +37,26 @@ const LISTS = {
     },
     insights: {
         names: ['period', 'year', 'from', 'to', 'pieces', 'results', 'brands', 'difficulty', 'events', 'unboxed', 'shelf', 'weekdays', 'personality', 'traits', 'timeOfDay'],
+        alwaysSaid: true,
+    },
+    players: {
+        names: ['scope', 'active', 'events', 'swaps', 'instagram', 'sort', 'period', 'kind'],
+        alwaysSaid: true,
+    },
+    records: {
+        names: ['period', 'from', 'to', 'country', 'first_try', 'unboxed'],
+        alwaysSaid: true,
+    },
+    level: {
+        names: ['country', 'favorites', 'period'],
+        alwaysSaid: true,
+    },
+    'achievement-points': {
+        names: ['country', 'favorites'],
+        alwaysSaid: true,
+    },
+    karma: {
+        names: ['kind', 'country', 'favorites', 'period'],
         alwaysSaid: true,
     },
 };
@@ -67,6 +90,18 @@ function saysWhatWasKept(list, search, chosen) {
     return said.join('&') === kept.join('&');
 }
 
+// The list whose filters the person just changed with a link or a form, until the page they lead to is there
+let byHand = null;
+
+export const choseByHand = (list) => { byHand = list; };
+
+export function tookByHand(list) {
+    const was = byHand === list;
+    byHand = null;
+
+    return was;
+}
+
 /** What the server is told of an entry (Value\RememberedFilters) */
 export const forTheServer = ({ list, player }, { chosen, seen, private: ofTheOwner = null }) => ({
     chosen,
@@ -84,6 +119,8 @@ function viewerOf(document) {
 
 export function installRememberedLists({ navigator }, win = window) {
     sayWhichPageGoes(win);
+    // Another page came: whatever was tapped is done
+    win.document.addEventListener('turbo:load', () => { byHand = null; });
 
     win.document.addEventListener('turbo:before-fetch-request', ({ target, detail }) => {
         const visit = navigator.currentVisit;
@@ -102,8 +139,12 @@ export function installRememberedLists({ navigator }, win = window) {
 
             const entry = new RememberedFilters({ player, list, seen: null, storage: () => win.localStorage }).read();
 
-            // Only the page this was kept on: others end with a player's id too, and what is private stays off their requests
-            if (entry?.path !== placeOf(list, pathname) || (entry.chosen === '' && !entry.private)) continue;
+            // Only the page this was kept on: others end with a player's id too, and what is private stays off their requests. The
+            // boards of Records are several addresses with one switch, in one line
+            if (!entry?.path?.split(' ').includes(placeOf(list, pathname)) || (entry.chosen === '' && !entry.private)) continue;
+
+            // "Clear all" leads to an address without a filter, and that is what they want
+            if (byHand === list) return;
 
             // An address with a filter wins. A board brought up to date has the kept ones in it: they are handed over for the line
             if (filtersIn(list, search).length === 0 || (again && isAlwaysSaid(list) && saysWhatWasKept(list, search, entry.chosen))) {

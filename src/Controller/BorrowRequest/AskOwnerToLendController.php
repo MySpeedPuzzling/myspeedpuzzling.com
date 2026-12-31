@@ -83,15 +83,19 @@ final class AskOwnerToLendController extends AbstractController
             $ownerName = PlayerDisplayName::of($owner->playerName, $owner->code);
         }
 
+        $view = $inModal ? 'borrow_requests/ask_owner_modal.html.twig' : 'borrow_requests/ask_owner.html.twig';
+        $form = [
+            'puzzle' => $puzzle,
+            'owner_id' => $playerId,
+            'owner_name' => $ownerName,
+            'may_ask' => $mayAsk,
+            'asked' => $asked,
+            'note' => '',
+            'refused' => null,
+        ];
+
         if ($request->isMethod('GET')) {
-            return $this->render($inModal ? 'borrow_requests/ask_owner_modal.html.twig' : 'borrow_requests/ask_owner.html.twig', [
-                'puzzle' => $puzzle,
-                'owner_id' => $playerId,
-                'owner_name' => $ownerName,
-                'may_ask' => $mayAsk,
-                'asked' => $asked,
-                'send_id' => Uuid::uuid7()->toString(),
-            ]);
+            return $this->render($view, [...$form, 'send_id' => Uuid::uuid7()->toString()]);
         }
 
         $sendId = $request->request->getString('sendId');
@@ -101,6 +105,7 @@ final class AskOwnerToLendController extends AbstractController
         }
 
         $sent = false;
+        $refused = null;
         $message = $this->translator->trans('borrow_request.from_collection.unavailable');
 
         // A resent form finds the request it made already (the send id), so it goes to the handler too
@@ -123,9 +128,18 @@ final class AskOwnerToLendController extends AbstractController
                     $message = $this->translator->trans('borrow_request.from_collection.already_asked', ['%name%' => $ownerName]);
                 }
             } catch (BorrowRequestLimitReached) {
-                $message = $this->translator->trans('borrow_request.flash.limit_reached');
+                $message = $refused = $this->translator->trans('borrow_request.flash.limit_reached');
             } catch (BorrowRequestTooLarge) {
-                $message = $this->translator->trans('borrow_request.flash.too_large');
+                $message = $refused = $this->translator->trans('borrow_request.flash.too_large');
+            }
+
+            // It can be sent later: the form stays, with the note
+            if ($refused !== null && $mayAsk) {
+                return $this->render(
+                    $view,
+                    [...$form, 'send_id' => $sendId, 'note' => $note, 'refused' => $refused],
+                    new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY),
+                );
             }
         }
 

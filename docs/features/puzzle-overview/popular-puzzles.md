@@ -60,7 +60,7 @@ Search, filters and their results behave exactly as today. Only the starting vie
 - **Rising renamed Trending, on top; events strip second; Popular list last.** The rule is unchanged (≥ 10 players and
   ≥ 3 × the puzzle's usual weekly number). Words: en "Trending", cs "Trendy", de "Im Trend", es "Tendencia", fr
   "Tendances" (the row chip "Tendance"), ja "トレンド" - the strip title and the row chip. Internal names follow
-  (`PopularChipKind::Trending`, `GetPopularPuzzles::trending()`, `.popular-chip-trending`, `popular_puzzles.*.trending`;
+  (`PopularChipKind::Trending`, `GetPopularPuzzles::trending()`, `data-popular-chip="trending"`, `popular_puzzles.*.trending`;
   the enum case is in the cached rankings, so `popular_puzzles_v2_week|month`).
 - **Trending never shows a puzzle among the first 10 rows of the default view** (the week, or its thin-window fallback),
   whichever window is shown: the strips are the same in every window (a switch keeps them), so a page opened on

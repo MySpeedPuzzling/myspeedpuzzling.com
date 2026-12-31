@@ -322,7 +322,7 @@
             {% else %}
                 {{ ('my_activity.digest_on.' ~ digest_frequency.value)|trans }}
             {% endif %}
-            <a class="link-underline" href="{{ path('push_notification_settings') }}#email-notifications">{{ 'my_activity.digest_settings'|trans }}</a>
+            <a class="link-underline" href="{{ path('notification_settings_topic', {topic: 'puzzling'}) }}#activity-email">{{ 'my_activity.digest_settings'|trans }}</a>
         </p>
     </div>
     {% if activity.results is not empty or activity.mostSolved is not null %}{{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}{% endif %}

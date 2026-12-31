@@ -10,7 +10,7 @@
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 
 {% block content %}
-    <section class="container ss-page">
+    <section class="ss-page">
         <h1 class="page-title mt-3 mb-2">{{ 'menu.search'|trans }}</h1>
         {{ include('site_search/_panel.html.twig', {mode: 'page', query: query, results: results, favorites: favorites}) }}
     </section>

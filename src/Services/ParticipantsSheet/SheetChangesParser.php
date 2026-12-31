@@ -24,7 +24,7 @@ use SpeedPuzzling\Web\Value\SheetUndoneGroup;
  *     {"op": "place", "participant": "<uuid>", "round": "<uuid>", "from": "out" | "in" | "team:<uuid>", "to": …}
  *     {"op": "newTeam", "id": "<uuid>", "round": "<uuid>", "name": null | "Corners"}
  *     {"op": "renameTeam", "team": "<uuid>", "from": null | "…", "to": null | "…"}
- *     {"op": "deleteTeam", "team": "<uuid>"}
+ *     {"op": "deleteTeam", "team": "<uuid>", "asMade"?: true, "name"?: null | "…", "noTable"?: true}
  *     {"op": "remove", "participant": "<uuid>"}       {"op": "restore", "participant": "<uuid>"}
  *     {"op": "teamSize", "round": "<uuid>", "from": null | 4, "to": null | 4}
  *     {"op": "division", "round": "<uuid>", "participant" | "team": "<uuid>", "from": "" | "<division uuid>", "to": …}
@@ -189,7 +189,9 @@ final readonly class SheetChangesParser
                 self::nullableString($change, 'from'),
                 self::nullableString($change, 'to'),
             ),
-            SheetChangeOp::DeleteTeam => SheetChange::deleteTeam(self::id($change, 'team')),
+            SheetChangeOp::DeleteTeam => self::optionalBool($change, 'asMade')
+                ? SheetChange::takeBackNewTeam(self::id($change, 'team'), self::optionalString($change, 'name'), self::optionalBool($change, 'noTable'))
+                : SheetChange::deleteTeam(self::id($change, 'team')),
             SheetChangeOp::Remove => SheetChange::remove(self::id($change, 'participant')),
             SheetChangeOp::Restore => SheetChange::restore(self::id($change, 'participant')),
             SheetChangeOp::TeamSize => SheetChange::teamSize(
@@ -198,6 +200,12 @@ final readonly class SheetChangesParser
                 self::nullableInt($change, 'to'),
             ),
             SheetChangeOp::Division => self::division($change),
+            SheetChangeOp::TeamWish => SheetChange::teamWish(
+                self::id($change, 'wish'),
+                self::nullableString($change, 'from'),
+                self::nullableString($change, 'to'),
+                self::nullableId($change, 'participant'),
+            ),
             SheetChangeOp::Answer => SheetChange::answer(
                 self::id($change, 'participant'),
                 self::id($change, 'question'),

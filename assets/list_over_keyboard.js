@@ -7,7 +7,7 @@
 import { fitList, LIST_AT_MOST, listsFillTheScreen, roomBesideHelp, WINDOW_FIELDS } from './list_end.js';
 import { closeList, giveCloseButton, nameInField, takeCloseButton, wordsAbove } from './list_words.js';
 import { isTextField, KEYBOARD_UP, MARGIN, visibleClientTop } from './native_keyboard_keep.js';
-import { bringUp, bringUpInSheet, goBackTo, headHeight } from './search_to_top.js';
+import { bringUp, bringUpAgain, bringUpInSheet, goBackTo, headHeight } from './search_to_top.js';
 
 /** One row and a bit. Below that a list keeps the 200 px it always had */
 const LEAST = 64;
@@ -15,10 +15,42 @@ const LEAST = 64;
 /** A keyboard is there this long after the tap at the latest */
 const KEYBOARD_COMES = 700;
 
+/** A turned phone has its new size, head and keyboard after this long at the latest, and stands still for a moment then */
+const TURNS = 1500;
+const STILL = 150;
+
 /** What a keyboard leaves of a page, until the first one was seen */
 const LEFT_BY_KEYBOARD = 0.5;
 
 const pickerOf = (element) => (element instanceof Element ? element.closest('.ts-wrapper') : null);
+
+// The page stands up for a field now
+let isUp = () => false;
+
+/**
+ * The cursor goes on to the next field by itself, from a chosen brand to its puzzles. While the page is up for the first one it comes up for
+ * the next as well, so the focus must not move it too: Safari does that a moment later and leaves the field too low, and Tom Select gives
+ * the focus once more before anything here hears of it. Everywhere else the browser brings the field into view as always.
+ *
+ * @param {function(): void} give  gives the input the focus
+ */
+export function focusNextField(input, give) {
+    if (!isUp()) {
+        give();
+
+        return;
+    }
+
+    const still = (options) => HTMLElement.prototype.focus.call(input, { ...options, preventScroll: true });
+    input.focus = still;
+    give();
+
+    // Nobody brought it up: the browser's own way
+    if (input.focus === still) {
+        delete input.focus;
+        give();
+    }
+}
 
 export function installListOverKeyboard() {
     const viewport = window.visualViewport;
@@ -29,14 +61,18 @@ export function installListOverKeyboard() {
 
     // The picker with the cursor
     let picker = null;
-    // The page was moved up for a field: {wrapper, input, from: where it stood, at: where it went, sheet: the scanner's sheet moved instead}
+    // The page was moved up for a field: {wrapper, input, from: where it stood (null once the phone was turned), at: where it went,
+    // sheet: the scanner's sheet moved instead}
     let up = null;
+    isUp = () => up !== null;
     let tallest = window.innerHeight;
     // The share of the page the last keyboard left, and until when one is expected
     let left = LEFT_BY_KEYBOARD;
     let expected = 0;
     let leaving = 0;
     let later = 0;
+    let turned = -Infinity;
+    let turning = 0;
 
     const touch = () => window.matchMedia('(pointer: coarse)').matches;
     const observer = new MutationObserver(() => fit());
@@ -123,7 +159,7 @@ export function installListOverKeyboard() {
 
         if (was.sheet !== null) {
             was.sheet.back(isLeft && Math.abs(was.sheet.at() - was.at) < 2);
-        } else if (isLeft && Math.abs(window.scrollY - was.at) < 2) {
+        } else if (was.from !== null && isLeft && Math.abs(window.scrollY - was.at) < 2) {
             goBackTo(was.from);
         }
     };
@@ -150,6 +186,13 @@ export function installListOverKeyboard() {
         // Tom Select gives the field the focus itself, more than once: the browser would move the page for it as well
         input.focus = () => HTMLElement.prototype.focus.call(input, { preventScroll: true });
 
+        dress(words, head);
+    };
+
+    /** The × beside the words, or without them the name in the field */
+    const dress = (words, head) => {
+        const { wrapper, input, sheet } = up;
+
         // The scanner's sheet has an × of its own right above, which closes all of it: as in the apps no second one there
         if (words > 0 && sheet === null) {
             giveCloseButton(wrapper, () => closeList(wrapper));
@@ -157,6 +200,34 @@ export function installListOverKeyboard() {
             takeCloseButton(wrapper);
             nameInField(wrapper, input, head);
         }
+    };
+
+    /** The phone was turned: another page's head and other lines above the field. Where the page stood before is no place any more */
+    const again = () => {
+        if (up === null) {
+            return;
+        }
+
+        const { wrapper, input } = up;
+        let words = 0;
+        const above = (head) => (words = wordsAbove(input, wrapper, seenHeight() - head - 3 * MARGIN));
+        up.sheet?.back(false);
+        up.sheet = bringUpInSheet(wrapper, above);
+        const head = up.sheet?.top ?? headHeight();
+
+        if (up.sheet === null) {
+            bringUpAgain(input, wrapper, above(head));
+        }
+
+        up.from = null;
+        up.at = up.sheet?.at() ?? window.scrollY;
+        dress(words, head);
+        fit();
+    };
+
+    const onceStill = () => {
+        clearTimeout(turning);
+        turning = setTimeout(again, STILL);
     };
 
     // Before Tom Select hears of the tap: it gives the field the focus on the click, and the keyboard comes with that
@@ -211,13 +282,24 @@ export function installListOverKeyboard() {
         }, 120);
     });
 
-    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('resize', () => {
+        fit();
+
+        if (performance.now() - turned < TURNS) {
+            onceStill();
+        }
+    });
     viewport.addEventListener('scroll', fit);
     // Another width: the phone was turned
-    window.matchMedia('(orientation: portrait)').addEventListener?.('change', () => { tallest = window.innerHeight; });
+    window.matchMedia('(orientation: portrait)').addEventListener?.('change', () => {
+        tallest = window.innerHeight;
+        turned = performance.now();
+        onceStill();
+    });
     document.addEventListener('turbo:before-cache', () => {
         clearTimeout(leaving);
         clearTimeout(later);
+        clearTimeout(turning);
         watch(null);
 
         if (up !== null) {

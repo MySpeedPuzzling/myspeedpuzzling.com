@@ -57,7 +57,6 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/competition_toolkit/_display_spotlight_picker.html.twig' => 1,
         'templates/competition_toolkit/display_settings.html.twig' => 1,
         'templates/components/GlobalSearch.html.twig' => 2,
-        'templates/event_parts/_link_my_results.html.twig' => 1,
         'templates/league/_tables.html.twig' => 1,
         'templates/league_manage/puzzle_plan/_thumb.html.twig' => 1,
         'templates/league_wizard/teams.html.twig' => 1,
@@ -70,9 +69,6 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/online_rounds/_settings_form.html.twig' => 2,
         'templates/online_rounds/links.html.twig' => 1,
         'templates/online_venue/_solved_ahead.html.twig' => 1,
-        'templates/site_search/_panel.html.twig' => 6,
-        'templates/site_search/_results.html.twig' => 5,
-        'templates/site_search/_show_all.html.twig' => 1,
     ];
 
     /** @var null|array<string, string> file => contents */
@@ -304,7 +300,7 @@ final class OwnIconMeaningsTest extends TestCase
             'words' => '~\bis_?(?:team|group|pair)\b|line_?up|teamName|display\.(?:solo|pair|team)|item\.team\b|pairs_and_teams\.title~i',
             'allowed' => [
                 'templates/competition/' => self::ORGANISER,
-                'templates/standing/' => self::ORGANISER,
+                'templates/standing/' => 'the embeds of a standing print them, ' . self::LATER,
             ],
             'instead' => "own_icon('one'), own_icon('pair') or own_icon('team')",
             'old' => '{% if subject.isTeam %}<i class="bi bi-people-fill"></i>{% endif %}',
@@ -447,7 +443,7 @@ final class OwnIconMeaningsTest extends TestCase
         ];
 
         yield 'My data is the table, import and export the arrows of our own set' => [
-            'glyph' => '~\bbi-(?:table|file-earmark-spreadsheet)\b(?!-)~',
+            'glyph' => '~\bbi-(?:table|file-earmark-spreadsheet|ui-checks)\b(?!-)~',
             'words' => null,
             'allowed' => [
                 'templates/_account_menu_items.html.twig' => self::MENU,
@@ -562,10 +558,63 @@ final class OwnIconMeaningsTest extends TestCase
 
         yield 'Shared with chosen people is the eye with a person, visible to everybody the open eye' => [
             'glyph' => '~\bbi-(?:people|eye)(?![\w-])~',
-            'words' => '~visibility|isPublic|isSeenByEverybody|collection_sharing\.|gallery_sharing\.~',
-            'allowed' => ['templates/base.html.twig' => self::MENU],
+            'words' => '~visibility|isPublic|isSeenByEverybody|collection_sharing\.|gallery_sharing\.|catalogue\.what_happens|gift_voucher\.points~',
+            'allowed' => [
+                'templates/base.html.twig' => self::MENU,
+                'templates/gift_membership.html.twig' => 'you see when the voucher is used - about the voucher, not about who sees something',
+            ],
             'instead' => "own_icon('shared') or own_icon('public')",
             'old' => '<i class="bi bi-people"></i> {{ \'collection_sharing.shared_with_you\'|trans }}',
+        ];
+
+        yield 'In person, a place on the map: the pin of our own set' => [
+            'glyph' => '~\bbi-(?:geo-alt|pin-map)(?:-fill)?(?![\w-])~',
+            'words' => null,
+            'allowed' => [
+                'src/Value/PageSectionType.php' => self::ORGANISER,
+                'src/Value/RegistrationQuestionIdea.php' => self::ORGANISER,
+            ],
+            'instead' => "own_icon('pin')",
+            'old' => '<i class="bi bi-geo-alt me-1"></i>',
+        ];
+
+        yield 'A language is the sign of our own set, no globe and no flag - the globe is the whole world' => [
+            'glyph' => '~\bbi-(?:globe2?|translate)(?![\w-])~',
+            'words' => '~language~i',
+            'allowed' => [
+                'templates/_footer.html.twig' => 'on the pages of online events, ' . self::LATER,
+                'templates/online_venue/' => self::LATER,
+                'templates/native/_menu_items.html.twig' => self::MENU,
+            ],
+            'instead' => "own_icon('lang')",
+            'old' => "<i class=\"bi-globe\"></i>\n{{ current_language }}",
+        ];
+
+        yield 'Check-in at an event has a sign of its own, not a person with a tick' => [
+            'glyph' => '~\bbi-person-check(?![\w-])~',
+            'words' => '~attendance|check_in~',
+            'allowed' => [
+                // Shown only where an event has an online venue
+                'templates/event_manage/more.html.twig' => self::LATER,
+                'templates/event_manage/overview.html.twig' => self::LATER,
+                'templates/events/_manage_items.html.twig' => self::LATER,
+                'templates/online_rounds/' => self::LATER,
+                'templates/online_venue/' => self::LATER,
+            ],
+            'instead' => "own_icon('checkin')",
+            'old' => "{icon: 'bi-person-check', url: path('online_venue_attendance')}",
+        ];
+
+        yield 'The people of an event are the participants of our own set' => [
+            'glyph' => '~\bbi-people(?:-fill)?(?![\w-])~',
+            'words' => '~competitors_link|participants_sheet\.title~',
+            'allowed' => [
+                // The tools of a round, on the overview of results too; the empty place of the seating (organizer/_empty)
+                'templates/official_results/' => self::LATER,
+                'templates/seating/' => self::LATER,
+            ],
+            'instead' => "own_icon('participants')",
+            'old' => '<i class="bi bi-people me-1"></i>{{ \'event_rounds.competitors_link\'|trans }}',
         ];
 
         yield 'Not solved yet is the empty ring, no hourglass (waiting)' => [

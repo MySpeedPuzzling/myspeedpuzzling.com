@@ -43,6 +43,8 @@ import {
 import { resultText, roundRankCells } from '../sheet_results.js';
 import { lineUpOf, withLineUp } from '../../official_results_line_up.js';
 import { divisionItems, shownDivision } from '../round/round_divisions.js';
+import { answerWish, onWishMouseDown, wishesHtml } from '../round/team_wishes.js';
+import { openTogether, togetherHtml } from '../round/put_together_window.js';
 import { moreIcon } from '../../more_icon.js';
 import { iconHtml } from '../sheet_icon.js';
 import { PeopleOffer, openCopyPeople, otherTeamRounds } from '../round/copy_people.js';
@@ -99,11 +101,15 @@ export class RoundCardsView {
         this.list.setAttribute('aria-label', this.solo() ? this.t('cards_people_label') : this.tk('cards_label'));
         this.foot = document.createElement('div');
         this.foot.className = 'sheet-cards-foot';
-        root.replaceChildren(this.head, this.trayElement, this.list, this.foot);
+        this.wishes = document.createElement('section');
+        this.wishes.className = 'sheet-round-wishes';
+        this.wishes.setAttribute('aria-label', this.t('wishes_title'));
+        root.replaceChildren(this.head, this.wishes, this.trayElement, this.list, this.foot);
         this.trayElement.hidden = this.solo();
         this.cards = new Map();
         this.order = this.solo() ? sortedPeopleIds(this.model, this.roundId, this.collator) : sortedTeamIds(this.model, this.roundId, this.collator);
         this.on(root, 'click', (event) => this.onClick(event));
+        this.on(this.wishes, 'mousedown', onWishMouseDown);
         this.renderAll();
     }
 
@@ -238,6 +244,10 @@ export class RoundCardsView {
     }
 
     renderTray() {
+        const wishes = this.solo() ? '' : wishesHtml(this.model, this.roundId, this.texts, { large: true });
+        this.wishes.hidden = wishes === '';
+        this.patch(this.wishes, wishes);
+
         if (this.solo()) {
             return;
         }
@@ -246,6 +256,7 @@ export class RoundCardsView {
         const chips = tray.map((person) => `<li><button type="button" class="sheet-chip sheet-chip-large" data-key="chip:${escapeHtml(person.id)}" data-action="chip" data-person="${escapeHtml(person.id)}" aria-haspopup="dialog">${flagHtml(person.country)}${escapeHtml(person.name)}${this.model.isWaitlisted(person.id) ? ` <span class="sheet-badge sheet-badge-waitlist">${escapeHtml(this.t('waitlisted'))}</span>` : ''}</button></li>`).join('');
 
         this.patch(this.trayElement, `<h2 class="h6 mb-2" id="sheet-cards-tray-${escapeHtml(this.roundId)}">${escapeHtml(this.tk('tray_short'))} <span class="sheet-head-count">${tray.length}</span></h2>
+            ${togetherHtml(this.model, this.roundId, this.texts, { button: 'btn btn-outline-secondary sheet-cards-button w-100' })}
             ${tray.length > 0 ? `<ul class="sheet-chips list-unstyled">${chips}</ul>` : `<p class="sheet-muted small mb-2">${escapeHtml(this.tk('tray_empty'))}</p>`}
             <button type="button" class="btn btn-outline-secondary sheet-cards-button" data-key="tray-add" data-action="add-people"><i class="bi bi-person-plus" aria-hidden="true"></i> ${escapeHtml(this.t('add_people'))}</button>`);
     }
@@ -423,6 +434,26 @@ export class RoundCardsView {
                 break;
             case 'out':
                 this.takeOut(person, button);
+                break;
+            case 'together':
+                openTogether({
+                    context: this.context,
+                    roundId: this.roundId,
+                    run: (change, success) => this.perform(change, success, button.isConnected ? button : null),
+                    returnFocus: () => this.focusKey('together', 'tray-add'),
+                });
+                break;
+            case 'wish-yes':
+            case 'wish-no':
+                answerWish({
+                    box: this.wishes,
+                    model: this.model,
+                    texts: this.texts,
+                    options: this.options(),
+                    openDialog: (options) => this.openDialog(options),
+                    run: (change, success) => this.perform(change, success, button.isConnected ? button : null),
+                    elsewhere: () => this.focusKey('tray-add'),
+                }, button.dataset.wishAnswer, button);
                 break;
             case 'division':
                 this.pickDivision(button.dataset.row, button);

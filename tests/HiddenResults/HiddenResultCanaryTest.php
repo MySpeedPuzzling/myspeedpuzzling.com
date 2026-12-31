@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OAuth2TestHelper;
+use SpeedPuzzling\Web\Tests\PuzzleTimesOnScreen;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TrackerlessTimeSeeding;
@@ -118,6 +119,11 @@ final class HiddenResultCanaryTest extends WebTestCase
             'solo 500 leaderboard, all time' => '/en/ladder/solo/500-pieces?period=all',
         ];
 
+        // Somebody faster: the rows a tap on the puzzle page's "Show more" brings begin after the first one
+        $this->seedTime(PlayerFixture::PLAYER_WITH_STRIPE, self::PUZZLE, 600, TestClock::now()->modify('-2 days'));
+        $addedRows = fn (): string => PuzzleTimesOnScreen::rowsAfterTheFirst($this->browser, self::PUZZLE);
+        self::assertStringNotContainsString(self::MARKER, $addedRows(), 'Baseline: the rows a tap brings');
+
         // The marker is unique before anything happens - else the test proves nothing
         foreach ($surfaces as $name => $url) {
             self::assertStringNotContainsString(self::MARKER, $this->page($url), "Baseline: {$name}");
@@ -153,6 +159,9 @@ final class HiddenResultCanaryTest extends WebTestCase
                 self::assertStringNotContainsString(self::MARKER, $content, "{$name} for {$who} while waiting");
                 self::assertStringNotContainsString($id, $content, "{$name} for {$who} while waiting");
             }
+
+            self::assertStringNotContainsString(self::MARKER, $addedRows(), "the puzzle page's added rows for {$who} while waiting");
+            self::assertStringNotContainsString($id, $addedRows(), "the puzzle page's added rows for {$who} while waiting");
 
             $this->browser->request('GET', '/en/result/' . $id);
             self::assertResponseStatusCodeSame(404, "result detail for {$who} while waiting");
@@ -197,6 +206,7 @@ final class HiddenResultCanaryTest extends WebTestCase
 
         $this->viewAs(null);
         self::assertStringContainsString(self::MARKER, $this->page('/en/puzzle/' . self::PUZZLE), 'puzzle page after the release');
+        self::assertStringContainsString(self::MARKER, $addedRows(), 'the puzzle page\'s added rows after the release');
         self::assertStringContainsString(self::MARKER, $this->page('/en/player-profile/' . self::OWNER), 'owner\'s profile after the release');
         self::assertStringContainsString(self::MARKER, $this->page('/en/player-results/' . self::OWNER), 'owner\'s results after the release');
         self::assertStringContainsString(self::MARKER, $this->page('/en/activity-calendar/' . self::OWNER), 'owner\'s calendar after the release');

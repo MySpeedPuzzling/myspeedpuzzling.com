@@ -294,6 +294,11 @@ a.pf-listing-name {
     margin-top: .75rem;
 }
 
+// Why a request was not sent: a row like the others, the gap is its only room
+.pf-refused > .notice.is-inside {
+    margin-top: 0;
+}
+
 // One coral button at a time: while a row's form is open, the button that sends it is the coral one
 .pf-found-step[open] > summary,
 .pf-page:has(.pf-contact[open]) .pf-list-me {

@@ -637,6 +637,15 @@ html.native-keyboard-up .rr-bar-ground::before {
         padding: .125rem 0;
         overflow-wrap: anywhere;
     }
+
+    // A free place with its button: as far from the next that no two hit areas meet
+    > .own-question-place {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .25rem .75rem;
+        padding: .3125rem 0;
+    }
 }
 
 .own-question-person + .own-question-person {
@@ -659,7 +668,9 @@ html.native-keyboard-up .rr-bar-ground::before {
         margin-bottom: .5rem;
     }
 
+    // The dashes in the edge of a field: the pale one is hardly there
     .copuzzler-option--ghost {
+        border-color: $field-edge;
         color: $ink;
     }
 }

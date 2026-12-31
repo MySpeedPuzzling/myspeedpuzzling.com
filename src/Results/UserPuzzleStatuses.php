@@ -48,6 +48,7 @@ readonly final class UserPuzzleStatuses
      * @param array<string, LoansTogether> $loansTogether Mapping lentPuzzleId -> the open loans of the same box with the same person, itself among them
      * @param null|array<string, array<string, ItemContents>> $itemContents Mapping puzzleId -> [collectionId => what goes with the item] - only the items that hold something, null = nobody asked
      * @param array<string, PuzzleCardLines> $puzzleCardLines Mapping puzzleId -> how high the player's box on its card is, of the puzzles with a time (puzzle_card())
+     * @param array<string, true> $waitingTimes The puzzles with a time of theirs that waits for verification - the player's own statuses only
      * @param array<string, string> $sellSwapBoxes Mapping puzzleId -> the name of the box it is offered in, without those offered alone
      */
     public function __construct(
@@ -75,6 +76,7 @@ readonly final class UserPuzzleStatuses
         public array $puzzleCardLines = [],
         public array $loansTogether = [],
         public array $sellSwapBoxes = [],
+        private array $waitingTimes = [],
     ) {
         $this->solvedLookup = array_fill_keys($solved, true);
         $this->lentLookup = array_fill_keys($lent, true);
@@ -83,6 +85,14 @@ readonly final class UserPuzzleStatuses
     public function isSolved(string $puzzleId): bool
     {
         return isset($this->solvedLookup[$puzzleId]);
+    }
+
+    /**
+     * Told to the player alone: somebody else's statuses never say it
+     */
+    public function hasWaitingTime(string $puzzleId): bool
+    {
+        return isset($this->waitingTimes[$puzzleId]);
     }
 
     /**

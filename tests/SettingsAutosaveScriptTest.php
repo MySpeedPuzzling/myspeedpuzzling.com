@@ -28,7 +28,7 @@ final class SettingsAutosaveScriptTest extends TestCase
         /** @var array{scenarios: array<string, string>} $output */
         $output = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertGreaterThanOrEqual(10, count($output['scenarios']));
+        self::assertGreaterThanOrEqual(11, count($output['scenarios']));
 
         foreach ($output['scenarios'] as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

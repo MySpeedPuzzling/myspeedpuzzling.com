@@ -94,7 +94,7 @@ SQL, [
             thisMonth: $row['this_month'],
             thisYear: $row['this_year'],
             lastYear: $row['last_year'],
-            rating: $row['rating'] === null || $player->rankingOptedOut ? null : (int) round((float) $row['rating']),
+            rating: $row['rating'] === null || $player->rankingOptedOut ? null : (int) round((float) $row['rating'] * 1000),
             isJanuary: $now->format('n') === '1',
         );
     }

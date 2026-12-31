@@ -37,6 +37,8 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
         'member_' => ['ambiguous', 'unknown'],
         'added_' => ['to_round', 'new_to_round'],
         'link_' => ['live_entry', 'results_desk', 'seating'],
+        'wish_tray_' => ['pair', 'team'],
+        'together_' => ['put_pair', 'put_team', 'check_pair', 'check_team', 'title_pair', 'title_team', 'intro_pair', 'intro_team', 'done_pair', 'done_team', 'too_many_pair', 'too_many_team', 'names_differ_pair', 'names_differ_team', 'with_others', 'too_many_there', 'full', 'not_here', 'not_in_round', 'several', 'waitlisted', 'twice', 'full_now', 'part_agreed', 'part_each_other', 'part_waits', 'part_check', 'part_one_sided'],
     ];
 
     private const array FILES = [
@@ -46,6 +48,8 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
         'round/round_common.js',
         'round/round_divisions.js',
         'round/copy_people.js',
+        'round/team_wishes.js',
+        'round/put_together_window.js',
     ];
 
     public function testEveryTextTheRoundScriptsUseIsInTheJson(): void

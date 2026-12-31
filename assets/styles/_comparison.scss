@@ -117,26 +117,13 @@ $cmp-b-ink: word-shade($cmp-b, 25%);
 $cmp-bleed: 1rem;
 
 .cmp-lineup-wrap {
-    position: relative;
     margin: 0 (-$cmp-bleed);
-
-    // A hint that the strip goes on
-    &::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        width: 24px;
-        background: linear-gradient(90deg, rgba($card, 0), $card 85%);
-        pointer-events: none;
-    }
 }
 
 .cmp-lineup {
     display: flex;
     gap: .5rem;
-    padding: .375rem 1.5rem .375rem $cmp-bleed;
+    padding: .375rem $cmp-bleed;
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -144,6 +131,8 @@ $cmp-bleed: 1rem;
     &::-webkit-scrollbar {
         display: none;
     }
+
+    @include fades-where-it-goes-on(1.75rem);
 
     // As high as the people beside it
     &__add {
@@ -1093,6 +1082,10 @@ $cmp-field-room: .3125rem;
         font-size: .75rem;
         color: $cmp-muted;
     }
+}
+
+.cmp-add-list {
+    @include fades-where-it-goes-on-below;
 }
 
 // The add sheet (_add_sheet.html.twig, comparison_add_controller.js draws its rows): a phone list - 44 px rows, a

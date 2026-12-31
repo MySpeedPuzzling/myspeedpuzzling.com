@@ -1,5 +1,5 @@
 // The ring that turns in a button while what it started takes longer than a blink (assets/button_ring.js measures its place;
-// docs/design-system/buttons.md "While it works"). It turns with less motion
+// docs/design-system/buttons.md "While it works"; one puzzle's times draw the same ring in _times.scss). It turns with less motion
 // too: the only sign that something is still happening (_reduced-motion.scss)
 
 .btn-ring {

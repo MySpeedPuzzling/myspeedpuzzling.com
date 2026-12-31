@@ -51,13 +51,7 @@
         menu: menu,
     }, with_context = false) }}
 
-    {% if collection.description %}
-        <p class="small">{{ collection.description }}</p>
-    {% endif %}
-
-    {% if asks %}{{ include('wishlist/_ask_to_borrow_line.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}{% endif %}
-
-    {{ include('wishlist/_offers_notice.html.twig') }}
+    {{ include('wishlist/_offers_line.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}
 
     {% set remember = is_own and total > 3 and part == 1 ? {player: player.playerId, list: 'wishlist', seen: {newest: (items|first).addedAt|date('Y-m-d\\TH:i:s', false), rows: total}} : null %}
     {% if total > 3 and part == 1 %}

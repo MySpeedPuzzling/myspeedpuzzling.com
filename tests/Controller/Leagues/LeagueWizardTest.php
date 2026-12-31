@@ -99,6 +99,9 @@ final class LeagueWizardTest extends WebTestCase
         // "Who plays?" starts without an answer, so its heading has the star; "Where does it belong?" starts with one
         self::assertCount(1, $crawler->filter('#league-wizard-category > .field-star'));
         self::assertCount(0, $crawler->filter('#league-wizard-home > .field-star'));
+        // The cards with an icon stay one question of three radios, for the keyboard and a screen reader
+        self::assertCount(3, $crawler->filter('[role="radiogroup"][aria-labelledby="league-wizard-category"].wz-choices--column label.wz-answer > input[type="radio"]'));
+        self::assertCount(0, $crawler->filter('.wz-choices--refused'));
         $basics = $this->values($crawler, 'form[data-league-wizard-basics]');
         $basics = $this->fill($basics, [
             'name' => 'Lakeside Puzzle League',
@@ -953,7 +956,9 @@ SQL, ['player' => self::ORGANISER]);
         $crawler = $this->browser->request('GET', '/en/league-wizard');
         self::assertResponseIsSuccessful();
         $homes = $crawler->filter('[data-league-wizard-home] input[name$="[home]"]')->each(static fn (Crawler $home): string => (string) $home->attr('value'));
-        self::assertSame(['organization:' . OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, 'organization:' . OrganizationFixture::ORGANIZATION_RIVERBEND, 'new'], array_slice($homes, 0, 3));
+        self::assertSame(['organization:' . OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, 'organization:' . OrganizationFixture::ORGANIZATION_RIVERBEND], array_slice($homes, 0, 2));
+        // A page of its own is another kind of answer: the last card, before "All other pages"
+        self::assertSame('new', $crawler->filter('[data-league-wizard-home] .wz-choices input')->last()->attr('value'));
         self::assertSame($homes, array_unique($homes));
 
         foreach ($twins as $twin) {
@@ -972,6 +977,7 @@ SQL, ['player' => self::ORGANISER]);
         $crawler = $this->browser->getCrawler();
         // Every step says first that it was refused
         self::assertCount(1, $crawler->filter('[data-league-wizard-check]'));
+        self::assertCount(0, $crawler->filter('.wz-choices--refused'), 'Who plays was answered');
         self::assertNotNull($crawler->filter('[data-league-wizard-more-homes]')->attr('open'));
         self::assertSame($last, $crawler->filter('[data-league-wizard-home] input[checked]')->attr('value'));
 

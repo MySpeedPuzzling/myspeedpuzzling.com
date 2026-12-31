@@ -142,29 +142,25 @@ final class SendListingRequestsController extends AbstractController
 
     private function refused(Request $request, string $message): Response
     {
+        $words = $this->translator->trans($message, [
+            '%sellers%' => AskForListings::MAX_SELLERS,
+            '%listings%' => AskForListings::MAX_LISTINGS,
+        ]);
+
         if ($request->headers->get('Turbo-Frame') !== 'modal-frame') {
-            $this->addFlash('warning', $this->translator->trans($message, [
-                '%sellers%' => AskForListings::MAX_SELLERS,
-                '%listings%' => AskForListings::MAX_LISTINGS,
-            ]));
+            $this->addFlash('warning', $words);
 
             return $this->redirectToRoute('marketplace', status: Response::HTTP_SEE_OTHER);
         }
 
         $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
-        // 422: the send failed, so the buyer's selection stays (listing_selection_controller.js clears it on success
-        // only) - Turbo renders a stream answer of any status
-        return new Response(
-            $this->renderView('_modal_close_stream.html.twig') . $this->renderView('_toast_stream.html.twig', [
-                'message' => $this->translator->trans($message, [
-                    '%sellers%' => AskForListings::MAX_SELLERS,
-                    '%listings%' => AskForListings::MAX_LISTINGS,
-                ]),
-                'type' => 'warning',
-            ]),
-            Response::HTTP_UNPROCESSABLE_ENTITY,
-            ['Content-Type' => TurboBundle::STREAM_MEDIA_TYPE],
-        );
+        // The sheet stays open as it is: the notes, what is offered in exchange and what was left out. 422: the buyer's
+        // selection stays too (listing_selection_controller.js clears it on success only) - Turbo renders a stream answer of
+        // any status
+        return $this->render('form/_refused_stream.html.twig', [
+            'target' => 'listing-ask-refused',
+            'words' => $words,
+        ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 }

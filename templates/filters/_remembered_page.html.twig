@@ -1,0 +1,15 @@
+{#
+    "Remember my filters" on a page whose address is its filters (docs/design-system/filters.md): the attributes of the element around its
+    filters and its board, for assets/controllers/remembered_page_controller.js. Inside it stand the switch (_remember.html.twig), what the
+    script knows of the page with the line about last time (_remembered_page_note.html.twig) and, right before the board, the grey
+    shapes of a full load (_remembered_rows.html.twig).
+
+    Inputs:
+      - page (null|Value\RememberedPage): null = a guest, nothing is remembered
+#}
+{{- html_attr(page is null ? {} : {
+    'data-controller': 'remembered-page',
+    'data-action': 'turbo:click->remembered-page#chooses turbo:submit-start->remembered-page#chooses',
+    'data-remembered-page-places-value': page.places,
+    'data-remembered-page-address-value': page.address,
+}) -}}

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\MostActiveKind;
 use SpeedPuzzling\Web\Value\PlayersDirectoryCriteria;
 use SpeedPuzzling\Web\Value\PlayersDirectorySort;
+use SpeedPuzzling\Web\Value\RememberedPage;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
@@ -31,6 +32,9 @@ final class Directory
 
     // On a country page the country is in the path - no country among the filters, and every link stays on that page
     public bool $scopeFixed = false;
+
+    // "Remember my filters", null for a guest and on a country page: its few choices have no sheet where the switch would stand
+    public null|RememberedPage $remembered = null;
 
     public function __construct(
         readonly private GetPlayersDirectory $getPlayersDirectory,

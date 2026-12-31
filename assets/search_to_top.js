@@ -109,18 +109,30 @@ export function bringUp(field, box = field, above = 0) {
     });
 
     if (way > 0) {
-        const to = page.scrollTop + way;
-        keepRoom(field, page);
-        jumpTo(page, to);
-        const covered = coveredBy(box);
-
-        // Before anything is painted, so it is still one move
-        if (covered > 0) {
-            jumpTo(page, Math.max(0, to - covered));
-        }
+        moveTo(page, page.scrollTop + way, field, box);
     }
 
     return true;
+}
+
+/** The phone was turned: a field that is up stands at its place again, whichever way and however far that is, on any width */
+export function bringUpAgain(field, box, above) {
+    const page = document.scrollingElement;
+
+    if (page && inPage(field)) {
+        moveTo(page, Math.max(0, page.scrollTop + Math.round(box.getBoundingClientRect().top - above - headHeight() - GAP)), field, box);
+    }
+}
+
+function moveTo(page, to, field, box) {
+    keepRoom(field, page);
+    jumpTo(page, to);
+    const covered = coveredBy(box);
+
+    // Before anything is painted, so it is still one move
+    if (covered > 0) {
+        jumpTo(page, Math.max(0, to - covered));
+    }
 }
 
 /**

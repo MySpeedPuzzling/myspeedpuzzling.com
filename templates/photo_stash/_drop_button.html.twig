@@ -1,0 +1,10 @@
+{# The button of a photo field's drop area, with the words of _drop_message.html.twig's kind. Optional: as_before, as there #}
+<button type="button" class="file-drop-btn btn btn-outline-primary btn-sm">
+    {%- if is_native_app() -%}
+        {{ 'native_app.forms.choose_photo'|trans }}
+    {%- elseif as_before|default(false) -%}
+        {{ 'forms.choose_file'|trans }}
+    {%- else -%}
+        <span class="drop-words-mouse">{{ 'forms.choose_file'|trans }}</span><span class="drop-words-touch">{{ 'native_app.forms.choose_photo'|trans }}</span>
+    {%- endif -%}
+</button>

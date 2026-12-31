@@ -53,6 +53,8 @@ So every row that has them shows them, on a computer and on a phone, whatever th
   best one: newest first shows the last. The place stays out of its column there, it is not the shown time's
   (`PlayerSolvedPuzzles::bestOf()`). Pairs and teams have no place, only the time.
 - On a computer a number stands in the middle of its row whether something is under it or not (`.result-row-number`).
+  With more than one line under it (an unfinished result's estimate) the number and its lines stand in the middle together, except in
+  the widest table: the room kept above the number would double the row.
 
 Tests: `ResultRowNumbersTest`.
 

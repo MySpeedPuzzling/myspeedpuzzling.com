@@ -2,7 +2,7 @@
    usual size, "a new personal best" or "your best ever ... still waiting to be beaten". The stopwatch hand sweeps round
    and stops where the minutes are. #}
 {%- set speed = recap.speed -%}
-<p class="pz-k pz-pop">{{ (voice ~ 'speed.kicker')|trans({'%pieces%': speed.pieces|format_number, '%player%': ownerName}) }}</p>
+<p class="pz-k pz-pop">{{ (voice ~ 'speed.kicker')|trans({'%pieces%': speed.pieces|plain_number, '%player%': ownerName}) }}</p>
 <p class="pz-big pz-pop{{ speed.seconds >= 3600 ? ' pz-big--long' }}" style="--d:.1s">{{ speed.seconds|shortTime }}</p>
 <div class="pz-fill">
 <div class="pz-dial" aria-hidden="true">
@@ -19,7 +19,7 @@
     {%- if speed.isNewBest and speed.previousBestSeconds is not null -%}
         {{ (voice ~ 'speed.new_best')|trans({'%before%': speed.previousBestSeconds|shortTime}) }}
     {%- elseif speed.isNewBest -%}
-        {{ (voice ~ 'speed.first_best')|trans({'%pieces%': speed.pieces|format_number}) }}
+        {{ (voice ~ 'speed.first_best')|trans({'%pieces%': speed.pieces|plain_number}) }}
     {%- elseif speed.previousBestSeconds is not null -%}
         {{ (voice ~ 'speed.waiting')|trans({'%best%': speed.previousBestSeconds|shortTime}) }}
     {%- endif -%}

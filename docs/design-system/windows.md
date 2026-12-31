@@ -5,7 +5,7 @@ The rules: "The Window Rule", "The Question Rule". Why: [decisions](decisions/co
 
 ## Windows
 
-One frame for all (`_window.scss`): white, no edge, no line under the title; a window's own stylesheet sets no corners, shadow or
+One frame for all (`_window.scss`): white, no edge, no line under the title until something has scrolled under it, and then .5rem below the words (`$modal-title-room`); a window's own stylesheet sets no corners, shadow or
 place of its own. The title is `window-title` in `ink`, the × 44px to hit (Android 48), its cross ends where the text ends. The
 page behind is dimmed in our dark blue: once, a second window over the first makes it no darker, and in the iPhone app the strips
 behind the glass bars dim and clear with it ([how](../features/mobile-apps/native-chrome.md#the-strips-and-the-dim-jan-2026-12-27-iphone-app-web-part-only)).
@@ -30,12 +30,22 @@ Until 28 February 2027 the pages of online events, the results desk and the part
   turn signs do not grow and "Apply" stands under them over the whole width. A phone turned while it is open: the picture follows
   its box (a `ResizeObserver`).
 - Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
+- **A list that goes on** below the edge of a window without buttons fades there, over 28px, and stands in full at its end (the mixin
+  `fades-where-it-goes-on-below`: "Countries" on Events, "Add a player" on Compare). Not where a line stands above buttons, that says it already,
+  and not over a form: nobody types into a pale field. A mask, never a colour painted over the end; no fade where nothing scrolls.
 - Over one of the iPhone app's own sheets (sign-in, sign-up) a finger that moves down on the head or on the dimmed page stays in
   the window: a pull moves only what lies on top, never the sheet under it ([polish.md](../features/mobile-apps/polish.md#a-pull-on-a-window-over-the-apps-own-sheet-2026-12-28)).
 - What does not work or was refused stands first, right under the head: above the buttons a tall window would hide it.
 - **A sent form that comes back refused as a whole** stands at its top, and the focus is on the sentence: seen by who pressed Save far
   down, read out by a screen reader. The shared window does it (`refusal()` in `dynamic_modal_controller.js`) for the error of a form and
   for whatever has `role="alert"` in its place. A sentence that stood in the window before the form was sent is not meant.
+- **What cannot be sent now but later can** (too many requests in the last hour, too many people at once) keeps the window open with all
+  that was typed and chosen, never a message over the page the window left behind: `form/_refused.html.twig` as the first thing in the
+  form, 422. A window a script has changed since it was opened (who is asked for what, what is offered) is not drawn anew, only the
+  sentence comes into its empty first element: `form/_refused_stream.html.twig`. The same in a form inside a row's frame (the partner
+  finder), where a message of the page would not be seen at all. In a window the sentence is the first thing, so the window goes to its very
+  top: its name and × stay in sight. Only what can never be sent again closes the window. In a row's form it takes the button away
+  instead, the typed words stay to be copied.
 - **A window with a wrong field** shows its topmost mistake by itself, like every refused form ([forms.md](forms.md), `refused_form.js`): the
   field, or the sentence about the whole form when that stands higher. The shared window then leaves the scroll and the focus alone.
 
@@ -172,6 +182,11 @@ system's box. Whether to ask at all or to offer Undo: [undo.md](../features/undo
 - A question with a count, a small choice or a third answer stays a window of the page and looks the same, in the apps too (28px
   corners there): `_question_window.html.twig`. Three answers stand under each other everywhere: the main one, the other one
   outlined, Cancel. An answer that loses something is never the quiet Cancel ("Discard" is outlined).
+- **Never the browser's grey box** (`confirm()`, `alert()`) in a script: a question is `ask()`, a message `say()`
+  ([notices-and-messages.md](notices-and-messages.md)). `BrowserBoxGuardTest` knows the ones left, each with its reason. A link while an
+  event's photos upload: the visit is stopped, asked about (`ask()` with
+  `leaving`: "Stay here" coral, "Leave" with red words, as below), and goes on after "Leave". Is the last photo up
+  meanwhile, there is nothing left to ask: the window closes (`until`) and the tapped page opens; did one fail, the page stays. Only a reload or a closed tab gets the browser's box: it allows no other there.
 
 ### Leaving with something not saved
 
@@ -182,7 +197,10 @@ nothing), the answers to an organiser's own questions. Edit profile asks the sam
 `window({title, text, stay, leave})`: "Leave without sending?" in "Suggest a change" of a box.
 
 - "Keep editing" is the coral one, "Discard" white with red words. Back and a tap beside it keep editing. The same window in the
-  apps, not the system's box.
+  apps, not the system's box. One exception, on purpose: leaving while an event's photos upload keeps the phone's own box there, a short
+  question with two answers over a page that stays under it and goes on uploading.
+- **The organisers' pages ask with the system's box** (`organizer_leave_guard.js`), for a link, Back and, since 31 December, the apps' own
+  Back: one page never asks in two ways.
 - **Leaving with changes asks, only a button that says Discard does not.** So Cancel asks too, and in a window its ×, Escape and
   a tap beside it. Nothing changed (or changed back): nobody is asked.
 - Never at Save, nor after Delete, which has a question of its own. A form that came back refused is not saved: it asks.

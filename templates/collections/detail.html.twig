@@ -165,10 +165,8 @@
         </p>
     {% endif %}
 
-    {% if asks ?? false %}{{ include('wishlist/_ask_to_borrow_line.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}{% endif %}
-
     {% if wishlist_availability is not null %}
-        {{ include('wishlist/_offers_notice.html.twig', {offers_text: 'wishlist_availability.banner.marketplace_list'}) }}
+        {{ include('wishlist/_offers_line.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}
     {% endif %}
 
     {% if own_collection_page and part == 1 and unlisted|default(null) is not null %}

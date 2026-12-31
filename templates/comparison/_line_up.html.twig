@@ -2,8 +2,8 @@
    strip scrolls sideways inside itself, never the page), and "n / cap" + "Clear" under it. A subject this viewer may no
    longer see is a neutral chip that can only be removed; subjects over the free cap (a membership ended) wait in one
    locked chip. #}
-<div class="cmp-lineup-wrap">
-    <div class="cmp-lineup" data-testid="comparison-line-up">
+<div class="cmp-lineup-wrap" data-controller="scroll-tabs">
+    <div class="cmp-lineup" data-scroll-tabs-target="scroller" data-testid="comparison-line-up">
         {% if not this.isPreview %}
             <button type="button" class="btn btn-outline-secondary cmp-lineup__add" data-bs-toggle="modal" data-bs-target="#comparison-add-sheet" data-testid="comparison-add">
                 {{ own_icon('plus', 'line', 'bi') }}{{ 'comparison.line_up.add'|trans }}

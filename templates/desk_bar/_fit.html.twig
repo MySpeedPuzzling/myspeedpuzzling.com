@@ -1,17 +1,24 @@
 {#
-    What the computer's top bar leaves out when its words do not fit (a long language, large letters), decided here, right
-    after the header and before anything is drawn: nothing moves while the page loads. The steps are classes on the page
-    (_desk-bar.scss), the last one brings back the header of before. Asked again when the window changes
-    (desk_menu_controller.js). While it measures nothing in the bar may move (desk-measuring): with "reduce motion" every
-    element has a transition of 0.01 ms, and a width read then is still the one of the step before.
+    What the computer's top bar leaves out when its words do not fit (a tablet, a long language, large letters), decided here,
+    right after the header and before anything is drawn: nothing moves while the page loads (the browser waits for #desk-fitted
+    behind the header, _critical.html.twig). The steps are classes on the page (_desk-bar.scss): first what costs nothing, then
+    the words that stand at the top of More instead, the last one brings back the header of before. They stay there for the next
+    page Turbo brings. Asked again when the window changes (desk_menu_controller.js). While it measures nothing in the bar may
+    move (desk-measuring): with "reduce motion" every element has a transition of 0.01 ms, and a width read then is still the one
+    of the step before.
 #}
 <script>
     window.fitDeskBar = function () {
         var page = document.documentElement;
-        var steps = ['desk-tight', 'desk-tighter', 'desk-tightest', 'desk-off'];
-        var bar = document.querySelector('.has-desk-bar > .navbar > .container');
-        if (!bar || !window.matchMedia('(min-width: 992px)').matches) { return; }
-        page.classList.remove.apply(page.classList, steps);
+        var wide = window.matchMedia('(min-width: 992px)').matches;
+        var steps = wide
+            ? ['desk-tight', 'desk-tighter', 'desk-tightest', 'desk-moves-events', 'desk-moves-leaderboards', 'desk-moves-marketplace', 'desk-moves-tool', 'desk-moves-community', 'desk-off']
+            : ['desk-tighter', 'desk-moves-events', 'desk-moves-leaderboards', 'desk-tightest', 'desk-moves-marketplace', 'desk-moves-tool', 'desk-moves-community', 'desk-off'];
+        // First of all: whatever happens below, the words are there (_desk-bar.scss)
+        page.classList.add('desk-fitted');
+        page.classList.remove.apply(page.classList, steps.concat('desk-tight'));
+        var bar = document.querySelector((wide ? '.has-desk-bar' : '.has-tablet-bar') + ' > .navbar > .container');
+        if (!bar || !window.matchMedia('(min-width: 576px)').matches) { return; }
         page.classList.add('desk-measuring');
         var last = bar.querySelector('.desk-word--me, .btn-primary:not(.desk-button--add)');
         var fits = function () {
@@ -20,6 +27,12 @@
         };
         for (var i = 0; last && i < steps.length && !fits(); i++) {
             page.classList.add(steps[i]);
+        }
+        // The open page's word is in More: More is lit
+        var here = bar.querySelector('.desk-words > a[aria-current], a.desk-tool[aria-current]');
+        if (here) {
+            var more = bar.querySelector('[aria-controls="desk-more"]');
+            if (here.offsetWidth === 0) { more.setAttribute('aria-current', 'true'); } else { more.removeAttribute('aria-current'); }
         }
         void bar.offsetWidth;
         page.classList.remove('desk-measuring');

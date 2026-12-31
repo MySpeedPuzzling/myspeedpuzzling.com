@@ -17,6 +17,8 @@ const DOWNWARDS = { rootMargin: '0px 0px 100000px 0px' };
  */
 export default class extends BridgeComponent {
     static component = 'page-name';
+    // A page whose heading is too long for the bar gives a short name (`bar_name`)
+    static values = { short: String };
 
     connect() {
         super.connect();
@@ -54,18 +56,22 @@ export default class extends BridgeComponent {
         }
 
         // Gone upwards only: a heading below the screen has not been read yet
-        this.say(headingName(this.heading), !entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0));
+        this.say(this.pageName(), !entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0));
     }
 
     changed(records) {
         // Clocks on the page tick many times a second: only a change that touches the heading is looked at
         if (this.heading?.isConnected) {
             if (this.said !== null && records.some(({ target }) => this.heading.contains(target))) {
-                this.say(headingName(this.heading), this.said.gone);
+                this.say(this.pageName(), this.said.gone);
             }
         } else if (this.heading !== null || records.some(({ type }) => type === 'childList')) {
             this.watch();
         }
+    }
+
+    pageName() {
+        return this.shortValue || headingName(this.heading);
     }
 
     say(name, gone) {

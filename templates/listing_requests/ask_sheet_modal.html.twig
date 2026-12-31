@@ -22,6 +22,8 @@
             {% if not asks %}
                 {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'listing_request.sheet.nothing_to_ask'|trans}, with_context = false) }}
             {% else %}
+                {# Why it was not sent (form/_refused_stream.html.twig): the sheet stays as it is under it #}
+                <div id="listing-ask-refused"></div>
                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                 <input type="hidden" name="sendId" value="{{ send_id }}">
 

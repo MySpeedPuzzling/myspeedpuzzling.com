@@ -88,16 +88,9 @@
     {# The board's own name, like the MSP Rating's header (docs/features/leaderboards.md "Progress boards"): what is
        ranked and how it works, one line each - the tab row above already says these are the leaderboards #}
     {% set explained_url = path(tab.hasKarmaFilters() ? 'karma_explainer' : 'progression_hub', {return: app.request.requestUri, return_title: (board ~ '.title')|trans}) %}
+    {% set explained_by_button = false %}
     <div class="lb-board-head">
         <h1 class="page-title mb-0">{{ (board ~ '.heading')|trans }}</h1>
-        <p class="text-muted fs-sm mb-0">
-            {{ (board ~ '.subtitle')|trans }}
-            <a
-                href="{{ explained_url }}"
-                class="text-nowrap"
-                rel="nofollow"
-            >{{ (tab.hasKarmaFilters() ? 'karma.explainer.title' : 'progression_hub.title')|trans }}</a>
-        </p>
     </div>
 
     {% if login_required %}
@@ -109,6 +102,7 @@
             </span>
         </div>
     {% else %}
+        <div {{ include('filters/_remembered_page.html.twig', {page: remembered}, with_context = false) }}>
         {# The period - a choice of two, sent at once. A new choice is a new list, so neither this form nor the
            filters under it carry the revealed rows (limit, below) #}
         {% if tab.hasKarmaFilters() or tab.showsLevel() %}
@@ -169,8 +163,16 @@
             {% if viewer is not null %}
                 {{ include('filters/_part.html.twig', {key: 'favorites', icon: 'fav', label: 'xp.leaderboard.favorites_only'|trans, switch: {id: 'favorites-only', name: 'favorites', on: favorites_only}}, with_context = false) }}
             {% endif %}
+            {% if remembered is not null %}
+                {{ include('filters/_remember.html.twig', {
+                    id: 'board-remember',
+                    remember: remembered.switch,
+                    attributes: {'data-remembered-page-target': 'switch', 'data-action': 'change->remembered-page#remember'},
+                }, with_context = false) }}
+            {% endif %}
         {% endset %}
         {% set board_sheet %}
+            {% if remembered is not null %}{{ include('filters/_remembered_page_note.html.twig', {page: remembered}, with_context = false) }}{% endif %}
             {{ include('filters/_sheet.html.twig', {
                 id: 'board-filters',
                 parts: filter_parts,
@@ -193,6 +195,8 @@
             sheet: board_sheet,
         }, with_context = false) }}
 
+        {{ include('filters/_remembered_rows.html.twig', {remember: remembered is null ? null : remembered.switch, shapes: include('times/_rows_waiting.html.twig', with_context = false), always_said: true}, with_context = false) }}
+
         {% if xp_period.value == 'month' %}
             <p class="text-body-secondary fs-sm mb-3" data-testid="xp-month-since">{{ 'xp.leaderboard.month_since'|trans({'%date%': xp_period.since(now())|events_date('MMMMd')}) }}</p>
         {% endif %}
@@ -210,6 +214,7 @@
                     clear: {url: filters_clear_url},
                 }, with_context = false) }}
             {% else %}
+                {% set explained_by_button = tab.hasKarmaFilters() and selected_country_name is null %}
                 {{ include('_nothing_here.html.twig', {
                     icon: 'place',
                     title: selected_country_name is not null
@@ -242,6 +247,7 @@
                 {% if position is not null %}
                     {{ include('leaderboards/_position_line.html.twig', {
                         position: position,
+                        board: true,
                         scope: favorites_only
                             ? 'leaderboards.position.in_favorites'|trans
                             : (selected_country_name is not null ? 'leaderboards.position.in_country'|trans({'%country%': selected_country_name}) : null),
@@ -299,5 +305,19 @@
                 {% endif %}
             </turbo-frame>
         {% endif %}
+        </div>
     {% endif %}
+
+    {# Explains the board: read once, so it stands under the list, also under an empty one #}
+    <p class="text-muted fs-sm mt-4 mb-0" data-testid="board-about">
+        {{ (board ~ '.subtitle')|trans }}
+        {# An empty Karma board has it as its button #}
+        {% if not explained_by_button %}
+            <a
+                href="{{ explained_url }}"
+                class="text-nowrap"
+                rel="nofollow"
+            >{{ (tab.hasKarmaFilters() ? 'karma.explainer.title' : 'progression_hub.title')|trans }}</a>
+        {% endif %}
+    </p>
 {% endblock %}

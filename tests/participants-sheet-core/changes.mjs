@@ -156,7 +156,7 @@ export default function (test) {
             { op: 'place', participant: 'id2', round: ROUND_PAIRS, from: 'team:id1', to: 'out' },
             { op: 'place', participant: 'p-ana', round: ROUND_PAIRS, from: 'team:id1', to: 'out' },
             { op: 'place', participant: 'p-jo', round: ROUND_PAIRS, from: 'team:id1', to: 'in' },
-            { op: 'deleteTeam', team: 'id1' },
+            { op: 'deleteTeam', team: 'id1', asMade: true, name: 'Night Owls' },
             { op: 'remove', participant: 'id2' },
         ]);
         assert.equal(newTeamRow(m, ROUND_PAIRS, { name: '  ', members: [] }).groups.length, 0);

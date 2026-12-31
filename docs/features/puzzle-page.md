@@ -77,7 +77,13 @@ best and my times stand left, the prediction right (`--two`).
   it opens. It is drawn inside the one button over the prediction, and only there: not on the lock, not where there is nothing to
   predict from, not on Pair and Team.
 - Relax and unfinished results only: the line "Your result …" with its pencil in place of my best. A hidden result has its own
-  row above them. Where there is nothing to predict from, these and my best come first and "Not enough data …" stands under them
+  row above them.
+- A time of the viewer's own that waits for verification is a line of its own under their best, as on the puzzle's card (what counts
+  leads), one for each, alone and together, on every tab (a tab without results may be closed), with its kind where that is not the
+  open tab's: "Your time", the pill "Verification needed", the time; a tap opens the result's window
+  (`puzzle/_my_waiting_time`, `GetMyWaitingTimes`). It has no place and no difference and is in no number. To everybody else the page is
+  the same to the letter (`PuzzleTimesWaitingTimeTest`). Their statuses, read anyway, say that there is one, so only they pay the statement.
+- Where there is nothing to predict from, the viewer's results come first and "Not enough data …" stands under them
   (Solo, `--own-first`; on Pair and Team the line-up's name leads).
 - Nothing in Solo, but a time with others: "Your result: In a pair · 38:20" (the best pair, else the best team, `$myBestWithOthers`)
   stands there on the Solo tab. It is a button of the switch's own form, so the prediction goes along. It counts as a result of

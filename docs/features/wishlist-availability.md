@@ -17,13 +17,14 @@ date, so the owner confirms first, and the box changing hands is recorded afterw
   marketplace can show one more row than the chip in that rare case). "Ships to you" = the seller's
   `shipping_countries` contain the viewer's profile country, the marketplace's "Ships to my country" rule.
 - One statement for the page: `GetWishlistMarketplaceAvailability::forPuzzles()`.
-- The owner's notice (`wishlist/_offers_notice.html.twig`, after the account's e-mail notice): "N of your M wishlist puzzles are on the marketplace" → `marketplace?onMyWishlist=1`
-  (+ `shipToMyCountry=1` when some ship to them).
+- The owner's line above the list (`wishlist/_offers_line.html.twig`): "150 are on the marketplace, 40 ship to you. See them" →
+  `marketplace?onMyWishlist=1` (+ `shipToMyCountry=1` when some ship to them). None ships: "…, none ships to you"; no country in the
+  profile: the first half alone; no offer: no line. Quiet, so it stays beside a notice such as "Confirm your e-mail".
 - Client-side filters, a yes-or-no pill each (`filters/_list.html.twig`, `availability` target): On the marketplace, Ships to
   me, A favorite has it (owner only) - each only while some of the puzzles, not all, have it. Cards carry `data-offers` / `data-ships-to-me` / `data-favorites`.
 
 **On a collection of the type Wishlist** (`collections/types-and-look.md` "The Wishlist type") its owner sees the same: offers,
-favorites, asks, notice, chips and "Ask to borrow". Whoever else may see that collection sees the puzzles alone.
+favorites, asks, line, chips and "Ask to borrow". Whoever else may see that collection sees the puzzles alone.
 
 ## B. "On my wishlist" on the marketplace
 
@@ -97,7 +98,7 @@ or yes. A puzzle handed over reads "Lent" to whoever was asked - a player or an 
 the asker (`_status_badge.html.twig`, 2026-12-30): one word for both told the lender the opposite, German most of all.
 "Doesn't have it any more" has its lender's word too (`not_owned_lender`). The hint about a yes goes once nothing is open.
 
-**Pages**: the wishlist and the owner's Wishlist collections (chips, notice, "Ask to borrow" as the first button while a favorite could lend something: it ticks the suggested plan, and a line under the head says for how many puzzles and that the fewest people are asked, `wishlist/_ask_to_borrow_line.html.twig`; "My borrow requests" is behind ⋯ then, and Edit too when the list is public; sheet), `borrow_requests` (`/en/borrow-requests`, Asked by me / Asked of me),
+**Pages**: the wishlist and the owner's Wishlist collections (chips, the line of the offers, "Ask to borrow" as the first button while a favorite could lend something: it ticks the suggested plan, its title says what its number is, and the window it leads to says in sight that people you follow could lend these puzzles and that the fewest are asked; "My borrow requests" is behind ⋯ then, and Edit too when the list is public; sheet), `borrow_requests` (`/en/borrow-requests`, Asked by me / Asked of me),
 `borrow_request_detail`. Who asks is named to the owner even when private (asking was consent); a private owner the
 asker can no longer see is shown by code; the viewer's own blocks hide the other side (`GetBorrowRequests`).
 
@@ -123,6 +124,9 @@ not be asked for. The line names the first of the organization's collections in 
 - "Ask to borrow" opens the window of the collection's own page (`organization_collection_ask`) with `?return=`. After sending the
   wishlist under it stays at the row, its filters too (`_refresh_in_place_stream.html.twig`); what was not asked for is said in the
   window, and after too many requests in an hour what was typed stays there. With `?return=` whatever can no longer be asked for (`mayBeAsked()`) answers one sentence instead of a 404.
+
+- Refused as a whole (too many requests in an hour, too many people or puzzles at once), every window that asks stays open with what
+  was typed and chosen and says why at its top (`docs/design-system/windows.md`): one owner, the sheet, an organization.
 
 ## Cost
 

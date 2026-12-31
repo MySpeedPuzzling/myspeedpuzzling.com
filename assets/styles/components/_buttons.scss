@@ -264,10 +264,10 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 }
 
 // The keyboard's focus. The theme leaves Bootstrap's shadows empty, one empty one hides them all.
-// The organiser pages and the pages around a live round keep the coral rings they were walked with (docs/TODO.md), and the
+// The pages around a live round, the Results desk and the participants sheet keep the coral rings they were walked with (docs/TODO.md), and the
 // flags' grey shadow (.shadow-custom in app.scss)
 
-$focus-kept-pages: '.mng, .participants-sheet, .lr, .compete, .online-join, .online-rounds-page, .online-stage, .online-stage-tabs, .online-stage-leave, .online-venue-frame, .online-watch, .display-editor';
+$focus-kept-pages: '.links-as-before .mng, .desk-as-before .mng, .participants-sheet, .lr, .compete, .online-join, .online-rounds-page, .online-stage, .online-stage-tabs, .online-stage-leave, .online-venue-frame, .online-watch, .display-editor';
 $focus-kept: ':where(:is(#{$focus-kept-pages}) *)';
 
 :where(#{$focus-kept-pages}) {
@@ -439,8 +439,9 @@ button:where(:focus-visible:not(#{$focus-kept})) {
   }
 }
 
-// Two answers to one question on a page: on a phone one under the other over the whole width, wider beside each other, as wide as
-// their words, from where the text begins. The end of a form is something else (_field.scss)
+// Two answers to one question: on a phone one under the other over the whole width, wider beside each other, as wide as their
+// words, from where the text begins. A window is narrow, there they stay as on a phone: in a row that is too short they would stand
+// under each other in two widths. The end of a form is something else (_field.scss)
 .two-answers {
   display: flex;
   flex-direction: column;
@@ -448,6 +449,10 @@ button:where(:focus-visible:not(#{$focus-kept})) {
 
   @media (min-width: 576px) {
     flex-flow: row wrap;
+
+    .modal-body & {
+      flex-flow: column nowrap;
+    }
   }
 }
 

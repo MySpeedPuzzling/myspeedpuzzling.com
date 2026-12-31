@@ -696,7 +696,6 @@ SQL) as $row
             $limiter('c', 100),
             $limiter('d', 100),
             $limiter('e', 100),
-            $limiter('f', 100),
             $clock,
             self::getContainer()->get(MessageBusInterface::class),
         );

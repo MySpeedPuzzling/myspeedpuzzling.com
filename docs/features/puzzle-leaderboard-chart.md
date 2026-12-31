@@ -6,6 +6,36 @@ Code: `src/Component/Chart/PuzzleTimesChart.php`, `src/Services/LeaderboardHisto
 `assets/controllers/leaderboard_chart_controller.js`, `src/Component/PuzzleTimes.php`,
 `templates/components/PuzzleTimes.html.twig`, `templates/components/Chart/PuzzleTimesChart.html.twig`.
 
+## Update 2026-12-30: a tap brings only its new rows (`PUZZLE_TIMES_IN_STEPS`)
+
+Before, every tap on the gap row, "Show 100 more" or "Show all" drew the whole component again: all rows shown so far went over
+the wire once more and were compared one by one in the browser, so each tap cost more than the one before. Behind the switch
+(`feature_flags.md`) each tap is a GET form answered with a Turbo Stream that holds its new rows only, as on the Records boards.
+
+- **The gap row is the boards' row** (`leaderboards/_gap_row.html.twig`): it opens from both ends, 50 places at a time, "⋯ N more of M"
+  between the two buttons. One tap no longer opens a gap of any size. "Show 100 more" and "Show all" (up to 500 times) stay.
+- **The address:** `PuzzleTimesRowsController`, `/{_locale}/puzzle/{puzzleId}/times-rows/{solo|duo|group}`. The window on screen and the
+  filters travel as plain values (`PuzzleTimes::revealParamsOf()`), the places come from the same `LeaderboardWindow`, the rows from
+  the page's own statements through `PuzzleTimesList`, which the page uses too: blocked and private players, hidden results and
+  the members' filters are decided in one place. Opened as a page it leads to the puzzle with the same filters. `private, no-store`.
+- **The unfinished results** end the list, so they come with its last rows.
+- **Another tab, filter or chart starts the list from its top.** The rows a tap brought are not the component's, and the Live library
+  leaves alone what it did not draw. So `times_board_controller.js` empties the box around the list (`data-times-board-box`) right
+  before such a render, which fills it again in the same moment. The ids in the box end with the list's mark
+  (`PuzzleTimes::getListMark()`): an answer that comes too late finds nothing to go into. The same list drawn again (a tap on the
+  tab that is open) keeps its rows: the box is left out of that render. The box is emptied part by part (`emptyBox()`): the library books
+  every element a script puts in, and in one piece the rows of each list left stayed in memory.
+- **The page is styled once per tap.** In Chrome a changed class, a `disabled` or an element that comes or goes styles the whole page
+  anew, because the site has `:has()` rules on `body`. Turbo's own handling of the form and of the streams did that six times a tap,
+  the component's render three times, so with 1,000 rows open the new way was the slower one. So here the script fetches the rows
+  (`fetchRows()`), waits with attributes only (`aria-disabled`, `data-bringing`; the ring of a gap button is
+  the one of `button_ring.js`, drawn by `_times.scss`) and puts all actions of the answer in at once
+  (`putIn()`). An error, a redirect or no connection goes through Turbo again, which knows what to show. The boards keep Turbo's way.
+- **Back** asks for the opened rows again with the same `data-kept-rows` as before; it stands beside "Show more" and each answer renews it.
+- **Tests:** `PuzzleTimesRowsTest` (`PuzzleTimesOnScreen` applies the answers like Turbo), the canaries, and the same scenarios twice with
+  the real Turbo and Live library: `NativePageRefreshScriptTest` in jsdom, `tests/puzzle-times-browser.mjs` in Chrome.
+- With the switch off everything below is as it was.
+
 ## Update 2026-12-24: the list of times
 
 The table below the chart is the shared list of times (`list-of-times.md`: its look, its facts, the two gaps). "Jump to me" under

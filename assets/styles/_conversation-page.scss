@@ -299,6 +299,11 @@ body.conversation-page {
     flex: 1 1 min-content;
     max-width: 100%;
     overflow-wrap: break-word;
+
+    // With room the time stands beside the name, not at the row's far edge
+    @media (min-width: 576px) {
+        flex: 0 1 auto;
+    }
 }
 
 .conversation-row-when {

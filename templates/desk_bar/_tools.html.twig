@@ -7,19 +7,21 @@
 <a class="desk-only desk-search" data-action="site-search-overlay#open" href="{{ path('site_search') }}" aria-keyshortcuts="/ Control+K Meta+K" title="{{ 'menu.search'|trans }}">{{ own_icon('search') }}<span>{{ 'menu.search'|trans }}</span></a>
 {%- if logged_user.profile is null -%}
     {%- set globe -%}{{ own_icon('world') }}<span aria-hidden="true">{{ app.request.locale|upper }}</span>{%- endset -%}
-    {{- desk.toggle('languages', 'desk-only desk-tool desk-tool--globe', globe, false, 'footer.language'|trans) -}}
+    {{- desk.toggle('languages', 'desk-only desk-tool desk-tool--globe desk-tool--moves', globe, false, 'footer.language'|trans) -}}
     {%- set languages -%}<ul class="desk-menu-lines">{{ include('desk_bar/_languages.html.twig', {class: 'desk-menu-line', check: true}) }}</ul>{%- endset -%}
     {{- desk.panel('languages', languages, 'end', {'data-controller': 'locale-preference'}) -}}
+    {%- if viewer_is_known() -%}
     <a class="desk-only btn btn-outline-secondary desk-button" href="{{ path('my_profile') }}">{{ 'menu.sign_in'|trans }}</a>
     <a class="desk-only btn btn-primary desk-button" href="{{ path('register') }}">{{ 'auth.register.title'|trans }}</a>
+    {%- endif -%}
 {%- else -%}
     <a class="desk-only btn btn-primary desk-button desk-button--add" rel="nofollow" href="{{ path('puzzle_add') }}" title="{{ 'menu.puzzle_add'|trans }}">{{ own_icon('plus') }}<span>{{ 'menu.puzzle_add'|trans }}</span></a>
-    <a class="desk-only desk-tool" rel="nofollow" href="{{ path('stopwatch') }}" title="{{ 'menu.stopwatch'|trans }}" aria-label="{{ 'menu.stopwatch'|trans }}"{{ currentRoute starts with 'stopwatch' ? ' aria-current="page"' }}>{{ own_icon('time') }}</a>
+    <a class="desk-only desk-tool desk-tool--moves" rel="nofollow" href="{{ path('stopwatch') }}" title="{{ 'menu.stopwatch'|trans }}" aria-label="{{ 'menu.stopwatch'|trans }}"{{ currentRoute starts with 'stopwatch' ? ' aria-current="page"' }}>{{ own_icon('time') }}</a>
     {%- if is_granted('PUZZLE_MODERATION_ACCESS') -%}
         {%- set shield_word -%}{{ own_icon('shield') }}{%- endset -%}
         {{- desk.toggle('shield', 'desk-only desk-tool', shield_word, false, 'Moderation') -}}
         {%- set shield -%}
-            <div class="desk-menu-columns desk-menu-columns--{{ is_granted('ADMIN_ACCESS') ? 3 : 1 }}">
+            <div class="desk-menu-columns desk-menu-columns--{{ is_granted('ADMIN_ACCESS') ? '3 desk-menu-columns--admin' : 1 }}">
                 <div><h2 class="desk-menu-head">Moderation</h2><ul class="desk-menu-lines">{{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'desk-moderation'}) }}</ul></div>
                 {%- if is_granted('ADMIN_ACCESS') -%}
                     <div class="desk-menu-wide"><h2 class="desk-menu-head">Admin</h2><ul class="desk-menu-lines">{{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'desk-admin'}) }}</ul></div>

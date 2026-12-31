@@ -33,7 +33,7 @@ final readonly class NotificationLook
         $isNew = $this->isNew($readAt);
 
         return match (true) {
-            // The same two rules pick the page in SQL (GetNotifications::firstOfTheLook())
+            // The same two rules pick the page in SQL (GetNotifications::places())
             $isFinish === false && ($isNew || $notifiedAt >= $this->today) => NotificationSection::ForYou,
             $isFinish && $isNew => NotificationSection::NewFinishes,
             default => $this->daysOf($notifiedAt),

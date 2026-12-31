@@ -1,7 +1,7 @@
 {#
-    The rows of Notification settings (push/settings.html.twig): label + help on the leading side, the control on the
-    trailing side - the settings-list pattern of both phones (iOS grouped lists, Material 3 lists with switches) and of
-    the web's settings pages. One markup, the look per platform in _notification-settings.scss.
+    The rows of Settings → Notifications (push/settings.html.twig, push/topic.html.twig): one line per way a kind takes - its
+    icon, its words, the control on the trailing side, the settings-list pattern of both phones (iOS grouped lists, Material 3
+    lists with switches) and of the web's settings pages. One markup, the look per platform in _notification-settings.scss.
 #}
 
 {# A form's own errors (an expired token on the no-script path: 422 with the page again) as the group's first row #}
@@ -24,49 +24,47 @@
     {%- endfor -%}
 {% endmacro %}
 
-{# A switch for a Symfony checkbox field - the input is written here (the theme's checkbox widget brings its own label) #}
-{% macro switch(field, help_html = null) %}
-    {%- set id = field.vars.id -%}
-    <div class="ns-row ns-row-switch">
+{% macro way_icon(way) %}
+    <span class="ns-way-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: way.icon}, with_context = false) }}</span>
+{% endmacro %}
+
+{# The bell of a kind that always reaches it: said, not switchable #}
+{% macro always(way) %}
+    <div class="ns-row ns-row-static ns-row-way">
+        {{ _self.way_icon(way) }}
+        <span class="ns-row-main"><span class="ns-row-label">{{ ('notification_settings.way_on.' ~ way.value)|trans }}</span></span>
+        <span class="ns-row-value">{{ 'notification_settings.always_on'|trans }}</span>
+    </div>
+{% endmacro %}
+
+{# The switch of a way. kind_name: read out before its words, "In the bell" stands on every card.
+   help_html: escaped by the caller; `off_in_bell`: the line said while the bell's switch of the same card is off #}
+{% macro way(way, kind_name, id, name, checked, words, help_html = null, off_in_bell = false) %}
+    <div class="ns-row ns-row-switch ns-row-way{{ off_in_bell ? ' ns-row-needs-bell' }}">
+        {{ _self.way_icon(way) }}
         <label class="ns-row-main" for="{{ id }}">
-            <span class="ns-row-label">{{ field.vars.label|trans }}</span>
-            {% if help_html is not null %}
-                <span class="ns-row-help">{{ help_html|raw }}</span>
-            {% elseif field.vars.help %}
-                <span class="ns-row-help">{{ field.vars.help|trans }}</span>
-            {% endif %}
-            {{ _self.field_errors(field) }}
+            <span class="ns-row-label"><span class="visually-hidden">{{ kind_name }}: </span>{{ words }}</span>
+            {% if help_html is not null %}<span class="ns-row-help">{{ help_html|raw }}</span>{% endif %}
+            {% if off_in_bell %}<span class="ns-row-help ns-off-in-bell">{{ 'notification_settings.off_in_bell'|trans }}</span>{% endif %}
         </label>
         <span class="form-check form-switch ns-switch">
-            <input class="form-check-input" type="checkbox" role="switch" id="{{ id }}" name="{{ field.vars.full_name }}"
-                   value="{{ field.vars.value }}"{{ field.vars.checked ? ' checked' }}>
+            <input class="form-check-input{{ way.value == 'bell' ? ' ns-bell-switch' }}" type="checkbox" role="switch" id="{{ id }}" name="{{ name }}" value="1"{{ checked ? ' checked' }}>
         </span>
     </div>
+{% endmacro %}
+
+{# The same for a Symfony checkbox field #}
+{% macro way_field(way, kind_name, field, help_html = null) %}
+    {{- _self.way(way, kind_name, field.vars.id, field.vars.full_name, field.vars.checked, field.vars.label|trans, help_html ?? (field.vars.help ? field.vars.help|trans|e : null)) -}}
     {%- do field.setRendered -%}
 {% endmacro %}
 
-{# A switch for one push category (a plain form: categories[<value>]). A push is a bell row on its way out: while the same
-   kind is off in the bell's section, the row says so and is greyed (_notification-settings.scss, live by :has()) #}
-{% macro category_switch(category, checked) %}
-    {%- set id = 'push-category-' ~ category.value -%}
-    {%- set has_bell_switch = category.value in ['followed', 'reactions', 'faster'] -%}
-    <div class="ns-row ns-row-switch"{% if has_bell_switch %} data-ns-bell-kind="{{ category.value }}"{% endif %}>
-        <label class="ns-row-main" for="{{ id }}">
-            <span class="ns-row-label">{{ ('native_app.push.categories.' ~ category.value ~ '.label')|trans }}</span>
-            <span class="ns-row-help">{{ ('native_app.push.categories.' ~ category.value ~ '.help')|trans }}</span>
-            {% if has_bell_switch %}<span class="ns-row-help ns-off-in-bell">{{ 'notification_settings.phone.off_in_bell'|trans }}</span>{% endif %}
-        </label>
-        <span class="form-check form-switch ns-switch">
-            <input class="form-check-input" type="checkbox" role="switch" id="{{ id }}" name="categories[{{ category.value }}]" value="1"{{ checked ? ' checked' }}>
-        </span>
-    </div>
-{% endmacro %}
-
 {# A choice (EnumType, not expanded) - the select under its label, full width: long option texts in 6 languages #}
-{% macro select(field) %}
-    <div class="ns-row ns-row-select">
+{% macro select(field, words, options = {}) %}
+    <div class="ns-row ns-row-select ns-row-way"{% if options.row_id|default(null) %} id="{{ options.row_id }}"{% endif %}>
+        {% if options.way|default(null) %}{{ _self.way_icon(options.way) }}{% endif %}
         <label class="ns-row-main" for="{{ field.vars.id }}">
-            <span class="ns-row-label">{{ field.vars.label|trans }}</span>
+            <span class="ns-row-label">{% if options.kind_name|default(null) %}<span class="visually-hidden">{{ options.kind_name }}: </span>{% endif %}{{ words }}</span>
             {% if field.vars.help %}<span class="ns-row-help">{{ field.vars.help|trans }}</span>{% endif %}
             {{ _self.field_errors(field) }}
         </label>
@@ -88,4 +86,39 @@
         {% endfor %}
     </fieldset>
     {%- do field.setRendered -%}
+{% endmacro %}
+
+{# The element around what follows this phone's permission (native_push_controller.js, mode `settings`): the row below, on the
+   first page the ways of the topics too. refetch: a topic's page, its phone switches come once the phone is registered #}
+{% macro phone_attributes(registered, player_id, refetch = false) %} class="ns-push{{ registered ? '' : ' is-pending' }}"
+         data-testid="push-state"
+         data-controller="native-push"
+         data-native-push-mode-value="settings"
+         data-native-push-register-url-value="{{ path('native_push_register') }}"
+         data-native-push-csrf-token-value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Native\\RegisterPushDeviceController::CSRF_TOKEN_ID')) }}"
+         data-native-push-player-id-value="{{ player_id }}"
+         data-native-push-registered-value="{{ registered ? 'true' : 'false' }}"
+         data-native-push-refetch-value="{{ refetch ? 'true' : 'false' }}"{% endmacro %}
+
+{# The permission is the phone's - only the shell knows it, so native-push fills the row; a phone the server knows starts as
+   Allowed, any other with its space kept #}
+{% macro phone_state(registered) %}
+    <section class="ns-section" id="push-notifications" aria-label="{{ 'notification_settings.phone.state_label'|trans }}">
+        <div class="ns-group">
+            <div class="ns-row ns-row-state">
+                <span class="ns-row-main">
+                    <span class="ns-row-label">{{ 'notification_settings.phone.state_label'|trans }}</span>
+                    <span class="ns-row-help" data-native-push-target="granted"{{ registered ? '' : ' hidden' }}>{{ 'notification_settings.phone.granted_note'|trans }}</span>
+                    <span class="ns-row-help" data-native-push-target="undetermined"{{ registered ? ' hidden' : '' }}>{{ 'notification_settings.phone.undetermined_note'|trans }}</span>
+                    <span class="ns-row-help" data-native-push-target="denied" hidden>{{ 'notification_settings.phone.denied_note'|trans }}</span>
+                    <span class="ns-row-help text-danger" data-native-push-target="failed" role="alert" hidden>{{ 'native_app.push.card.failed'|trans }}</span>
+                </span>
+                <span class="ns-row-trailing">
+                    <span class="ns-state ns-state-on" data-native-push-target="grantedValue"{{ registered ? '' : ' hidden' }}><i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ 'notification_settings.phone.allowed'|trans }}</span>
+                    <button type="button" class="btn btn-primary btn-sm" data-native-push-target="undeterminedValue" data-action="native-push#enable" data-testid="push-turn-on"{{ registered ? ' hidden' : '' }}>{{ 'notification_settings.phone.turn_on'|trans }}</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-native-push-target="deniedValue" data-action="native-push#openSettings" data-testid="push-open-settings" hidden>{{ 'notification_settings.phone.open_settings'|trans }}</button>
+                </span>
+            </div>
+        </div>
+    </section>
 {% endmacro %}

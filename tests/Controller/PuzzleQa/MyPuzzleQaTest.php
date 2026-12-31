@@ -315,7 +315,7 @@ final class MyPuzzleQaTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="edit-profile-my-questions"]'));
 
-        $crawler = $this->browser->request('GET', '/en/notification-settings');
+        $crawler = $this->browser->request('GET', '/en/notification-settings/puzzles');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="edit-profile-my-questions-help"]'));
 
@@ -332,8 +332,8 @@ final class MyPuzzleQaTest extends WebTestCase
 
         self::assertSame(self::URL, $crawler->filter('[data-testid="edit-profile-my-questions"]')->attr('href'));
 
-        // The switch lives on Notification settings, its help ends with the link
-        $crawler = $this->browser->request('GET', '/en/notification-settings');
+        // The switch lives on Notifications, its help ends with the link
+        $crawler = $this->browser->request('GET', '/en/notification-settings/puzzles');
         self::assertResponseIsSuccessful();
         $help = $crawler->filter('[data-testid="edit-profile-my-questions-help"]');
         self::assertSame(self::URL, $help->attr('href'));

@@ -20,6 +20,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** the phone's button over the whole width became a bar of 700 px on a tablet and 1,040 px on a computer.
 - **Why 28rem:** the buttons of the two-step sign-in pages have it already, and it grows with the letters.
 
+### A field on a wide screen (30 December)
+
+- **What:** from 576 px a search or writing field is at most 640 px wide, on a computer too.
+- **The problem:** one line to type into was up to 990 px wide on a tablet on its side and 1,220 px on a computer.
+- **Only a maximum:** fields beside each other keep their columns.
+- **The button ends with the fields:** alone at the far edge of the page it stood up to 580 px away from what it sends.
+- **Turned down:** the limit on tablets only, the same field would be wider again on a computer; the chat's writing bar, which belongs to its
+  conversation and is as wide as that.
+
 ### A button while it works (`sending`, 28 December, live)
 
 - **What:** after .4 s a ring turns in the pressed button, in the place of its icon or left of the words. The words stay, a second press
@@ -194,6 +203,20 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What we learned:** designers agreeing with each other is not his look at the page. For a new panel of long choices in a
   card, show him both.
 
+### Notification settings: topics first (`notset`, 30 December)
+
+- **What:** the first page says in one look what you get and where: bell, phone, e-mail. A tap opens the topic, and there each kind has all its
+  switches together. [notifications.md](../../features/notifications.md)
+- **The problem:** one list of switches, four phone screens long, and about ten more kinds come with the next versions of the apps. To stop
+  applause you looked in two places.
+- **Why this one:** Jan's pick. He wanted less noise and a quick answer to "what do I get, and how do I stop it?". A new kind adds a line inside a
+  topic, the first page stays as short.
+- **The price:** one tap more, and people who know the old page learn a new one. The old addresses still lead to the right place.
+- **Turned down:** the same page with the phone's part in groups: it grows to five phone screens, and applause still stands in two places.
+- **What others may see or do** stands in Privacy: it is no notification.
+- **Phone switches only with a phone that receives them:** ours. A switch that does nothing would be one more line to read. In the apps "Turn on" stands
+  in their place, so nobody finds something missing and no way to it.
+
 ### Points for each division in a league's settings (29 December, live)
 
 - **What:** three answers one under another, as the other rules of that page, each with one line that says what it does; the
@@ -314,8 +337,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Collections and own fields never stand in the address** (ours): an address gets copied and sent, and they are nobody else's business.
 - **An event chosen in the marketplace is not kept** (ours): it is for one trip, and after it the marketplace would open nearly empty.
 - **The marketplace and the puzzle database say "12 puzzles", not "12 of 214"** (ours): the whole is not yours, so its number says nothing to you.
-- **On a puzzle's times, the MSP Rating and Insights too** (30 December; ours, Jan's question said "every list with filters"). We had left them out, as a
+- **On a puzzle's times, the MSP Rating, Insights, Players, Records and the boards of Level, Achievement Points and Karma too** (30 December; ours, Jan's question said "every list with filters"). We had left them out, as a
   board that is not whole gives a wrong picture. The line about last time answers that: there it stands at every visit and after every reload.
+- **Records keep neither the type nor the pieces** (ours): Solo, Pair or Team and 500 or 1000 are other boards, and links lead to one of them.
 - **A puzzle with one to four times is always whole** (ours): there are no filters to take one away with.
 - **Not in the Puzzle Picker** (Jan, 19 August 2026): its presets do the job, and the plain address sets everything back.
 - **Not on an event, a comparison, a club's or somebody else's list, nor a list to work through** (ours): another thing each time, or it has to be whole.
@@ -387,6 +411,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **From 576 px on a page too (29 December, live):** a small tablet held upright and a phone on its side had the phone's
   long bars, one below the other. They get the computer's row; three buttons fit in it in German. A window keeps 768 px, its width
   is not the screen's.
+- **The last ends made by hand (30 December):** a pick holds for the thing on every page. A question without fields ("Is this you?",
+  "Accept", another app that asks for access) takes the two answers of [buttons.md](../buttons.md) and not a form's end: the answers stand
+  where the text begins, right under the question, and the no is an answer, not a way out.
+- **No Cancel on any page of the apps (30 December):** it was drawn with the pick and built only here and there. The shared part decides now,
+  so no page can forget it. Back is always at the top, two ways back would be one too many. "Later" and "Keep it" stay: they answer
+  the page's question.
 
 ### "Is it one of these?" while a new event is typed (30 December, the designer's drawing)
 
@@ -409,6 +439,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the example only in the card you chose (shorter, but seen only after the choice); a tap that chooses, then
   Continue (time to change one's mind, but a second tap, and on a phone the bar covers the next card).
 - **Use something else when:** the answer is saved with a form: then it is a choice and shows what is chosen.
+
+### An answer with an icon inside a form (30 December)
+
+- **What:** in the wizards the icon stands beside the title and the text starts at the card's edge, as on "What do you want to add?". No
+  circle: the chosen card has the coral edge, a light ground and a tick in its corner. Two answers stand side by side, three and
+  more one under another; three of a word each fill one line on a computer.
+- **The problem:** circle and icon together pushed every text about 85 px to the right on a 390 px phone.
+- **Why this one:** Jan's idea for the cards of `kinds`. There a tap goes straight on; here the answer is saved with the form, so the card
+  has to show what is chosen. The tick is there because colour alone does not reach everybody.
+- **A question nobody answered:** its cards get the red edge, there is no circle to be red.
+- **Use something else when:** the answers have no icon: they keep the circle.
 
 ### The event wizard's bar (`wbar`, 26 December, live)
 
@@ -640,7 +681,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The menus are in every page** (3 to 5 KB more, compressed), not loaded when they open: the first hover answers at once, and the
   menus work without JavaScript.
 - **Its buttons are round** like every button here, which is what Jan chose; the drawing had soft corners.
-- **Large letters** that do not fit: the header of before, until the phones have their new one.
+- **Large letters** that do not fit: words move into More, then the header of before.
+
+### The computer's top bar on a tablet, shorter (`tabhead` a, 30 December)
+
+- **What:** from 576 to 991 px the computer's bar, one row of 64 px. Words without room stand at the top of More, in the bar's order.
+- **The problem:** an upright tablet was the last one with the header of before: 98 px high, Home, Puzzles and Community nowhere to be seen, and 21
+  lines behind the face.
+- **Why this one:** turn the tablet and it is still the same bar. The price is one tap more for Leaderboards and Events, on the
+  narrowest tablets for Marketplace and the stopwatch too.
+- **Community goes last,** and a guest's globe before it: Sign in and Create an account always stay in view.
+- **Lines of 44 px** in the menus under a finger, also on a tablet on its side.
+- **The rows of shortcuts** on Puzzles and Community go there, as on a computer: the bar and More have the same places.
+- **On a computer with very large letters** words move too, before the header of before comes back: else a tablet would change its header when turned.
+- **Turned down:** the phone's bar at the bottom (it jumps to the top when the tablet is turned, and Leaderboards, Events and Marketplace are all
+  hidden); two rows (116 px on every page, three with the tabs of a page).
 
 ### The website's bar on a phone (`bar`, `mshell`, 26 and 27 December, live for admins)
 
@@ -822,6 +877,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The rounds of a registration ask too** (ours, 29 December), with and without an account: ticks that look like a registration are
   easily left unsaved. Only a tick of the person's own counts, not the ones an e-mail's link set. The first choice asks nothing.
 - **"Fix time" of a hidden result does not ask** (ours): it holds hardly more than a time, which is quickly typed again.
+- **The organisers' pages ask at the apps' own Back too** (ours, 31 December). **The problem:** the phone's Back left "Add an event" at
+  once and the typed name was gone, while the page's own Back asked. **Why this way:** the same question in the same words, so nothing
+  new to learn; one change in the script all these forms share, so no page can forget it. The online events' own pages wait until
+  after 28 February 2027.
 - **Turned down:** the phones' own box in the apps, because Edit profile already asks with the page's window there; a question at a
   second tap on the same tab or a push message, which needs new apps.
 

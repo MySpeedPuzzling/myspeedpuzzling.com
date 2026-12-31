@@ -413,7 +413,8 @@ sending:
   "remembered":
     "switch": "フィルターを記憶する"
     "switch_hint": "前回のままの状態でこのリストが開きます。"
-    "hint_times": "どのパズルのタイムも、前回のままの状態で開きます。"
+    "hint_times": "フィルターはどのパズルでもそのまま使われます。"
+    "hint_records": "フィルターはすべての記録でそのまま使われます。"
     "hint_page": "前回のままの状態でこのページが開きます。"
     "opened": "前回のフィルターで開きました。"
     "still_on": "前回のフィルターがオンのままです。"
@@ -521,6 +522,10 @@ sending:
       "distribution": "分布"
       "ranking": "ランキング"
 "stopwatch":
+  # The bell and the phone, after twelve hours
+  still_running:
+    unnamed: "ストップウォッチが12時間を超えました。まだパズル中ですか？"
+    named: "ストップウォッチ「%name%」が12時間を超えました。まだパズル中ですか？"
   "meta":
     "title": "ストップウォッチ"
   "title": "ストップウォッチ"
@@ -805,6 +810,24 @@ sending:
   "fold":
     "puzzles": "%count%個のパズル"
     "show": "%player%：%count%個のパズルを表示"
+    applause:
+      finishes: "%count%件の完成"
+      show: "%count%件の完成を表示"
+      one: "%name%さんが%finishes%に拍手しました"
+      one_and_others: "%name%さんほか%count%人が%finishes%に拍手しました"
+      two: "%name%さんと%other%さんが%finishes%に拍手しました"
+      two_and_others: "%name%さん、%other%さんほか%count%人が%finishes%に拍手しました"
+      anonymous: "%count%人のパズラーが%finishes%に拍手しました"
+      by: "%name%さんほか%count%人"
+      by_anonymous: "%count%人のパズラー"
+    faster:
+      finishes: "%count%個のパズル"
+      show: "%count%件のタイムを表示"
+      one: "%name%さんが%finishes%であなたより速く完成しました"
+      one_and_others: "%name%さんほか%count%人が%finishes%であなたより速く完成しました"
+      two: "%name%さんと%other%さんが%finishes%であなたより速く完成しました"
+      two_and_others: "%name%さん、%other%さんほか%count%人が%finishes%であなたより速く完成しました"
+      anonymous: "%count%人のパズラーが%finishes%であなたより速く完成しました"
   "unfinished": "未完成: %pieces%"
   "new_notification": "新しい通知"
   "time_added_with_you": "%name%が共有の記録を追加しました：%puzzle%"
@@ -1750,7 +1773,6 @@ competition_referees:
     "title": "プロフィール編集"
   "title": "プロフィール編集"
   "allow_direct_messages": "他のユーザーからのダイレクトメッセージを許可する"
-  "email_notifications": "未読メッセージとリクエストのメールダイジェストを有効にする"
   "email_notification_frequency": "メールダイジェストの頻度"
   "email_frequency_help": "未読メッセージ、保留中のリクエスト、通知に関するメール更新の受信頻度"
   "frequency_6_hours": "6時間ごと"
@@ -1760,7 +1782,6 @@ competition_referees:
   "frequency_1_week": "週に1回"
   "newsletter_enabled": "ニュースレターを受信する"
   "newsletter_help": "プラットフォームの新機能などについてのニュースレターを不定期にお送りします。マーケティングや宣伝は一切ありません。想定頻度：月1回以下。"
-  "result_emails_enabled": "記録に関するメール"
   "result_emails_help": "記録が重複しているようなときや、余分なコピーを削除したときにお知らせします。送信は最大で週1回、新しいお知らせがあるときだけです。"
   "feature_request_emails": "機能リクエストに関するメール"
   "feature_request_emails_help": "機能リクエストが完了または却下されたときにメールでお知らせします。「すべての機能リクエスト」を選ぶと、リリースしたものをすべてお知らせします。"
@@ -1818,20 +1839,10 @@ competition_referees:
     "default_label": "新しい写真を他の人に表示"
     "older_confirm": "以前の写真%count%枚を他の人に表示しますか？各結果でいつでもオフに戻せます。"
     "older_shown": "%count%件の結果の写真が他の人にも表示されるようになりました。"
-  notify_followed_times: "フォロー中の人の新しいタイム"
-  notify_followed_times_help: "ベルに表示されます。オフにすると、スマートフォンにも届きません。ホームの「フォロー中」ではいつでも見られます。"
-  notify_reactions: "自分の結果へのリアクション"
-  notify_reactions_help: "あなたの結果への拍手"
-  notify_faster: "自分より速いパズラー"
-  notify_faster_feed_help: "ホームのカードも非表示になります"
-  notify_comments: "自分の結果へのコメント"
-  notify_comments_help: "他のパズラーがあなたの結果にコメントしたとき"
-  notify_comment_replies: "自分のコメントへの返信"
-  notify_comment_replies_help: "あなたのコメントに誰かが返信したとき"
+  notify_followed_times_help: "オフにすると、スマートフォンにも届きません。ホームの「フォロー中」ではいつでも見られます。"
+  notify_faster_feed_help: "オフにすると、ホームのカードも表示されません。"
   ask_me_questions: "完成させたパズルについて質問を受け取る"
   ask_me_questions_help: "完成させたパズルについての質問を、それを完成させた数人のプレイヤーに送ります（週に2件まで）。"
-  notify_question_answers: "自分の質問への回答"
-  notify_question_answers_help: "パズルについてのあなたの質問に誰かが回答したとき"
 "puzzle_name_display":
   "matched": "一致：%name%"
   "language_not_set": "言語未設定"
@@ -4138,7 +4149,6 @@ badges:
     "title": "ウィッシュリストに追加"
   "already_in_list": "このパズルは既にウィッシュリストにあります。"
   "auto_remove_enabled": "自動削除有効"
-  "description": "入手したいパズル"
   "edit":
     "meta":
       "title": "ウィッシュリストを編集"
@@ -5168,6 +5178,7 @@ feature_requests:
         description_placeholder: "何を見たいですか、なぜそれが価値がありますか？"
         description_help: "「なぜ」に焦点を当ててください — どんな問題を解決しますか、どんな価値をもたらしますか？最大2000文字。"
         submit: "提案を送信"
+        limit_reached: "今月の提案上限（3件）に達しました。この提案は来月送信できます。入力した文章がここに残るのは1日だけですので、コピーしておいてください。"
         save: "変更を保存"
 
 puzzle_intelligence:
@@ -6554,6 +6565,7 @@ registration_question:
         answered: "回答済み"
         not_known_yet: "まだ未定"
         not_answered: "未回答"
+        in_team: "すでにペアまたはチームに参加"
         filter_label: "回答で絞り込む"
         filter_any: "すべての回答"
         aside: "%question%（現在は質問していません）"
@@ -6587,6 +6599,115 @@ leave_part:
     text: "「%part%」の変更は失われます。"
     save: "それ以外を保存"
 
+# "Add" on a free place of somebody's pair or team ("Your registration", the personal link): the organisers decide
+registration_teammate:
+    add: "追加"
+    add_to:
+        pair: "パートナーを追加"
+        team: "チームメンバー%number%を追加"
+    title:
+        pair: "パートナーを追加"
+        team: "チームメンバーを追加"
+    organisers_decide: "主催者が決定します。それまで枠は空いたままです。"
+    ask: "主催者に依頼する"
+    asked: "主催者に依頼を送りました。"
+    waits: "主催者の確認待ち"
+    take_back: "取り消す"
+    take_back_name: "%name%さんの依頼を取り消す"
+    taken_back: "取り消しました。"
+    asked_by_another: "この枠にはすでに候補がいます。主催者が決定します。"
+    declined: "主催者は%name%さんを追加しませんでした。別の人を指定できます。"
+    not_any_more: "もう追加できません"
+    page_again: "最新のページを表示"
+    refusal:
+        not_in_team: "このペアまたはチームには、もう入っていません。"
+        closed: "もう追加できません。"
+        name_missing: "名前を入力してください。"
+        name_invalid: "保存できない文字が含まれています。もう一度入力してください。"
+        name_too_long: "名前が長すぎます。"
+        taken: "その間に、主催者が最後の枠を埋めました。"
+        all_asked_for: "空いている枠には、すでにすべて候補がいます。"
+        already_in: "%name%さんはすでに入っています。"
+        declined: "主催者は%name%さんを追加しませんでした。別の人を指定するか、主催者にお問い合わせください。"
+    asked_for_count: "[0,Inf[空いている枠への希望%count%件"
+    sheet:
+        title: "空いている枠への希望"
+        for: "%team%（希望した人：%asker%）"
+        new: "まだ参加者リストにいません。「はい」でリストにも追加されます。"
+        removed: "参加者リストから外れています。「はい」でリストに戻ります。"
+        waits: "このラウンドの空きを待っています。「はい」で枠が決まります。"
+        not_in_round: "参加者リストにいますが、このラウンドには入っていません。「はい」でラウンドにも追加されます。"
+        tray_pair: "ラウンドに参加中、ペアはまだありません。"
+        tray_team: "ラウンドに参加中、チームはまだありません。"
+        moves: "現在は%team%にいます。「はい」でこちらに移ります。"
+        in_already: "すでに入っています。「はい」でこの希望を完了します。"
+        choose: "同じ名前の人がすでにリストにいます。「はい」のあとで、どの人かを選びます。"
+        who: "%name%さんはどの人ですか？"
+        somebody_new: "新しい人"
+        "yes": "はい、追加"
+        "no": "いいえ"
+        yes_label: "はい、%name%さんを%team%に追加"
+        no_label: "いいえ、%name%さんを追加しない"
+        no_question: "%name%さんを追加しませんか？%asker%さんにはこの返事が表示されます。元に戻せません。"
+        no_verb: "追加しない"
+        added: "%name%さんが%team%に入りました。"
+        declined: "%name%さんは追加されませんでした。"
+        action_add: "希望された人の追加"
+        action_no: "希望された人を追加しない"
+        op: "希望への返事"
+        reason:
+            wish_not_found: "この希望はもうありません。"
+            wish_nobody_added: "この希望で追加された人がいません。もう一度お試しください。"
+            wish_team_full: "%team%はすでに満員です。その間に最後の枠が埋まりました。"
+
+# "Put 4 pairs together" in the participants sheet: the pairs and teams people wished for at the registration, confirmed by the organisers
+registration_together:
+    put_pair: "[0,Inf[ペアを%count%組つくる"
+    put_team: "[0,Inf[チームを%count%組つくる"
+    check_pair: "[0,Inf[ペア%count%組を確認する"
+    check_team: "[0,Inf[チーム%count%組を確認する"
+    more: "[0,Inf[ほかに確認が必要なものが%count%件あります。"
+    hint: "申し込み時の回答をもとにしています。先に内容をすべて確認できます。"
+    title_pair: "ペアをつくる"
+    title_team: "チームをつくる"
+    intro_pair: "申し込み時の回答をもとにしています。確認するまで何も変わりません。すでにあるペアはそのままです。"
+    intro_team: "申し込み時の回答をもとにしています。確認するまで何も変わりません。すでにチームに入っている人はそのままです。"
+    come_in: "まだこのラウンドに入っていない人は、ラウンドにも追加されます。"
+    part_each_other: "お互いを指定"
+    part_agreed: "お互いを指定、または同じ名前を回答"
+    part_one_sided: "片方だけが指定"
+    part_check: "確認してください"
+    part_waits: "今は保留"
+    named: "%name%さんは%named%さんを指定しました。"
+    named_nobody: "%name%さんは誰も指定していません。"
+    joins: "%name%さんが%team%に入ります"
+    people: "%names%さん。"
+    no_name: "名前の回答はありません。"
+    same_name: "同じ名前を回答しました。"
+    so_far: "現在、%expected%人中%count%人です。"
+    names_differ_pair: "別々の名前を回答しました：%names%。ペアは名前なしで始まります。"
+    names_differ_team: "別々の名前を回答しました：%names%。チームは名前なしで始まります。"
+    with_others: "%name%さんは%others%さんと一緒です。"
+    too_many_pair: "%count%人いますが、ペアの枠は%size%人です。誰と誰が組むかを決めて、手動でつくってください。"
+    too_many_team: "%count%人いますが、チームの枠は%size%人です。誰が一緒に組むかを決めて、手動でつくってください。"
+    too_many_there: "%name%さんのところはすでに人数が多すぎます。"
+    full: "%team%は満員です。"
+    not_here: "この名前の人はまだ申し込んでいません。"
+    not_in_round: "%name%さんはまだこのラウンドに入っていません。"
+    several: "同じ名前の人が複数います。手動で組み合わせてください。"
+    waitlisted: "%name%さんはキャンセル待ちです。"
+    twice: "%name%さんはすでに別の行にいます。どちらかのチェックを外してください。"
+    full_now: "上の行で最後の枠が埋まります。"
+    unchecked: "サーバーで今は確認できませんでした。保存時にすべて確認されます。"
+    done_pair: "[0,Inf[ペア%count%組ができました。"
+    done_team: "[0,Inf[チーム%count%組ができました。"
+    kept_pair: "[0,Inf[ペア%count%組は、その後変更されたため残しました。"
+    kept_team: "[0,Inf[チーム%count%組は、その後変更されたため残しました。"
+    kept_pair_named: "「%name%」は、その後変更されたため残しました。"
+    kept_team_named: "「%name%」は、その後変更されたため残しました。"
+    action: "ペアやチームをつくる"
+    team_of: "%name%さんのチーム"
+
 registration_answers:
     only_organisers: "このラウンドを変更できるのは主催者だけです。"
     to_cancel: "キャンセルしたい場合は、%write%。"
@@ -6619,6 +6740,12 @@ round_registration:
     spot_given:
         event: "%event%の枠が取れました。キャンセル待ちからの繰り上げです。"
         round: "%event%「%round%」の枠が取れました。キャンセル待ちからの繰り上げです。"
+    # Reminders (docs/features/event-reminders.md): the bell and the phone
+    reminder:
+        round: "%event%：%round%は%time%に始まります"
+        round_soon: "%event%：%round%がまもなく始まります"
+        event: "%event%の準備をしましょう：%when%"
+        table: "あなたのテーブル：%table%"
     teammate_left:
         who: "%name%さん"
         pair: "%name%があなたのペアから抜けました：%event%「%round%」"
@@ -6934,7 +7061,9 @@ event_photos:
         summary_failed: "%total% 枚中 %done% 枚をアップロード、%failed% 枚は失敗しました"
         retry: "再試行"
         show: "新しい写真を表示"
-        leave: "写真をアップロード中です。このページを離れますか？"
+        leave: "このページを離れますか？写真をアップロード中です。"
+        leave_stay: "このまま続ける"
+        leave_go: "離れる"
         error_unreadable: "使用できない写真です"
         error_upload: "アップロードに失敗しました"
         error_not_saved: "保存されていません"
@@ -8919,7 +9048,7 @@ puzzle_picker:
         not_solved_yet: "このパズルはまだ組んでいません"
         first_time: "初回タイム："
         community: "コミュニティ："
-        community_stats: "平均 %average% · ソロ%count%件"
+        community_stats: "{0}平均 %average% · ソロ%count%件|]0,Inf[平均 %average% · ソロ%count%件"
         community_none: "ソロのタイムはまだありません – 最初の一人になりましょう"
         sign_in_for_times: "サインインすると、ここに自分のタイムが表示されます。"
         sign_in_to_solve: "サインインして始める"
@@ -11237,7 +11366,8 @@ participants_sheet_people:
   "add_event": "イベントを追加"
   "guide": "主催者向けガイド"
   "search":
-    "placeholder": "イベント、シリーズ、場所を検索"
+    "placeholder": "イベント、シリーズ、場所"
+    "label": "イベント、シリーズ、場所を検索"
     "upcoming": "今後"
     "past": "過去"
     "series": "シリーズ"
@@ -15337,7 +15467,6 @@ partner_finder:
         close_yours: "あなたの募集もまだ掲載中ですか？これ以上連絡が来ないよう、締め切りましょう。"
         open_listing: "あなたの募集"
     settings:
-        emails_label: "パートナー探しのメール"
         emails_help: "パートナー探しの募集を見た人が、あなたと一緒にパズルをしたいと連絡してきたときにメールが届きます。通知にはいつでも表示されます。"
         unsubscribe:
             headline: "パートナー探しのメールを停止しますか？"
@@ -15427,8 +15556,6 @@ borrow_request:
     ask_action_short: "借りる"
     my_requests: "貸し借りのお願い"
     settings:
-        emails_label: "誰かが私のパズルを借りたいときにメールで知らせる"
-        emails_help: "MySpeedPuzzlingの通知は常に届きます。"
         unsubscribe:
             headline: "貸し借りのお願いメールを停止しますか？"
             text: "お願いは引き続き通知で確認できます。"
@@ -15447,6 +15574,8 @@ borrow_request:
     sheet:
         title: "借りたいとお願いする"
         intro: "それぞれの人に、その人のパズルをまとめたお願いが1件届きます。パズルを別の人に移したり、外したりできます。"
+        from_people: "フォロー中の人が、これらのパズルを貸してくれるかもしれません。"
+        ask_fewest: "最少の人数で最多のパズルをお願いする。"
         nothing_to_ask: "選んだパズルを今貸せるフォロー中の人はいません。"
         note_label: "%name%さんへのメモ"
         truncated: "一度にお願いできるのは%count%個までです。ここには最初の%count%個だけ表示しています。"
@@ -15532,12 +15661,10 @@ wishlist_availability:
         favorites: "フォロー中の人が持っている"
         organizations: "団体から借りられる"
     banner:
-        marketplace: "ウィッシュリストの<strong>%total%個中%count%個</strong>が今マーケットプレイスにあります。"
-        marketplace_list: "このリストの<strong>%total%個中%count%個</strong>が今マーケットプレイスにあります。"
-        shipped: "{0}あなたの国へ発送されるものはありません。|]0,Inf[そのうち%count%個はあなたの国へ発送されます。"
-        see_on_marketplace: "マーケットプレイスで見る"
-        borrow: "フォロー中の人が、このリストの<strong>%count%個</strong>を貸してくれるかもしれません。"
-        ask_fewest: "最少の人数で最多のパズルをお願いする。"
+        marketplace: "%count%個がマーケットプレイスにあります%shipped%。"
+        shipped: "{0}（あなたの国へ発送されるものはありません）|]0,Inf[（うち%count%個はあなたの国へ発送されます）"
+        see_on_marketplace: "見る"
+        borrow: "フォロー中の人が、このリストの%count%個を貸してくれるかもしれません。"
 listing_request:
     marketplace_hint: "1人または複数の出品者のパズルにチェックを入れて、まとめてリクエストできます。"
     bar:
@@ -15547,8 +15674,6 @@ listing_request:
         sellers: "（出品者%count%人）"
         full: "一度に選べるパズルは%count%個までです。"
     settings:
-        emails_label: "販売/交換リストのパズルへのリクエストがあったらメールで知らせる"
-        emails_help: "MySpeedPuzzlingの通知は常に届きます。"
         unsubscribe:
             headline: "販売/交換リクエストのメールを停止しますか？"
             text: "リクエストは引き続き通知で確認できます。"
@@ -17042,7 +17167,6 @@ data_import:
         google_rate_limited: "この 1 時間に取り込んだ Google スプレッドシートが多すぎます。しばらくしてからもう一度お試しください。"
     # Adding rows to the profile (docs/features/data-import/adding.md): the e-mail switch, its unsubscribe page, the notification
     settings:
-        emails_label: "インポートのメール"
         emails_help: "スプレッドシートのインポートの行がプロフィールに追加されたときに届くメールです。通知にはいつでも表示されます。"
     emails_unsubscribe:
         headline: "インポートのメールを停止しますか？"
@@ -20596,6 +20720,7 @@ native_app:
         guide_average: "平均タイム"
         guide_how_long: "1000ピースの所要時間"
         puzzle_library: "パズルライブラリ"
+        lending: "貸出・借用"
         activity_calendar: "カレンダー"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
         manage_events: "イベント管理"
@@ -20684,6 +20809,9 @@ native_app:
             comments: "コメント"
             questions: "質問"
             waitlist: "枠が取れました！"
+            round_soon: "あなたのラウンドがまもなく始まります"
+            event_tomorrow: "明日はイベントです"
+            stopwatch_running: "ストップウォッチがまだ動いています"
         categories:
             messages:
                 label: "メッセージ"
@@ -20718,9 +20846,16 @@ native_app:
             waitlist:
                 label: "キャンセル待ちからの繰り上げ"
                 help: "主催者があなたに枠を用意したとき"
+            round_soon:
+                label: "あなたのラウンドがまもなく始まります"
+                help: "約15分前に、テーブルが決まっていればテーブルも一緒にお知らせします"
+            event_tomorrow:
+                label: "明日はイベントです"
+                help: "前日の午後に、時間とテーブルをお知らせします"
+            stopwatch_running:
+                label: "ストップウォッチがまだ動いています"
+                help: "12時間後に、止め忘れのお知らせをします"
         settings:
-            save: "保存"
-            saved: "プッシュ通知の設定を保存しました。"
             expired: "フォームの有効期限が切れました。もう一度お試しください。"
         card:
             title: "このスマートフォンで通知を受け取る"
@@ -22964,7 +23099,6 @@ site_search:
         organizers: "主催者"
         brands: "ブランド"
         events: "イベント"
-    pieces: "%count%ピース"
     solved: "%count%回完成"
     private_profile: "非公開プロフィール"
     favorite: "フォロー中"
@@ -24715,30 +24849,57 @@ hidden_results:
     account_deletion: "まだ非表示の記録 %count% 件も削除されます。"
 
 notification_settings:
-    summary: "アプリ内、スマートフォン、メール"
     saved: "保存しました"
-    in_app:
-        saved: "アプリ内の通知設定を保存しました。"
-        title: "アプリ内"
-        bell: "ベルと件数"
-        bell_help: "通知はここに届き、ベルに新着の件数が表示されます。"
-        always_on: "常にオン"
-        footer: "メッセージ、リクエスト、イベントの通知は必ずベルに届きます。ほかに何を届けるかは、これらのスイッチで選べます。"
+    topics: "テーマ"
+    switched_off: "オフ"
+    always_on: "常にオン"
+    off_in_bell: "上のベルの設定がオフのため、スマートフォンにも届きません。"
+    footer: "メッセージ、リクエスト、イベントの通知は必ずベルに届きます。"
+    way:
+        bell: "ベル"
+        phone: "スマートフォン"
+        email: "メール"
+    way_on:
+        bell: "ベルに表示"
+        phone: "スマートフォンに通知"
+        email: "メールで通知"
+    phone_help:
+        reactions: "3時間に1回までです。"
+    field:
+        comments: "ベルに表示：あなたの結果へのコメント"
+        replies: "ベルに表示：あなたへの返信"
+        answers: "ベルに表示：あなたの質問への回答"
+        borrow_requests: "メールで通知：パズルを借りたい人がいるとき"
+        listing_requests: "メールで通知：出品への問い合わせがあるとき"
+        import_emails: "メールで通知：スプレッドシートのインポート"
+    kind:
+        results_twice: "重複して見える結果"
+    topic:
+        events:
+            name: "あなたのイベント"
+            help: "リマインダー、参加枠、公式結果"
+        puzzlers:
+            name: "ほかのパズラー"
+            help: "メッセージ、一緒にパズル、貸し借り、新しいタイム"
+        puzzling:
+            name: "あなたのパズル活動"
+            help: "リアクション、コメント、ストップウォッチ"
+            help_without_reactions: "ストップウォッチ、結果"
+        puzzles:
+            name: "パズル"
+            help: "質問、パズルデータベース"
+        news:
+            name: "お知らせ"
+            help: "ニュースレター、機能リクエスト"
     phone:
-        title: "このスマートフォン"
-        title_web: "スマートフォン"
         state_label: "スマートフォンの通知"
         allowed: "許可済み"
         turn_on: "オンにする"
         open_settings: "スマートフォンの設定を開く"
-        granted_note: "このスマートフォンに知らせる内容を下で選んでください。ベルに届く内容は変わりません。"
-        off_in_bell: "上のベルの設定がオフのため、スマートフォンにも届きません。"
+        granted_note: "このスマートフォンに知らせる内容をテーマごとに選んでください。"
         undetermined_note: "オンになっていません。すべての通知はベルで件数とともに確認できます。"
         denied_note: "スマートフォンの通知はオフです。すべての通知はベルで件数とともに確認できます。"
         web_text: "スマートフォンの通知は、iPhone・Android用のMySpeedPuzzlingアプリから届きます。アプリでオンにしてください。"
-    email:
-        saved: "メールの設定を保存しました。"
-        title: "メール"
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
 start_time_hint:

@@ -19,9 +19,23 @@ and says what to do. Rare fields fold behind "More details".
 {{ form_end(form) }}
 ```
 
+The apps have the same theme. Where they draw a field in their own way (Edit profile: the name before the field on the iPhone, on its
+border on Android), the styles do it (`.ns-ios` / `.ns-android` in `_settings.scss`), never a second theme.
+
 A Live Component draws its form again by itself, so the `form_theme` line stands in the component's own template. Ids, names and
 the classes `is-invalid`, `invalid-feedback`, `form-text` are those of Symfony's Bootstrap theme; the name has the class
 `field-label` instead of `form-label` (the old " * Required" hangs on that one).
+
+## How wide
+
+From 576 px a search or writing field is at most 640 px wide (`_field-width.scss`), on a computer too. It is a maximum: a field beside others
+keeps its column, and a field's own smaller `max-width` wins. Left out: the form of a result, the chat's writing bar (as wide as its conversation),
+and until 28 February 2027 the pages of online events, the Results desk and the participants sheet.
+
+The button stands where the fields end, not at the far edge of the page: a form with one column of fields and nothing else gets
+`form-one-column` around it, with `form-one-column-group` where the fields stand in the white card of `_section.html.twig` and
+`form-one-column-card` on a page's column with a card in it. A form with wider things in it (cards to choose from, a table) ends with those.
+Words above a form that is the whole page stand inside that wrapper too and end with it.
 
 ## Star or "optional"
 
@@ -138,17 +152,24 @@ Behind `LISTS_TO_KEYBOARD` (admins, 30 December 2026). A tap into the field move
 page's head with its words above it and an × beside them (`closeList()`: what was typed goes first, or leaving the field would add it). A link in that place
 ("Change default") steps aside while the list is open. When the
 field is left the page is back where it was, unless somebody has scrolled or writes in another field already. From Brand the cursor
-goes on to Puzzle, and that one comes up in the same way.
+goes on to Puzzle, and that one comes up in the same way: only for this step the focus does not scroll (`focusNextField()`), as Safari would move
+the page for it a second time and leave Puzzle too low.
 
 - **It ends inside a row**, a third to a half of it showing, whatever the rows' height (`listHeight()` in `assets/list_end.js`). So the end of the
   list moves a little while somebody types.
 - "Add as a new …" stays in view. With little room it gets lower (`is-low`), in the lowest list it comes after the last row
   (`is-lowest`). Where the card comes after the last row or stands alone it has only its dashed frame, no line around it.
 - **The help line** at the foot of the list (`.ts-list-help`) is left out when fewer than two whole rows would stand above it
-  (`roomBesideHelp()`): by the room, whatever the size of the letters. The card says the same as soon as somebody types.
+  (`roomBesideHelp()`): by the room, whatever the size of the letters. The card says the same as soon as somebody types. It does not scroll, so a
+  swipe that starts on it does nothing (`touch-action`), or the page would move behind the list.
+- **A swipe on the rows never moves the page behind them** (website and apps, a finger only): at its top or end a list that scrolls keeps the swipe by
+  `overscroll-behavior`; where every row is in sight browsers do not ask that style and `assets/list_swipe.js` stops the finger. Taps,
+  a held finger, two fingers and a swipe sideways are left alone.
 - **The words over the field and the ×** stay as long as one row and a third of the next fit under it (7 rem). With less they make
   room; a field without a placeholder (Brand) then has its name inside until it is left (`nameInField()`). The list closes with a tap
   beside it or the keyboard's own key.
+- **A turned phone** (the website; the apps are portrait only): once the page stands still the field is put under the head again, up or down
+  (`bringUpAgain()`), with its words and × where they fit. After that the page stays there when the field is left.
 - **The website** (`assets/list_over_keyboard.js`): asks `visualViewport`, as Safari and Chrome lay the keyboard over the page. Until it is there the
   list keeps clear of where the last one was. Less than 64 px of room: 200 px as before. The page moves with `bringUp()` of
   `assets/search_to_top.js`: phones only, never in a window, a sheet or a box that scrolls by itself; there only the list's end changes.
@@ -156,7 +177,8 @@ goes on to Puzzle, and that one comes up in the same way.
   (`bringUpInSheet()`); the page behind stays. No × beside the words there: a sheet with an × of its own has no second one under it, one of them
   closes everything (2026-12-30).
 - **The apps** (`native_keyboard_fields_controller.js`): they moved the field already. New are the end inside a row, up to 480 px, the words on Android
-  too, and the ×. After a choice the page stays where it is, as before.
+  too, and the ×. After a choice the page stays where it is, as before. A search whose list waits for letters ("Somebody else?") comes up
+  with the tap as well (`awaitsLetters()`), or the page would move under the typing. The × is there only while the words are in sight.
 - With a mouse: `fitToRoom()` in `tom_select_create_option.js`, no switch.
 
 Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKeyboardTest`.
@@ -169,10 +191,10 @@ Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKey
 |---|---|
 | `main`, `main_attributes` | the words of the main button; targets of `submit-prevention`, a name, `form`. `main_href`: it is a link. Without `main` a window can only be closed |
 | `second` | another answer than the main button, `{words, attributes}`: a white outlined button that sends this form, or the one its `form` names; `{words, href}`: a link |
-| `cancel` | the way out, it changes nothing: `{href}` a link, `{attributes: {'data-bs-dismiss': 'modal'}}` a button; `words` instead of "Cancel" |
+| `cancel` | the way out, it changes nothing: `{href}` a link, `{attributes: {'data-bs-dismiss': 'modal'}}` a button; `words` instead of "Cancel". On a page of the apps a link is left out by itself; `stays: true` keeps it |
 | `delete` | `{words, form}`: sends the small `<form id="…">` that stands after this one and asks first (`data-turbo-confirm`). `{words, href, attributes}`: a link or a window that asks. `{markup}`: something ready |
 | `form` or `wrong` | after a refused form: "2 things are missing. Go to the first one" above the button |
-| `class`, `attributes` | of the block; `form-end-column` keeps three answers of a small window under each other on a computer too |
+| `class`, `attributes` | of the block; `form-end-column` keeps three answers of a small window under each other on a computer too. A Cancel alone under something that stands in the middle (an offer of the membership) takes it as well: it stays in the middle, as plain words |
 
 "Go to the first one" never leaves the page (`jump_link_controller.js` `field`, `showField()` in `assets/first_wrong_field.js`): the
 name above the field is in sight, a fold opens, the focus goes into the field, no list and no calendar opens over the words. A field
@@ -198,8 +220,9 @@ once in `app.js`; what is shown and how: `assets/first_wrong_field.js`). After e
 - A script that refuses by itself calls `showThisField()`, or `moveIntoSight()` for what is no field. Never a `scrollIntoView` of its own.
 - A form with `data-turbo="false"` is heard of by the line at its end only (`form/_end.html.twig`), so it needs that line.
 
-The windows of lending, borrowing and passing on take the marks off while somebody corrects them (`refused_field_controller.js`): frame,
-sentence and the line at the end go together with the first letter in that field, never when another one is changed. They are Live
+The windows of lending, borrowing, passing on and asking for a teammate take the marks off while somebody corrects them
+(`refused_field_controller.js`): frame, sentence and the line at the end go together with the first letter in that field, never when
+another one is changed. The first three are Live
 Components that draw nothing anew on a change (`norender|*`): what a controller refused ("Player not found") is unknown to the component.
 
 Its buttons are the family's (44px, 48 on Android, round ends).
@@ -208,6 +231,16 @@ On a phone the main button takes the whole width, Cancel stands below, Delete af
 Delete alone on the left: a page from 576 px (a small tablet, a phone on its side), a window from 768, and so do the pages of online
 events until after 28 February. The place of Cancel only ever leads away and changes nothing: another answer that sends or saves ("I solved them
 alone") is the `second`, under the main button or left of it.
+
+**A page in the apps has no Cancel**, Back is always at its top. No page asks for it: the shared part leaves the link out (`page_shows_cancel()`,
+`CancelOnPages`), and prints nothing at all when nothing else is left. It stays
+
+- in a window, and in a form opened in its place on the page (a Turbo frame): there it closes the form,
+- with `stays: true`: an answer ("Later", "Skip for now", "Keep it"), or a page where Back leads elsewhere: one that is the answer to a sent
+  form (deleting a round), or a Cancel that brings something back (the ticks of a results import),
+- on the pages of online events, the Results desk, the participants sheet, leagues and an event's own registration questions until after 28 February.
+
+Something typed and not saved: Back asks the same "Leave without saving?" as Cancel did ([windows.md](windows.md#leaving-with-something-not-saved)).
 
 On a page nothing stays: the end comes after the last field, never a bar over the page. Two exceptions: Back and Continue in "Add an
 event", Save in "Choose your rounds". A window is the other case: its buttons are
@@ -218,7 +251,11 @@ the window: the iPhone app and browsers lower the window, not the page). On a ph
 come after the last field there too and scroll with it; a question keeps its buttons in view.
 
 **The sign-in pages** (`_auth_layout`, two-factor) are one narrow column: their one button is as wide as the column on a computer too, so
-they keep `btn w-100` and the plain words under it.
+they keep `btn w-100` and the plain words under it. With a second answer ("Send it again") it is `form/_end` with `form-end-column`.
+
+**Fields above, or a question?** A form with something to fill in ends with `form/_end`. A question with two answers and nothing to fill in
+("Is this you?") has `.two-answers` ([buttons.md](buttons.md)). `HandMadeFormEndGuardTest` finds a pair of buttons made by hand; the places that
+stay as they are stand there with the reason.
 
 ## The result form
 
@@ -239,6 +276,10 @@ The scripts hold on to more than names and ids, so look here before something mo
 | the words of "Time" | `unfinished-result` writes them with `textContent` and toggles `required` on them, so its target is a span inside the name (`script_words` of `form/_label`); the star stands beside it |
 | the Save button | `submit-prevention` turns its ring and writes "not saved" and "still saving" right before it: a full row of `.form-end`; how far the photos are stands in `.save-progress` above |
 | `.file-drop-area`, `.file-drop-input` | upload state after it, "cannot be read" before it |
+
+A photo field says "Drag and drop a file here" only where there is a mouse; a phone's browser says what the apps say ("Take a photo or
+pick one from your phone"). The words and the button come from `photo_stash/_drop_message.html.twig` and `_drop_button.html.twig`, both kinds are
+in the page and the styles show one (`PhotoFieldWordsTest`). `as_before: true` keeps the old words in the forms of an online event's organiser.
 
 A question that belongs to one field ("Did you mean Ravensburger?") is plain words right under it, the answers underlined and 44 px
 high (`.field-question`), no box. Hours, minutes and seconds have no number arrows and little room at the sides (`.time-input`):

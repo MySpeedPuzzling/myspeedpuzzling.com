@@ -99,6 +99,12 @@ A chart is drawn on a canvas, and a canvas knows no CSS. So a colour that turns 
   and grid). When the phone turns light or dark, every chart on the page is drawn again.
 - A controller that builds its own chart asks `chartColour('grid')` and draws again in `onLookTurned()` (`statistics_activity_controller.js`).
 
+## A switch that is off
+
+A switch that is off has a ground of its own in dark, `$form-switch-bg` (#59647f), also in the iPhone app's settings and photo row: on a sheet the
+colour of a track (#3a4563) could hardly be told from the sheet. Android's have an outline and keep theirs; the pages of online events follow after
+28 February 2027 (`$form-switch-bg-old`).
+
 ## The proof
 
 `assets/build/check-dark.js` proves both sheets and runs on CI when styles change (`.github/workflows/styles.yml`). It takes every property of the whole sheet,

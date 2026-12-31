@@ -114,6 +114,9 @@ that shipped this has the before/after numbers.
   to reveal (204) keeps focus on the button and says "No more rows to show" (`leaderboards.nothing_more`). Bad input is
   a 400/404, a tampered window stays within the board's rules (`LadderRowsControllerTest`). Pinned by
   `LadderTableWindowTest` (`TimesBoardOnScreen` applies the answers like Turbo) and the board canaries.
+- **One puzzle's times the same way** (2026-12-30, `PUZZLE_TIMES_IN_STEPS`): `PuzzleTimesRowsController`. Its statements still read all
+  times of the puzzle (the filters and the grouping of attempts are PHP), what a tap saves is the drawing, the sending and the
+  comparing of every row already shown. `docs/features/puzzle-leaderboard-chart.md` "Update 2026-12-30".
 - **The other boards** (measured 2026-12-05 for Jan's "cache the ladders that only change on a recalculation";
   production EXPLAIN ANALYZE + Tempo, 72 h, people only):
 

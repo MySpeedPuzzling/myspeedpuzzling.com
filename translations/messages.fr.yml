@@ -430,7 +430,8 @@ sending:
   "remembered":
     "switch": "Garder mes filtres"
     "switch_hint": "Cette liste s’ouvre comme vous l’avez laissée."
-    "hint_times": "Les temps de chaque puzzle s’ouvrent comme vous les avez laissés."
+    "hint_times": "Vos filtres restent actifs pour chaque puzzle."
+    "hint_records": "Vos filtres restent actifs pour tous les records."
     "hint_page": "Cette page s’ouvre comme vous l’avez laissée."
     "opened": "Ouverte avec vos filtres de la dernière fois."
     "still_on": "[0,1]Il est resté actif depuis la dernière fois.|]1,Inf[Ils sont restés actifs depuis la dernière fois."
@@ -566,6 +567,10 @@ sending:
       "distribution": "Répartition"
       "ranking": "Classement"
 "stopwatch":
+  # The bell and the phone, after twelve hours
+  still_running:
+    unnamed: "Votre chronomètre a dépassé 12 heures. Toujours en plein puzzle ?"
+    named: "Votre chronomètre « %name% » a dépassé 12 heures. Toujours en plein puzzle ?"
   "meta":
     "title": "Chronomètre"
   "title": "Chronomètre"
@@ -1384,7 +1389,6 @@ competition_referees:
     "title": "Modifier le profil"
   "title": "Modifier le profil"
   "allow_direct_messages": "Autoriser les autres utilisateurs à m'envoyer des messages directs"
-  "email_notifications": "Activer les résumés par e-mail des messages non lus et demandes"
   "email_notification_frequency": "Fréquence du résumé par e-mail"
   "email_frequency_help": "À quelle fréquence recevoir des e-mails sur les messages non lus, les demandes en attente et les notifications"
   "frequency_6_hours": "Toutes les 6 heures"
@@ -1394,7 +1398,6 @@ competition_referees:
   "frequency_1_week": "Une fois par semaine"
   "newsletter_enabled": "Recevoir les newsletters"
   "newsletter_help": "Nous enverrons occasionnellement une newsletter sur les nouveautés de la plateforme, généralement pour expliquer les nouvelles fonctionnalités. Pas de marketing, pas de promotions — uniquement les nouveautés. Fréquence prévue : pas plus d'une fois par mois."
-  "result_emails_enabled": "E-mails sur mes résultats"
   "result_emails_help": "Nous vous prévenons quand certains de vos résultats semblent apparaître en double, ou quand nous avons retiré une copie en trop. Au plus une fois par semaine, et seulement s’il y a du nouveau."
   "feature_request_emails": "E-mails sur les suggestions de fonctionnalités"
   "feature_request_emails_help": "Un e-mail quand une suggestion est réalisée ou refusée. Choisissez « Toutes les suggestions » pour être au courant de tout ce que nous mettons en ligne."
@@ -1452,20 +1455,10 @@ competition_referees:
     "default_label": "Montrer mes nouvelles photos"
     "older_confirm": "Montrer 1 photo plus ancienne aux autres ? Vous pourrez la masquer à nouveau sur son résultat.|Montrer les %count% photos plus anciennes aux autres ? Vous pourrez les masquer à nouveau sur chaque résultat."
     "older_shown": "Les photos d'1 résultat sont maintenant visibles par les autres.|Les photos de %count% résultats sont maintenant visibles par les autres."
-  notify_followed_times: "Nouveaux temps des personnes que je suis"
-  notify_followed_times_help: "Affichés sous la cloche. Désactivé = rien sur le téléphone non plus. Ils restent visibles sur Accueil, sous « Abonnements »."
-  notify_reactions: "Réactions à mes résultats"
-  notify_reactions_help: "Applaudissements sur vos résultats"
-  notify_faster: "Quelqu'un a été plus rapide que moi"
-  notify_faster_feed_help: "Masque aussi la carte sur Accueil"
-  notify_comments: "Commentaires sur mes résultats"
-  notify_comments_help: "Quand d'autres puzzleurs commentent vos résultats"
-  notify_comment_replies: "Réponses à mes commentaires"
-  notify_comment_replies_help: "Quand quelqu'un répond sous un de vos commentaires"
+  notify_followed_times_help: "Désactivé = rien sur le téléphone non plus. Ils restent visibles sur Accueil, sous « Abonnements »."
+  notify_faster_feed_help: "Désactivé = pas de carte sur Accueil non plus."
   ask_me_questions: "Me poser des questions sur les puzzles que j'ai terminés"
   ask_me_questions_help: "Nous envoyons une question sur un puzzle que vous avez terminé à quelques joueurs qui l'ont terminé - deux par semaine au maximum."
-  notify_question_answers: "Réponses à mes questions"
-  notify_question_answers_help: "Quand quelqu'un répond à une question que vous avez posée sur un puzzle"
 "puzzle_name_display":
   "matched": "Correspondance : %name%"
   "language_not_set": "langue non précisée"
@@ -2172,6 +2165,24 @@ competition_referees:
   "fold":
     "puzzles": "%count% puzzle|%count% puzzles"
     "show": "%player% : afficher le puzzle|%player% : afficher les %count% puzzles"
+    applause:
+      finishes: "%count% de vos résultats"
+      show: "Afficher les %count% résultats"
+      one: "Applaudissements de %name% pour %finishes%"
+      one_and_others: "Applaudissements de %name% et %count% autre pour %finishes%|Applaudissements de %name% et %count% autres pour %finishes%"
+      two: "Applaudissements de %name% et %other% pour %finishes%"
+      two_and_others: "Applaudissements de %name%, %other% et %count% autre pour %finishes%|Applaudissements de %name%, %other% et %count% autres pour %finishes%"
+      anonymous: "Applaudissements de %count% puzzleur pour %finishes%|Applaudissements de %count% puzzleurs pour %finishes%"
+      by: "%name% et %count% autre|%name% et %count% autres"
+      by_anonymous: "%count% puzzleur|%count% puzzleurs"
+    faster:
+      finishes: "%count% puzzle|%count% puzzles"
+      show: "Afficher les %count% temps"
+      one: "%name% a été plus rapide que vous sur %finishes%"
+      one_and_others: "%name% et %count% autre ont été plus rapides que vous sur %finishes%|%name% et %count% autres ont été plus rapides que vous sur %finishes%"
+      two: "%name% et %other% ont été plus rapides que vous sur %finishes%"
+      two_and_others: "%name%, %other% et %count% autre ont été plus rapides que vous sur %finishes%|%name%, %other% et %count% autres ont été plus rapides que vous sur %finishes%"
+      anonymous: "%count% puzzleur a été plus rapide que vous sur %finishes%|%count% puzzleurs ont été plus rapides que vous sur %finishes%"
   "unfinished": "Pas terminé : %pieces%"
   "mark_all_as_read": "Tout marquer comme lu"
   "mark_as_read": "Marquer comme lu"
@@ -4217,7 +4228,6 @@ competition_referees:
     "title": "Liste de souhaits"
   "title": "Liste de souhaits"
   "title_other": "Liste de souhaits de %name%"
-  "description": "Puzzles que vous souhaitez obtenir"
   "edit":
     "title": "Modifier la liste de souhaits"
     "meta":
@@ -5249,6 +5259,7 @@ feature_requests:
         description_placeholder: "Que souhaitez-vous voir et pourquoi serait-ce utile ?"
         description_help: "Concentrez-vous sur le 'pourquoi' — quel problème cela résout ou quelle valeur cela apporte ? Max 2000 caractères."
         submit: "Soumettre la suggestion"
+        limit_reached: "Vous avez atteint la limite de 3 suggestions ce mois-ci. Vous pourrez envoyer celle-ci le mois prochain. Copiez votre texte, il ne reste ici qu'un jour."
         save: "Enregistrer les modifications"
 
 puzzle_intelligence:
@@ -6635,6 +6646,7 @@ registration_question:
         answered: "Répondu"
         not_known_yet: "Pas encore connu"
         not_answered: "Pas encore de réponse"
+        in_team: "Déjà dans un duo ou une équipe"
         filter_label: "Filtrer par réponses"
         filter_any: "Toutes les réponses"
         aside: "%question% (n'est plus posée)"
@@ -6668,6 +6680,115 @@ leave_part:
     text: "Vos modifications dans « %part% » seraient perdues."
     save: "Enregistrer sans elles"
 
+# "Add" on a free place of somebody's pair or team ("Your registration", the personal link): the organisers decide
+registration_teammate:
+    add: "Ajouter"
+    add_to:
+        pair: "Ajouter votre partenaire"
+        team: "Ajouter la personne %number%"
+    title:
+        pair: "Ajouter votre partenaire"
+        team: "Ajouter quelqu'un à votre équipe"
+    organisers_decide: "Ce sont les organisateurs qui décident. D'ici là, la place reste libre."
+    ask: "Demander aux organisateurs"
+    asked: "Les organisateurs ont reçu votre demande."
+    waits: "en attente des organisateurs"
+    take_back: "Retirer"
+    take_back_name: "Retirer : %name%"
+    taken_back: "Demande retirée."
+    asked_by_another: "Quelqu'un est déjà proposé pour cette place. Les organisateurs décident."
+    declined: "Les organisateurs n'ont pas ajouté %name%. Vous pouvez proposer quelqu'un d'autre."
+    not_any_more: "Il n'est plus possible d'ajouter quelqu'un"
+    page_again: "Voir la page actuelle"
+    refusal:
+        not_in_team: "Vous n'êtes plus dans ce duo ou cette équipe."
+        closed: "Il n'est plus possible d'ajouter quelqu'un."
+        name_missing: "Écrivez un nom."
+        name_invalid: "Ce nom contient des caractères que nous ne pouvons pas enregistrer. Veuillez l'écrire à nouveau."
+        name_too_long: "Le nom est trop long."
+        taken: "Les organisateurs ont attribué la dernière place entre-temps."
+        all_asked_for: "Quelqu'un est déjà proposé pour chaque place libre."
+        already_in: "%name% en fait déjà partie."
+        declined: "Les organisateurs n'ont pas ajouté %name%. Proposez quelqu'un d'autre ou écrivez-leur."
+    asked_for_count: "[0,1]%count% demande pour une place libre|]1,Inf[%count% demandes pour des places libres"
+    sheet:
+        title: "Demandes pour des places libres"
+        for: "pour %team%, demande de %asker%"
+        new: "Pas encore sur la liste : un oui l’y ajoute aussi."
+        removed: "Plus sur la liste : un oui l’y remet."
+        waits: "Attend une place dans cette manche : un oui lui en donne une."
+        not_in_round: "Sur la liste, mais pas dans cette manche : un oui l’y ajoute aussi."
+        tray_pair: "Dans la manche, sans duo."
+        tray_team: "Dans la manche, sans équipe."
+        moves: "Actuellement dans %team% : un oui déplace cette personne ici."
+        in_already: "En fait déjà partie : un oui clôt cette demande."
+        choose: "Ce nom est déjà sur la liste : avec un oui, vous choisissez de qui il s’agit."
+        who: "Qui est %name% ?"
+        somebody_new: "Quelqu’un de nouveau"
+        "yes": "Oui, ajouter"
+        "no": "Non"
+        yes_label: "Oui, ajouter %name% à %team%"
+        no_label: "Non, ne pas ajouter %name%"
+        no_question: "Ne pas ajouter %name% ? %asker% pourra lire votre non. C’est irréversible."
+        no_verb: "Ne pas ajouter"
+        added: "%name% est dans %team%."
+        declined: "%name% : pas d’ajout."
+        action_add: "Ajouter une personne demandée"
+        action_no: "Non à une personne demandée"
+        op: "Réponse à une demande"
+        reason:
+            wish_not_found: "Plus personne ne le demande."
+            wish_nobody_added: "Personne n’a été ajouté pour cette demande. Veuillez réessayer."
+            wish_team_full: "%team% est maintenant au complet : quelqu’un a reçu la dernière place entre-temps."
+
+# "Put 4 pairs together" in the participants sheet: the pairs and teams people wished for at the registration, confirmed by the organisers
+registration_together:
+    put_pair: "[0,1]Former %count% duo|]1,Inf[Former %count% duos"
+    put_team: "[0,1]Former %count% équipe|]1,Inf[Former %count% équipes"
+    check_pair: "[0,1]Vérifier %count% duo|]1,Inf[Vérifier %count% duos"
+    check_team: "[0,1]Vérifier %count% équipe|]1,Inf[Vérifier %count% équipes"
+    more: "[0,1]Encore %count% à vérifier.|]1,Inf[Encore %count% à vérifier."
+    hint: "D’après ce que les gens ont écrit à l’inscription. Tout vous est montré avant."
+    title_pair: "Former les duos"
+    title_team: "Former les équipes"
+    intro_pair: "D’après ce que les gens ont écrit à l’inscription. Vous vérifiez tout avant que quoi que ce soit ne change. Les duos qui existent déjà restent tels quels."
+    intro_team: "D’après ce que les gens ont écrit à l’inscription. Vous vérifiez tout avant que quoi que ce soit ne change. Les personnes déjà dans une équipe y restent."
+    come_in: "Les personnes qui ne sont pas encore dans cette manche y sont ajoutées aussi."
+    part_each_other: "Ils se sont nommés l’un l’autre"
+    part_agreed: "Ils se sont nommés l’un l’autre ou ont donné le même nom"
+    part_one_sided: "Un seul a nommé l’autre"
+    part_check: "À vérifier"
+    part_waits: "En attente pour l’instant"
+    named: "%name% a nommé %named%."
+    named_nobody: "%name% n’a nommé personne."
+    joins: "%name% → %team%"
+    people: "%names%."
+    no_name: "Aucun nom donné."
+    same_name: "Le même nom a été donné."
+    so_far: "Pour l’instant, %count% personnes sur %expected%."
+    names_differ_pair: "Des noms différents ont été donnés : %names%. Le duo commence sans nom."
+    names_differ_team: "Des noms différents ont été donnés : %names%. L’équipe commence sans nom."
+    with_others: "%name% est avec %others%."
+    too_many_pair: "Cela fait %count% personnes, mais un duo a %size% places. Choisissez qui joue ensemble et formez le duo à la main."
+    too_many_team: "Cela fait %count% personnes, mais une équipe a %size% places. Choisissez qui joue ensemble et formez l’équipe à la main."
+    too_many_there: "Avec %name%, il y a déjà trop de monde."
+    full: "%team% est au complet."
+    not_here: "Personne de ce nom n’a encore d’inscription."
+    not_in_round: "%name% n’est pas encore dans cette manche."
+    several: "Plusieurs personnes portent ce nom. Réunissez-les à la main."
+    waitlisted: "%name% est sur la liste d’attente."
+    twice: "%name% est déjà sur une autre ligne. Décochez l’une des deux."
+    full_now: "Une ligne plus haut prend la dernière place."
+    unchecked: "Le serveur n’a pas pu vérifier pour le moment. Il vérifie tout à l’enregistrement."
+    done_pair: "[0,1]%count% duo formé.|]1,Inf[%count% duos formés."
+    done_team: "[0,1]%count% équipe formée.|]1,Inf[%count% équipes formées."
+    kept_pair: "[0,1]%count% duo reste : il a changé entre-temps.|]1,Inf[%count% duos restent : ils ont changé entre-temps."
+    kept_team: "[0,1]%count% équipe reste : elle a changé entre-temps.|]1,Inf[%count% équipes restent : elles ont changé entre-temps."
+    kept_pair_named: "« %name% » reste : le duo a changé entre-temps."
+    kept_team_named: "« %name% » reste : l'équipe a changé entre-temps."
+    action: "Former des duos ou des équipes"
+    team_of: "Équipe de %name%"
+
 registration_answers:
     only_organisers: "Seuls les organisateurs peuvent modifier cette manche."
     to_cancel: "Pour annuler, %write%."
@@ -6700,6 +6821,12 @@ round_registration:
     spot_given:
         event: "Vous avez une place à %event%. Vous étiez sur la liste d'attente."
         round: "Vous avez une place : %round%, %event%. Vous étiez sur la liste d'attente."
+    # Reminders (docs/features/event-reminders.md): the bell and the phone
+    reminder:
+        round: "%event% : %round% commence à %time%"
+        round_soon: "%event% : %round% commence bientôt"
+        event: "Préparez-vous pour %event% : %when%"
+        table: "Votre table : %table%"
     teammate_left:
         who: "%name%"
         pair: "%name% n'est plus dans votre duo : %round%, %event%"
@@ -7015,7 +7142,9 @@ event_photos:
         summary_failed: "Envoyées : %done% sur %total%, en échec : %failed%"
         retry: "Réessayer"
         show: "Afficher les nouvelles photos"
-        leave: "Des photos sont encore en cours d'envoi. Quitter la page quand même ?"
+        leave: "Quitter la page ? Des photos sont encore en cours d'envoi."
+        leave_stay: "Rester ici"
+        leave_go: "Quitter"
         error_unreadable: "Ce n'est pas une photo utilisable"
         error_upload: "Échec de l'envoi"
         error_not_saved: "Non enregistrée"
@@ -9001,7 +9130,7 @@ puzzle_picker:
         not_solved_yet: "Vous n'avez pas encore fait ce puzzle"
         first_time: "Premier temps :"
         community: "Communauté :"
-        community_stats: "moy. %average% · %count% temps en solo"
+        community_stats: "{0}moy. %average% · %count% temps en solo|{1}moy. %average% · 1 temps en solo|]1,Inf[moy. %average% · %count% temps en solo"
         community_none: "pas encore de temps en solo – soyez le premier"
         sign_in_for_times: "Connectez-vous et vos propres temps apparaîtront ici."
         sign_in_to_solve: "Se connecter pour commencer"
@@ -11330,7 +11459,8 @@ participants_sheet_people:
   "add_event": "Ajouter un événement"
   "guide": "Guide pour les organisateurs"
   "search":
-    "placeholder": "Rechercher un événement, une série, un lieu"
+    "placeholder": "Événements, séries, lieux"
+    "label": "Rechercher un événement, une série, un lieu"
     "upcoming": "À venir"
     "past": "Passés"
     "series": "Séries"
@@ -15341,7 +15471,6 @@ partner_finder:
         close_yours: "Vous y avez encore une annonce ? Fermez-la pour qu’on ne vous sollicite plus."
         open_listing: "Votre annonce"
     settings:
-        emails_label: "E-mails de la recherche de partenaire"
         emails_help: "Un e-mail quand quelqu’un aimerait puzzler avec vous grâce à votre annonce dans la recherche de partenaire. Vous le voyez toujours dans vos notifications."
         unsubscribe:
             headline: "Arrêter les e-mails de la recherche de partenaire ?"
@@ -15431,8 +15560,6 @@ borrow_request:
     ask_action_short: "Emprunter"
     my_requests: "Mes demandes d'emprunt"
     settings:
-        emails_label: "M'envoyer un e-mail quand quelqu'un veut emprunter mes puzzles"
-        emails_help: "Vous recevez toujours une notification dans MySpeedPuzzling."
         unsubscribe:
             headline: "Arrêter les e-mails sur les demandes d'emprunt ?"
             text: "Vous verrez toujours les demandes dans vos notifications."
@@ -15451,6 +15578,8 @@ borrow_request:
     sheet:
         title: "Demander à emprunter"
         intro: "Chaque personne reçoit une seule demande avec ses puzzles. Vous pouvez confier un puzzle à quelqu'un d'autre ou le retirer."
+        from_people: "{1}Des personnes que vous suivez pourraient vous prêter ce puzzle.|[0,Inf[Des personnes que vous suivez pourraient vous prêter ces puzzles."
+        ask_fewest: "Demander au moins de personnes possible le plus de puzzles."
         nothing_to_ask: "Aucune personne que vous suivez ne peut vous prêter les puzzles choisis pour le moment."
         note_label: "Message pour %name%"
         truncated: "Vous pouvez demander au plus %count% puzzles à la fois : seuls les %count% premiers sont ici."
@@ -15536,12 +15665,10 @@ wishlist_availability:
         favorites: "Quelqu'un que vous suivez l'a"
         organizations: "À emprunter à une organisation"
     banner:
-        marketplace: "{1}<strong>1 des %total% puzzles de votre liste de souhaits</strong> est en ce moment sur le marché.|[0,Inf[<strong>%count% des %total% puzzles de votre liste de souhaits</strong> sont en ce moment sur le marché."
-        marketplace_list: "{1}<strong>1 des %total% puzzles de cette liste</strong> est en ce moment sur le marché.|[0,Inf[<strong>%count% des %total% puzzles de cette liste</strong> sont en ce moment sur le marché."
-        shipped: "{0}Aucun n'est expédié chez vous.|{1}1 d'entre eux est expédié chez vous.|]1,Inf[%count% d'entre eux sont expédiés chez vous."
-        see_on_marketplace: "Les voir sur le marché"
-        borrow: "{1}Des personnes que vous suivez pourraient vous prêter <strong>1 puzzle</strong> de cette liste.|[0,Inf[Des personnes que vous suivez pourraient vous prêter <strong>%count% puzzles</strong> de cette liste."
-        ask_fewest: "Demander au moins de personnes possible le plus de puzzles."
+        marketplace: "{1}1 est sur le marché%shipped%.|[0,Inf[%count% sont sur le marché%shipped%."
+        shipped: "{0}, aucun n'est expédié chez vous|{1}, 1 est expédié chez vous|]1,Inf[, %count% sont expédiés chez vous"
+        see_on_marketplace: "{1}Le voir|[0,Inf[Les voir"
+        borrow: "{1}Des personnes que vous suivez pourraient vous prêter 1 puzzle de cette liste.|[0,Inf[Des personnes que vous suivez pourraient vous prêter %count% puzzles de cette liste."
 listing_request:
     marketplace_hint: "Cochez des puzzles d’un ou de plusieurs vendeurs et demandez-les tous en une fois."
     bar:
@@ -15551,8 +15678,6 @@ listing_request:
         sellers: "{1}chez 1 vendeur|[0,Inf[chez %count% vendeurs"
         full: "Vous pouvez choisir jusqu’à %count% puzzles à la fois."
     settings:
-        emails_label: "M’envoyer un e-mail quand quelqu’un demande des puzzles de ma liste vente/échange"
-        emails_help: "Vous recevez toujours une notification dans MySpeedPuzzling."
         unsubscribe:
             headline: "Arrêter les e-mails sur les demandes vente/échange ?"
             text: "Vous verrez toujours les demandes dans vos notifications."
@@ -17046,7 +17171,6 @@ data_import:
         google_rate_limited: "Trop de feuilles Google au cours de la dernière heure. Veuillez réessayer plus tard."
     # Adding rows to the profile (docs/features/data-import/adding.md): the e-mail switch, its unsubscribe page, the notification
     settings:
-        emails_label: "E-mails d'import"
         emails_help: "Un e-mail quand des lignes de votre import de feuille de calcul sont ajoutées à votre profil. Vous le voyez toujours dans vos notifications."
     emails_unsubscribe:
         headline: "Arrêter les e-mails d'import ?"
@@ -20600,6 +20724,7 @@ native_app:
         guide_average: "Temps moyens"
         guide_how_long: "1000 pièces : durée ?"
         puzzle_library: "Bibliothèque"
+        lending: "Prêt & Emprunt"
         activity_calendar: "Calendrier d'activité"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
         manage_events: "Gérer les événements"
@@ -20688,6 +20813,9 @@ native_app:
             comments: "Commentaires"
             questions: "Questions"
             waitlist: "Vous avez une place !"
+            round_soon: "Votre manche commence bientôt"
+            event_tomorrow: "Votre événement est demain"
+            stopwatch_running: "Votre chronomètre tourne encore"
         categories:
             messages:
                 label: "Messages"
@@ -20722,9 +20850,16 @@ native_app:
             waitlist:
                 label: "Une place de la liste d'attente"
                 help: "Quand l'organisateur vous donne une place"
+            round_soon:
+                label: "Votre manche commence bientôt"
+                help: "Environ un quart d'heure avant, avec votre table si vous en avez une"
+            event_tomorrow:
+                label: "Votre événement est demain"
+                help: "L'après-midi précédent, avec l'heure et votre table"
+            stopwatch_running:
+                label: "Votre chronomètre tourne encore"
+                help: "Au bout de 12 heures, au cas où vous l'auriez oublié"
         settings:
-            save: "Enregistrer"
-            saved: "Vos réglages de notifications push sont enregistrés."
             expired: "Le formulaire a expiré. Veuillez réessayer."
         card:
             title: "Notifications sur ce téléphone"
@@ -22968,7 +23103,6 @@ site_search:
         organizers: "Organisateurs"
         brands: "Marques"
         events: "Événements"
-    pieces: "%count% pièces"
     solved: "résolu %count%×"
     private_profile: "Profil privé"
     favorite: "Suivi"
@@ -24719,30 +24853,57 @@ hidden_results:
     account_deletion: "%count% résultat que vous avez masqué pour l'instant disparaît aussi.|%count% résultats que vous avez masqués pour l'instant disparaissent aussi."
 
 notification_settings:
-    summary: "Dans l'application, sur votre téléphone et par e-mail"
     saved: "Enregistré"
-    in_app:
-        saved: "Vos réglages des notifications dans l'app sont enregistrés."
-        title: "Dans l'application"
-        bell: "La cloche et son nombre"
-        bell_help: "Vos notifications arrivent ici, et la cloche indique combien sont nouvelles."
-        always_on: "Toujours activé"
-        footer: "Les messages, les demandes et les événements arrivent toujours sous la cloche. Ces interrupteurs choisissent ce qui s'y ajoute."
+    topics: "Thèmes"
+    switched_off: "Désactivé"
+    always_on: "Toujours activé"
+    off_in_bell: "Désactivé plus haut pour la cloche, donc rien n'arrive sur le téléphone non plus."
+    footer: "Les messages, les demandes et les événements arrivent toujours sous la cloche."
+    way:
+        bell: "Cloche"
+        phone: "Téléphone"
+        email: "E-mail"
+    way_on:
+        bell: "Sous la cloche"
+        phone: "Sur votre téléphone"
+        email: "Par e-mail"
+    phone_help:
+        reactions: "Au maximum une fois toutes les 3 heures."
+    field:
+        comments: "Sous la cloche : sur vos résultats"
+        replies: "Sous la cloche : réponses pour vous"
+        answers: "Sous la cloche : réponses à vos questions"
+        borrow_requests: "Par e-mail : quelqu'un veut emprunter un puzzle"
+        listing_requests: "Par e-mail : quelqu'un demande une offre"
+        import_emails: "Par e-mail : votre import de feuille de calcul"
+    kind:
+        results_twice: "Résultats en double"
+    topic:
+        events:
+            name: "Vos événements"
+            help: "Rappels, votre place, résultats officiels"
+        puzzlers:
+            name: "Les autres puzzleurs"
+            help: "Messages, puzzler ensemble, prêts, nouveaux temps"
+        puzzling:
+            name: "Votre activité"
+            help: "Réactions, commentaires, chronomètre"
+            help_without_reactions: "Chronomètre, vos résultats"
+        puzzles:
+            name: "Puzzles"
+            help: "Questions, base de données de puzzles"
+        news:
+            name: "Nos nouveautés"
+            help: "Newsletter, suggestions de fonctionnalités"
     phone:
-        title: "Sur ce téléphone"
-        title_web: "Sur votre téléphone"
         state_label: "Notifications du téléphone"
         allowed: "Autorisées"
         turn_on: "Activer"
         open_settings: "Ouvrir les réglages du téléphone"
-        granted_note: "Choisissez ci-dessous ce que ce téléphone vous signale. Cela ne change rien à la cloche."
-        off_in_bell: "Désactivé plus haut pour la cloche, donc rien n'arrive sur le téléphone non plus."
+        granted_note: "Choisissez dans chaque thème ce que ce téléphone vous signale."
         undetermined_note: "Pas activées. Vous verrez quand même tout sous la cloche, avec le nombre affiché."
         denied_note: "Les notifications du téléphone sont désactivées. Vous verrez quand même tout sous la cloche, avec le nombre affiché."
         web_text: "Les notifications du téléphone viennent de l'application MySpeedPuzzling pour iPhone et Android : activez-les dans l'application."
-    email:
-        saved: "Vos réglages des e-mails sont enregistrés."
-        title: "E-mail"
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
 start_time_hint:

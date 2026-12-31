@@ -570,6 +570,13 @@ $ev-round-hover: rgba($ev-sunken, .45) !default; // a round with results under t
     font-size: .8125rem;
 }
 
+// The heads on the sign of the participants are small: 18 px in a small button, not 16
+.ev-standings-links .btn-sm > .own-icon.bi > svg {
+    width: 1.4em;
+    height: 1.4em;
+    margin: -.2em;
+}
+
 .ev-results-links {
     margin-top: .25rem;
 }

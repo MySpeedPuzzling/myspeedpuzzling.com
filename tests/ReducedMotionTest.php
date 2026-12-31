@@ -29,6 +29,20 @@ final class ReducedMotionTest extends TestCase
         self::assertDoesNotMatchRegularExpression('/animation|transition/', (string) preg_replace('~//[^\n]*~', '', $after));
     }
 
+    /** Else a height set by a script is a transition too, and measured right after it is still the old one */
+    public function testOnlyADeclaredTransitionIsOne(): void
+    {
+        $app = (string) preg_replace('~//[^\n]*~', '', (string) file_get_contents(self::ROOT . '/assets/styles/app.scss'));
+        $first = strpos($app, "@import 'reduced-motion-first';");
+
+        self::assertNotFalse($first);
+        // Only what Sass reads and nothing that makes a style stands before it: `*` gives way to a rule that weighs nothing either
+        self::assertSame(1, preg_match('/^(?:\s*@import \'(?:user-variables|variables|mixins|utilities|bootstrap\/scss\/(?:mixins\/banner|functions|variables|maps|mixins|utilities))\';)*\s*$/', substr($app, 0, $first)));
+
+        $styles = (string) preg_replace('~//[^\n]*~', '', (string) file_get_contents(self::ROOT . '/assets/styles/_reduced-motion-first.scss'));
+        self::assertMatchesRegularExpression('/^\s*@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*::before,\s*::after \{\s*transition-property: none;\s*\}\s*\}\s*$/', $styles);
+    }
+
     public function testTheResetEndsMotionWithoutSilencingTheEndEvents(): void
     {
         $reset = (string) file_get_contents(self::ROOT . '/assets/styles/_reduced-motion.scss');
@@ -43,6 +57,8 @@ final class ReducedMotionTest extends TestCase
         // Busy indicators keep turning
         self::assertStringContainsString('.spinner-border', $reset);
         self::assertStringContainsString('.btn-ring', $reset);
+        // The same ring drawn by the stylesheet (_times.scss)
+        self::assertStringContainsString('.lb-reveal-icon, .lb-gap-button[data-bringing]', $reset);
     }
 
     /**

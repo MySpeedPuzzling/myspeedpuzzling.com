@@ -432,7 +432,8 @@ live_refresh:
   "remembered":
     "switch": "Pamatovat si moje filtry"
     "switch_hint": "Seznam se otevře tak, jak ho necháš."
-    "hint_times": "Časy u každého puzzle se otevřou tak, jak je necháš."
+    "hint_times": "Tvoje filtry zůstanou zapnuté u každého puzzle."
+    "hint_records": "Tvoje filtry zůstanou zapnuté u všech rekordů."
     "hint_page": "Stránka se otevře tak, jak ji necháš."
     "opened": "Otevřeno s tvými filtry z minula."
     "still_on": "[0,1]Zůstal zapnutý z minula.|]1,Inf[Zůstaly zapnuté z minula."
@@ -570,6 +571,10 @@ puzzle_result:
       "distribution": "Rozložení časů"
       "ranking": "Pořadí"
 "stopwatch":
+  # The bell and the phone, after twelve hours
+  still_running:
+    unnamed: "Tvoje stopky běží už přes 12 hodin. Pořád skládáš?"
+    named: "Tvoje stopky „%name%“ běží už přes 12 hodin. Pořád skládáš?"
   "meta":
     "title": "Stopky"
   "title": "Stopky"
@@ -1395,7 +1400,6 @@ competition_referees:
     "title": "Úprava profilu"
   "title": "Úprava profilu"
   "allow_direct_messages": "Povolit ostatním uživatelům posílat mi přímé zprávy"
-  "email_notifications": "Povolit e-mailové souhrny nepřečtených zpráv a žádostí"
   "email_notification_frequency": "Frekvence e-mailových souhrnů"
   "email_frequency_help": "Jak často dostávat e-mailové aktualizace o nepřečtených zprávách, čekajících žádostech a upozorněních"
   "frequency_6_hours": "Každých 6 hodin"
@@ -1405,7 +1409,6 @@ competition_referees:
   "frequency_1_week": "Jednou týdně"
   "newsletter_enabled": "Dostávat newsletter"
   "newsletter_help": "Občas ti pošleme newsletter o novinkách na platformě, většinou o nových funkcích. Žádný marketing, žádná reklama — jen novinky. Očekávaná frekvence: maximálně 1x měsíčně."
-  "result_emails_enabled": "E-maily o mých výsledcích"
   "result_emails_help": "Dáme ti vědět, když se některé tvoje výsledky nejspíš objevují dvakrát, nebo když jsme odstranili kopii navíc. Nejvýš jednou týdně a jen když je něco nového."
   "feature_request_emails": "E-maily o návrzích funkcí"
   "feature_request_emails_help": "E-mail, když je návrh na funkci dokončen nebo zamítnut. Zvol „Všechny návrhy“ a dozvíš se o všem, co vydáme."
@@ -1463,20 +1466,10 @@ competition_referees:
     "default_label": "Ukazovat nové fotky ostatním"
     "older_confirm": "Ukázat ostatním 1 starší fotku? U jejího výsledku ji můžeš zase skrýt.|Ukázat ostatním všechny %count% starší fotky? U každého výsledku je můžeš zase skrýt.|Ukázat ostatním všech %count% starších fotek? U každého výsledku je můžeš zase skrýt."
     "older_shown": "Fotky 1 výsledku teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní."
-  notify_followed_times: "Nové časy lidí, které sleduji"
-  notify_followed_times_help: "Zobrazují se ve zvonečku. Vypnuto = nepřijdou ani do telefonu. Vždy je najdeš na Domů pod „Sledovaní“."
-  notify_reactions: "Reakce na moje výsledky"
-  notify_reactions_help: "Potlesk u tvých výsledků"
-  notify_faster: "Někdo byl rychlejší než já"
-  notify_faster_feed_help: "Skryje také kartu na Domů"
-  notify_comments: "Komentáře k mým výsledkům"
-  notify_comments_help: "Když ostatní skládači okomentují tvoje výsledky"
-  notify_comment_replies: "Odpovědi na moje komentáře"
-  notify_comment_replies_help: "Když někdo odpoví pod tvůj komentář"
+  notify_followed_times_help: "Vypnuto = nepřijdou ani do telefonu. Vždy je najdeš na Domů pod „Sledovaní“."
+  notify_faster_feed_help: "Vypnuto = ani žádná karta na Domů."
   ask_me_questions: "Ptát se mě na puzzle, která jsem složil(a)"
   ask_me_questions_help: "Otázku k puzzle, které jsi složil(a), pošleme několika hráčům, kteří ho složili - nejvýš dvě týdně."
-  notify_question_answers: "Odpovědi na mé otázky"
-  notify_question_answers_help: "Když někdo odpoví na otázku, kterou jsi položil(a) k puzzle"
 "puzzle_name_display":
   "matched": "Shoda: %name%"
   "language_not_set": "jazyk neuveden"
@@ -2176,6 +2169,24 @@ competition_referees:
   "fold":
     "puzzles": "%count% puzzle|%count% puzzle|%count% puzzlí"
     "show": "%player%: zobrazit puzzle|%player%: zobrazit všechna %count% puzzle|%player%: zobrazit všech %count% puzzlí"
+    applause:
+      finishes: "%count% tvůj výsledek|%count% tvé výsledky|%count% tvých výsledků"
+      show: "Zobrazit %count% výsledek|Zobrazit %count% výsledky|Zobrazit %count% výsledků"
+      one: "%name% ti tleská za %finishes%"
+      one_and_others: "%name% a %count% další ti tleskají za %finishes%|%name% a %count% další ti tleskají za %finishes%|%name% a %count% dalších ti tleská za %finishes%"
+      two: "%name% a %other% ti tleskají za %finishes%"
+      two_and_others: "%name%, %other% a %count% další ti tleskají za %finishes%|%name%, %other% a %count% další ti tleskají za %finishes%|%name%, %other% a %count% dalších ti tleská za %finishes%"
+      anonymous: "%count% skládač ti tleská za %finishes%|%count% skládači ti tleskají za %finishes%|%count% skládačů ti tleská za %finishes%"
+      by: "%name% a %count% další|%name% a %count% další|%name% a %count% dalších"
+      by_anonymous: "%count% skládač|%count% skládači|%count% skládačů"
+    faster:
+      finishes: "%count% puzzle|%count% puzzlích|%count% puzzlích"
+      show: "Zobrazit %count% čas|Zobrazit %count% časy|Zobrazit %count% časů"
+      one: "%name% – rychlejší než ty na %finishes%"
+      one_and_others: "%name% a %count% další – rychlejší než ty na %finishes%|%name% a %count% další – rychlejší než ty na %finishes%|%name% a %count% dalších – rychlejší než ty na %finishes%"
+      two: "%name% a %other% – rychlejší než ty na %finishes%"
+      two_and_others: "%name%, %other% a %count% další – rychlejší než ty na %finishes%|%name%, %other% a %count% další – rychlejší než ty na %finishes%|%name%, %other% a %count% dalších – rychlejší než ty na %finishes%"
+      anonymous: "%count% skládač – rychlejší než ty na %finishes%|%count% skládači – rychlejší než ty na %finishes%|%count% skládačů – rychlejší než ty na %finishes%"
   "unfinished": "Nedokončeno: %pieces%"
   "mark_all_as_read": "Označit vše jako přečtené"
   "mark_as_read": "Označit jako přečtené"
@@ -4347,7 +4358,6 @@ recap_progress:
   "title": "Seznam přání"
   "title_other": "Seznam přání hráče %name%"
   "name": "Seznam přání"
-  "description": "Puzzle, která chceš získat"
   "add":
     "title": "Přidat na seznam přání"
     "button": "Přidat na seznam přání"
@@ -5574,6 +5584,7 @@ feature_requests:
         description_placeholder: "Co chceš vidět a proč by to bylo přínosné?"
         description_help: "Zaměř se na „proč“ — jaký problém to řeší nebo jakou hodnotu to přináší? Max 2000 znaků."
         submit: "Odeslat návrh"
+        limit_reached: "Tento měsíc už od tebe máme 3 návrhy, a to je maximum. Tenhle můžeš poslat příští měsíc. Text si prosím zkopíruj, tady zůstane jen jeden den."
         save: "Uložit změny"
 
 qr_code:
@@ -6644,6 +6655,7 @@ registration_question:
         answered: "Odpovězeno"
         not_known_yet: "Zatím neví"
         not_answered: "Zatím bez odpovědi"
+        in_team: "Už ve dvojici nebo v týmu"
         filter_label: "Filtr podle odpovědí"
         filter_any: "Jakákoli odpověď"
         aside: "%question% (už se neptáte)"
@@ -6677,6 +6689,115 @@ leave_part:
     text: "Změny v části „%part%“ by se ztratily."
     save: "Uložit bez nich"
 
+# "Add" on a free place of somebody's pair or team ("Your registration", the personal link): the organisers decide
+registration_teammate:
+    add: "Přidat"
+    add_to:
+        pair: "Přidat partnera"
+        team: "Přidat spoluhráče %number%"
+    title:
+        pair: "Přidat partnera"
+        team: "Přidat spoluhráče"
+    organisers_decide: "Rozhodnou organizátoři. Do té doby zůstává místo volné."
+    ask: "Požádat organizátory"
+    asked: "Organizátoři to mají u sebe."
+    waits: "čeká na organizátory"
+    take_back: "Vzít zpět"
+    take_back_name: "Vzít zpět: %name%"
+    taken_back: "Vzato zpět."
+    asked_by_another: "Na tohle místo už je někdo navržený. Rozhodnou organizátoři."
+    declined: "Organizátoři nepřidali: %name%. Můžeš uvést někoho jiného."
+    not_any_more: "Už nejde nikoho přidat"
+    page_again: "Zobrazit aktuální stránku"
+    refusal:
+        not_in_team: "V téhle dvojici nebo týmu už nejsi."
+        closed: "Už nejde nikoho přidat."
+        name_missing: "Napiš jméno."
+        name_invalid: "V tomhle jménu jsou znaky, které neumíme uložit. Napiš ho prosím znovu."
+        name_too_long: "Jméno je příliš dlouhé."
+        taken: "Organizátoři mezitím obsadili poslední místo."
+        all_asked_for: "Na každé volné místo už je někdo navržený."
+        already_in: "%name% už tu je."
+        declined: "Organizátoři nepřidali: %name%. Uveď někoho jiného, nebo jim napiš."
+    asked_for_count: "{1}1 přání na volné místo|[2,4]%count% přání na volné místo|[0,Inf[%count% přání na volné místo"
+    sheet:
+        title: "Přání na volné místo"
+        for: "do %team%, přeje si %asker%"
+        new: "Zatím není na seznamu: když řekneš ano, přibude i tam."
+        removed: "Už není na seznamu: když řekneš ano, vrátí se tam."
+        waits: "Čeká na místo v tomto kole: když řekneš ano, dostane ho."
+        not_in_round: "Je na seznamu, ale ne v tomto kole: když řekneš ano, přibude i do kola."
+        tray_pair: "Je v kole bez dvojice."
+        tray_team: "Je v kole bez týmu."
+        moves: "Teď je v %team%: když řekneš ano, přesune se sem."
+        in_already: "Už tam je: tvoje ano to jen uzavře."
+        choose: "Toto jméno už na seznamu je: když řekneš ano, vybereš, kdo to je."
+        who: "Kdo je %name%?"
+        somebody_new: "Někdo nový"
+        "yes": "Ano, přidat"
+        "no": "Ne"
+        yes_label: "Ano, přidat: %name% do %team%"
+        no_label: "Ne, nepřidávat: %name%"
+        no_question: "Opravdu nepřidat: %name%? %asker% si tvoje ne přečte. Nejde to vzít zpět."
+        no_verb: "Nepřidat"
+        added: "%name%: přidáno do %team%."
+        declined: "%name%: nepřidáno."
+        action_add: "Přidání na volné místo"
+        action_no: "Odmítnuté přání na volné místo"
+        op: "Odpověď na přání na volné místo"
+        reason:
+            wish_not_found: "O tohle už nikdo nežádá."
+            wish_nobody_added: "Nikdo na to místo nepřibyl. Zkus to prosím znovu."
+            wish_team_full: "%team% už má plno: poslední místo mezitím někdo dostal."
+
+# "Put 4 pairs together" in the participants sheet: the pairs and teams people wished for at the registration, confirmed by the organisers
+registration_together:
+    put_pair: "{1}Dát dohromady 1 dvojici|[2,4]Dát dohromady %count% dvojice|[0,Inf[Dát dohromady %count% dvojic"
+    put_team: "{1}Dát dohromady 1 tým|[2,4]Dát dohromady %count% týmy|[0,Inf[Dát dohromady %count% týmů"
+    check_pair: "{1}Zkontrolovat 1 dvojici|[2,4]Zkontrolovat %count% dvojice|[0,Inf[Zkontrolovat %count% dvojic"
+    check_team: "{1}Zkontrolovat 1 tým|[2,4]Zkontrolovat %count% týmy|[0,Inf[Zkontrolovat %count% týmů"
+    more: "{1}Ještě 1 je potřeba zkontrolovat.|[2,4]Ještě %count% je potřeba zkontrolovat.|[0,Inf[Ještě %count% je potřeba zkontrolovat."
+    hint: "Podle toho, co lidé napsali při registraci. Všechno nejdřív uvidíš."
+    title_pair: "Dát dohromady dvojice"
+    title_team: "Dát dohromady týmy"
+    intro_pair: "Podle toho, co lidé napsali při registraci. Než se cokoli stane, všechno zkontroluješ. Dvojice, které už existují, zůstanou, jak jsou."
+    intro_team: "Podle toho, co lidé napsali při registraci. Než se cokoli stane, všechno zkontroluješ. Kdo už v týmu je, zůstane v něm."
+    come_in: "Kdo v tomto kole ještě není, přibude i do něj."
+    part_each_other: "Uvedli se navzájem"
+    part_agreed: "Uvedli se navzájem nebo napsali stejný název"
+    part_one_sided: "Jen jeden uvedl druhého"
+    part_check: "Prosím, zkontroluj"
+    part_waits: "Zatím čekají"
+    named: "%name% uvádí: %named%."
+    named_nobody: "%name% nikoho neuvádí."
+    joins: "%name% → %team%"
+    people: "%names%."
+    no_name: "Název neuvedli."
+    same_name: "Napsali stejný název."
+    so_far: "Zatím %count% z %expected% lidí."
+    names_differ_pair: "Napsali různé názvy: %names%. Dvojice začne bez názvu."
+    names_differ_team: "Napsali různé názvy: %names%. Tým začne bez názvu."
+    with_others: "%name% patří k: %others%."
+    too_many_pair: "Počet lidí: %count%, míst ve dvojici: %size%. Vyber, kdo bude skládat spolu, a dvojici sestav ručně."
+    too_many_team: "Počet lidí: %count%, míst v týmu: %size%. Vyber, kdo bude skládat spolu, a tým sestav ručně."
+    too_many_there: "%name%: tam už je lidí moc."
+    full: "%team% už má plno."
+    not_here: "Nikdo s tímto jménem zatím není v registraci."
+    not_in_round: "%name% v tomto kole zatím není."
+    several: "Toto jméno má víc lidí. Dej je dohromady ručně."
+    waitlisted: "%name% čeká na místo."
+    twice: "%name% už je na jiném řádku. U jednoho z nich zruš zaškrtnutí."
+    full_now: "Poslední místo zabral řádek výše."
+    unchecked: "Server to teď nemohl ověřit. Všechno ověří při ukládání."
+    done_pair: "{1}1 dvojice je dohromady.|[2,4]%count% dvojice jsou dohromady.|[0,Inf[%count% dvojic je dohromady."
+    done_team: "{1}1 tým je dohromady.|[2,4]%count% týmy jsou dohromady.|[0,Inf[%count% týmů je dohromady."
+    kept_pair: "{1}1 dvojice zůstala: mezitím se změnila.|[2,4]%count% dvojice zůstaly: mezitím se změnily.|[0,Inf[%count% dvojic zůstalo: mezitím se změnily."
+    kept_team: "{1}1 tým zůstal: mezitím se změnil.|[2,4]%count% týmy zůstaly: mezitím se změnily.|[0,Inf[%count% týmů zůstalo: mezitím se změnily."
+    kept_pair_named: "Dvojice „%name%“ zůstala: mezitím se změnila."
+    kept_team_named: "Tým „%name%“ zůstal: mezitím se změnil."
+    action: "Dát dohromady"
+    team_of: "Tým: %name%"
+
 registration_answers:
     only_organisers: "Tohle kolo můžou změnit jen pořadatelé."
     to_cancel: "Pokud chceš registraci zrušit, %write%."
@@ -6709,6 +6830,12 @@ round_registration:
     spot_given:
         event: "Máš místo na %event%. Posouváš se z čekací listiny."
         round: "Máš místo: %round%, %event%. Posouváš se z čekací listiny."
+    # Reminders (docs/features/event-reminders.md): the bell and the phone
+    reminder:
+        round: "%event%: %round% začíná v %time%"
+        round_soon: "%event%: %round% brzy začíná"
+        event: "Připrav se na %event%: %when%"
+        table: "Tvůj stůl: %table%"
     teammate_left:
         who: "%name%"
         pair: "%name% už není ve tvé dvojici: %round%, %event%"
@@ -7024,7 +7151,9 @@ event_photos:
         summary_failed: "Nahráno %done% z %total%, %failed% se nepodařilo"
         retry: "Zkusit znovu"
         show: "Zobrazit nové fotky"
-        leave: "Fotky se ještě nahrávají. Přesto stránku opustit?"
+        leave: "Odejít ze stránky? Fotky se ještě nahrávají."
+        leave_stay: "Zůstat tady"
+        leave_go: "Odejít"
         error_unreadable: "Tuhle fotku nedokážeme použít"
         error_upload: "Nahrání se nepovedlo"
         error_not_saved: "Neuloženo"
@@ -9009,7 +9138,7 @@ puzzle_picker:
         not_solved_yet: "Tohle puzzle ještě nemáš složené"
         first_time: "První čas:"
         community: "Komunita:"
-        community_stats: "průměr %average% · %count% sólo časů"
+        community_stats: "{0}průměr %average% · %count% sólo časů|{1}průměr %average% · 1 sólo čas|[2,4]průměr %average% · %count% sólo časy|[5,Inf[průměr %average% · %count% sólo časů"
         community_none: "zatím žádné sólo časy – první může být tvůj"
         sign_in_for_times: "Po přihlášení tu uvidíš své vlastní časy."
         sign_in_to_solve: "Přihlásit se a skládat"
@@ -11338,7 +11467,8 @@ participants_sheet_people:
   "add_event": "Přidat událost"
   "guide": "Průvodce pro organizátory"
   "search":
-    "placeholder": "Hledat události, série, místa"
+    "placeholder": "Události, série, místa"
+    "label": "Hledat události, série, místa"
     "upcoming": "Nadcházející"
     "past": "Proběhlé"
     "series": "Série"
@@ -15345,7 +15475,6 @@ partner_finder:
         close_yours: "Máš tam inzerát i ty? Uzavři ho, ať tě nikdo zbytečně neoslovuje."
         open_listing: "Tvůj inzerát"
     settings:
-        emails_label: "E-maily z hledání parťáků"
         emails_help: "E-mail, když s tebou někdo chce skládat přes tvůj inzerát v hledání parťáků. V upozorněních to uvidíš vždy."
         unsubscribe:
             headline: "Přestat posílat e-maily z hledání parťáků?"
@@ -15435,8 +15564,6 @@ borrow_request:
     ask_action_short: "Půjčit si"
     my_requests: "Moje žádosti o půjčení"
     settings:
-        emails_label: "Poslat e-mail, když si někdo chce půjčit moje puzzle"
-        emails_help: "Upozornění v MySpeedPuzzling dostaneš vždy."
         unsubscribe:
             headline: "Přestat posílat e-maily o půjčování?"
             text: "Žádosti uvidíš dál v oznámeních."
@@ -15455,6 +15582,8 @@ borrow_request:
     sheet:
         title: "Požádat o půjčení"
         intro: "Každý dostane jednu žádost se svými puzzle. Puzzle můžeš přesunout k někomu jinému nebo vynechat."
+        from_people: "{1}Lidé, které sleduješ, by ti mohli půjčit toto puzzle.|[0,Inf[Lidé, které sleduješ, by ti mohli půjčit tyto puzzle."
+        ask_fewest: "Požádat co nejméně lidí o co nejvíc puzzlí."
         nothing_to_ask: "Vybraná puzzle ti teď nemůže půjčit nikdo, koho sleduješ."
         note_label: "Vzkaz pro %name%"
         truncated: "Najednou můžeš požádat nejvýš o %count% puzzlí - tady je jen prvních %count%."
@@ -15540,12 +15669,10 @@ wishlist_availability:
         favorites: "Má ho někdo, koho sleduješ"
         organizations: "K půjčení od organizace"
     banner:
-        marketplace: "{1}<strong>1 z tvých %total% puzzlí ze seznamu přání</strong> je teď na tržišti.|[2,4]<strong>%count% z tvých %total% puzzlí ze seznamu přání</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z tvých %total% puzzlí ze seznamu přání</strong> je teď na tržišti."
-        marketplace_list: "{1}<strong>1 z %total% puzzlí na tomto seznamu</strong> je teď na tržišti.|[2,4]<strong>%count% z %total% puzzlí na tomto seznamu</strong> jsou teď na tržišti.|[0,Inf[<strong>%count% z %total% puzzlí na tomto seznamu</strong> je teď na tržišti."
-        shipped: "{0}Žádné z nich k tobě neposílají.|{1}1 z nich pošlou k tobě.|[2,Inf[%count% z nich pošlou k tobě."
-        see_on_marketplace: "Ukázat na tržišti"
-        borrow: "{1}Lidé, které sleduješ, by ti mohli půjčit <strong>1 puzzle</strong> z tohoto seznamu.|[2,4]Lidé, které sleduješ, by ti mohli půjčit <strong>%count% puzzle</strong> z tohoto seznamu.|[0,Inf[Lidé, které sleduješ, by ti mohli půjčit <strong>%count% puzzlí</strong> z tohoto seznamu."
-        ask_fewest: "Požádat co nejméně lidí o co nejvíc puzzlí."
+        marketplace: "{1}1 je na tržišti%shipped%.|[2,4]%count% jsou na tržišti%shipped%.|[0,Inf[%count% je na tržišti%shipped%."
+        shipped: "{0}, k tobě neposílají žádné|{1}, 1 pošlou k tobě|]1,Inf[, %count% pošlou k tobě"
+        see_on_marketplace: "{1}Ukázat|[0,Inf[Ukázat je"
+        borrow: "{1}Lidé, které sleduješ, by ti mohli půjčit 1 puzzle z tohoto seznamu.|[2,4]Lidé, které sleduješ, by ti mohli půjčit %count% puzzle z tohoto seznamu.|[0,Inf[Lidé, které sleduješ, by ti mohli půjčit %count% puzzlí z tohoto seznamu."
 listing_request:
     marketplace_hint: "Zaškrtni puzzle od jednoho nebo více prodejců a požádej o všechny najednou."
     bar:
@@ -15555,8 +15682,6 @@ listing_request:
         sellers: "{1}od 1 prodejce|[0,Inf[od %count% prodejců"
         full: "Najednou můžeš vybrat nejvýše %count% puzzlí."
     settings:
-        emails_label: "Pošli mi e-mail, když si někdo řekne o puzzle z mého seznamu na prodej/výměnu"
-        emails_help: "Upozornění v MySpeedPuzzling dostaneš vždy."
         unsubscribe:
             headline: "Přestat posílat e-maily o prodeji a výměně?"
             text: "Žádosti uvidíš dál v oznámeních."
@@ -17050,7 +17175,6 @@ data_import:
         google_rate_limited: "Příliš mnoho tabulek Google za poslední hodinu. Zkus to prosím později."
     # Adding rows to the profile (docs/features/data-import/adding.md): the e-mail switch, its unsubscribe page, the notification
     settings:
-        emails_label: "E-maily o importu"
         emails_help: "E-mail, když se řádky z tvého importu tabulky přidají do tvého profilu. V oznámeních to uvidíš vždy."
     emails_unsubscribe:
         headline: "Přestat posílat e-maily o importu?"
@@ -20603,6 +20727,7 @@ native_app:
         guide_average: "Průměrné časy"
         guide_how_long: "Jak dlouho 1000 dílků"
         puzzle_library: "Puzzle knihovna"
+        lending: "Půjčování"
         activity_calendar: "Kalendář aktivity"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
         manage_events: "Správa událostí"
@@ -20691,6 +20816,9 @@ native_app:
             comments: "Komentáře"
             questions: "Otázky"
             waitlist: "Máš místo!"
+            round_soon: "Tvoje kolo brzy začíná"
+            event_tomorrow: "Zítra máš akci"
+            stopwatch_running: "Tvoje stopky pořád běží"
         categories:
             messages:
                 label: "Zprávy"
@@ -20725,9 +20853,16 @@ native_app:
             waitlist:
                 label: "Místo z čekací listiny"
                 help: "Když ti organizátor dá místo"
+            round_soon:
+                label: "Tvoje kolo brzy začíná"
+                help: "Asi čtvrt hodiny předem, i s tvým stolem, pokud ho máš"
+            event_tomorrow:
+                label: "Zítra máš akci"
+                help: "Odpoledne předem, s časem a tvým stolem"
+            stopwatch_running:
+                label: "Tvoje stopky pořád běží"
+                help: "Po 12 hodinách, kdyby se na ně zapomnělo"
         settings:
-            save: "Uložit"
-            saved: "Nastavení push notifikací je uložené."
             expired: "Formulář vypršel. Zkus to prosím znovu."
         card:
             title: "Upozornění v tomto telefonu"
@@ -22971,7 +23106,6 @@ site_search:
         organizers: "Pořadatelé"
         brands: "Značky"
         events: "Eventy"
-    pieces: "%count% dílků"
     solved: "složeno %count%×"
     private_profile: "Soukromý profil"
     favorite: "Sleduješ"
@@ -24723,30 +24857,57 @@ hidden_results:
     account_deletion: "Zmizí i %count% výsledek, který máš zatím skrytý.|Zmizí i %count% výsledky, které máš zatím skryté.|Zmizí i %count% výsledků, které máš zatím skryté."
 
 notification_settings:
-    summary: "V aplikaci, v telefonu a e-mailem"
     saved: "Uloženo"
-    in_app:
-        saved: "Nastavení notifikací v aplikaci je uložené."
-        title: "V aplikaci"
-        bell: "Zvoneček a jeho počet"
-        bell_help: "Sem chodí tvoje notifikace a zvoneček ukáže, kolik je nových."
-        always_on: "Vždy zapnuto"
-        footer: "Zprávy, žádosti a události se ve zvonečku objeví vždy. Těmito přepínači vybíráš, co dalšího."
+    topics: "Témata"
+    switched_off: "Vypnuto"
+    always_on: "Vždy zapnuto"
+    off_in_bell: "Výše máš vypnuto pro zvoneček, takže nepřijdou ani do telefonu."
+    footer: "Zprávy, žádosti a akce se ve zvonečku objeví vždy."
+    way:
+        bell: "Zvoneček"
+        phone: "Telefon"
+        email: "E-mail"
+    way_on:
+        bell: "Ve zvonečku"
+        phone: "V telefonu"
+        email: "E-mailem"
+    phone_help:
+        reactions: "Nejvýš jednou za 3 hodiny."
+    field:
+        comments: "Ve zvonečku: u tvých výsledků"
+        replies: "Ve zvonečku: odpovědi pro tebe"
+        answers: "Ve zvonečku: odpovědi na tvoje otázky"
+        borrow_requests: "E-mailem: někdo si chce půjčit puzzle"
+        listing_requests: "E-mailem: někdo se ptá na nabídku"
+        import_emails: "E-mailem: tvůj import z tabulky"
+    kind:
+        results_twice: "Výsledky, které tu jsou dvakrát"
+    topic:
+        events:
+            name: "Tvoje akce"
+            help: "Připomínky, tvoje místo, oficiální výsledky"
+        puzzlers:
+            name: "Ostatní skládači"
+            help: "Zprávy, skládání spolu, půjčování, nové časy"
+        puzzling:
+            name: "Tvoje skládání"
+            help: "Reakce, komentáře, stopky"
+            help_without_reactions: "Stopky, tvoje výsledky"
+        puzzles:
+            name: "Puzzle"
+            help: "Otázky, databáze puzzlí"
+        news:
+            name: "Novinky od nás"
+            help: "Newsletter, návrhy funkcí"
     phone:
-        title: "V tomto telefonu"
-        title_web: "V telefonu"
         state_label: "Upozornění v telefonu"
         allowed: "Povoleno"
         turn_on: "Zapnout"
         open_settings: "Otevřít nastavení telefonu"
-        granted_note: "Níže vyber, o čem ti má tento telefon dát vědět. Na tom, co je ve zvonečku, se tím nic nezmění."
-        off_in_bell: "Výše máš vypnuto pro zvoneček, takže nepřijdou ani do telefonu."
+        granted_note: "U každého tématu vyber, o čem ti má tento telefon dát vědět."
         undetermined_note: "Nejsou zapnutá. Všechno uvidíš ve zvonečku i s počtem nových."
         denied_note: "Upozornění v telefonu jsou vypnutá. Všechno uvidíš ve zvonečku i s počtem nových."
         web_text: "Upozornění do telefonu posílá aplikace MySpeedPuzzling pro iPhone a Android - zapneš je v aplikaci."
-    email:
-        saved: "Nastavení e-mailů je uložené."
-        title: "E-mail"
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
 start_time_hint:

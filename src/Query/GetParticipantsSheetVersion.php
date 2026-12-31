@@ -163,11 +163,18 @@ SELECT encode(sha256(convert_to(concat_ws(E'\n',
             (
                 SELECT json_agg(json_build_array(
                     a.question_id, a.participant_id, a.text, a.option_ids,
-                    (SELECT json_agg(np.name ORDER BY np.position) FROM competition_registration_named_puzzler np WHERE np.answer_id = a.id)
+                    (SELECT json_agg(json_build_array(np.name, np.player_id) ORDER BY np.position) FROM competition_registration_named_puzzler np WHERE np.answer_id = a.id)
                 ) ORDER BY a.id)
                 FROM competition_registration_answer a
                 INNER JOIN competition_registration_question q ON q.id = a.question_id
                 WHERE q.competition_id = c.id
+            ),
+            (
+                SELECT json_agg(json_build_array(wish.id, wish.player_id, wish.declined_at, wish.added_as_id) ORDER BY wish.id)
+                FROM competition_round wished
+                INNER JOIN competition_team team ON team.round_id = wished.id
+                INNER JOIN competition_team_wish wish ON wish.team_id = team.id
+                WHERE wished.competition_id = c.id
             )
         )::text
         FROM competition c

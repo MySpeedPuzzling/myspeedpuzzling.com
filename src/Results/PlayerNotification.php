@@ -181,6 +181,11 @@ readonly final class PlayerNotification
         public null|BoxChangeNews $boxChange = null,
         // PuzzleBoxSuggestionConfirmed / Separate / SamePuzzle / Closed ("What whoever suggested it hears" there)
         public null|BoxSuggestionNews $boxSuggestion = null,
+        // RoundStartsSoon, EventTomorrow: the time and the table
+        public null|EventReminderFacts $reminder = null,
+        // StopwatchStillRunning
+        public null|NotifiedStopwatch $stopwatch = null,
+        public NotificationPlace $place = new NotificationPlace(),
     ) {
     }
 
@@ -365,6 +370,9 @@ readonly final class PlayerNotification
             commentNamedPlayerCountry: CountryCode::fromCode(is_string($row['comment_named_player_country'] ?? null) ? $row['comment_named_player_country'] : null),
             puzzleIsSecret: ($row['puzzle_is_secret'] ?? null) === true,
             id: is_string($row['notification_id'] ?? null) ? $row['notification_id'] : null,
+            reminder: ($row['reminder'] ?? null) instanceof EventReminderFacts ? $row['reminder'] : null,
+            stopwatch: ($row['stopwatch'] ?? null) instanceof NotifiedStopwatch ? $row['stopwatch'] : null,
+            place: NotificationPlace::fromDatabaseRow($row),
         );
     }
 
@@ -661,6 +669,14 @@ readonly final class PlayerNotification
     public function isNamedAsTeammateNotification(): bool
     {
         return $this->participantLinkCompetitionId !== null && $this->notificationType === NotificationType::NamedAsTeammate;
+    }
+
+    /**
+     * "Your round starts soon", "your event is tomorrow" (docs/features/event-reminders.md), on the same fields
+     */
+    public function isEventReminderNotification(): bool
+    {
+        return $this->participantLinkCompetitionId !== null && in_array($this->notificationType, [NotificationType::RoundStartsSoon, NotificationType::EventTomorrow], true);
     }
 
     /** `round_registration.teammate_left.*` */

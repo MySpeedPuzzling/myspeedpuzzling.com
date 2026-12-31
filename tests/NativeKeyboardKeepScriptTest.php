@@ -198,6 +198,30 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame([], $this->scenario('page-picker', keep: $ios)['closes']);
     }
 
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testASearchThatWaitsForLettersComesUpWithTheTap(bool $ios): void
+    {
+        $facts = $this->scenario('awaits-letters', keep: $ios, fills: true);
+
+        self::assertSame(0, $facts['focusedByTheForm'], 'nobody tapped it');
+        self::assertSame(['calc(var(--header-height, 0px) + 34px)'], $facts['tapped'], 'with the words over it');
+        self::assertSame(0, $facts['closesWithoutAList'], 'nothing to close yet');
+        self::assertSame(1, $facts['typed'], 'the letters move nothing');
+        self::assertSame(1, $facts['closes']);
+        self::assertSame(1, $facts['chosen'], 'a choice moves nothing');
+
+        self::assertSame([], $this->scenario('awaits-letters', keep: $ios)['tapped'], 'without the switch as before');
+    }
+
+    public function testAFieldThatWentUpWithoutItsWordsGetsNoXWhenTheKeyboardGetsLower(): void
+    {
+        $facts = $this->scenario('words-left-out', keep: false);
+
+        self::assertSame(['calc(var(--header-height, 0px) + 8px)'], $facts['margins'], 'it moves once');
+        self::assertSame(0, $facts['closes'], 'half of it would stand under the bar');
+    }
+
     public function testTheBrandListOfASmallIPhoneIsShorterInsteadOfUnderTheKeyboard(): void
     {
         self::assertSame('111px', $this->scenario('page-picker', size: [510, 265], help: 58)['listHeight'], 'three rows over their help line');

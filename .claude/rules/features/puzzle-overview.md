@@ -84,7 +84,7 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   `.puzzle-row` (`_puzzle-row.scss`) + the partials `puzzle/_row_picture` (84 px, discs on the corners: place, mark,
   difficulty for members), `_row_mark` (the **viewer's** tick, else heart, never the list owner's), `_row_facts` (own time in coral, else the usual solo
   time, then "N×"). A list keeps its own wrapper, links and menu. Used by the rows here
-  and `_puzzle_item.html.twig` in `.row.puzzle-rows` (search, brand, pieces, artist, event: plain rows, cards from `lg`). The mark says Solved / Wishlist, so the styles hide those pills
+  and `_puzzle_item.html.twig` in `.row.puzzle-rows` (search, brand, pieces, artist, event: plain rows, two beside each other from 744 px, cards from `lg`). The mark says Solved / Wishlist, so the styles hide those pills
   by `data-status` (`puzzle/_badges`; both = tick + Wishlist pill). An action that changes statuses sends
   `puzzle/_row_mark_stream.html.twig` beside the badges. Scope a change of `.diff-corner` to `.puzzle-row` - the feed and
   the marketplace share it.

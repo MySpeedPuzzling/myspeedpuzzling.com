@@ -20,6 +20,7 @@ import { SheetToasts } from '../participants_sheet/sheet_toasts.js';
 import createPeopleView from '../participants_sheet/views/people_view.js';
 
 const PHONE_QUERY = '(max-width: 767.98px)';
+const KEPT_NAME_WAIT_MS = 3000;
 const WARNING_MARK_MS = 20000;
 // A change refused in the browser is marked on its cell this long (besides being read out)
 const REFUSAL_MARK_MS = 8000;
@@ -250,6 +251,7 @@ export default class extends Controller {
         this.chrome?.remove();
         this.grids?.clear();
         cancelAnimationFrame(this.tabsFrame);
+        clearTimeout(this.keptTimer);
         cancelAnimationFrame(this.undoFrame);
     }
 
@@ -443,6 +445,7 @@ export default class extends Controller {
                 count: solo ? this.model.peopleIn(round.id).length : this.model.teamsOf(round.id).length,
                 countLabel: core.tc(solo ? 'tab_count_people' : (round.category === 'duo' ? 'tab_count_pairs' : 'tab_count_teams'), solo ? this.model.peopleIn(round.id).length : this.model.teamsOf(round.id).length),
                 problems: this.model.problems(round.id).total,
+                wishes: this.model.wishesOf(round.id).length,
                 round,
             });
         }
@@ -463,8 +466,12 @@ export default class extends Controller {
                 ? ` <span class="sheet-tab-problems"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>${tab.problems}<span class="visually-hidden"> ${escapeHtml(core.tc('tab_problems', tab.problems))}</span></span>`
                 : '';
             const swatch = tab.round ? `<span class="sheet-round-swatch" style="background-color:${escapeHtml(/^#[0-9a-f]{3,8}$/i.test(tab.round.color ?? '') ? tab.round.color : 'transparent')}" aria-hidden="true"></span>` : '';
+            // Somebody asked for on a free place waits for an answer there
+            const wishes = tab.wishes > 0
+                ? ` <span class="sheet-tab-wishes"><i class="bi bi-person-plus" aria-hidden="true"></i>${tab.wishes}<span class="visually-hidden"> ${escapeHtml(core.tc('tab_wishes', tab.wishes))}</span></span>`
+                : '';
 
-            return `<button type="button" role="tab" class="sheet-tab${selected ? ' active' : ''}" id="sheet-tab-${escapeHtml(tab.id)}" data-tab="${escapeHtml(tab.id)}" aria-selected="${selected ? 'true' : 'false'}" aria-controls="${escapeHtml(this.viewRoot?.id ?? '')}" tabindex="${selected ? '0' : '-1'}">${swatch}<span class="sheet-tab-label">${escapeHtml(tab.label)}</span> ${count}${problems}</button>`;
+            return `<button type="button" role="tab" class="sheet-tab${selected ? ' active' : ''}" id="sheet-tab-${escapeHtml(tab.id)}" data-tab="${escapeHtml(tab.id)}" aria-selected="${selected ? 'true' : 'false'}" aria-controls="${escapeHtml(this.viewRoot?.id ?? '')}" tabindex="${selected ? '0' : '-1'}">${swatch}<span class="sheet-tab-label">${escapeHtml(tab.label)}</span> ${count}${problems}${wishes}</button>`;
         }).join('');
 
         if (this.tabsList === undefined || !this.tabsTarget.contains(this.tabsList)) {
@@ -1010,7 +1017,11 @@ export default class extends Controller {
 
         // People removed from the event meanwhile are left as they are - said
         const skipped = [...new Set((action.skipped ?? []).map((change) => this.model.person(change.participant)?.name).filter(Boolean))];
-        const skippedText = skipped.length > 0 ? core.t('undo_skipped_removed', { names: skipped.join(', ') }) : '';
+        const skippedText = [
+            skipped.length > 0 ? core.t('undo_skipped_removed', { names: skipped.join(', ') }) : '',
+            // Of many pairs or teams made at once: those changed since stay
+            this.keptText(action.kept ?? [], action.keptIn),
+        ].filter(Boolean).join(' ');
 
         if (isEmpty(action)) {
             this.notify(skippedText || core.t(`${kind}_nothing`), { kind: 'info' });
@@ -1032,11 +1043,23 @@ export default class extends Controller {
                 actions: [{ label: core.t('notify_show'), run: () => this.showTab(origin, target !== null ? { reveal: { kind: 'sheet', change, group: action.groups[0], target } } : {}) }],
             });
         } else if (skippedText !== '') {
-            this.notify([done, skippedText].join(' '), { kind: 'info' });
+            this.notify((action.kept ?? []).length > 0 ? skippedText : [done, skippedText].join(' '), { kind: 'info' });
         } else {
             // The change is on screen - read out only
             this.announce(done);
         }
+    }
+
+    /** Of many pairs or teams made at once those changed since stay when that is undone: the one by its name, else how many. */
+    keptText(teams, keptIn) {
+        const core = this.texts.core;
+        const name = teams.length === 1 ? (this.model.team(teams[0])?.name ?? null) : null;
+
+        if (teams.length === 0) {
+            return '';
+        }
+
+        return name !== null ? core.t(`undo_kept_${keptIn}_named`, { name }) : core.tc(`undo_kept_${keptIn}`, teams.length);
     }
 
     /** A tab's name in words: "People" or the round's name. */
@@ -1176,6 +1199,25 @@ export default class extends Controller {
     notifyRefusedReversal(refused, group) {
         const core = this.texts.core;
         const unsaved = refused.endsWith('_unsaved');
+        const kept = refused === 'undo' && group ? this.undoStack.keptOf(group.id) : null;
+
+        if (kept !== null) {
+            // Changed by somebody else before this page knew: one message for all of them, once the answer is read. They stay, so there
+            // is nothing to decide: let go like "Use theirs", which also fetches what they look like now
+            clearTimeout(this.keptTimer);
+            this.keptTimer = setTimeout(async () => {
+                this.queue.problems().filter((problem) => kept.groups.has(problem.group?.id)).forEach((problem) => this.queue.dismiss(problem.id));
+                // With the name it has by now, but never without a word when that cannot be read
+                await Promise.race([this.queue.refetch(), new Promise((resolve) => setTimeout(resolve, KEPT_NAME_WAIT_MS))]);
+
+                if (this.element.isConnected) {
+                    this.notify(this.keptText(kept.teams, kept.in), { kind: 'info' });
+                }
+            }, 0);
+
+            return;
+        }
+
         const origin = this.knownTab(group?.origin ?? this.currentTab);
         // The problem the refusal left (if it is still there when "Show" is pressed) is where the view jumps
         const reveal = () => {

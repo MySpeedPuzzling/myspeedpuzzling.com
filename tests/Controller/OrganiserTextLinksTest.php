@@ -74,7 +74,7 @@ final class OrganiserTextLinksTest extends WebTestCase
         $mail = quoted_printable_decode(array_last($mails)->toString());
         self::assertStringContainsString(self::ADDRESS, $mail);
         self::assertStringNotContainsString('href="' . self::ADDRESS, $mail, 'never a link of theirs in an e-mail of ours');
-        self::assertMatchesRegularExpression('~<p style="[^"]*overflow-wrap: ?anywhere[^"]*"><strong~', $mail, 'a long address does not make the mail wider than the phone');
+        self::assertSame(2, preg_match_all('~<p class="typed-words" style="[^"]*overflow-wrap: ?anywhere[^"]*"><strong~', $mail), 'a long address in the fee or in how to pay does not make the mail wider than the phone');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 

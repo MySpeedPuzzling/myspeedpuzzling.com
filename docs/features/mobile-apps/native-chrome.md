@@ -89,7 +89,7 @@ title.
 before this the other tabs kept the old account's pages after a sign-out. Now:
 
 1. `base.html.twig` renders `<div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value>`
-   for a shell that advertises `auth-state`; on every page it sends `connect {signedIn, account}`.
+   for a shell that advertises `auth-state`; on every page that knows it (not on an address no route knows, `viewer_is_known()`) it sends `connect {signedIn, account}`.
 2. The shell keeps the last value in memory for the process (iOS `AuthStateComponent.record`, Android
    `AuthStateTracker`). The first report after launch is only the baseline. When the value changes - or the account
    does while signed in (both reports name one; the e-mailed link of another address swaps accounts) - every tab
@@ -608,6 +608,10 @@ asks too, with the page's own window - one question everywhere, no texts in the 
   enough to keep a tab where it is, a wrong yes here would hold Back on every form. Another page joins by putting the
   controller on its element, setting `data-native-leave-guard-held-value` and answering `native-leave-guard:back`. The edit
   forms do since 2026-12-28 (`leave_question_controller.js`, `docs/design-system/windows.md` "Leaving with something not saved").
+- **The organisers' forms** (event wizard, event, league and club pages) do since 2026-12-31, without an element of their own:
+  `organizer_leave_guard.js` sets `held` on the one with `windows` from `base.html.twig` and hears its `native-leave-guard:back`. So no page
+  can forget it, an open window still closes first, and a page without that element (online events, the website) does nothing. It asks
+  with the box and the words of the page's own links, `window.confirm`. Needs no new app: every one with `leave-guard` does it.
 - **The shell holds Back only while `held`**, so an untouched page keeps the system's swipe and predictive Back.
   - iOS (`LeaveGuardComponent.swift`): `backAction` on the bar's Back; the stack's swipes are off and a swipe from the edge
     asks instead; the long press of Back has no menu of the screens below (choosing one popped past `backAction`).
@@ -1363,6 +1367,10 @@ name in the user agent nothing is rendered, so installed apps and the web stay a
 - **The name is read from the heading and from nowhere else** (`assets/page_name.js`): the first `<h1>` that can be seen, on one
   line, not cut (the app cuts it). So a private player stays masked as on the page. Labels beside the name ("Pairs", "In
   progress"), a picture's letter and words only for screen readers are left out.
+- **A heading too long for the bar gets a short name** (`{% set bar_name = … %}` beside the page's blocks, mostly the words of its
+  tab or menu line): "Your puzzling, explained" says "Insights". An ordinary Android phone has room for about 195 dp of
+  `TitleLarge`, some 17 letters. The heading still decides when. `native_title` never reaches the bar's label. Never on a page
+  whose heading is a player's name.
 - **It follows a live page**: other words, a replaced heading, one that comes later. A heading that is taken away says
   `gone: false`, so no name stays behind.
 - **Pages that send nothing**: a tab's first page (logo and ☰ stand there), sheets, the search screen, pages without a heading

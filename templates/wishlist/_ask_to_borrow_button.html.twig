@@ -1,6 +1,8 @@
 {# "Ask to borrow" in the head of the owner's wishes (docs/features/wishlist-availability.md): ticks the puzzles favorites could
-   lend, chosen so that the fewest people are asked; the bar of the selection does the rest. _ask_to_borrow_line.html.twig says
-   what it is about. From the page: wishlist_availability #}
+   lend, chosen so that the fewest people are asked; the bar of the selection does the rest. Its title says
+   what the number is, and the window it leads to says it in sight (borrow_requests/ask_sheet_modal.html.twig): a phone shows no title.
+   From the page: wishlist_availability #}
 <button type="button" class="btn btn-outline-secondary" data-testid="ask-to-borrow"
+        title="{{ 'wishlist_availability.banner.borrow'|trans({'%count%': wishlist_availability.suggestedPuzzleIds|length}) }}"
         data-action="collection-selection#selectSuggested"
         data-collection-selection-puzzles-param="{{ wishlist_availability.suggestedPuzzleIds|json_encode }}">{{ own_icon('borrowed', 'line', 'bi') }}<span class="page-head-word"><span class="d-inline d-sm-none">{{ 'borrow_request.ask_action_short'|trans }}</span><span class="d-none d-sm-inline">{{ 'borrow_request.ask_action'|trans }}</span> <span class="page-head-count">{{ wishlist_availability.suggestedPuzzleIds|length }}</span></span></button>

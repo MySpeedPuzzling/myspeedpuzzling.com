@@ -11,22 +11,10 @@
         {{ include('organizer/_notice.html.twig', {tone: 'success', title: ('league_wizard.teams.' ~ who ~ '.count')|trans({'%count%': state.teamsCount}), attr: 'data-league-wizard-teams-count'}, with_context = false) }}
     {% endif %}
 
-    <div class="wz-ways">
-        <a class="wz-way" href="{{ path('league_roster_import', {leagueId: state.leagueId}) }}" data-league-wizard-roster>
-            <span class="wz-icon" aria-hidden="true"><i class="bi bi-upload"></i></span>
-            <span>
-                <span class="mng-option-title">{{ 'league_wizard.teams.upload'|trans }}</span>
-                <span class="mng-option-text">{{ 'league_wizard.teams.upload_help'|trans }}</span>
-            </span>
-        </a>
-        <a class="wz-way" href="{{ path('league_teams', {leagueId: state.leagueId}) }}" data-league-wizard-by-hand>
-            <span class="wz-icon" aria-hidden="true"><i class="bi bi-pencil"></i></span>
-            <span>
-                <span class="mng-option-title">{{ ('league_wizard.teams.' ~ who ~ '.by_hand')|trans }}</span>
-                <span class="mng-option-text">{{ ('league_wizard.teams.' ~ who ~ '.by_hand_help')|trans }}</span>
-            </span>
-        </a>
-    </div>
+    <ul class="wz-kinds wz-kinds--two">
+        <li>{{ include('event_wizard/_way.html.twig', {id: 'league-wizard-roster', url: path('league_roster_import', {leagueId: state.leagueId}), icon: 'import', title: 'league_wizard.teams.upload'|trans, text: 'league_wizard.teams.upload_help'|trans, attr: 'data-league-wizard-roster'}, with_context = false) }}</li>
+        <li>{{ include('event_wizard/_way.html.twig', {id: 'league-wizard-by-hand', url: path('league_teams', {leagueId: state.leagueId}), icon: 'edit', title: ('league_wizard.teams.' ~ who ~ '.by_hand')|trans, text: ('league_wizard.teams.' ~ who ~ '.by_hand_help')|trans, attr: 'data-league-wizard-by-hand'}, with_context = false) }}</li>
+    </ul>
     {% if state.sides is not empty %}
         <p class="form-text">{{ ('league_wizard.teams.' ~ who ~ '.sides_help')|trans }}</p>
     {% endif %}

@@ -33,6 +33,7 @@ final class DeskBarWordTest extends TestCase
         yield 'my wish list' => ['wish_list_detail', self::VIEWER, self::VIEWER, DeskBarWord::Me];
         yield 'my photo wall' => ['photo_wall', null, self::VIEWER, DeskBarWord::Me];
         yield 'a page of the settings' => ['settings_privacy', null, self::VIEWER, DeskBarWord::Me];
+        yield 'a topic of the notifications' => ['notification_settings_topic', null, self::VIEWER, DeskBarWord::Me];
         yield 'membership' => ['membership', null, self::VIEWER, DeskBarWord::Me];
         yield 'membership, a guest' => ['membership', null, null, DeskBarWord::More];
         yield 'what to solve next, a guest' => ['puzzle_picker', null, null, DeskBarWord::More];

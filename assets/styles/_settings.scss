@@ -193,11 +193,31 @@
 }
 
 .ns-row-saved {
+    white-space: nowrap;
     color: $text;
     font-weight: $font-weight-medium;
 
     .ns-row-label > & {
         margin-left: .5rem;
+    }
+
+    // Behind a name that fills its line: the tick stands past the end and takes no room, the gap of the line included
+    &.is-tick {
+        display: inline-block;
+        width: 0;
+        margin-left: 0;
+
+        .bi {
+            margin: 0 0 0 .25rem;
+        }
+
+        .ns-row-head > & {
+            margin-left: -.5rem;
+
+            .bi {
+                margin-left: .5rem;
+            }
+        }
     }
 }
 
@@ -638,13 +658,11 @@ form.ns-row-action {
     margin-top: .875rem;
 }
 
-.set-field,
-.set-fields .mb-3 {
+.set-field {
     min-width: 0;
     margin: 0 !important;
 }
 
-.set-fields .form-label,
 .set-socials legend {
     margin-bottom: .25rem;
     font-size: .8125rem;
@@ -930,10 +948,12 @@ $settings-rare-ground: $gray-600 !default; // under a white icon
             border-bottom: .5px solid $ns-ios-separator;
         }
 
-        > .form-label {
+        // The name before its field
+        > .field-label {
             flex: 0 0 auto;
             max-width: 55%;
             margin: 0 .75rem 0 0;
+            line-height: $line-height-base;
             font-size: 1.0625rem;
             font-weight: $font-weight-normal;
             color: $ink;
@@ -1091,7 +1111,8 @@ $settings-rare-ground: $gray-600 !default; // under a white icon
     .set-fields .set-field {
         position: relative;
 
-        > .form-label {
+        // The name on the border
+        > .field-label {
             position: absolute;
             top: -.5625rem;
             left: .625rem;
@@ -1100,6 +1121,7 @@ $settings-rare-ground: $gray-600 !default; // under a white icon
             padding: 0 .25rem;
             background: $page;
             font-size: .75rem;
+            line-height: $line-height-base;
             color: $text;
         }
     }

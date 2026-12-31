@@ -7,7 +7,7 @@
     link to the profile (never to one closed to the reader); names, puzzles and texts are escaped by hand: the
     translations print with raw.
 
-    Inputs: notification (PlayerNotification), position (int), is_new (bool)
+    Inputs: notification (PlayerNotification), position (int), is_new (bool), look (NotificationLook, optional: the reader's zone for the date)
 #}
 {%- import _self as m -%}
 
@@ -238,6 +238,23 @@
         {{ m.sentence(path('my_registration', {competitionId: n.participantLinkCompetitionId}), sentence) }}
         <span class="ntf-about ntf-muted">{{ [n.participantLinkCompetitionName, n.roundName is null ? null : round_name(n.roundName, n.roundGeneratedName)]|filter(part => part)|join(', ') }}</span>
     {%- endset -%}
+{%- elseif n.stopwatch is not null -%}
+    {#- Their stopwatch passed twelve hours (docs/features/stopwatch.md "Still running") -#}
+    {%- set testid = 'stopwatch-running-notification' -%}
+    {%- set who = {name: null, icon: 'time'} -%}
+    {%- set text = m.sentence(path('stopwatch', {stopwatchId: n.stopwatch.id}), ('stopwatch.still_running.' ~ (n.stopwatch.name is null ? 'unnamed' : 'named'))|trans({'%name%': n.stopwatch.name})) -%}
+{%- elseif n.isEventReminderNotification -%}
+    {#- The reader's round soon, their event tomorrow (docs/features/event-reminders.md) -#}
+    {%- set testid = 'event-reminder-notification' -%}
+    {%- set who = {name: null, icon: n.notificationType.value == 'EventTomorrow' ? 'event' : 'bi-alarm'} -%}
+    {%- if n.participantLinkCompetitionSlug is null -%}
+        {%- set event_url = path('events') -%}
+    {%- else -%}
+        {%- set event_url = n.participantLinkSeriesSlug is not null
+            ? path('edition_detail', {seriesSlug: n.participantLinkSeriesSlug, editionSlug: n.participantLinkCompetitionSlug})
+            : path('event_detail', {slug: n.participantLinkCompetitionSlug}) -%}
+    {%- endif -%}
+    {%- set text = m.sentence(event_url, event_reminder_words(n)) -%}
 {%- elseif n.isParticipantLinkNotification -%}
     {#- Participant linking (docs/features/competitions-management/participant-linking.md §9.2): an organiser's "people are
         waiting" leads to the sheet's "Asks to be linked" filter, a player's to the event page; "Not me" while the
@@ -484,7 +501,7 @@
     <div class="ntf-who">{{ include('notifications/_who.html.twig', who, with_context = false) }}</div>
 
     <div class="ntf-main">
-        {{ include('home_feed/_when.html.twig', {at: n.notifiedAt}) }}
+        {{ include('home_feed/_when.html.twig', {at: n.notifiedAt, zone: look.zone ?? null}) }}
         <div class="ntf-text">
             {%- if is_new %}<span class="visually-hidden" data-new-word>{{ 'new_badge'|trans }}: </span>{% endif -%}
             {{ text }}

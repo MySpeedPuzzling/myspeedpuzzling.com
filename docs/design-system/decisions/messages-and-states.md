@@ -16,6 +16,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   screen: a line beside it.
 - **On a small phone** the button stays beside the words, which wrap; it goes under them only where they would get narrower than
   about 150 px.
+- **The settings** had a dark pill of their own for "Saved" until 30 December. "Saved" stands beside its switch, so the pill was only the
+  way out for a switch without a row: now that is this message. A failure is never said here: it must stay until a save works.
 
 ### Closing a message (28 December)
 
@@ -104,6 +106,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   you have to read them.
 - **Turned down:** icon and word without a box ("Draft" is easy to miss, several look like a sentence); soft colours (four to
   learn, and beside "1st try" and Unboxed a row is colourful again).
+
+### Applause in the bell is one row (`bellapp`, 30 December)
+
+- **What:** from two results on, the applause under one heading is one row: up to two faces, "Anna, Petr and 5 others applauded 4
+  of your finishes", the puzzles' names, two pictures. A tap opens the results in place, each with who applauded. "Was faster than
+  you" folds the same way in a row of its own.
+- **The problem:** whoever gets a lot of applause saw nothing else in the bell, and what needs an answer was pushed out.
+- **Why this one:** ours: the row of a followed puzzler's day looks and opens like this already, so there is nothing to learn. The
+  names stay in sight, which is the joy of it, and the bell's few places show different things again.
+- **Turned down:** one line for all applause that leads to a list of its own, like the times of followed puzzlers (the names are a
+  tap away; applause is about you, their times are not); a row for each result (as it was).
+- **Always:** comments keep a row each and stand before the applause: somebody wrote words. One result alone keeps its sentence.
 
 ## When there is nothing, or not yet
 

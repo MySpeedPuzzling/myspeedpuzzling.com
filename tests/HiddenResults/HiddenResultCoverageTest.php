@@ -19,7 +19,7 @@ final class HiddenResultCoverageTest extends TestCase
 {
     private const array ALLOWED = [
         'src/Repository/HiddenResultRepository.php' => 'the write model (DQL alias)',
-        'src/Query/GetHiddenResults.php' => 'the owner\'s "Hidden for now" block, their "My attempts" rows on the puzzle page (ofPuzzleFor(), never for a puzzle kept secret now) + their data download - the tracker\'s and the registered co-puzzlers\' rows only, blocked trackers left out, private ones unnamed',
+        'src/Query/GetHiddenResults.php' => 'the owner\'s "Hidden for now" block, their "My attempts" rows on the puzzle page and "Nobody else has a time yet." on its card (ofPuzzleFor(), never for a puzzle kept secret now) + their data download - the tracker\'s and the registered co-puzzlers\' rows only, blocked trackers left out, private ones unnamed',
         'src/Query/OfficialEntryProfileStates.php' => 'a round\'s results tell the viewer alone that their own result of it waits, in the place of "Add to my profile" - the tracker and the registered co-puzzlers only, blocked trackers left out, no name and no time',
         'src/Query/GetDueHiddenResults.php' => 'the safety-net command: ids of due rows, no player data',
         'src/Query/GetOwnResultsOnPuzzles.php' => 'whether the player\'s own result on a puzzle waits - then its official time has no box in their own list; the tracker and the registered co-puzzlers only, blocked trackers\' too, because the page never says why there is no box',

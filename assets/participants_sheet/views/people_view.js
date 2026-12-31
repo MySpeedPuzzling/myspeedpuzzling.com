@@ -115,9 +115,11 @@ import {
     QUESTION_COLUMN,
     answerFilterHtml,
     answerHtml,
+    answerNow,
     answerOf,
     answerText,
     matchesAnswerFilter,
+    namelessTeam,
     parseAnswerFilter,
     questionLabel,
     questionOfColumn,
@@ -399,7 +401,7 @@ function matchesFilterInRound(model, person, filter, duplicateKeys, roundFilter,
 
     return matchesFilter(model, registrationOf(person, roundFilter), filter, duplicateKeys)
         && matchesRoundFilter(model, person, round)
-        && matchesAnswerFilter(model.competition, person, answerFilter);
+        && matchesAnswerFilter(model, person, answerFilter);
 }
 
 /** Counts per filter key (search, the round select and the answers select applied). */
@@ -429,7 +431,7 @@ export function visiblePeople(model, filter, query = '', held = null, roundFilte
 export function answerOptionsHtml(model, filter, query, roundFilter, answerFilter, say) {
     const people = visiblePeople(model, filter, query, null, roundFilter).map((id) => model.person(id));
 
-    return answerFilterHtml(model.competition, people, answerFilter, say);
+    return answerFilterHtml(model, people, answerFilter, say);
 }
 
 /**
@@ -1617,7 +1619,7 @@ export class PeopleView {
 
         if (question !== null) {
             const say = (key, params) => this.say(key, params);
-            const answer = answerOf(person, question.id);
+            const answer = answerNow(this.model, person, question);
 
             return {
                 text: answerText(answer, say),
@@ -1924,7 +1926,7 @@ export class PeopleView {
         }
 
         const team = this.model.team(place.teamId);
-        const name = team?.name ?? this.t('team_no_name');
+        const name = team?.name ?? namelessTeam(this.model, place.teamId, (key, params) => this.t(key, params));
         const size = this.model.sizeStatus(place.teamId);
         let sizeHtml = '';
         let sizeText = '';
@@ -4178,7 +4180,7 @@ export function requestedBy(request) {
 /** O1: `Corners · Table 2 · Kim Example, Pat Sample` - without "Table n" when it has none, "(no name)" when unnamed. */
 export function teamLabelText(model, teamId, t, say) {
     const label = model.teamLabel(teamId);
-    const parts = [label.name ?? t('team_no_name')];
+    const parts = [label.name ?? namelessTeam(model, teamId, t)];
 
     if (label.table !== null && label.table !== undefined) {
         // The team's round names its table (table-labels-and-plates.md) - the number on a round of plain numbers

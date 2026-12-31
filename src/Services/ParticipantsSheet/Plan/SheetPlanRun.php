@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\ParticipantsSheet\Plan;
 
+use SpeedPuzzling\Web\Value\TeamWishState;
+use SpeedPuzzling\Web\Results\ParticipantsSheet\ParticipantsSheetTeamWish;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
@@ -72,7 +74,8 @@ use SpeedPuzzling\Web\Value\SheetChangeStatus;
  * @phpstan-type Team array{roundId: string, name: null|string, new: bool, deleted: bool, division: null|string}
  * @phpstan-type Round array{name: string, category: RoundCategory, teamSize: null|int}
  * @phpstan-type Request array{participantId: string, playerId: string, status: string, releasesOwnRegistration: bool, goingAlong: array<string, string>, leavesAPayment: bool}
- * @phpstan-type State array{people: array<string, Person>, entries: array<string, array<string, Entry>>, teams: array<string, Team>, members: array<string, array<string, true>>, rounds: array<string, Round>, nameKeys: array<string, string>, requests: array<string, Request>, notThem: array<string, true>, givesUpPaid: array<string, true>, movedEntries: array<string, array{from: string, to: string}>}
+ * @phpstan-type Wish array{state: TeamWishState, addedAs: null|string}
+ * @phpstan-type State array{people: array<string, Person>, entries: array<string, array<string, Entry>>, teams: array<string, Team>, members: array<string, array<string, true>>, rounds: array<string, Round>, nameKeys: array<string, string>, requests: array<string, Request>, notThem: array<string, true>, givesUpPaid: array<string, true>, movedEntries: array<string, array{from: string, to: string}>, wishes: array<string, Wish>}
  */
 final class SheetPlanRun
 {
@@ -135,6 +138,9 @@ final class SheetPlanRun
     /** @var array<string, array<string, true>> participant id => rounds where a time they sent to the judge waits for a yes */
     private array $timeWaits = [];
 
+    /** @var array<string, Wish> id of somebody asked for on a free place of a pair or team => what became of it */
+    private array $wishes = [];
+
     /** @var State the event before the change set */
     private readonly array $start;
 
@@ -162,6 +168,7 @@ final class SheetPlanRun
      * @param array<string, Request> $requests link requests of the event: every pending one and every one the changes name
      * @param null|RegistrationAnswersOfEvent $ownAnswers read only when a change is an answer to one of the organiser's own questions
      * @param array<string, list<string>> $waitsIn participant id => rounds they wait for, read with the answers where people choose their rounds
+     * @param array<string, ParticipantsSheetTeamWish> $askedFor read only when a change is a yes or no to one of them
      */
     public function __construct(
         private readonly SiteSnapshot $site,
@@ -172,8 +179,10 @@ final class SheetPlanRun
         array $requests = [],
         private readonly null|RegistrationAnswersOfEvent $ownAnswers = null,
         private readonly array $waitsIn = [],
+        private readonly array $askedFor = [],
     ) {
         $this->requests = $requests;
+        $this->wishes = array_map(static fn (ParticipantsSheetTeamWish $wish): array => ['state' => $wish->state, 'addedAs' => null], $askedFor);
 
         foreach ($site->rounds as $round) {
             $this->rounds[$round->id] = ['name' => $round->name, 'category' => $round->category, 'teamSize' => $round->teamSize];
@@ -375,6 +384,7 @@ final class SheetPlanRun
             SheetChangeOp::DeclineLinkRequest => $this->declineLinkRequest($change, $index),
             SheetChangeOp::Division => $this->division($change, $index),
             SheetChangeOp::Answer => $this->answer($change, $index),
+            SheetChangeOp::TeamWish => $this->teamWish($change, $index),
         };
     }
 
@@ -909,6 +919,69 @@ final class SheetPlanRun
         return $this->outcome($change, $index, SheetChangeStatus::Applied);
     }
 
+    /**
+     * The organisers' answer to somebody asked for on a free place. A yes stands behind the changes of its group that put the person in: it
+     * holds when they are in, and there was a place for them - by hand an organiser may overfill a pair, a yes never does.
+     */
+    private function teamWish(SheetChange $change, int $index): SheetChangeOutcome
+    {
+        $wishId = (string) $change->wishId;
+        $wish = $this->askedFor[$wishId] ?? null;
+        $to = TeamWishState::tryFrom((string) $change->to);
+
+        // Taken back, or whoever asked has left
+        if ($wish === null) {
+            return $this->refused($change, $index, 'wish_not_found');
+        }
+
+        if ($to === null || $to === TeamWishState::Waiting) {
+            return $this->refused($change, $index, 'invalid_change');
+        }
+
+        if ($this->wishes[$wishId]['state'] === $to) {
+            return $this->outcome($change, $index, SheetChangeStatus::Unchanged);
+        }
+
+        if ($this->wishes[$wishId]['state'] !== TeamWishState::Waiting || $change->from !== TeamWishState::Waiting->value) {
+            return $this->outcome($change, $index, SheetChangeStatus::Conflict, 'changed_meanwhile');
+        }
+
+        if ($to === TeamWishState::Declined) {
+            $this->wishes[$wishId]['state'] = $to;
+
+            return $this->outcome($change, $index, SheetChangeStatus::Applied);
+        }
+
+        $participantId = (string) $change->participantId;
+
+        if (isset($this->members[$wish->teamId][$participantId]) === false || $this->people[$participantId]['deleted']) {
+            return $this->refused($change, $index, 'wish_nobody_added');
+        }
+
+        if ($this->activeMembers($wish->teamId) > $wish->places) {
+            return $this->refused($change, $index, 'wish_team_full', ['team' => $this->teamLabel($wish->teamId)]);
+        }
+
+        foreach ($this->askedFor as $id => $other) {
+            // Two of them typed the same name: one yes answers both
+            $isSame = $id === $wishId || (
+                $wish->playerId === null
+                && $other->playerId === null
+                && $other->teamId === $wish->teamId
+                && ParticipantNameKey::of($other->name) === ParticipantNameKey::of($wish->name)
+            );
+
+            if ($isSame && $this->wishes[$id]['state'] === TeamWishState::Waiting) {
+                $this->wishes[$id] = ['state' => $to, 'addedAs' => $participantId];
+            }
+        }
+
+        // Places left are why there is something to answer: no "4 people, 5 expected" over the next answer
+        unset($this->touchedTeams[$wish->teamId]);
+
+        return $this->outcome($change, $index, SheetChangeStatus::Applied);
+    }
+
     private function place(SheetChange $change, int $index): SheetChangeOutcome
     {
         $id = (string) $change->participantId;
@@ -1102,6 +1175,14 @@ final class SheetPlanRun
                 'team' => $this->teamLabel($id),
                 'round' => $round['name'],
             ]);
+        }
+
+        // The undo of a new one: renamed, with somebody else in it or at a table since, it stays
+        if (
+            $change->asMade
+            && ($team['name'] !== CompetitionTeam::cleanName($change->name) || $this->activeMembers($id) > 0 || ($change->noTable && ($this->site->teams[$id]['hasTable'] ?? false)))
+        ) {
+            return $this->outcome($change, $index, SheetChangeStatus::Conflict, 'changed_meanwhile');
         }
 
         $this->deleteTeam($id);
@@ -1700,6 +1781,7 @@ final class SheetPlanRun
             SheetChangeOp::DeclineLinkRequest => $this->requests[(string) $change->requestId]['status'] ?? null,
             SheetChangeOp::Division => $this->currentDivision($change),
             SheetChangeOp::Answer => $this->currentAnswer($change),
+            SheetChangeOp::TeamWish => isset($this->wishes[(string) $change->wishId]) ? $this->wishes[(string) $change->wishId]['state']->value : null,
             default => null,
         };
     }
@@ -1734,6 +1816,7 @@ final class SheetPlanRun
             'notThem' => $this->notThem,
             'givesUpPaid' => $this->givesUpPaid,
             'movedEntries' => $this->movedEntries,
+            'wishes' => $this->wishes,
         ];
     }
 
@@ -1752,6 +1835,7 @@ final class SheetPlanRun
         $this->notThem = $state['notThem'];
         $this->givesUpPaid = $state['givesUpPaid'];
         $this->movedEntries = $state['movedEntries'];
+        $this->wishes = $state['wishes'];
     }
 
     /**
@@ -1944,6 +2028,20 @@ final class SheetPlanRun
             }
         }
 
+        $declinedWishes = [];
+        $addedWishes = [];
+        foreach ($this->wishes as $wishId => $wish) {
+            if ($wish['state'] === ($start['wishes'][$wishId]['state'] ?? null)) {
+                continue;
+            }
+
+            if ($wish['addedAs'] !== null) {
+                $addedWishes[] = ['wishId' => $wishId, 'participantKey' => $participantKey($wish['addedAs'])];
+            } else {
+                $declinedWishes[] = $wishId;
+            }
+        }
+
         return new ParticipantImportOperations(
             participants: $participants,
             newTeams: $newTeams,
@@ -1958,6 +2056,8 @@ final class SheetPlanRun
             removed: $softDeleted,
             renamedTeams: $renamedTeams,
             declinedRequests: $declinedRequests,
+            declinedWishes: $declinedWishes,
+            addedWishes: $addedWishes,
             entryDivisions: $entryDivisions,
             teamDivisions: $teamDivisions,
             movedEntries: array_map(

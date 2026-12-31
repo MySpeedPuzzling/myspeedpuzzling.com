@@ -27,7 +27,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * What people answered to the organiser's own questions (docs/features/competitions-management/registration.md "Own
  * questions"), for the participants sheet and its export. Only behind COMPETITION_EDIT, and only at an event with questions
- * (Competition::$registrationHasOwnQuestions): three statements for any number of people.
+ * (Competition::$registrationHasOwnQuestions): three statements for any number of people, four with a question about pairs or teams.
  */
 readonly final class RegistrationAnswersForOrganisers
 {
@@ -37,6 +37,8 @@ readonly final class RegistrationAnswersForOrganisers
         private GetRoundRegistrations $getRoundRegistrations,
         private RegistrationQuestionLabels $labels,
         private TranslatorInterface $translator,
+        private PrivateProfileAccess $privateProfileAccess,
+        private HiddenPlayers $hiddenPlayers,
         private ClockInterface $clock,
     ) {
     }
@@ -75,6 +77,7 @@ SQL,
                     $one->question->offersNotKnownYet($choosesRounds),
                     $waitsForAnswers && $one->question->isAside === false && in_array($one->question->kind, [RegistrationQuestionKind::People, RegistrationQuestionKind::PairOrTeam], true),
                     $one->question->maxNumber,
+                    $one->question->kind === RegistrationQuestionKind::PairOrTeam ? $one->question->roundIds : [],
                 ),
                 $asked,
             )),
@@ -84,7 +87,50 @@ SQL,
             waitsForAnswers: $waitsForAnswers,
             yes: $yes,
             no: $no,
+            named: array_any($asked, static fn (RegistrationQuestionAsked $one): bool => $one->question->kind === RegistrationQuestionKind::PairOrTeam && $one->question->asksPeople)
+                ? $this->rowsOfNamed($competitionId, $participantId)
+                : [],
         );
+    }
+
+    /**
+     * Whom people want in their pair or team and who is at the event themselves, by the account that was picked. Not of a private or a
+     * hidden player: whose account a name belongs to the organiser may not be allowed to know, so there the name is all there is.
+     *
+     * @return array<string, array<string, array<int, string>>> participant id => question id => place in the answer => participant id
+     */
+    private function rowsOfNamed(string $competitionId, null|string $participantId): array
+    {
+        $onlyOne = $participantId !== null ? 'AND a.participant_id = :participantId' : '';
+        /** @var list<array{participant_id: string, question_id: string, position: int, named_id: string}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+SELECT a.participant_id, a.question_id, np.position, named.id AS named_id
+FROM competition_registration_question q
+INNER JOIN competition_registration_answer a ON a.question_id = q.id
+INNER JOIN competition_registration_named_puzzler np ON np.answer_id = a.id
+INNER JOIN player p ON p.id = np.player_id
+INNER JOIN competition_participant named ON named.competition_id = q.competition_id AND named.player_id = np.player_id AND named.deleted_at IS NULL
+WHERE q.competition_id = :competitionId
+    AND q.kind = :pairOrTeam
+    AND {$this->privateProfileAccess->sqlIsPublic('p')}
+    {$this->hiddenPlayers->sqlExclude('np.player_id')}
+    {$onlyOne}
+ORDER BY named.id DESC
+SQL,
+            [
+                'competitionId' => $competitionId,
+                'pairOrTeam' => RegistrationQuestionKind::PairOrTeam->value,
+                ...($participantId !== null ? ['participantId' => $participantId] : []),
+            ],
+        );
+        $named = [];
+
+        foreach ($rows as $row) {
+            $named[$row['participant_id']][$row['question_id']][$row['position']] = $row['named_id'];
+        }
+
+        return $named;
     }
 
     /** Whom somebody names is theirs to say, and the pairs and teams are made in the rounds */
@@ -112,8 +158,8 @@ SQL,
 
     /**
      * How many people say what, for the counts under each question in the registration settings: nobody who cancelled, the people
-     * on the waitlist apart. Only at an event with questions - two statements more than atEvent(), three where people choose
-     * their rounds.
+     * on the waitlist apart. Only at an event with questions; two statements more than atEvent(), one more each where
+     * people choose their rounds and where they are asked about their pair or team.
      *
      * @return array<string, RegistrationQuestionNumbers> question id => the numbers, those put aside left out
      */
@@ -135,7 +181,42 @@ SQL,
             ),
             array_keys($statuses),
             $statuses,
-        ));
+        ), $this->inTeams($competitionId, $answers));
+    }
+
+    /**
+     * Who is in a pair or team in every round of the question about it that they are in: not asked any more, whatever they answered.
+     * One statement, only with such a question and while answers are kept.
+     *
+     * @return array<string, array<string, true>> participant id => question id
+     */
+    public function inTeams(string $competitionId, RegistrationAnswersOfEvent $answers): array
+    {
+        if ($answers->asksAboutTeams() === false || $answers->waitsForAnswers === false) {
+            return [];
+        }
+
+        /** @var list<array{participant_id: string, question_id: string}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+SELECT cpr.participant_id, q.id AS question_id
+FROM competition_registration_question q
+INNER JOIN competition_registration_question_round qr ON qr.question_id = q.id
+INNER JOIN competition_participant_round cpr ON cpr.round_id = qr.round_id
+WHERE q.competition_id = :competitionId
+    AND q.kind = :pairOrTeam
+GROUP BY cpr.participant_id, q.id
+HAVING bool_and(cpr.team_id IS NOT NULL)
+SQL,
+            ['competitionId' => $competitionId, 'pairOrTeam' => RegistrationQuestionKind::PairOrTeam->value],
+        );
+        $inTeams = [];
+
+        foreach ($rows as $row) {
+            $inTeams[$row['participant_id']][$row['question_id']] = true;
+        }
+
+        return $inTeams;
     }
 
     /**

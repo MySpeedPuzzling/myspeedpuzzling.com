@@ -13,6 +13,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * The line under a built-in list's title says "you": only the owner reads it, a visitor has the owner's name there already.
+ * A wishlist has no such line: its puzzles come first.
  */
 final class LibraryListDescriptionTest extends WebTestCase
 {
@@ -30,7 +31,6 @@ final class LibraryListDescriptionTest extends WebTestCase
         $lists = [
             '/en/solved-puzzles/' => 'All puzzles you have completed',
             '/en/unsolved-puzzles/' => "Puzzles in your collection, but haven't solved yet",
-            '/en/wish-list/' => 'Puzzles you want to get',
         ];
 
         // A guest, another player, the owner

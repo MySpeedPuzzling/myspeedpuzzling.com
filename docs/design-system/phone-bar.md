@@ -52,8 +52,8 @@ Everything that is the player's own, the same page on the website and as the Me 
 - **Never old:** the website's page is not stored, and the apps load it again whenever its tab is shown (`NativeSnapshotPolicy::REVISIT_ROUTES`).
 - **Little room:** under 375 px the shortcuts stand two by two with the icon beside the word, with large letters one below the other, and the
   three numbers become lines. Styles: `_me-page.scss`, the lines `_side-menu.scss`.
-- **The same list elsewhere:** the computer's menu Me has a pick of its own (`desk` D5, [top-bar.md](top-bar.md)). The picture's menu of a
-  tablet (576-991 px) is still the old list and gets its look with the tablets. The page `/native/{locale}/more` of app versions without the
+- **The same list elsewhere:** the computer's menu Me has a pick of its own (`desk` D5, [top-bar.md](top-bar.md)). A tablet has the
+  computer's. The page `/native/{locale}/more` of app versions without the
   top bar keeps its tiles on purpose: it goes away with those versions.
 
 ## The header

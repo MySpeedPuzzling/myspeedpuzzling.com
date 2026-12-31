@@ -75,6 +75,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     use OnlineTeamSeeding;
     use OverridesFeatureFlagEnv;
     use InsightsLadderSeeding;
+    use ToldOfferSeeding;
 
     private const string PAYLOAD = '<img src=x onerror=alert(1)>';
     private const string ESCAPED = '&lt;img src=x onerror=alert(1)&gt;';
@@ -159,6 +160,26 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $html = (string) $browser->getResponse()->getContent();
         $this->assertEscaped($html, 'approved change of a box');
         self::assertStringContainsString('the name “Box ' . self::ESCAPED, $html);
+    }
+
+    /**
+     * "{puzzle} from your wishlist is for sale" (docs/features/quiet-notices.md): the puzzle's name
+     */
+    public function testBellRowOfAnOfferFromTheWishlist(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM sell_swap_list_item WHERE id = :listing)',
+            ['name' => self::PAYLOAD, 'listing' => SellSwapListItemFixture::SELLSWAP_08],
+        );
+        $connection->executeStatement('UPDATE player SET country = NULL WHERE id = ?', [PlayerFixture::PLAYER_REGULAR]);
+        self::seedToldOffer(PlayerFixture::PLAYER_REGULAR, SellSwapListItemFixture::SELLSWAP_08);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $row = $browser->request('GET', '/en/notifications')->filter('[data-testid="wishlist-offers-notification"]');
+        self::assertCount(1, $row);
+        $this->assertEscaped($row->outerHtml(), 'an offer from the wishlist');
     }
 
     /**

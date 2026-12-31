@@ -26,7 +26,7 @@ export const TYPED = {
     warmth: 'Warmth of the phone (chosen)',
 };
 
-const VIEW = { small: 0, big: false, maxFps: null, smallLayerOnly: false };
+const VIEW = { small: 0, big: false, keep: false, maxFps: null, smallLayerOnly: false, onlyIn: null };
 
 export const STEPS = {
     none: { ...VIEW, label: 'No pictures received' },
@@ -38,13 +38,18 @@ export const STEPS = {
     big4_fps15: { ...VIEW, label: '1 big + 4 small, sending 15 a second', small: 4, big: true, maxFps: 15 },
     big4_fps10: { ...VIEW, label: '1 big + 4 small, sending 10 a second', small: 4, big: true, maxFps: 10 },
     big4_small_layer: { ...VIEW, label: '1 big + 4 small, sending the small size only', small: 4, big: true, smallLayerOnly: true },
+    big4_keep: { ...VIEW, label: '1 big + 4 small, the big one asked for with "keep"', small: 4, big: true, keep: true, onlyIn: 'sizes' },
+    big1: { ...VIEW, label: '1 big alone', big: true, onlyIn: 'sizes' },
 };
+const EVERY_STEP = Object.keys(STEPS).filter((key) => STEPS[key].onlyIn === null);
 
 const MODES = {
     // 9 steps of 160 s = 24 minutes
-    short: { settleMs: 20000, steps: Object.keys(STEPS).map((key) => [key, 160000]) },
+    short: { settleMs: 20000, steps: EVERY_STEP.map((key) => [key, 160000]) },
     long: { settleMs: 20000, steps: [['none', 180000], ['big4', 3240000], ['none_again', 180000]] },
-    quick: { settleMs: 6000, steps: Object.keys(STEPS).map((key) => [key, 20000]) },
+    quick: { settleMs: 6000, steps: EVERY_STEP.map((key) => [key, 20000]) },
+    // Why the big picture comes small half of the time: our request, or the line
+    sizes: { settleMs: 20000, steps: ['big4', 'big4_keep', 'big1'].map((key) => [key, 180000]) },
 };
 
 export function measurementPlan(mode = 'short', { stepMs = null, settleMs = null } = {}) {

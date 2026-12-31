@@ -25,8 +25,15 @@ const received = (id, framesDecoded, framesDropped = 0) => ({ id, kind: 'receive
 
 await scenario('the short run has every step once and stays within 25 minutes', () => {
     const short = measurementPlan('short');
-    assert.deepEqual(short.steps.map((step) => step.key), Object.keys(STEPS));
+    assert.deepEqual(short.steps.map((step) => step.key), Object.keys(STEPS).filter((key) => STEPS[key].onlyIn === null));
+    assert.equal(short.steps.length, 9);
     assert.ok(short.totalMs <= 25 * 60000);
+});
+
+await scenario('the run about the big picture\'s size: as a round asks, with "keep", alone', () => {
+    const sizes = measurementPlan('sizes');
+    assert.deepEqual(sizes.steps.map(({ small, big, keep }) => [small, big, keep]), [[4, true, false], [4, true, true], [0, true, false]]);
+    assert.equal(sizes.totalMs, 9 * 60000);
 });
 
 await scenario('the long run is an hour', () => {

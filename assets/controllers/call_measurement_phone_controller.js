@@ -23,6 +23,7 @@ const PICTURES_WAIT_MS = 120000;
 // The made-up voice buzzes for the whole run: heard, but bearable
 const VOICE_VOLUME = 0.1;
 const BIG = { width: 1280, height: 720 };
+const KEPT_BIG = { ...BIG, keep: true };
 const SMALL = { width: 320, height: 180 };
 
 /**
@@ -505,7 +506,7 @@ export default class extends Controller {
         const wanted = new Map(small.map((entry) => [entry.identity, SMALL]));
 
         if (step.big && host) {
-            wanted.set(host.identity, BIG);
+            wanted.set(host.identity, step.keep ? KEPT_BIG : BIG);
         }
 
         for (const entry of cameras) {
@@ -547,7 +548,7 @@ export default class extends Controller {
         const tile = this.tiles.get(entry.identity);
 
         if (tile?.track === track) {
-            tile?.element.classList.toggle('is-big', size === BIG);
+            tile?.element.classList.toggle('is-big', size !== SMALL);
 
             return;
         }
@@ -562,7 +563,7 @@ export default class extends Controller {
         element.muted = true;
         element.playsInline = true;
         element.autoplay = true;
-        element.classList.toggle('is-big', size === BIG);
+        element.classList.toggle('is-big', size !== SMALL);
         track.attach(element);
         this.picturesTarget.append(element);
         this.tiles.set(entry.identity, { element, track });

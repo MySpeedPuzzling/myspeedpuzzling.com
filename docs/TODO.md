@@ -4682,8 +4682,6 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] The same list draws the ring of a waiting gap button in `_times.scss`, because an element put in styles the whole page anew in Chrome.
       The site's `:has()` rules no longer do that (`docs/design-system/long-lists.md` "What a change costs"), so `showRing()`
       (`button_ring.js`) can take over again
-- [ ] Marketplace cards: `offer_comment_controller.js` changes the page and reads a width card by card, as the cut comments did before
-      #2115. The cards come in steps, so it stays small; one shared observer like `expandable_text_controller.js` when it is touched
 
 ## Lists behind ⋯ (DESIGN.md "The List Rule", `assets/action_list.js`, 2026-12-24)
 

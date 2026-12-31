@@ -7,6 +7,9 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -189,13 +192,95 @@ final class DeskBarTest extends WebTestCase
         self::assertCount(0, $others->filter('.desk-panel .desk-menu-line[aria-current="page"]'));
     }
 
+    /** What does not fit in the bar is hidden there and shown in More, by one class of the page (desk_bar/_fit.html.twig) */
+    public function testAWordWithoutRoomStandsAtTheTopOfMore(): void
+    {
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $player) {
+            self::ensureKernelShutdown();
+            $page = ($player === null ? self::createClient() : $this->signedIn($player))->request('GET', '/en/events');
+            self::assertResponseIsSuccessful();
+
+            self::assertSame(
+                ['marketplace', 'players', 'msp_rating_ladder', 'events', ...($player === null ? [] : ['stopwatch'])],
+                $this->routes($page->filter('#desk-more .desk-panel-box > .desk-moved:first-child a')),
+                'In the bar\'s order',
+            );
+
+            foreach (['marketplace', 'community', 'leaderboards', 'events'] as $word) {
+                $inBar = $page->filter('.desk-words > a.desk-word--' . $word);
+                $inMore = $page->filter('.desk-moved--' . $word . ' a');
+                self::assertSame($inBar->attr('href'), $inMore->attr('href'));
+                self::assertSame($inBar->text(), $inMore->text());
+                self::assertSame($inBar->attr('aria-current'), $inMore->attr('aria-current'));
+            }
+
+            // Home and Puzzles never leave, a guest's two buttons neither
+            self::assertSame(['hub', 'puzzles'], $this->routes($page->filter('.desk-words > a:not([class*="desk-word--"])')));
+            self::assertCount(1, $page->filter('.desk-tool--moves'));
+            self::assertCount(0, $page->filter('.desk-button.desk-tool--moves'));
+            // The globe's languages are at the foot of More for a player always, for a guest once the globe has no room
+            self::assertCount($player === null ? 1 : 0, $page->filter('#desk-more .desk-menu-foot--moved .desk-languages'));
+        }
+    }
+
+    public function testEveryStepOfTheBarHasItsStylesAndCommunityGoesLast(): void
+    {
+        $root = dirname(__DIR__, 2);
+        preg_match_all("/\\[('desk-[^\\]]+)\\]/", (string) file_get_contents($root . '/templates/desk_bar/_fit.html.twig'), $lists);
+        $styles = (string) file_get_contents($root . '/assets/styles/_desk-bar.scss');
+        self::assertCount(2, $lists[1]);
+        self::assertStringContainsString("@each \$word in events, leaderboards, marketplace, community {\n    @include desk-bar('.desk-moves-#{\$word}')", $styles);
+
+        foreach ($lists[1] as $list) {
+            $steps = explode(', ', str_replace("'", '', $list));
+            self::assertSame(['desk-moves-events', 'desk-moves-leaderboards', 'desk-moves-marketplace', 'desk-moves-tool', 'desk-moves-community'], array_values(array_filter($steps, static fn (string $step): bool => str_starts_with($step, 'desk-moves-'))));
+            self::assertSame(['desk-moves-community', 'desk-off'], array_slice($steps, -2));
+
+            foreach (array_diff($steps, ['desk-off', 'desk-moves-events', 'desk-moves-leaderboards', 'desk-moves-marketplace', 'desk-moves-community']) as $step) {
+                self::assertStringContainsString(sprintf("@include desk-bar('.%s') {", $step), $styles);
+            }
+        }
+    }
+
+    public function testATabletHasTheBarButNotYetOnThePagesOfOnlineEvents(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+
+        foreach (['/en/faq' => 1, '/_error/404' => 1, '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation' => 0, '/en/manage-round-results/' . OfficialResultsFixture::ROUND_GROUP_A => 0] as $address => $expected) {
+            $page = $browser->request('GET', $address);
+            self::assertCount(1, $page->filter('header.has-desk-bar'), $address);
+            self::assertCount($expected, $page->filter('header.has-tablet-bar'), $address);
+        }
+    }
+
+    public function testNothingIsDrawnBeforeItIsKnownWhatFits(): void
+    {
+        $browser = self::createClient();
+
+        // The second page has no header: nothing there may wait for one
+        foreach (['/en/faq' => 1, '/en/round-stopwatch/' . CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION => 0] as $address => $headers) {
+            $page = $browser->request('GET', $address);
+            $html = (string) $browser->getResponse()->getContent();
+
+            self::assertCount($headers, $page->filter('body > header'), $address);
+            self::assertSame('#desk-fitted', $page->filter('head > link[rel="expect"][blocking="render"]')->attr('href'));
+            self::assertCount(1, $page->filter('body > template#desk-fitted'), $address);
+            // Behind the script that decides, and before the page's own content
+            self::assertLessThan(strpos($html, '<main'), strpos($html, 'id="desk-fitted"'));
+
+            if ($headers === 1) {
+                self::assertLessThan(strpos($html, 'id="desk-fitted"'), strpos($html, 'window.fitDeskBar();'));
+            }
+        }
+    }
+
     public function testTheAppsKeepTheirHeader(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
         $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state')]);
         self::assertResponseIsSuccessful();
 
-        self::assertDoesNotMatchRegularExpression('/desk-|fitDeskBar|has-desk-bar/', (string) $browser->getResponse()->getContent());
+        self::assertDoesNotMatchRegularExpression('/desk-|fitDeskBar|has-(desk|tablet)-bar/', (string) $browser->getResponse()->getContent());
     }
 
     private function signedIn(string $player): KernelBrowser

@@ -18,6 +18,8 @@ use SpeedPuzzling\Web\Results\RelaxPuzzleSolve;
 use SpeedPuzzling\Web\Results\UnfinishedPuzzleResult;
 use SpeedPuzzling\Web\Services\CountryFilterOptions;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
+use SpeedPuzzling\Web\Services\PuzzleTimesInSteps;
+use SpeedPuzzling\Web\Services\PuzzleTimesList;
 use SpeedPuzzling\Web\Services\RelaxSolvesBoard;
 use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -32,6 +34,8 @@ use SpeedPuzzling\Web\Value\LineUpKind;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
 use SpeedPuzzling\Web\Value\LeaderboardWindow;
 use SpeedPuzzling\Web\Value\OwnBestOutlook;
+use SpeedPuzzling\Web\Value\PuzzleTimesFilter;
+use LogicException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -122,6 +126,20 @@ final class PuzzleTimes
      */
     #[LiveProp]
     public int $belowOwnRow = self::NEIGHBOURS;
+
+    /** Rows shown above the viewer's own row: more than its NEIGHBOURS once the gap was opened from their side ($inSteps) */
+    #[LiveProp]
+    public int $aboveOwnRow = self::NEIGHBOURS;
+
+    /**
+     * A tap brings only its new rows (PuzzleTimesRowsController), the ones that stand here are not drawn again. This component
+     * then draws the list as it opens, and anew after another tab, filter or chart (assets/controllers/times_board_controller.js)
+     */
+    private null|bool $inSteps = null;
+
+    /** Counts the charts chosen: with it the answer to an earlier tap finds no list to go into ($listMark) */
+    #[LiveProp]
+    public int $chartsChosen = 0;
 
     /**
      * The list the revealed rows belong to - the tab and its filters (keepTheRevealedRowsOfTheSameList()). Another list
@@ -341,6 +359,8 @@ final class PuzzleTimes
 
     private bool $isMember = false;
 
+    private null|LeaderboardWindow $window = null;
+
     // Back: the line about last time stood there
     private bool $stoodAsLastTime = false;
 
@@ -356,6 +376,8 @@ final class PuzzleTimes
         readonly private GetHiddenResults $getHiddenResults,
         readonly private TranslatorInterface $translator,
         readonly private RequestedKeptRows $requestedKeptRows,
+        readonly private PuzzleTimesList $puzzleTimesList,
+        readonly private PuzzleTimesInSteps $puzzleTimesInSteps,
     ) {
     }
 
@@ -371,6 +393,7 @@ final class PuzzleTimes
             $this->pagedList = $kept->list;
             $this->limit = max(self::DEFAULT_LIMIT, $kept->rows);
             $this->belowOwnRow = max(self::NEIGHBOURS, $kept->below);
+            $this->aboveOwnRow = $this->isInSteps() ? max(self::NEIGHBOURS, $kept->above) : self::NEIGHBOURS;
         }
     }
 
@@ -379,11 +402,71 @@ final class PuzzleTimes
      */
     public function getKeptRows(): null|string
     {
-        if ($this->limit === self::DEFAULT_LIMIT && $this->belowOwnRow === self::NEIGHBOURS && $this->isAsLastTime() === false) {
+        return self::keptRowsOf($this->pagedList, $this->limit, $this->aboveOwnRow, $this->belowOwnRow, $this->isAsLastTime());
+    }
+
+    public static function keptRowsOf(string $list, int $limit, int $above, int $below, bool $asLastTime): null|string
+    {
+        if ($limit === self::DEFAULT_LIMIT && $above === self::NEIGHBOURS && $below === self::NEIGHBOURS && $asLastTime === false) {
             return null;
         }
 
-        return new KeptRows($this->pagedList, $this->limit, below: $this->belowOwnRow, asLastTime: $this->isAsLastTime())->attribute(self::REMEMBERED_AS);
+        return new KeptRows($list, $limit, $above, $below, asLastTime: $asLastTime)->attribute(self::REMEMBERED_AS);
+    }
+
+    public function isInSteps(): bool
+    {
+        return $this->inSteps ??= $this->puzzleTimesInSteps->isOn();
+    }
+
+    /**
+     * The end of the ids the new rows go to: an answer that comes after the list was changed finds no place
+     */
+    public function getListMark(): string
+    {
+        return substr(md5($this->pagedList . '|' . $this->chartsChosen), 0, 8);
+    }
+
+    public function getWindow(): LeaderboardWindow
+    {
+        return $this->window ?? throw new LogicException('The rows are not there yet');
+    }
+
+    /**
+     * The list and the window on screen, for the forms of "Show more" and of the gap row (PuzzleTimesRowsController)
+     *
+     * @return array<string, int|string>
+     */
+    public function getRevealParams(): array
+    {
+        return self::revealParamsOf($this->getWindow(), $this->filter(), $this->getListMark(), $this->isAsLastTime());
+    }
+
+    /**
+     * @return array<string, int|string>
+     */
+    public static function revealParamsOf(LeaderboardWindow $window, PuzzleTimesFilter $filter, string $listMark, bool $asLastTime): array
+    {
+        return $filter->params() + [
+            'limit' => $window->limit(),
+            'below' => $window->belowOwnRow(),
+            'above' => $window->aboveOwnRow(),
+            'total' => $window->totalRows,
+            'own' => $window->ownPosition ?? '',
+            'list' => $listMark,
+            'last_time' => $asLastTime ? 1 : '',
+        ];
+    }
+
+    private function filter(): PuzzleTimesFilter
+    {
+        return new PuzzleTimesFilter(
+            onlyFirstTries: $this->onlyFirstTries,
+            onlyUnboxed: $this->onlyUnboxed,
+            onlyFavoritePlayers: $this->onlyFavoritePlayers,
+            onlyMyTeams: $this->onlyMyTeams,
+            country: CountryCode::fromCode($this->country),
+        );
     }
 
     /** The times start on the card's tab: the kind chosen last, the viewer's habit, a link that asks for a kind */
@@ -483,8 +566,8 @@ final class PuzzleTimes
     }
 
     /**
-     * The switch in the chart's corner: shows the other chart and remembers the choice for every puzzle page. The table
-     * stays as it is - no reset of the shown rows.
+     * The switch in the chart's corner: shows the other chart and remembers the choice for every puzzle page. The rows this
+     * component revealed stay; the ones a tap brought by itself ($inSteps) are not its own, the list starts from its top
      */
     #[LiveAction]
     public function changeChartView(#[LiveArg] string $view): void
@@ -493,6 +576,13 @@ final class PuzzleTimes
 
         if ($chartView === null) {
             return;
+        }
+
+        if ($chartView !== $this->chartView && $this->isInSteps()) {
+            $this->chartsChosen++;
+            $this->limit = self::DEFAULT_LIMIT;
+            $this->belowOwnRow = self::NEIGHBOURS;
+            $this->aboveOwnRow = self::NEIGHBOURS;
         }
 
         $this->chartView = $chartView;
@@ -601,14 +691,11 @@ final class PuzzleTimes
             default => $rawSoloAttempts,
         });
 
-        $soloPuzzleSolversGrouped = $this->leaderboardRows($rawSoloAttempts);
-        $duoPuzzleSolversGrouped = $this->leaderboardRows($rawDuoAttempts);
-        $teamPuzzleSolversGrouped = $this->leaderboardRows($rawTeamAttempts);
-
-        // Filter out private profiles (unless they belong to the logged user)
-        $soloPuzzleSolversGrouped = $this->puzzlesSorter->filterOutPrivateProfiles($soloPuzzleSolversGrouped, $loggedPlayerId);
-        $duoPuzzleSolversGrouped = $this->puzzlesSorter->filterOutPrivateProfiles($duoPuzzleSolversGrouped, $loggedPlayerId);
-        $teamPuzzleSolversGrouped = $this->puzzlesSorter->filterOutPrivateProfiles($teamPuzzleSolversGrouped, $loggedPlayerId);
+        $filter = $this->filter();
+        $activeCountry = $filter->country;
+        $soloPuzzleSolversGrouped = $this->puzzleTimesList->everybody($rawSoloAttempts, $filter, $loggedPlayerId);
+        $duoPuzzleSolversGrouped = $this->puzzleTimesList->everybody($rawDuoAttempts, $filter, $loggedPlayerId);
+        $teamPuzzleSolversGrouped = $this->puzzleTimesList->everybody($rawTeamAttempts, $filter, $loggedPlayerId);
 
         // Only pairs or only teams have a time: their list comes up, not an empty Solo one. A member's tab is the card's
         if ($this->opensWhereTheTimesAre && $this->isMember === false && $this->category === 'solo' && $soloPuzzleSolversGrouped === []) {
@@ -654,51 +741,17 @@ final class PuzzleTimes
             }
         }
 
-        $activeCountry = CountryCode::fromCode($this->country);
-
         $this->country = $activeCountry?->name;
 
-        if ($activeCountry !== null) {
-            $soloPuzzleSolversGrouped = $this->puzzlesSorter->filterByCountry($soloPuzzleSolversGrouped, $activeCountry);
-            $duoPuzzleSolversGrouped = $this->puzzlesSorter->filterByCountry($duoPuzzleSolversGrouped, $activeCountry);
-            $teamPuzzleSolversGrouped = $this->puzzlesSorter->filterByCountry($teamPuzzleSolversGrouped, $activeCountry);
+        $soloPuzzleSolversGrouped = $this->puzzleTimesList->narrowed($soloPuzzleSolversGrouped, $filter, $loggedProfile);
+        $duoPuzzleSolversGrouped = $this->puzzleTimesList->narrowed($duoPuzzleSolversGrouped, $filter, $loggedProfile);
+        $teamPuzzleSolversGrouped = $this->puzzleTimesList->narrowed($teamPuzzleSolversGrouped, $filter, $loggedProfile);
 
-            if ($this->category === 'group') {
-                $this->times = $teamPuzzleSolversGrouped;
-            } elseif ($this->category === 'duo') {
-                $this->times = $duoPuzzleSolversGrouped;
-            } else {
-                $this->times = $soloPuzzleSolversGrouped;
-            }
-        }
-
-        if ($this->onlyFavoritePlayers === true && $loggedProfile !== null) {
-            $favoritePlayers = $loggedProfile->favoritePlayers;
-
-            // Include logged user in their own favorites filter
-            if ($loggedPlayerId !== null) {
-                $favoritePlayers[] = $loggedPlayerId;
-            }
-
-            $soloPuzzleSolversGrouped = $this->puzzlesSorter->filterByFavoritePlayers($soloPuzzleSolversGrouped, $favoritePlayers);
-            $duoPuzzleSolversGrouped = $this->puzzlesSorter->filterByFavoritePlayers($duoPuzzleSolversGrouped, $favoritePlayers);
-            $teamPuzzleSolversGrouped = $this->puzzlesSorter->filterByFavoritePlayers($teamPuzzleSolversGrouped, $favoritePlayers);
-
-            if ($this->category === 'group') {
-                $this->times = $teamPuzzleSolversGrouped;
-            } elseif ($this->category === 'duo') {
-                $this->times = $duoPuzzleSolversGrouped;
-            } else {
-                $this->times = $soloPuzzleSolversGrouped;
-            }
-        }
-
-        if ($this->onlyMyTeams === true && $loggedPlayerId !== null && $this->category !== 'solo') {
-            $this->times = array_filter(
-                $this->times,
-                static fn(array $grouped): bool => $grouped[0] instanceof PuzzleSolversGroup && $grouped[0]->containsPlayer($loggedPlayerId),
-            );
-        }
+        $this->times = match ($this->category) {
+            'duo' => $this->puzzleTimesList->onlyMine($duoPuzzleSolversGrouped, $filter, $loggedPlayerId),
+            'group' => $this->puzzleTimesList->onlyMine($teamPuzzleSolversGrouped, $filter, $loggedPlayerId),
+            default => $soloPuzzleSolversGrouped,
+        };
 
         $totalTime = 0;
         $allTimes = [];
@@ -711,18 +764,13 @@ final class PuzzleTimes
         $count = count($this->times);
         $this->averageTime = (int) ($totalTime / max(1, $count));
 
-        $this->leaderTime = null;
-        $this->gapsToFaster = [];
+        $places = PuzzleTimesList::placesOf($this->times);
+        $this->ranks = $places->ranks;
+        $this->leaderTime = $places->leaderTime;
+        $this->gapsToFaster = $places->gapsToFaster;
 
         if ($count > 0) {
             sort($allTimes);
-            // A group read model types its time as nullable, the leaderboard query only returns timed rows
-            $timed = array_values(array_filter($allTimes, static fn(null|int $time): bool => $time !== null));
-
-            if ($timed !== []) {
-                $this->leaderTime = $timed[0];
-                $this->gapsToFaster = $this->gapsToClosestFaster($timed);
-            }
             $mid = intdiv($count, 2);
             $this->medianTime = $count % 2 === 0
                 ? (int) (($allTimes[$mid - 1] + $allTimes[$mid]) / 2)
@@ -770,7 +818,6 @@ final class PuzzleTimes
         $this->myFastestAttempt = null;
         $this->myBestWithOthers = null;
         $this->myBestWithOthersKind = null;
-        $this->myRowKey = null;
 
         if ($loggedPlayerId !== null) {
             $rawForCategory = match ($this->category) {
@@ -804,24 +851,12 @@ final class PuzzleTimes
                     }
                 }
             }
-
-            foreach ($this->times as $rowKey => $grouped) {
-                $first = $grouped[0];
-
-                if ($first instanceof PuzzleSolver && $first->playerId === $loggedPlayerId) {
-                    $this->myRowKey = $rowKey;
-                    break;
-                }
-
-                if ($first instanceof PuzzleSolversGroup && $first->containsPlayer($loggedPlayerId) === true) {
-                    $this->myRowKey = $rowKey;
-                    break;
-                }
-            }
         }
 
+        $this->myRowKey = PuzzleTimesList::ownRowKey($this->times, $loggedPlayerId);
+
         $listThatWasLeft = $this->pagedList;
-        $this->keepTheRevealedRowsOfTheSameList($activeCountry);
+        $this->keepTheRevealedRowsOfTheSameList($filter->listKey($this->category));
 
         if ($this->stoodAsLastTime && $this->pagedList === $listThatWasLeft) {
             $this->openedList = $this->listNow();
@@ -952,48 +987,14 @@ final class PuzzleTimes
     }
 
     /**
-     * One row per player or pair/team, led by its fastest time. Under the first tries / unboxed filter - solo, pairs
-     * and teams alike - only rows with such an attempt are left, led by it: otherwise a faster other attempt becomes
-     * the visible row and the first try / unboxed time stays hidden under the "show more" toggle
-     *
-     * @template T of PuzzleSolver|PuzzleSolversGroup
-     * @param array<T> $attempts
-     * @return array<string, non-empty-array<T>>
-     */
-    private function leaderboardRows(array $attempts): array
-    {
-        if ($this->onlyFirstTries === true) {
-            $attempts = $this->puzzlesSorter->sortByFirstTry($attempts);
-        } elseif ($this->onlyUnboxed === true) {
-            $attempts = $this->puzzlesSorter->sortByUnboxed($attempts);
-        } else {
-            $attempts = $this->puzzlesSorter->sortByFastest($attempts);
-        }
-
-        return $this->puzzlesSorter->filterGroupedByAttempt(
-            $this->puzzlesSorter->groupPlayers($attempts),
-            $this->onlyFirstTries,
-            $this->onlyUnboxed,
-        );
-    }
-
-    /**
      * Runs after the action of the request, so a tab switched by changeResultsCategory() counts as another list as well
      */
-    private function keepTheRevealedRowsOfTheSameList(null|CountryCode $activeCountry): void
+    private function keepTheRevealedRowsOfTheSameList(string $listKey): void
     {
-        $listKey = implode('|', [
-            $this->category,
-            $this->onlyFirstTries ? 'first-tries' : '',
-            $this->onlyUnboxed ? 'unboxed' : '',
-            $this->onlyFavoritePlayers ? 'favorites' : '',
-            $this->onlyMyTeams ? 'my-teams' : '',
-            $activeCountry->name ?? '',
-        ]);
-
         if ($this->pagedList !== '' && $this->pagedList !== $listKey) {
             $this->limit = self::DEFAULT_LIMIT;
             $this->belowOwnRow = self::NEIGHBOURS;
+            $this->aboveOwnRow = self::NEIGHBOURS;
         }
 
         $this->pagedList = $listKey;
@@ -1031,38 +1032,6 @@ final class PuzzleTimes
     }
 
     /**
-     * @param list<int> $sortedTimes
-     * @return array<string, int>
-     */
-    private function gapsToClosestFaster(array $sortedTimes): array
-    {
-        $leaderTime = $sortedTimes[0];
-
-        // Each distinct time -> the closest faster one; tied rows share it, nobody is faster in between
-        $closestFaster = [];
-        $previous = null;
-        foreach ($sortedTimes as $time) {
-            if ($time !== $previous) {
-                $closestFaster[$time] = $previous;
-                $previous = $time;
-            }
-        }
-
-        $gaps = [];
-        foreach ($this->times as $rowKey => $grouped) {
-            $time = $grouped[0]->time;
-            $faster = $time !== null ? ($closestFaster[$time] ?? null) : null;
-
-            // For rank 2 the closest faster time is the fastest one - the leader gap already says it
-            if ($time !== null && $faster !== null && $faster !== $leaderTime) {
-                $gaps[$rowKey] = $time - $faster;
-            }
-        }
-
-        return $gaps;
-    }
-
-    /**
      * Slicing happens after every filter and sort, so filters keep working on the whole leaderboard
      */
     private function sliceVisibleRows(): void
@@ -1070,11 +1039,13 @@ final class PuzzleTimes
         $rowKeys = array_keys($this->times);
         $myPosition = $this->myRowKey !== null ? array_search($this->myRowKey, $rowKeys, true) : false;
 
-        $window = new LeaderboardWindow(
+        $window = LeaderboardWindow::puzzle(
             totalRows: count($rowKeys),
             ownPosition: is_int($myPosition) ? $myPosition : null,
             limitAsked: $this->limit,
             belowOwnRowAsked: $this->belowOwnRow,
+            aboveOwnRowAsked: $this->aboveOwnRow,
+            inSteps: $this->isInSteps(),
         );
 
         if ($this->revealGapRequested === true) {
@@ -1093,22 +1064,7 @@ final class PuzzleTimes
 
         $this->limit = $window->limit();
         $this->belowOwnRow = $window->belowOwnRow();
-        $this->ranks = [];
-        $position = 0;
-        $rank = 0;
-        $previousTime = null;
-
-        foreach ($this->times as $rowKey => $grouped) {
-            $position++;
-            $time = $grouped[0]->time;
-
-            if ($position === 1 || $time !== $previousTime) {
-                $rank = $position;
-            }
-
-            $this->ranks[$rowKey] = $rank;
-            $previousTime = $time;
-        }
+        $this->window = $window;
 
         $this->visibleTimes = [];
         $this->gapsBefore = [];

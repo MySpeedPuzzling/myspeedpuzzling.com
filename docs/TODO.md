@@ -195,7 +195,8 @@ that would otherwise be forgotten. Newest section on top.
 
 ## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
 - [ ] The language gets the sign `lang` there too, not the globe (`world`): `desk_bar/_tools` and `desk_bar/_words`, on every page, those of online events too
-- [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
+- [ ] After 28 February 2027: also from 576 to 991 px on the pages of online events, the Results desk and the participants sheet (`tablet_bar_is_on()` and `has-tablet-bar` go)
+- [ ] Then only letters too large for the shortest bar still get the header of before (`html.desk-off`). Give them another answer and delete it: `.topbar`, `#navbarCollapse`, `desk-off`, the old half of `base.html.twig`, mode `dropdown` of `_account_menu_items.html.twig`
 
 ## The website's bar on a phone (`docs/design-system/phone-bar.md`, 2026-12-28)
 - [ ] `PHONE_BAR_WEB` to `everybody`, a few weeks later the switch and the old header below 576 px go
@@ -4599,6 +4600,14 @@ docs/features/puzzle-approvals.md "Adding a puzzle directly"
 - [ ] iPhone app, "Move to…" with three ticked puzzles: at the tap into the field the page behind scrolls by about 100 points and the
       window bounces once. Probably iOS itself; scrolling the page back while the keyboard is up was tried and dropped
       (`docs/features/mobile-apps/keyboard.md`). Try on the simulator.
+- [ ] One puzzle's times (`docs/features/puzzle-leaderboard-chart.md` "Update 2026-12-30"): at most about 150 rows in the page at a time, as in the
+      big collections. Not now, on purpose: this list has no search of its own, so the browser's own search would stop finding rows the
+      reader has opened, and the page grows only by what they tap for. Worth it once the list has a search, or if long lists still
+      feel heavy on phones with rows in steps
+- [ ] The same list: after "Show all" with a gap still open the focus goes to the sixth new row, not the first (`show_more_controller.js`
+      counts rows, the gap fills above the viewer's own). As before the steps
+- [ ] The same list draws the ring of a waiting gap button in `_times.scss`, because an element put in styles the whole page anew in Chrome.
+      Once the site's `:has()` rules no longer do that, `showRing()` (`button_ring.js`) can take over again
 - [ ] Marketplace cards: `offer_comment_controller.js` changes the page and reads a width card by card, as the cut comments did before
       #2115. The cards come in steps, so it stays small; one shared observer like `expandable_text_controller.js` when it is touched
 

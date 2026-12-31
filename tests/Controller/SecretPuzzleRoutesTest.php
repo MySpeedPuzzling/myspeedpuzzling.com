@@ -76,6 +76,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
     public static function guardedRoutes(): iterable
     {
         yield 'puzzle page' => ['/en/puzzle/{id}', true];
+        yield 'the further rows of its times' => ['/en/puzzle/{id}/times-rows/{category}', true];
         yield 'the puzzle\'s card' => ['/en/puzzle-card/{id}', true];
         yield 'marketplace puzzle page' => ['/en/marketplace/puzzle/{id}', true];
         yield 'suggest a change' => ['/en/puzzle/{id}/suggest-change', true];
@@ -106,7 +107,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
     {
         $browser = self::createClient();
         $puzzleId = $this->secretPuzzle();
-        $url = str_replace('{id}', $puzzleId, $path);
+        $url = str_replace(['{id}', '{category}'], [$puzzleId, 'solo'], $path);
 
         // A guest: nothing (404, or the sign-in page - never the puzzle)
         $browser->request('GET', $url);

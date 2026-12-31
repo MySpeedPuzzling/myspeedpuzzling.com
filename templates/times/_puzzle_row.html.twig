@@ -1,0 +1,45 @@
+{#-
+    One row of one puzzle's times (docs/features/puzzle-leaderboard-chart.md): on the page (PuzzleTimes) and in the rows a tap adds
+    (PuzzleTimesRowsController). A row opens the result detail in the modal.
+    Inputs: row_key, attempts (the row's results, the best one first), rank, leader_time, gap_to_faster (null|int), photos (int),
+      category ('solo' | 'duo' | 'group'), puzzle_id, social (result_social_for() of the rows, one statement each)
+-#}
+{%- set best = attempts[0] -%}
+{%- set people = best.players is defined ? best.players : [best] -%}
+{#- The row's result: applause + comments, the last of its facts (none on a masked row). A guest's sign-in returns to the puzzle -#}
+{%- set row_social -%}
+    {{- include('result_social/_compact_social.html.twig', {
+        time_id: best.timeId,
+        rx: social.rx[best.timeId|lower]|default(null),
+        rc: social.rc[best.timeId|lower]|default(null),
+        people: people,
+        return_url: path('puzzle_detail', {puzzleId: puzzle_id}),
+        surface: 'lb',
+    }) -}}
+{%- endset -%}
+{#- An imported result nobody has claimed already shows its team's name in the people cell - no fact repeating it -#}
+{%- set nobody_claimed = best.players is defined and best.players|filter(p => p.anonymousSlot is null) is empty -%}
+{%- set gap_to_leader = leader_time is not null and best.time > leader_time ? best.time - leader_time : null -%}
+{{ include('times/_row.html.twig', {
+    row_id: 'leaderboard-row-' ~ row_key,
+    place: rank|plain_number,
+    own: logged_user.profile is not null and logged_user.profile.playerId in people|map(person => person.playerId),
+    people: people,
+    team_name: best.teamName ?? null,
+    claim: {time_id: best.timeId, competition_id: best.competitionId},
+    pills: include('times/_pills.html.twig', {time: best}, with_context = false),
+    facts: include('times/_facts.html.twig', {
+        time: best,
+        attempts: attempts|length,
+        photos: photos,
+        is_pair: category == 'duo',
+        team_page_label: best.players is defined and not nobody_claimed ? (category == 'duo' ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans : null,
+    }, with_context = false),
+    social: row_social,
+    when: best,
+    behind_fastest: gap_to_leader,
+    behind_above: gap_to_faster ?? gap_to_leader,
+    value: best.time|puzzlingTime,
+    href: path('puzzle_result_detail', {timeId: best.timeId}),
+    label: 'puzzle_times.leaderboard.result_detail'|trans({'%time%': best.time|puzzlingTime}),
+}, with_context = false) }}

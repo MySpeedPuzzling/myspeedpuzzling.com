@@ -5,7 +5,7 @@
 
     list: null|string - a selector of the list's rows; the first new one gets the focus and a screen reader hears what came
       (show_more_controller.js); null = the list's own script does both
-    button: map - the button's attributes; with `href` it is a link
+    button: map - the button's attributes; with `href` it is a link, with `type: 'submit'` it sends the form around it
     words: null|string - when "Show more" does not say what of ("Load older messages")
     step: null|int - how many the next tap brings (never more than are left), null = not known
     shown, total: null|int - null = not known, nothing is said. Never a count query only for this
@@ -33,8 +33,8 @@
 
 >
     {%- set link = button.href is defined %}
-    <{{ link ? 'a' : 'button type="button"' }} class="btn btn-outline-secondary show-more-button" data-show-more-target="button"
-        {%- for name, value in button %} {{ name }}{% if value is not same as(true) %}="{{ value }}"{% endif %}{% endfor %}>
+    <{{ link ? 'a' : 'button' }}{% if not link %} type="{{ button.type ?? 'button' }}"{% endif %} class="btn btn-outline-secondary show-more-button" data-show-more-target="button"
+        {%- for name, value in button|filter((value, name) => link or name != 'type') %} {{ name }}{% if value is not same as(true) %}="{{ value }}"{% endif %}{% endfor %}>
         <span data-show-more-label>{{ step is null ? words|default('show_more'|trans) : 'show_more_end.step'|trans({'%count%': step}) }}</span>
         <span class="spinner-border spinner-border-sm d-none" aria-hidden="true" data-show-more-wheel{% if loading|default(null) %} data-loading="{{ loading }}"{% endif %}></span>
     </{{ link ? 'a' : 'button' }}>
@@ -44,8 +44,8 @@
             {%- if offers_all -%}
                 {%- set all_link = show_all.href is defined -%}
                 <span data-show-more-all>{{ 'show_more_end.stop'|trans }}
-                    <{{ all_link ? 'a' : 'button type="button"' }} class="show-more-all" data-show-more-target="button"
-                        {%- for name, value in show_all %} {{ name }}{% if value is not same as(true) %}="{{ value }}"{% endif %}{% endfor %}>
+                    <{{ all_link ? 'a' : 'button' }}{% if not all_link %} type="{{ show_all.type ?? 'button' }}"{% endif %} class="show-more-all" data-show-more-target="button"
+                        {%- for name, value in show_all|filter((value, name) => all_link or name != 'type') %} {{ name }}{% if value is not same as(true) %}="{{ value }}"{% endif %}{% endfor %}>
                         {{- 'show_more_end.all'|trans -}}
                     </{{ all_link ? 'a' : 'button' }}></span>
             {%- endif %}

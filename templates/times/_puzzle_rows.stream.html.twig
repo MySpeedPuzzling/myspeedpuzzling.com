@@ -1,0 +1,47 @@
+{#-
+    PuzzleTimesRowsController's answer to a tap: the controls with the new window first, so what is said about the rows is right the
+    moment they come (show_more_controller.js), then the new rows next to the ones on screen. After the gap row the announcer
+    moves the focus to the first new row and says what came; after "Show more" its own script does.
+-#}
+{%- set gap_id = 'puzzle-times-gap-' ~ list_mark -%}
+{%- set url = path('puzzle_times_rows', {puzzleId: puzzle_id, category: category}) -%}
+{%- set new_rows = in_the_gap|merge(at_the_end) -%}
+{%- set social = result_social_for(new_rows|map(attempts => attempts[0].timeId)) -%}
+{%- macro rows_html(rows, places, photo_counts, category, puzzle_id, social) -%}
+    {%- for row_key, attempts in rows -%}
+        {{ include('times/_puzzle_row.html.twig', {
+            row_key: row_key,
+            attempts: attempts,
+            rank: places.ranks[row_key],
+            leader_time: places.leaderTime,
+            gap_to_faster: places.gapsToFaster[row_key] ?? null,
+            photos: photo_counts[attempts[0].timeId] ?? 0,
+            category: category,
+            puzzle_id: puzzle_id,
+            social: social,
+        }, with_context = false) }}
+    {%- endfor -%}
+{%- endmacro -%}
+<turbo-stream action="replace" target="puzzle-times-more-{{ list_mark }}"><template>
+    {{- include('times/_puzzle_more.html.twig', {window: window, list_mark: list_mark, url: url, params: reveal_params, kept_rows: kept_rows}, with_context = false) -}}
+</template></turbo-stream>
+{%- if in_the_gap is not empty %}
+<turbo-stream action="{{ step == 'up' ? 'after' : 'before' }}" target="{{ gap_id }}"><template>{{ _self.rows_html(in_the_gap, places, photo_counts, category, puzzle_id, social) }}</template></turbo-stream>
+{%- endif %}
+{%- if at_the_end is not empty %}
+<turbo-stream action="append" target="puzzle-times-rows-{{ list_mark }}"><template>{{ _self.rows_html(at_the_end, places, photo_counts, category, puzzle_id, social) }}
+    {%- if unfinished_rows is not empty %}{{ include('times/_puzzle_unfinished_rows.html.twig', {rows: unfinished_rows, pieces_count: pieces_count, category: category}, with_context = false) }}{% endif -%}
+</template></turbo-stream>
+{%- endif %}
+{%- if window.gapsBefore is empty %}
+<turbo-stream action="remove" target="{{ gap_id }}"></turbo-stream>
+{%- else %}
+<turbo-stream action="replace" target="{{ gap_id }}"><template>
+    {{- include('times/_puzzle_gap_row.html.twig', {window: window, list_mark: list_mark, url: url, params: reveal_params}, with_context = false) -}}
+</template></turbo-stream>
+{%- endif %}
+{%- if step in ['down', 'up'] %}
+<turbo-stream action="update" target="puzzle-times-said-{{ list_mark }}"><template>
+    {{- include('leaderboards/_window_announcer.html.twig', {focus_id: 'leaderboard-row-' ~ (new_rows|keys|first), reveal: reveal, total: window.totalRows}, with_context = false) -}}
+</template></turbo-stream>
+{%- endif %}

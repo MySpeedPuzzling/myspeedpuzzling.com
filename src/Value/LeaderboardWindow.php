@@ -14,7 +14,8 @@ namespace SpeedPuzzling\Web\Value;
  *   The boards (design-spec §8.4) - top 25 rows, the gap row and "Show more" reveal at most 50 rows per tap:
  *   $window = LeaderboardWindow::board(totalRows, ownPosition, limitAsked (null = 25), belowOwnRowAsked (null = 2), aboveOwnRowAsked: (null = 2));
  *   The /ladder overview tables (top 10, no neighbours): LeaderboardWindow::board(..., topRows: LeaderboardWindow::OVERVIEW_TOP_ROWS, neighbours: 0)
- *   The puzzle page keeps new LeaderboardWindow(...) = top 100, the gap row reveals all of its rows, "Show more" 100.
+ *   The puzzle page: LeaderboardWindow::puzzle() = top 100, "Show more" 100, the gap row like the boards' (PUZZLE_TIMES_IN_STEPS)
+ *   or all of its rows.
  *   $window->revealGap() / ->showMore() / ->showAll()   new windows after the gap row / "Show more" / "Show all"
  *   $window->revealGapAbove()                          the boards' second gap button: the rows right above the viewer's
  *   $window->gapReveal(), ->showMoreReveal()           array{from, to} 1-based list positions the next tap shows (null = none):
@@ -67,7 +68,7 @@ final readonly class LeaderboardWindow
         public int $neighbours = self::NEIGHBOURS,
         // Rows "Show more" adds per tap
         public int $step = self::DEFAULT_LIMIT,
-        // Rows the gap row reveals per tap - null = every row it counts (the puzzle page)
+        // Rows the gap row reveals per tap - null = every row it counts (the puzzle page without steps)
         public null|int $gapStep = null,
         // Rows shown above the viewer's own row - null = $neighbours; grows with revealGapAbove()
         private null|int $aboveOwnRowAsked = null,
@@ -95,6 +96,28 @@ final readonly class LeaderboardWindow
             neighbours: $neighbours,
             step: self::BOARD_STEP,
             gapStep: self::BOARD_STEP,
+            aboveOwnRowAsked: $aboveOwnRowAsked,
+        );
+    }
+
+    /**
+     * The times of one puzzle: the top 100. In steps (PuzzleTimesRowsController) a long gap opens like on the boards, from both
+     * ends and at most 50 rows per tap; without them the gap row reveals every row it counts
+     */
+    public static function puzzle(
+        int $totalRows,
+        null|int $ownPosition,
+        int $limitAsked,
+        int $belowOwnRowAsked,
+        int $aboveOwnRowAsked,
+        bool $inSteps,
+    ): self {
+        return new self(
+            totalRows: $totalRows,
+            ownPosition: $ownPosition,
+            limitAsked: $limitAsked,
+            belowOwnRowAsked: $belowOwnRowAsked,
+            gapStep: $inSteps ? self::BOARD_STEP : null,
             aboveOwnRowAsked: $aboveOwnRowAsked,
         );
     }

@@ -23,7 +23,7 @@
 
             {% if adminComment is not null %}
                 <row>
-                    <columns>
+                    <columns class="typed-words">
                         {{ 'feature_request_declined.admin_comment'|trans({
                             '%adminComment%': adminComment|nl2br,
                         })|raw }}

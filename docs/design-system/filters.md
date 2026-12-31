@@ -204,7 +204,7 @@ His pick was for every list with filters. A sheet without the switch has its rea
   removed and no more than that moved in later, with no filter changed in between.
 - **Never all the rows first.** On a full load the rows, the pills and the count wait (`opens-later`, decided by `_remembered_opens.html.twig`): the room is kept, after a second there
   are grey rows (the Loading Rule), after three seconds without the script the whole list. Where the line about last time will come, its
-  room is kept above them (`opens-told`): one line, also where German takes two. A big collection
+  room is kept above them (`opens-told`): one line, also where German takes two; a list filtered in the browser has the line itself in the page, so there its own room. A big collection
   (`far_rows.js`) uses the same class. Without JavaScript the list is there at once.
   A list filtered in the browser decides it before its pills (`_list`), not at its rows: on a slow line the page is painted in between, and the pills
   stood there with nothing chosen. While a big list is still asked for, the line stands there already.

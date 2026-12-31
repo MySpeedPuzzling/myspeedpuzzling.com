@@ -1221,6 +1221,18 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
         font-size: .9375rem;
         content: '';
     }
+
+    // Filtered in the browser, the line itself is in the page: it keeps its own room, also where its words take two lines
+    &.opens-told .filter-place--script {
+        &::after {
+            content: none;
+        }
+
+        > .filter-note[hidden] {
+            display: flex !important;
+            visibility: hidden;
+        }
+    }
 }
 
 // The fields of a filter that has no choices of its own (a price from-to, faster than 25 PPM)

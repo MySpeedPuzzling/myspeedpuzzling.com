@@ -193,11 +193,31 @@
 }
 
 .ns-row-saved {
+    white-space: nowrap;
     color: $text;
     font-weight: $font-weight-medium;
 
     .ns-row-label > & {
         margin-left: .5rem;
+    }
+
+    // Behind a name that fills its line: the tick stands past the end and takes no room, the gap of the line included
+    &.is-tick {
+        display: inline-block;
+        width: 0;
+        margin-left: 0;
+
+        .bi {
+            margin: 0 0 0 .25rem;
+        }
+
+        .ns-row-head > & {
+            margin-left: -.5rem;
+
+            .bi {
+                margin-left: .5rem;
+            }
+        }
     }
 }
 

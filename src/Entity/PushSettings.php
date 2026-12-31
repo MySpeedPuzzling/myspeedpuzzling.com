@@ -42,17 +42,18 @@ class PushSettings
     }
 
     /**
+     * Only what was changed: a kind missing here stays as it is - a page may show only some of them, and one nobody
+     * touched is not stored as if it had been chosen (switchOnUnlessTurnedOff() would then never switch it on)
+     *
      * @param array<string, bool> $categories
      */
     public function change(array $categories): void
     {
-        $values = [];
-
         foreach (PushCategory::cases() as $category) {
-            $values[$category->value] = $categories[$category->value] ?? $category->enabledByDefault();
+            if (array_key_exists($category->value, $categories)) {
+                $this->categories[$category->value] = $categories[$category->value];
+            }
         }
-
-        $this->categories = $values;
     }
 
     /**
@@ -66,12 +67,6 @@ class PushSettings
             return;
         }
 
-        $values = [];
-
-        foreach (PushCategory::cases() as $case) {
-            $values[$case->value] = $case === $category ? true : $this->isEnabled($case);
-        }
-
-        $this->categories = $values;
+        $this->change([$category->value => true]);
     }
 }

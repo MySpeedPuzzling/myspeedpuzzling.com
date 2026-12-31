@@ -16,6 +16,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   screen: a line beside it.
 - **On a small phone** the button stays beside the words, which wrap; it goes under them only where they would get narrower than
   about 150 px.
+- **The settings** had a dark pill of their own for "Saved" until 30 December. "Saved" stands beside its switch, so the pill was only the
+  way out for a switch without a row: now that is this message. A failure is never said here: it must stay until a save works.
 
 ### Closing a message (28 December)
 

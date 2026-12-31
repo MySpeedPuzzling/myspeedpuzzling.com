@@ -131,25 +131,39 @@ final class PushNotificationSettingsController extends AbstractController
                 return $this->redirectToRoute('push_notification_settings', status: Response::HTTP_SEE_OTHER);
             }
 
-            $chosen = $request->request->all('categories');
-            // Saving keeps the stored value of every category the page did not show (D-push-keep): a hidden category
-            // missing from the POST must never read as "switched off"
-            $stored = $this->getPushTargets->settingsOf($player->playerId);
-            $shown = $this->shownCategories();
-            $categories = [];
-
-            foreach (PushCategory::cases() as $category) {
-                $categories[$category->value] = in_array($category, $shown, true)
-                    ? ($chosen[$category->value] ?? null) === '1'
-                    : $stored[$category->value];
-            }
-
-            $this->messageBus->dispatch(new EditPushSettings($player->playerId, $categories));
+            $this->messageBus->dispatch(new EditPushSettings($player->playerId, $this->changedCategories($request, $player->playerId)));
 
             return $this->saved($autosave, 'push');
         }
 
         return $this->renderPage($request, $player->playerId, $inAppForm, $emailForm);
+    }
+
+    /**
+     * What the player flipped, never a category the page did not show (D-push-keep): missing from the POST must not read as
+     * "switched off". The script names the switches (`changed[]`), a form sent without it is compared with what is stored.
+     *
+     * @return array<string, bool>
+     */
+    private function changedCategories(Request $request, string $playerId): array
+    {
+        $chosen = $request->request->all('categories');
+        $named = $request->request->all()['changed'] ?? null;
+        $stored = $this->getPushTargets->settingsOf($playerId);
+        $changed = [];
+
+        foreach ($this->shownCategories() as $category) {
+            $on = ($chosen[$category->value] ?? null) === '1';
+            $isChanged = is_array($named)
+                ? in_array("categories[{$category->value}]", $named, true)
+                : $on !== $stored[$category->value];
+
+            if ($isChanged) {
+                $changed[$category->value] = $on;
+            }
+        }
+
+        return $changed;
     }
 
     /**

@@ -79,7 +79,7 @@ the name is recognised, and nobody can read or guess the name from the database:
 | Participants sheet | Name, country, e-mail, phone, "show the name" and linking a profile are refused (`name_deleted`). Note and External ID stay open. |
 
 Also deleted: the person's country, e-mail, phone, note, registration answers, links, the change trail of the sheet and the
-link log, the organiser's stored read of the results sheet (read again by "Check sheet"), and the partner's name in kept copies
+link log, the organiser's stored read of the results sheet (read again by "Check sheet") and the problems it found in it, and the partner's name in kept copies
 of results (`NamesInKeptCopies`) unless one of the partner places was unticked. In those copies only a guest loses the name: a
 player with an account of the same name keeps theirs.
 
@@ -100,7 +100,7 @@ of an unconfirmed registration within 24 hours, a drawn share picture within 48.
 ## Guards
 
 - `tests/DeletePersonNameEverywhereTest.php` - writes a made-up person into every place, deletes the name and reads every text
-  and JSON column of the database for it. **A new column with "name" in it fails there until somebody decides about it.**
+  and JSON column of the database for it. **A new column with "name" in it, and every new JSON column, fails there until somebody decides about it.**
 
 - `tests/HiddenNamesCoverageTest.php` - every statement that reads a participant's name asks who is hidden, or says why its
   readers may see it.

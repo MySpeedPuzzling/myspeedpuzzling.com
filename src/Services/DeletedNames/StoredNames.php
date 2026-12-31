@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRegistrationNamedPuzzler;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\CompetitionTeamWish;
 use SpeedPuzzling\Web\Entity\EventImportedResult;
+use SpeedPuzzling\Web\Entity\EventResultsSheetTab;
 use SpeedPuzzling\Web\Entity\GuestLinkRequest;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
 use SpeedPuzzling\Web\Entity\LeagueEntrant;
@@ -70,6 +71,7 @@ readonly final class StoredNames
         $participantIds = [];
         $competitionIds = [];
         $partners = [];
+        $tabs = [];
 
         foreach ($places as $place) {
             if ($place->competitionId !== null) {
@@ -92,7 +94,9 @@ readonly final class StoredNames
                     break;
 
                 case NamePlaceKind::ImportedResult:
-                    $this->importedResult($this->find(EventImportedResult::class, $place), $withoutName);
+                    $imported = $this->find(EventImportedResult::class, $place);
+                    $tabs[] = $imported->tab;
+                    $this->importedResult($imported, $withoutName);
                     break;
 
                 case NamePlaceKind::UnofficialResult:
@@ -147,6 +151,9 @@ readonly final class StoredNames
             }
         }
 
+        // Also a row of the organiser's sheet that was never imported
+        $this->resultsSheets([...$tabs, ...$this->entityManager->getRepository(EventResultsSheetTab::class)->findBy(['competition' => array_keys($competitionIds)])], $withoutName);
+
         // The unlinking above wrote its own row of the log with the name, so the log and the statements below come after it
         $this->entityManager->flush();
 
@@ -200,10 +207,26 @@ readonly final class StoredNames
 
             $imported->deleteName($withoutName($written), $this->deletedNamesInResultsSheet->keyFor($imported->teamKey));
         }
+    }
+
+    /**
+     * @param list<EventResultsSheetTab> $tabs
+     * @param \Closure(string): string $withoutName
+     */
+    private function resultsSheets(array $tabs, \Closure $withoutName): void
+    {
+        $sheets = [];
+
+        foreach ($tabs as $tab) {
+            $tab->deleteNameInProblems($withoutName);
+            $sheets[$tab->sheet->id->toString()] = $tab->sheet;
+        }
 
         // Each holds the organiser's whole sheet as it was read: "Check sheet" reads it again
-        foreach ($this->checkRepository->olderThanLatest($first->tab->sheet, 0) as $check) {
-            $this->checkRepository->delete($check);
+        foreach ($sheets as $sheet) {
+            foreach ($this->checkRepository->olderThanLatest($sheet, 0) as $check) {
+                $this->checkRepository->delete($check);
+            }
         }
     }
 

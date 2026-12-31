@@ -72,6 +72,61 @@ final class DeletePersonNameEverywhereTest extends WebTestCase
         'puzzling_team_member.guest_name', 'stopwatch_person.guest_name', 'table_spot.player_name', 'wjpc_participant.name',
     ];
 
+    /** JSON says nothing by the name of its column, so every one of them is here or below: these hold typed names */
+    private const array JSON_DELETED = [
+        'event_results_sheet_tab.problems', 'hidden_result.payload', 'online_check_in_request.teams', 'participant_sheet_change_receipt.changes',
+        'participant_sheet_change_receipt.outcomes', 'puzzle_solving_time.team', 'result_auto_removal.snapshot', 'results_import_check.snapshot',
+        'round_unofficial_result.names', 'solving_time_graveyard.snapshot',
+    ];
+
+    private const array JSON_NOT_DELETED = [
+        // Accounts
+        'result_duplicate_case.snapshot', 'store_subscription.last_snapshot', 'store_subscription.owner_history', 'wjpf_identity.last_response',
+        'player.favorite_players',
+        // What a player keeps for themselves
+        'collection_item.custom_values', 'data_import.standing_answers', 'data_import_group_answer.also', 'data_import_row.answers', 'data_import_row.cells',
+        'data_import_row.made', 'data_import_row.parsed', 'data_import_sheet.value_answers', 'player_custom_field.choices', 'previously_owned_puzzle.custom_values',
+        'solving_time_custom_values.custom_values', 'unlisted_result.made', 'unlisted_result.people',
+        // The organiser's own words, for a person to rewrite
+        'competition_display.design', 'competition_display_control.recent_messages', 'competition_page_section.content', 'online_stage.overlays', 'online_venue.door',
+        // Goes with its whole row
+        'guest_registration.own_answers',
+        // Ids, numbers, codes, puzzles and settings
+        'admin_two_factor.backup_code_hashes', 'artist.links', 'artist.other_names', 'auth_audit_log.metadata', 'box_text_mismatch.box_values',
+        'box_text_mismatch.evidence', 'candidate_player_taste.state', 'community_player_stats.monthly_solves', 'community_scope_stats.monthly_solves',
+        'competition.event_types', 'competition.online_door', 'competition_advancement_step.source_round_ids', 'competition_advancement_step.target_by_source',
+        'competition_advancement_step.target_round_ids', 'competition_display.follow_round_ids', 'competition_participant_round.result_puzzles',
+        'competition_registration_answer.option_ids', 'competition_registration_question.options', 'competition_round.generated_name', 'competition_round.table_labels',
+        'competition_series.event_types', 'competition_standing.round_ids', 'competition_team.result_puzzles', 'competition_time_proposal.puzzle_choice',
+        'copy_photo.upload_metadata', 'data_import.pairing_counters', 'data_import_batch.partner_results', 'data_import_batch.skipped',
+        'data_import_group_answer.answered_row_ids', 'data_import_person.example_row_ids', 'data_import_puzzle.brand_codes', 'data_import_puzzle.candidates',
+        'data_import_puzzle.eans', 'data_import_row.open_questions', 'data_import_row.problems', 'data_import_sheet.hints', 'data_import_sheet.mapping',
+        'data_import_sheet.options', 'data_import_undo.partner_player_ids', 'duplicate_puzzle_signal.reasons', 'event_as_told.changes', 'event_as_told.known',
+        'event_photo.upload_metadata', 'feed_event.facts', 'feed_event.participant_ids', 'feed_settings.dismissed_beaten', 'feed_settings.hidden_player_ids',
+        'feed_settings.kinds', 'feed_settings.piece_buckets', 'finished_photo_analysis.result', 'group_prediction_fit.parameters', 'guest_registration.round_ids',
+        'hidden_result.member_player_ids', 'image_estimate_evaluation.by_k', 'image_estimate_evaluation.groups', 'image_estimate_evaluation.overall',
+        'import_layout.content', 'import_layout.headers', 'league.rules', 'league_ranking_event_pair.brought', 'league_ranking_event_pair.other',
+        'league_ranking_taken_out.scopes', 'oauth2_client_request.redirect_uris', 'oauth2_client_request.requested_scopes', 'oauth2_user_consent.scopes',
+        'online_advance_event.payload', 'online_check_in_request.came_with', 'online_check_in_request.partners_to_confirm', 'online_entry.flags',
+        'online_entry_event.payload', 'online_entry_media.manifest', 'online_entry_media.verdict', 'online_giveaway.excluded_participant_ids',
+        'online_giveaway_winner.pool', 'online_media_check.details', 'online_media_check.gaps', 'online_stage.on_air', 'online_stage.screen', 'online_stage.spotlight',
+        'organization.social_links', 'partner_listing.co_member_ids', 'partner_listing.custom_strengths', 'partner_listing.languages', 'partner_listing.looking_for',
+        'partner_listing.strengths', 'photo_stash_entry.browser_metadata', 'player.my_data_columns', 'player.sell_swap_list_settings', 'player_insights_snapshot.data',
+        'player_year_recap.payload', 'prediction_model_fit.parameters', 'previously_owned_puzzle.collection_names', 'push_settings.categories',
+        'push_settings.lock_screen', 'puzzle.alternative_names', 'puzzle.image_upload_metadata', 'puzzle_box.alternative_names', 'puzzle_box_change_request.original',
+        'puzzle_box_change_request.proposed_alternative_names', 'puzzle_box_change_request.puzzles_to_add', 'puzzle_box_change_request.puzzles_to_remove',
+        'puzzle_box_change_request.went_in', 'puzzle_box_suggestion.puzzle_ids', 'puzzle_change_request.original_alternative_names',
+        'puzzle_change_request.original_artists', 'puzzle_change_request.proposed_alternative_names', 'puzzle_change_request.proposed_artists',
+        'puzzle_change_request.proposed_image_upload_metadata', 'puzzle_change_request.tags', 'puzzle_difficulty_estimate.picture_factors',
+        'puzzle_difficulty_estimate_model.evaluation', 'puzzle_image_analysis.result', 'puzzle_merge_audit.snapshot_after', 'puzzle_merge_audit.snapshot_before',
+        'puzzle_merge_request.merged_puzzle_ids', 'puzzle_merge_request.reported_duplicate_puzzle_ids', 'puzzle_merge_request.reported_name_languages',
+        'puzzle_moderation_decision.details', 'puzzle_rating_times.best_times', 'puzzle_rating_times.first_attempt_times',
+        'puzzle_solving_time.finished_puzzle_photo_upload_metadata', 'result_photo.upload_metadata', 'result_review_contact.case_ids',
+        'result_review_contact.removal_ids', 'result_review_contact.suspicious_notice_ids', 'results_import_log.events', 'stopwatch.laps', 'suspicious_time_case.reasons',
+        'suspicious_time_case.reasons_shown', 'suspicious_time_decision.reasons_shown', 'suspicious_time_decision.snapshot', 'unlisted_ownership.made',
+        'unlisted_puzzle.brand_codes', 'unlisted_puzzle.eans', 'wjpc_participant.rounds', 'year_recap_community.payload',
+    ];
+
     private KernelBrowser $browser;
     private Connection $database;
 
@@ -93,6 +148,17 @@ SQL);
 
         self::assertSame([], array_values(array_diff($columns, self::DELETED, self::NOT_DELETED)), 'Can it hold the name of somebody at an event? Then GetPlacesOfName + StoredNames, and a row in seedEverywhere().');
         self::assertSame([], array_values(array_diff([...self::DELETED, ...self::NOT_DELETED], $columns)), 'These columns are gone.');
+
+        /** @var list<string> $jsonColumns */
+        $jsonColumns = $this->database->fetchFirstColumn(<<<SQL
+SELECT c.table_name || '.' || c.column_name FROM information_schema.columns c
+INNER JOIN information_schema.tables t ON t.table_name = c.table_name AND t.table_schema = c.table_schema AND t.table_type = 'BASE TABLE'
+WHERE c.table_schema = 'public' AND c.data_type IN ('json', 'jsonb', 'ARRAY')
+ORDER BY 1
+SQL);
+
+        self::assertSame([], array_values(array_diff($jsonColumns, self::JSON_DELETED, self::JSON_NOT_DELETED)), 'Can somebody type a name into it? Then GetPlacesOfName or StoredNames, and a row in seedEverywhere(). Else say so in JSON_NOT_DELETED.');
+        self::assertSame([], array_values(array_diff([...self::JSON_DELETED, ...self::JSON_NOT_DELETED], $jsonColumns)), 'These JSON columns are gone.');
     }
 
     public function testTheNameIsGoneFromEveryColumnAndEverythingElseStays(): void
@@ -101,6 +167,7 @@ SQL);
         $before = $this->columnsWith('quixotine');
         // Every place the test knows about was really written
         self::assertGreaterThanOrEqual(28, count($before), implode(', ', $before));
+        self::assertSame([], array_values(array_diff(self::JSON_DELETED, $before)), 'Not seeded');
         $results = $this->database->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time');
         $entries = $this->database->fetchAllAssociative('SELECT id, result_seconds, table_number FROM competition_participant_round ORDER BY id');
 
@@ -308,9 +375,15 @@ SQL);
         ));
         $snapshot = json_encode(['team' => ['puzzlers' => [['player_name' => self::NAME]]]], JSON_THROW_ON_ERROR);
         $this->database->insert('solving_time_graveyard', ['id' => $id(), 'solving_time_id' => $id(), 'deleted_at' => $now, 'deleted_via' => 'user', 'snapshot' => $snapshot]);
+        $this->database->insert('result_duplicate_case', ['id' => $case = $id(), 'time_a_id' => $id(), 'time_b_id' => $id(), 'status' => 'resolved', 'tier' => 'certain', 'kind' => 'same_tracker', 'detected_at' => $now, 'detected_by' => 'test', 'snapshot' => '{}', 'player_id' => PlayerFixture::PLAYER_REGULAR]);
+        $this->database->insert('result_auto_removal', ['id' => $id(), 'removed_time_id' => $id(), 'kept_time_id' => $id(), 'case_id' => $case, 'snapshot' => $snapshot, 'removed_at' => $now, 'player_id' => PlayerFixture::PLAYER_REGULAR]);
+        $this->database->insert('hidden_result', ['id' => $id(), 'member_player_ids' => '[]', 'kind' => 'finished', 'payload' => json_encode(['group_players' => ['#admin', self::NAME]], JSON_THROW_ON_ERROR), 'release_at' => '2027-01-10 10:00:00', 'status' => 'waiting', 'created_at' => $now, 'player_id' => PlayerFixture::PLAYER_REGULAR, 'puzzle_id' => PuzzleFixture::PUZZLE_1500_02]);
 
         // The organiser's sheets
-        $this->importResults();
+        [$source] = $this->importResults();
+        $problems = [['code' => 'unreadable_time', 'detail' => self::NAME . ': 0:5x', 'line' => 7], ['code' => 'no_teams', 'detail' => null, 'line' => null]];
+        $this->database->executeStatement('UPDATE event_results_sheet_tab SET problems = :problems WHERE sheet_id = :sheet', ['problems' => json_encode($problems, JSON_THROW_ON_ERROR), 'sheet' => $source->id->toString()]);
+        $this->database->insert('results_import_check', ['id' => $id(), 'source_id' => $source->id->toString(), 'snapshot' => json_encode(['rows' => [[self::NAME]]], JSON_THROW_ON_ERROR), 'checked_at' => $now]);
         $ranking = $this->rankingOf($data);
         $this->database->executeStatement('UPDATE league_ranking_person SET shown_name = :shown WHERE league_id = :league AND name = :name', ['shown' => 'Quixotine Zelda', 'league' => $ranking, 'name' => self::NAME]);
         $this->database->insert('league_ranking_taken_out', ['id' => $id(), 'name' => self::NAME, 'name_key' => 'zelda quixotine', 'scopes' => '[]', 'taken_out_at' => $now, 'league_id' => $ranking]);

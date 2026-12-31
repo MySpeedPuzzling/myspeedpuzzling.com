@@ -23,6 +23,9 @@ Shipped: *a puzzle from your wishlist*, *your month is ready*. To come: *a year 
 - **The bell's number does not pay for them**: it is counted on every page of everybody, and planning what a quiet notice asks takes longer than
   the count itself. So the count only sees whether such a line is among the unread ones, and asks again with their conditions
   (`GetNotifications::quietRowsShown()`) once there is one. The list always asks.
+- **Many yeses**: a job that asks about each person reads outside a transaction, 200 people at a time (`GetUntoldReaders::PORTION`), and writes each
+  portion in a short one of its own, under a lock and asked again who was not told yet - no deploy waits behind the reading, a run that stops
+  midway keeps what it told, and two runs side by side tell nobody twice (`TellMonthReady` → `TellPortionOfMonthReady`).
 - The apps in use have no Android channel for them: they borrow one (`PushCategory::androidChannel()`).
 
 A new one: a case of `QuietNotice`, `NotificationKind`, `PushCategory` and `NotificationType`, its switch, `quiet_notice.<kind>.*` in six

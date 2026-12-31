@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
 use SpeedPuzzling\Web\Message\AnswerQuietNotice;
 use SpeedPuzzling\Web\Message\TellWishlistOffers;
 use SpeedPuzzling\Web\MessageHandler\RecordListingInFeedWhenListed;
+use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
 use SpeedPuzzling\Web\Tests\PushPhoneSeeding;
 use SpeedPuzzling\Web\Tests\QuietNoticeTesting;

@@ -9,11 +9,10 @@ use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\MonthReadyToTell;
 use SpeedPuzzling\Web\Value\CountryCode;
-use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\QuietNotice;
 
 /**
- * Everybody who said yes to "your month is ready" and was not told of this one yet (docs/features/quiet-notices.md)
+ * Everybody who said yes to "your month is ready", and who of them was not told of this one yet (docs/features/quiet-notices.md)
  */
 readonly final class GetMonthReadyToTell
 {
@@ -22,13 +21,14 @@ readonly final class GetMonthReadyToTell
 
     public function __construct(
         private Connection $database,
+        private GetUntoldReaders $getUntoldReaders,
     ) {
     }
 
     /**
      * @return list<MonthReadyToTell>
      */
-    public function all(DateTimeImmutable $now): array
+    public function all(): array
     {
         $utc = new DateTimeZone('UTC');
 
@@ -40,17 +40,9 @@ FROM quiet_notice_answer answer
 INNER JOIN player ON player.id = answer.player_id
 WHERE answer.notice = :notice
     AND answer.is_on = true
-    AND NOT EXISTS (
-        SELECT 1 FROM notification told
-        WHERE told.player_id = answer.player_id AND told.type = :told AND told.notified_at > :toldAfter
-    )
 ORDER BY answer.player_id
 SQL,
-            [
-                'notice' => QuietNotice::MonthReady->value,
-                'told' => NotificationType::MonthReady->value,
-                'toldAfter' => $now->setTimezone($utc)->modify('-' . self::TOLD_WITHIN_DAYS . ' days')->format('Y-m-d H:i:s'),
-            ],
+            ['notice' => QuietNotice::MonthReady->value],
         );
 
         return array_map(static fn (array $row): MonthReadyToTell => new MonthReadyToTell(
@@ -59,5 +51,15 @@ SQL,
             country: CountryCode::fromCode($row['country']),
             saidYesAt: new DateTimeImmutable($row['answered_at'], $utc),
         ), $rows);
+    }
+
+    /**
+     * @param list<string> $readerIds a portion of them (GetUntoldReaders)
+     *
+     * @return list<string>
+     */
+    public function untold(array $readerIds, DateTimeImmutable $now): array
+    {
+        return $this->getUntoldReaders->among($readerIds, QuietNotice::MonthReady, $now->modify('-' . self::TOLD_WITHIN_DAYS . ' days'));
     }
 }

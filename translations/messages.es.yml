@@ -2124,6 +2124,7 @@ competition_referees:
   "settings": "Ajustes de notificaciones"
   "title": "Notificaciones"
   "time_added_with_you": "%name% añadió tu resultado compartido de %puzzle%"
+  "time_added_with_you_secret": "%name% añadió un resultado contigo. El puzzle aún es secreto."
   "group_time_edited": "editó tu resultado compartido de"
   "group_time_edited_now": "el tiempo ahora es"
   "no_notifications": "Aquí estarán tus notificaciones. Sigue a puzzleros y sus nuevos tiempos estarán aquí."
@@ -20968,6 +20969,7 @@ native_app:
             messages: "Mensajes"
             marketplace: "Mercado y préstamos"
             together: "Puzzles en compañía"
+            added_with_you: "Un resultado nuevo contigo"
             events: "Eventos y resultados"
             catalogue: "Base de datos de puzzles"
             followed: "Gente que sigues"
@@ -20991,7 +20993,10 @@ native_app:
                 help: "Solicitudes de tus puzzles, respuestas a las tuyas, puzzles prestados y devueltos, valoraciones"
             together:
                 label: "Puzzles en compañía"
-                help: "Buscador de compañeros, parejas y equipos, resultados que otros añaden contigo"
+                help: "Buscador de compañeros, parejas y equipos, cambios en los resultados que compartes"
+            added_with_you:
+                label: "Resultados añadidos contigo"
+                help: "Cuando alguien añade un resultado de pareja o equipo en el que estás"
             events:
                 label: "Eventos y resultados"
                 help: "Resultados oficiales, listas de participantes de eventos y tus importaciones de hojas de cálculo"

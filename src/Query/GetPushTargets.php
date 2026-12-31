@@ -138,16 +138,8 @@ SQL,
 
     private static function isEnabled(null|string $categoriesJson, PushCategory $category): bool
     {
-        if ($categoriesJson === null) {
-            return $category->enabledByDefault();
-        }
+        $categories = $categoriesJson === null ? null : json_decode($categoriesJson, true);
 
-        $categories = json_decode($categoriesJson, true);
-
-        if (is_array($categories) && is_bool($categories[$category->value] ?? null)) {
-            return $categories[$category->value];
-        }
-
-        return $category->enabledByDefault();
+        return $category->isOnIn(is_array($categories) ? $categories : []);
     }
 }

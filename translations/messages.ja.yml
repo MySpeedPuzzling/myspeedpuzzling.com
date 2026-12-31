@@ -858,6 +858,7 @@ sending:
   "unfinished": "未完成: %pieces%"
   "new_notification": "新しい通知"
   "time_added_with_you": "%name%が共有の記録を追加しました：%puzzle%"
+  "time_added_with_you_secret": "%name%があなたと一緒の結果を追加しました。パズルはまだ秘密です。"
   "group_time_edited": "が共有の記録を編集しました："
   "group_time_edited_now": "現在のタイム："
   "lending":
@@ -20957,6 +20958,7 @@ native_app:
             messages: "メッセージ"
             marketplace: "マーケットと貸し借り"
             together: "一緒にパズル"
+            added_with_you: "あなたと一緒の新しい結果"
             events: "イベントと結果"
             catalogue: "パズルデータベース"
             followed: "フォロー中の人"
@@ -20980,7 +20982,10 @@ native_app:
                 help: "あなたのパズルへのリクエスト、あなたのリクエストへの返答、貸し出し・返却されたパズル、評価"
             together:
                 label: "一緒にパズル"
-                help: "パートナー探し、ペアとチーム、他の人があなたと一緒に追加した結果"
+                help: "パートナー探し、ペアとチーム、共有の結果の変更"
+            added_with_you:
+                label: "あなたと一緒の結果"
+                help: "あなたが参加したペアやチームの結果を誰かが追加したとき"
             events:
                 label: "イベントと結果"
                 help: "公式結果、イベントの参加者リスト、スプレッドシートのインポート"

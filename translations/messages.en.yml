@@ -2638,6 +2638,7 @@ notifications:
     settings: "Notification settings"
     title: "Notifications"
     time_added_with_you: "%name% added your shared result for %puzzle%"
+    time_added_with_you_secret: "%name% added a result with you. The puzzle is still a secret."
     group_time_edited: "edited your shared result for"
     group_time_edited_now: "the time is now"
     no_notifications: "Your notifications will be here. Follow puzzlers to see their new times here."
@@ -21221,6 +21222,7 @@ native_app:
             messages: "Messages"
             marketplace: "Marketplace and lending"
             together: "Puzzling together"
+            added_with_you: "A new result with you"
             events: "Events and results"
             catalogue: "Puzzle database"
             followed: "People you follow"
@@ -21244,7 +21246,10 @@ native_app:
                 help: "Requests for your puzzles, answers to yours, lent and returned puzzles, ratings"
             together:
                 label: "Puzzling together"
-                help: "Partner finder, pairs and teams, results others add with you"
+                help: "Partner finder, pairs and teams, changes to results you share"
+            added_with_you:
+                label: "Results added with you"
+                help: "When somebody adds a pair or team result with you"
             events:
                 label: "Events and results"
                 help: "Official results, event participant lists and your spreadsheet imports"

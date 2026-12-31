@@ -486,6 +486,14 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertGreaterThan(0, $crawler->filter('.ntf-times-line .lb-avatar')->count(), 'No line with a face - no canary.');
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the added time and the line for the times');
 
+        // The same row while the puzzle is secret: a sentence of its own, with the name alone
+        $hidePuzzle = 'UPDATE puzzle SET hide_until = CAST(:until AS timestamp) WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)';
+        $connection->executeStatement($hidePuzzle, ['until' => TestClock::now()->modify('+2 days')->format('Y-m-d H:i:s'), 'time' => PuzzleSolvingTimeFixture::TIME_01]);
+        $row = $browser->request('GET', '/en/notifications')->filter('.ntf-row[data-type="TimeAddedWithYou"]');
+        self::assertStringContainsString(self::PAYLOAD . ' added a result with you.', $row->text(), 'No name in the secret puzzle\'s row - no canary.');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the added time of a secret puzzle');
+        $connection->executeStatement($hidePuzzle, ['until' => null, 'time' => PuzzleSolvingTimeFixture::TIME_01]);
+
         // "Faster than you": PLAYER_REGULAR's (payload-named) finish beats PLAYER_WITH_STRIPE's earlier best
         /** @var string $puzzle */
         $puzzle = $connection->fetchOne('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) AND p.hide_until IS NULL ORDER BY id LIMIT 1');

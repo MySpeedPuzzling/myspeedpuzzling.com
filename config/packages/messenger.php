@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\EndStoppedStopwatchCard;
 use SpeedPuzzling\Web\Message\SendStopwatchCards;
 use SpeedPuzzling\Web\Message\PushCatalogueDecisions;
 use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
+use SpeedPuzzling\Web\Message\PushTimeAddedWithYou;
 use SpeedPuzzling\Web\Message\PublishNotificationCounts;
 use SpeedPuzzling\Web\Message\DeleteOnlineReferenceImage;
 use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
@@ -285,6 +286,7 @@ return App::config([
                 // transaction (HandledOutsideTransaction); a busy provider is tried again by the transport's backoff, a push
                 // older than an hour is dropped instead. NotificationCreated rides the Events\* rule below
                 PushFollowedPlayerTime::class => 'async',
+                PushTimeAddedWithYou::class => 'async',
                 // Decided suggestions of a player, 10 minutes after the last one - delayed
                 PushCatalogueDecisions::class => 'async',
                 // The live bell of a time's followers (more than PublishNotificationCountsMiddleware::INLINE_LIMIT

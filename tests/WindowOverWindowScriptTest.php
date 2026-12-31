@@ -62,18 +62,30 @@ final class WindowOverWindowScriptTest extends TestCase
     }
 
     /**
-     * "Show earlier comments" (assets/frame_more.js), a part that says "This did not load" or goes quietly: what is typed there stays
+     * "Show earlier comments" (assets/frame_more.js) or a part that says "This did not load" (loading_place_controller.js): what is
+     * typed in the window stays
      */
     public function testAPartThatDealsWithItsOwnFailureLeavesTheWindowOpen(): void
     {
-        /** @var list<array{after: Facts, visits: int, isBusy: bool}> $answers */
-        $answers = $this->answersOf([['partFails', 'dealt with inside'], ['partFails', 'by nobody']]);
-        [$dealtWith, $byNobody] = $answers;
+        [$dealtWith, $stillLoading] = $this->failures('dealt with inside', 'still loading');
 
-        self::assertTrue($dealtWith['after']['shared']);
-        self::assertSame('2', $dealtWith['after']['typed']);
-        self::assertSame([0, false], [$dealtWith['visits'], $dealtWith['isBusy']]);
-        self::assertSame([false, 1], [$byNobody['after']['shared'], $byNobody['visits']], 'an error page nobody expected is shown as a page');
+        foreach ([$dealtWith, $stillLoading] as $answer) {
+            self::assertTrue($answer['after']['shared']);
+            self::assertSame('2', $answer['after']['typed']);
+            self::assertSame([0, false], [$answer['visits'], $answer['isBusy']]);
+        }
+
+        self::assertSame('This did not load.', $stillLoading['says']);
+    }
+
+    /**
+     * Never in silence: the window goes and the error page is there to be seen
+     */
+    public function testAnErrorPageNobodyDealsWithIsShownAsAPage(): void
+    {
+        foreach ($this->failures('by nobody', 'its form', 'form of the window') as $answer) {
+            self::assertSame([false, 1], [$answer['after']['shared'], $answer['visits']]);
+        }
     }
 
     /**
@@ -135,6 +147,17 @@ final class WindowOverWindowScriptTest extends TestCase
         $facts = $this->answersOf($scenarios);
 
         return $facts;
+    }
+
+    /**
+     * @return list<array{after: Facts, visits: int, isBusy: bool, says: null|string}>
+     */
+    private function failures(string ...$kinds): array
+    {
+        /** @var list<array{after: Facts, visits: int, isBusy: bool, says: null|string}> $answers */
+        $answers = $this->answersOf(array_map(static fn (string $kind): array => ['partFails', $kind], array_values($kinds)));
+
+        return $answers;
     }
 
     /**

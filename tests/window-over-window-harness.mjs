@@ -32,8 +32,11 @@ for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Elem
 const { Application } = await import(modules['@hotwired/stimulus']);
 const { Modal } = await import('bootstrap');
 const { default: DynamicModalController } = await import('../assets/controllers/dynamic_modal_controller.js');
+const { default: LoadingPlaceController } = await import('../assets/controllers/loading_place_controller.js');
 const { installRefusedForms } = await import('../assets/refused_form.js');
-Application.start(document.documentElement).register('dynamic-modal', DynamicModalController);
+const application = Application.start(document.documentElement);
+application.register('dynamic-modal', DynamicModalController);
+application.register('loading-place', LoadingPlaceController);
 installRefusedForms(window);
 
 // Waits until `done()` holds, up to a cap: a busy CI machine is slow, and Bootstrap ignores hide() while a window still opens.
@@ -151,14 +154,20 @@ const scenarios = {
 
         return { after: facts(), closed: await leave() };
     },
-    // A frame inside the window ("Show earlier comments") gets an error page
+    // An error page for a frame inside the window ("Show earlier comments"), for a part that loads ("Same box"), for a form that part
+    // brought, or for a form of the window itself
     async partFails(kind) {
         const upper = await open('question');
         const hidden = happens(upper, 'hidden.bs.modal');
         press(upper.querySelector('button'));
         await until(hidden);
-        document.querySelector('#modal-frame form').insertAdjacentHTML('beforeend', '<turbo-frame id="part"></turbo-frame>');
-        const part = document.getElementById('part');
+        const content = {
+            'still loading': '<div data-loading-place-target="shapes"><i></i><template><p id="words">This did not load.</p></template></div>',
+            'its form': '<p>Same box?</p>',
+        }[kind];
+        document.querySelector('#modal-frame form').insertAdjacentHTML('beforeend', `<turbo-frame id="part"${content ? ' data-controller="loading-place"' : ''}>${content ?? ''}</turbo-frame>`);
+        await until(() => true);
+        const part = document.getElementById(kind === 'form of the window' ? 'modal-frame' : 'part');
         let visits = 0;
         part.dispatchEvent(new CustomEvent('turbo:before-fetch-request', { bubbles: true, detail: { url: '/en/part' } }));
         const missing = new CustomEvent('turbo:frame-missing', { bubbles: true, cancelable: true, detail: { visit: () => { visits++; } } });
@@ -170,7 +179,7 @@ const scenarios = {
         part.dispatchEvent(missing);
         await until(() => !shared().classList.contains('show'), 300);
 
-        return { after: facts(), visits, isBusy: shared().hasAttribute('aria-busy') };
+        return { after: facts(), visits, isBusy: shared().hasAttribute('aria-busy'), says: document.getElementById('words')?.textContent ?? null };
     },
     // On a phone on its side the whole window scrolls: other content comes into it while it is at its end
     async contentAtTheEnd(end) {

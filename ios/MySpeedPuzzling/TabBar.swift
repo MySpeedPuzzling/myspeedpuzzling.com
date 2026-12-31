@@ -213,6 +213,7 @@ extension MspTabBarController {
             // Said by name: from the second change on VoiceOver kept the name before (iOS 26.1 and 27.2)
             item.accessibilityLabel = title
         }
+        placeTabsAgain()
     }
 
     /// The Profile tab's picture changed (or went back to a guest's icon). iOS 26.1+ through the tab's UITabBarItem,
@@ -269,6 +270,22 @@ enum TabsPlace {
     @MainActor static func isAtTop(in controller: UITabBarController) -> Bool {
         isAtTop(idiom: controller.traitCollection.userInterfaceIdiom, width: controller.traitCollection.horizontalSizeClass)
     }
+
+    /// Off = as the system does it: what does not fit in the strip goes behind "…" and ">", the dots of Messages and
+    /// Notifications with it. On = the tabs stand at the bottom in such a window. Waits for the decision (ipad.md)
+    static let bottomWhereNotAllFits = false
+
+    /// Pure: the five words in the middle of the strip, and beside them room for the most buttons a page of ours has - for a
+    /// guest's fewer ones too, so the tabs do not move when somebody signs in. By the words, so by the language
+    static func allFits(_ titles: [String], in width: CGFloat) -> Bool {
+        let tabs = titles.reduce(0) { $0 + ($1 as NSString).size(withAttributes: [.font: tabFont]).width + tabPadding }
+        return tabs + 2 * besideTabs <= width
+    }
+
+    private static let tabFont = UIFont.systemFont(ofSize: 17, weight: .medium)
+    private static let tabPadding: CGFloat = 33
+    /// Search, Messages, Notifications and ☰ with the edge and a gap; the strip is in the middle, so on both sides
+    private static let besideTabs: CGFloat = 245
 }
 
 /// iOS 26+ (review R1-2): the page scrolls on under the floating Liquid Glass tab bar, as native lists do - the glass

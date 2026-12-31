@@ -70,10 +70,15 @@ final class RootController: UIViewController {
         content.didMove(toParent: self)
 
         if traitCollection.userInterfaceIdiom == .pad {
-            let tell = { (root: RootController) in CrashReporting.window(isWide: root.traitCollection.horizontalSizeClass == .regular) }
-            registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (root: RootController, _) in tell(root) }
-            tell(self)
+            let tell = { (tabs: UIViewController) in CrashReporting.window(isWide: tabs.traitCollection.horizontalSizeClass == .regular) }
+            content.registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (tabs: UIViewController, _) in tell(tabs) }
+            tell(content)
         }
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        (content as? MspTabBarController)?.placeTabs(width: view.bounds.width, isWide: traitCollection.horizontalSizeClass == .regular)
     }
 
     override func viewDidLayoutSubviews() {

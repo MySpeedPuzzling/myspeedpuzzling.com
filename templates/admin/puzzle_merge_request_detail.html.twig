@@ -167,7 +167,7 @@
                         attr: {
                             'data-controller': 'merge-review',
                             'data-action': 'input->merge-review#refreshChoices change->merge-review#refreshChoices',
-                            'data-merge-review-drop-text-value': 'forms.drop_file'|trans,
+                            'data-merge-review-drop-text-value': (is_native_app() ? 'native_app.forms.drop_photo' : 'forms.drop_file')|trans,
                         },
                     }) }}
 

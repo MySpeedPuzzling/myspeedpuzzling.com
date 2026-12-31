@@ -273,6 +273,10 @@ The scripts hold on to more than names and ids, so look here before something mo
 | the Save button | `submit-prevention` turns its ring and writes "not saved" and "still saving" right before it: a full row of `.form-end`; how far the photos are stands in `.save-progress` above |
 | `.file-drop-area`, `.file-drop-input` | upload state after it, "cannot be read" before it |
 
+A photo field says "Drag and drop a file here" only where there is a mouse; a phone's browser says what the apps say ("Take a photo or
+pick one from your phone"). The words and the button come from `photo_stash/_drop_message.html.twig` and `_drop_button.html.twig`, both kinds are
+in the page and the styles show one (`PhotoFieldWordsTest`). `as_before: true` keeps the old words in the forms of an online event's organiser.
+
 A question that belongs to one field ("Did you mean Ravensburger?") is plain words right under it, the answers underlined and 44 px
 high (`.field-question`), no box. Hours, minutes and seconds have no number arrows and little room at the sides (`.time-input`):
 three digits stay whole in the edit window too. There the day stands under the time at every width, on the page beside it (from 500 px).

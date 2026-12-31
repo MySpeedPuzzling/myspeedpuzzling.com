@@ -77,6 +77,7 @@
                                 field: form.puzzlePhoto,
                                 stash_field: 'puzzlePhoto',
                                 kept_photo: (kept_photos|default({})).puzzlePhoto ?? null,
+                                as_before: round.competition.isOnline,
                             }, with_context = false) }}
                             {{ form_help(form.puzzlePhoto) }}
                         </div>

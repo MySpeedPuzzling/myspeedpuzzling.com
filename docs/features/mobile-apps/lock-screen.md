@@ -99,7 +99,9 @@ corrected rule needs no new app. Native code decides nothing about privacy and n
 - `clock`: `up` counts from `atMs`, `down` counts to `atMs` and stops at 0:00. For a stopwatch with breaks `atMs` is the moment it would
   have started without them. The phone counts by itself. Every moment is whole milliseconds since 1970 - never a date string or a
   Swift `Date` (ActivityKit decodes a push with the default strategies only, and those count from 2001).
-- `rev` only grows. Stopwatch: `laps * 2`, plus 1 when stopped. Round: the server's own counter. An app ignores a lower one.
+- `rev` only grows, and **to the apps it is just a number**: a lower one is ignored, the same or a higher one is taken (a new name or
+  puzzle keeps it). How it is counted is the website's business and may change without a new app. Today a stopwatch's is `laps * 2`,
+  plus 1 when stopped; a round's, and later a shared stopwatch's, is the server's own counter.
 - `line`: the two lines of Android's notification. `action`: `open` or `continue`. `path`: on our site only, checked like a push's.
 - `goneAtMs`: the card goes away then by itself (null = when told).
 - All of it together with the ids stays under 3 KB (Apple allows 4 KB). Unknown fields are ignored, a missing optional one is null.
@@ -120,7 +122,8 @@ The page knows from the user agent whether the app has `live-card`; older apps a
 
 - **Several stopwatches run**: the card shows the one started or continued last on this phone. It ends: the card goes, no other one jumps in.
 - **Stopped**: the card says so for 2 hours, then it goes (Android `setTimeoutAfter`; iPhone: a delayed message on our server).
-- **Started on another device**: no card until its page is opened in the app. No push starts a stopwatch's card.
+- **Started on another device**: no card until its page is opened in the app. Our server starts no stopwatch's card by a push, but the
+  iPhone app takes such a push for either kind.
 - **Swiped away**: stays away until the person starts or continues again. Google asks for it, and it is what a person means.
 - **Signed out, or somebody else signs in**: every card goes at once.
 - **The best time** is the player's own best solo time of that puzzle: their own number, so free for everybody. The rank and other
@@ -139,3 +142,9 @@ registered (stored hashed, one per installation, gone with sign-out).
 
 APNs: `apns-push-type: liveactivity`, topic `<bundle id>.push-type.liveactivity`, `event` start / update / end, `timestamp` in seconds,
 priority 5 for counts and 10 for a start, stop or end. Android: an FCM data message; the app draws and compares `rev`.
+
+### Kept open: one stopwatch for several people
+
+Planned apart from 1.6.0. The card already fits: it changes without a tap on this phone (pushes, `rev`), and who takes part or who
+stopped it are words in `note`. A phone whose owner did not start it hears of it by an ordinary push; its card comes when they open the
+stopwatch: Google does not allow a Live Update that somebody else set off.

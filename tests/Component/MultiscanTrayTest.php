@@ -1257,6 +1257,29 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertNotFalse($janePosition);
     }
 
+    public function testLendPickedAfterTheScanBringsThePickerWithItsPeople(): void
+    {
+        $client = self::createClient();
+        $tray = $this->tray($client);
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        $before = $tray->render()->toString();
+
+        // The picker is inside data-live-ignore: one that was in the page before would keep its options of before
+        self::assertStringNotContainsString('id="multiscan-person"', $before);
+
+        $tray->set('action', 'lend');
+        $lend = $tray->render()->toString();
+
+        self::assertStringContainsString('id="multiscan-person"', $lend);
+        self::assertStringContainsString('<option value="Jane Doe"', $lend);
+
+        // Somebody picked, then another action looked at: the field stays in the page, with the name in it
+        $tray->set('person', 'Jane Doe');
+        $tray->set('action', 'add_to_library');
+
+        self::assertStringContainsString('id="multiscan-person"', $tray->render()->toString());
+    }
+
     public function testApplyCreatesACollectionTypedIntoThePicker(): void
     {
         $client = self::createClient();

@@ -37,13 +37,6 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     }
 }
 
-// One's own time on a puzzle's page has "You" twice, beside the name and before the facts: a look shows one of them
-@mixin times-you-beside-the-name {
-    .times-row:not(.times-row-puzzle) :is(.times-you, .times-pills-you) {
-        display: none;
-    }
-}
-
 // Takes `visually-hidden` back
 @mixin times-seen-again {
     position: static !important;
@@ -229,6 +222,36 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
     .lb-avatar {
         align-self: flex-start;
         margin: 7px 2px 0 0;
+    }
+
+    // One's own name: "You" goes under it by itself where the line has no room for both. The face stands in the edge of the line,
+    // so what goes under begins under the name; name and tier sign stay together, only a name longer than the line alone is cut
+    .lb-player-you {
+        --you-face: calc(28px + 2px + .375rem);
+        flex-wrap: wrap;
+        row-gap: 2px;
+        height: auto;
+        min-height: $times-name;
+        padding-left: calc(var(--you-face) + .25px);
+
+        &.lb-player-sm {
+            --you-face: calc(22px + 2px + .375rem);
+        }
+
+        > .lb-avatar {
+            // The line is as high as the name, the face reaches over it
+            margin-bottom: -20px;
+            // The quarter of a pixel is for the browsers' rounding: a name as wide as the line would go under its own face
+            margin-left: calc(-1 * var(--you-face) - .25px);
+        }
+
+        > .lb-name {
+            max-width: 100%;
+        }
+
+        > .rank-icon + .lb-name {
+            max-width: calc(100% - 16px - .375rem);
+        }
     }
 
     a.lb-name,
@@ -763,12 +786,28 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
 
 // The face stands beside the name only, so the line under them has the whole width
 @include times-narrow {
-    @include times-you-beside-the-name;
-
     .times-row:not(.times-row-event, .board-row) .lb-avatar {
         width: 22px;
         height: 22px;
         margin-top: 0;
+    }
+
+    .times-row:not(.times-row-event, .board-row) .lb-player-you {
+        --you-face: calc(22px + 2px + .375rem);
+    }
+
+    // Records: "You" stands before the facts, nothing goes under the name
+    .times-row-puzzle .lb-player-you {
+        flex-wrap: nowrap;
+
+        > .lb-name.lb-name {
+            max-width: none;
+        }
+    }
+
+    // As high as its two lines when "You" stands under the name
+    .times-row.is-own:not(.times-row-event, .board-row) > .times-people {
+        height: auto;
     }
 
     // 20 px for letters of 12 px, without a unit: the line grows with them (iOS Dynamic Type, Android's font size)
@@ -1035,16 +1074,8 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
             background-color: $primary-tint;
         }
 
-        &.is-own:is(.times-row-lines, .times-row-puzzle):not(.times-row-long-you) .lb-player {
-            flex-wrap: wrap;
-            row-gap: 2px;
-            height: auto;
-            min-height: $times-name;
-        }
-
-        // Before the facts, so a long name keeps its line and the row its height
-        &.times-row-long-you .lb-player > .label-pill,
-        &:not(.times-row-long-you) :is(.times-you, .times-pills-you) {
+        // Records says it before the facts on a phone only
+        :is(.times-you, .times-pills-you) {
             display: none;
         }
     }
@@ -1159,33 +1190,6 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
 
 // --- Everything in one line
 @container times-one-line (min-width: #{$times-line}) and (min-width: 46.3rem) {
-    @include times-you-beside-the-name;
-
-    // "You" under a long name, not under the face
-    .times-row.times-row-long-you .lb-player-you {
-        display: grid;
-        grid-template-columns: auto minmax(0, max-content) auto;
-        justify-content: start;
-        height: auto;
-
-        > .lb-name {
-            grid-row: 1;
-            grid-column: 2;
-        }
-
-        > .rank-icon {
-            grid-row: 1;
-            grid-column: 3;
-        }
-
-        > .label-pill {
-            display: inline-flex;
-            grid-row: 2;
-            grid-column: 2;
-            justify-self: start;
-        }
-    }
-
     .times-table {
         --times-gap: .4rem;
         --times-date-under: 0;
@@ -1258,8 +1262,21 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
             padding-left: 30px;
         }
 
-        &:not(.times-row-lines, .times-row-long-you) .lb-player {
+        &:not(.times-row-lines) .lb-player {
             height: 28px;
+        }
+
+        &:not(.times-row-lines) .lb-player-you {
+            height: auto;
+            min-height: 28px;
+        }
+
+        .lb-player-you {
+            row-gap: .375rem;
+
+            > .lb-avatar {
+                margin-bottom: 0;
+            }
         }
     }
 
@@ -1549,7 +1566,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
             content: none;
         }
 
-        &:not(.times-row-long-you) .lb-player > .label-pill {
+        .lb-player > .label-pill {
             display: inline-flex;
         }
 
@@ -2465,6 +2482,10 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
         .lb-avatar {
             align-self: center;
             margin: 0 2px 0 0;
+        }
+
+        .lb-player-you > .lb-avatar {
+            margin-left: calc(-1 * var(--you-face) - .25px);
         }
 
         .lb-name,

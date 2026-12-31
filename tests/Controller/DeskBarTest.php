@@ -218,7 +218,7 @@ final class DeskBarTest extends WebTestCase
             self::assertSame(['hub', 'puzzles'], $this->routes($page->filter('.desk-words > a:not([class*="desk-word--"])')));
             self::assertCount(1, $page->filter('.desk-tool--moves'));
             self::assertCount(0, $page->filter('.desk-button.desk-tool--moves'));
-            // The globe's languages are at the foot of More for a player always, for a guest once the globe has no room
+            // The languages are at the foot of More for a player always, for a guest once their button has no room
             self::assertCount($player === null ? 1 : 0, $page->filter('#desk-more .desk-menu-foot--moved .desk-languages'));
         }
     }

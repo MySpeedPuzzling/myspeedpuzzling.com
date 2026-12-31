@@ -46,9 +46,12 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   column of their own from 720 px. There is room for three digits. "2 new" is a dot on the bubble, its label and title say the words. The
   same part stands in the results of a player, Recent activity (`result-row.md`) and the feed's group rows.
 - **Names** (DESIGN.md "The Full Name Rule"): a name is cut only when it is alone on its line and still too long. About 22 letters
-  fit beside every column; in the one line of 839 px they are cut after about 19. "You" stands beside the name. With a name
-  over 14 letters (`times-row-long-you`) it stands before the facts from 560 to 834 px and under the name in the one line. A team stands two to a line only where both names fit whole, else each has a line of
-  its own. So the two gap columns are as narrow as their numbers; the words of the first one begin above the column before it.
+  fit beside every column; in the one line of 839 px they are cut after about 19. "You" stands beside one's own name and goes under
+  it by itself where the line has no room for both (`lb-player-you`): no letters are counted, because the room depends on the
+  letters, the column, the tier sign and the word in each language. The row is one line higher then. Records on a phone say it
+  before the facts. A team stands two to a line only where both names fit whole, else each has a line of its own. So the two gap
+  columns are as narrow as their numbers; the words of the first one begin above the
+  column before it.
 - **Room for the date**: a day with its year ("28 Sept 2024", "2024/10/28") and a gap over ten hours ("12:15:05") stand side by
   side in every language; the facts give the room, never the names.
 - **Applause and comments under a finger**: 33 px high and 44 px wide, never over the name above them, because a tap on applause sends

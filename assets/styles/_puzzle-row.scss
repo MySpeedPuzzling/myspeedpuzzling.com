@@ -438,6 +438,70 @@ $puzzle-rows-compact-narrow: 312px;
     }
 }
 
+.ask-owner > .btn {
+    max-width: 7.5rem;
+}
+
+// Beside "Ask to borrow", or the longer words where the viewer's ask stands ("Du kannst es ausleihen"), a narrow row leaves the name less
+// than its longest word needs. There they have a line of their own under the facts, the heart stays beside the name
+@mixin ask-on-its-own-line {
+    display: contents;
+
+    > .puzzle-wishlist-toggle {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        justify-self: end;
+    }
+
+    > .ask-owner {
+        grid-row: 5;
+        grid-column: 1 / -1;
+        justify-self: end;
+        padding-top: .5rem;
+
+        > .btn {
+            max-width: none;
+        }
+    }
+
+    // A chosen person's bin stays under the heart, a circle of 2rem: beside it the longest words would take two lines
+    > .puzzle-row-remove {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        justify-self: end;
+        margin-top: 2.5rem;
+    }
+}
+
+// How wide the window is, in px at normal letters, where a row has no room: one row ($one), two beside each other ($two). In rem too, so
+// larger letters need more of it; in the apps only <html> says how large they are
+@mixin puzzle-row-without-room($one, $two) {
+    @media (max-width: #{$one}px), (max-width: #{$one * .0625}rem), (min-width: $puzzle-rows-two) and (max-width: #{$two * .0625}rem) {
+        @content;
+    }
+
+    @each $step in $letter-steps {
+        @media (max-width: #{$one * $step * .01}px), (min-width: $puzzle-rows-two) and (max-width: #{$two * $step * .01}px) {
+            :where([data-letters="#{$step}"]) & {
+                @content;
+            }
+        }
+    }
+}
+
+// At normal letters: the button under 360 px, in two rows beside each other never; the longer words under 430 px and from 744 to 863 px
+.puzzle-row-side-asks {
+    @include puzzle-row-without-room(359.7, 743.7) {
+        @include ask-on-its-own-line;
+    }
+
+    &:has(> .ask-owner-asked) {
+        @include puzzle-row-without-room(429.7, 863.7) {
+            @include ask-on-its-own-line;
+        }
+    }
+}
+
 .puzzle-row-name {
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -1014,7 +1078,16 @@ $puzzle-row-two-storeys: 15.5rem;
             }
 
             > .puzzle-row-side {
+                display: flex;
                 flex-direction: row;
+
+                > .ask-owner {
+                    padding-top: 0;
+                }
+
+                > .puzzle-row-remove {
+                    margin-top: 0;
+                }
             }
 
             // Without a picture the time begins the row
@@ -1033,6 +1106,25 @@ $puzzle-row-two-storeys: 15.5rem;
         .text-truncate {
             overflow: visible;
             white-space: normal;
+        }
+    }
+}
+
+// A small button beside the heart at the end of a puzzle's row ("Ask to borrow"). Large letters: below it where both have no room beside the
+// picture
+.puzzle-row-side {
+    @include any-large-letters {
+        flex-wrap: wrap;
+
+        > * {
+            margin-left: auto;
+        }
+    }
+
+    // The puzzle's name begins right under it
+    @include large-letters($puzzle-row-two-storeys, puzzle-list) {
+        > * + * {
+            margin-bottom: 8px;
         }
     }
 }

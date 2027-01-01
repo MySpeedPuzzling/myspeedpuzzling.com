@@ -28,7 +28,7 @@ export const TYPED = {
     warmth: 'Warmth of the phone (chosen)',
 };
 
-const VIEW = { small: 0, big: false, keep: false, ownRules: false, maxFps: null, smallLayerOnly: false, onlyIn: null };
+const VIEW = { small: 0, big: false, keep: false, ownRules: false, watchVoice: false, maxFps: null, smallLayerOnly: false, onlyIn: null };
 
 export const STEPS = {
     none: { ...VIEW, label: 'No pictures received' },
@@ -42,7 +42,8 @@ export const STEPS = {
     big4_small_layer: { ...VIEW, label: '1 big + 4 small, sending the small size only', small: 4, big: true, smallLayerOnly: true },
     big4_keep: { ...VIEW, label: '1 big + 4 small, the big one asked for with "keep"', small: 4, big: true, keep: true, onlyIn: 'sizes' },
     big1: { ...VIEW, label: '1 big alone', big: true, onlyIn: 'sizes' },
-    big4_rules: { ...VIEW, label: '1 big + 4 small with "keep", our own rules step down', small: 4, big: true, keep: true, ownRules: true, onlyIn: 'rules' },
+    big4_rules: { ...VIEW, label: '1 big + 4 small with "keep", our own rules step down', small: 4, big: true, keep: true, ownRules: true, watchVoice: true, onlyIn: 'rules' },
+    big4_thin: { ...VIEW, label: '1 big + 4 small as today, on a thin line', small: 4, big: true, watchVoice: true, onlyIn: 'thin' },
 };
 const EVERY_STEP = Object.keys(STEPS).filter((key) => STEPS[key].onlyIn === null);
 
@@ -55,6 +56,8 @@ const MODES = {
     sizes: { settleMs: 20000, steps: ['big4', 'big4_keep', 'big1'].map((key) => [key, 180000]) },
     // How long until our own rules step down (call_plan.js), and what is seen until then: for a line made thin by hand
     rules: { settleMs: 20000, steps: [['big4_rules', 180000]] },
+    // The same line, and the video service steps down by itself as on every page today
+    thin: { settleMs: 20000, steps: [['big4_thin', 180000]] },
 };
 
 export function measurementPlan(mode = 'short', { stepMs = null, settleMs = null } = {}) {
@@ -341,6 +344,14 @@ export class MeasurementLog {
     }
 
     /**
+     * The voice's lost packets of one second, of 100; null = no voice came
+     */
+    voiceSecond(atMs, lostShare) {
+        this.data.voiceLost ??= {};
+        this.data.voiceLost[Math.round((atMs - this.data.startedAtMs) / 1000)] = lostShare === null ? null : Math.round(lostShare);
+    }
+
+    /**
      * When something happened, in seconds since the start - what the sums of a step cannot say
      */
     moment(atMs, kind, what = kind) {
@@ -586,6 +597,13 @@ export function resultText(data, plan) {
             `Page stood still at most ${number(row.lagMaxMs, 0, ' ms')}; over ${LAG_LONG_MS} ms: ${row.lagLong}; voice recognised ${number(row.voiceHeardShare, 0, ' % of the time')}`,
             `Hands-up detection: ${row.detector === null ? 'off' : JSON.stringify(row.detector)}; battery ${number(row.batteryPerHour, 0, ' % an hour')}`,
         );
+    }
+
+    if (data.voiceLost) {
+        const last = Math.max(...Object.keys(data.voiceLost).map(Number));
+        const seconds = Array.from({ length: last + 1 }, (_, s) => data.voiceLost[s] ?? '-');
+
+        lines.push('', '== The voice: packets lost of 100, second by second from 0 (- = not read, or no voice)', seconds.join(' '));
     }
 
     if (data.moments?.length > 0) {

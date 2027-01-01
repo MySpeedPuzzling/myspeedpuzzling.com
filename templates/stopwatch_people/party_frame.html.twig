@@ -1,0 +1,2 @@
+{# src (on the page): where it comes from when it is drawn again. It is there already, so it is `complete` #}
+<turbo-frame id="stopwatch-party"{% if src is defined %} src="{{ src }}" complete refresh="morph"{% endif %}>{% if party is not null %}{{ include('stopwatch_people/_party.html.twig', {party: party, timezone: timezone, saved: saved}, with_context = false) }}{% endif %}</turbo-frame>

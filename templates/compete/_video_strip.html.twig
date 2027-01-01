@@ -5,7 +5,10 @@
 #}
 <aside class="compete-strip" data-compete-show="videoStrip" aria-labelledby="compete-strip-title" hidden>
     <div class="compete-strip-head">
-        <span class="compete-strip-title" id="compete-strip-title" data-compete-field="videoStripTitle"></span>
+        <span class="compete-strip-title" id="compete-strip-title" data-compete-show="videoStripTitle" data-compete-field="videoStripTitle"></span>
+        {#- The line carries no more than the voices: the cameras of the others are let go for a while (voices_first.js). In the
+            place of their number, so the page below hardly moves -#}
+        <p class="compete-strip-away" data-compete-show="videoStripAway" role="status" hidden>{{ 'compete.video.pictures_away'|trans }}</p>
         <button type="button" class="btn btn-sm btn-link compete-strip-toggle" data-action="compete#toggleStrip" data-compete-field="videoStripToggle" aria-controls="compete-strip-tiles"></button>
     </div>
     <div class="compete-strip-tiles" id="compete-strip-tiles" data-compete-show="videoStripTiles" data-compete-video="strip" hidden></div>

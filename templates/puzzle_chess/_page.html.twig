@@ -24,12 +24,13 @@
     {% set texts = texts|merge({(key): ('puzzle_chess.' ~ key)|trans}) %}
 {% endfor %}
 
-<div class="puzzle-chess"
+<div class="puzzle-chess{{ not is_copy and is_android() ? ' is-whole-screen' }}"
      data-controller="puzzle-chess{{ holds_back ? ' native-leave-guard' }}"
      {% if holds_back %}data-native-leave-guard-held-value="false" data-action="native-leave-guard:back->puzzle-chess#back"{% endif %}
      data-puzzle-chess-player-value="{{ me|json_encode(constant('JSON_FORCE_OBJECT')) }}"
      {% if is_web() and not is_copy %}data-puzzle-chess-copy-value="{{ app.request.locale }}"{% endif %}
      data-puzzle-chess-texts-value="{{ texts|json_encode }}">
+    {{ not is_copy ? include('result_picture/_room_for_the_bar.html.twig', with_context = false) }}
     {# A game kept on this phone: not a moment of the page under it #}
     <script>
         (function () {

@@ -363,7 +363,7 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
                 TestingLogin::asPlayer($this->browser, $viewer);
             }
 
-            foreach (['/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, '/en/player-results/' . PlayerFixture::PLAYER_WITH_FAVORITES . '?category=group'] as $url) {
+            foreach (['/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, '/en/player-results/' . PlayerFixture::PLAYER_WITH_FAVORITES . '?category=group', '/en/player-result-rows/' . PlayerFixture::PLAYER_WITH_FAVORITES . '?category=group&offset=0'] as $url) {
                 self::assertStringContainsString($pals->id->toString(), $this->page($url), "No canary: {$url} does not show the claimed result.");
             }
 

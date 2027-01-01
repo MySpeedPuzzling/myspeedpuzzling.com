@@ -9,11 +9,14 @@ use SpeedPuzzling\Web\Services\SecretPuzzleRefusalMessage;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
+use SpeedPuzzling\Web\Query\GetResultSavedFromStopwatch;
 use SpeedPuzzling\Web\Query\GetStopwatch;
 use SpeedPuzzling\Web\Query\GetStopwatchMilestones;
+use SpeedPuzzling\Web\Query\GetStopwatchParty;
 use SpeedPuzzling\Web\Query\GetStopwatchPeople;
 use SpeedPuzzling\Web\Query\GetStopwatchToJoin;
 use SpeedPuzzling\Web\Results\StopwatchDetail;
+use SpeedPuzzling\Web\Results\StopwatchPartyGoingOn;
 use SpeedPuzzling\Web\Services\LiveCard\StopwatchCards;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -27,6 +30,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class StopwatchController extends AbstractController
@@ -44,6 +48,9 @@ final class StopwatchController extends AbstractController
         readonly private StopwatchTogether $stopwatchTogether,
         readonly private GetStopwatchToJoin $getStopwatchToJoin,
         readonly private StopwatchJoinPage $stopwatchJoinPage,
+        readonly private GetStopwatchParty $getStopwatchParty,
+        readonly private GetResultSavedFromStopwatch $getResultSavedFromStopwatch,
+        readonly private TranslatorInterface $translator,
     ) {
     }
 
@@ -100,9 +107,28 @@ final class StopwatchController extends AbstractController
                 // Asked only now: the page of one's own stopwatch does not wait for it
                 $toJoin = $this->getStopwatchToJoin->byId($stopwatchId, $player->playerId);
 
-                return $toJoin !== null ? $this->stopwatchJoinPage->show($toJoin) : $this->redirectToRoute('stopwatch');
+                // It runs and everybody has their own clock: the address the code led to leads on to theirs
+                if ($toJoin?->ownStopwatchId !== null) {
+                    return $this->redirectToRoute('stopwatch', ['stopwatchId' => $toJoin->ownStopwatchId]);
+                }
+
+                if ($toJoin !== null) {
+                    return $this->stopwatchJoinPage->show($toJoin);
+                }
+
+                // Deleted, taken off its list, a block, never there: one sentence for all of them, it must not say which
+                if ($this->stopwatchTogether->isOn()) {
+                    $this->addFlash('info', $this->translator->trans('stopwatch_people.gone'));
+                }
+
+                return $this->redirectToRoute('stopwatch');
             }
         }
+
+        // Everybody at their own pace: the others under this player's clock
+        $party = $activeStopwatch?->partyId !== null
+            ? $this->getStopwatchParty->ofPlayer($activeStopwatch->partyId, $player->playerId, $user->getUserIdentifier())
+            : null;
 
         $stopwatches = $this->getStopwatch->allForPlayer($player->playerId);
 
@@ -112,6 +138,7 @@ final class StopwatchController extends AbstractController
             ...array_map(static fn (StopwatchDetail $stopwatch): string => $stopwatch->stopwatchId, $stopwatches),
         ]))));
         $isAlone = $activeStopwatch === null || isset($people[$activeStopwatch->stopwatchId]) === false;
+        $isSoloTime = $activeStopwatch === null || $activeStopwatch->isSoloTime(hasPeople: $isAlone === false);
 
         $secretPuzzleNotice = null;
 
@@ -126,16 +153,29 @@ final class StopwatchController extends AbstractController
             $activePuzzle = $this->getPuzzleOverview->byId($puzzleId);
 
             // The rank and the names to catch up with are for members: nobody else gets them, not even in the page's source.
-            // They are solo times, so a stopwatch for several people has none
-            if ($player->activeMembership && $isAlone) {
+            // They are solo times, so a stopwatch with one result for several people has none
+            if ($player->activeMembership && $isSoloTime) {
                 $milestones = $this->getStopwatchMilestones->forPuzzleAndPlayer($puzzleId, $player->playerId);
                 $soloTimes = $this->getStopwatchMilestones->allSoloTimesForPuzzle($puzzleId);
             }
         }
 
+        // Their own part is saved: no clock any more, the list stays. Its puzzle may be secret from them by now: then it is not named
+        if ($party !== null && $activeStopwatch->status === StopwatchStatus::Finished) {
+            return $this->render('stopwatch_people/party_saved.html.twig', [
+                'stopwatch' => $activeStopwatch,
+                'puzzle' => $activePuzzle,
+                'party' => $party,
+                'result_id' => $puzzleId !== null ? $this->getResultSavedFromStopwatch->idOf($player->playerId, $puzzleId, $activeStopwatch->day()) : null,
+            ]);
+        }
+
+        // Only beside a fresh one: there nothing else says that the others still puzzle
+        $goingOn = $stopwatchId === null && $this->stopwatchTogether->isOn() ? $this->getStopwatchParty->goingOnWithout($player->playerId) : [];
+
         // The list names each stopwatch's puzzle - never one a competition keeps secret from this player (one query)
         $hiddenPuzzleIds = $this->secretPuzzleAccess->hiddenFromViewerAmong(array_values(array_filter(
-            array_map(static fn (StopwatchDetail $stopwatch): null|string => $stopwatch->puzzleId, $stopwatches),
+            array_map(static fn (StopwatchDetail|StopwatchPartyGoingOn $stopwatch): null|string => $stopwatch->puzzleId, [...$stopwatches, ...$goingOn]),
         )));
 
         // The Stopwatch tab opens the running stopwatch, a puzzle's stopwatch the one running for that puzzle. "New
@@ -160,9 +200,12 @@ final class StopwatchController extends AbstractController
             'hidden_puzzle_ids' => $hiddenPuzzleIds,
             'people' => $people,
             'is_alone' => $isAlone,
+            'is_solo_time' => $isSoloTime,
             'together' => $this->stopwatchTogether->isOn(),
+            'party' => $party,
+            'going_on' => $goingOn,
             'live_card' => $this->platformDetector->hasBridgeComponent(PlatformDetector::LIVE_CARD_COMPONENT)
-                ? $this->stopwatchCards->forPage($player->playerId, $activeStopwatch !== null ? [...$stopwatches, $activeStopwatch] : $stopwatches, $activePuzzle, $isAlone)
+                ? $this->stopwatchCards->forPage($player->playerId, $activeStopwatch !== null ? [...$stopwatches, $activeStopwatch] : $stopwatches, $activePuzzle, $isSoloTime)
                 : null,
         ]);
     }

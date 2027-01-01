@@ -1,0 +1,9 @@
+<turbo-frame id="modal-frame">
+    <div data-modal-size="" data-modal-scrollable>
+        <div class="modal-header">
+            <h2 class="modal-title h5">{{ 'stopwatch_people.code.title'|trans }}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="modal-body">{{ include('stopwatch_people/_code.html.twig', {stopwatch_id: stopwatch_id}, with_context = false) }}</div>
+    </div>
+</turbo-frame>

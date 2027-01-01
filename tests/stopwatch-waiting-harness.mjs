@@ -1,5 +1,5 @@
 // Runs the real Stimulus controller of a stopwatch that waits for its start (assets/controllers/stopwatch_waiting_controller.js, with
-// the real @hotwired/stimulus) in jsdom for tests/StopwatchWaitingScriptTest.php: which addresses it asks for, and when. Time is
+// the real @hotwired/stimulus) in jsdom for tests/StopwatchWaitingScriptTest.php: what it asks the server and when, and where it goes. Time is
 // virtual (tests/harness-clock.mjs), Turbo's visit() only notes the address. The scenarios' names come on stdin as a JSON list.
 //
 // By hand: echo '["news"]' | node tests/stopwatch-waiting-harness.mjs
@@ -13,7 +13,7 @@ import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
-const turboUrl = 'data:text/javascript,export const visit = (url, options) => globalThis.visited.push([url, options.action]);';
+const turboUrl = 'data:text/javascript,export const visit = (url, options) => globalThis.visited.push([url, options.action]); export const connectStreamSource = () => {}; export const disconnectStreamSource = () => {};';
 
 registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -32,7 +32,7 @@ registerHooks({
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/stopwatch/one', pretendToBeVisual: true });
 const { window } = dom;
 
-for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent']) {
+for (const name of ['window', 'document', 'localStorage', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent']) {
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
@@ -62,14 +62,78 @@ const { default: StopwatchWaitingController } = await import('../assets/controll
 const application = Application.start(window.document.documentElement);
 application.register('stopwatch-waiting', StopwatchWaitingController);
 
+// The live stream of the page (mercure_hub_controller.js) with an EventSource the scenarios open and cut
+class Stream extends window.EventTarget {
+    static CONNECTING = 0;
+    static OPEN = 1;
+    static CLOSED = 2;
+    readyState = Stream.CONNECTING;
+    close() { this.readyState = Stream.CLOSED; }
+}
+globalThis.EventSource = class extends Stream {
+    constructor(url) {
+        super(url);
+        stream = this;
+    }
+};
+let stream = null;
+const connected = () => {
+    stream.readyState = Stream.OPEN;
+    stream.dispatchEvent(new window.Event('open'));
+};
+const refused = () => {
+    stream.readyState = Stream.CLOSED;
+    stream.dispatchEvent(new window.Event('error'));
+};
+const { acquire } = await import('../assets/controllers/mercure_hub_controller.js');
+let pages = 0;
+
+// The server's clock is 5 s ahead of the phone's; an answer takes 200 ms there and 200 ms back
+const AHEAD = 5000;
+let asked = [];
+let answer = {};
+const reply = (status, data) => ({ status, ok: status === 200, json: async () => data });
+window.fetch = (url) => {
+    const sentAt = Date.now();
+    asked.push([url, sentAt - began]);
+
+    return new Promise((resolve, reject) => setTimeout(() => {
+        const serverNowMs = Date.now() + AHEAD;
+        const now = typeof answer === 'function' ? answer() : answer;
+        setTimeout(() => {
+            if (now === null) {
+                reject(new TypeError('no network'));
+            } else if (now.page) {
+                resolve({ ...now.page, json: async () => JSON.parse('<!doctype html>') });
+            } else if (typeof now === 'number') {
+                resolve(reply(now, { ok: false }));
+            } else {
+                resolve(reply(200, { stopwatchId: 'one', startsAtMs: null, ownStopwatchId: null, mark: 'a', ...now, serverNowMs }));
+            }
+        }, 200);
+    }, 200));
+};
+let began = 0;
+const seconds = () => asked.map(([, at]) => Math.round(at / 100) / 10);
+
 let visibility = 'visible';
 Object.defineProperty(window.document, 'visibilityState', { get: () => visibility, configurable: true });
 
-async function mount(joined) {
+async function mount(joined, runsFor = null) {
+    document.body.innerHTML = '';
+    await clock.advance(0);
     clock.reset();
+    window.localStorage.clear();
     globalThis.visited = [];
+    answer = {};
+    acquire(`https://hub.example.test/${++pages}`, {});
+    connected();
+    asked = [];
+    began = Date.now();
     document.body.innerHTML = `
-        <div data-controller="stopwatch-waiting" data-stopwatch-waiting-id-value="one" data-stopwatch-waiting-joined-value="${joined}" data-stopwatch-waiting-url-value="/en/stopwatch/__STOPWATCH_ID__">
+        <div data-controller="stopwatch-waiting" data-stopwatch-waiting-id-value="one" data-stopwatch-waiting-joined-value="${joined}" data-stopwatch-waiting-url-value="/en/stopwatch/__STOPWATCH_ID__" data-stopwatch-waiting-ask-url-value="/ask"${runsFor === null ? '' : ` data-stopwatch-waiting-runs-for-value="${runsFor}"`}>
+            <p>${'<b data-stopwatch-waiting-target="digits">00</b>'.repeat(3)}</p>
+            <span data-stopwatch-waiting-target="says"></span><span data-stopwatch-waiting-target="signedOut" hidden></span><form data-stopwatch-waiting-target="leave"></form>
             <div data-stopwatch-waiting-target="wakeLock"><input type="checkbox" data-stopwatch-waiting-target="wakeLockCheckbox" data-action="stopwatch-waiting#toggleWakeLock"></div>
         </div>`;
     await clock.advance(0);
@@ -86,26 +150,125 @@ const away = async (milliseconds) => {
 };
 
 const scenarios = {
+    // News of its own stopwatch only, and the page comes again only when something changed for this player
     async news() {
         await mount(true);
+        await clock.advance(1000);
         tell({ type: 'stopwatch', stopwatchId: 'two', goesOnAs: null });
         tell({ type: 'import', stopwatchId: 'one' });
         tell('<turbo-stream></turbo-stream>');
-        const others = visited.length;
+        await clock.advance(1000);
+        const others = asked.length;
         tell({ type: 'stopwatch', stopwatchId: 'one', goesOnAs: null });
-        tell({ type: 'stopwatch', stopwatchId: 'one', goesOnAs: 'three' });
+        await clock.advance(1000);
+        const same = [asked.length, visited.length];
+        answer = { mark: 'b' };
+        tell({ type: 'stopwatch', stopwatchId: 'one', goesOnAs: null });
+        await clock.advance(60000);
 
-        return { others, visited };
+        return { others, same, asked: asked.length, url: asked[0][0], visited };
     },
 
-    async slept() {
+    // The stream is open, the message about the start never comes
+    async lost() {
         await mount(true);
-        await away(2000);
-        const glance = visited.length;
-        await away(60000);
-        document.dispatchEvent(new CustomEvent('msp:shown-again'));
+        await clock.advance(10000);
+        const startsAt = Date.now() + 4000;
+        answer = { ownStopwatchId: 'mine', startsAtMs: startsAt + AHEAD, mark: 'b' };
+        await clock.advance(15000);
+        const anchor = JSON.parse(window.localStorage.getItem('stopwatch-anchors')).mine;
 
-        return { glance, visited };
+        return { visited, at: seconds(), off: anchor.lastStartAt - startsAt, status: anchor.status, laps: anchor.laps };
+    },
+
+    async rhythm() {
+        await mount(true);
+        await clock.advance(120000);
+        const live = seconds();
+        refused();
+        asked = [];
+        began = Date.now();
+        await clock.advance(10000);
+        const cut = seconds();
+        answer = null;
+        asked = [];
+        began = Date.now();
+        await clock.advance(60000);
+        const silent = seconds();
+        answer = {};
+        asked = [];
+        began = Date.now();
+        acquire(`https://hub.example.test/${++pages}`, {});
+        connected();
+        await clock.advance(10000);
+
+        return { live, cut, silent, opened: seconds(), visited };
+    },
+
+    // Nobody looks at it: it does not ask. Looked at again it asks at once
+    async hidden() {
+        await mount(true);
+        await clock.advance(1000);
+        const before = asked.length;
+        await away(3600000);
+        const after = asked.length;
+        document.dispatchEvent(new CustomEvent('msp:shown-again'));
+        await clock.advance(1000);
+
+        return { before, after, again: asked.length, visited };
+    },
+
+    async endless() {
+        await mount(true);
+        refused();
+        await clock.advance(12 * 3600000 + 10000);
+        const all = asked.length;
+        await clock.advance(3600000);
+
+        return { all, later: asked.length - all };
+    },
+
+    async backToZero() {
+        await mount(true);
+        await clock.advance(1000);
+        answer = { stopwatchId: 'three' };
+        tell({ type: 'stopwatch', stopwatchId: 'one', goesOnAs: 'three' });
+        await clock.advance(1000);
+
+        return { visited };
+    },
+
+    async gone() {
+        await mount(true);
+        await clock.advance(1000);
+        answer = 404;
+        await clock.advance(60000);
+
+        return { visited, asked: asked.length };
+    },
+
+    // The session is over: the address answers with the sign-in page. It waits on, says so after a few times, and takes it back
+    async signedOut() {
+        const says = () => ['says', 'signedOut', 'leave'].filter((name) => !document.querySelector(`[data-stopwatch-waiting-target="${name}"]`).hidden).join();
+        const facts = {};
+
+        for (const [name, page] of Object.entries({
+            manual: { type: 'opaqueredirect', status: 0, ok: false },
+            followed: { type: 'basic', status: 200, ok: true, redirected: true },
+            somePage: { type: 'basic', status: 200, ok: true, redirected: false },
+        })) {
+            await mount(true);
+            answer = { page };
+            await clock.advance(5000);
+            const early = says();
+            await clock.advance(20000);
+            const later = says();
+            answer = {};
+            await clock.advance(20000);
+            facts[name] = { early, later, again: says(), visited };
+        }
+
+        return facts;
     },
 
     // Before "Join" there is nothing to miss
@@ -113,8 +276,26 @@ const scenarios = {
         await mount(false);
         await away(60000);
         document.dispatchEvent(new CustomEvent('msp:shown-again'));
+        tell({ type: 'stopwatch', stopwatchId: 'one', goesOnAs: null });
+        await clock.advance(1000);
 
-        return { visited };
+        return { asked: asked.length, visited };
+    },
+
+    // It runs already: the clock they would get, and it stands still once they leave
+    async running() {
+        await mount(false, 3_725_400);
+        await clock.advance(2000);
+        const read = () => [...document.querySelectorAll('b')].map((digit) => digit.textContent).join(':');
+        const digits = read();
+        // Back shows the same page again later
+        const kept = document.body.firstElementChild.cloneNode(true);
+        document.body.innerHTML = '';
+        await clock.advance(298_000);
+        document.body.append(kept);
+        await clock.advance(1000);
+
+        return { digits, later: read(), asked: asked.length };
     },
 
     async screen() {
@@ -129,9 +310,11 @@ const scenarios = {
         const again = [box.checked, locks];
         document.body.innerHTML = '';
         await clock.advance(0);
+        const before = asked.length;
         tell({ type: 'stopwatch', stopwatchId: 'one', goesOnAs: null });
+        await clock.advance(60000);
 
-        return { on, off, again, left: locks, visited };
+        return { on, off, again, left: locks, asked: asked.length - before, visited };
     },
 };
 

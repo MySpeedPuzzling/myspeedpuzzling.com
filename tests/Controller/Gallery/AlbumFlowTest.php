@@ -64,6 +64,13 @@ final class AlbumFlowTest extends WebTestCase
         self::assertCount(1, $manage->filter('[data-testid="my-gallery-add-photos"]'));
         self::assertStringContainsString('Only you see this gallery.', $manage->filter('[data-testid="my-gallery-sharing"]')->text());
 
+        // Leaving with a change asks over a saved one only, in the window and on the page
+        $asks = '[data-controller~="leave-question"] form[name="gallery_form"]';
+        self::assertCount(0, $page->filter($asks));
+        self::assertCount(1, $this->page($browser, '/en/my-galleries/' . $galleryId . '/edit')->filter($asks));
+        self::assertCount(0, $browser->request('GET', '/en/my-galleries/new', server: ['HTTP_TURBO_FRAME' => 'modal-frame'])->filter($asks));
+        self::assertCount(1, $browser->request('GET', '/en/my-galleries/' . $galleryId . '/edit', server: ['HTTP_TURBO_FRAME' => 'modal-frame'])->filter($asks));
+
         // The picker: every finish with a photo, the private one marked "Only me"
         $pick = $this->page($browser, '/en/my-galleries/' . $galleryId . '/add-photos');
         self::assertCount(3, $pick->filter('[data-testid="gallery-select-tile"]'));

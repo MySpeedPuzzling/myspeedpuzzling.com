@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{# A step with somebody's own pair or team without JavaScript, or opened in a tab of its own (WholeTeamWindow) #}
+
+{% set hide_comparison_launcher = true %}
+{% set title = include('whole_team/_title.html.twig') %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="rr-page gr-page pb-4">
+        {{ include('_page_head.html.twig', {title: title}, with_context: false) }}
+        {{ include('whole_team/_form.html.twig', {in_window: false}) }}
+    </div>
+{% endblock %}

@@ -88,6 +88,7 @@ function openEventSource() {
 
     eventSource.addEventListener('open', () => {
         hub.openedAt = Date.now();
+        document.dispatchEvent(new CustomEvent('mercure:open'));
     });
     eventSource.addEventListener('message', (event) => {
         hub.quickFailures = 0;
@@ -101,6 +102,7 @@ function openEventSource() {
         const lived = hub.openedAt > 0 ? Date.now() - hub.openedAt : 0;
         hub.quickFailures = lived >= QUICK_FAILURE_MS ? 1 : hub.quickFailures + 1;
         hub.openedAt = 0;
+        document.dispatchEvent(new CustomEvent('mercure:lost'));
 
         // The browser reconnects by itself in 3 s (CONNECTING); a CLOSED stream is reopened when the page is shown again
         if (eventSource.readyState === EventSource.CONNECTING && hub.quickFailures >= QUICK_FAILURES_BEFORE_BACKOFF) {
@@ -171,6 +173,15 @@ function installReopenTriggers() {
             close();
         }
     });
+}
+
+/**
+ * Is the stream open at this moment: not while it reconnects, waits out a backoff or was refused. Who must not miss anything asks the
+ * server more often until it is (`mercure:open` and `mercure:lost` on the document say when it changes). An open one is no promise
+ * that every message comes
+ */
+export function isLive() {
+    return hub.eventSource !== null && hub.eventSource.readyState === EventSource.OPEN;
 }
 
 /** The live stream for `url`: the one already open when it is the same URL, else a new one */

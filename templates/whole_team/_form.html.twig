@@ -1,0 +1,109 @@
+{#
+    One step of somebody with their own pair or team, in the window and on its page without JavaScript (WholeTeamWindow).
+
+    - step (WholeTeamStep), team (OwnWholeTeam), person (null|OwnTeammate), page (WholeTeamPage), in_window
+    - errors (field => translation key; `form`: beside the only field), sent (RegistrationOwnAnswer): the name and the people as they are or were
+      sent, name: of the person, link_token, questions (null|RegistrationQuestionForm), suggests, is_only_round, payments
+#}
+{% set parameters = page.parameters|merge({roundId: team.roundId}) %}
+{% set url = path(page.route, parameters|merge({do: step})|merge(person ? {person: person.participantId} : {})) %}
+{% set field = constant('SpeedPuzzling\\Web\\Value\\RegistrationAnswers::TEAMS_FIELD') ~ '[' ~ team.roundId ~ ']' %}
+{% set error = errors.form is defined ? errors.form|trans({'%name%': sent.people[0].name|default('')}) : null %}
+{% set cancel = in_window ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: page.url} %}
+{% set team_name_length = constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::TEAM_NAME_MAX_LENGTH') %}
+{% set name_length = constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::PERSON_NAME_MAX_LENGTH') %}
+{% if step == 'person' %}
+    {% if link_token %}
+        <p>{{ (questions ? 'whole_team.person.text_questions' : 'whole_team.person.text')|trans({'%name%': person.name}) }}</p>
+        {{ include('_copy_value.html.twig', {value: url('participant_claim', {token: link_token}), label: 'whole_team.card.link_of'|trans({'%name%': person.name})}, with_context: false) }}
+        <p class="small text-muted mt-2 mb-0">{{ 'whole_team.person.only_for'|trans({'%name%': person.name}) }}{% if person.isPicked %} {{ 'whole_team.person.in_their_bell'|trans }}{% endif %}</p>
+    {% else %}
+        <p class="mb-0">{{ 'whole_team.person.no_link'|trans({'%name%': person.name}) }}</p>
+    {% endif %}
+    {% if person.isNameCorrected %}<p class="small text-muted mt-2 mb-0">{{ 'whole_team.person.name_corrected'|trans }}</p>{% endif %}
+    {% if team.takesChanges %}
+        <div class="whole-team-more">
+            {% for other in [questions ? 'answer' : null, person.isPicked or person.isNameCorrected ? null : 'person-name', 'take-off']|filter(one => one) %}
+                <a href="{{ path(page.route, parameters|merge({do: other, person: person.participantId})) }}" class="link-button link-button--quiet"{% if in_window %} data-turbo-frame="modal-frame"{% endif %}>{{ ('whole_team.person.' ~ other|replace({'-': '_'}) ~ (other == 'take-off' ? '.' ~ team.kind))|trans({'%name%': person.name}) }}</a>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% else %}
+<form method="post" action="{{ url }}" novalidate{% if in_window %} data-turbo-frame="modal-frame"{% endif %} data-whole-team-form="{{ step }}" data-controller="refused-field{{ step == 'people' and not suggests ? ' registration-question' }}" data-action="input->refused-field#changed change->refused-field#changed">
+    <input type="hidden" name="_token" value="{{ csrf_token(page.csrfId) }}">
+    {% if step == 'add' %}
+        <p id="whole-team-help">{{ 'whole_team.form.only_who_knows'|trans }}</p>
+        <input type="hidden" name="{{ field }}[asked]" value="1">
+        <div class="field">
+            {% if suggests %}
+                <div class="field-label">{{ 'registration_question.with_whom'|trans }}</div>
+                {{ include('_named_puzzlers.html.twig', {people: sent.people, max_people: 1, counts: false, has_error: error is not null, name: field, id: 'whole-team', most: 1, described: error ? 'whole-team-error' : 'whole-team-help'}, with_context: false) }}
+            {% else %}
+                {{ include('form/_label.html.twig', {words: 'registration_question.with_whom'|trans, for: 'whole-team-person-1'}, with_context: false) }}
+                <input type="text" class="form-control{{ error ? ' is-invalid' }}" id="whole-team-person-1" name="{{ field }}[people][1]" value="{{ sent.people[0].name|default('') }}" maxlength="{{ name_length }}" autocomplete="off" autocapitalize="words" placeholder="{{ 'registration_question.people.placeholder'|trans }}"{% if error %} aria-invalid="true"{% endif %} aria-describedby="{{ error ? 'whole-team-error' : 'whole-team-help' }}">
+            {% endif %}
+            {% if error %}{{ include('form/_error.html.twig', {words: error, id: 'whole-team-error'}, with_context: false) }}{% endif %}
+        </div>
+        {{ include('form/_end.html.twig', {main: 'registration_teammate.add'|trans, cancel: cancel}, with_context: false) }}
+    {% elseif step == 'team-name' or step == 'people' %}
+        <input type="hidden" name="{{ field }}[asked]" value="1">
+        {% if step == 'people' %}
+            {% set others = max(1, team.places - 1) %}
+            <div class="field">
+                {{ include('form/_label.html.twig', {words: 'whole_team.form.who'|trans, for: 'whole-team-' ~ (suggests ? 'search' : 'person-1'), mark: 'optional'}, with_context: false) }}
+                {% if suggests %}
+                    {{ include('_named_puzzlers.html.twig', {people: sent.people, max_people: others, counts: others > 1, has_error: error is not null, name: field, id: 'whole-team', most: max(others, sent.people|length), note: 'whole_team.form.only_who_knows'|trans, described: error ? 'whole-team-error' : null}, with_context: false) }}
+                {% else %}
+                    {% for number in 1..others %}<input type="text" class="form-control own-question-person{{ error ? ' is-invalid' }}" id="whole-team-person-{{ number }}" name="{{ field }}[people][{{ number }}]" value="{{ sent.people[number - 1].name|default('') }}" maxlength="{{ name_length }}" autocomplete="off" autocapitalize="words" placeholder="{{ 'registration_question.people.placeholder'|trans }}" aria-label="{{ 'registration_question.people.number'|trans({'%number%': number}) }}"{% if error %} aria-invalid="true" aria-describedby="whole-team-error"{% endif %}>{% endfor %}
+                    <div class="form-text">{{ 'whole_team.form.only_who_knows'|trans }}</div>
+                {% endif %}
+                {% if error %}{{ include('form/_error.html.twig', {words: error, id: 'whole-team-error'}, with_context: false) }}{% endif %}
+            </div>
+        {% endif %}
+        <div class="field">
+            {{ include('form/_label.html.twig', {words: ('registration_question.' ~ team.kind ~ '.name')|trans, for: 'whole-team-name', mark: 'optional'}, with_context: false) }}
+            <input type="text" class="form-control{{ error and step == 'team-name' ? ' is-invalid' }}" id="whole-team-name" name="{{ field }}[text]" value="{{ sent.text }}" maxlength="{{ team_name_length }}" autocomplete="off"{% if error and step == 'team-name' %} aria-invalid="true"{% endif %} aria-describedby="{{ error and step == 'team-name' ? 'whole-team-error' : 'whole-team-name-help' }}">
+            {% if error and step == 'team-name' %}{{ include('form/_error.html.twig', {words: error, id: 'whole-team-error'}, with_context: false) }}{% else %}{{ include('form/_help.html.twig', {words: ('registration_question.' ~ team.kind ~ '.name_is_public')|trans, id: 'whole-team-name-help'}, with_context: false) }}{% endif %}
+        </div>
+        {{ include('form/_end.html.twig', {main: 'round_registration.page.save'|trans, cancel: cancel}, with_context: false) }}
+    {% elseif step == 'person-name' %}
+        <div class="field">
+            {{ include('form/_label.html.twig', {words: 'registration_question.people.placeholder'|trans, for: 'whole-team-person-name'}, with_context: false) }}
+            <input type="text" class="form-control{{ error ? ' is-invalid' }}" id="whole-team-person-name" name="name" value="{{ name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\GuestName::MAX_LENGTH') }}" autocomplete="off" autocapitalize="words"{% if error %} aria-invalid="true"{% endif %} aria-describedby="{{ error ? 'whole-team-error' : 'whole-team-person-help' }}">
+            {% if error %}{{ include('form/_error.html.twig', {words: error, id: 'whole-team-error'}, with_context: false) }}{% else %}{{ include('form/_help.html.twig', {words: 'whole_team.person.link_stays'|trans, id: 'whole-team-person-help'}, with_context: false) }}{% endif %}
+        </div>
+        {{ include('form/_end.html.twig', {main: 'round_registration.page.save'|trans, cancel: cancel}, with_context: false) }}
+    {% else %}
+        {% if error %}<div role="alert">{{ include('_notice.html.twig', {kind: 'problem', text: error, inside: true}, with_context = false) }}</div>{% endif %}
+        {% if step == 'take-off' %}
+            <p>{{ ('whole_team.person.take_off_text.' ~ team.kind)|trans({'%name%': person.name}) }}</p>
+            {{ include('form/_end.html.twig', {main: 'whole_team.person.take_off_yes'|trans, main_attributes: {class: ['btn-delete']}, cancel: cancel}, with_context: false) }}
+        {% elseif step == 'answer' %}
+            <p class="small text-muted">{{ 'whole_team.person.answer_text'|trans({'%name%': person.name}) }}</p>
+            <div class="own-questions">
+                {% for question in questions.fields %}{{ include('_registration_question.html.twig', {field: question, suggests: suggests}, with_context: false) }}{% endfor %}
+            </div>
+            {{ include('form/_end.html.twig', {main: 'registration_answers.save'|trans, cancel: cancel}, with_context: false) }}
+        {% elseif step == 'hand-over' %}
+            <fieldset class="field">
+                {{ include('form/_label.html.twig', {words: ('whole_team.hand_over.question.' ~ team.kind)|trans, tag: 'legend'}, with_context: false) }}
+                {% for next in team.nextCaptains %}{{ include('form/_choice.html.twig', {kind: 'circle', id: 'whole-team-to-' ~ loop.index, name: 'to', value: next.participantId, checked: loop.first, words: next.name}, with_context: false) }}{% endfor %}
+            </fieldset>
+            <p class="small text-muted">{{ ('whole_team.hand_over.stay.' ~ team.kind)|trans }}</p>
+            {{ include('form/_end.html.twig', {main: ('whole_team.card.hand_over.' ~ team.kind)|trans, cancel: cancel}, with_context: false) }}
+        {% elseif step == 'end' %}
+            {% set keep = cancel|merge({words: (is_only_round ? 'competition_registration.card.leave_confirm.keep' : 'whole_team.end.stay.' ~ team.kind)|trans, stays: true}) %}
+            {% if team.isLedByReader %}
+                {% for payment in payments %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}
+                <div data-controller="whole-team-end" data-action="change->whole-team-end#update" data-whole-team-end-leave-value="{{ ('whole_team.end.leave_yes.' ~ team.kind)|trans }}" data-whole-team-end-cancel-value="{{ ('whole_team.end.all_yes.' ~ team.kind)|trans }}">
+                    {{ include('whole_team/_end_choice.html.twig', {team: team, id: 'whole-team-end'}, with_context: false) }}
+                    {{ include('form/_end.html.twig', {main: (team.nextCaptains is empty ? 'whole_team.end.all_yes.' ~ team.kind : 'whole_team.end.go_on')|trans, main_attributes: {class: ['btn-delete'], 'data-whole-team-end-target': 'button'}, cancel: keep}, with_context: false) }}
+                </div>
+            {% else %}
+                <p>{{ (team.captain ? 'whole_team.end.leave_text.' ~ team.kind : 'whole_team.end.leave_text_organisers.' ~ team.kind)|trans({'%name%': team.captain.name|default('')}) }}</p>
+                {{ include('form/_end.html.twig', {main: ('whole_team.end.leave_yes.' ~ team.kind)|trans, main_attributes: {class: ['btn-delete']}, cancel: keep}, with_context: false) }}
+            {% endif %}
+        {% endif %}
+    {% endif %}
+</form>
+{% endif %}

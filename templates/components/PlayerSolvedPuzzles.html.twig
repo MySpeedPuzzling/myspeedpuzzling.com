@@ -1,4 +1,4 @@
-<div {{ attributes.defaults({'data-kept-rows': this.keptRows}) }}>
+<div {{ attributes }}>
 {% if this.nothingSolved %}
     {# Nothing to filter, to sort or to switch between #}
     {{ include('solved_puzzles/_empty_state.html.twig', {own: this.isOwner, icon: 'puzzle'}, with_context = false) }}
@@ -322,9 +322,8 @@
     {# Content based on selected category: the first rows of the tab (PlayerSolvedPuzzles::PAGE_SIZE), "Show more" adds
        the next ones - filters and sorts run over the whole history on the server #}
     {% set rows_count = this.rowsCount %}
-    {% set shown_rows = this.shownRows %}
     {% set placing_summary = this.placingSummary %}
-    <div class="ls-list">
+    <div class="ls-list" data-controller="puzzle-load-more">
     {{ include('filters/_remembered_rows.html.twig', {remember: this.remember, shapes: include('result/_rows_waiting.html.twig', with_context = false)}, with_context = false) }}
     {% if placing_summary is not null %}
         <p class="text-body-secondary fs-sm mb-2" data-testid="placing-summary">
@@ -336,20 +335,25 @@
     {% endif %}
 
     <div class="tab-content mt-3" id="solved-puzzles-rows">
-        {{ include('_player_solvings.html.twig', {solved_puzzles: shown_rows, category: this.category == 'group' ? 'team' : this.category}) }}
+        {{ include('_player_solvings.html.twig', {list: this}) }}
     </div>
 
-    {% if rows_count > shown_rows|length %}
+    <div data-skip-morph data-puzzle-load-more-target="footer">
+    {% if rows_count > this.shownCount %}
         {{ include('_show_more.html.twig', {
             list: '#solved-puzzles-rows .result-row',
             step: this.showMoreCount,
-            shown: shown_rows|length,
+            shown: this.shownCount,
             total: rows_count,
-            button: {'data-action': 'live#action', 'data-live-action-param': 'showMore', 'data-loading': 'addAttribute(disabled)'},
-            show_all: {'data-action': 'live#action', 'data-live-action-param': 'showAllRows', 'data-loading': 'addAttribute(disabled)'},
-            loading: 'action(showMore)|action(showAllRows)|removeClass(d-none)',
+            button: {'data-action': 'puzzle-load-more#load', 'data-puzzle-load-more-target': 'button', 'data-next-url': this.nextRowsUrl},
+            show_all: {'data-action': 'puzzle-load-more#loadAll', 'data-puzzle-load-more-target': 'all', 'data-next-url': this.nextRowsUrl(true)},
         }, with_context = false) }}
     {% endif %}
+    </div>
+    {# What Back asks for (assets/kept_rows.js): how many rows, said anew by the script after each page, and the private filters #}
+    <div hidden data-skip-morph data-puzzle-load-more-target="kept">
+        {% if this.keptRows is not null %}<span data-kept-rows="{{ this.keptRows }}"></span>{% endif %}
+    </div>
     </div>
 {% endif %}
 </div>

@@ -40,7 +40,7 @@
     <td class="times-people" role="cell">
         {%- for line in team ? named|batch(2) : named|map(person => [person]) -%}
             <span class="times-line">
-                {%- for person in line %}{{ include('_leaderboard_player.html.twig', {player: person, small: lines or with_puzzle, says_you: true, marks_you: true}, with_context = false) }}{% endfor -%}
+                {%- for person in line %}{{ include('_leaderboard_player.html.twig', {player: person, small: lines or with_puzzle, says_you: true, marks_you: true, tier_after: true}, with_context = false) }}{% endfor -%}
             </span>
         {%- endfor -%}
         {%- if nameless -%}

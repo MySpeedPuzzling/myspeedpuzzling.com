@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% import '_leave_question.html.twig' as leave_question %}
 
 {# "Your copy" as a page (a link opened in a new tab, no JavaScript, an old link to the comment form) - see _puzzle_row_form.html.twig #}
 
@@ -8,7 +9,8 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-<div class="mx-auto" style="max-width: 640px;">
+<div class="mx-auto" style="max-width: 640px;" {{ leave_question.guard(true, form: 'your-copy-form') }}>
+    {{ leave_question.window() }}
     {{ include('_back_button.html.twig', {url: return_url, title: context == 'collection' ? (copy.collectionName ?? 'collections.system_name'|trans) : 'my_data.title'|trans, attr: {'data-testid': 'my-data-row-back'}}, with_context = false) }}
     <h1 class="page-title mb-3">{{ (copy.countsAsOwned ? 'your_copy.title' : 'your_copy.list_title')|trans }}</h1>
 

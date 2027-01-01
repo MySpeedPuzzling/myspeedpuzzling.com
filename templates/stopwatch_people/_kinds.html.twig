@@ -1,0 +1,17 @@
+{#
+    What the people have to do with the clock, before anything else because the rest of the window depends on it. Only before the
+    first Start. The script shows the button's words that fit (stopwatch_people_controller.js). kind: the one chosen now
+#}
+<fieldset class="swp-kinds">
+    <legend class="visually-hidden">{{ 'stopwatch_people.kind.question'|trans }}</legend>
+    {%- for value, icon in {own: 'pair', each: 'time'} -%}
+        <label class="swp-kind">
+            {{ icon == 'pair' ? own_icon('pair', 'line', 'bi swp-kind__icon') : own_icon('time', 'line', 'bi swp-kind__icon') }}
+            <span class="swp-row__words">
+                <span class="swp-row__name">{{ ('stopwatch_people.kind.' ~ value)|trans }}</span>
+                <span class="swp-row__meta">{{ ('stopwatch_people.kind.' ~ value ~ '_line')|trans }}</span>
+            </span>
+            <input type="radio" class="form-check-input swp-row__tick" name="kind" value="{{ value }}"{{ kind == value ? ' checked' }} data-stopwatch-people-target="kind" data-action="stopwatch-people#count">
+        </label>
+    {%- endfor -%}
+</fieldset>

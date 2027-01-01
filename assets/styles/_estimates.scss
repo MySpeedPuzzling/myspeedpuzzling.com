@@ -772,7 +772,7 @@ $est-question-ground: $stays-dark !default; // under the white "?" at a guessed 
         color: $white;
         font-size: calc(9px / var(--letters, 1)); // a drawn mark: in the apps it does not grow out of its dot with the words
         font-weight: 700;
-        line-height: calc(13px / var(--letters, 1));
+        line-height: calc(13px * var(--line-letters, 1) / var(--letters, 1));
         text-align: center;
     }
 }

@@ -156,6 +156,7 @@ final class AddFormMyFieldsPanelTest extends WebTestCase
         self::assertStringStartsWith('<turbo-frame id="my-fields-panel">', ltrim((string) $browser->getResponse()->getContent()));
         self::assertStringNotContainsString('<html', (string) $browser->getResponse()->getContent());
 
+        self::assertCount(1, $edit->filter('[data-controller="leave-question"] form[name="custom_field_form"]'), 'A change not saved: closing the window asks');
         self::assertCount(1, $edit->filter('[data-own-fields-editing]'), 'It ends with its own Save, so the window takes its Done away');
 
         $form = $edit->filter('form[name="custom_field_form"]')->form();

@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\RegistrationQuestionForm;
+use SpeedPuzzling\Web\Results\WholeTeamForm;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\Email\EmailDomainMailCheck;
 use SpeedPuzzling\Web\Services\GuestRegistrationChecks;
@@ -163,6 +164,7 @@ final class GuestRegistrationController extends AbstractController
                 $ticked,
                 choosesRounds: $registration->choice !== null,
             ),
+            'own_teams' => WholeTeamForm::of($registration->choice, $form->teams ?? new RegistrationOwnAnswers(), $errors, $ticked),
             'values' => $form ?? new GuestRegistrationForm(),
             'errors' => $errors,
             'error_parameters' => [

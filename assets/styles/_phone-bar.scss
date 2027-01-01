@@ -308,5 +308,46 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
         .navbar-collapse {
             display: none !important;
         }
+
+        // A phone whose browser enlarges the whole page (200 % leave 195 of 390 px): the three buttons share what the ☰ and a smaller
+        // logo leave, so the bell stays beside the messages. 34 px are 68 px on the screen there
+        @media (max-width: 235px) {
+            .navbar-brand img {
+                height: 28px;
+            }
+
+            .navbar-tool-icon-box {
+                width: min(44px, (100vw - 92px) / 3);
+            }
+
+            // "Sign in" would take a row of its own: the door instead, the words stay for a screen reader
+            .phone-sign-in {
+                margin: 0 !important;
+                padding: 0;
+                border: 0;
+
+                .navbar-tool-icon-box {
+                    display: block;
+                }
+
+                .navbar-tool-text {
+                    @include visually-hidden;
+                }
+            }
+
+            .navbar-tool-label {
+                right: -4px;
+
+                // "99+" stays narrower than its button, or it would cover the end of its neighbour's
+                &.navbar-tool-label-wide {
+                    padding: 0 2px;
+                    font-size: clamp(8px, (100vw - 92px) * .14, 11px);
+                }
+
+                &.navbar-tool-label-dot {
+                    right: 2px;
+                }
+            }
+        }
     }
 }

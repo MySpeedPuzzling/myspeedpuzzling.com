@@ -33,7 +33,7 @@ const OUR_CALLS = [
     ['the room\'s controller', /m\(this, "updateConsumerSpatialLayers", /g, 1, (call) => `keepRoom(this), ${call}`],
     ['the sender of a camera', /this\.pc\.addTransceiver\((?=\w+, )/g, 3, () => 'addSender(this.pc, '],
     // Only used, not changed: the module calls them on the controller
-    ...['m(this, "videoPeerConsumerMap", ', 'get roomNodeClient() {', 'closeConsumersById(t) {', '\n  scheduleSyncConsumers(t) {'].map((code) => [code.trim(), code, 1, null]),
+    ...['m(this, "videoPeerConsumerMap", ', 'get roomNodeClient() {', 'closeConsumersById(t) {', 'getConsumers() {', '\n  scheduleSyncConsumers(t) {'].map((code) => [code.trim(), code, 1, null]),
 ];
 
 // Apache License 2.0, 4(b): a modified file says so. `@license` keeps it through the minifier, with the SDK's own notices

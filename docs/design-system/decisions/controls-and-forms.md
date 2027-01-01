@@ -106,6 +106,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. A time can't be lost by mistake (11), and the website and the apps do the same.
 - **Turned down:** no question on the web, as before: one tap less every time you reset.
 
+### A stopwatch for several people with a time for each (`swmode`, `swplist`, `swgo`, 31 December; for admins until `STOPWATCH_TOGETHER` is on)
+
+- **What:** his three picks. The kind is chosen where the people are added, "Together" is chosen already. Who is done reads everybody's
+  time, the fastest first, and no place numbers. 3, 2, 1 on every phone, the start four seconds after the tap. The code to join stands
+  under the clock until the start.
+- **Choice rows with a line of explanation, not the switch of two:** a third way (puzzle chess) gets a row of its own, and the two
+  names alone do not say what happens to the time.
+- **The first of the four seconds says only "Get ready":** the other phones need it to hear of the start, so everybody sees the same 3.
+- **Who still puzzles reads "done", never the time** (ours): the time would tell them what they have to beat.
+- **The number lies over the digits** (ours): nothing on the page moves when it comes and goes.
+- **The code stays valid while somebody looks at it** (ours): a table that starts late scans the same one. Later it is in the window
+  behind the row for who is late. [stopwatch.md](../../features/stopwatch.md#own-pace)
+
 ### The list behind ⋯ (`dots`, `ddots`, 23 December, live on the web, the phones' own menus from app version 1.5.0)
 
 - **What:** the iPhone's own menu, Android's own sheet, from the bottom on the web, beside its button on a computer. "The

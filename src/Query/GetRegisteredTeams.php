@@ -82,7 +82,7 @@ SQL,
                 $payments[] = new RoundPayment($paymentId, $roundId, new DateTimeImmutable($paidAt));
             }
 
-            /** @var list<string> $teammates */
+            /** @var list<array{name: string}> $teammates */
             $teammates = $row['teammates'] !== null ? json_decode($row['teammates'], true, flags: JSON_THROW_ON_ERROR) : [];
             $teams[$row['team_id'] !== null ? strtolower($row['team_id']) : $roundId . '|' . strtolower($row['captain_id'] ?? '')] = new RegisteredTeam(
                 teamId: $row['team_id'] !== null ? strtolower($row['team_id']) : null,
@@ -90,7 +90,7 @@ SQL,
                 places: $row['places'],
                 people: $row['people'],
                 payments: $payments,
-                teammates: $teammates,
+                teammates: array_column($teammates, 'name'),
             );
         }
 

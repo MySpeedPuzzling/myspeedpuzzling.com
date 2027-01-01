@@ -170,6 +170,12 @@ enum NotificationType: string
     // either way. In-app only (no push), one per event and asker ever
     case NamedAsTeammate = 'NamedAsTeammate';
 
+    // Whoever registered the reader's whole pair or team cancelled it, or left it to the reader (registration.md "One person
+    // registers the whole pair or team"). Target = that person's participant and the round; actor = their player, if they have
+    // an account - never named across a block, either way. In-app only (no push)
+    case WholeTeamCancelled = 'WholeTeamCancelled';
+    case WholeTeamHandedOver = 'WholeTeamHandedOver';
+
     // Reminders of the reader's own round and event (docs/features/event-reminders.md), written by a job every five
     // minutes. Target = their participant, and the round (of EventTomorrow their first one, if any); no actor
     case RoundStartsSoon = 'RoundStartsSoon';

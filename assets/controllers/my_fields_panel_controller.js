@@ -57,7 +57,10 @@ export default class extends Controller {
             // The backdrop is the dialog element itself; its content sits in the children. A text selection dragged
             // out of an input ends as a click on the backdrop too - only a press that began there closes
             if ((event.target === this.dialog && this.pressedOnBackdrop) || event.target.closest('[data-own-fields-close]')) {
-                this.dialog.close();
+                // "Edit field" with something not saved asks first (leave_question_controller.js)
+                if (this.dialog.dispatchEvent(new CustomEvent('msp:close-dialog', { cancelable: true }))) {
+                    this.dialog.close();
+                }
             }
         };
         this.onSubmitEnd = (event) => {

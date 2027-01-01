@@ -436,7 +436,8 @@ $focus-ring-color: var(--focus-ring, $ink) !default;
         max-width: 100%;
     }
 
-    > .rank-icon + .lb-name {
+    > .rank-icon + .lb-name,
+    > .lb-name-tier > .lb-name {
         max-width: calc(100% - 16px - #{$gap});
     }
 }

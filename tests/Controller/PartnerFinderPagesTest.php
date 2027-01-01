@@ -183,7 +183,13 @@ final class PartnerFinderPagesTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
-        $form = $browser->request('GET', self::FORM)->selectButton('List me')->form();
+        // A new listing asks nothing on the way out, a saved one does
+        $asks = '[data-controller~="leave-question"] form[name="partner_listing_form"]';
+        $window = ['HTTP_TURBO_FRAME' => 'modal-frame'];
+        self::assertCount(0, $browser->request('GET', self::FORM, server: $window)->filter($asks));
+        $new = $browser->request('GET', self::FORM);
+        self::assertCount(0, $new->filter($asks));
+        $form = $new->selectButton('List me')->form();
         $pair = self::field($form, 'partner_listing_form[lookingFor][0]');
         self::assertInstanceOf(ChoiceFormField::class, $pair);
         $pair->tick();
@@ -192,7 +198,9 @@ final class PartnerFinderPagesTest extends WebTestCase
         self::assertResponseRedirects(self::FINDER, 303);
         self::assertSame(PartnerGoal::TopResult->value, $this->savedGoal());
 
+        self::assertCount(1, $browser->request('GET', self::FORM, server: $window)->filter('#modal-frame > [data-modal-size]' . $asks));
         $crawler = $browser->request('GET', self::FORM);
+        self::assertCount(1, $crawler->filter($asks));
         $clear = $crawler->filter('[data-partner-listing-form-target="clearGoal"]');
         self::assertStringContainsString('invisible', (string) $clear->attr('class'), 'without the script there is nothing it could do');
         self::assertSame("Clear selection: I'm going for", $clear->attr('aria-label'));

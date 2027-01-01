@@ -11,6 +11,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
+    container-type: inline-size;
 }
 
 .swp-line + .swp-line {
@@ -47,6 +48,11 @@
         display: block;
         color: $text-soft;
         font-size: $font-size-sm;
+
+        &--inline {
+            display: inline;
+            margin-right: .5rem;
+        }
     }
 
     // Round, and as large as a finger expects at the end of a line that is one place to tap
@@ -311,4 +317,249 @@ label.swp-row {
     padding: .25rem;
     color: $text;
     font-size: $font-size-sm;
+
+    // "Add a name" stands right above "Delete": a finger's height between them
+    [data-stopwatch-target="code"]:not(.d-none) + & {
+        margin-top: 1.25rem;
+    }
+}
+
+// Together or each their own time: the same card as the site's option cards, a line for each
+.swp-kinds {
+    container-type: inline-size;
+    margin: 0 0 1rem;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid $line;
+    border-radius: $border-radius;
+}
+
+.swp-kind {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+    min-height: 60px;
+    padding: .5rem .75rem;
+    color: $ink;
+    cursor: pointer;
+
+    & + & {
+        border-top: 1px solid $line;
+    }
+
+    // The words need the room of the drawing and some of the gaps
+    @include large-letters(9.5rem) {
+        gap: .5rem;
+        padding-inline: .5rem;
+    }
+
+    &:has(input:checked) {
+        background: $fill;
+    }
+
+    &:has(input:focus-visible) {
+        @include focus-ring($inside: true);
+    }
+
+    &__icon {
+        flex: none;
+        color: $icon-quiet;
+        font-size: 1.25rem;
+
+        @include large-letters(9.5rem) {
+            display: none;
+        }
+    }
+}
+
+// Each their own time: the others under one's own clock
+.swp-party-card {
+    > .card-body {
+        padding-block: .25rem;
+
+        @include large-letters(15rem) {
+            padding-inline: .75rem;
+        }
+    }
+}
+
+.swp-pace {
+    flex: none;
+    max-width: 50%;
+    color: $text-soft;
+    font-size: $font-size-sm;
+    text-align: right;
+
+    &__time {
+        color: $ink;
+        font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace;
+        font-size: 1rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: $font-weight-bold;
+    }
+}
+
+// Under the name, so the times stand under each other
+.swp-undo {
+    font-size: $font-size-sm;
+}
+
+// What the clock says goes under the name, which keeps its words whole
+.swp-row--pace {
+    @include large-letters(15rem) {
+        flex-wrap: wrap;
+        row-gap: .25rem;
+
+        .swp-row__words {
+            flex-basis: calc(100% - 44px - .75rem);
+        }
+
+        .swp-pace,
+        .swp-is-done {
+            max-width: calc(100% - 44px - .75rem);
+            margin-left: calc(44px + .75rem);
+        }
+
+        .swp-pace {
+            text-align: left;
+        }
+    }
+}
+
+.swp-is-done {
+    flex: none;
+    max-width: 50%;
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.swp-party-face {
+    position: relative;
+    display: inline-flex;
+}
+
+.swp-party-tick {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: $success;
+    box-shadow: 0 0 0 2px $card;
+    color: $white;
+    font-size: .625rem;
+}
+
+.swp-party-nobody {
+    color: $text-soft;
+    font-size: 1.5rem;
+}
+
+.swp-party-ways {
+    margin-top: 1rem;
+
+    .swp-party-card + & {
+        margin: .5rem .25rem 0;
+    }
+
+    .link-button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}
+
+.swp-party-head {
+    margin: 1rem 0 .75rem;
+    padding-inline: .25rem;
+
+    > * {
+        margin: 0;
+    }
+}
+
+.swp-party-end {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    align-items: center;
+    margin-top: 1rem;
+}
+
+.swp-mistake {
+    margin: .75rem 0 0;
+    padding-inline: .25rem;
+    color: $text;
+    font-size: $font-size-sm;
+}
+
+// The code for the others: as large as it will be from the first picture on
+.swp-code {
+    margin-top: 1rem;
+    text-align: center;
+
+    &__place {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: min(240px, 100%);
+        aspect-ratio: 1;
+        margin: 0 auto;
+    }
+
+    &__place > turbo-frame,
+    &__picture {
+        display: block;
+        width: 100%;
+    }
+
+    // Dark on white in the dark look too: that is what a camera reads
+    &__picture {
+        padding: .5rem;
+        border-radius: $border-radius;
+        background: $stays-white;
+
+        > svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+    }
+
+    &__again {
+        position: absolute;
+    }
+
+    &__first {
+        margin: .75rem 0 0;
+        color: $ink;
+        font-weight: $font-weight-medium;
+    }
+
+    &__more {
+        margin: .25rem 0 0;
+        color: $text;
+    }
+
+    // Beside it on a computer
+    @media (min-width: 768px) {
+        .stopwatch-page & {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+            justify-content: center;
+            text-align: left;
+
+            .swp-code__place {
+                flex: none;
+                margin: 0;
+            }
+        }
+    }
 }

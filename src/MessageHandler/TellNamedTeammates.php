@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Events\RegistrationPlacesChanged;
+use SpeedPuzzling\Web\Query\GetAskedTeammates;
 use SpeedPuzzling\Web\Query\GetNamedTeammates;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
@@ -29,6 +30,7 @@ readonly final class TellNamedTeammates
 {
     public function __construct(
         private GetNamedTeammates $getNamedTeammates,
+        private GetAskedTeammates $getAskedTeammates,
         private PlayerRepository $playerRepository,
         private CompetitionParticipantRepository $participantRepository,
         private CompetitionRoundRepository $roundRepository,
@@ -66,6 +68,18 @@ readonly final class TellNamedTeammates
                 actorPlayer: $this->playerRepository->get($named->askerPlayerId),
                 targetCompetitionRound: count($rounds) === 1 ? $this->roundRepository->get($named->roundId) : null,
                 targetCompetitionParticipant: $this->participantRepository->get($named->askerParticipantId),
+            ));
+        }
+
+        foreach ($this->getAskedTeammates->untold($event->competitionId) as $asked) {
+            $this->notificationRepository->save(new Notification(
+                id: Uuid::uuid7(),
+                player: $this->playerRepository->get($asked->playerId),
+                type: NotificationType::NamedAsTeammate,
+                notifiedAt: $this->clock->now(),
+                actorPlayer: $this->playerRepository->get($asked->captainPlayerId),
+                targetCompetitionRound: $this->roundRepository->get($asked->roundId),
+                targetCompetitionParticipant: $this->participantRepository->get($asked->captainParticipantId),
             ));
         }
     }

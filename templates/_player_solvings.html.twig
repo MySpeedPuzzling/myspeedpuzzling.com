@@ -1,17 +1,8 @@
 {# One row per puzzle (solo) or per puzzle and pair/team: a tap on the row opens the result detail - every attempt,
    deltas and the chart - in the modal, loaded on demand (docs/features/puzzle-result-detail.md).
    One result = result/_row.html.twig: a row of a table on a computer, the row of the puzzle lists below 992 px. #}
-{#- Each row's compact applause + comments control, of the result the row shows and opens (phase-3-reactions-share.md
-    "Everywhere", Jan 2026-12-11: "on player profile neither solved puzzle i still cant see it there"): one statement
-    each for every row shown, never one per row; none while hidden from the viewer. A guest's sign-in returns to the
-    results, never to the component's endpoint -#}
-{%- set solved_social = result_social_for(this.shownTimeIds) -%}
-{%- set solved_social_return = path('player_results', {playerId: this.playerId}) %}
-{#- A visitor's own best times on these puzzles: one statement for every row shown -#}
-{%- set my_times = this.myBestTimes -%}
-{%- set card_lines = this.cardLines -%}
-{%- set columns = this.filledColumns %}
-{% if solved_puzzles is empty %}
+{%- set columns = list.filledColumns %}
+{% if list.rowsCount == 0 %}
     <div class="result-rows-empty">
         {% if this.asLastTime and this.searchQuery is empty and this.activeFiltersCount > 0 %}
             {# Nobody touched the filters today, so the sentence says where they come from #}
@@ -42,32 +33,8 @@
 <div class="result-rows">
     <table class="result-table{{ columns.place ? ' result-table-place' }}{{ columns.menu ? ' result-table-menu' }}">
         {{ include('result/_list_head.html.twig', {with_place: columns.place, with_ppm: columns.ppm, with_menu: columns.menu}, with_context = false) }}
-        <tbody>
-            {% for solved_puzzle in solved_puzzles %}
-                {% set puzzle = solved_puzzle[0] %}
-                {{ include('result/_row.html.twig', {
-                    row_id: 'solved-' ~ category ~ '-' ~ puzzle.puzzleId ~ (category != 'solo' ? '-' ~ (puzzle.teamId ?? puzzle.timeId)),
-                    result: puzzle,
-                    attempts: solved_puzzle|length,
-                    position: loop.index,
-                    card_lines: card_lines[puzzle.puzzleId] ?? null,
-                    puzzle_url: puzzle_path_from_result(puzzle.puzzleId, category),
-                    with_difficulty: this.withDifficulty,
-                    tier: this.withDifficulty ? this.difficultyTiers[puzzle.puzzleId] ?? null : null,
-                    with_place: columns.place,
-                    with_ppm: columns.ppm,
-                    with_menu: columns.menu,
-                    my_time: puzzle.time is not null ? my_times[puzzle.puzzleId]|default(null) : null,
-                    rank: this.placeOf(puzzle),
-                    personal_best: this.personalBest(puzzle),
-                    best: this.bestOf(puzzle, solved_puzzle),
-                    prediction_percent: puzzle.players is null and this.predictionSort ? this.latestAttemptPredictionPercent(solved_puzzle) : null,
-                    rx: solved_social.rx[puzzle.timeId|lower]|default(null),
-                    rc: solved_social.rc[puzzle.timeId|lower]|default(null),
-                    return_url: solved_social_return,
-                    surface: 'solved-' ~ category,
-                }, with_context = false) }}
-            {% endfor %}
+        <tbody data-puzzle-load-more-target="grid">
+            {{ include('result/_solved_rows.html.twig', {list: list}, with_context = false) }}
         </tbody>
     </table>
 </div>

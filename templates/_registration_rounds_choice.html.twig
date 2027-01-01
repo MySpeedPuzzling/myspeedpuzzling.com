@@ -4,6 +4,7 @@
     in the bar (_registration_rounds_paid_question.html.twig).
     Variables: choice (RoundChoice), registration_open, event_full (somebody new waits everywhere), division_question
     (`off`, `optional`, `required`), ticked (round ids), division_id, division_error (optional: what is wrong with the division),
+    is_online (an online event keeps its rows until 28 February 2027, docs/TODO.md),
     marks (optional: the form has other fields, so a division that is needed gets its star).
 #}
 {% set months = choice.months %}
@@ -20,7 +21,7 @@
 {% endif %}
 
 {# A month of a whole club's evenings is a list to open, not to scroll past - never one with something ticked in it #}
-<div class="fold-list rr-months">
+<div class="fold-list rr-months{{ is_online ? '' : ' rr-months--roomy' }}">
     {% for month, rounds in months %}
         {% set chosen = rounds|filter(round => round.id in ticked)|length %}
         {% set is_short = rounds|length <= constant('SpeedPuzzling\\Web\\Results\\RoundChoice::MOST_UNFOLDED') and (loop.index <= 2 or months|length <= 3) %}

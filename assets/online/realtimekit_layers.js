@@ -121,6 +121,18 @@ export function forgetPeer(peerId) {
 }
 
 /**
+ * The peer's camera no longer comes, at once: after unsubscribe() alone it takes room on the line for another 10-15 s
+ */
+export async function closeSubscription(peerId) {
+    const room = roomOf(peerId);
+    const consumer = room?.videoPeerConsumerMap?.get(peerId);
+
+    if (consumer !== undefined) {
+        await room.roomNodeClient.closeConsumersById([consumer]);
+    }
+}
+
+/**
  * The peer's camera subscribed to again from nothing
  */
 export async function newSubscription(peerId) {
@@ -130,15 +142,35 @@ export async function newSubscription(peerId) {
         return false;
     }
 
-    const consumer = room.videoPeerConsumerMap?.get(peerId);
-
-    if (consumer !== undefined) {
-        await room.roomNodeClient.closeConsumersById([consumer]);
-    }
-
+    await closeSubscription(peerId);
     room.scheduleSyncConsumers({ source: 'NEW_SUBSCRIPTION' });
 
     return true;
+}
+
+// Enough to tell whether the pictures lose packets, too
+const PICTURES_READ = 4;
+
+/**
+ * What the browser counted of the streams received in the room this peer is in: every voice, a few pictures. The SDK keeps
+ * its connection to itself, each stream it hands out can be asked
+ *
+ * @returns {Promise<Map<string, object>|null>}  their RTCStatsReports as one; empty = nothing is received (the pictures let
+ *   go, and the last voice gone with its person); null = not in a room, nothing to say
+ */
+export async function readReceived(peerId) {
+    const all = roomOf(peerId)?.roomNodeClient?.getConsumers?.();
+
+    if (!all) {
+        return null;
+    }
+
+    const consumers = [...all.values()].filter((consumer) => !consumer.closed);
+    const read = [...consumers.filter(({ kind }) => kind === 'audio'), ...consumers.filter(({ kind }) => kind === 'video').slice(0, PICTURES_READ)];
+    // One that was closed meanwhile is left out
+    const reports = await Promise.all(read.map((consumer) => Promise.resolve().then(() => consumer.getStats()).catch(() => new Map())));
+
+    return new Map(reports.flatMap((report) => [...report.entries()]));
 }
 
 /**

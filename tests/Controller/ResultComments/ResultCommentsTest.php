@@ -331,9 +331,17 @@ final class ResultCommentsTest extends WebTestCase
         $this->comment(self::TIME, 'Original words');
         $id = $this->lastCommentId(PlayerFixture::PLAYER_REGULAR);
 
+        // Cancel and every other way out ask once the words differ
+        $crawler = $this->browser->request('GET', '/en/result-comment/' . $id . '/edit', server: ['HTTP_TURBO_FRAME' => 'rc-body-' . $id]);
+        $guard = $crawler->filter('turbo-frame#rc-body-' . $id . ' > [data-controller~="leave-question"]');
+        self::assertCount(1, $guard->filter('template[data-leave-question-target="question"]'));
+        self::assertCount(1, $guard->filter('form.rc-edit a[href$="?cancel=1"]'));
+        self::assertNull($guard->attr('data-leave-question-refused-value'));
+
         $this->browser->request('POST', '/en/result-comment/' . $id . '/edit', ['_token' => 'csrf-token', 'text' => "   \n  "], server: self::streamHeaders());
         self::assertResponseStatusCodeSame(422);
         $answer = (string) $this->browser->getResponse()->getContent();
+        self::assertStringContainsString('data-leave-question-refused-value="true"', $answer);
         self::assertStringContainsString('<turbo-stream action="replace" target="rc-body-' . $id . '">', $answer);
         self::assertStringContainsString('class="rc-error"', $answer);
         self::assertStringNotContainsString('target="comments-', $answer, 'the thread is not re-rendered');

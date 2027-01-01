@@ -741,9 +741,14 @@ $cmp-bleed: 1rem;
 
     &__pos {
         font-size: .75rem;
-        line-height: 22px;
+        line-height: calc(22px * var(--line-letters, 1));
         color: $cmp-muted;
         text-align: center;
+    }
+
+    // In the middle of the name's line, which grows with the letters in the apps
+    .cmp-avatar {
+        margin-top: calc(10px * (var(--letters, 1) - 1));
     }
 
     // The name takes what is left (ellipsis), never the time or the gap: the gap column fits "+01:02:05" (56.5 px in

@@ -7313,6 +7313,202 @@ registration_teammate:
             wish_team_full: "%team% is full by now: somebody got the last place meanwhile."
 
 # "Put 4 pairs together" in the participants sheet: the pairs and teams people wished for at the registration, confirmed by the organisers
+
+# One person registers the whole pair or team (docs/features/competitions-management/registration.md)
+whole_team:
+    your:
+        pair: "Your pair"
+        team: "Your team"
+    not_any_more: "This is not possible any more"
+    form:
+        one_registers:
+            duo: "Pairs - one person registers both"
+            team: "Teams - one person registers everybody"
+        left:
+            pair: "{1}1 pair left|[0,Inf[%count% pairs left"
+            team: "{1}1 team left|[0,Inf[%count% teams left"
+        bar:
+            pair: "1 pair with %count% places"
+            team: "1 team with %count% places"
+        bar_waits:
+            pair: "1 pair on the waitlist"
+            team: "1 team on the waitlist"
+        added:
+            pair: "Below the rounds you can now write down your pair for %round%."
+            team: "Below the rounds you can now write down your team for %round%."
+        takes_all:
+            pair: "Your pair takes both places. If you don't know your partner yet, you can add them later."
+            team: "Your team takes all %count% places. Whoever is not known yet can be added later."
+        somebody_else:
+            pair: "Is your partner registering you both? Ask them for your link."
+            team: "Is somebody else registering your team? Ask them for your link."
+        who: "Who plays with you"
+        only_who_knows: "Only write down people who know about it. Their names are on the event's public list."
+        place_of_team: "You can give it back on \"Your registration\""
+    card:
+        you: "You"
+        name_it:
+            pair: "Give your pair a name"
+            team: "Give your team a name"
+        change_name:
+            pair: "Change the name of your pair"
+            team: "Change the name of your team"
+        waits:
+            pair: "Your pair is on the waitlist. It gets both places at once. Until then nobody else is on the event's list."
+            team: "Your team is on the waitlist. It gets all %count% places at once. Until then nobody else is on the event's list."
+        link_of: "The link for %name%"
+        send_link: "Send their link"
+        free:
+            pair: "Your partner's place is free"
+            team: "Place %number% is free"
+        organisers:
+            pair: "The organisers look after your pair."
+            team: "The organisers look after your team."
+        pays:
+            pair: "%name% looks after the payment for you both."
+            team: "%name% looks after the payment for the whole team."
+        change_people:
+            pair: "Change your pair"
+            team: "Change your team"
+        hand_over:
+            pair: "Hand the pair over"
+            team: "Hand the team over"
+        cancel:
+            pair: "Cancel the pair"
+            team: "Cancel the team"
+        leave:
+            pair: "Leave the pair"
+            team: "Leave the team"
+        to_pay: "To pay for everybody together: %rounds%"
+        to_pay_for_all: "Here you pay for everybody together: %rounds%"
+    state:
+        captain_pair: "Looks after the pair"
+        captain_team: "Looks after the team"
+        taken: "Place taken"
+        not_used: "Link not used yet"
+        asked: "Asked in their bell"
+    end:
+        question:
+            pair: "You look after the pair. What happens to it?"
+            team: "You look after the whole team. What happens to it?"
+        next:
+            pair: "%name% looks after the pair"
+            team: "%name% looks after the team"
+        next_help:
+            pair: "You leave, and the pair keeps both places and its payment."
+            team: "You leave, and the team keeps its %count% places and its payment."
+        all:
+            pair: "Cancel the whole pair"
+            team: "Cancel the whole team"
+        all_help:
+            pair: "You and %names% lose your places."
+            team: "Everybody loses their place, also: %names%."
+        all_alone:
+            pair: "The pair gives both its places back."
+            team: "The team gives all its places back."
+        paid:
+            pair: "The pair has paid: ask the organisers about a refund."
+            team: "The team has paid: ask the organisers about a refund."
+        go_on: "Continue"
+        stay:
+            pair: "Stay in the pair"
+            team: "Stay in the team"
+        leave_yes:
+            pair: "Yes, leave the pair"
+            team: "Yes, leave the team"
+        all_yes:
+            pair: "Yes, cancel the whole pair"
+            team: "Yes, cancel the whole team"
+        leave_text:
+            pair: "Your place is free again, and %name% can give it to somebody else. The pair stays registered."
+            team: "Your place in the team is free again, and %name% can give it to somebody else. The team stays registered."
+        leave_text_organisers:
+            pair: "Your place is free again. The pair stays registered."
+            team: "Your place in the team is free again. The team stays registered."
+        with_everything: "The pair or team you look after stays registered. Somebody who has taken their place looks after it from then on, otherwise the organisers do."
+        stayed: "Your other changes are saved. Your pair or team stayed as it was, because something about it has changed in the meantime. Please look at it again."
+    person:
+        text: "Send it to %name%. With it they take their place."
+        text_questions: "Send it to %name%. With it they take their place and answer the organisers' questions themselves."
+        only_for: "Only for %name%: whoever opens it can take the place."
+        in_their_bell: "They were asked in their bell, too."
+        no_link: "There is no link for %name% any more."
+        answer: "Answer for %name%"
+        answer_text: "You can answer until %name% takes the place. Then %name% sees the answers and can change them, and you don't see them any more."
+        person_name: "Change the name"
+        link_stays: "The link stays the same."
+        name_corrected: "The organisers corrected this name. Ask them if it should be changed."
+        take_off:
+            pair: "Take %name% out of the pair"
+            team: "Take %name% off the team"
+        take_off_text:
+            pair: "The name goes off the event's list, the link stops working and the place in your pair is free."
+            team: "The name goes off the event's list, the link stops working and the place in your team is free."
+        take_off_yes: "Yes, take off"
+    hand_over:
+        question:
+            pair: "Who looks after the pair from now on?"
+            team: "Who looks after the team from now on?"
+        stay:
+            pair: "You stay in the pair."
+            team: "You stay in the team."
+    done:
+        added: "Added. Now send them their link."
+        added_picked: "Added. They're asked in their bell, and you can send them their link too."
+        saved: "Saved."
+        taken_off: "%name% is not on the list any more. The place is free."
+        handed_over: "Handed over."
+        left_pair: "You left the pair."
+        left_team: "You left the team."
+        cancelled_pair: "The whole pair is cancelled."
+        cancelled_team: "The whole team is cancelled."
+        not_playing: "Done. Your name is off the list and the place is free."
+    link:
+        registered_you:
+            pair: "%name% registered you for a pair."
+            team: "%name% registered you for a team."
+        registered:
+            pair: "You are registered for a pair."
+            team: "You are registered for a team."
+        a_pair: "Pair without a name yet"
+        a_team: "Team without a name yet"
+        in_it:
+            pair: "In the pair: %names%"
+            team: "In the team: %names%"
+        take: "Take my place"
+        take_with_account: "To take your place, sign in or create an account."
+        public_name: "Your name is on the event's public list. Once you take your place, you look after it yourself."
+        not_playing: "I'm not playing"
+        not_playing_question:
+            pair: "%name% won't play at %event%? The name goes off the list, and the place in the pair is free."
+            team: "%name% won't play at %event%? The name goes off the list, and the place in the team is free."
+        not_playing_back:
+            captain: "%name% will see it. If you change your mind, ask them for a new link."
+            organisers: "If you change your mind, write to the organisers."
+        not_playing_yes: "Yes, I'm not playing"
+        not_me: "This is not me"
+    bell:
+        registered_pair: "%name% registered you for their pair"
+        registered_team: "%name% registered you for their team"
+        cancelled_pair: "%name% cancelled your pair for %round% at %event%. You have no place there any more."
+        cancelled_team: "%name% cancelled your team for %round% at %event%. You have no place there any more."
+        handed_over_pair: "You look after your pair for %round% at %event% now. %name% handed it over to you."
+        handed_over_team: "You look after your team for %round% at %event% now. %name% handed it over to you."
+    refusal:
+        not_in_team: "You are not in this pair or team any more."
+        not_captain: "Somebody else looks after it now. Only they can change this."
+        closed: "This cannot be changed any more. Write to the organisers."
+        name_missing: "Write a name."
+        name_invalid: "One of the names has characters we cannot keep. Please write it again."
+        name_too_long: "One of the names is too long."
+        no_free_place: "There are more people than places."
+        already_in: "This name is in it already."
+        not_yours: "They look after their place themselves, or the organisers do."
+        taken: "Somebody has taken this place with their account. They can leave on \"Your registration\"."
+        in_another_team: "They are in another pair or team of this round."
+        nobody_to_hand_to: "They have not taken their place, or left it. Choose somebody else."
+        unanswered: "Somebody has taken their place meanwhile. Say what happens to your pair or team."
+
 registration_together:
     put_pair: "{1}Put 1 pair together|[0,Inf[Put %count% pairs together"
     put_team: "{1}Put 1 team together|[0,Inf[Put %count% teams together"
@@ -7454,6 +7650,9 @@ round_registration:
         team: "%name% is no longer in your team for %round% at %event%"
         event: "%name% is no longer in your pair or team for several rounds at %event%"
         somebody: "Somebody"
+        # Of a pair or team they registered as a whole
+        whole_pair: "%name% isn't playing. The place in your pair for %round% at %event% is free."
+        whole_team: "%name% isn't playing. The place in your team for %round% at %event% is free."
     # Somebody named the reader as a teammate: the bell and the notice on "Your registration"
     named:
         told: "%name% named you as a teammate"
@@ -7525,6 +7724,7 @@ round_registration:
         change: "Change rounds"
         add_or_change: "Add or change rounds"
         change_name: "Change name"
+        change_my_name: "Change my name"
         on_offer: "{1}1 round to choose from.|[0,Inf[%count% rounds to choose from."
         with_places: "{0}All of them are full - you can join their waitlists.|{1}1 of them has spots left.|[2,Inf[%count% of them have spots left."
         none_on_offer: "There is no round to register for right now."
@@ -11863,6 +12063,7 @@ participants_sheet_delete_name:
         ranking: "Ranking %where%"
         league_entrant: "League %where%"
         guest_registration: "Unconfirmed registration, %where%"
+        named_in_guest_registration: "Written down in an unconfirmed registration, %where%"
         named_at_registration: "Named by a partner who registered, %where%"
         asked_for_in_team: "Wanted in a pair or team, %where%"
         waiting_team: "Pair or team waiting for a place, %where%"
@@ -13615,6 +13816,7 @@ compete:
         strip_show: "Show"
         strip_empty: "No other cameras yet."
         strip_after_round: "This round is without the box picture, so you see each other once it is over."
+        pictures_away: "Weak connection: the other cameras are paused so you can hear the voices."
         hosts_only: "You have solved %round% offline. Only the hosts see your camera until that round is over."
         second_offer: "Use as a second screen"
         second_offer_hint: "The round's clock and the host on this device - Finished stays on the phone with the camera."
@@ -14429,6 +14631,7 @@ online_rounds:
             playing: "Live"
             spotlight: "Show the camera of %name% large"
         spotlight:
+            standing: "Picture frozen for %seconds% s"
             title: "Spotlight"
             close: "Close the spotlight"
             previous: "Previous camera"
@@ -20616,7 +20819,7 @@ participant_claim_link:
     page:
         title: "Link your MySpeedPuzzling profile"
         not_valid: "This link no longer works"
-        not_valid_help: "Ask the organiser for a new one."
+        not_valid_help: "Ask the person who gave it to you for a new one."
         too_many: "Too many tries in a short time"
         too_many_help: "Please wait a minute and open the link again."
         draft_team: "This link works once the event is published."
@@ -29082,9 +29285,11 @@ stopwatch_people:
     add: "Add"
     add_somebody: "Add somebody"
     guest_note: "A guest is in the result like everybody else."
+    guest_note_each: "No phone: you stop their time."
     not_added: "“%text%” is not added yet. Tap the name under the field, or clear the field."
     nobody: "Choose at least one person."
     expired: "The page was open too long. Try again."
+    gone: "This stopwatch is no longer there."
     # Somebody else's stopwatch: before joining, and the wait for its start
     join:
         join: "Join"
@@ -29101,3 +29306,62 @@ stopwatch_people:
         signed_out_title: "Puzzle at the same time"
         signed_out_text: "Sign in or create an account, and your own clock starts together with the others."
         signed_out_note: "Or just puzzle: whoever shows you the code can add your name and stop your time for you."
+        puzzling: "{0}%name% is puzzling|{1}%name% and 1 more are puzzling|]1,Inf[%name% and %count% more are puzzling"
+        same_start: "Your clock counts from the same start."
+        signed_out: "You are signed out."
+        sign_in: "Sign in again"
+    # What the people have to do with the clock
+    kind:
+        question: "How do you puzzle?"
+        own: "Together"
+        own_line: "One puzzle, one time for all"
+        each: "Each their own time"
+        each_line: "Same start, everybody their own clock"
+        started: "It has started already, so this can no longer be changed."
+    # What the others scan to join
+    code:
+        title: "The code to join"
+        show: "Show the code"
+        picture: "Code to join this stopwatch"
+        scan: "Scan it with the camera"
+        no_phone: "Somebody without a phone?"
+        add_name: "Add a name"
+    # Each their own time: the others under one's own clock
+    party:
+        nobody_yet: "Nobody is in yet"
+        nobody_yet_line: "Show them the code below"
+        in_with_you: "%count% is in with you|%count% are in with you"
+        starts_together: "Everybody starts together"
+        get_ready: "Get ready"
+        alone: "You are puzzling"
+        all_puzzling: "You are all puzzling"
+        started_together: "Started together, %time%"
+        started_together_on: "Started together, %date%"
+        is_done: "%names% is done|%names% are done"
+        count_done: "%done% of %count% are done"
+        still_puzzling: "%names% is still puzzling|%names% are still puzzling"
+        count_puzzling: "%count% is still puzzling|%count% are still puzzling"
+        you_still: "You are still puzzling"
+        somebody: "another puzzler"
+        fastest: "fastest"
+        done: "done"
+        puzzling: "still puzzling"
+        no_time: "no time"
+        no_phone: "no phone"
+        not_joined: "has not joined yet"
+        undo: "Undo"
+        undo_label: "Undo: %name% is still puzzling"
+        i_am_done: "I’m done"
+        add_my_time: "Add my time"
+        everybody_done: "Everybody is done!"
+        well_puzzled: "Well puzzled, all of you."
+        you_are_done: "You are done"
+        open_result: "Open your result"
+        change: "Add or remove somebody"
+        leave: "Leave the list"
+        leave_line: "Your own clock goes on."
+        reset_confirm_mine: "Reset your clock? Your time is gone and the list ends for everybody. The others’ clocks go on."
+        reset_confirm: "Reset your clock? Your time is gone and you leave the list."
+        by_mistake: "Started by mistake?"
+        back_to_zero: "Back to 0:00 for everybody"
+        too_late: "It is too late for that, everybody is puzzling."

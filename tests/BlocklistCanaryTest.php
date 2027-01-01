@@ -1792,12 +1792,14 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString('shown-cover.jpg', (string) $browser->getResponse()->getContent(), 'No canary: the profile\'s photo row shows no photo.');
         $browser->request('GET', '/en/player-results/' . self::BLOCKED);
         self::assertResponseIsSuccessful('No canary: the bystander does not get the results.');
+        $browser->request('GET', '/en/player-result-rows/' . self::BLOCKED . '?offset=0');
+        self::assertResponseIsSuccessful('No canary: the bystander does not get the next results.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', '/en/result/' . $timeId);
         self::assertResponseStatusCodeSame(404);
         // The profile and the results it is in are not there for the blocker either
-        foreach (['/en/player-profile/', '/en/player-results/', '/en/activity-calendar/'] as $page) {
+        foreach (['/en/player-profile/', '/en/player-results/', '/en/player-result-rows/', '/en/activity-calendar/'] as $page) {
             $browser->request('GET', $page . self::BLOCKED);
             self::assertResponseStatusCodeSame(404, $page);
         }
@@ -4878,6 +4880,33 @@ final class BlocklistCanaryTest extends WebTestCase
 
             TestingLogin::asPlayer($browser, self::BLOCKED);
             self::assertCount(1, $browser->request('GET', '/s/' . $ofTheBlocker)->filter('[data-testid="stopwatch-code-dead"]'));
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Everybody at their own pace (docs "Own pace"): somebody they blocked is another puzzler in the list, for them alone
+     */
+    public function testTheOthersAtTheirPaceNameNobodyBlocked(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $id = $this->stopwatchForEach(PlayerFixture::PLAYER_REGULAR, [self::BLOCKED, self::BLOCKER]);
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            self::assertStringContainsString(self::BLOCKED_NAME, $this->othersOnTheirPace($browser, $id), 'Not named before the block - no canary.');
+
+            $this->block();
+            $content = $this->othersOnTheirPace($browser, $id);
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+            self::assertStringNotContainsString(self::BLOCKED, $content);
+            self::assertStringContainsString('another puzzler', $content);
+
+            TestingLogin::asPlayer($browser, self::BLOCKED);
+            self::assertStringNotContainsString('another puzzler', $this->othersOnTheirPace($browser, $id));
         } finally {
             $this->restoreFeatureFlagEnv();
         }

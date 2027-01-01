@@ -784,6 +784,22 @@
         },
         {
             "patterns": [
+                "^/puzzle-sachy(?:\\?.*)?$",
+                "^/en/puzzle-chess(?:\\?.*)?$",
+                "^/es/ajedrez-de-puzzles(?:\\?.*)?$",
+                "^/ja/パズルチェス(?:\\?.*)?$",
+                "^/ja/%E3%83%91%E3%82%BA%E3%83%AB%E3%83%81%E3%82%A7%E3%82%B9(?:\\?.*)?$",
+                "^/fr/echecs-puzzle(?:\\?.*)?$",
+                "^/de/puzzle-schach(?:\\?.*)?$"
+            ],
+            "properties": {
+                "context": "modal",
+                "pull_to_refresh_enabled": false,
+                "uri": "hotwire://fragment/web"
+            }
+        },
+        {
+            "patterns": [
                 "^/native/cs/odhlaseno/?(?:\\?.*)?$",
                 "^/native/en/signed-out/?(?:\\?.*)?$",
                 "^/native/es/sesion-cerrada/?(?:\\?.*)?$",
@@ -1152,6 +1168,12 @@
                 "^/ja/registration/[^/?]+/teammate/[^/?]+(?:\\?.*)?$",
                 "^/fr/registration/[^/?]+/teammate/[^/?]+(?:\\?.*)?$",
                 "^/de/registration/[^/?]+/teammate/[^/?]+(?:\\?.*)?$",
+                "^/registrace/[^/?]+/tym/[^/?]+(?:\\?.*)?$",
+                "^/en/registration/[^/?]+/team/[^/?]+(?:\\?.*)?$",
+                "^/es/registration/[^/?]+/team/[^/?]+(?:\\?.*)?$",
+                "^/ja/registration/[^/?]+/team/[^/?]+(?:\\?.*)?$",
+                "^/fr/registration/[^/?]+/team/[^/?]+(?:\\?.*)?$",
+                "^/de/registration/[^/?]+/team/[^/?]+(?:\\?.*)?$",
                 "^/internal-api/leagues/[^/?]+/roster/[^/?]+(?:\\?.*)?$",
                 "^/embed/league/[^/?]+(?:/[^/?]+)?(?:\\?.*)?$",
                 "^/sprava-ligy/[^/?]+/soupiska/[^/?]+(?:\\?.*)?$",

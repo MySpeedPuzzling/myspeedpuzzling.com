@@ -314,6 +314,9 @@ const scenarios = {
         const start = { action: 'start', stopwatchId: ID, at: T0, body: { puzzleId: null } };
         assert.deepEqual(applyPending(fresh, [start, start]), { status: 'running', laps: 1, totalMs: 0, lastStartAt: T0 });
         assert.equal(applyPending(running, [{ action: 'reset', stopwatchId: ID, at: T0, body: {} }]).status, 'gone');
+        // Everybody at their own pace: the page loaded again counts down to the same start
+        assert.equal(applyPending(fresh, [{ ...start, lead: 4_000 }]).lastStartAt, T0 + 4_000);
+        assert.deepEqual(requestFor({ ...start, lead: 4_000 }, T0), requestFor(start, T0));
     },
 
     async 'a page loaded again goes on from exactly what the phone showed (no jump), the server wins after another device'() {

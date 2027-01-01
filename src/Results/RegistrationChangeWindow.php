@@ -35,7 +35,7 @@ final readonly class RegistrationChangeWindow
                 return new self(false);
             }
 
-            $theirs = $choice->cancellableRounds();
+            $theirs = $choice->changeableRounds();
 
             return count($theirs) === 1 ? self::untilTheStartOf($theirs[0]) : new self(true, isPerRound: $theirs !== []);
         }

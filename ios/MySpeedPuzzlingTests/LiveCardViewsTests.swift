@@ -106,6 +106,20 @@ final class LiveCardViewsTests: XCTestCase {
         }
     }
 
+    /// Shrunk to the smallest width the card gives them, they fit without a "…"
+    func testWhatIsReadWholeFits() throws {
+        let rounded = { (size: CGFloat) in UIFont(descriptor: try XCTUnwrap(UIFont.systemFont(ofSize: size, weight: .semibold).fontDescriptor.withDesign(.rounded)), size: size) }
+        let plain = { (size: CGFloat) in UIFont.systemFont(ofSize: size, weight: .semibold) }
+        for (words, size, font) in [
+            ("Trouver ma table", 15, plain), ("Trouver ma table", 24, plain), ("Meinen Tisch finden", 24, plain), ("Otevřít", 24, plain), ("続ける", 24, plain),
+            ("Grande salle B14", 36, rounded), ("Grande salle B14", 57, rounded), ("12:30", 18, rounded), ("1:16:44", 57, rounded),
+        ] as [(String, CGFloat, (CGFloat) throws -> UIFont)] {
+            let usual = (words as NSString).size(withAttributes: [.font: try font(size)]).width
+            let small = (words as NSString).size(withAttributes: [.font: try font(size * 0.6)]).width
+            XCTAssertLessThan(small, usual * WholeValue.least, "\(words) \(size)")
+        }
+    }
+
     /// Where both sides fit, they stand as in the plain row they were in before
     func testShortNamesAreDrawnAsTheyWere() throws {
         for (big, small) in [("14", "12:30"), ("A 14", "12 of 60"), ("1:16:44", "1:21:05")] {

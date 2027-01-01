@@ -38,8 +38,9 @@ struct AtMostHeight: Layout {
 
 /// A time, a table's number and the button are read whole: as narrow as their letters can shrink, never cut
 struct WholeValue: Layout {
-    /// A little above `minimumScaleFactor` of every text in it, else rounding cuts the last letter
-    static let least: CGFloat = 0.62
+    /// Above the 0.6 every text in it may shrink to: small letters stand further apart, so at 0.6 of its size a text still takes up
+    /// to 0.645 of its width (`testWhatIsReadWholeFits`)
+    static let least: CGFloat = 0.66
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let value = subviews.first else { return .zero }

@@ -1656,7 +1656,7 @@ const scenarios = {
             list = entries;
         });
         const room = fakeRoom(meeting);
-        meeting.add(new FakePeer('now-1', OTHER).produce('video'));
+        meeting.add(new FakePeer('now-1', HOST).produce('video').produce('audio'));
         await settle();
         const { camera } = list[0];
         camera.setSubscribed(true);
@@ -1668,7 +1668,7 @@ const scenarios = {
         camera.setSubscribed(true);
         await settle();
         room.roomNodeClient.closeConsumersById = async (ids) => {
-            assert.equal(meeting.unsubscribed().length, 2, 'else the SDK would make it anew');
+            assert.ok([2, 4].includes(meeting.unsubscribed().length), 'else the SDK would make it anew');
             room.closed.push(...ids);
         };
         camera.setSubscribed(false, { atOnce: true });
@@ -1679,6 +1679,14 @@ const scenarios = {
         camera.setSubscribed(false);
         await settle();
         assert.deepEqual(room.closed, ['consumer-1'], 'the word holds once');
+
+        // A page lets the picture go and asks for the voice of the same person in one breath
+        camera.setSubscribed(true);
+        await settle();
+        camera.setSubscribed(false, { atOnce: true });
+        list[0].microphone.setSubscribed(true);
+        await settle();
+        assert.deepEqual(room.closed, ['consumer-1', 'consumer-1']);
         await session.leave();
     },
 

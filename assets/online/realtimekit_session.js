@@ -346,7 +346,8 @@ export async function joinRoom({
     const wanted = new Set();
     // What is asked of RealtimeKit now: `${peerId}|${kind}`
     const subscribed = new Set();
-    // Whose camera must free the line at once when it is let go
+    // The cameras that must free the line at once when they are let go: by their key, asking for the same person's voice
+    // changes nothing
     const droppedAtOnce = new Set();
     // Elements a publication's track plays in: `${identity}|${kind}` → Set<element>
     const attached = new Map();
@@ -636,12 +637,12 @@ export async function joinRoom({
             setSubscribed(on, { atOnce = false } = {}) {
                 if (on) {
                     wanted.add(key);
-                    droppedAtOnce.delete(identity);
+                    droppedAtOnce.delete(key);
                 } else {
                     wanted.delete(key);
 
                     if (atOnce && kind === 'video') {
-                        droppedAtOnce.add(identity);
+                        droppedAtOnce.add(key);
                     }
 
                     silence(identity, kind);
@@ -891,7 +892,7 @@ export async function joinRoom({
                 try {
                     await meeting.participants.unsubscribe([peerId], keepScreen ? ['video'] : SDK_UNSUBSCRIBE_KINDS[kind]);
 
-                    if (kind === 'video' && droppedAtOnce.has(identities.get(peerId))) {
+                    if (kind === 'video' && droppedAtOnce.has(keyOf(identities.get(peerId), kind))) {
                         await closeSubscription(peerId);
                     }
                 } catch (e) {

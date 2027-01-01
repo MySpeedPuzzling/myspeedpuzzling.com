@@ -640,6 +640,7 @@ sending:
     event_note: "Anúncialo u organízalo"
   "meta":
     "title": "Agregar puzzle"
+  "for_result": "Añade aquí el otro puzzle de la caja. Después vuelves a tu resultado y lo guardas."
   "title": "Agregar..."
   "part":
     "result": "Resultado"
@@ -1252,6 +1253,7 @@ sending:
     "known_box": "Estos puzzles ya están vinculados como la caja %name%."
     "known_separate": "Un moderador ya ha revisado estos puzzles."
     "nothing_found": "No se encontró ningún puzzle"
+    "not_here": "¿Aún no está en nuestra base de datos?"
     "comes_with_others": "Viene en una caja con otros puzzles"
   "same_picture":
     "question": "¿Es la misma imagen?"
@@ -10288,6 +10290,9 @@ edit_time_puzzle:
     picker_help: "¿Elegiste el puzzle equivocado? Elige el correcto: el tiempo, la fecha, la foto y todo lo demás se mueven con el resultado. Aquí solo se pueden elegir puzzles que ya están en nuestra base de datos."
     only_tracker: "Solo quien guardó este resultado puede cambiar su puzzle."
     choose_from_list: "Elige un puzzle de la lista."
+    missing: "¿Es otro puzzle de la misma caja y no está en la lista?"
+    add_missing: "Añádelo primero"
+    added: "%puzzle% está elegido. Guarda y este resultado se moverá a él."
 first_try:
     a_puzzler: "otra persona"
     form_error: "Aún no se ha guardado: este puzzle ya tiene un primer intento. Todos tus datos y fotos siguen aquí – mira la nota de abajo."
@@ -10300,6 +10305,7 @@ first_try:
         title: "Ya tienes un primer intento de este puzzle"
         body: "Un puzzle solo puede ser tu primer intento una vez. Ya marcado como tu primer intento:"
         older: "Este nuevo resultado es anterior (%date%), así que probablemente sea tu verdadero primer intento."
+        other_puzzle: "¿Otro puzzle de la misma caja? Elige ese arriba, o añádelo como nuevo puzzle."
     group:
         title: "Alguien de tu grupo ya tiene un primer intento de este puzzle"
         body: "Un resultado es un primer intento solo si todos los que participan arman el puzzle por primera vez. Solo esa persona puede cambiar su resultado."
@@ -10330,6 +10336,10 @@ first_try:
         question: "%count% de tus resultados están marcados como tu primer intento. ¿Cuál lo fue realmente?"
         oldest_hint: "El más antiguo – probablemente el verdadero primer intento."
         none: "Ninguno de estos fue mi primer intento"
+        other_puzzle:
+            title: "¿Eran puzzles distintos de una misma caja?"
+            text: "Una caja puede traer varios puzzles, y cada uno tiene aquí su propia página. Mueve el resultado que corresponde al otro."
+            move: "Mover %result%"
         earlier_unmarked: "También armaste este puzzle el %date%, y ese resultado no está marcado como primer intento. Si esa fue tu primera vez, elige «Ninguno de estos»."
         group_note: "Quitar el primer intento de un resultado en pareja o en equipo lo cambia para todos los que participan, y reciben una notificación."
         save: "Guardar elección"

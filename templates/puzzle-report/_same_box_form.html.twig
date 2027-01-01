@@ -34,6 +34,7 @@
     </ul>
 
     {{ include('puzzle-report/_same_box_search.html.twig') }}
+    <p class="small text-muted mt-3 mb-0" data-testid="same-box-add-missing">{{ 'puzzle_box.same_box.not_here'|trans }} <a href="{{ path('puzzle_add', {box_with: puzzle_id}) }}" class="link-button" data-turbo-frame="_top" rel="nofollow">{{ 'puzzle_box.page.add_missing'|trans }}</a></p>
 
     {# While a card waits, a player with nothing ticked says "the same in my box", once - same-box#sayWhatIsSent changes it #}
     {% set send = 'puzzle_box.same_box.submit'|trans %}

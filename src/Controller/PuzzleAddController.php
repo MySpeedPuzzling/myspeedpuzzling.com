@@ -69,6 +69,7 @@ use SpeedPuzzling\Web\Services\HiddenResults\AddFormHiddenUntil;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use SpeedPuzzling\Web\Services\FirstTry\FirstTryFormCheck;
 use SpeedPuzzling\Web\Services\MistypedYearNormalizer;
+use SpeedPuzzling\Web\Services\MoveResultToPuzzle;
 use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
 use SpeedPuzzling\Web\Results\ResultPhotosOutcome;
 use SpeedPuzzling\Web\Services\PhotoStash\EmptyPhotoParts;
@@ -149,6 +150,7 @@ final class PuzzleAddController extends AbstractController
         readonly private AddFormSetAside $addFormSetAside,
         readonly private PlatformDetector $platformDetector,
         readonly private AddFormWhoSees $addFormWhoSees,
+        readonly private MoveResultToPuzzle $moveResultToPuzzle,
     ) {
     }
 
@@ -250,6 +252,8 @@ final class PuzzleAddController extends AbstractController
             $data->brand = $activePuzzle->manufacturerId;
             $data->puzzle = $activePuzzle->puzzleId;
         }
+
+        $wayBackToResult = $this->moveResultToPuzzle->wayBack($request);
 
         // Multiscan's "open the full form" link carries the scanned code (docs/features/multiscan/README.md §6)
         $queryEan = $request->query->getString('ean');
@@ -857,6 +861,13 @@ final class PuzzleAddController extends AbstractController
                     ResultEntrySubscriber::noteSavedResult($request, $timeId->toString(), $userProfile->playerId);
                 }
 
+                // Added for a result that stands on another puzzle of the same box: back to its edit (MoveResultToPuzzle)
+                if ($mode === PuzzleAddMode::Collection && $wayBackToResult !== null && $data->puzzle !== null) {
+                    $this->moveResultToPuzzle->rememberAdded($request, $data->puzzle);
+
+                    return $this->redirect($wayBackToResult);
+                }
+
                 return $response;
             } catch (HandlerFailedException $exception) {
                 $refusal = $exception->getPrevious();
@@ -921,6 +932,7 @@ final class PuzzleAddController extends AbstractController
             'active_puzzle' => $activePuzzle,
             // "Add to my profile" of an official result is that puzzle's entry - nothing to change there
             'can_replace_puzzle' => $officialEntryRef === null,
+            'for_another_result' => $wayBackToResult !== null,
             'solving_time_form' => $addTimeForm,
             // Back finds what was typed (assets/form_set_aside.js) - null while switched off
             'form_mark' => $this->addFormSetAside->markFor($userProfile, $request->getLocale()),
@@ -962,7 +974,8 @@ final class PuzzleAddController extends AbstractController
             // "It comes in one box with …" of a new puzzle - null while switched off (not rendered)
             'add_form_same_box' => $this->addFormSameBox->forForm($request),
             // "Who can see this puzzle?" of a new puzzle - null while switched off (not rendered)
-            'who_sees' => $this->addFormWhoSees->forForm($request, $onlyMeRefusal),
+            // (nor for another result: it moves to a puzzle of the database only)
+            'who_sees' => $wayBackToResult === null ? $this->addFormWhoSees->forForm($request, $onlyMeRefusal) : null,
             // "I didn't finish within the time limit" - null when the form never asks it (unfinished-results-plan.md)
             'unfinished' => $unfinishedState,
             // The picked puzzle's option, so a refused save shows it by name until its brand's list has come

@@ -689,6 +689,7 @@ puzzle_result:
     event_note: "Oznam ji nebo ji uspořádej"
   "meta":
     "title": "Přidat puzzle"
+  "for_result": "Tady přidej druhé puzzle z krabice. Pak se vrátíš ke svému výsledku a uložíš ho."
   "title": "Přidat..."
   "part":
     "result": "Výsledek"
@@ -1595,6 +1596,7 @@ competition_referees:
     "known_box": "Tyhle puzzle už jsou propojené jako krabice %name%."
     "known_separate": "Tyhle puzzle už moderátor zkontroloval."
     "nothing_found": "Žádné puzzle nenalezeno"
+    "not_here": "Ještě nejsou v naší databázi?"
     "comes_with_others": "Je v jedné krabici s dalšími puzzlemi"
   "same_picture":
     "question": "Je to stejný obrázek?"
@@ -10367,6 +10369,9 @@ edit_time_puzzle:
     picker_help: "Vybral(a) jsi omylem jiné puzzle? Vyber ty správné – čas, datum, fotka i všechno ostatní se přesune s výsledkem. Vybrat jde jen z puzzlí, která už v databázi jsou."
     only_tracker: "Puzzle u tohoto výsledku může změnit jen ten, kdo ho uložil."
     choose_from_list: "Vyber puzzle ze seznamu."
+    missing: "Jsou to jiné puzzle ze stejné krabice a v seznamu nejsou?"
+    add_missing: "Nejdřív je přidej"
+    added: "Vybrané jsou puzzle %puzzle%. Ulož to a výsledek se k nim přesune."
 first_try:
     a_puzzler: "další puzzlař"
     form_error: "Zatím neuloženo: tyto puzzle už mají první pokus. Všechna vyplněná pole i fotky tu zůstaly – podívej se na poznámku níže."
@@ -10379,6 +10384,7 @@ first_try:
         title: "Tyto puzzle už máš s prvním pokusem"
         body: "Jedny puzzle můžou být tvým prvním pokusem jen jednou. Jako tvůj první pokus už je označeno:"
         older: "Tento nový výsledek je starší (%date%), takže to nejspíš byl tvůj opravdový první pokus."
+        other_puzzle: "Jiné puzzle ze stejné krabice? Vyber nahoře ty, nebo je přidej jako nové."
     group:
         title: "Někdo z tvé skupiny už má u těchto puzzlí první pokus"
         body: "Výsledek je prvním pokusem, jen když všichni, kdo v něm jsou, skládají puzzle poprvé. Jejich výsledek může změnit jen on sám."
@@ -10409,6 +10415,10 @@ first_try:
         question: "Jako tvůj první pokus je označen %count% výsledek. Který to opravdu byl?|Jako tvůj první pokus jsou označeny %count% výsledky. Který to opravdu byl?|Jako tvůj první pokus je označeno %count% výsledků. Který to opravdu byl?"
         oldest_hint: "Ten nejstarší – nejspíš opravdový první pokus."
         none: "Žádný z nich nebyl můj první pokus"
+        other_puzzle:
+            title: "Byly to různé puzzle z jedné krabice?"
+            text: "V krabici může být víc puzzlí a každé tu mají svou stránku. Přesuň výsledek, který patří k těm druhým."
+            move: "Přesunout %result%"
         earlier_unmarked: "U těchto puzzlí máš i výsledek z %date%, který není označený jako první pokus. Pokud to bylo poprvé, vyber „Žádný z nich“."
         group_note: "Když odebereš první pokus z výsledku dvojice nebo týmu, změní se pro všechny, kdo v něm jsou, a dostanou upozornění."
         save: "Uložit volbu"

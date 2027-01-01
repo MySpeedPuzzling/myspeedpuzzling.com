@@ -109,6 +109,7 @@ final class FirstTryCheckController extends AbstractController
         return $this->notice($this->renderView('first_try/_notice.html.twig', [
             'assessment' => $check->firstTry,
             'resolution' => $resolution->value,
+            'new_result' => $timeId === '',
             'duplicates' => $check->duplicates,
             'duplicate_confirmed' => $duplicateConfirmed,
             'pace_check' => $paceCheck,

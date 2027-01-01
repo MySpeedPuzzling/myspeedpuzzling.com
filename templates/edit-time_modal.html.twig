@@ -8,6 +8,11 @@
         </div>
 
         <div class="modal-body">
+            {# As on the page: the other puzzle of the box, added a moment ago, is chosen (MoveResultToPuzzle) #}
+            {% if added_puzzle|default(null) is not null %}
+                <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'several', text: 'edit_time_puzzle.added'|trans({'%puzzle%': added_puzzle.puzzleName}), testid: 'added-puzzle-chosen'}, with_context = false) }}</div>
+            {% endif %}
+
             {% set delete_form = solved_puzzle.playerId is same as logged_user.profile.playerId ? 'delete-time-modal' : null %}
             {# The page's date picker was made before this form came: the window asks for its own #}
             <div data-controller="puzzle-add-form datepicker" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}">

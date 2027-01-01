@@ -1083,3 +1083,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **"Drag and drop" only where there is a mouse:** the new puzzle's photo says on a phone's browser what the apps say.
 - **Turned down:** both photos staying on the result (thousands of results would show the same box); one field where every photo gets
   a name afterwards (nobody sees beforehand that a photo of the box is welcome).
+
+## Two results, two puzzles of one box (1 January 2027)
+
+- **What:** under a first-try conflict a quiet, folded line "Were they different puzzles from one box?", with one button per own result.
+- **Why folded, and at every conflict:** nearly everybody has to pick one first try, and that stays the first thing. We mostly do not know
+  that a box holds several puzzles, so the line cannot wait until we do.
+- **The button opens the result's edit** with the list of puzzles open. A result has one place where it changes its puzzle, with every check.
+- **"Add it first" stands under the list, not in it:** the list finds puzzles; whoever does not find theirs reads on below.
+- **Nothing moves before "Save":** after adding, the puzzle is chosen and a notice says what saving does.
+- **Turned down:** moving the result at once after adding (a change nobody confirmed), the new puzzle's fields inside the edit (a second add form).

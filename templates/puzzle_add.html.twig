@@ -10,13 +10,18 @@
     {# On a computer one column in the middle (_result-form.scss) #}
     <div class="result-form-page">
         {{ include('_page_head.html.twig', {
-            title: 'puzzle_add.title'|trans,
+            title: (for_another_result|default(false) ? 'puzzle_box.page.add_missing' : 'puzzle_add.title')|trans,
             menu: include('puzzle_add/_more_menu.html.twig', {is_member: has_active_membership ?? false}, with_context = false),
             class: 'page-head--dots-beside',
         }, with_context = false) }}
 
         {% if secret_puzzle_notice|default(null) is not null %}
             <div class="mb-3" role="status" data-secret-puzzle-notice>{{ include('_notice.html.twig', {kind: 'waiting', icon: 'hidden', text: secret_puzzle_notice}, with_context = false) }}</div>
+        {% endif %}
+
+        {# Opened from a result's edit (MoveResultToPuzzle) #}
+        {% if for_another_result|default(false) %}
+            <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', icon: 'several', text: 'puzzle_add.for_result'|trans, testid: 'adding-for-result'}, with_context = false) }}</div>
         {% endif %}
 
         {# "Add to my profile" of a round's official results filled the form in (docs/features/competitions-management/official-results.md) #}
@@ -47,7 +52,8 @@
         {% endif %}
 
         <div data-controller="puzzle-add-form" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}" data-puzzle-add-form-system-id-value="{{ system_collection_id }}"{% if is_native_app() %} data-native-add-form{% endif %}{% if form_mark is not null %} data-form-set-aside="{{ form_mark }}"{% if app.request.isMethod('POST') %} data-form-refused{% endif %}{% endif %}>
-            <div class="mb-4">
+            {# For another result only the puzzle is added: with a time it would be a second result #}
+            <div class="mb-4"{% if for_another_result|default(false) %} hidden{% endif %}>
                 {{ include('_result_mode_switch.html.twig', {modes: ['speed_puzzling', 'relax', 'collection'], mode: initial_mode|default('speed_puzzling')}) }}
             </div>
 
@@ -55,6 +61,8 @@
         </div>
 
         {# Static text and one link, after and outside the form (docs/features/data-import/entry-points.md) #}
-        <p class="fs-sm text-muted text-center mt-4 mb-0" data-testid="add-form-import">{{ 'import_guide.entry.many_results'|trans }} <a href="{{ path('import_guide') }}">{{ 'import_guide.entry.import_them'|trans }}</a></p>
+        {% if not for_another_result|default(false) %}
+            <p class="fs-sm text-muted text-center mt-4 mb-0" data-testid="add-form-import">{{ 'import_guide.entry.many_results'|trans }} <a href="{{ path('import_guide') }}">{{ 'import_guide.entry.import_them'|trans }}</a></p>
+        {% endif %}
     </div>
 {% endblock %}

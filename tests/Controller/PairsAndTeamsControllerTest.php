@@ -364,6 +364,19 @@ final class PairsAndTeamsControllerTest extends WebTestCase
         $this->assertSelectorTextContains('body', 'use at most 250 characters');
     }
 
+    public function testAPairThatCanNotBePutTogetherAheadIsToldWithoutWhoOrWhy(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $browser->request('POST', '/en/pairs-and-teams/new', ['_token' => $this->token($browser), 'group_players' => ['#player2']]);
+
+        $this->assertResponseRedirects();
+        $browser->followRedirect();
+        $this->assertSelectorTextContains('body', "You can't put this pair or team together ahead. Add a solve with them and it shows up here by itself.");
+        $this->assertSelectorTextNotContains('body', '#PLAYER2');
+    }
+
     public function testRenameNotificationIsListedWithWhoDidIt(): void
     {
         $browser = self::createClient();

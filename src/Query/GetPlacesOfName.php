@@ -478,6 +478,13 @@ INNER JOIN player p ON p.id = s.player_id
 /* Whoever is gone from it as well - their row keeps the name: gone_at IS NULL or not */
 WHERE sp.guest_name IS NOT NULL ORDER BY sp.id
 SQL,
+            NamePlaceKind::PuzzleChess->value => <<<SQL
+SELECT played.id, played.guest_name AS name, COALESCE(p.name, '#' || UPPER(p.code), '-') AS place, NULL AS competition_id, NULL AS league_id, false AS is_theirs
+FROM puzzle_chess_player played
+INNER JOIN puzzle_chess_game g ON g.id = played.game_id
+LEFT JOIN player p ON p.id = g.saved_by_id
+WHERE played.guest_name IS NOT NULL ORDER BY played.id
+SQL,
             NamePlaceKind::ChampionshipList->value => <<<SQL
 SELECT w.id, w.name, '' AS place, NULL AS competition_id, NULL AS league_id, false AS is_theirs
 FROM wjpc_participant w ORDER BY w.id

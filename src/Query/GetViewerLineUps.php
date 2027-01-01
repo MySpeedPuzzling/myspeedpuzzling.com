@@ -17,6 +17,8 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  *   first, then how often, then the recency-weighted score) - pinned equal to it by GetViewerLineUpsTest;
  * - without a team that has a member blocked EITHER way (D7: blocked either way, never - stricter than the picker,
  *   which hides only the viewer's own blocks); archived teams come with their flag;
+ * - without a team that has no result yet and a member private to the viewer (D7): a time for it would tell a stranger
+ *   roughly how fast that person is;
  * - private members masked by PrivateProfileAccess (code only);
  * - on every row the viewer's results of the last RECENT_DAYS days by kind (D3's habit) and whether they are in a pair /
  *   in a team at all, the ones left out here counted too - evaluated once;
@@ -66,6 +68,7 @@ readonly final class GetViewerLineUps
             ? ''
             : " AND NOT EXISTS (SELECT 1 FROM puzzling_team_member hidden_member WHERE hidden_member.team_id = team.id AND NOT (TRUE{$notHidden}))";
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('player');
+        $unseenIsPrivate = $this->privateProfileAccess->sqlIsPrivate('unseen_player');
         $resultsTogether = ResultsTogether::condition('together');
         $halfLife = 60;
         $now = $this->clock->now();
@@ -105,6 +108,13 @@ WITH teams AS (
                 OR (block.blocked_id = :playerId AND block.blocker_id = other.player_id)
             WHERE other.team_id = team.id
         )
+        -- Nothing solved together yet: only with people the viewer may see (D7), as in "Choose people…"
+        AND (stats.times_count > 0 OR NOT EXISTS (
+            SELECT 1
+            FROM puzzling_team_member unseen
+            INNER JOIN player unseen_player ON unseen_player.id = unseen.player_id
+            WHERE unseen.team_id = team.id AND unseen.id <> me.id AND {$unseenIsPrivate}
+        ))
 ),
 habit AS (
     SELECT json_build_object(

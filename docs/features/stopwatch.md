@@ -157,7 +157,7 @@ with the page's id twice = one stopwatch, 409 for another player, a lost Stop/Co
 
 ## Together
 
-A stopwatch for several people is there for admins (switch `STOPWATCH_TOGETHER`):
+A stopwatch for several people is there for everybody since 2027-01-01 (switch `STOPWATCH_TOGETHER`):
 
 - **The list** (`stopwatch_person`): a player or a guest by name, in the order they were added. The owner has no row. It is read exactly
   as the add form reads its people (`PuzzlersGrouping`: "#CODE", a name, "Anna, Ben" are two), and as many
@@ -234,7 +234,10 @@ On the stopwatch's page (`stopwatch.html.twig`, `stopwatch_people/_row.html.twig
   (`is_android_browser()`).
 - **Live** (`StopwatchNews`): the player's topic `/stopwatches/<player id>`, sent after the answer to the owner and who joined, with
   the stopwatch's id and nothing else. The page asks the server again (`stopwatch_waiting_controller.js`), also when a phone wakes up.
-  One topic for each player, because the subscribe cookie is written anew by every page; only for whom the switch is on.
+  From the tap on "Leave this stopwatch" it asks nothing and hears no answer any more, until that did not get through: the answer would be a
+  404, and its page says "no longer there" to somebody who just left.
+  One topic for each player, because the subscribe cookie is written anew by every page; only for whom the switch is on, and not on
+  the pages of online events until 28 February 2027.
 - **Before any page shows a code**, a condition and not a wish: the waiting page of somebody without the live topic asks by itself
   (`GET /api/stopwatch/{id}/party`, "Own pace"). While the switch says `admins`, whoever is no admin has no topic and would miss the start.
 - **Joining one that runs** is possible for 12 hours after the start, also when the owner has saved their time by then

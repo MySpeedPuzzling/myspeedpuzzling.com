@@ -191,15 +191,21 @@ export default class extends Controller {
             return;
         }
 
-        if (date._flatpickr) {
+        const picker = date._flatpickr;
+
+        if (picker) {
             const before = date.value;
-            // Fires the input's change: the form's other checks (first try, the round hint) follow the new day
-            date._flatpickr.setDate(day, true, 'd.m.Y');
+            // Quietly first: told to fire the change, flatpickr rebuilds its month list for another year, which the device's own
+            // picker on a phone does not have - over New Year it threw here and the old day stayed
+            picker.setDate(day, false, 'd.m.Y');
 
             // A day the picker refuses (outside its range) must never leave the field empty
             if (date.value !== day && before !== '') {
-                date._flatpickr.setDate(before, true, 'd.m.Y');
+                picker.setDate(before, false, 'd.m.Y');
             }
+
+            // Already on its year: fires the input's change, once - the form's other checks (first try, the round hint) follow the day
+            picker.setDate(date.value, true, 'd.m.Y');
         } else {
             date.value = day;
             date.dispatchEvent(new Event('change', { bubbles: true }));

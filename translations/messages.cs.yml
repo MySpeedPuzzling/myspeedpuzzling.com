@@ -1116,6 +1116,7 @@ comparison:
     "player_rank": "Tvé pořadí u puzzle"
     "puzzle_total_solved": "Celkový počet složení puzzle"
     "msp_rating": "Jestli se počítá do tvého MSP ratingu, a když ne, tak proč"
+    "puzzle_chess": "Tvoje uložené partie puzzle šachů (samostatný seznam na konci, v CSV nejsou)"
   "results":
     "heading": "Výsledky"
   "library":
@@ -9876,6 +9877,7 @@ favorite_puzzlers:
     "put_back": "Je to zpátky."
     "prepared": "Uloženo. Při přidávání složení ji teď máš na jedno klepnutí."
     "nobody_picked": "Vyber alespoň jednoho člověka, se kterým skládáš."
+    "not_ahead": "Tuto dvojici nebo tým nemůžeš sestavit předem. Přidej společné složení a objeví se tu automaticky."
     "archived": "Archivováno. Mezi tvými zkratkami se už nezobrazuje."
     "unarchived": "Je zpět mezi tvými zkratkami."
   "tab_guests": "Hosté"
@@ -11718,6 +11720,7 @@ participants_sheet_delete_name:
         table_spot: "Místo u stolu, %where%"
         guest_link_request: "Dotaz na hosta, který poslal hráč %where%"
         stopwatch: "Na stopkách hráče %where%"
+        puzzle_chess: "V partii puzzle šachů, kterou má uloženou %where%"
         championship_list: "Starý seznam mistrovství"
 
 participants_sheet_people:

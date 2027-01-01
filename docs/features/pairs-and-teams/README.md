@@ -251,6 +251,11 @@ guest in that one result. The player can also leave by editing the result (any r
     time does not bring it back for them.
   - Counts read "Name (20)", never "20×": next to a × the count must not look like another one. Favorites carry a
     star in the people row and in the search's options.
+- **Put together ahead only with people the player may see** (2027-01-01, `PreparePuzzlingTeamHandler`): nobody private to them
+  (`PrivateProfileAccess`'s rule: the allow list, no block either way) and nobody they blocked themselves. The answer is one
+  sentence for every reason and names nobody. Somebody who blocked the player, or a block an admin made, is **not** refused - the
+  refusal would give the block away; the pair is saved and gets no time anywhere. A pair/team with results is found and named
+  as ever, and the add form takes everybody as before.
 - **Cleanup**: `myspeedpuzzling:cleanup-empty-puzzling-teams` removes teams with no result, no name, no preparer,
   older than a day. Manual; nothing depends on it.
 - **API**: result rows carry `team_id` + `team_name` (nullable, read-only, appended). Nothing renamed.

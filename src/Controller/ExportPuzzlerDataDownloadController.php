@@ -7,7 +7,11 @@ namespace SpeedPuzzling\Web\Controller;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\Query\GetExportableSolvingTimes;
+use SpeedPuzzling\Web\Query\GetPuzzleChessGames;
+use SpeedPuzzling\Web\Results\Export\ExportablePuzzleChessGame;
+use SpeedPuzzling\Web\Results\PuzzleChess\KeptPuzzleChessGame;
 use SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesInExport;
+use SpeedPuzzling\Web\Services\PuzzleChessFeature;
 use SpeedPuzzling\Web\Services\PuzzlerDataExporter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ExportFormat;
@@ -25,6 +29,8 @@ final class ExportPuzzlerDataDownloadController extends AbstractController
         readonly private GetExportableSolvingTimes $getExportableSolvingTimes,
         readonly private PuzzlerDataExporter $exporter,
         readonly private OwnCustomValuesInExport $ownCustomValuesInExport,
+        readonly private PuzzleChessFeature $puzzleChessFeature,
+        readonly private GetPuzzleChessGames $getPuzzleChessGames,
         readonly private ClockInterface $clock,
     ) {
     }
@@ -58,8 +64,11 @@ final class ExportPuzzlerDataDownloadController extends AbstractController
 
         $exportFormat = ExportFormat::from($format);
         $data = $this->getExportableSolvingTimes->byPlayerId($playerId);
+        $chessGames = $this->puzzleChessFeature->isOn()
+            ? array_map(static fn (KeptPuzzleChessGame $game): ExportablePuzzleChessGame => new ExportablePuzzleChessGame($game), $this->getPuzzleChessGames->ofPlayer($playerId))
+            : [];
         // The player's own fields on their results - of whoever is signed in, which is this player
-        $content = $this->exporter->export($data, $exportFormat, $this->ownCustomValuesInExport->onResultsOfSignedInViewer());
+        $content = $this->exporter->export($data, $exportFormat, $this->ownCustomValuesInExport->onResultsOfSignedInViewer(), $chessGames);
 
         $filename = sprintf(
             'speedpuzzling-export-%s.%s',

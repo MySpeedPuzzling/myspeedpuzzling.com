@@ -1133,6 +1133,7 @@ export:
         player_rank: "Your rank for the puzzle"
         puzzle_total_solved: "Total times puzzle was solved"
         msp_rating: "Whether it counts toward your MSP rating, and if not, why"
+        puzzle_chess: "Your kept games of puzzle chess (a list of their own at the end, not in the CSV)"
     results:
         heading: "Results"
     library:
@@ -10315,6 +10316,7 @@ pairs_and_teams:
         put_back: "It is back."
         prepared: "Saved. It is now one tap away when you add a solve."
         nobody_picked: "Pick at least one person you puzzle with."
+        not_ahead: "You can't put this pair or team together ahead. Add a solve with them and it shows up here by itself."
         archived: "Archived. It no longer shows among your shortcuts."
         unarchived: "It is back among your shortcuts."
     tab_guests: "Guests"
@@ -12256,6 +12258,7 @@ participants_sheet_delete_name:
         table_spot: "Seat at a table, %where%"
         guest_link_request: "Asked about as a guest by %where%"
         stopwatch: "On the stopwatch of %where%"
+        puzzle_chess: "In a game of puzzle chess kept by %where%"
         championship_list: "Old list of a championship"
 
 participants_sheet_people:

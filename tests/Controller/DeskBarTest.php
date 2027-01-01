@@ -17,6 +17,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Finder\Finder;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 use Symfony\Component\Routing\RouterInterface;
 
@@ -271,6 +272,14 @@ final class DeskBarTest extends WebTestCase
             if ($headers === 1) {
                 self::assertLessThan(strpos($html, 'id="desk-fitted"'), strpos($html, 'window.fitDeskBar();'));
             }
+        }
+    }
+
+    /** WebKit builds since November 2026 end the page when Turbo reads one with such a link (docs/design-system/top-bar.md) */
+    public function testALinkThatHoldsThePictureBackHasNoMedia(): void
+    {
+        foreach (new Finder()->files()->in(__DIR__ . '/../../templates')->name('*.twig')->contains('rel="expect"') as $template) {
+            self::assertDoesNotMatchRegularExpression('/<link\b(?=[^>]*\brel="expect")[^>]*\bmedia\s*=/', $template->getContents(), $template->getRelativePathname());
         }
     }
 

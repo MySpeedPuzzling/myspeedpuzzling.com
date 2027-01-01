@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\PairsAndTeams;
 
 use SpeedPuzzling\Web\Exceptions\CanNotAssembleEmptyGroup;
+use SpeedPuzzling\Web\Exceptions\CanNotPreparePuzzlingTeam;
 use SpeedPuzzling\Web\Message\PreparePuzzlingTeam;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use SpeedPuzzling\Web\Value\TeamComposition;
@@ -59,12 +60,13 @@ final class PreparePuzzlingTeamController extends AbstractController
 
             $this->addFlash('success', $this->translator->trans('pairs_and_teams.flash.prepared'));
         } catch (HandlerFailedException $exception) {
-            if (!$exception->getPrevious() instanceof CanNotAssembleEmptyGroup) {
-                throw $exception;
-            }
-
-            // Nobody picked, or only the player themselves
-            $this->addFlash('danger', $this->translator->trans('pairs_and_teams.flash.nobody_picked'));
+            $this->addFlash('danger', $this->translator->trans(match (true) {
+                // Nobody picked, or only the player themselves
+                $exception->getPrevious() instanceof CanNotAssembleEmptyGroup => 'pairs_and_teams.flash.nobody_picked',
+                // One sentence whatever the reason
+                $exception->getPrevious() instanceof CanNotPreparePuzzlingTeam => 'pairs_and_teams.flash.not_ahead',
+                default => throw $exception,
+            }));
         }
 
         return $this->redirectToRoute('pairs_and_teams', ['show' => count($groupPlayers) > 1 ? 'teams' : 'pairs']);

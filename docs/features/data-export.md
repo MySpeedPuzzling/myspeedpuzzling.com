@@ -111,6 +111,12 @@ language is, so:
   is unchanged and green). The exports' own queries select nothing of the values.
 - The CSV ZIP's README gets two lines about the `custom:` columns when a section has any.
 
+## Puzzle chess (2027-01-01)
+
+Kept games (`puzzle-chess.md` "The saved game") are in the results file, each from the player's own side: `puzzle_chess_games` is the last element of the
+JSON, a list after the records in the XML and a second sheet in the XLSX. Not in the CSV, which has room for one list. Without a kept game, and with
+`PUZZLE_CHESS` off, every file is byte for byte what it was, and the page does not mention them. Somebody the player may not see is "another puzzler".
+
 ## The structure: one export = a set of flat sections
 
 The library export is a list of **sections**. A section = a name (snake_case, English, like the existing headers),

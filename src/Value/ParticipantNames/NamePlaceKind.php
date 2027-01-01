@@ -28,5 +28,6 @@ enum NamePlaceKind: string
     case TableSpot = 'table_spot';
     case GuestLinkRequest = 'guest_link_request';
     case Stopwatch = 'stopwatch';
+    case PuzzleChess = 'puzzle_chess';
     case ChampionshipList = 'championship_list';
 }

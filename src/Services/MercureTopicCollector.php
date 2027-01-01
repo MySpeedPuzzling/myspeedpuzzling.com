@@ -30,8 +30,11 @@ final class MercureTopicCollector implements ResetInterface
         return $this->topics;
     }
 
-    /** @return list<string> */
-    public function getAllTopicsForPlayer(string $playerId): array
+    /**
+     * @param bool $withStopwatches false on the pages of online events: they stay as they are until 28 February 2027 (docs/TODO.md)
+     * @return list<string>
+     */
+    public function getAllTopicsForPlayer(string $playerId, bool $withStopwatches = true): array
     {
         $baseTopics = [
             '/unread-count/' . $playerId,
@@ -44,7 +47,7 @@ final class MercureTopicCollector implements ResetInterface
         ];
 
         // Only for whom the switch is on: every topic makes the cookie of every signed-in page longer
-        if ($this->stopwatchTogether->isOn()) {
+        if ($withStopwatches && $this->stopwatchTogether->isOn()) {
             $baseTopics[] = StopwatchNews::topicOf($playerId);
         }
 

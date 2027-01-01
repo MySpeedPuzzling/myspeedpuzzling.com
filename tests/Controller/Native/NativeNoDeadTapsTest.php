@@ -111,10 +111,17 @@ final class NativeNoDeadTapsTest extends WebTestCase
             self::assertNull($this->property($configuration, '/en/time-added/0190', 'presentation'));
             self::assertTrue($this->property($configuration, '/en/puzzle-add', 'add_form'));
 
-            // A form opened for one puzzle or event is pushed like any page on iOS: resetting the Add tab and pushing it in
-            // the same moment left that puzzle as the tab's first screen, with no way to a blank form (2026-12-16)
-            foreach (['/en/puzzle-add/018d0002-0000-0000-0000-000000000001', '/en/puzzle-add?competition=018d0002-0000-0000-0000-000000000001'] as $openedForSomething) {
-                self::assertSame($platform === 'android' ? true : null, $this->property($configuration, $openedForSomething, 'add_form'), $platform . ' ' . $openedForSomething);
+            // A form opened for one puzzle is pushed like any page on iOS: resetting the Add tab and pushing it in the same
+            // moment left that puzzle as the tab's first screen, with no way to a blank form (2026-12-16)
+            foreach (['/en/puzzle-add/018d0002-0000-0000-0000-000000000001', '/en/puzzle-add/018d0002-0000-0000-0000-000000000001?competition=018d0002-0000-0000-0000-000000000001'] as $forOnePuzzle) {
+                self::assertSame($platform === 'android' ? true : null, $this->property($configuration, $forOnePuzzle, 'add_form'), $platform . ' ' . $forOnePuzzle);
+            }
+
+            // What only the query names is pushed on both: Android's Add tab opened the blank form instead (2027-01-01)
+            foreach (['competition', 'series', 'team', 'box_with', 'mode=collection&collection'] as $parameter) {
+                foreach (['/en/puzzle-add', '/pridat-puzzle', '/ja/' . rawurlencode('パズル追加')] as $form) {
+                    self::assertNull($this->property($configuration, $form . '?' . $parameter . '=018d0002-0000-0000-0000-000000000001', 'add_form'), $platform . ' ' . $form . '?' . $parameter);
+                }
             }
 
             foreach (['/pridat-puzzle', '/ja/パズル追加', '/ja/' . rawurlencode('パズル追加')] as $blankForm) {

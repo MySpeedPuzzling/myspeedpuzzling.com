@@ -477,7 +477,7 @@ export default class extends Controller {
             const changed = this.ladder.look(signs, at);
             const { element } = this.tiles.get(this.bigKey) ?? {};
             // The computer's own count beside it: did it really send as many as before?
-            this.log.moment(at, 'reading', `big: ${element ? `${element.videoWidth}x${element.videoHeight}` : 'none'}, sent ${this.source?.fps ?? 'not told'} a second; signs: ${JSON.stringify(signs, (name, value) => (typeof value === 'number' ? Math.round(value * 10) / 10 : value))}`);
+            this.log.moment(at, 'reading', `big: ${element ? `${element.videoWidth}x${element.videoHeight}` : 'none'}, sent ${this.source?.fps?.toFixed(0) ?? 'not told'} a second; signs: ${JSON.stringify(signs, (name, value) => (typeof value === 'number' ? Math.round(value * 10) / 10 : value))}`);
 
             if (changed !== null) {
                 this.log.moment(at, 'step', `STEP ${changed.down ? 'down' : 'back'}: ${changed.step}${changed.sign === null ? '' : ` (${changed.sign})`}`);

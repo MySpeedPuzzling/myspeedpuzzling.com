@@ -159,7 +159,22 @@ await scenario('every step has its own second chance', () => {
 await scenario('a big picture that comes slowly is a thin line, one that is sent slowly is not', () => {
     assert.deepEqual(ladderAt().run({ bigRate: { now: 4, usual: 20 } }, 10000), ['10 -small']);
     assert.deepEqual(ladderAt().run({ bigRate: { now: 8, usual: 9 } }, 60000), []);
-    assert.deepEqual(ladderAt().run({ bigRate: { now: 12, usual: 30 } }, 60000), []);
+    assert.deepEqual(ladderAt().run({ bigRate: { now: 13, usual: 30 } }, 60000), []);
+});
+
+await scenario('measured: a line that only delays, and one that drops', () => {
+    const steps = (readings) => {
+        const ladder = new StepLadder();
+
+        return readings.map((signs, index) => ladder.look(signs, index * LOOK_EVERY_MS)?.sign ?? null);
+    };
+    const rate = (now) => ({ lostShare: 0, droppedShare: 0, frozenMs: 0, bigRate: { now, usual: 24.2 } });
+    assert.deepEqual(steps([18.8, 17, 10.6, 10.8].map(rate)), [null, null, null, 'bigRate']);
+    assert.deepEqual(steps([
+        { lostShare: 0, droppedShare: 0, frozenMs: 0, bigRate: { now: 24, usual: 24 } },
+        { lostShare: 21.2, droppedShare: 3.7, frozenMs: 1015, bigRate: { now: 17.2, usual: 24 } },
+        { lostShare: 72, droppedShare: 50, frozenMs: 4122, bigRate: { now: 0.8, usual: 24 } },
+    ]), [null, null, 'lostShare']);
 });
 
 await scenario('"Show again" brings the pictures back from the pause', () => {

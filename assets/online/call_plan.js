@@ -22,8 +22,8 @@ export const GIVES_BACK_AFTER_MS = 60_000;
 // Every step comes back once: after its second fall it stays for the rest of the round, so nothing goes up and down forever
 export const GIVES_BACK_TIMES = 1;
 export const FEWER = 2;
-// Pictures a second of the big one
-export const SLOW_BELOW = 10;
+// Pictures a second of the big one: 24 on a good line, 0-1 on a thin one that drops, 11 on one that only delays (measured)
+export const SLOW_BELOW = 12;
 
 // A camera that is gone for a moment finds its place again
 export const PLACE_KEPT_MS = 10_000;

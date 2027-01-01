@@ -31,7 +31,7 @@ A look every 5 s; **two bad looks in a row are one step**.
 
 | Signs (`SIGNS`) | Steps, in this order |
 |---|---|
-| **Line**: over 5 % of a picture's packets lost, a picture frozen over 2 s, the big one under 10 pictures a second and under half of what the same camera gave before, our own sending is poor | the big one in the small size, 2 small, none small, pause |
+| **Line**: over 5 % of a picture's packets lost, a picture frozen over 2 s, the big one under 12 pictures a second and under half of what the same camera gave before, our own sending is poor | the big one in the small size, 2 small, none small, pause |
 | **Device**: late pictures around the finish, a missed time-lapse picture, our camera lowered because of the processor, over 10 % of the pictures dropped | 2 small, none small, the big one in the small size, pause |
 | **Danger**: the page hangs over 0.5 s, battery under 15 % without a charger | pause |
 
@@ -42,6 +42,12 @@ could be judged (page hidden, joining) is neither good nor bad. The limits are f
 **The big picture's rate** counts pictures that arrived, not what changes in them, so somebody who sits still is no thin line. A
 camera that sends few itself (little light) is known from its own last minute, small or big. Not covered: a line that is
 thin from the first second, there is nothing to compare with yet; lost packets and freezes have to tell it.
+
+**Measured once** (a computer, 1000 kbit/s after a good line of 2300, a queue of 0.2 s that drops what does not fit): the first
+step came after 10 s, by the lost packets. Until then the big picture all but stood still. The service sends what was lost
+again and again, so the line stayed full for 25-30 s after the first step: two more steps came, and the hosts' voices lost half
+to three quarters of their packets until then. The page's own pictures of the finish and the time-lapse had no gap.
+**To solve before a page of a round asks for `keep`**: get the line free at once, so that the voices come through.
 
 **Read signs only from pictures that are wanted.** One that was just let go stands still as well, and each step down would
 cause the next one (`SignReader` in `call_measurement_peers.js`).

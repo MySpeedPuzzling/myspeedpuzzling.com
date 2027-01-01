@@ -111,7 +111,7 @@ final class DeletePersonNameEverywhereTest extends WebTestCase
         'online_entry_event.payload', 'online_entry_media.manifest', 'online_entry_media.verdict', 'online_giveaway.excluded_participant_ids',
         'online_giveaway_winner.pool', 'online_media_check.details', 'online_media_check.gaps', 'online_stage.on_air', 'online_stage.screen', 'online_stage.spotlight',
         'organization.social_links', 'partner_listing.co_member_ids', 'partner_listing.custom_strengths', 'partner_listing.languages', 'partner_listing.looking_for',
-        'partner_listing.strengths', 'photo_stash_entry.browser_metadata', 'player.my_data_columns', 'player.sell_swap_list_settings', 'player_insights_snapshot.data',
+        'partner_listing.strengths', 'photo_stash_entry.browser_metadata', 'player.estimates_line_up_people', 'player.my_data_columns', 'player.sell_swap_list_settings', 'player_insights_snapshot.data',
         'player_year_recap.payload', 'prediction_model_fit.parameters', 'previously_owned_puzzle.collection_names', 'push_settings.categories',
         'push_settings.lock_screen', 'puzzle.alternative_names', 'puzzle.image_upload_metadata', 'puzzle_box.alternative_names', 'puzzle_box_change_request.original',
         'puzzle_box_change_request.proposed_alternative_names', 'puzzle_box_change_request.puzzles_to_add', 'puzzle_box_change_request.puzzles_to_remove',

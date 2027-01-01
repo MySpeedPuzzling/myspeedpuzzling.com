@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\InviteToStudio;
 use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Value\EstimatesLineUpPeople;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Events\RegistrationPlacesChanged;
 use Symfony\Component\Messenger\Envelope;
@@ -1037,6 +1038,65 @@ final class PrivateProfileCanaryTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'player' => $viewer, 'puzzle' => PuzzleFixture::PUZZLE_500_03, 'team' => $teamId],
         );
         self::assertSame(array_keys($pages), $shown(), 'a result together: the pair keeps its time');
+    }
+
+    /**
+     * "Estimates for" people who have never solved together (Value\EstimatesLineUpPeople), chosen before she turned private:
+     * a time for them would tell roughly how fast she is - so no surface has her name, her id or a time, without a reason
+     * given. The friend on her allow list keeps the choice.
+     */
+    public function testPeopleChosenWithHerGiveNothingForAllButFriends(): void
+    {
+        $viewer = PlayerFixture::PLAYER_WITH_STRIPE;
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $people = EstimatesLineUpPeople::of($viewer, [self::OWNER]);
+        self::assertNotNull($people);
+        $database->executeStatement('UPDATE player SET estimates_line_up_people = :people, favorite_players = :favorites WHERE id = :id', ['people' => json_encode($people->toStored()), 'favorites' => json_encode([self::OWNER]), 'id' => $viewer]);
+        $database->executeStatement(
+            'INSERT INTO player_baseline (id, player_id, pieces_count, baseline_seconds, qualifying_solves_count, computed_at) VALUES (:id, :owner, 500, 3000, 10, ' . TestClock::SQL_NOW . ') ON CONFLICT DO NOTHING',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER],
+        );
+        TestingLogin::asPlayer($browser, $viewer);
+
+        $puzzle = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02;
+        $frame = ['HTTP_TURBO_FRAME' => 'estimates-for'];
+        $ios = ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []'];
+        // [url, server, the part that carries the choice]
+        $pages = [
+            'card' => [$puzzle, [], '[data-testid="estimate-card-line-up"]'],
+            'estimates for' => ['/en/estimates-for?puzzle=' . PuzzleFixture::PUZZLE_500_02, $frame, '[data-testid="estimates-for-row"][aria-current]'],
+            'estimates for in the apps' => ['/en/estimates-for', $ios, '[data-testid="estimates-for-row"][aria-current]'],
+            'estimates for, all of them' => ['/en/estimates-for?all=1', $frame, '[data-testid="estimates-for-row"][aria-current]'],
+            'estimates for, choose people' => ['/en/estimates-for?people=1', $frame, 'input[type="checkbox"][value="PLAYER2"]'],
+            'wishlist' => ['/en/wish-list/' . $viewer, [], '[data-testid="estimate-line"][data-basis="line-up"]'],
+            'collection' => ['/en/puzzle-collection/' . $viewer, [], '.filter-pill[data-testid="estimates-for-control"]'],
+            'picker' => ['/en/what-to-solve-next?seed=6c6c6c6c&pieces=500', [], '[data-testid="estimate-line"][data-basis="line-up"]'],
+        ];
+        $shown = static function () use ($browser, $pages): array {
+            $found = [];
+
+            foreach ($pages as $name => [$url, $server, $selector]) {
+                $page = $browser->request('GET', $url, server: $server);
+                self::assertResponseIsSuccessful($name);
+                $found[$name] = $page->filter($selector)->count() > 0;
+
+                if (str_starts_with($name, 'estimates for') && $found[$name] === false) {
+                    self::assertStringNotContainsString(self::OWNER_NAME, $page->html(), $name);
+                    self::assertStringNotContainsString(self::OWNER, $page->html(), $name);
+                }
+            }
+
+            return array_keys(array_filter($found));
+        };
+
+        self::assertSame([], $shown(), 'a stranger: as if nothing had been chosen');
+
+        $database->executeStatement(
+            'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'viewer' => $viewer],
+        );
+        self::assertSame(array_keys($pages), $shown(), 'the friend keeps it');
     }
 
     /**

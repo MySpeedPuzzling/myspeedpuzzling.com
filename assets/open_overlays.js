@@ -14,6 +14,8 @@ const OVERLAY_SELECTOR = `.modal.show, .offcanvas.show, .offcanvas.showing, dial
 const VIEWER_OPEN_CLASS = 'lg-on';
 // Bootstrap puts it on <body> the moment a modal starts to open, before its fade
 const MODAL_STARTED_CLASS = 'modal-open';
+// "‹ Back" of a view that took a list's place in a sheet of the Android app (insights/line_up/_step_back.html.twig, there only)
+const SHEET_STEP = '[data-sheet-step-back]';
 const SERVER_ANSWERS_MS = 1500;
 // Two questions for one Back stand in line behind whatever kept the page busy and arrive together; two Backs of a hand do not
 const SAME_BACK_MS = 250;
@@ -80,6 +82,7 @@ export class OpenOverlays {
 
         return this.openDropdowns.size > 0
             || document.body.classList.contains('global-search-shown')
+            || document.querySelector(SHEET_STEP) !== null
             || this.isWindowShown();
     }
 
@@ -164,6 +167,15 @@ export class OpenOverlays {
 
         if (document.body.classList.contains('global-search-shown')) {
             document.querySelector('[data-action~="click->global-search#closeSearchBar"]')?.click();
+            return true;
+        }
+
+        // Nothing over the sheet: back to the list this view took the place of. Gone from the page's count at once - a second
+        // Back before the list is there closes the sheet, never a Back that does nothing
+        const step = document.querySelector(SHEET_STEP);
+        if (step) {
+            step.removeAttribute('data-sheet-step-back');
+            step.click();
             return true;
         }
 

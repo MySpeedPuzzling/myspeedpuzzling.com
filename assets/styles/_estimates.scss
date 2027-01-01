@@ -639,6 +639,20 @@ $est-question-ground: $stays-dark !default; // under the white "?" at a guessed 
     }
 }
 
+// Back from where such a row led: it comes into sight with the room of the list's end around it
+.lu-step {
+    scroll-margin: 5rem 0 1.5rem;
+}
+
+// Who is in a team with its own name: only while somebody is looked for (line_up_people_controller.js)
+.lu-row__members {
+    display: none;
+
+    .lu-people.is-finding & {
+        display: inline;
+    }
+}
+
 .lu-people {
     // Scrolled to, the name of the window above it stays in sight
     scroll-margin-top: 5rem;
@@ -705,6 +719,31 @@ $est-question-ground: $stays-dark !default; // under the white "?" at a guessed 
             border-color: $est-grid;
             background: none;
             color: $est-muted;
+        }
+    }
+
+    // A few people found: the button stays at the bottom, where the whole list has it (the height is the script's)
+    &.is-finding:has(> .lu-people__form) {
+        display: flex;
+        flex-direction: column;
+
+        > .lu-people__back {
+            align-self: flex-start;
+        }
+
+        // It grows in a bar, not here
+        > .search-field {
+            flex: none;
+        }
+
+        > .lu-people__form {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+        }
+
+        .lu-people__footer {
+            margin-top: auto;
         }
     }
 

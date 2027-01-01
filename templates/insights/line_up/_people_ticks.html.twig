@@ -1,0 +1,29 @@
+{#
+    People to tick, inside a form (line_up_people_controller.js): chips "You + Anna + Tom" on top, a button that stays at the
+    bottom of the sheet and says what it shows. The puzzle page's "Choose people…" and the one of "Estimates for".
+    Inputs: people (list<LineUpMember>), filterable (bool: a field looks for a person), name (of the field the ticked codes go into, comma-separated),
+    submit (the button's words while too few are ticked), ticked (list<string>, optional: codes ticked from the start)
+#}
+<input type="hidden" name="{{ name }}" value="" data-line-up-people-target="codes">
+<div class="lu-people__chips" aria-live="polite" data-line-up-people-target="chips">
+    <span class="lu-people__chip lu-people__chip--self">{{ 'insights.line_up.people.you'|trans }}</span>
+</div>
+<ul class="lu-list">
+    {%- for person in people -%}
+        <li{% if filterable %} data-line-up-people-target="row" data-name="{{ person.label }}"{% endif %}>
+            <label class="lu-row lu-row--check">
+                <input class="form-check-input lu-people__check" type="checkbox" value="{{ person.code|trim('#', 'left') }}" data-label="{{ person.label }}" data-action="line-up-people#changed" data-line-up-people-target="check"{% if person.code in ticked|default([]) %} checked{% endif %}>
+                <span class="lu-avatars" aria-hidden="true">
+                    {{- include('insights/line_up/_face.html.twig', {member: person}, with_context = false) -}}
+                </span>
+                <span class="lu-row__body"><span class="lu-row__name">{{ person.label }}</span></span>
+            </label>
+        </li>
+    {%- endfor -%}
+</ul>
+{%- if filterable -%}
+    <p class="lu-people__none" hidden data-line-up-people-target="noMatch">{{ 'insights.line_up.people.no_match'|trans }}</p>
+{%- endif -%}
+<div class="lu-people__footer">
+    <button type="submit" class="btn btn-primary w-100" disabled data-line-up-people-target="submit" data-testid="line-up-people-submit">{{ submit }}</button>
+</div>

@@ -3,6 +3,7 @@
     how often together, the time where the list is about one puzzle, a tick on the chosen one (Android a radio). Goes into
     the button or link with the class `lu-row` (and `is-current`): "Estimates for", the Puzzle Picker's "Who's solving?".
     Inputs: line_up (null|LineUp - null = the viewer alone), chosen (bool),
+            members_when_found (bool, optional): a team with its own name says who is in it while somebody is looked for,
             for_puzzle (bool, optional) + estimate (null|PersonalEstimate|LineUpEstimate, optional): the time at the end
 #}
 {%- set radio = is_android() -%}
@@ -18,7 +19,7 @@
         <span class="lu-row__name">{{ 'insights.line_up.estimates_for.solo'|trans }}</span>
     {%- else -%}
         <span class="lu-row__name">{{ include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) }}</span>
-        <small class="lu-row__facts">{{ include('insights/line_up/_row_facts.html.twig', {line_up: line_up}, with_context = false) }}</small>
+        <small class="lu-row__facts">{% if (members_when_found ?? false) and line_up.name is not null %}<span class="lu-row__members">{{ line_up.membersLabel(99) }} · </span>{% endif %}{{ include('insights/line_up/_row_facts.html.twig', {line_up: line_up}, with_context = false) }}</small>
     {%- endif -%}
 </span>
 {%- if line_up is null and estimate is not null -%}

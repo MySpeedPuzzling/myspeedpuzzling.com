@@ -569,6 +569,20 @@ const scenarios = {
         shell.back();
         assert.deepEqual([shell.left, box.asked], [1, ['leave a?']]);
     },
+    async 'Android, a view in the place of a sheet\'s list: Back presses its "Back", the next one is the app\'s own'() {
+        const shell = await page('<div data-controller="native-overlay"></div><a href="#list" data-sheet-step-back>Back</a>');
+        const pressed = [];
+        $('a').addEventListener('click', (event) => { event.preventDefault(); pressed.push('back'); });
+        const said = [];
+        const hear = shell.hear.bind(shell);
+        shell.hear = (event, data, reply, component) => { said.push(data.open); hear(event, data, reply, component); };
+        shell.overlay();
+        shell.overlay();
+        assert.deepEqual([pressed, said], [['back'], [false, false]]);
+        $('a').setAttribute('data-sheet-step-back', '');
+        changed();
+        assert.equal(said.at(-1), true, 'the next such view holds Back again');
+    },
     async 'an organiser\'s form on a page of an online event: Back is the app\'s own, as before'() {
         const { shell, box } = await organiser(FORM);
         await type('a');

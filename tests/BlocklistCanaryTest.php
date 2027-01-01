@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Tests\LiveCard\SaysRoundCards;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Value\EstimatesLineUpPeople;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use Symfony\Component\Messenger\MessageBusInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -1059,6 +1060,7 @@ final class BlocklistCanaryTest extends WebTestCase
             ['/en/insights/pairs-and-teams/people', ['HTTP_TURBO_FRAME' => 'insights-line-up-people'], null],
             ['/en/estimates-for?puzzle=' . PuzzleFixture::PUZZLE_500_02, ['HTTP_TURBO_FRAME' => 'estimates-for'], null],
             ['/en/estimates-for?all=1', ['HTTP_TURBO_FRAME' => 'estimates-for'], null],
+            ['/en/estimates-for?people=1', ['HTTP_TURBO_FRAME' => 'estimates-for'], null],
             ['/en/wish-list/' . self::BLOCKED, [], '[data-testid="estimates-for-control"], [data-testid="estimate-line"]'],
         ];
 
@@ -1085,6 +1087,22 @@ final class BlocklistCanaryTest extends WebTestCase
         $database->executeStatement('DELETE FROM puzzle_solving_time WHERE puzzling_team_id = :team', ['team' => $teamId]);
         $database->executeStatement('UPDATE puzzling_team SET prepared_by_id = :viewer WHERE id = :team', ['viewer' => self::BLOCKED, 'team' => $teamId]);
         $withoutThePair('put together ahead');
+
+        // Chosen in "Choose people…" before the block, never solved together
+        $database->executeStatement('DELETE FROM puzzling_team_member WHERE team_id = :team', ['team' => $teamId]);
+        $people = EstimatesLineUpPeople::of(self::BLOCKED, [self::BLOCKER]);
+        self::assertNotNull($people);
+        $database->executeStatement('UPDATE player SET estimates_line_up_team_id = NULL, estimates_line_up_people = :people WHERE id = :id', ['people' => json_encode($people->toStored()), 'id' => self::BLOCKED]);
+        $withoutThePair('chosen before the block');
+
+        // The other direction: the viewer blocks
+        $database->executeStatement('UPDATE user_block SET blocker_id = blocked_id, blocked_id = blocker_id WHERE blocker_id = :blocker AND blocked_id = :blocked', ['blocker' => self::BLOCKER, 'blocked' => self::BLOCKED]);
+        $withoutThePair('chosen, then blocked by the viewer');
+
+        // The canary of the choice itself
+        $database->executeStatement('DELETE FROM user_block WHERE blocker_id = :blocked AND blocked_id = :blocker', ['blocker' => self::BLOCKER, 'blocked' => self::BLOCKED]);
+        $browser->request('GET', '/en/estimates-for', server: ['HTTP_TURBO_FRAME' => 'estimates-for']);
+        self::assertStringContainsString(self::BLOCKER_NAME, (string) $browser->getResponse()->getContent(), 'No canary: the people chosen are not in the sheet.');
     }
 
     /**

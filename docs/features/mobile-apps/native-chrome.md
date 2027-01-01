@@ -673,6 +673,7 @@ top, the next Back leaves.
 - `base.html.twig` renders one more `native-leave-guard` with `windows` for a shell that advertises `leave-guard`. It holds
   Back while something is open and closes the topmost on Back. `assets/open_overlays.js` knows what can be open and in which
   order it closes; the Android `overlay` uses the same list. **A new kind of window goes in there**, not into a controller.
+  A view that took a list's place inside an Android sheet counts too (`[data-sheet-step-back]`): Back leads to the list first.
   New in it: the organisers' ⋯ menu and the scan tray's sheets (the server closes those: a second Back waits for it).
 - **One voice**: the shell keeps one `held` per screen and answers the last `change`. So the page's guards tell together:
   what is open first, then the page's own unsaved text. A window closed over typed text leaves Back held for the text.

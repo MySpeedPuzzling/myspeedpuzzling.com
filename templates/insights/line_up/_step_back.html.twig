@@ -1,0 +1,9 @@
+{#
+    "‹ Back" of a view that took a list's place in the same sheet - a frame navigation. Opened as a page of its own the apps
+    have their own way back (`web-back`). Android's system Back presses it before it closes the sheet (open_overlays.js
+    SHEET_STEP); the iPhone's sheet has no such Back.
+    Inputs: href, is_step (bool: came from the list, in its place), testid
+#}
+<a class="lu-people__back{{ is_step ? '' : ' web-back' }}" href="{{ href }}"{% if is_step and is_android() %} data-sheet-step-back{% endif %} data-testid="{{ testid }}">
+    <i class="bi bi-chevron-left" aria-hidden="true"></i> {{ 'insights.line_up.people.back'|trans }}
+</a>

@@ -89,7 +89,8 @@ final class LiveCardWalkTests: XCTestCase {
         sleep(3)
         for (moment, card) in [("before", Self.roundBefore), ("during", Self.roundRunning)] {
             open("/en/stopwatch", script: "window.HotwireNative.web.send({component:'live-card',event:'show',data:{metadata:{url:location.href},card:\(card),tapped:true}})")
-            sleep(2)
+            // The page asks for the card, and on a busy Mac that comes late
+            sleep(12)
             lock()
             shot("06-round-\(moment)-\(look)")
             XCUIDevice.shared.appearance = look == "dark" ? .light : .dark
@@ -108,7 +109,8 @@ final class LiveCardWalkTests: XCTestCase {
         let letters = environment["MSP_WALK_LETTERS"] ?? "usual"
         for (name, card) in [("stopwatch", Self.longStopwatch), ("round", Self.longRound)] {
             open("/en/puzzle", script: "window.HotwireNative.web.send({component:'live-card',event:'show',data:{metadata:{url:location.href},card:\(card),tapped:true}})")
-            sleep(2)
+            // The page asks for the card, and on a busy Mac that comes late
+            sleep(12)
             lock()
             shot("07-\(name)-\(letters)-lock")
             unlock()
@@ -119,6 +121,29 @@ final class LiveCardWalkTests: XCTestCase {
             shot("07-\(name)-\(letters)-island-open")
             XCUIDevice.shared.press(.home)
             open("/en/puzzle", script: "window.HotwireNative.web.send({component:'live-card',event:'end',data:{metadata:{url:location.href},id:'\(name)-long'}})")
+        }
+    }
+
+    /// A short table, a usual one and a long one, each on the lock screen and in the island
+    @MainActor func test12Tables() {
+        let letters = environment["MSP_WALK_LETTERS"] ?? "usual"
+        for table in ["14", "A 14", "Grande salle B14"] {
+            let name = "12-\(letters)-\(table.replacingOccurrences(of: " ", with: "-"))"
+            let card = Self.roundBefore.replacingOccurrences(of: "text:'14'", with: "text:'\(table)'")
+            open("/en/puzzle", script: "window.HotwireNative.web.send({component:'live-card',event:'show',data:{metadata:{url:location.href},card:\(card),tapped:true}})")
+            // The page asks for the card, and on a busy Mac that comes late
+            sleep(12)
+            lock()
+            sleep(2)
+            shot("\(name)-lock")
+            unlock()
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+            shot("\(name)-island-small")
+            openIsland()
+            shot("\(name)-island-open")
+            XCUIDevice.shared.press(.home)
+            open("/en/puzzle", script: "window.HotwireNative.web.send({component:'live-card',event:'end',data:{metadata:{url:location.href},id:'round-walk'}})")
         }
     }
 

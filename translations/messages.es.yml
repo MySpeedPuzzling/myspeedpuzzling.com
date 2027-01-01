@@ -10542,7 +10542,7 @@ comparison_entry:
         try_again: "Algo salió mal, inténtalo de nuevo."
 
 player_results:
-    meta_description: "Los resultados de %name% en MySpeedPuzzling: tiempos en solitario, en pareja y en equipo, los más recientes primero."
+    meta_description: "Los resultados de %name% en MySpeedPuzzling: tiempos en solitario, en pareja y en equipo, los más rápidos primero."
     latest_own: "Tus últimos resultados"
     latest: "Últimos resultados"
     all: "Todos los resultados"

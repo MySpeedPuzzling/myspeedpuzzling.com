@@ -10619,7 +10619,7 @@ comparison_entry:
         try_again: "Něco se pokazilo, zkus to prosím znovu."
 
 player_results:
-    meta_description: "Výsledky hráče %name% na MySpeedPuzzling: časy skládání puzzle sólo, ve dvojici i v týmu, od nejnovějších."
+    meta_description: "Výsledky hráče %name% na MySpeedPuzzling: časy skládání puzzle sólo, ve dvojici i v týmu, od nejrychlejších."
     latest_own: "Tvoje poslední výsledky"
     latest: "Poslední výsledky"
     all: "Všechny výsledky"

@@ -10611,7 +10611,7 @@ comparison_entry:
         try_again: "Une erreur s'est produite, veuillez réessayer."
 
 player_results:
-    meta_description: "Les résultats de %name% sur MySpeedPuzzling : temps en solo, en duo et en équipe, les plus récents d'abord."
+    meta_description: "Les résultats de %name% sur MySpeedPuzzling : temps en solo, en duo et en équipe, les plus rapides d'abord."
     latest_own: "Vos derniers résultats"
     latest: "Derniers résultats"
     all: "Tous les résultats"

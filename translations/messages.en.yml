@@ -11058,7 +11058,7 @@ comparison_entry:
         try_again: "Something went wrong, please try again."
 
 player_results:
-    meta_description: "%name%'s puzzle results on MySpeedPuzzling: solving times solo, in pairs and in teams, the newest first."
+    meta_description: "%name%'s puzzle results on MySpeedPuzzling: solving times solo, in pairs and in teams, the fastest first."
     latest_own: "Your latest results"
     latest: "Latest results"
     all: "All results"

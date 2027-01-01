@@ -17,7 +17,7 @@
 "error.generic.title" = "La page n'a pas pu être chargée";
 "error.generic.message" = "Réessayez dans un instant.";
 "error.ended.title" = "Cette page s’arrête sans cesse";
-"error.ended.message" = "Votre iPhone l’a fermée deux fois de suite, sans doute par manque de mémoire. Fermer les autres applications aide souvent.";
+"error.ended.message" = "Votre appareil l’a fermée deux fois de suite, sans doute par manque de mémoire. Fermer les autres applications aide souvent.";
 "error.retry" = "Réessayer";
 "alert.ok" = "OK";
 "alert.cancel" = "Annuler";

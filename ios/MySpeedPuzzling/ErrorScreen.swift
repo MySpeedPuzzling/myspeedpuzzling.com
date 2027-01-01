@@ -399,7 +399,6 @@ enum ErrorKind: String {
     }
 
     var message: String {
-        // The words of a page that keeps ending name the device
-        AppLanguage.text("error.\(rawValue).message").replacingOccurrences(of: "iPhone", with: UIDevice.current.model)
+        AppLanguage.text("error.\(rawValue).message")
     }
 }

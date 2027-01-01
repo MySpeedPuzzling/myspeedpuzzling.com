@@ -106,8 +106,8 @@ final class IPadWalkTests: XCTestCase {
         XCTAssertTrue(app.webViews.links.firstMatch.waitForExistence(timeout: 30), "something was found")
         sleep(2)
         bothWays("05-search-results")
-        let close = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Close', 'Cancel', 'Schließen', 'Abbrechen'}")).firstMatch
-        XCTAssertTrue(close.exists, "a way out")
+        let close = app.navigationBars.buttons.matching(NSPredicate(format: "label IN[c] {'Close', 'Cancel', 'Schließen', 'Abbrechen'}")).firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "a way out, only \(app.navigationBars.allElementsBoundByIndex.map { $0.buttons.allElementsBoundByIndex.map(\.label) })")
         close.tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 5), "closed")
     }
@@ -225,7 +225,7 @@ final class IPadWalkTests: XCTestCase {
         let noToolbar = "localStorage.setItem('symfony/profiler/toolbar/displayState','none');document.querySelectorAll('.sf-toolbar').forEach(function(e){e.remove()})"
         app.launchEnvironment = ["MSP_SHOT_TAB": "1", "MSP_SHOT_URL": (environment["MSP_WALK_SITE"] ?? "") + path, "MSP_SHOT_JS": noToolbar + ";" + (environment["MSP_WALK_JS"] ?? "")]
         app.launch()
-        sleep(18)
+        sleep(22)
         app.launchEnvironment = [:]
     }
 

@@ -33,12 +33,19 @@ enum StoreShots {
                 tabBarController.selectTab(named: HotwireTab.all[index].name)
             }
             await pause(4)
+            // Left while it still loads its scripts, the tab's first page takes the next one down with it
+            await settled(tabBarController.activeNavigator.activeWebView)
             if let url = URL(string: value("MSP_SHOT_URL", default: "")) {
                 tabBarController.activeNavigator.route(url)
             }
             await pause(3)
             await shoot(tabBarController.activeNavigator.activeWebView)
         }
+    }
+
+    private static func settled(_ web: WKWebView) async {
+        for _ in 0..<30 where await evaluate("document.readyState==='complete'", in: web) as? Bool != true { await pause(1) }
+        await pause(2)
     }
 
     private static func shoot(_ web: WKWebView) async {

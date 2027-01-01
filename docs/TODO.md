@@ -1561,8 +1561,6 @@ every modal and sheet on the site and in the apps and unify:
 
 ## Hidden names (`docs/features/competitions-management/hidden-names.md`, 2026-12-31)
 
-- [ ] "Delete name…" for admins: for a formal request, finds every place of the name (own entry, the sheet's change trail, link log,
-  imported results, partners' names) and removes it for good, for the organiser too. An import then says that the event has a deleted name.
 - [ ] A quiet "Don't want your name here?" under public results that says who to write to.
 - [ ] Names of people removed from an event: erase them after a while (90 days, like the sheet's change trail)?
 - [ ] An organiser's text for the registration that says results are public, and by what name.

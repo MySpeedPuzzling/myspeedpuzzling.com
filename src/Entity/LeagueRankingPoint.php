@@ -196,6 +196,18 @@ class LeagueRankingPoint
     }
 
     /**
+     * The person's name was deleted for good (hidden-names.md "Deleting a name"): the points stay, and the same list
+     * brought again leaves the line as it is (RankingListComparison).
+     */
+    public function deleteName(string $deletedName, string $nameKey): void
+    {
+        $this->name = $deletedName;
+        $this->nameKey = $nameKey;
+        $this->country = null;
+        $this->importedPlayer = null;
+    }
+
+    /**
      * The same row of the list when it is brought again: the line stays and takes what the list says now.
      */
     public function importedAgain(RankingImportedLine $line, null|Player $player): void

@@ -96,6 +96,7 @@ readonly final class RankingImportPreviewer
         }
 
         $diff = RankingListComparison::of($stored, $lines);
+        $kept = [...$kept, ...array_values($diff->nameless)];
         $known = $this->knownLines->known($kept, $this->knownLines->evidence($kept));
         $from = [];
         $corrected = 0;
@@ -126,9 +127,13 @@ readonly final class RankingImportPreviewer
             $who[$number] = new RankingImportWho($answer->names[$personId ?? ''] ?? null, $of !== null && $of->isNew(), $of?->wait);
         }
 
+        foreach ($diff->nameless as $number => $point) {
+            $who[$number] = new RankingImportWho($point->name, false, null);
+        }
+
         $events = [];
 
-        foreach ($diff->lines as $line) {
+        foreach ([...$diff->lines, ...array_intersect_key($lines, $diff->nameless)] as $line) {
             $events[$line->eventKey()] = true;
         }
 

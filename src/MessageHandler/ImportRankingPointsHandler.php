@@ -114,6 +114,9 @@ readonly final class ImportRankingPointsHandler
             $lines[] = $line;
         }
 
+        // A person whose name was deleted for good keeps the points
+        $lines = [...$lines, ...array_values($diff->nameless)];
+
         foreach ($diff->gone as $line) {
             $this->repository->delete($line);
         }

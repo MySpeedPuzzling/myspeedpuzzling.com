@@ -29,6 +29,7 @@ final class HiddenResultCoverageTest extends TestCase
         'src/Query/GetJoinedPuzzleOwnThings.php' => 'how many results of the player\'s own moved to the older puzzle, for "with your result" / "with your results" - the tracker alone, told to them alone, no name and no time',
         'src/Query/JustAddedPuzzle.php' => 'whether somebody else is part of a waiting result on a puzzle just added - a yes/no for the player\'s own puzzle; the reason is never shown, the moderator\'s window says nothing of it',
         'src/Query/IsPuzzleInUse.php' => 'a puzzle with a waiting result is in use - a yes/no, nothing of the row',
+        'src/Services/DeletedNames/NamesInKeptCopies.php' => 'a partner\'s name deleted for good on their request is overwritten in the kept row too - it reads and shows nothing',
     ];
 
     public function testOnlyTheListedFilesReadHiddenResults(): void

@@ -164,6 +164,22 @@ class EventResultsSheetTab
     }
 
     /**
+     * A person's name was deleted for good (hidden-names.md "Deleting a name"): a problem says whose row it is, alone or
+     * before what is wrong with it ("Jane Doe: 0:5x")
+     *
+     * @param \Closure(string): string $withoutName
+     */
+    public function deleteNameInProblems(\Closure $withoutName): void
+    {
+        $this->problems = array_map(static function (array $problem) use ($withoutName): array {
+            $parts = explode(': ', $problem['detail'] ?? '', 2);
+            $written = $withoutName($parts[0]);
+
+            return $written === $parts[0] ? $problem : [...$problem, 'detail' => implode(': ', [$written, ...array_slice($parts, 1)])];
+        }, $this->problems);
+    }
+
+    /**
      * @param array<mixed> $problems
      * @return list<array<mixed>>
      */

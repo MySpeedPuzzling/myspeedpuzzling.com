@@ -116,6 +116,23 @@ const scenarios = {
 
         return { seen, fresh, moving: it.moving(), hidden: it.document.querySelector('.window-strips').getAttribute('aria-hidden') === 'true' && it.strips().every((box) => box.childNodes.length === 0) };
     },
+    anIPadsAppIsTold() {
+        const it = page();
+        const told = [];
+        it.window.webkit = { messageHandlers: { mspTopStrip: { postMessage: (colour) => { told.push(colour); } } } };
+        const dim = it.dim(.5);
+        it.say('show.bs.modal');
+        it.run();
+        dim.style.opacity = 1;
+        it.say('transitionrun', dim);
+        it.run();
+        dim.remove();
+        it.say('hidden.bs.modal');
+        it.run();
+        wait();
+
+        return { told };
+    },
     closes() {
         const it = opened();
         it.backdrop.style.opacity = .5;

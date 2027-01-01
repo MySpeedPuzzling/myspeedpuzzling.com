@@ -113,6 +113,20 @@ readonly final class PuzzlingTeamMemberConversion
     }
 
     /**
+     * The guest's name was deleted for good (docs/features/competitions-management/hidden-names.md): in this pair/team and
+     * in the results it has. Its registered members have the result as before.
+     */
+    public function deleteGuestName(string $teamId, string $guestKey, string $deletedName): void
+    {
+        $name = $deletedName;
+
+        // Two guests of one name in a pair/team: the second one is somebody else for the team
+        for ($i = 2; $this->replaceGuest($teamId, $guestKey, TeamComposition::guestMemberKey($name), null, $name) === false; $i++) {
+            $name = $deletedName . ' ' . $i;
+        }
+    }
+
+    /**
      * The guest turns out to be a registered player (who agreed - see GuestLinkRequest): in every pair/team
      * the requesting player shares with that guest, the guest becomes the player, and those results become
      * part of the player's own history.

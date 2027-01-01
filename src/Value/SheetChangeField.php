@@ -21,4 +21,15 @@ enum SheetChangeField: string
     case NameHidden = 'nameHidden';
 
     public const string NAME_IS_HIDDEN = 'yes';
+
+    /**
+     * Never set again once the name was deleted for good (hidden-names.md "Deleting a name")
+     */
+    public function saysWhoItIs(): bool
+    {
+        return match ($this) {
+            self::Name, self::Country, self::Email, self::Phone, self::NameHidden => true,
+            self::ExternalId, self::Note => false,
+        };
+    }
 }

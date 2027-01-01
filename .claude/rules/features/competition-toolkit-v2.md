@@ -204,6 +204,9 @@ The as-built summary of the toolkit's v2 packages (record: `docs/features/compet
 - **Hidden names (2026-12-31)**: `hidden-names.md` — one person's name off the public pages ("Hidden Puzzler"),
   `competition_participant.name_hidden_at`, the sheet's field `nameHidden`. Applies wherever short names would; the
   organiser, judges and own team mates keep the real name. `PublicNames::name($name, $isHidden)` decides.
+  **"Delete name…"** (admins, "Deleting a name" there): `GetPlacesOfName` → `StoredNames`, one way per `NamePlaceKind`;
+  imports recognise the name by its hash and never bring it back. **A new column holding somebody's name** goes into both
+  and `DeletePersonNameEverywhereTest`.
 - **Names in public results (2026-12-08)**: `participant-names-privacy.md` — `competition.participant_names`
   (`ParticipantNamesShown`: NULL full / `after_event` / `always`) + `participant_name_order` (NULL first_last /
   `last_first`), page `participant_names_settings` (`COMPETITION_EDIT`, preview, edit page + "Participants & profiles"

@@ -74,7 +74,7 @@
         </div>
         {{ include('form/_end.html.twig', {main: 'round_registration.page.save'|trans, cancel: cancel}, with_context: false) }}
     {% else %}
-        {% if error %}<div role="alert">{{ include('_notice.html.twig', {kind: 'problem', text: error, inside: true}, with_context: false) }}</div>{% endif %}
+        {% if error %}<div role="alert">{{ include('_notice.html.twig', {kind: 'problem', text: error, inside: true}, with_context = false) }}</div>{% endif %}
         {% if step == 'take-off' %}
             <p>{{ ('whole_team.person.take_off_text.' ~ team.kind)|trans({'%name%': person.name}) }}</p>
             {{ include('form/_end.html.twig', {main: 'whole_team.person.take_off_yes'|trans, main_attributes: {class: ['btn-delete']}, cancel: cancel}, with_context: false) }}

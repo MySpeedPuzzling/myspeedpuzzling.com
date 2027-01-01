@@ -45,6 +45,7 @@ final class CopyPhotosScriptTest extends TestCase
         ['attachAndSwap' => $swap, 'closeAndReopen' => $reopen] = $this->scenarios(['attachAndSwap', 'closeAndReopen']);
 
         self::assertSame('40', $swap['progress'], 'The bar follows the upload');
+        self::assertSame([true, false], $swap['tabWaits'], 'Closing the tab asks while a photo is on its way, never afterwards');
 
         // Both finished: ONE attach on its way, with the first token - the second waits for its answer
         self::assertSame(1, self::at($swap, 'first', 'calls'));
@@ -62,6 +63,11 @@ final class CopyPhotosScriptTest extends TestCase
         self::assertSame(['tiles' => 1, 'addTileHidden' => false], $reopen['reopened']);
         self::assertSame(['tok-r'], $reopen['attached']);
         self::assertSame(['tiles' => 0, 'said' => 'Photo added.'], $reopen['end']);
+    }
+
+    public function testAPhotoThatFailedIsAskedAboutOnlyWhereItCanBeTriedAgain(): void
+    {
+        self::assertSame(['beside' => true, 'later' => false], $this->scenarios(['failedAndLeft'])['failedAndLeft']);
     }
 
     public function testAFailureSaysWhatHappenedAndOffersWhatCanHelp(): void

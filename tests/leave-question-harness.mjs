@@ -646,6 +646,44 @@ const scenarios = {
         await answer('discard');
         assert.equal(dialog.hasAttribute('open'), false);
     },
+    async '"Your copy": the photos in it save at once and are no change, the typed words, the number outside the form and a caption are'() {
+        document.body.className = '';
+        document.body.innerHTML = `<div data-controller="leave-question" data-leave-question-form-value="form">${QUESTION}
+            <input id="copies" name="copies" form="form" value="1">
+            <section id="photos"><form id="photo" method="post" action="/photo"><input type="hidden" name="_token" value="a"><input type="file" name="photo"></form>
+                <form id="caption-form" method="post" action="/caption"><input id="caption" name="caption" value="Box" data-leave-question-saved="Box"></form></section>
+            ${FORM}</div>`;
+        await until(() => element().hasAttribute('data-native-leave-guard-held-value'), 'the script');
+        const held = () => element().getAttribute('data-native-leave-guard-held-value');
+
+        say(field('photos'), 'focusin');
+        field('photo').insertAdjacentHTML('beforebegin', '<form method="post" action="/move"><input type="hidden" name="direction" value="left"></form>');
+        field('photo').querySelector('[name="_token"]').value = 'b';
+        click(field('photos'));
+        await aMoment();
+        assert.equal(held(), 'false', 'a photo came');
+        assert.equal(visit().defaultPrevented, false);
+
+        type('2', 'copies');
+        assert.equal(held(), 'true', 'the number of copies');
+        say(field('photo'), 'turbo:submit-start');
+        say(field('photo'), 'turbo:submit-end', { success: true, fetchResponse: { redirected: false } });
+        assert.equal(held(), 'true', 'a saved photo saves nothing else');
+        type('1', 'copies');
+        assert.equal(held(), 'false', 'as it was');
+
+        type('The box', 'caption');
+        assert.equal(visit().defaultPrevented, true, 'a caption nobody saved');
+        await shown();
+        await answer('keep');
+        field('caption-form').outerHTML = '<form id="caption-form" method="post" action="/caption"><input id="caption" name="caption" value="The box" data-leave-question-saved="The box"></form>';
+        assert.equal(visit().defaultPrevented, false, 'the saved one came in');
+
+        type('12');
+        say(field('form'), 'turbo:submit-start');
+        say(field('form'), 'turbo:submit-end', { success: true, fetchResponse: { redirected: false } });
+        assert.equal(visit().defaultPrevented, false, 'its own Save');
+    },
     async 'a double tap on the way out does not answer the question'() {
         await inWindow();
         type('12');

@@ -52,11 +52,37 @@ final class LiveCardViewsTests: XCTestCase {
     }
 
     func testItsColoursAreTheAppsOwn() {
-        let light = UITraitCollection(userInterfaceStyle: .light), dark = UITraitCollection(userInterfaceStyle: .dark)
-        XCTAssertEqual(PaletteTests.hexOf(UIColor(LiveCardLook.button(.light))), PaletteTests.hexOf(Palette.coral.resolvedColor(with: light)))
-        XCTAssertEqual(PaletteTests.hexOf(UIColor(LiveCardLook.button(.dark))), PaletteTests.hexOf(Palette.coral.resolvedColor(with: dark)))
-        XCTAssertEqual(PaletteTests.hexOf(UIColor(LiveCardLook.ground(.light))), PaletteTests.hexOf(Palette.page.resolvedColor(with: light)))
-        XCTAssertEqual(PaletteTests.hexOf(UIColor(LiveCardLook.ground(.dark))), PaletteTests.hexOf(Palette.menuGround.resolvedColor(with: dark)))
-        XCTAssertEqual(PaletteTests.hexOf(UIColor(LiveCardLook.bar(.dark))), PaletteTests.hexOf(Palette.tabMarkerLine.resolvedColor(with: dark)))
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        XCTAssertEqual(PaletteTests.hexOf(UIColor(LiveCardLook.button)), PaletteTests.hexOf(Palette.coral.resolvedColor(with: dark)))
+        XCTAssertEqual(PaletteTests.hexOf(UIColor(LiveCardLook.ground)), PaletteTests.hexOf(Palette.menuGround.resolvedColor(with: dark)))
+        XCTAssertEqual(PaletteTests.hexOf(UIColor(LiveCardLook.bar)), PaletteTests.hexOf(Palette.tabMarkerLine.resolvedColor(with: dark)))
+    }
+
+    /// iOS draws a card anew with every change, in a look we do not choose: every moment, a round's too, is the same picture in both,
+    /// and its ground is in the picture, not only named to iOS
+    func testACardIsTheSameInBothLooks() throws {
+        for (name, card) in try moments() {
+            var light = try picture(of: card, in: .light), dark = try picture(of: card, in: .dark)
+            // A clock that went on by a second between the two: the pair once more
+            for _ in 0..<5 where light.pngData() != dark.pngData() {
+                light = try picture(of: card, in: .light)
+                dark = try picture(of: card, in: .dark)
+            }
+            XCTAssertEqual(light.pngData(), dark.pngData(), name)
+            XCTAssertEqual(try corner(of: light), [0x1C, 0x24, 0x3A, 0xFF], name)
+        }
+    }
+
+    private func picture(of card: LiveCard, in look: ColorScheme) throws -> UIImage {
+        try XCTUnwrap(ImageRenderer(content: LiveCardLockScreen(card: card).frame(width: 359).environment(\.colorScheme, look)).uiImage)
+    }
+
+    private func corner(of picture: UIImage) throws -> [UInt8] {
+        let image = try XCTUnwrap(picture.cgImage?.cropping(to: CGRect(x: 2, y: 2, width: 1, height: 1)))
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        try XCTUnwrap(context).draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return pixel
     }
 }

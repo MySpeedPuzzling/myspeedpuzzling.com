@@ -41,11 +41,10 @@ private struct LiveCardByFamily: View {
     let card: LiveCard
     let isStale: Bool
     @Environment(\.activityFamily) private var family
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if family == .small {
-            LiveCardSmall(card: card).activityBackgroundTint(LiveCardLook.ground(scheme))
+            LiveCardSmall(card: card).activityBackgroundTint(LiveCardLook.ground)
         } else {
             LiveCardFullSize(card: card, isStale: isStale)
         }
@@ -56,7 +55,6 @@ private struct LiveCardFullSize: View {
     let card: LiveCard
     let isStale: Bool
     @Environment(\.isActivityFullscreen) private var isFullscreen
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if isFullscreen {
@@ -64,8 +62,8 @@ private struct LiveCardFullSize: View {
             LiveCardTable(card: card).activityBackgroundTint(.black)
         } else {
             LiveCardLockScreen(card: card, isStale: isStale)
-                .activityBackgroundTint(LiveCardLook.ground(scheme))
-                .activitySystemActionForegroundColor(LiveCardLook.ink(scheme))
+                .activityBackgroundTint(LiveCardLook.ground)
+                .activitySystemActionForegroundColor(LiveCardLook.ink)
         }
     }
 }
@@ -82,13 +80,14 @@ private enum LiveCardIsland {
             }
             DynamicIslandExpandedRegion(.bottom) { IslandBottom(card: card) }
         } compactLeading: {
-            LiveCardMark(size: 22)
+            // The other side says only a time
+            LiveCardMark(size: 22).accessibilityHidden(false).accessibilityLabel(Text(verbatim: card.title))
         } compactTrailing: {
             IslandGlance(card: card)
         } minimal: {
             IslandRing(card: card)
         }
-        .keylineTint(LiveCardLook.bar(.dark))
+        .keylineTint(LiveCardLook.bar)
         .widgetURL(LiveCardLink(card: card).url)
     }
 }
@@ -114,7 +113,7 @@ private struct IslandBottom: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            LiveCardBar(progress: card.progress, tint: LiveCardLook.bar(.dark), track: LiveCardLook.track(.dark))
+            LiveCardBar(progress: card.progress, tint: LiveCardLook.bar, track: LiveCardLook.track)
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: card.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
@@ -128,7 +127,7 @@ private struct IslandBottom: View {
                         Text(verbatim: words).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 14).padding(.vertical, 6)
-                            .background(LiveCardLook.button(.dark), in: Capsule())
+                            .background(LiveCardLook.button, in: Capsule())
                     }
                 }
             }
@@ -186,7 +185,7 @@ private struct IslandRing: View {
         if let range = card.progress?.range {
             ProgressView(timerInterval: range, countsDown: false, label: { EmptyView() }, currentValueLabel: { LiveCardMark(size: 13) })
                 .progressViewStyle(.circular)
-                .tint(LiveCardLook.bar(.dark))
+                .tint(LiveCardLook.bar)
                 .frame(width: 24, height: 24)
                 .accessibilityLabel(Text(verbatim: card.title))
         } else {

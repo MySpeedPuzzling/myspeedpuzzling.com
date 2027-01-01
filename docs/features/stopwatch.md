@@ -310,3 +310,34 @@ inside the first, with a save, a reminder and a card of its own.
   yet": the phone goes on asking, more slowly, and after the third time in a row it says so with a way to sign in, until it is answered
   again (`onSignedOut` of `stopwatch_party.js`).
 - **"This stopwatch is no longer there."** is the one sentence for deleted, taken off the list, a block and never there. It must not tell which.
+
+### The invitation
+
+Somebody puts a player on a stopwatch where everybody has a clock, and the player hears of it: "Eva wants to puzzle with you", in the bell, as a
+push and on the shelf of their own stopwatch page. All three lead to the page with "Join".
+
+- **Who is told:** a player on the list, once `kind` = each. A name without an account is only a name. In "Together" (one phone) there is nothing
+  to join, so nobody is told; changed to "Each their own time", they are. Starting, stopping and joining tell nobody anything.
+- **One message per person and stopwatch, for ever** (`stopwatch_person.invited_at`). Taken off and added again, the kind changed back and
+  forth or "Back to 0:00" for everybody (which moves the line in the bell to the new id) send no second one. The reason: each of these is the
+  owner's to repeat as often as they like, and for the other person it would be the same news again. Added again, the row on the shelf is back.
+- **A tap never waits for it.** `StopwatchInvitations::send()` puts `InviteToStopwatch` into the queue after the transaction. Its handler locks the
+  stopwatch, reads the person again and only then asks every rule, so two tries of the job are one line and one push. It locks the stopwatch
+  before the person, in the order of "Back to 0:00", or the two could wait for each other.
+- **Silent, and the owner never learns why:** a block either way, the switch below, an audience of `STOPWATCH_TOGETHER` the receiver is not in, a
+  limit. Nothing on the owner's pages differs (`StopwatchInvitationPagesTest`).
+- **The switch** "Others can start a stopwatch with me" (`player.allow_stopwatch_invitations`, on by default) is in Settings → Privacy → "Who can
+  contact you", not with the notifications: it is about what others may do. It rules the message, not the list, and says so. A page that was open
+  before the switch came cannot turn it off (`changed[]`). The phone alone: the kind "Puzzling together" of the phone notifications.
+- **Limits** (`stopwatch_invitations_pair` 5 and `stopwatch_invitations_sender` 30 in a day): counted in the rate limiter's cache and not from the
+  rows, or "prepare, invite, delete, again" would be endless messages to one person. A message that was stopped uses up a number too, so
+  what is left tells the sender nothing.
+- **The push asks again at the moment it goes out** (`PushOnNotificationCreated`): deleted, taken off, joined, blocked or switched off in between =
+  none. It stands on a locked screen, so it says the owner's name and the puzzle and nothing else.
+- **As long as the page it opens** (`StopwatchJoinRules`, the one place for the rule): the line in the bell goes when the page would say "no longer
+  there", 12 hours after the start at the latest. Joining marks it read.
+- **On the shelf** (`GetStopwatchInvitations::ofPlayer()`), on the page of a fresh stopwatch only and only with the switch on: one statement. The
+  invitations stand first, the newest on top, until they are answered with "Join" or "Not with me", or for two weeks: a prepared stopwatch may
+  never be started, and somebody else's forgotten plan does not stand on a person's page for ever. Its page and the line in the bell stay.
+- **A private player** who invites is named, with hat and glasses and without a link: they ask themselves. **A secret puzzle** looks like no puzzle
+  chosen.

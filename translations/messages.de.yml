@@ -26177,6 +26177,10 @@ settings:
             label: "Nachrichten von anderen"
             'on': "Puzzler können dir eine Nachrichtenanfrage schicken"
             'off': "Nur Leute, mit denen du schon schreibst, Interessenten für deine Angebote und Antworten auf deine eigenen Anfragen"
+        stopwatch:
+            label: "Andere können mit mir eine Stoppuhr starten"
+            'on': "Du bekommst eine Benachrichtigung, wenn dich jemand zu einer Stoppuhr hinzufügt"
+            'off': "Du bekommst keine Benachrichtigung. Andere können dich trotzdem auf ihre Liste setzen"
         photos_help: "Die Voreinstellung. Du entscheidest weiterhin bei jedem Ergebnis"
         partners_photos:
             label: "Fotos meiner Partner auf meinem Profil zeigen"
@@ -29019,7 +29023,12 @@ stopwatch_people:
     with_you: "Wer puzzelt mit dir?"
     who: "Wer puzzelt"
     add: "Hinzufügen"
+    add_and_invite: "Hinzufügen und einladen"
     add_somebody: "Jemanden hinzufügen"
+    # Somebody put the reader on their stopwatch: in the bell, on the phone, on the shelf
+    invitation:
+        asks: "%name% möchte mit dir puzzeln"
+        asks_puzzle: "%name% möchte mit dir puzzeln: %puzzle%"
     guest_note: "Ein Gast steht wie alle anderen im Ergebnis."
     guest_note_each: "Ohne Handy: Du stoppst die Zeit."
     not_added: "„%text%“ ist noch nicht hinzugefügt. Tippe auf den Namen unter dem Feld oder leere das Feld."

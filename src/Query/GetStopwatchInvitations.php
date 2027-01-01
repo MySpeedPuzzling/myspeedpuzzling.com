@@ -43,8 +43,8 @@ readonly final class GetStopwatchInvitations
     public function ofPlayer(string $playerId): array
     {
         return $this->find(
-            'FROM stopwatch_person person INNER JOIN stopwatch ON stopwatch.id = person.stopwatch_id',
-            'person.player_id = :playerId AND person.invited_at > :invitedAfter AND person.joined_at IS NULL AND person.gone_at IS NULL',
+            'FROM stopwatch_person person INNER JOIN stopwatch ON stopwatch.id = person.stopwatch_id AND person.gone_at IS NULL',
+            'person.player_id = :playerId AND person.invited_at > :invitedAfter AND person.joined_at IS NULL',
             $playerId,
             ['invitedAfter' => $this->clock->now()->modify('-' . self::DAYS_ON_THE_SHELF . ' days')->format('Y-m-d H:i:s')],
         );
@@ -56,8 +56,8 @@ readonly final class GetStopwatchInvitations
     public function ofNotification(string $notificationId, string $playerId): null|StopwatchInvitation
     {
         return $this->find(
-            'FROM notification INNER JOIN stopwatch ON stopwatch.id = notification.target_stopwatch_id INNER JOIN stopwatch_person person ON person.stopwatch_id = stopwatch.id AND person.player_id = notification.player_id',
-            'notification.id = :notificationId AND notification.player_id = :playerId AND person.gone_at IS NULL',
+            'FROM notification INNER JOIN stopwatch ON stopwatch.id = notification.target_stopwatch_id INNER JOIN stopwatch_person person ON person.stopwatch_id = stopwatch.id AND person.player_id = notification.player_id AND person.gone_at IS NULL',
+            'notification.id = :notificationId AND notification.player_id = :playerId',
             $playerId,
             ['notificationId' => $notificationId],
         )[0] ?? null;

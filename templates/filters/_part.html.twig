@@ -34,9 +34,11 @@
             <input type="checkbox" class="form-check-input filter-line-switch" role="switch" id="{{ switch.id }}"{% if switch.model is defined %} data-model="{{ switch.model }}"{% if switch.value is defined %} value="{{ switch.value }}"{% endif %}{% elseif switch.attributes is defined %}{% for name, value in switch.attributes %} {{ name }}="{{ value }}"{% endfor %}{% else %} name="{{ switch.name }}" value="1"{% endif %}{{ switch.on ? ' checked' }}>
         </label>
     {% elseif line %}
+        {# The room a long value leaves the name: a bit more than half of its letters, so it stands on two lines (_filters.scss) #}
+        {% set two_lines = (label|length * (app.locale == 'ja' ? 0.67 : 0.33))|round(2) %}
         <button type="button" class="filter-line" data-action="filter-sheet#toggleLine" aria-expanded="false" aria-controls="{{ ids }}-part-{{ key }}">
             {{ own_icon(icon, chosen|default(null) is not null ? 'on' : 'off') }}
-            <span class="filter-line-name">{{ label }}</span>
+            <span class="filter-line-name" style="--two-lines: {{ two_lines }}em;">{{ label }}</span>
             {% if chosen|default(null) is not null %}
                 <span class="filter-line-value filter-line-value--on">{{ chosen }}</span>
             {% else %}

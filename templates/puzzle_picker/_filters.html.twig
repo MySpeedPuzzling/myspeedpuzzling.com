@@ -188,9 +188,12 @@
                     <option value="{{ op }}" {{ criteria.myTimeOperator.value == op ? 'selected' }}>{{ ('puzzle_picker.filters.my_time.' ~ op)|trans }}</option>
                 {% endfor %}
             </select>
-            <label class="visually-hidden" for="picker-my-time-minutes">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</label>
-            <input type="number" class="form-control filter-short-field" style="--short: 6rem;" id="picker-my-time-minutes" name="my_time_minutes" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_MY_TIME_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_MY_TIME_MINUTES') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="60" value="{{ criteria.myTimeMinutes ?? '' }}">
-            <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
+            {# The number never without its word #}
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <label class="visually-hidden" for="picker-my-time-minutes">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</label>
+                <input type="number" class="form-control filter-short-field filter-short-field--fixed" style="--short: 6rem;" id="picker-my-time-minutes" name="my_time_minutes" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_MY_TIME_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_MY_TIME_MINUTES') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="60" value="{{ criteria.myTimeMinutes ?? '' }}">
+                <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
+            </div>
         </div>
         {{ include('filters/_hint.html.twig', {text: 'puzzle_picker.filters.my_time.note'|trans}, with_context = false) }}
     {% endset %}

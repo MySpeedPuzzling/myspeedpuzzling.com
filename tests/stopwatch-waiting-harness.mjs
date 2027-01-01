@@ -299,6 +299,24 @@ const scenarios = {
         return { asked: asked.length, visited };
     },
 
+    // Slept through the start: the stopwatch's page tells the lock screen, once. A kept copy of this page says nothing again
+    async carried() {
+        await mount(true);
+        const kept = document.body.firstElementChild.cloneNode(true);
+        const carried = () => window.sessionStorage.getItem('stopwatch-carried-start');
+        answer = () => ({ ownStopwatchId: 'mine', startsAtMs: began + AHEAD + 3000 });
+        await away(20_000);
+        await clock.advance(1000);
+        const first = carried();
+        window.sessionStorage.clear();
+        document.body.innerHTML = '';
+        await clock.advance(0);
+        document.body.append(kept);
+        await clock.advance(1000);
+
+        return { first, again: carried(), visited };
+    },
+
     // It runs already: the clock they would get, and it stands still once they leave
     async running() {
         await mount(false, 3_725_400);

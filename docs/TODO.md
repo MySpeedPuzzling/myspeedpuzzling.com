@@ -55,6 +55,8 @@ that would otherwise be forgotten. Newest section on top.
 
 ## The list under a field on a phone (`docs/design-system/forms.md` "On a phone the list goes down to the keyboard", 2026-12-30)
 
+- [ ] In the dark the small arrow in the field of "Which puzzle is this?" (stopwatch) is almost invisible: look whether it is the shared
+  picker's (`_tom-select.scss`), then in all of them
 - [ ] Walk the add form with `LISTS_TO_KEYBOARD` on real phones: Safari, Chrome, both apps; Brand → Puzzle → save, the ×, "Done" and Back
   (31 December: walked on the simulator and the emulator; an iPhone's flick of 33 ms at a tap on Minutes with the list open is WebKit's own and stays)
 - [ ] The brand field of the scanner's "Puzzle not found" sheet in a real Safari: the list above the keyboard, the page behind back in its place
@@ -288,10 +290,6 @@ that would otherwise be forgotten. Newest section on top.
       the name goes to a second line (`.offer-top` in `assets/styles/_offer-card.scss`).
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
-- [ ] A league's own pages (`.lg-grid`, `.lg-week-ranking` in `_league.scss`): the pinned column of names keeps its width in the apps while the
-      letters grow, and a name ends after two lines. Read in the styles, not looked at yet. The embed stays as it is
-- [ ] A filter's line in its sheet at 200 % letters: the value "Alle" is cut to "Al…", and at 320 px or with a browser's own large letters the
-      arrow leaves the card on the right. The value goes under the line's name, left and whole, the arrow stays at the right end (`filters/_part.html.twig`)
 - [ ] "Choose your rounds" at 200 % letters: the card with "Save" takes about a quarter of the screen. While nothing is changed yet, the sentence
       alone without the pale button gives more room, but nothing may jump under the finger at the first tick
 - [ ] The wide table of results (from 992 px, `_result-row.scss`) needs a layout of its own for large letters, for example the phone's rows.

@@ -58,7 +58,7 @@ final class StopwatchWaitingScriptTest extends TestCase
 
     public function testWhereItGoes(): void
     {
-        $facts = $this->scenarios(['news', 'backToZero', 'gone', 'notJoined', 'running', 'screen']);
+        $facts = $this->scenarios(['news', 'backToZero', 'gone', 'notJoined', 'running', 'screen', 'carried']);
 
         self::assertSame(['others' => 1, 'same' => [2, 0], 'asked' => 3, 'url' => '/ask', 'visited' => [['/en/stopwatch/one', 'replace']]], $facts['news']);
         self::assertSame([['/en/stopwatch/three', 'replace']], $facts['backToZero']['visited']);
@@ -66,6 +66,7 @@ final class StopwatchWaitingScriptTest extends TestCase
         self::assertSame(['asked' => 0, 'visited' => []], $facts['notJoined']);
         self::assertSame(['digits' => '01:02:07', 'later' => '01:07:06', 'asked' => 0], $facts['running']);
         self::assertSame(['on' => [true, 1], 'off' => [false, 0], 'again' => [true, 1], 'left' => 0, 'asked' => 0, 'visited' => []], $facts['screen'], 'the screen stays on until they say otherwise or leave');
+        self::assertSame(['first' => '"mine"', 'again' => null, 'visited' => [['/en/stopwatch/mine', 'replace'], ['/en/stopwatch/mine', 'replace']]], $facts['carried']);
     }
 
     /** An ended session answers with the sign-in page, which fetch may follow: a page with 200 is no "it has not started" */

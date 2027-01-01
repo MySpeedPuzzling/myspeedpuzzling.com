@@ -13,6 +13,7 @@ import {
     saveAnchor,
     startingState,
     stopwatchOutbox,
+    takeCarriedStart,
     uuidv7,
 } from '../stopwatch_sync.js';
 import { undoTextZoom } from '../stopwatch_text_zoom.js';
@@ -113,7 +114,10 @@ export default class extends Controller {
         this._rafId = null;
         this._wakeLock = new ScreenWakeLock({ onChange: () => this._showWakeLock() }).attach();
         this._askedOnceMore = false;
-        this._onAwayOrBack = () => { this._askedOnceMore = false; };
+        this._onAwayOrBack = () => {
+            this._askedOnceMore = false;
+            this._tellHeldStart();
+        };
         this._onTap = (event) => this._askWithTap(event);
         document.addEventListener('visibilitychange', this._onAwayOrBack);
         document.addEventListener('pointerup', this._onTap);
@@ -172,8 +176,11 @@ export default class extends Controller {
         this._renderSync(this._outbox.state());
         this._outbox.drain();
 
-        // A tap from before the card's script was there is told as one, once
-        this._untoldTap = false;
+        // A tap from before the card's script was there is told as one, once. So is a start this phone slept through on the page that
+        // waits for it (stopwatch_waiting_controller.js)
+        this._heldStart = false;
+        this._untoldTap = !document.documentElement.hasAttribute('data-turbo-preview')
+            && takeCarriedStart(sessionStorage, this.stopwatchIdValue) && this.statusValue === 'running';
         this._onCardReady = () => this._tellWhatIsShown();
         this._onNotedTap = (event) => this._doNotedTap(event);
         document.addEventListener('live-card:ready', this._onCardReady);
@@ -370,7 +377,7 @@ export default class extends Controller {
 
                 this._beginTimer = null;
                 this._updateButtons();
-                this._tell('started', this.stopwatchIdValue, this._currentState(), this._lastStartTimestamp);
+                this._tellStart();
             }, this._lastStartTimestamp - Date.now());
         }
 
@@ -844,6 +851,12 @@ export default class extends Controller {
      */
     _tell(cause, stopwatchId, state = null, at = Date.now()) {
         const isThisOne = stopwatchId === this.stopwatchIdValue;
+
+        // Started, stopped or over meanwhile: the start that waits is old news
+        if (isThisOne && ['started', 'stopped', 'over'].includes(cause)) {
+            this._heldStart = false;
+        }
+
         const heard = !document.dispatchEvent(new CustomEvent('stopwatch:changed', {
             cancelable: true,
             detail: {
@@ -866,10 +879,37 @@ export default class extends Controller {
     }
 
     _tellWhatIsShown() {
-        // Told when it begins
-        if (this._isCountingDown()) return;
+        // Told when it begins, or when the phone is looked at again
+        if (this._isCountingDown() || this._heldStart) return;
 
-        this._tell(this._untoldTap ? 'started' : 'opened', this.stopwatchIdValue, this._currentState());
+        if (this._untoldTap) {
+            this._tellStart();
+        } else {
+            this._tell('opened', this.stopwatchIdValue, this._currentState());
+        }
+    }
+
+    // While the phone is locked nobody hears it: Android drops what a page says behind a locked screen, the iPhone refuses a new card. So
+    // it is said once when the page is seen again. Only then: a card somebody swiped away must not come back at every look
+    _tellStart() {
+        if (document.visibilityState === 'hidden') {
+            this._heldStart = true;
+
+            return;
+        }
+
+        this._tell('started', this.stopwatchIdValue, this._currentState(), this._lastStartTimestamp);
+    }
+
+    _tellHeldStart() {
+        if (!this._heldStart || document.visibilityState === 'hidden') return;
+
+        this._heldStart = false;
+
+        // Stopped or set back on another phone: nothing runs that a card could show
+        if (this.statusValue === 'running') {
+            this._tellStart();
+        }
     }
 
     // Taken (preventDefault) = done here, or nothing to do; else the app's script opens the page that can do it

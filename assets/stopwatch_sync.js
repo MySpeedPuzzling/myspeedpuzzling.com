@@ -27,6 +27,7 @@ export const LEGACY_QUEUE_KEY = 'stopwatch-queue';
 export const ANCHORS_KEY = 'stopwatch-anchors';
 // "Ida is done", tapped by the owner for somebody without a clock of their own (docs/features/stopwatch.md "Own pace")
 export const DONE_OUTBOX_KEY = 'stopwatch-done-outbox';
+const CARRIED_START_KEY = 'stopwatch-carried-start';
 
 export const RETRY_DELAYS_MS = [1000, 2000, 5000, 10000, 30000, 60000];
 export const REQUEST_TIMEOUT_MS = 15000;
@@ -241,6 +242,23 @@ export function saveAnchor(storage, stopwatchId, state, nowMs) {
         .forEach(([id, anchor]) => { kept[id] = anchor; });
 
     writeJson(storage, ANCHORS_KEY, kept);
+}
+
+/** The page that waited for the start leads to the running stopwatch: that one tells the lock screen of it, once */
+export function carryStart(storage, stopwatchId) {
+    writeJson(storage, CARRIED_START_KEY, stopwatchId);
+}
+
+export function takeCarriedStart(storage, stopwatchId) {
+    const carried = readJson(storage, CARRIED_START_KEY, null);
+
+    if (carried === null) {
+        return false;
+    }
+
+    writeJson(storage, CARRIED_START_KEY, null);
+
+    return carried === stopwatchId;
 }
 
 // --- The outbox ---

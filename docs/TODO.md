@@ -213,8 +213,6 @@ that would otherwise be forgotten. Newest section on top.
   one row, not even small ones. It takes another order of the header, not a rule; up to 200 % it fits (`@media (max-width: 299.98px)` in `app.scss`)
 - [ ] After 28 February 2027: that rule on the pages of online events too, and `.messages-number-exact` goes (`_own-icons.scss`,
   `messaging/_unread_badge.html.twig`): until then they show the number of messages from 100 on as it is, not "99+"
-- [ ] "Choose your rounds" in a browser at 165 %: "You have a spot" breaks into two lines in its pill. The round's words could go under its
-  tick and day from there on already (the limit 12.5rem in `_registration-rounds.scss`)
 - [ ] The comparison's cards at 200 % on a narrow phone: a single very long word in a puzzle's name breaks without a hyphen
 - [ ] After 28 February 2027: with `--roomy` on the months of every event the month head, the round's words and the bar with "Save" get
   their lines at online events too (`_registration-rounds.scss`), and `data-leave-narrow` goes (`_registration_actions.html.twig`)

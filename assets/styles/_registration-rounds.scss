@@ -274,7 +274,7 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 
     .rr-row {
-        @include large-letters(12.5rem, rr-months, 11.5rem, 12.5rem) {
+        @include large-letters(15rem, rr-months, $screen: 15rem) {
             grid-template-columns: auto minmax(0, 1fr);
 
             > .rr-tick,
@@ -300,8 +300,10 @@ html.native-keyboard-up .rr-bar-ground::before {
         }
     }
 
-    // "Cancel registration" and its question stay inside their card: the longest word with the buttons' own room is wider than that
-    [data-leave-narrow] .btn {
+    // "Cancel registration", its question and the buttons beside it stay inside their card: the longest word with the buttons' own
+    // room is wider than that
+    [data-leave-narrow] .btn,
+    div:has(> [data-leave-narrow]) > .btn {
         @include any-large-letters {
             padding-inline: .5rem;
         }

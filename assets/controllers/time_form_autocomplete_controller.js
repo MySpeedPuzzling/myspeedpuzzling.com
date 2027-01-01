@@ -46,6 +46,11 @@ const SEVERAL_IN_A_BOX = /\b\d{1,2}\s*[x×]\s*\d{2,5}\b|\b\d{1,2}[\s-]*(?:in|v|e
 // connection (2026-12-18)
 const EAN_LOOKUP_TIMEOUT_MS = 15000;
 const EAN_LOOKUP_SPINNER_DELAY_MS = 250;
+// A barcode typed straight into "EAN code" is looked up once the typing pauses this long (codeTyped())
+const TYPED_CODE_PAUSE_MS = 600;
+
+// Codes are the same with and without their leading zeros
+const bareCode = (code) => typedDigits(code).replace(/^0+/, '');
 
 const renderOption = (item, escape) => `<div>${isFromServer(item) ? item.text : escape(item.text ?? item.value ?? '')}</div>`;
 
@@ -133,6 +138,11 @@ export default class extends Controller {
     // What the last lookup found - {ean, puzzles, boxes, separate}: the boxes its question is drawn with, and whether a new
     // puzzle with the code may come in one box with others (docs/features/multi-box/README.md "The add form")
     _foundByCode = null;
+    // The same for what was typed straight into "EAN code", by its digits - null: asked, and nothing to say. Apart from the
+    // scan's own answer, which its open question is drawn from
+    _foundByField = new Map();
+    _fieldLookupTimer = null;
+    _fieldLookupAbort = null;
     // The last looked up code no puzzle has - {ean, suggested}: an existing puzzle picked by name gets it proposed.
     // `suggested`: the puzzle taken from "Is it this one?", which has its own link
     _missedCode = null;
@@ -198,6 +208,8 @@ export default class extends Controller {
         this._eanLookup = (this._eanLookup ?? 0) + 1;
         this._eanLookupAbort?.abort();
         this._eanLookupAbort = null;
+        clearTimeout(this._fieldLookupTimer);
+        this._fieldLookupAbort?.abort();
         this.formElement?.removeEventListener('invalid', this._onFieldInvalid, true);
         this.formElement?.removeEventListener('submit', this._linkSuggestedOnSubmit);
         this._missGeneration++;
@@ -2666,12 +2678,12 @@ export default class extends Controller {
         }
 
         const input = this.sameBoxTarget.querySelector('input[type="checkbox"]');
-        const found = this._foundByCode;
+        const code = this.hasEanInputTarget ? bareCode(this.eanInputTarget.value) : '';
+        const scanned = this._foundByCode !== null && bareCode(this._foundByCode.ean) === code;
+        const found = scanned ? this._foundByCode : (this._foundByField.get(code) ?? null);
         // "Add the next puzzle" or a refused save: the line came with the page and says what it says
         const given = this.sameBoxTarget.dataset.given === '1';
-        const digits = (code) => typedDigits(code).replace(/^0+/, '');
-        const sameCode = found !== null && found.puzzles.length > 0 && !found.separate && this.hasEanInputTarget
-            && digits(this.eanInputTarget.value) === digits(found.ean);
+        const sameCode = found !== null && found.puzzles.length > 0 && !found.separate;
         const named = SEVERAL_IN_A_BOX.test(this.puzzleTarget.value);
         const shown = this._isNamingNewPuzzle() && (given || sameCode || named);
 
@@ -2684,6 +2696,48 @@ export default class extends Controller {
             this.sameBoxLabelTarget.textContent = this._sharedText('withPuzzle', { puzzle: found.puzzles[0].name });
         } else if (!given) {
             this.sameBoxLabelTarget.textContent = this._sharedText('withOthers');
+        }
+    }
+
+    codeTyped() {
+        clearTimeout(this._fieldLookupTimer);
+        this._fieldLookupTimer = setTimeout(() => this._lookUpCodeField(), TYPED_CODE_PAUSE_MS);
+    }
+
+    codeLeft() {
+        this._lookUpCodeField();
+    }
+
+    // A barcode typed straight into "EAN code" of a new puzzle: when others have it, the line about the box shows - and
+    // nothing else ever happens. What was typed stays, no puzzle is offered, a lookup that fails says nothing and is not
+    // tried again. `quiet`: it is no missed scan (docs/features/barcode-scanner/scan-misses.md)
+    async _lookUpCodeField() {
+        clearTimeout(this._fieldLookupTimer);
+
+        if (!this.hasSameBoxTarget || this.sameBoxTarget.dataset.given === '1' || !this.hasEanInputTarget || !this.hasEanSearchUrlValue || !this._isNamingNewPuzzle()) {
+            return;
+        }
+
+        const { digits, state } = checkTypedBarcode(this.eanInputTarget.value);
+        const code = bareCode(digits);
+
+        if (state !== 'complete' || this._foundByField.has(code) || (this._foundByCode !== null && bareCode(this._foundByCode.ean) === code)) {
+            return;
+        }
+
+        this._foundByField.set(code, null);
+        const url = this.eanSearchUrlValue.replace('__EAN__', encodeURIComponent(digits));
+        const abort = this._fieldLookupAbort = new AbortController();
+
+        try {
+            const data = await this._lookUpEan(`${url}${url.includes('?') ? '&' : '?'}quiet=1`, abort);
+
+            if (!abort.signal.aborted) {
+                this._foundByField.set(code, { ean: digits, puzzles: data.puzzles, boxes: data.boxes ?? [], separate: data.separateBoxes === true });
+                this.offerSameBox();
+            }
+        } catch {
+            // Without an answer the form is as it was
         }
     }
 
@@ -3003,8 +3057,7 @@ export default class extends Controller {
      * The scanned code's lookup: the answer's JSON, or an error for no answer within EAN_LOOKUP_TIMEOUT_MS (headers and
      * body), an error status, or a body that is no lookup answer (a sign-in page, a proxy's error page)
      */
-    async _lookUpEan(url) {
-        const abort = this._eanLookupAbort = new AbortController();
+    async _lookUpEan(url, abort = this._eanLookupAbort = new AbortController()) {
         const timer = setTimeout(() => abort.abort(), EAN_LOOKUP_TIMEOUT_MS);
 
         try {

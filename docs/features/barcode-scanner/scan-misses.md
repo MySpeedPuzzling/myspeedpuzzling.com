@@ -48,6 +48,7 @@ can be missed while it is hidden - the page names no puzzle for it beyond its li
 | Screen | How |
 |---|---|
 | Add/edit time form's scanner | `SearchPuzzleByEanController` (`?surface=time_form` in the template's URL, `&input=typed` for a typed number) |
+| A number typed straight into the add form's "EAN code" | same controller with `&quiet=1`: **never recorded** - nobody asked for a puzzle, it only decides the line about a box (`docs/features/multi-box/README.md`) |
 | "Report duplicate" | same controller (`?surface=report_duplicate`) |
 | Multiscan | `MultiscanTray::scan()`, the branch that opens the resolve sheet (camera and typed codes; `input` null) |
 | Header search, puzzle search, site search | these search by text, so the scanner itself reports each code it read: `barcode_scanner_controller.js` `_reportScan()` → `navigator.sendBeacon` `POST /scanned-barcode` (`RecordScannedBarcodeController`, form fields `ean`, `surface`, `input`, `_token`), and the handler decides whether it was a miss |

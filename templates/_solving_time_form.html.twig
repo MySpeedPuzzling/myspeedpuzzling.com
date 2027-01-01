@@ -385,7 +385,7 @@
                                 </div>
                                 <div class="input-group">
                                     {# The blank placeholder only lets CSS tell an empty field (:placeholder-shown) - the nudge below #}
-                                    {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput', 'data-action': 'input->time-form-autocomplete#offerSameBox', 'placeholder': ' '})|merge(ean_wrong ? {'aria-invalid': 'true', 'aria-describedby': first_ean.vars.id ~ '_error1'} : {})}) }}
+                                    {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput', 'data-action': 'input->time-form-autocomplete#offerSameBox input->time-form-autocomplete#codeTyped change->time-form-autocomplete#codeLeft', 'placeholder': ' '})|merge(ean_wrong ? {'aria-invalid': 'true', 'aria-describedby': first_ean.vars.id ~ '_error1'} : {})}) }}
                                     {% if any_puzzle %}
                                         <button type="button" class="btn btn-outline-secondary"
                                                 data-action="click->time-form-autocomplete#openScanner"

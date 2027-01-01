@@ -141,7 +141,7 @@ sending:
 "puzzle_solved": "terminé"
 "puzzle_available": "disponible à l'emprunt"
 "puzzle_not_available": "non disponible"
-"add_solving": "Ajouter un temps"
+"add_solving": "Ajouter une résolution"
 "start_solving": "Chronomètre"
 "show_times": "Afficher les temps"
 "fastest_time_short": "Record : %time%"
@@ -207,7 +207,7 @@ sending:
   "time_limit": "Limite de %minutes% min"
   "all_rounds": "Toutes les manches"
   "official_results": "Résultats officiels"
-  "add_my_time": "Ajouter un temps"
+  "add_my_time": "Ajouter une résolution"
   "not_started": "Cette manche commence %when%. Les résultats apparaîtront ici dès que les puzzleurs ajouteront leurs temps."
   "not_started_week": "Cette manche se joue la semaine du %date%. Les résultats apparaîtront ici dès que les puzzlers ajouteront leurs temps."
   "no_results": "Aucun résultat pour l'instant"
@@ -1146,7 +1146,7 @@ sending:
   "past_editions": "Éditions passées"
   "edition_date": "Date"
   "no_editions_yet": "Pas encore d'éditions"
-  "add_my_time": "Ajouter un temps"
+  "add_my_time": "Ajouter une résolution"
   "no_participants_message": "Pas encore de liste de participants disponible"
   no_participants_text: "L'organisateur peut l'ajouter, vous pourrez ensuite vous comparer aux autres."
 "for_developers":
@@ -1334,16 +1334,16 @@ competition_referees:
     \ communauté inclut des finalistes du Championnat mondial de puzzle, qui se sont classés en haut, nous pouvons prendre leurs temps comme référence. Les temps suspects seront surveillés et si la fraude est prouvée, ils seront impitoyablement supprimés. En cas de triche répétée, l'accès du joueur à la plateforme sera restreint.</small></p>\n"
   "question_qr": "J'ai reçu des puzzles avec un code QR et le logo myspeedpuzzling.com, que dois-je faire ?"
   "answer_qr": "<p>Pour rendre l'assemblage et la saisie des temps aussi agréables que possible pour vous, nous ajoutons un code QR à tous les puzzles qui passent entre nos mains - le scanner vous emmène à la page avec les puzzles donnés, où vous pouvez directement commencer le chronométrage ou saisir votre temps.</p>\n<p class=\"mb-0\">Si vous aimeriez aider à faire connaître le speedpuzzling et ajouter un flyer avec un code QR à vos puzzles, veuillez nous écrire - nous vous enverrons un PDF que vous pouvez imprimer, ou nous pouvons vous envoyer des flyers imprimés directement.</p>\n"
-  "question_add_time_for_missing_puzzle": "Puis-je ajouter un temps pour des puzzles non présents sur la plateforme ?"
-  "answer_add_time_for_missing_puzzle": "<p>Absolument ! Si vous avez assemblé un puzzle qui n'est pas encore sur notre plateforme, lors de l'ajout de temps, basculez vers l'option :</p>\n<div class=\"form-check form-switch mb-3\">\n    <input type=\"checkbox\" class=\"form-check-input\" id=\"switch-add-puzzle\">\n    <label class=\"form-check-label\" for=\"switch-add-puzzle\">Saisir le puzzle manuellement - fabricant inconnu ou pas dans la liste</label>\n</div>\n<p class=\"mb-0\">Vous avez alors la possibilité de sélectionner dans une liste de fabricants. Si le fabricant n'est pas non plus dans la base de données, vous pouvez le saisir vous-même.</p>\n"
+  "question_add_time_for_missing_puzzle": "Puis-je ajouter une résolution pour un puzzle absent de la plateforme ?"
+  "answer_add_time_for_missing_puzzle": "<p>Absolument ! Si vous avez assemblé un puzzle qui n'est pas encore sur notre plateforme, lors de l'ajout de la résolution, basculez vers l'option :</p>\n<div class=\"form-check form-switch mb-3\">\n    <input type=\"checkbox\" class=\"form-check-input\" id=\"switch-add-puzzle\">\n    <label class=\"form-check-label\" for=\"switch-add-puzzle\">Saisir le puzzle manuellement - fabricant inconnu ou pas dans la liste</label>\n</div>\n<p class=\"mb-0\">Vous avez alors la possibilité de sélectionner dans une liste de fabricants. Si le fabricant n'est pas non plus dans la base de données, vous pouvez le saisir vous-même.</p>\n"
   "question_edit_or_delete_time": "Comment modifier ou supprimer un temps saisi ?"
   "answer_edit_or_delete_time": "<p>Dans la section <a href=\"%link%\">Mon profil</a>, sous %results%, à côté de chaque temps saisi, vous trouverez un lien pour modifier (le lien ressemble à une icône crayon <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>Sur la page de modification, tout en bas, il y a un <a class=\"btn btn-sm btn-outline-danger mx-2\">bouton magique</a> qui supprime une fois pour toutes l'enregistrement de tout l'internet.</p>\n<p class=\"mb-0 mt-3\">Les temps en duo et en équipe peuvent être modifiés par chaque puzzleur inscrit du groupe, et pas seulement par celui qui les a saisis. La suppression reste réservée au puzzleur qui a saisi le temps.</p>\n"
   "question_physical_puzzles": "Est-ce qu'on assemble le puzzle en ligne sur le site ?"
   "answer_physical_puzzles": "<p>Non, MySpeedPuzzling n'est pas un jeu en ligne. Vous assemblez vos propres puzzles, bien réels, chez vous (ou ailleurs) et vous enregistrez simplement chez nous le temps que cela vous a pris.</p>\n<p>Vous pouvez mesurer le temps avec notre chronomètre directement sur le site, ou avec votre propre chronomètre puis saisir le temps à la main - même après coup, pour des puzzles assemblés dans le passé.</p>\n<p class=\"mb-0\">Le chronomètre et l'enregistrement des temps sont gratuits, il suffit d'être connecté. Aucune adhésion n'est nécessaire : elle ne débloque que des fonctions supplémentaires, comme les statistiques détaillées.</p>\n"
   "question_button_start_solving": "Que fait le bouton « Chronomètre » ?"
   "answer_button_start_solving": "<p class=\"mb-0\">Ouvre le chronomètre pour les puzzles sélectionnés. Lancez-le lorsque vous commencez à assembler votre vrai puzzle chez vous, puis enregistrez le temps dans votre profil une fois terminé. L'assemblage ne se fait pas sur le site.</p>\n"
-  "question_button_add_my_time": "Que fait le bouton « Ajouter un temps » ?"
-  "answer_button_add_my_time": "<p class=\"mb-0\">Ouvre l'ajout de votre temps aux puzzles sélectionnés - adapté si vous utilisez votre propre chronomètre et venez de terminer l'assemblage. Si vous avez assemblé dans le passé et voulez enregistrer le temps, vous avez la possibilité de spécifier également la date d'assemblage.</p>\n"
+  "question_button_add_my_time": "Que fait le bouton « Ajouter une résolution » ?"
+  "answer_button_add_my_time": "<p class=\"mb-0\">Ouvre le formulaire pour un puzzle que vous avez terminé - avec le temps de votre propre chronomètre, ou sans : choisissez Relax. Vous pouvez aussi choisir le jour, et donc ajouter des puzzles assemblés dans le passé.</p>\n"
   "question_import_spreadsheet": "Je tiens mes temps ou ma collection dans un tableur. Puis-je l'apporter ?"
   "answer_import_spreadsheet": "<p>Oui, et c'est gratuit. Importez un fichier Excel ou CSV ou une feuille Google Sheets : MySpeedPuzzling le lit, vous vérifiez ce qu'il a compris, puis vous l'ajoutez à votre profil. Rien n'est jamais ajouté deux fois, et vous pouvez annuler. <a href=\"%import_guide_link%\">Comment fonctionne l'import</a></p>"
   "question_helping": "Voulez-vous un coup de main ?"
@@ -1800,7 +1800,7 @@ competition_referees:
     "note_minimum": "Pays comptant au moins %minimum% puzzleurs actifs."
     "note_your_country": "Chaque puzzle que vous enregistrez ajoute ses pièces au score de votre pays."
     "note_no_country": "Ajoutez votre pays et vos pièces compteront pour lui."
-    "note_guest": "Connectez-vous et ajoutez un temps pour que vos pièces comptent pour votre pays."
+    "note_guest": "Connectez-vous et ajoutez une résolution pour que vos pièces comptent pour votre pays."
   "directory":
     "title": "Tous les puzzleurs"
     "title_country": "Tous les puzzleurs : %country%"
@@ -2343,7 +2343,7 @@ competition_referees:
         "subtitle": "Classement par XP total : combien chaque puzzleur a puzzlé, depuis toujours."
         "column": "XP"
         "value": "%value% XP"
-        "empty": "Rien ici pour l'instant — ajoutez un temps et ouvrez le bal !"
+        "empty": "Rien ici pour l'instant — ajoutez une résolution et ouvrez le bal !"
         heading: "Niveau"
       "achievement-points":
         "tab": "Succès"
@@ -2351,7 +2351,7 @@ competition_referees:
         "subtitle": "Les membres classés selon leurs points de succès, depuis toujours."
         "column": "AP"
         "value": "%value% AP"
-        "empty": "Rien ici pour l'instant — ajoutez un temps et ouvrez le bal !"
+        "empty": "Rien ici pour l'instant — ajoutez une résolution et ouvrez le bal !"
         "login_required": "Connectez-vous pour voir le classement des points de succès."
         heading: "Points de succès"
       "karma":
@@ -2370,7 +2370,7 @@ competition_referees:
       all: "Depuis toujours"
       month: "Ce mois-ci"
     month_since: "XP gagnés depuis le %date%"
-    month_empty: "Personne n'a encore gagné d'XP ce mois-ci. Ajoutez un temps et soyez le premier."
+    month_empty: "Personne n'a encore gagné d'XP ce mois-ci. Ajoutez une résolution et soyez le premier."
     rarest: "Succès le plus rare : %achievement% · %tier% · %rarity%"
   "history":
     "deleted_solve_title": "Résolution supprimée"
@@ -2520,7 +2520,7 @@ competition_referees:
   "browse_all": "Parcourir tous les succès"
   "reveal": "Révélez votre nouveau succès"
   "waiting_teaser": "{1}1 succès vous attend — devenez membre pour le révéler !|[0,Inf[%count% succès vous attendent — devenez membre pour les révéler !"
-  "waiting_teaser_zero": "Votre premier succès est plus proche que vous ne le pensez — ajoutez un temps et voyez ce qui se passe."
+  "waiting_teaser_zero": "Votre premier succès est plus proche que vous ne le pensez — ajoutez une résolution et voyez ce qui se passe."
   "unlock_with_membership": "Débloquer avec l'adhésion"
   "ap_total": "%points% AP"
   "ap_total_tooltip": "Vos points de succès — chaque palier obtenu compte, pour toujours"
@@ -2538,7 +2538,7 @@ competition_referees:
       "earned": "Obtenus"
       "all": "Tous"
     "empty":
-      "next": "Rien en cours pour l'instant. Ajoutez un temps et vos prochains objectifs apparaîtront ici."
+      "next": "Rien en cours pour l'instant. Ajoutez une résolution et vos prochains objectifs apparaîtront ici."
       "earned": "Aucun succès pour l'instant. Votre premier est plus proche que vous ne le pensez."
       "all": "Aucun succès pour l'instant."
     "rarity": "%percent% des puzzleurs"
@@ -3169,7 +3169,7 @@ competition_referees:
       "wishlist": "Tenir une liste de souhaits et demander à emprunter des puzzles"
       "marketplace": "Parcourir la place de marché et écrire aux vendeurs"
       "compare": "Vous comparer à un autre puzzleur"
-      "scanner": "Scanner un code-barres en ajoutant un temps"
+      "scanner": "Scanner un code-barres en ajoutant une résolution"
       "photo_sharing": "Partager vos photos par lien"
   "closing":
     "title_trial": "Pas encore sûr ? Essayez pendant %days% jours."
@@ -4269,7 +4269,7 @@ competition_referees:
     "submit": "Enregistrer les modifications"
   "form":
     "remove_on_add": "Retirer automatiquement de la liste de souhaits"
-    "remove_on_add_help": "Si coché, ce puzzle sera automatiquement retiré de votre liste de souhaits lorsque vous l'ajoutez à une collection, ajoutez un temps de résolution ou l'empruntez."
+    "remove_on_add_help": "Si coché, ce puzzle sera automatiquement retiré de votre liste de souhaits lorsque vous l'ajoutez à une collection, ajoutez une résolution ou l'empruntez."
   "flash":
     "updated": "La liste de souhaits a été mise à jour avec succès."
     "added": "Le puzzle a été ajouté à votre liste de souhaits."
@@ -5829,7 +5829,7 @@ competition:
     "form":
       "hide_until_round_starts": "Garder ce puzzle secret jusqu’à sa révélation"
       "hide_help": "Sur la page de votre événement, il est révélé automatiquement le %date% – %after_start%. Ailleurs sur MySpeedPuzzling, il peut apparaître plus tard si une autre manche le garde secret plus longtemps. Vous pouvez changer l’heure de révélation ou le révéler vous-même sur la page des puzzles de la manche."
-      "hide_new_puzzle": "Pour un nouveau puzzle, cela vaut sur tout MySpeedPuzzling – recherche, pages des marques et sa propre page comprises – et jusqu’à la révélation, personne, vous compris, ne peut y ajouter un temps, le mettre dans une collection ou une liste d’envies, le proposer ni le prêter."
+      "hide_new_puzzle": "Pour un nouveau puzzle, cela vaut sur tout MySpeedPuzzling – recherche, pages des marques et sa propre page comprises – et jusqu’à la révélation, personne, vous compris, ne peut y ajouter une résolution, le mettre dans une collection ou une liste d’envies, le proposer ni le prêter."
       "hide_existing_puzzle": "Un puzzle déjà présent dans notre base et public le reste ailleurs sur MySpeedPuzzling : il est masqué uniquement sur les pages de votre événement. Un puzzle encore secret – dans une autre manche, ou ajouté plus tôt par vous – reste secret partout jusqu’à ce que la dernière manche qui le garde secret le révèle."
       "hide_mode_image_only": "Masquer l'image uniquement"
       "hide_mode_entirely": "Masquer le puzzle entièrement"
@@ -9672,7 +9672,7 @@ puzzle_picker:
                 text: "Un puzzle apparaît – avec vos temps, la moyenne de la communauté et le nombre de personnes qui l'ont fait. Pas le bon ? Tournez encore ou affichez-en cinq de plus."
             solve:
                 title: "Lancez-vous"
-                text: "Démarrez le chronomètre ou ajoutez un temps terminé directement depuis la carte. Décision prise, à vous de jouer !"
+                text: "Démarrez le chronomètre ou ajoutez une résolution directement depuis la carte. Décision prise, à vous de jouer !"
         filters_title: "Ce que vous pouvez filtrer"
         filters_text: "Tout repose sur votre propre collection et vos propres temps."
         filters:
@@ -9851,7 +9851,7 @@ favorite_puzzlers:
   "times_together": "%count%× ensemble"
   "not_used_yet": "Pas encore de temps ensemble"
   "one_offs": "%count% avec qui vous n'avez fait qu'un seul puzzle"
-  "add_time": "Ajouter un temps"
+  "add_time": "Ajouter une résolution"
   "results": "Résultats"
   "delete": "Supprimer"
   "name_it": "Nommer"
@@ -9860,19 +9860,19 @@ favorite_puzzlers:
   "name_placeholder": "p. ex. Famille"
   "name_help": "Le nom est visible par tous à côté de vos résultats. N'importe quel membre peut le modifier ; les autres sont informés de qui l'a fait. Laissez vide pour supprimer le nom."
   "new_title": "Nouveau duo ou nouvelle équipe"
-  "new_help": "Composez un groupe à l'avance pour l'avoir à portée de main lorsque vous ajoutez un temps. Les résultats ne peuvent jamais être supprimés avec lui - un duo ou une équipe qui a des résultats peut seulement être nommé."
+  "new_help": "Composez un groupe à l'avance pour l'avoir à portée de main lorsque vous ajoutez une résolution. Les résultats ne peuvent jamais être supprimés avec lui - un duo ou une équipe qui a des résultats peut seulement être nommé."
   "new_submit": "Enregistrer"
   "flash":
     "renamed": "Enregistré."
     "deleted": "Supprimé."
     "put_back": "C'est de retour."
-    "prepared": "Enregistré. Il est maintenant à portée de main lorsque vous ajoutez un temps."
+    "prepared": "Enregistré. Il est maintenant à portée de main lorsque vous ajoutez une résolution."
     "nobody_picked": "Choisissez au moins une personne avec qui vous faites des puzzles."
     "archived": "Archivé. Il n'apparaît plus parmi vos raccourcis."
     "unarchived": "Il est de retour parmi vos raccourcis."
   "tab_guests": "Invités"
   "guests":
-    "intro": "Les personnes avec qui vous avez fait des puzzles et qui n'ont pas de compte ici. Leurs noms sont tels qu'ils ont été saisis lors de l'ajout du temps - corrigez ici une faute de frappe et les résultats répartis entre deux orthographes se rejoignent."
+    "intro": "Les personnes avec qui vous avez fait des puzzles et qui n'ont pas de compte ici. Leurs noms sont tels qu'ils ont été saisis lors de l'ajout de la résolution - corrigez ici une faute de frappe et les résultats répartis entre deux orthographes se rejoignent."
     "rename": "Corriger le nom"
     "rename_help": "Modifie le nom dans tous vos résultats avec cette personne. Si une autre orthographe du même nom existe, les deux n'en font plus qu'une."
     "flash":
@@ -9951,7 +9951,7 @@ favorite_puzzlers:
   "archive": "Archiver"
   "unarchive": "Rétablir"
   "archived": "Archivés (%count%)"
-  "archived_help": "N'apparaît plus parmi vos raccourcis lorsque vous ajoutez un temps. Uniquement pour vous - les résultats, la page de l'équipe et les autres membres ne sont pas concernés, et refaire un puzzle avec les mêmes personnes le rétablit automatiquement."
+  "archived_help": "N'apparaît plus parmi vos raccourcis lorsque vous ajoutez une résolution. Uniquement pour vous - les résultats, la page de l'équipe et les autres membres ne sont pas concernés, et refaire un puzzle avec les mêmes personnes le rétablit automatiquement."
 
 "puzzling_team":
   "pair": "Duo"
@@ -9978,7 +9978,7 @@ favorite_puzzlers:
   "welcome":
     "title_named": "Bienvenue, %name% !"
     "question": "Par quoi voulez-vous commencer ?"
-    "log_puzzle": "Ajouter un temps"
+    "log_puzzle": "Ajouter une résolution"
     "start_stopwatch": "Lancer le chronomètre"
     "finish_profile": "Compléter mon profil"
     "finish_profile_hint": "Nom · photo · pays"
@@ -9997,7 +9997,7 @@ favorite_puzzlers:
     "guide_link": "Comment tout fonctionne"
     "step":
       "create_account": "Créer votre compte"
-      "log_puzzle": "Ajouter votre premier temps"
+      "log_puzzle": "Ajouter votre première résolution"
       "finish_profile": "Compléter votre profil"
       "add_to_library": "Ajouter un puzzle que vous possédez"
       "add_favorite": "Suivre un puzzleur"
@@ -10026,7 +10026,7 @@ favorite_puzzlers:
       "button_stopwatch": "Je vais en commencer un"
       "more_relax": "Pas de temps mesuré ? Choisissez <strong>Relax</strong>. Inutile de vous souvenir de la date non plus."
       "more_groups": "Résolu à plusieurs ? Ajoutez les autres, et cela compte comme un temps en duo ou en équipe."
-      "more_missing": "Le puzzle n'est pas dans la base ? Saisissez son nom et ajoutez-le avec votre temps."
+      "more_missing": "Le puzzle n'est pas dans la base ? Saisissez son nom et ajoutez-le avec votre résolution."
       "more_edit": "Une erreur ? Vous pouvez modifier ou supprimer chacun de vos temps."
     "profile":
       "title": "Personnalisez votre profil"
@@ -12256,7 +12256,7 @@ participants_sheet_people:
   "picture_hidden": "Image révélée au début de la manche"
   "picture_after_results": "Image affichée à la publication des résultats"
   "official_results": "Résultats officiels"
-  "add_my_time": "Ajouter un temps"
+  "add_my_time": "Ajouter une résolution"
   "more_puzzles": "Autres puzzles de cet événement"
   "taking_part": "Participation"
   competitors_link: "Concurrents"
@@ -13029,7 +13029,7 @@ my_activity:
     empty: "Rien d'enregistré sur cette période"
     empty_in_progress: "Rien d'enregistré pour l'instant"
     empty_in_progress_text: "Il reste encore du temps."
-    add_time: "Ajouter un temps"
+    add_time: "Ajouter une résolution"
     pick_puzzle: "Choisir mon prochain puzzle"
     level: "Niveau %level%"
     level_up: "Niveau %from% → %to%"
@@ -13121,7 +13121,7 @@ leaderboards:
         experience_opted_out: "Vous avez désactivé les niveaux et les succès, vous n'apparaissez donc pas ici. Vous pouvez les réactiver dans les réglages."
         karma_opted_out: "Vous avez choisi de masquer votre karma, vous n'apparaissez donc pas ici. Vous pouvez l'afficher à nouveau dans les réglages."
         achievements_opted_out: "Vous avez choisi de masquer vos succès, vous n'apparaissez donc pas ici. Vous pouvez les afficher à nouveau dans les réglages."
-        xp: "Ajoutez votre premier temps pour entrer dans ce classement."
+        xp: "Ajoutez votre première résolution pour entrer dans ce classement."
         achievement-points: "Obtenez votre premier succès pour entrer dans ce classement."
         karma: "Votre première contribution acceptée à la base de données de puzzles vous fera entrer dans ce classement."
         karma_filtered: "Rien de votre part ne compte encore dans cette liste."
@@ -13130,7 +13130,7 @@ leaderboards:
         settings: "Modifier dans les réglages"
         membership: "Adhésion"
         sign_in: "Se connecter"
-        xp_month: "Ajoutez un temps ce mois-ci pour apparaître dans cette liste."
+        xp_month: "Ajoutez une résolution ce mois-ci pour apparaître dans cette liste."
     gap:
         hidden: "⋯ %number% de plus"
         reveal: "Voir les rangs %from%–%to% sur %total%"
@@ -15068,7 +15068,7 @@ insights:
     empty:
         title: "Les analyses commencent à %count% résultats"
         text: "{0}Vous n'avez encore aucun résultat solo avec un temps. Les analyses comparent vos résultats aux autres personnes qui ont fait chaque puzzle et à votre rythme habituel, il leur en faut donc quelques-uns : enregistrez-en %needed% et cette page se remplit.|{1}Vous avez 1 résultat solo avec un temps. Les analyses comparent vos résultats aux autres personnes qui ont fait chaque puzzle et à votre rythme habituel, il leur en faut donc quelques-uns : enregistrez-en %needed% et cette page se remplit.|]1,Inf[Vous avez %count% résultats solo avec un temps. Les analyses comparent vos résultats aux autres personnes qui ont fait chaque puzzle et à votre rythme habituel, il leur en faut donc quelques-uns : enregistrez-en %needed% et cette page se remplit."
-        add: "Ajouter un temps"
+        add: "Ajouter une résolution"
     ask:
         label: "Les questions auxquelles cette page répond"
         members_only: "réservé aux membres"
@@ -15414,7 +15414,7 @@ insights:
         question: "Comment rendre mes analyses plus précises ?"
         title: "Rendez vos analyses plus précises"
         action:
-            add: "Ajouter un temps"
+            add: "Ajouter une résolution"
             results: "Vos résultats"
             settings: "Réglages"
         more_results:
@@ -16387,7 +16387,7 @@ sandbox_gate:
     tag: "Zone de test"
     title: "Bienvenue dans la sandbox de MySpeedPuzzling"
     lead: "Un terrain de jeu pour faire des essais : joueurs inventés, résultats inventés, et tout le monde est membre."
-    point_try: "Ajoutez des temps, créez des événements et des manches, enregistrez des applications API : cassez ce que vous voulez."
+    point_try: "Ajoutez des résolutions, créez des événements et des manches, enregistrez des applications API : cassez ce que vous voulez."
     point_safe: "Rien de ce que vous faites ici n’atteint le vrai MySpeedPuzzling ni ses joueurs."
     point_mail: "Les e-mails sont réels pour que les liens de connexion arrivent : leur objet commence par [Sandbox]."
     enter: "Entrer dans la sandbox"
@@ -20481,7 +20481,7 @@ event_wizard_backfill:
         help_series: "Vos résultats des jours autour de la date - MySpeedPuzzling trouve la date de la série pour chacun."
         waits: "L'événement attend l'approbation d'un administrateur. Les résultats cochés seront liés dès qu'un administrateur l'aura approuvé (généralement sous un jour)."
         none: "Aucun de vos résultats ne correspond encore à cet événement."
-        add_result: "Ajouter un temps"
+        add_result: "Ajouter une résolution"
         linked_here: "Lié à cet événement"
         linked_elsewhere: "Actuellement lié à %event% - le cocher le déplace ici"
         waiting_for: "Sera lié à %event% dès qu'un administrateur l'aura approuvé (généralement sous un jour)"
@@ -21333,7 +21333,7 @@ native_app:
         manage_events: "Gérer les événements"
     gate:
         add:
-            title: "Ajoutez vos temps"
+            title: "Ajoutez vos résolutions"
             text: "Connectez-vous pour enregistrer vos temps, suivre vos progrès et voir votre classement."
         profile:
             title: "Votre profil de puzzleur"
@@ -21402,7 +21402,7 @@ native_app:
         someone: "Un puzzleur"
         suggestions_approved: "%count% de vos suggestions ont été approuvées"
         suggestions_decided: "%count% de vos suggestions ont été examinées"
-        followed_time: "%player% a ajouté un temps : %puzzle%"
+        followed_time: "%player% a ajouté une résolution : %puzzle%"
         rate_transaction: "Évaluez votre transaction avec %player% pour %puzzle%"
         title:
             messages: "Messages"
@@ -21508,8 +21508,8 @@ native_app:
                 title: "Ne manquez aucun message"
                 text: "Autorisez les notifications et les nouveaux messages s’affichent directement sur votre téléphone."
             result_saved:
-                title: "On vous prévient quand un ami publie un temps"
-                text: "Autorisez les notifications pour savoir quand un puzzleur que vous suivez ajoute un temps. Vous pouvez le changer à tout moment dans Réglages des notifications."
+                title: "On vous prévient quand un ami ajoute une résolution"
+                text: "Autorisez les notifications pour savoir quand un puzzleur que vous suivez ajoute une résolution. Vous pouvez le changer à tout moment dans Réglages des notifications."
         faster_body: "%name% a terminé en %time% - devant votre record %yours%"
         faster_body_no_best: "%name% a terminé en %time%"
         comment_body: "%name% : %text%"
@@ -25622,7 +25622,7 @@ result_page:
         short: "%ppm% PPM"
     next:
         label: "Et maintenant"
-        add: "Ajouter un autre temps"
+        add: "Ajouter une autre résolution"
         again: "Encore une fois"
         all: "Tous les résultats"
         edit: "Modifier ce résultat"
@@ -28825,10 +28825,10 @@ nothing_here:
     offer_received: "Quand quelqu'un demande un puzzle que vous proposez, c'est ici"
     pairs:
         title: "Vos duos seront ici"
-        text: "Ajoutez un temps avec un co-puzzleur."
+        text: "Ajoutez une résolution avec un co-puzzleur."
     teams:
         title: "Vos équipes seront ici"
-        text: "Ajoutez un temps avec deux co-puzzleurs ou plus."
+        text: "Ajoutez une résolution avec deux co-puzzleurs ou plus."
     gallery: "Vos photos seront ici"
     comments:
         title: "Vos commentaires seront ici"

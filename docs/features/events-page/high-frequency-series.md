@@ -81,7 +81,7 @@ list of 200 jams in the form; **(2)** well arranged on the events pages - a jam 
 | P24 | Puzzle page "Used at" rides on `GetPuzzleSummary` (no new statement); guests see the lines in "About this puzzle", signed-in players in the header's "Details" collapse. | It is computed for everyone already (meta description). |
 | P25 | Events index: an edition entry carries only what differs from its series' entry (`sid` → name, place, scope, country, organization; URL rebuilt from the series URL + edition slug when the paths agree in all 6 locales; `cm` only for competitions with 2+ sessions); target ≤ 200 B raw per past edition including puzzle names. | ~400 B per edition today = ~80 KB per 200 editions. |
 | P26 | Series `EventSeries` JSON-LD: at most 50 `subEvent`s (every upcoming session, then the newest past ones). | 200+ sessions would add ~60 KB of JSON-LD to one page. |
-| P27 | The series page header gets **"Add my time"** (`puzzle_add?series=<id>`) for signed-in viewers of a publicly visible series unless every dated edition is still to come (also without editions or with undated ones only - [Fix-up](#fix-up-after-review)). | The series pick's natural entry point; the edition pages keep their explicit links. |
+| P27 | The series page header gets **"Add a solve"** (`puzzle_add?series=<id>`) for signed-in viewers of a publicly visible series unless every dated edition is still to come (also without editions or with undated ones only - [Fix-up](#fix-up-after-review)). | The series pick's natural entry point; the edition pages keep their explicit links. |
 | P28 | A series' reconcile also runs after a puzzle merge (with the global round reconcile it already triggers). | A merge changes the puzzle of series picks. |
 | P29 | `MoveRoundToCompetition` moves **explicit** times only; series picks of the round's edition are re-matched by the reconcile both competitions get. | A series pick's edition is derived - it follows the rule, not the round. |
 | P30 | One-round editions: the edition header's facts line also shows the round's start time in the event's zone (missing today). | H8 "date and time in its zone"; the round row has it, the header did not. |
@@ -312,7 +312,7 @@ category (P14). It refreshes on any change of the series, puzzle, date or co-puz
   it on save; an explicit link stays explicit until the player changes the field.
 - **Deep links**: `?competition=<one-time id>` as today; `?competition=<edition id>` → `edition:<id>` (explicit) when
   public; new `?series=<id>` → `series:<id>` when public (`?competition` wins when both are sent). The edition and
-  round pages' "Add my time" links stay explicit editions; the series page gets "Add my time" with `?series=` (P27).
+  round pages' "Add a solve" links stay explicit editions; the series page gets "Add a solve" with `?series=` (P27).
   "Add to my profile" of official results (`official_entry`) reads the edition from the parsed value.
 - **Without JavaScript**: as today - the field is ux-autocomplete's plain input; a submitted `series:` value is valid,
   there is no preview.
@@ -435,7 +435,7 @@ same statement, so the events page's statement count is unchanged. A hidden puzz
 
 ```
 Events › Starling Puzzle Collective › Lantern Weekly Jam
-[logo] Lantern Weekly Jam                         [☆ Follow series] [Add my time] [Website ↗] [⋯]
+[logo] Lantern Weekly Jam                         [☆ Follow series] [Add a solve] [Website ↗] [⋯]
        Organized by Starling Puzzle Collective · Online
 218 editions · since Apr 2024 · 3 coming dates · next Tue 13 Oct
 ┌ Next ──────────────────────────────────────────────────────────────┐
@@ -464,7 +464,7 @@ Past · 215     [2026 · 98] [2025 · 102] [2024 · 15]
 - **One statement** for the occurrences (`forSeries()`, rounds JSON with categories and revealed puzzle names);
   budget unchanged and pinned: guest 3, signed in 9, sections +1; a series without editions guest 2, signed in 8.
 - **JSON-LD**: at most 50 `subEvent`s (P26).
-- **"Add my time"** in the header (P27).
+- **"Add a solve"** in the header (P27).
 
 ### Edition page and round results
 
@@ -722,7 +722,7 @@ and the PR's workstream commits).
   page. The Next card is never filtered (while it is of the chosen category itself, nothing below says "No other date fits this
   filter"); the month select's options are `upcoming-Y-m` / `past-Y-m` (a month can be
   in both lists) and the select only scrolls - focus stays on it (a closed select fires `change` per arrow key).
-  "Add my time" reuses `event_rounds.add_my_time`.
+  "Add a solve" reuses `event_rounds.add_my_time`.
 - **Round results**: the label replaces the old "Times added by puzzlers…" note on round pages without published
   official results and shows whenever the round has puzzles (also before the start and with no times yet);
   `round_results.see_official_results` is no longer rendered (translators can drop it). The competition's results
@@ -745,7 +745,7 @@ and the PR's workstream commits).
 - **The short list's search finds dates** (B3): each edition's year, month (page language and English) and day with
   the month (`yMMMMd`, `yMMMd`, `MMMM`, `MMM` in both, folded) plus its series' name and shortcut - "March", "2025",
   "Oct", "Oktober" on a German page.
-- **"Add my time" on the series page** (B4) unless every dated public edition is still to come - a series without
+- **"Add a solve" on the series page** (B4) unless every dated public edition is still to come - a series without
   editions or with undated ones only gets it too (H13; `SeriesPage::$offersAddMyTime`); guests still do not.
 - **Series cards count their dates** (B5b): "Next: Tue, 13 Oct · 169 dates" - `series_picker.dates_count` = publicly
   visible editions with a day (`SeriesEditionDays` `dated_edition_count`, same statement); a live series with neither

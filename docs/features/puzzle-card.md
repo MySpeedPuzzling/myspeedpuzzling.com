@@ -28,7 +28,7 @@ page, with its reason.
 | Your box | no | yes | yes, with the estimate |
 | Fastest, median, solved | yes | yes | yes |
 | Wishlist, collection, stopwatch, offers | no | yes | yes |
-| "Add a time" | no | yes | yes |
+| "Add a solve" | no | yes | yes |
 | "Open the puzzle" | yes | yes | yes |
 
 **The numbers** are one statement (`GetPuzzleCard`). No median where it is the fastest time. Without a solo time the fastest pair, else

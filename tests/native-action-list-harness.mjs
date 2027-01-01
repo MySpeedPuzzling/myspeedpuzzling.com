@@ -51,7 +51,7 @@ const scenarios = {
         const [{ component, event, data }] = sent;
         assert.deepEqual([component, event], ['action-list', 'open']);
         assert.deepEqual([data.title, data.row, data.note, data.picture], ['Camp <b>Sight', 'Camp <b>Sight · 00:48:20', '00:48:20', '/p.webp']);
-        assert.deepEqual(data.lines.map(({ label }) => label), ['Add a time', 'Lend', 'Offers', 'Delete']);
+        assert.deepEqual(data.lines.map(({ label }) => label), ['Add a solve', 'Lend', 'Offers', 'Delete']);
         assert.equal(new Set(data.lines.map(({ group }) => group)).size, 3);
         assert.deepEqual(data.lines.map(({ heading }) => heading), [null, 'Moderation', null, null]);
         assert.deepEqual(data.lines.map(({ members }) => members), [null, 'Members only', null, null]);

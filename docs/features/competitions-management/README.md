@@ -237,8 +237,8 @@ CompetitionSeries ("Euro Jigsaw Jam")
   page sections, then Past by year with a Results tag per session. The `EventSeries` JSON-LD has one `subEvent` per
   dated session (undated editions left out; the edition's own logo as `image`).
 - **Edition and event pages**: the shared header (crumbs with the series, I'm going, Follow, Registration, Website,
-  Results, Add my time, ⋯), the **rounds timeline** (`RoundsTimelineBuilder`: one `#round-<id>` row per round with its
-  category pill, start time in the event's zone, its puzzles, Results and Add my time; the next round highlighted, earlier
+  Results, Add a solve, ⋯), the **rounds timeline** (`RoundsTimelineBuilder`: one `#round-<id>` row per round with its
+  category pill, start time in the event's zone, its puzzles, Results and Add a solve; the next round highlighted, earlier
   ones folded), "More puzzles of this event", Taking part, the marketplace card, page sections, participants. The
   description is plain text (`{{ description|nl2br }}`, never `|raw`, no linkifying); "Date not set" when an edition has
   neither a date nor a round; the logo is the edition's own, else the series' (the JSON-LD `image` follows the same rule).
@@ -291,9 +291,9 @@ route `edit_time`) - one TomSelect field:
   `competitionId` (explicit) → `seriesId` (series pick, `SeriesEditionResolver`); a series or competition that stopped
   being public between render and submit saves the time without a link and logs a warning.
 - **Deep links**: `puzzle_add?competition=<uuid>` pre-selects a public one-time event, or an edition as
-  `edition:<uuid>`; `puzzle_add?series=<uuid>` pre-selects the series (the series page's "Add my time"). Any other value
+  `edition:<uuid>`; `puzzle_add?series=<uuid>` pre-selects the series (the series page's "Add a solve"). Any other value
   is ignored silently. Only the GET render is seeded.
-- **"Add my time from this event" CTA** (`events.add_my_time`) on the standalone event page and the edition page (in the
+- **"Add a solve from this event" CTA** (`events.add_my_time`) on the standalone event page and the edition page (in the
   header once the event is over, on every started round of the timeline - with the round's puzzle pre-selected when it
   has exactly one with its picture shown - and in Taking part) links the explicit deep link; shown only when signed in,
   the competition row is publicly visible and the event has started (`CompetitionEvent::startsAfter(now)` false).

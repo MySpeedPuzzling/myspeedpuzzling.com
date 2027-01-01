@@ -333,7 +333,7 @@ A round whose results are published leads its public page (`event_round_results`
   into another round on the same puzzle.
 - **The own offer first**: on a round's page, above the puzzles, whoever has an own result to add reads "Your official time:
   <puzzle>", the time and the button of their row (`round_results/_own_offer.html.twig`, `OwnOfficialTimes::onRoundPage()`;
-  one card, a row per puzzle of a `pick` round). Why: each puzzle there has "Add my time", and on a round of ten puzzles
+  one card, a row per puzzle of a `pick` round). Why: each puzzle there has "Add a solve", and on a round of ten puzzles
   those stood first - a connected player tapped the wrong one and typed a time the page already knew. Where a time of theirs
   may be the same solve, the row says so and has "Link it" first, by the rule of the list below: the add form stops only a
   time that is the same to the second. Only an entry linked to them, only while there is an offer; one statement, asked for

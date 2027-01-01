@@ -266,14 +266,18 @@ something:
   organization already does it).
 - **Stays:** moving a one-time event into a series, for a date of a weekly or monthly format that was created on its own.
 
-### Adding what you solved (`wrd` addtime, 26 December, live)
+### Adding what you solved (`wrd` addtime, 1 January 2027)
 
-- **What:** his pick: "Add a time" everywhere, "Add another time" after a saved one, "Done! Add a time" on the own stopwatch.
-  One everyday wording in each language too (`.claude/rules/translations.md`).
-- **The problem:** one button had seven names ("Add solving", "Add my time", "Add time" …). **Why this one:** short, and
-  everybody understands it. **Known weak side:** a relaxed solve has no time, but the same button leads there.
-- **Turned down:** "Add a result" (right for relaxed solves, but sounds like a competition), "Track" (alone on a button it could
-  mean "start the clock now", and other languages have no short word), keeping all names.
+- **What:** "Add a solve" on every button that opens the add form, "Add another solve" after a saved one. One wording in each language:
+  Přidat složení, Ergebnis eintragen, Añadir resolución, Ajouter une résolution, 記録を追加.
+- **The problem:** until 1 January the button said "Add a time" (the pick of 26 December). Behind it one can add a relaxed solve, which
+  has no time: a player read the button and took it for the wrong one. **Why this one:** true for both, and "solve" is the word the
+  achievements and statistics have in every language.
+- **Where a time is there for sure, the time is named:** "Done! Add a time" on the own stopwatch, "Add my time" when several puzzled by one
+  stopwatch, boards that need a time ("Add a solo time of a 500-piece puzzle"), sentences about times.
+- **Turned down:** "Add a time" (see above), "Add a result" (right for relaxed solves, but sounds like a competition), "Track" (alone on a
+  button it could mean "start the clock now", and other languages have no short word). German has only "Ergebnis" for it ("Puzzle
+  eintragen" would be a new puzzle for the database), French "assemblage" is warmer, but "résolution" is our word everywhere else.
 - **Stay:** "Add" in the top bar and "Add a puzzle" on the front page (the whole form, collection too), "Add your first puzzle" on an
   empty list (its line says "With a time or without"), "Add to my profile" (takes over an official result). The apps' own texts
   follow with a release (their `CHANGELOG.md`).

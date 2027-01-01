@@ -3522,8 +3522,8 @@ The rest:
       although they were told about the mark before. Rare (a marked time that was also an automatically removed copy);
       restore the case and notices from the removal snapshot, or record the restored notices as already told.
 - [ ] After a few weeks of decisions: read Numbers (precision per reason, what players did) and decide the thresholds of
-      `SuspiciousTimeClassifier::VERSION` 2 (`--dry-run` first); also whether pair/team fast times and "Needs
-      verification" from the result detail (origin `moderator`) are worth a version ("Not in v1").
+      `SuspiciousTimeClassifier::VERSION` 2 (`--dry-run` first); also whether pair/team fast times are
+      worth a version ("Not in v1").
 
 ## Round reveal delay (`docs/features/competitions-management/README.md` "Automatic reveal delay")
 

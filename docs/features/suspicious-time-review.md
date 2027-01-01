@@ -407,6 +407,18 @@ player e-mailed by hand is not told twice); `UnmarkSolvingTimeSuspiciousDirectly
 flag without a case gets its `manual` case first) or trusts a pending one. Trusting is one service for both
 (`SuspiciousTimeTrust`), so are the notices (`SuspiciousTimeNotices`, also the notice run's).
 
+### On the result itself
+
+A time the scan did not raise (or has not yet) is marked where a moderator sees it: ⋯ of the result's window, under
+"Moderation", for admins and moderators on somebody else's counted time (`MarkResultTimeController`,
+`/admin/time-verification/result/{timeId}`, the same role as the queue). A small window in English with a note for the
+player; then the result again, now with its label. It says when a moderator already found the time fine, and which reasons of
+the scan the player will read when the time waits in the queue as well.
+
+It is `MarkSolvingTimeSuspiciousDirectly` with `viaInternalApi: false`, so the queue's rules hold: a private player's time
+is for admins only, a case passed to the team too, an entry changed since it was opened is refused
+(`seenFingerprint`), and it earns karma like a card of the queue.
+
 ## Telling the player
 
 ### The notice run (end of every scan)
@@ -554,7 +566,7 @@ version bump 19 s; peak memory 76 MB.
 
 - **Pair/team fast times** - the model is solo-only today. Later: a group time faster than its fastest member's solo
   expectation can justify.
-- **Report from a page** - "Needs verification" for moderators on the result detail (origin `moderator`).
+- **Report from a page** - done, "On the result itself".
 
 ## As built
 

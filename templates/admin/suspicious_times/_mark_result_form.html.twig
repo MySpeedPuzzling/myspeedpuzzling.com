@@ -1,0 +1,37 @@
+{#
+    "Needs verification" on one result (MarkResultTimeController) - shared by the window and the full page. A moderators' page:
+    English only.
+    Inputs: mark_form, time (PuzzleSolvingTime), case (SuspiciousTimeCase|null), reasons_shown (list of SuspiciousTimeReason), in_modal (bool)
+#}
+<p class="mb-3">
+    <strong class="text-break">{{ time.puzzle.name }}</strong><br>
+    {{ time.secondsToSolve|puzzlingTime }} &middot; {{ time.puzzle.piecesCount }} pcs{% if time.puzzlersCount > 1 %} &middot; {{ time.puzzlersCount == 2 ? 'pair' : 'team' }}{% endif %}
+</p>
+
+{% if case is not null and case.status.value == 'trusted' and case.decidedAt is not null %}
+    <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: in_modal, text: 'A moderator looked at this time on ' ~ case.decidedAt|format_date('medium') ~ ' and it was fine.'}, with_context = false) }}</div>
+{% endif %}
+
+{% if reasons_shown is not empty %}
+    <p class="mb-1">The scan raised this time too. The player also reads:</p>
+    <ul class="mb-3">
+        {% for reason in reasons_shown %}<li>{{ include('suspicious_time/_reason.html.twig', {reason: reason}, with_context = false) }}</li>{% endfor %}
+    </ul>
+{% endif %}
+
+{% form_theme mark_form 'form/fields.html.twig' %}
+{{ form_start(mark_form, {
+    action: path('admin_time_verification_mark_result', {timeId: time.id.toString}),
+    attr: in_modal ? {'data-turbo-frame': 'modal-frame'} : {},
+}) }}
+    {{ form_errors(mark_form) }}
+    {{ form_row(mark_form.note) }}
+
+    <p class="text-muted small mb-3">The time stops counting until it is corrected or confirmed. The player is told with the next run.</p>
+
+    {{ include('form/_end.html.twig', {
+        main: 'Needs verification',
+        cancel: in_modal ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('puzzle_result_detail', {timeId: time.id.toString})},
+        form: mark_form,
+    }, with_context: false) }}
+{{ form_end(mark_form) }}

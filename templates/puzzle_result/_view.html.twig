@@ -18,6 +18,7 @@
             link: social and not own,
             gallery: editable and opened.finishedPuzzlePhoto is not null,
             report: opened.comment is not null and opened.comment != '' and viewer_id is not null and not editable,
+            verify: can_mark_time|default(false) and not own,
         }, with_context = false) }}
     {%- endif -%}
 {% endset -%}

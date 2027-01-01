@@ -255,6 +255,70 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
+// Large letters: the month has its line for itself, what stands beside it goes under it. Larger still: a round's words under its tick
+// and day, and in the bar the button under the words. 320 px are 20rem at normal letters. Online events keep theirs (`--roomy`)
+.rr-months--roomy {
+    @include large-letters-container(rr-months);
+
+    > .fold > .fold-line {
+        @include large-letters(19.9rem, rr-months, $screen: 19.9rem) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            row-gap: 0;
+
+            .fold-count {
+                grid-row: 2;
+                grid-column: 1 / -1;
+            }
+        }
+    }
+
+    .rr-row {
+        @include large-letters(12.5rem, rr-months, 11.5rem, 12.5rem) {
+            grid-template-columns: auto minmax(0, 1fr);
+
+            > .rr-tick,
+            > .mng-day {
+                grid-row: 1;
+                justify-self: start;
+            }
+
+            > .rr-main,
+            > .rr-state,
+            > .rr-giving {
+                grid-row: auto;
+                grid-column: 1 / -1;
+            }
+        }
+    }
+}
+
+@media (max-width: 575.98px) {
+    form:has(.rr-months--roomy) .rr-bar > :is(.rr-bar-text, .btn) {
+        @include any-large-letters {
+            flex: 1 0 100%;
+        }
+    }
+
+    // "Cancel registration" and its question stay inside their card: the longest word with the buttons' own room is wider than that
+    [data-leave-narrow] .btn {
+        @include any-large-letters {
+            padding-inline: .5rem;
+        }
+    }
+}
+
+// ...in a browser also the card's own room is large: the question takes some of it
+@media (max-width: 19.98rem) {
+    [data-leave-narrow] {
+        max-width: 100%;
+
+        > .grey-tile {
+            margin-inline: -1rem;
+        }
+    }
+}
+
 .rr-bar-question {
     flex: 1 0 100%;
     margin: 0;
@@ -626,6 +690,7 @@ html.native-keyboard-up .rr-bar-ground::before {
     gap: 0 .5rem;
 
     .field-choice {
+        --choice-down: 0px; // the middle by itself
         align-items: center;
         min-height: 44px;
     }

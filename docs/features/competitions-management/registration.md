@@ -295,7 +295,8 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   `RoundChoiceSettings` inside `ChangeCompetitionRegistrationSettings`.
 - **`choose_registration_rounds`** (`/en/choose-rounds/{competitionId}`): upcoming rounds by month, the first two open, but one with more than 20 rounds
   (`RoundChoice::MOST_UNFOLDED`) folded - its header has the number of rounds and of ticked ones, and a month with something
-  ticked is always open -, a pill per
+  ticked is always open; with large letters on a phone the numbers go under the month, at the largest a round's words under its
+  tick and day, not at online events (`--roomy`) -, a pill per
   place when the rounds have more than one (the place of a published league's night, `league_week_round.place`). A form that
   comes back refused still shows the place chosen before (kept in the tab's `sessionStorage`, nothing more is sent). The place
   filter never hides a round that is ticked or being given back, and never changes the months' numbers. A round given back

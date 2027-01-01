@@ -150,6 +150,19 @@ Tests: `DatePickerScriptTest` (calendar and touch, five zones, clock change, wro
 Tests: `SolveDateTest`, `MarkSelectedPuzzlesSolvedControllerTest`, `MultiscanTrayTest`, `ActivityCalendarControllerTest`,
 `GetPlayerActivityCalendarTest`, `ActivityCalendarStreakCalculatorTest`.
 
+## A clock time on a page, the month on the statistics
+
+- **A clock time is of whoever reads it** (2027-01-01): the messages of a conversation with their days and "Today", "you saved it today at 14:05"
+  on the result form, when a copy was saved in the review of duplicates. `ReadersClock`, in Twig `|date('H:i', readers_zone())`: the
+  stored zone, else the country's main one, else `Europe/Prague`, what Twig prints without it. Until then it was Prague's for everybody.
+- **A message that arrives live is rendered where its reader is not signed in** (a worker, or the other one's request): `MercureNotifier`
+  hands the template the zone of the one who gets it (`reader_zone`).
+- **The running month is of the player the page is about**, whoever looks: `PlayersToday` closes the statistics page (its opening month, the
+  last one of the picker, "All time", "so far") and "My months". On the 1st Auckland's month had to wait for UTC's until 13:00.
+  The result is a day written in UTC, to compare with `finished_at`, never with a moment.
+
+Tests: `ReadersClockTest`, `GetPlayerMonthsTest`.
+
 ## How to use it in a feature
 
 `tracked_at` and every other stored timestamp are UTC. Convert with the player's zone:

@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Component;
 
 use DateTimeImmutable;
 use IntlDateFormatter;
-use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\CountPlayerSolves;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldCountLine;
@@ -15,6 +14,7 @@ use SpeedPuzzling\Web\Services\DateLocale;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldMatches;
+use SpeedPuzzling\Web\Services\PlayersToday;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\OwnFieldFilter;
@@ -139,11 +139,13 @@ final class PlayerStatistics
 
     private bool $contextLoaded = false;
 
+    private null|DateTimeImmutable $today = null;
+
     public function __construct(
         readonly private PlayerStatisticsReportBuilder $reportBuilder,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        readonly private ClockInterface $clock,
+        readonly private PlayersToday $playersToday,
         readonly private TranslatorInterface $translator,
         readonly private OwnFieldFilterOptions $ownFieldFilterOptions,
         readonly private OwnFieldMatches $ownFieldMatches,
@@ -173,7 +175,7 @@ final class PlayerStatistics
     {
         $this->loadContext();
         $period = $this->period();
-        $now = $this->clock->now();
+        $now = $this->now();
         $this->clearRange();
 
         if ($kind === StatisticsPeriod::ALL) {
@@ -391,7 +393,7 @@ final class PlayerStatistics
             return false;
         }
 
-        return $period->to < $this->clock->now();
+        return $period->to < $this->now();
     }
 
     /**
@@ -401,7 +403,7 @@ final class PlayerStatistics
      */
     public function pickerYears(): array
     {
-        $current = (int) $this->clock->now()->format('Y');
+        $current = (int) $this->now()->format('Y');
         $first = $this->firstResultDate !== null ? (int) $this->firstResultDate->format('Y') : $current;
 
         return range($current, min($first, $current));
@@ -414,7 +416,7 @@ final class PlayerStatistics
     {
         $period = $this->report?->period;
 
-        return (int) ($period === null || $period->kind === StatisticsPeriod::ALL ? $this->clock->now() : $period->to)->format('Y');
+        return (int) ($period === null || $period->kind === StatisticsPeriod::ALL ? $this->now() : $period->to)->format('Y');
     }
 
     public function solvesInYear(int $year): int
@@ -437,12 +439,17 @@ final class PlayerStatistics
 
     public function isFutureMonth(int $year, int $month): bool
     {
-        return sprintf('%04d-%02d', $year, $month) > $this->clock->now()->format('Y-m');
+        return sprintf('%04d-%02d', $year, $month) > $this->now()->format('Y-m');
     }
 
+    /**
+     * The day and time it is for the player the page is about: their month, whoever looks
+     */
     public function now(): DateTimeImmutable
     {
-        return $this->clock->now();
+        assert($this->playerId !== null);
+
+        return $this->today ??= $this->playersToday->of($this->playerId);
     }
 
     /**
@@ -492,7 +499,7 @@ final class PlayerStatistics
 
     private function lastBucketIsRunning(): bool
     {
-        return $this->report !== null && $this->report->activity !== [] && $this->report->period->to > $this->clock->now();
+        return $this->report !== null && $this->report->activity !== [] && $this->report->period->to > $this->now();
     }
 
     /**
@@ -612,7 +619,7 @@ final class PlayerStatistics
 
     private function period(): StatisticsPeriod
     {
-        $now = $this->clock->now();
+        $now = $this->now();
         $currentYear = (int) $now->format('Y');
 
         if ($this->isMember && $this->from !== null && $this->to !== null) {

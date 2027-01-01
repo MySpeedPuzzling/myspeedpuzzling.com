@@ -1,6 +1,7 @@
 {# A line from the site ("reserved for you"): a white card with the puzzle it is about. Without a puzzle to show - none, or one
    that is a secret for now (Results\ChatPuzzle) - only the words. The width and the place of the buttons are written
    here, not in the styles: a page opened before a deploy gets this card live, with the styles it already has #}
+{%- set reader_zone = reader_zone ?? readers_zone() -%}
 {%- set sold = message.systemTranslationKey|replace({'.box.': '.'}) in ['messaging.system.listing_sold_to_you', 'messaging.system.listing_sold_to_this_puzzler'] -%}
 {%- set rating = sold ? rating_info|default(null) : null -%}
 {%- set can_add = message.puzzleId is not null and message.systemTranslationKey == 'messaging.system.listing_sold_to_you' -%}
@@ -33,7 +34,7 @@
         </div>
     {% endif %}
 {%- endset -%}
-<div class="chat-row d-flex flex-column align-items-center mb-3" data-message-id="{{ message.messageId }}" data-sender="" data-own="0" data-ts="{{ message.sentAt|date('U') }}" data-day="{{ message.sentAt|date('Y-m-d') }}">
+<div class="chat-row d-flex flex-column align-items-center mb-3" data-message-id="{{ message.messageId }}" data-sender="" data-own="0" data-ts="{{ message.sentAt|date('U') }}" data-day="{{ message.sentAt|date('Y-m-d', reader_zone) }}">
     {% if message.puzzle is not null %}
         <div class="card chat-site-card" style="width: 100%; max-width: 26rem;">
             <div class="card-body p-3">

@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetFirstTryTimes;
 use SpeedPuzzling\Web\Results\FirstTryTime;
 use SpeedPuzzling\Web\Services\DuplicateResults\DuplicateAssessor;
+use SpeedPuzzling\Web\Services\ReadersClock;
 use SpeedPuzzling\Web\Value\FirstTryAssessment;
 use SpeedPuzzling\Web\Value\FirstTryEntry;
 use SpeedPuzzling\Web\Value\FirstTryNoticeLine;
@@ -25,6 +26,7 @@ readonly final class FirstTryAssessor
         private GetFirstTryTimes $getFirstTryTimes,
         private ClockInterface $clock,
         private DuplicateAssessor $duplicateAssessor,
+        private ReadersClock $readersClock,
     ) {
     }
 
@@ -83,6 +85,7 @@ readonly final class FirstTryAssessor
                 members: $members,
                 solvedAt: $entry->solvedAt ?? $this->clock->now(),
                 now: $this->clock->now(),
+                zone: $this->readersClock->zone(),
             ) : null,
         );
     }

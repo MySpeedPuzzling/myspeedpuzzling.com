@@ -203,7 +203,7 @@ docker exec speedpuzzlingcz-postgres-1 dropdb -U postgres sp_<slug>_test_load
 
 ## A production run (only with Jan's OK)
 
-The venue's plan for 8 and 13 Jan 2027 - the tools above, servers and cost:
+The venue's plan for 8 and 13 Jan 2027 - the tools above and the servers:
 [`docs/features/online-competitions/load-test.md`](../../docs/features/online-competitions/load-test.md). **Out of date below:**
 `/api/compete/*` and `/-/time` have their own router since 2026-10-14 (`myspeedpuzzling-compete-api`: CrowdSec without captcha +
 the 100 req/s rate limit, no bot-blocker) - step 3's first point applies to the HTML pages only.

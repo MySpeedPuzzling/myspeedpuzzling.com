@@ -23,7 +23,7 @@ It builds on what exists. Do not do it twice:
 How sure each number is:
 - **[measured]**: read on lily or in our own runs;
 - **[code]**: read from the code (the files are named in §1.2 and §8);
-- **[price]**: from a public price page on 2026-12-21;
+- **[public]**: from the provider's public page on 2026-12-21;
 - **[estimate]**: worked out here and not checked yet. §9 lists every one of them.
 
 ## 0. In short
@@ -33,7 +33,7 @@ How sure each number is:
 | What is tested | **Run A**: the HTTP and Mercure load of the evening at **2×** (400 devices + 200 spectators), k6, **against production** in its quietest hour. **Run B**: the video load of §2.5 at **1×** (150 cameras + 150 second devices + 5 hosts + 50 spectators), real headless Chromium, **against the sandbox** and its own RealtimeKit app |
 | Before both | A calibration with a dry run of 20 devices, which also tells how many browsers one server holds |
 | Where the load comes from | **Hetzner Cloud**: 12 × CCX63 for Run B and 25 small CPX boxes for Run A. AWS spot in eu-north-1 is the fallback (§4) |
-| Cost, as planned | **€60.65 for Hetzner** (excl. VAT), plus **$0-6 for RealtimeKit** and **$0 for R2** (within the free allowances). With a full rerun of Run B: €116.45 + up to $24 |
+| Cost | kept outside this repository; what it takes: §4 |
 | When | dry run Mon 4 Jan · Run A Tue 5 Jan · Run B Wed 6 Jan · reserve Thu 7 Jan · first answer Fri 8 Jan · second reserve Tue 12 Jan · final answer Wed 13 Jan - every run at 05:00 Prague |
 | Blocked until answered | Cloudflare's limit of participants in one meeting, which is not published (§3.3). The hall is **one meeting of ~305 peers**. Ask before renting anything |
 
@@ -140,7 +140,7 @@ Assumptions [estimate]: 150 puzzlers in ~130 entries (solo, a few pairs and team
 | After Done (lounge in the hall) | lounge cameras (450 + 150 kbit/s), up to 12 voices, every viewer 16-24 small tiles | 150 × 16 tiles |
 | Stage meeting (`stage:{event}:{day}`, one per event day) | the hosts on the Stage + the guests standing + up to 200 hidden spectators | 50 spectators in Run B |
 | Cloudflare REST calls | ~1 `addParticipant` per person and room (~150 + 5 + up to 200 viewers) + a key refresh per extra device or reconnect (~150): **~500 within the first minutes**. The limit is 3,500 per 5 min for RealtimeKit, **and these calls also count against the global 1,200 per 5 min per user** | same |
-| Participant-minutes of the real evening | ~205 × 180 min + 200 × 120 min ≈ 61,000 → ~$102 after the 10,000 free [estimate, for the budget of February] | |
+| Participant-minutes of the real evening | ~205 × 180 min + 200 × 120 min ≈ 61,000 [estimate] | |
 | R2 | ~31,000 PUTs and ~1 GB per evening. With the time-lapse on: +1 PUT and +2.4 MB a minute per filming device (~37 GB per evening, kept 7 days) | |
 
 **The time-lapse is off on production** (`ONLINE_TIMELAPSE`) and there is no `timelapse` worker there. If February should
@@ -361,12 +361,11 @@ devices, or ~14 camera + 14 second devices. **The dry run measures the real numb
 
 ### 3.3 What Cloudflare says about RealtimeKit and load
 
-- **Price** [price]: audio/video participant **$0.002 a minute after 10,000 free minutes a month**, audio-only $0.0005 after
-  10,000; "The included usage applies to all accounts". No beta or free period is mentioned
-  ([pricing](https://developers.cloudflare.com/realtime/realtimekit/platform/pricing/)). Billed per second from join to leave;
-  creating meetings and participants is free; every browser tab is billed on its own
+- **What is counted** [public]: every participant's minutes, per second from join to leave
+  ([pricing](https://developers.cloudflare.com/realtime/realtimekit/platform/pricing/));
+  creating meetings and participants counts nothing, every browser tab counts on its own
   ([FAQ](https://developers.cloudflare.com/realtime/realtimekit/faq/)). Hidden stage-watch viewers are participants too.
-- **API limits** [price]: 3,500 requests per 5 min, and they count against the global API limit of 1,200 per 5 min per user
+- **API limits** [public]: 3,500 requests per 5 min, and they count against the global API limit of 1,200 per 5 min per user
   ([RealtimeKit limits](https://developers.cloudflare.com/realtime/realtimekit/platform/limits/),
   [API limits](https://developers.cloudflare.com/fundamentals/api/reference/limits/)).
 - **Participants per meeting: not published.** Error 1206 "Max participants limit reached" exists, so a cap per plan exists
@@ -382,7 +381,7 @@ devices, or ~14 camera + 14 second devices. **The dry run measures the real numb
   meeting).
 - **Publishers, active speakers:** no published limit; the preset's `max_video_streams` sizes only the SDK's own grid
   (measured, venue.md §2.1).
-- **Bots for load:** none with media. "Agent participants" join over a WebSocket without audio or video and are billed like
+- **Bots for load:** none with media. "Agent participants" join over a WebSocket without audio or video and count like
   participants ([agents](https://developers.cloudflare.com/realtime/realtimekit/agents/)), so they cannot stand in for cameras.
   Real browsers it is.
 - **Load-testing policy:** nothing for RealtimeKit. Cloudflare's pages about load and DDoS tests are about one's own zones and
@@ -391,9 +390,9 @@ devices, or ~14 camera + 14 second devices. **The dry run measures the real numb
   [network-flow guide](https://developers.cloudflare.com/network-flow/tutorials/ddos-testing-guide/) says to contact them).
   RealtimeKit is a shared service: **tell Cloudflare in the same ticket**, with the date, ~350 participants and ~60 minutes.
 
-## 4. Where the load generators run, and the cost
+## 4. Where the load generators run
 
-Prices on 2026-12-21, EUR excl. VAT for Hetzner, USD for AWS and Cloudflare.
+The prices and the total are kept outside this repository; they go to Jan before anything is rented.
 
 ### 4.1 The fleets
 
@@ -409,22 +408,20 @@ Keeping to that needs no edge change for rate limits.
 
 ### 4.2 Hetzner Cloud (recommended)
 
-Hourly prices from [general purpose (CCX)](https://www.hetzner.com/cloud/general-purpose/) and
-[regular performance (CPX)](https://www.hetzner.com/cloud/regular-performance/). They include IPv4 and 20-60 TB of traffic,
-so the video's upload (~71 GB an hour for 150 cameras [estimate]) costs nothing extra.
+[General purpose (CCX)](https://www.hetzner.com/cloud/general-purpose/) and
+[regular performance (CPX)](https://www.hetzner.com/cloud/regular-performance/), 20-60 TB of traffic included: the video's
+upload is ~71 GB an hour for 150 cameras [estimate].
 
-| Item | Type | vCPU / RAM | €/h | Count × hours | € |
-|---|---|---|---|---|---|
-| Calibration | CCX63 | 48 dedicated / 192 GB | 1.1626 | 1 × 2 | 2.33 |
-| | CPX62 | 16 shared / 32 GB | 0.1779 | 1 × 2 | 0.36 |
-| | CPX22 | 2 / 4 GB | 0.0272 | 1 × 2 | 0.05 |
-| Run B | CCX63 | 48 / 192 GB | 1.1626 | 12 × 4 | 55.80 |
-| Run A | CPX22 | 2 / 4 GB | 0.0272 | 24 × 3 | 1.96 |
-| | CPX21 (Ashburn) | 3 / 4 GB | 0.0521 | 1 × 3 | 0.16 |
-| **Total as planned** | | | | | **€60.65** (€73.39 with 21 % VAT) |
-| A full rerun of Run B in the reserve slot | | | | | +€55.80 |
+| Item | Type | vCPU / RAM | Count × hours |
+|---|---|---|---|
+| Calibration | CCX63 | 48 dedicated / 192 GB | 1 × 2 |
+| | CPX62 | 16 shared / 32 GB | 1 × 2 |
+| | CPX22 | 2 / 4 GB | 1 × 2 |
+| Run B | CCX63 | 48 / 192 GB | 12 × 4 |
+| Run A | CPX22 | 2 / 4 GB | 24 × 3 |
+| | CPX21 (Ashburn) | 3 / 4 GB | 1 × 3 |
 
-- Shared CPX for the second devices instead of CCX would save ~€16 but brings noisy neighbours into video numbers. The
+- Shared CPX for the second devices instead of CCX would be cheaper but brings noisy neighbours into video numbers. The
   calibration compares the two, and the fleet may switch if CPX holds up.
 - **Risks to check one week ahead:** the public pages show "currently unavailable" on every plan today (stock or a page
   artefact: check in the Hetzner Console); a project's server and dedicated-core limits are low by default and are raised on
@@ -434,17 +431,10 @@ so the video's upload (~71 GB an hour for 150 cameras [estimate]) costs nothing 
 ### 4.3 AWS spot in the selected Region, eu-north-1 (fallback)
 
 From `~/.aws/config`; nothing was called at AWS. The project may create resources in this Region only, so there is no
-American box on AWS. Spot from the public [Vantage data](https://instances.vantage.sh/) (average of 2026-12-21), on-demand
-from AWS's price file behind [EC2 on-demand pricing](https://aws.amazon.com/ec2/pricing/on-demand/):
+American box on AWS. Run B would take 17 × c7i.8xlarge (32 vCPU / 64 GiB) for 4 hours with a public address each, and ~40 GB
+of the cameras' traffic leaves them.
 
-| Item | Type | vCPU / RAM | $/h spot (on-demand) | Count × hours | $ spot |
-|---|---|---|---|---|---|
-| Run B | c7i.8xlarge | 32 / 64 GiB | 0.3147 (1.5288) | 17 × 4 | 21.40 |
-| Public IPv4 | | | 0.005 | 17 × 4 | 0.34 |
-| Egress of the cameras (~40 GB) | | | $0.09/GB after the first 100 GB a month free | | 0-3.60 |
-| **Run B total** | | | | | **~$22-25** (on-demand: ~$104) |
-
-Run A on AWS would need 25 small instances (25 addresses); not priced here. Hetzner stays the place for it in any case.
+Run A on AWS would need 25 small instances (25 addresses). Hetzner stays the place for it in any case.
 
 Why AWS is only the fallback:
 - the default spot quota is **5 vCPU** ([AWS](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-limits.html)),
@@ -453,7 +443,7 @@ Why AWS is only the fallback:
 - the project may be on the free plan or have a spend limit that pauses it mid-test (check AWS Settings > Billing);
 - prices move by the hour.
 
-It is cheaper than Hetzner only while spot stays low. **Recommended: Hetzner** - a fixed price, the provider we use, traffic
+**Recommended: Hetzner** - a fixed price, the provider we use, traffic
 included, one American location.
 
 Cloudflare's own compute was not considered: no Cloudflare product found runs a browser with a fake camera and our flags
@@ -461,21 +451,19 @@ Cloudflare's own compute was not considered: no Cloudflare product found runs a 
 
 ### 4.4 Cloudflare for the test itself
 
-| | Minutes / operations | Cost |
-|---|---|---|
-| Calibration: ~40 browsers × 60 min | 2,400 | |
-| Dry run: 20 devices × 20 min | 400 | |
-| The probe: 110 idle browsers × 5 min | 550 | |
-| Run B: the round 305 × 20 min (with the join ramp), the lounge 155 × 13 min, 50 spectators × 20 min | ~9,100 | |
-| Run A: 2-3 real host browsers × 120 min (the spectators only take tokens) | ~360 | |
-| **RealtimeKit, as planned** | **~12,800 min** | $0 if the calibration and the dry run (29 Dec, ~3,350) use December's free 10,000 and January (~9,500) stays under its own; **$5.62** if all of it falls into January; +$18.23 for a rerun of Run B; worst case (no free minutes left, rerun) $43.85 |
-| R2, both runs | ~45,000 PUTs (Class A, 1 M free), ~45,000 HEAD/GET (Class B, 10 M free), ~12 GB for ≤ 7 days ≈ 2.7 GB-month (10 free) | **$0** (beyond the free tier it would be ~$0.25) - [R2 pricing](https://developers.cloudflare.com/r2/pricing/) |
+| | Minutes / operations |
+|---|---|
+| Calibration: ~40 browsers × 60 min | 2,400 |
+| Dry run: 20 devices × 20 min | 400 |
+| The probe: 110 idle browsers × 5 min | 550 |
+| Run B: the round 305 × 20 min (with the join ramp), the lounge 155 × 13 min, 50 spectators × 20 min | ~9,100 |
+| Run A: 2-3 real host browsers × 120 min (the spectators only take tokens) | ~360 |
+| **RealtimeKit, as planned** | **~12,800 min** |
+| R2, both runs | ~45,000 PUTs, ~45,000 HEAD/GET, ~12 GB for ≤ 7 days |
 
-The browsers stay out of RealtimeKit outside the measured windows: a meeting bills from join to leave, so 355 browsers left
-connected for 90 minutes would cost 32,000 minutes. Read the used minutes from Cloudflare's dashboard before and after each
+The browsers stay out of RealtimeKit outside the measured windows: a meeting counts from join to leave, so 355 browsers left
+connected for 90 minutes would use 32,000 minutes. Read the used minutes from Cloudflare's dashboard before and after each
 session.
-
-**Total of the test: €60.65 + $0-6** (Hetzner excl. VAT; RealtimeKit; R2 free).
 
 ## 5. Run order and safety
 
@@ -524,8 +512,8 @@ No deploy of either site 04:30-06:45 on the day of a run, and the online pages' 
 2. Calibration on the CCX63 and then the CPX62: camera browsers +5 every 2 minutes until CPU > 75 %, the main layer
    < 21.6 fps (90 % of its 24 fps cap) or `qualityLimitationReason = cpu`; the same with 16-tile lounge viewers and with second devices. This gives
    `N_camera`, `N_lounge`, `N_second` per box type.
-3. 110 idle browsers (no camera, nothing subscribed) join one meeting for 5 minutes: crosses the unofficial "100" without
-   video cost. Error 1206 here = no-go for the one-hall design, before Run B is rented.
+3. 110 idle browsers (no camera, nothing subscribed) join one meeting for 5 minutes: crosses the unofficial "100" with
+   few minutes. Error 1206 here = no-go for the one-hall design, before Run B is rented.
 4. k6 with 20 phones against the sandbox with the new venue reads, `SSE=1`.
 5. Size Run B's fleet from step 2; if it differs from 12 × CCX63, change §4 and tell Jan the new total before renting.
 
@@ -534,9 +522,9 @@ No deploy of either site 04:30-06:45 on the day of a run, and the online pages' 
 *The day before* - Jan, or Claude with his OK in chat for each line that rents, creates or writes:
 ```sh
 # a. The commit every box runs (the branch's head, or main's once merged) - never a branch name on the boxes:
-git fetch origin && SHA=$(git rev-parse origin/online-load-test-plan) && echo "$SHA"
-sed "s/__REF__/$SHA/g" tools/online-load/cloud/cloud-init.yaml > /tmp/msp-cloud-init.yaml
-#    Rent 1 × CCX63 + 1 × CPX62 (Ubuntu 24.04, SSH only from the operator's address) with /tmp/msp-cloud-init.yaml
+git fetch origin && SHA=$(git rev-parse origin/online-load-call) && echo "$SHA"
+sed "s/__REF__/$SHA/g" tools/online-load/cloud/cloud-init.yaml > "$SCRATCH/msp-cloud-init.yaml"   # a private folder, never /tmp
+#    Rent 1 × CCX63 + 1 × CPX62 (Ubuntu 24.04, SSH only from the operator's address) with that file
 #    as user data - or, on a box without it, as root (bootstrap.sh refuses anything but a 40-character SHA):
 curl -fsSL "https://raw.githubusercontent.com/MySpeedPuzzling/myspeedpuzzling.com/$SHA/tools/online-load/cloud/bootstrap.sh" \
   -o bootstrap.sh && REF=$SHA bash bootstrap.sh       # ~10 min; ends with "Ready: …" and the clock line
@@ -682,12 +670,12 @@ a dump offered first where it is cheap.
   (the 110-browser probe only rules out a cap of 100);
 - the American generator's clock and upload numbers pass.
 
-**What a no leads to**, cheapest first. Each is a known lever, so a no is a plan for February, not the end.
+**What a no leads to**, the smallest step first. Each is a known lever, so a no is a plan for February, not the end.
 
 | What failed | The fallback |
 |---|---|
 | lily CPU, web threads or p95 at 2× (but fine at 1×) | for the evening: pause every batch job, move the 18:30 backup, a third web replica or 48 threads, `cpus` caps on the sandbox and the other heavy tenants for the evening; rerun Run A in the reserve slot |
-| lily itself is not enough | **a dedicated web box for the event**: a Hetzner Cloud CCX43 (16 dedicated vCPU, €0.3766/h, ~€3 for an 8-hour day) with the web container, serving `/api/compete/*`, `/-/time` and the compete page through lily's Traefik over WireGuard to lily's Postgres and Redis. A lily.srv change; rehearsed on 24 Feb, never first on the 28th |
+| lily itself is not enough | **a dedicated web box for the event**: a Hetzner Cloud CCX43 (16 dedicated vCPU) with the web container, serving `/api/compete/*`, `/-/time` and the compete page through lily's Traefik over WireGuard to lily's Postgres and Redis. A lily.srv change; rehearsed on 24 Feb, never first on the 28th |
 | The `async` queue falls behind on `VerifyOnlineMedia` | the HEAD outside the transaction on its own transport and consumer (STATUS.md "Next" 3) - a code change before February |
 | Mercure fan-out or memory | raise its 256 MB cap; spectators on YouTube instead of "Watch the stage" (obs-youtube.md) |
 | One meeting cannot hold ~305 peers | split the hall: one meeting per round and one per lounge table, or the cameras on Cloudflare's Realtime SFU (venue.md §2.5's own fallback) |
@@ -717,7 +705,7 @@ a dump offered first where it is cheap.
 - This repository: `assets/controllers/compete_controller.js`, `assets/online/*`, the online controllers,
   `config/services.php`, `config/packages/rate_limiter.php`, `tools/online-load/`, spikes.md S5, venue.md §2.
 - Public pages: Cloudflare RealtimeKit pricing, FAQ, limits, error codes, agents, best practices; R2 pricing; Hetzner Cloud
-  CCX / CPX / CX pages; AWS on-demand price file, Vantage spot data, the EC2 spot limits page; Loadero, webrtcperf, Flashphoner.
+  CCX / CPX / CX pages; the EC2 spot limits page; Loadero, webrtcperf, Flashphoner.
 
 ## 9. Numbers not verified
 
@@ -726,18 +714,16 @@ a dump offered first where it is cheap.
 | Max participants in one RealtimeKit meeting | not published; only an unofficial "100" | Cloudflare ticket + the 110-browser probe |
 | Whether RealtimeKit's REST calls really count against the global 1,200 per 5 min | the limits page says so; not tried | counted in Run B |
 | Browsers per CCX63 (~22 cameras or ~14 + 14), vCPU per browser (0.5-2) | vendor sizing and one 2021 benchmark, not our page | calibration (§5.2) |
-| 12 × CCX63 for Run B, and so €55.80 | follows from the line above | recalculated after the calibration |
+| 12 × CCX63 for Run B | follows from the line above | recalculated after the calibration |
 | Hetzner availability ("currently unavailable" on every plan) and the project's limits | public page, not the Console | Console, a week ahead |
-| Hetzner billing per started hour; the hourly price in Ashburn (the page shows one hourly price per plan; Ashburn's monthly price is slightly higher) | not stated | the invoice |
-| AWS spot $0.3147/h | an average of one day from third-party data; spot moves | only if AWS is used |
+| Hetzner counts started hours | not stated | the invoice |
 | AWS project plan, spend limit, spot quota | not called | AWS Settings and Service Quotas, by Jan |
 | Requests per device and phase (§1.2) | from the code; the venue's reads were never measured under load | Run A's report by endpoint |
 | The evening's totals (§1.4): devices 200 / 305, 200 spectators, two 60-min rounds | assumptions about the event | the organiser's final numbers |
 | Payload and HTML sizes, ~0.6 GB of assets at doors open | not measured (the dev build is not representative) | Run B |
 | ~71 GB/h of camera upload, ~40 GB per Run B | 150 × 1.05 Mbit/s, from the bitrates set in code | Run B's `getStats()` |
-| 61,000 participant-minutes (~$102) for the real evening | depends on how long people stay | the dashboard after 24 Feb |
+| 61,000 participant-minutes for the real evening | depends on how long people stay | the dashboard after 24 Feb |
 | RealtimeKit's December minutes already used | not read | the dashboard before the dry run |
-| R2 storage price for new subscriptions from 1 Jan 2027 ($0.0185 per GB-month) | from the changelog; too small to matter here | - |
 | Time-lapse: last of ~130-150 videos ~45 min after the end | from a bench of one 2-hour round at 20 s | Run B |
 | The y4m clip size (~200 MB) and whether Chromium keeps it all in memory per browser | not tried | calibration |
 | Whether the bot-blocker counts a signed-in host's background requests (~99 a minute with 4 tabs) | not in the docs | Run A, real host browsers |

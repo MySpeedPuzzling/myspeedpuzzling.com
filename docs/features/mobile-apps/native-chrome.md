@@ -454,7 +454,9 @@ anything is drawn) measures such a letter and tells `<html>`: `data-letters` = t
 `200`; nothing at normal letters) and `--letters` = the exact size (`1.24`). Turbo runs it for each new page, an observer hears a
 change. The styles ask with one mixin for both worlds, `large-letters($limit)` in `_mixins.scss`: the container query in rem for the
 browser, and the same limit that many times wider for each step. So a narrow phone changes earlier than a wide one, there as here.
-A height in rem that has to hold words is `calc(… * var(--letters, 1))`. `LetterSizeScriptTest`.
+A height in rem that has to hold words is `calc(… * var(--letters, 1))`, never one in `em`: Android's words outgrow it (the line under a
+seller's name on an offer was cut). A letter that is only a drawing in a dot of fixed size divides by it, the line height too: the dot stays,
+so does the letter. `LetterSizeScriptTest`.
 A drawing beside words is sized and placed in `ex`, not `em`: Android's `em` stays while the line around it grows (`_own-icons.scss`).
 What it asks has to be a container: `large-letters-container($name)` makes it one only while letters are large, because in older
 browsers a container frames the fixed menus inside it.
@@ -1501,6 +1503,11 @@ least 90 % as wide as the page, 4 px inside it), and it looks **only when a fixe
   opened, so it lies above everything. An opaque colour, hidden from people by a `mask`. No taps, `aria-hidden`. While the boxes are
   there `.bottom-edge` is hidden the same way: 6 px of it lie inside the page, a white line above the strip as long as the window
   fades or a card under it is dimmed.
+- **On an iPad the app paints the strip at the top** (apps 1.6.0, `TopStrip.swift`). There WebKit looks at the upper edge only until a
+  finger touches or scrolls the page (`Page::canSampleTopFixedContainerEdge()`; its setting is on for the iPhone alone), so with any
+  window opened by a tap the strip stayed white over the dimmed page. A script's click does not show it: look at it with a finger. The
+  script gives every colour of its upper box to the message handler `mspTopStrip` too, and an empty word when the box goes; only an
+  iPad's app has the handler. The lower edge is looked at always.
 - **After closing** on iOS 26 the one at the top stays half a second in the page's own colour: iOS follows a strip's colour with
   the tint of its bar, and without the box the strip went grey once more. On iOS 27 both go at once: it has no such tint, and the
   page's content under the bars would come back late (told apart by `overflow-anchor`; between 26.1 and 27.2 nothing was seen).

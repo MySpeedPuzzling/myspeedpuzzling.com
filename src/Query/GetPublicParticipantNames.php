@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Value\ParticipantNamesShown;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Contracts\Service\ResetInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The names an event's public pages show now (docs/features/competitions-management/participant-names-privacy.md).
@@ -23,6 +24,10 @@ use Symfony\Contracts\Service\ResetInterface;
  * in the statement it runs anyway (sqlColumn()) and hands it here - NULL = PublicNames::full() at once. Only an event
  * that chose shortened names costs one statement (its setting, dates, zone and every participant's name - the set the
  * shortened names are told apart in), once per event and request.
+ *
+ * **One person's name hidden by the organisers** (hidden-names.md) is a fact of the person, not of the event: every
+ * public reader selects sqlIsHidden() with the name, hands it to PublicNames::name(), and sorts by sqlOrder() - in the
+ * place of the real name a hidden one would still give itself away. `HiddenNamesCoverageTest` knows every reader.
  */
 final class GetPublicParticipantNames implements ResetInterface
 {
@@ -32,6 +37,7 @@ final class GetPublicParticipantNames implements ResetInterface
     public function __construct(
         private readonly Connection $database,
         private readonly ClockInterface $clock,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -44,12 +50,28 @@ final class GetPublicParticipantNames implements ResetInterface
     }
 
     /**
+     * Whether the organisers hid this person's name - next to every name a public reader selects.
+     */
+    public static function sqlIsHidden(string $participantAlias): string
+    {
+        return "({$participantAlias}.name_hidden_at IS NOT NULL)";
+    }
+
+    /**
+     * What a public list of people sorts by in place of the name: hidden ones come last (followed by the id).
+     */
+    public static function sqlOrder(string $participantAlias): string
+    {
+        return "CASE WHEN {$participantAlias}.name_hidden_at IS NULL THEN {$participantAlias}.name END";
+    }
+
+    /**
      * @param null|string $shown the event's `participant_names` (sqlColumn()) as the caller's statement read it
      */
     public function forEvent(string $competitionId, null|string $shown): PublicNames
     {
         if ($shown === null || ParticipantNamesShown::tryFrom($shown) === null) {
-            return PublicNames::full();
+            return PublicNames::full($this->hiddenName());
         }
 
         $key = strtolower($competitionId);
@@ -110,6 +132,12 @@ SQL,
         $this->byEvent = [];
     }
 
+    /** The words the whole site has for somebody who is not shown */
+    public function hiddenName(): string
+    {
+        return $this->translator->trans('secret_puzzler_name');
+    }
+
     private function load(string $competitionId): PublicNames
     {
         $row = $this->database->fetchAssociative(
@@ -125,7 +153,7 @@ SELECT
     (
         SELECT COALESCE(json_agg(cp.name), '[]')
         FROM competition_participant cp
-        WHERE cp.competition_id = c.id AND cp.deleted_at IS NULL
+        WHERE cp.competition_id = c.id AND cp.deleted_at IS NULL AND cp.name_hidden_at IS NULL
     ) AS names
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
@@ -135,20 +163,20 @@ SQL,
         );
 
         if ($row === false) {
-            return PublicNames::full();
+            return PublicNames::full($this->hiddenName());
         }
 
         /** @var array{participant_names: null|string, participant_name_order: null|string, date_from: null|string, date_to: null|string, registration_timezone: null|string, location_country_code: null|string, series_country_code: null|string, names: string} $row */
         $setting = self::setting($row);
 
         if ($setting->shortensAt($this->clock->now()) === false) {
-            return PublicNames::full();
+            return PublicNames::full($this->hiddenName());
         }
 
         /** @var list<string> $names */
         $names = json_decode($row['names'], true, flags: JSON_THROW_ON_ERROR);
 
-        return PublicNames::shortened(new ShortenedNames($names, $setting->order));
+        return PublicNames::shortened(new ShortenedNames($names, $setting->order), $this->hiddenName());
     }
 
     /**

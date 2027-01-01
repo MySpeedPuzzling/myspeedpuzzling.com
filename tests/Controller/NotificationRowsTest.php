@@ -104,7 +104,7 @@ final class NotificationRowsTest extends WebTestCase
         $this->db()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
         $this->db()->executeStatement('UPDATE puzzle SET hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '1 day' WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)", ['time' => self::TIME]);
         $row = $this->open()->filter('.ntf-row[data-type="TimeAddedWithYou"]');
-        self::assertStringContainsString('Hidden Puzzler added your shared result for A puzzle kept secret for now', $row->text());
+        self::assertStringContainsString('Hidden Puzzler added a result with you. The puzzle is still a secret.', $row->text());
         self::assertStringNotContainsString('John Doe', $row->outerHtml());
         self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, $row->outerHtml());
         self::assertStringNotContainsString($this->puzzleNameOf(self::TIME), $row->outerHtml());

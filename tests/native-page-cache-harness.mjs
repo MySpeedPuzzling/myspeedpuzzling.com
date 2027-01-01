@@ -503,6 +503,7 @@ async function run(input) {
             out.toggleExpanded = toggle.getAttribute('aria-expanded');
             out.flash = w.document.querySelector('[data-flash]') !== null;
             out.toasts = w.document.querySelectorAll('#toast-container > *').length;
+            out.didNotLoad = w.document.querySelectorAll('.show-more-late').length;
             out.faqAnswerOpen = w.document.querySelector('#answer').classList.contains('show');
             out.playerCard = w.document.querySelectorAll('.players-card-layer').length;
             out.announcers = [

@@ -374,11 +374,39 @@ final class OnlineTokenRedactorTest extends TestCase
         self::assertSame('abc', (new OnlineTokenRedactor($requestStack))->redact('abc'));
     }
 
+    /**
+     * The code of a shared stopwatch, 32 hex, under a path of one letter: what only looks like it stays
+     */
+    public function testAStopwatchCodeIsRedacted(): void
+    {
+        $token = str_repeat('ef56', 8);
+        $redactor = new OnlineTokenRedactor(new RequestStack());
+
+        foreach (
+            [
+                'https://myspeedpuzzling.com/s/%s' => 'https://myspeedpuzzling.com/s/[redacted]',
+                'GET /s/%s?utm=1' => 'GET /s/[redacted]?utm=1',
+                '{"url":"\/s\/%s"}' => '{"url":"\/s\/[redacted]"}',
+                '/login?return=/s/%s' => '/login?return=/s/[redacted]',
+                '/login?return=%%2Fs%%2F%s' => '/login?return=%2Fs%2F[redacted]',
+                '/login?return=%%252Fs%%252F%s' => '/login?return=%252Fs%252F[redacted]',
+            ] as $text => $redacted
+        ) {
+            self::assertSame($redacted, $redactor->redact(sprintf($text, $token)));
+        }
+
+        foreach (['/s/short', '/en/puzzles/' . $token, '/images/' . $token, '12 pieces/s/person'] as $text) {
+            self::assertSame($text, $redactor->redact($text));
+        }
+
+        self::assertSame([$token], $redactor->tokensIn(['url' => 'https://x/s/' . $token]));
+    }
+
     public function testTheCurrentAccountLinksTokenIsRedactedAnywhere(): void
     {
         $token = str_repeat('cd34', 16);
 
-        foreach (['confirm_account_deletion' => '/delete-account/', 'password_reset' => '/password-reset/', 'undo_email_change' => '/undo-email-change/'] as $route => $path) {
+        foreach (['confirm_account_deletion' => '/delete-account/', 'password_reset' => '/password-reset/', 'undo_email_change' => '/undo-email-change/', 'stopwatch_join' => '/s/', 'stopwatch_join_by_code' => '/s/'] as $route => $path) {
             $requestStack = new RequestStack();
             $request = Request::create($path . $token, 'POST');
             $request->attributes->set('_route', $route);

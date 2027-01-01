@@ -51,6 +51,25 @@ readonly final class ParticipantImportRowData
     }
 
     /**
+     * The row with the names of its person and of its pairs/teams written another way
+     *
+     * @param \Closure(string): string $write
+     */
+    public function withNames(\Closure $write): self
+    {
+        return clone($this, [
+            'name' => $write($this->name),
+            'team' => $this->team !== null ? $write($this->team) : null,
+            'teamsByRound' => array_map($write, $this->teamsByRound),
+        ]);
+    }
+
+    public function withoutExternalId(): self
+    {
+        return clone($this, ['externalId' => null]);
+    }
+
+    /**
      * The rounds the row's ticket type stands for - none for a skipped or unchosen one.
      *
      * @return list<string>

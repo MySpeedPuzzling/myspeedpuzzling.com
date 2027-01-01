@@ -94,6 +94,22 @@ export function composeStopwatchCard({ stopwatchId, state, stoppedAt, name, fact
     };
 }
 
+/**
+ * A card the server put together (a competition round's), its moments moved to this phone's clock
+ */
+export function cardOnThisPhone(card, clockOffset) {
+    const moved = (moment) => (Number.isFinite(moment) ? moment + clockOffset : null);
+    const side = (half) => (half?.clock ? { ...half, clock: { ...half.clock, atMs: moved(half.clock.atMs) } } : half);
+
+    return {
+        ...card,
+        left: side(card.left),
+        right: side(card.right),
+        progress: card.progress ? { fromMs: moved(card.progress.fromMs), toMs: moved(card.progress.toMs) } : null,
+        goneAtMs: moved(card.goneAtMs),
+    };
+}
+
 function readJson(storage, key) {
     try {
         const value = JSON.parse(storage.getItem(key) ?? 'null');

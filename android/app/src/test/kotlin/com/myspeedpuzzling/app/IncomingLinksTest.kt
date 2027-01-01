@@ -42,6 +42,7 @@ class IncomingLinksTest {
             "https://myspeedpuzzling.com/verify-email?token=abc.def",
             "https://myspeedpuzzling.com/password-reset/" + "a".repeat(64),
             "https://myspeedpuzzling.com/delete-account/" + "a".repeat(64),
+            "https://myspeedpuzzling.com/s/" + "a".repeat(32),
         )) {
             assertNull(IncomingLinks.appUrl(link, "myspeedpuzzling.com", "http://localhost:8080"))
             assertEquals(link, IncomingLinks.appUrl(link, "myspeedpuzzling.com", "https://myspeedpuzzling.com"))

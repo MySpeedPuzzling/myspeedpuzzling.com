@@ -50,7 +50,7 @@ class OnlineAdvanceRequest
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public CompetitionRound $round,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: self::NAME_MAX_LENGTH)]
         public string $typedName,
         // The signed-in player who asked - null for a guest
@@ -72,6 +72,14 @@ class OnlineAdvanceRequest
         $this->status = OnlineAdvanceRequestStatus::Admitted;
         $this->participant = $participant;
         $this->answeredAt = $now;
+    }
+
+    /**
+     * The person's name was deleted for good (hidden-names.md "Deleting a name")
+     */
+    public function deleteName(string $deletedName): void
+    {
+        $this->typedName = $deletedName;
     }
 
     public function decline(DateTimeImmutable $now): void

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\Leagues\Ranking;
 
 use SpeedPuzzling\Web\Entity\LeagueRankingPoint;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingListDiff;
+use SpeedPuzzling\Web\Value\ParticipantNames\DeletedName;
 use SpeedPuzzling\Web\Value\SearchText;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
 
@@ -20,6 +21,33 @@ use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
 final class RankingListComparison
 {
     /**
+     * @param list<LeagueRankingPoint> $stored
+     * @param array<int, RankingImportedLine> $rows
+     *
+     * @return array<int, LeagueRankingPoint> row => the line, of those whose name was deleted and that are still in the list
+     */
+    private static function nameless(array $stored, array $rows): array
+    {
+        $nameless = [];
+
+        foreach ($stored as $point) {
+            if (DeletedName::is($point->name) === false) {
+                continue;
+            }
+
+            foreach ($rows as $row => $line) {
+                if (!isset($nameless[$row]) && $line->scope() === $point->importScope) {
+                    $nameless[$row] = $point;
+
+                    break;
+                }
+            }
+        }
+
+        return $nameless;
+    }
+
+    /**
      * @param list<LeagueRankingPoint> $stored the lines of the list as it was brought before; none = a new list
      * @param array<int, RankingImportedLine> $rows
      */
@@ -30,8 +58,15 @@ final class RankingListComparison
         $renamed = [];
         $moved = [];
         $left = [];
+        $nameless = self::nameless($stored, $rows);
+        $rows = array_diff_key($rows, $nameless);
 
         foreach ($stored as $point) {
+            // Their name was deleted for good (hidden-names.md): the line stays as it is while the list has it
+            if (in_array($point, $nameless, true)) {
+                continue;
+            }
+
             $left[$point->nameKey . '|' . $point->importedEventKey()][] = $point;
         }
 
@@ -103,7 +138,7 @@ final class RankingListComparison
 
         ksort($lines);
 
-        return new RankingListDiff($lines, $points, array_values($left), $renamed, $moved);
+        return new RankingListDiff($lines, $points, array_values($left), $renamed, $moved, $nameless);
     }
 
     /**

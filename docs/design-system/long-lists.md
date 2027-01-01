@@ -23,6 +23,29 @@ everything is shown nothing stands there. In code: `_show_more.html.twig`, howev
   "Show all" and the number under it (`.rp-tile-all` in `result_photos/_strip.html.twig`), only when there are more photos than the
   row holds and always besides the link in the part's head, never instead of it; on a computer the last photo in the row says "+N".
 
+### Nothing moves when the rows come
+
+The row somebody looks at stays where it is on the screen, and the first new row under the last one takes the focus. Four things can move it:
+
+- **The browser holds on to what stands below the button** (scroll anchoring; Chrome, and Safari since iOS 27). Safari on an iPhone took the
+  page's footer when somebody had rested for about seven seconds before the tap, and "Show 34 more" went past every new row. A quick
+  tap never shows it, so wait before you try it. `overflow-anchor: none` on the button's place does not help: something else below is
+  taken. The whole page has to let go, before it is laid out with the new rows (`assets/scroll_anchoring.js`): `keepsPlaceUntilNow()` from
+  the tap on where the wait can be long, `keepsPlaceOnce()` where the rows are put in at once. It ends with the rows, an error, "Try
+  again", another list and the page.
+- **"Show all" of a leaderboard fills the gap above too.** `show_more_controller.js` holds the last row above the button. Whoever
+  scrolled on while the rows were on their way looks at something else: then it is the row nearest the middle of the screen.
+- **At the very end of a page** (the apps, where no footer follows) Safari pushes the page back by the height of the button that goes,
+  although the new rows are longer. The place is taken again before anything is drawn. The leaderboards' own button has the same controller
+  without texts (`leaderboards/_show_more.html.twig`, `rows`): their announcer speaks and moves the focus.
+- **A list redrawn in a frame** loses the place for a moment: there it goes back to where the page stood.
+
+Rows that come **above** what somebody reads ("Show earlier comments") are the other way round: there the browser's hold keeps the
+comment they scrolled on to, so nothing is said to it.
+
+A new list gets all of it from `_show_more.html.twig` with `list`, `welcomeRow()` (`assets/new_rows.js`) or a link of `frame_more.js`. A script that puts
+rows in by itself says `keepsPlaceOnce()` right before.
+
 ## Page numbers
 
 "‹ Page 3 of 24 ›": two round arrows of 48 px and the words between them. In code: `_page_numbers.html.twig`.
@@ -239,6 +262,25 @@ One's own wishlist, behind `WISHLIST_WINDOW`; `WishlistWindow` says which list a
   Wishlist collection too: the favorites and organizations who could lend, and once somebody is asked that person alone, as the row does.
 
 Tests: `WishlistWindowTest`, `FarRowsScriptTest`, the canary of secret puzzles.
+
+## Somebody else's wishlist
+
+The wishlist for a guest and a player, behind `VISITOR_LISTS_WINDOW` with the solved and the unsolved puzzles, and everything there holds
+here: one gate (`OpenLibraryList`), the kept page of a guest, links search engines follow, "Print the list" behind a ⋯ of its own. What
+is different:
+
+- **A visitor is told the offers and nothing else** (`CollectionRowFacts::ofWishesOfSomebodyElse()`): how many there are for them and how
+  many ship to them. Not who could lend, whom the owner asked, or which organizations they follow - the number of favorites is a 0 in
+  every row, of organizations there is not even a column. Nor the names on the owner's loans, also while the lending list is open: the
+  rows do not say them on this page, so the search must not find them.
+- **A wish still hidden is left out before anything is counted**, so it is in no number - above the list, beside a filter, on paper - and
+  a list of 300 with one hidden is a short one to a visitor.
+- **Rows alone need only themselves.** For the owner the whole list is worked out with them, because whom to ask is a plan over all
+  wishes; a visitor's row says the offers of its own puzzle.
+- **Closed is closed everywhere, in the same words:** a private list, a player the viewer blocked and one who does not exist give the same
+  empty 404 to data and rows, also to a wrong question. Whom the owner blocked reads what anybody reads - nothing may tell them.
+
+Tests: `VisitorsWishlistTest`, `VisitorListsWindowTest`, the canaries of secret puzzles and of organizations on a wishlist.
 
 ## The place in a list
 

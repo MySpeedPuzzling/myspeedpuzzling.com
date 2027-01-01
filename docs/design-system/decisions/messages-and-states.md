@@ -236,6 +236,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** "Private player" until they answer. **Why this one:** ours: the conversation showed the name before they said
   yes. Their answer shows who they are.
 
+### A participant whose name the organiser hid (31 December)
+
+- **What:** "Hidden Puzzler" in place of the name, without flag and link; time and place stay. The organiser sees the real name with
+  the mark "Hidden from public". **The problem:** people ask for their name to be taken out of public results.
+- **Why this one:** Jan: "sounds the best to me", and the site says it already for somebody who is not shown.
+- **Turned down:** "Name withheld". Also short names ("Anna S.") for everybody by default: Jan wants full names, short ones only where
+  the organiser chose them.
+
 ### Difficulty for people without a membership (23 December, live)
 
 - **What:** not shown in lists. **Why this one:** reason not recorded; we had suggested it.

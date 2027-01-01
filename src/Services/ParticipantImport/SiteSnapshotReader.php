@@ -105,7 +105,7 @@ SQL,
         $holdsPaid = GetOwnPaidRegistration::sql('cp', 'c');
         $participantRows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT cp.id, cp.name, cp.country, cp.external_id, cp.player_id, cp.deleted_at, cp.source, cp.organizer_note, cp.email, cp.phone, cp.registration_status,
+SELECT cp.id, cp.name, cp.country, cp.external_id, cp.player_id, cp.deleted_at, cp.source, cp.organizer_note, cp.email, cp.phone, cp.name_hidden_at IS NOT NULL AS name_hidden, cp.name_deleted_at IS NOT NULL AS name_deleted, cp.deleted_name_key, cp.registration_status,
     cp.connected_via, p.name AS player_name, p.code AS player_code, {$this->privateProfileAccess->sqlIsPrivate('p')} AS player_is_private,
     -- Refused pairs (participant-linking.md D11): the players the log says no to for this row - an import never links them
     (
@@ -124,7 +124,7 @@ SQL,
             $parameters,
         );
         foreach ($participantRows as $row) {
-            /** @var array{id: string, name: string, country: null|string, external_id: null|string, player_id: null|string, deleted_at: null|string, source: string, organizer_note: null|string, email: null|string, phone: null|string, registration_status: null|string, connected_via: null|string, player_name: null|string, player_code: null|string, player_is_private: null|bool, refused_player_ids: null|string, holds_own_paid_registration: bool} $row */
+            /** @var array{id: string, name: string, country: null|string, external_id: null|string, player_id: null|string, deleted_at: null|string, source: string, organizer_note: null|string, email: null|string, phone: null|string, name_hidden: bool, name_deleted: bool, deleted_name_key: null|string, registration_status: null|string, connected_via: null|string, player_name: null|string, player_code: null|string, player_is_private: null|bool, refused_player_ids: null|string, holds_own_paid_registration: bool} $row */
             $participants[] = [
                 'id' => $row['id'],
                 'name' => $row['name'],
@@ -137,6 +137,9 @@ SQL,
                 'organizerNote' => $row['organizer_note'],
                 'email' => $row['email'],
                 'phone' => $row['phone'],
+                'nameHidden' => $row['name_hidden'],
+                'nameDeleted' => $row['name_deleted'],
+                'deletedNameKey' => $row['deleted_name_key'],
                 'registrationStatus' => $row['registration_status'],
                 'holdsOwnPaidRegistration' => $row['holds_own_paid_registration'],
                 'connectedVia' => $row['player_id'] !== null ? $row['connected_via'] : null,

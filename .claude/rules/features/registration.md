@@ -32,6 +32,8 @@ paths:
   - "src/**/*OwnEventToPlan*"
   - "templates/event_parts/_add_to_calendar.html.twig"
   - "docs/features/event-calendar.md"
+  - "src/**/*RoundCard*"
+  - "src/**/RoundStopwatchChanged.php"
 ---
 
 # Registration of an event
@@ -52,6 +54,17 @@ Docs: `docs/features/event-reminders.md`, `docs/features/event-changed.md` - rea
 - `known` NULL = what is there at the next look is known; the first look at anything tells nobody.
 - One bell row per person and event, reopened by the next change; a new notification type of a participant goes into
   the type lists of `GetNotifications` (find `EventTomorrow` there) and into `PushOnNotificationCreated`.
+
+## The card of a round on the apps' lock screen
+
+Docs: `docs/features/mobile-apps/lock-screen.md` "A round" (what it says), `push-notifications.md` "The card of a round" (how it gets there).
+
+- **It names nobody and no puzzle.** `GetRoundCard::people()` is the one gate, asked again for every delivery; a new rule goes there. All words:
+  `Services\LiveCard\RoundCards`, the page's card and the pushes' alike.
+- The organiser's request queues one `LookAtRoundCard`, whatever the size of the hall. Never a message per person in a handler of a round. A change
+  of the round's stopwatch goes through `CompetitionRound`'s methods, which record `RoundStopwatchChanged`; anything else is found within a minute.
+- "Your round starts soon" is one alert: an iPhone that can start cards gets it with the card, the ordinary push only when that failed.
+- Off until `LIVE_CARD_PUSHES=1`. `RoundCardsTest`, `RoundCardClockTest`, `RoundCardPageTest`.
 
 ## "People choose their rounds" (`competition.registration_by_round`, off by default)
 
@@ -86,6 +99,16 @@ Docs: `docs/features/event-reminders.md`, `docs/features/event-changed.md` - rea
 - The page's rules live in `round_choice_controller.js` (`RoundChoiceScriptTest`): the place filter never hides a ticked round
   or one being given back, the bar says what the button does ("Not saved yet: …" once registered) and holds the question about a paid round; leaving after a tick of their own asks (`_leave_question.html.twig`), ticks from an e-mail's link are no change, a first choice asks nothing. Words on these pages:
   "places", never "spots".
+
+## One person registers the whole pair or team (`competition_round.registers_whole_teams`, off by default, offered on no page yet)
+
+- Doc section of that name. The round's limit then counts teams, the event's limit people with the seats nobody sits on yet: take
+  every count from `CompetitionRegistrationCounts` / `RegistrationRound` / `TeamPlaces`, never `COUNT(*)` of entries.
+- `TeamRegistrations` alone writes `competition_team_registration`, called only by `RoundRegistrations`. **Whoever deletes a
+  `CompetitionTeam` tells `RoundRegistrations` first** (`WholeTeamDeletersTest`), else the team's payment goes with it.
+- The names of a waiting team are on its registration only, shown to nobody but the organisers and the captain.
+- A payment of a team is `RoundPayment::$isOfTeam`; everybody in it "has paid". The setting changes only through `WholeTeamRounds`.
+- A new way in or out joins the steps of `WholeTeamSequencesTest` too.
 
 ## "Allow registration without an account" (`competition.registration_without_account`, off by default)
 

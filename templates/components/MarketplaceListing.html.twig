@@ -1,4 +1,4 @@
-<div {{ attributes.defaults({'data-kept-rows': this.keptRows}) }}>
+<div {{ attributes }}>
     {# Marketplace at events (docs/features/marketplace/11-events.md): an event picked = the going sellers' listings,
        bringing first, shipping filters off #}
     {% set chosen_event = this.chosenEvent %}
@@ -329,41 +329,33 @@
                 }, with_context = false) }}
             {% endif %}
         </div>
+        {% if this.keptRows is not null %}<span hidden data-kept-rows="{{ this.keptRows }}"></span>{% endif %}
     {% else %}
-        <div class="ls-list">
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 offer-grid">
-            {% set marketplaceReturnUrl = this.returnUrl %}
-            {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
-            {% set difficulty_tiers = this.difficultyTiers %}
-            {# One list under an event: what they are bringing, then a divider, then what to ask them to bring #}
-            {% set bringing_on_page = chosen_event is not null ? items|filter(i => i.bringing)|length : 0 %}
-            {% for item in items %}
-                {% if bringing_on_page > 0 and loop.index0 == bringing_on_page %}
-                    <div class="col-12 mpe-divider" role="separator" data-testid="marketplace-event-divider">
-                        <span>{{ 'marketplace_events.marketplace.divider'|trans({'%count%': this.counts.toAsk}) }}</span>
-                    </div>
-                {% endif %}
-                <div class="col" id="marketplace-listing-{{ item.itemId }}" data-listing-selection-card>
-                    {% include 'marketplace/_listing_card.html.twig' with {item: item, marketplaceReturnUrl: marketplaceReturnUrl, difficulty_tiers: difficulty_tiers, event: chosen_event, estimates: this.estimates, buyer_select: true} only %}
-                </div>
-            {% endfor %}
+        <div class="ls-list" data-controller="puzzle-load-more">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 offer-grid" data-puzzle-load-more-target="grid">
+            {{ include('marketplace/_offers.html.twig', {list: this}, with_context = false) }}
         </div>
 
-        {% if this.hasMoreItems %}
-            {% set shown_items = this.items|length %}
-            {{ include('_show_more.html.twig', {
-                list: '.offer-grid > [data-listing-selection-card]',
-                step: min(constant('SpeedPuzzling\\Web\\Component\\MarketplaceListing::PER_PAGE'), this.resultCount - shown_items),
-                shown: shown_items,
-                total: this.resultCount,
-                button: {'data-action': 'live#action', 'data-live-action-param': 'loadMore', 'data-loading': 'addAttribute(disabled)'},
-                show_all: {'data-action': 'live#action', 'data-live-action-param': 'showAllRows', 'data-loading': 'addAttribute(disabled)'},
-                loading: 'action(loadMore)|action(showAllRows)|removeClass(d-none)',
-            }, with_context = false) }}
-        {% endif %}
+        <div data-skip-morph data-puzzle-load-more-target="footer">
+            {% if this.hasMoreItems %}
+                {{ include('_show_more.html.twig', {
+                    list: '.offer-grid > [data-listing-selection-card]',
+                    step: min(constant('SpeedPuzzling\\Web\\Component\\MarketplaceListing::PER_PAGE'), this.resultCount - this.shownCount),
+                    shown: this.shownCount,
+                    total: this.resultCount,
+                    button: {'data-action': 'puzzle-load-more#load', 'data-puzzle-load-more-target': 'button', 'data-next-url': this.nextOffersUrl},
+                    show_all: {'data-action': 'puzzle-load-more#loadAll', 'data-puzzle-load-more-target': 'all', 'data-next-url': this.nextOffersUrl(true)},
+                }, with_context = false) }}
+            {% endif %}
         </div>
-        {# From two offers on that can be ticked (_listing_card.html.twig): never one's own, never one reserved for somebody else #}
-        {% if logged_user.profile is not null and items|filter(i => i.sellerId != logged_user.profile.playerId and (not i.reserved or i.reservedForPlayerId == logged_user.profile.playerId))|length > 1 %}
+        {# How many rows Back asks for (assets/kept_rows.js), said anew by the script after each page #}
+        <div hidden data-skip-morph data-puzzle-load-more-target="kept">
+            {% if this.keptRows is not null %}<span data-kept-rows="{{ this.keptRows }}"></span>{% endif %}
+        </div>
+        </div>
+        {# From two offers on that can be ticked (_listing_card.html.twig): never one's own, never one reserved for somebody else.
+           The next page may bring them, and this line stands outside what it adds #}
+        {% if logged_user.profile is not null and ((this.hasMoreItems and not this.myOffers) or items|filter(i => i.sellerId != logged_user.profile.playerId and (not i.reserved or i.reservedForPlayerId == logged_user.profile.playerId))|length > 1) %}
             <p class="fs-sm text-muted mt-3 mb-0" data-listing-selection-hint data-testid="marketplace-tick-hint"><i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'listing_request.marketplace_hint'|trans }}</p>
         {% endif %}
     {% endif %}

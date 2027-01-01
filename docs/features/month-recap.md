@@ -86,5 +86,6 @@ puts them into Photos in their order.
 
 ## Left out on purpose
 
-- The notification and any e-mail: waits for Jan.
+- An e-mail about it: waits for Jan. The notification came in December 2026, off until a yes ([quiet-notices.md](quiet-notices.md) "Your month is ready"):
+  × or sharing ends it as well, and the offer to be told next time stands under the card.
 - "Instagram story" for a recap: Instagram's story editor takes one background, not ten pages. The share window has Instagram.

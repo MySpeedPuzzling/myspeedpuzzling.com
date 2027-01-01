@@ -48,13 +48,15 @@ final class RoundEntryMakersTest extends TestCase
     }
 
     /**
+     * TeamRegistrations is a part of RoundRegistrations, which gets the entries it made or removed back from it
+     *
      * @return array<string, array{int, int}> file => how often it does it, and how often it tells RoundRegistrations
      */
     private function told(string $does, string $tells): array
     {
         $files = [];
 
-        foreach ((new Finder())->files()->in(__DIR__ . '/../src')->name('*.php')->notName('RoundRegistrations.php') as $file) {
+        foreach ((new Finder())->files()->in(__DIR__ . '/../src')->name('*.php')->notName(['RoundRegistrations.php', 'TeamRegistrations.php']) as $file) {
             $code = $file->getContents();
             $count = (int) preg_match_all($does, $code);
 

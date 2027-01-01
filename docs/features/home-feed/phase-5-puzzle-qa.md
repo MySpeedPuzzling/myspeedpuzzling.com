@@ -362,7 +362,8 @@ modal on the web, never in a kept page.
   the private line for a private player), and **after them** the "Already asked" links (up to 3 questions in the asker's
   language - the cheapest de-duplication) - so the links never push the field under the keyboard. Words not
   sent yet are kept like the other words (since 2026-12-28, `kept-words` on the field, per player, puzzle and kind, an
-  answer per question; [feedback-screenshots.md](../feedback-screenshots.md) "Words not sent yet"); an edit keeps none.
+  answer per question; [feedback-screenshots.md](../feedback-screenshots.md) "Words not sent yet"); an edit keeps none
+  and asks "Leave without saving?" instead (since 2027-01-01, [windows.md](../../design-system/windows.md#leaving-with-something-not-saved)).
 - **Web** (phone and desktop): the site modal (`modal-frame`, explicit `action:` on `form_start` - CLAUDE.md gotcha 1);
   the field sits at the top, so the phone keyboard leaves it in view. Success with the `Turbo-Frame: modal-frame` header:
   a stream that replaces the section (and the entry line) and closes the modal; for a question the section then shows

@@ -405,13 +405,15 @@ $est-question-ground: $stays-dark !default; // under the white "?" at a guessed 
     height: 24px;
     border: 2px solid $behind;
     border-radius: 50%;
-    background: $fill;
+    // Each lies on the one before
+    background: $fill-solid;
     color: $est-ink;
     font-size: .6875rem;
     font-weight: 600;
     line-height: 1;
 
     > .lb-avatar { margin: 0; }
+    :is(.lb-avatar-private, .lb-tint-guest) { background: lb-avatar-ground-on($fill-solid); }
 
     &--guest { border-style: dashed; border-color: $edge; }
     &--self { background: rgba($primary, .1); color: $primary; }
@@ -768,9 +770,9 @@ $est-question-ground: $stays-dark !default; // under the white "?" at a guessed 
         border-radius: 50%;
         background: $est-question-ground;
         color: $white;
-        font-size: 9px;
+        font-size: calc(9px / var(--letters, 1)); // a drawn mark: in the apps it does not grow out of its dot with the words
         font-weight: 700;
-        line-height: 13px;
+        line-height: calc(13px / var(--letters, 1));
         text-align: center;
     }
 }

@@ -275,7 +275,11 @@ fixed/sticky) → ⋯ and Customize offcanvas sheets (1045) → the site's float
 3. Then the list is swapped without animation, and its top is scrolled to just under the sticky chips.
 
 Infinite scroll follows the same 300 ms rule. After 300 ms, a **fixed-height skeleton below the fold** appears (the
-height of a cardless finish card). It is below the viewport, so it cannot shift what is seen.
+height of a cardless finish card). It is below the viewport, so it cannot shift what is seen. A page that fails, or has no answer after
+15 seconds, gives its place to "Show more": a tap asks again. The place
+keeps its height, so nothing moves. After a tap (also on the "Show more" past a week) the button has the ring of every "Show
+more"; after ten seconds, or when the tap fails, the shared words and "Try again" stand under it
+(`docs/design-system/buttons.md` "While it works").
 
 ## The cards
 
@@ -300,6 +304,11 @@ rows, `RefreshedPageRowIdsTest`).
 **Text and overflow (6 locales, 320 px):**
 - Names: one line with an ellipsis.
 - Puzzle names: two lines.
+- **Large letters:** a name breaks inside a word only when the word is longer than its line. Where the time beside it would take that
+  room, it stands under the name: on the cards the time, the own time and "2 h ⋯" on one line, as under 360 px; in the rows of an opened
+  group (and of the grey rows before them), on photo cards and on offers the time or the price. Known by the list's width in letters
+  (`$hf-few-words` in `_home-feed.scss`), never by the phone's. Normal letters look as before.
+  The hands and the signs under a card grow with the letters, up to 28 px.
 - **The fact line wraps and is never cut**: it is the card's point.
 - The "Since" line's parts are separate inline segments that wrap between parts.
 - Chips never wrap. The row scrolls.

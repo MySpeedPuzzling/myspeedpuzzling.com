@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
 
+use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -147,7 +148,8 @@ final class AdvanceDeskScriptTest extends WebTestCase
         $solvedAt = $run->startedAt()?->setTimezone(new DateTimeZone('Europe/Prague'));
         self::assertNotNull($solvedAt);
         // Another year than the script's own is said
-        $thisYear = date('Y'); // @phpstan-ignore clock.systemTime (the script under test runs in node with the real clock)
+        // @phpstan-ignore clock.systemTime (the script under test runs in node with the real clock; its year is Prague's, on New Year's night too)
+        $thisYear = new DateTimeImmutable('now', new DateTimeZone('Europe/Prague'))->format('Y');
         $day = $solvedAt->format($solvedAt->format('Y') === $thisYear ? 'j M' : 'j M Y');
         self::assertSame("Solved {$day}Checked by {$by}", $rows[0]['entered']);
         self::assertSame("{$day}, checked by {$by}", $rows[0]['line']);

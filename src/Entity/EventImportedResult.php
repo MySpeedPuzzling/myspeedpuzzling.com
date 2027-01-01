@@ -35,7 +35,7 @@ class EventImportedResult
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public EventResultsSheetTab $tab,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column]
         public string $teamKey,
         #[Immutable]
@@ -52,6 +52,17 @@ class EventImportedResult
         #[Column(type: Types::SMALLINT, options: ['default' => 0])]
         public int $leg = 0,
     ) {
+    }
+
+    /**
+     * A person's name in it was deleted for good (hidden-names.md): the key was made of the name, so it goes too
+     *
+     * @param string $teamKey DeletedNamesInResultsSheet::keyFor()
+     */
+    public function deleteName(string $name, string $teamKey): void
+    {
+        $this->name = mb_substr($name, 0, 50);
+        $this->teamKey = $teamKey;
     }
 
     /**

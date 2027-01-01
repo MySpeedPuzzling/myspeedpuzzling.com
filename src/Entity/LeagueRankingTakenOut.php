@@ -37,10 +37,10 @@ class LeagueRankingTakenOut
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public League $league,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: LeagueRankingPerson::NAME_MAX_LENGTH)]
         public string $name,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: LeagueRankingSharedName::NAME_KEY_MAX_LENGTH, nullable: true)]
         public null|string $nameKey,
         #[Immutable]
@@ -49,10 +49,21 @@ class LeagueRankingTakenOut
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $takenOutAt,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 2, nullable: true)]
         public null|string $country = null,
     ) {
+    }
+
+    /**
+     * The person's name was deleted for good (hidden-names.md "Deleting a name"): the lines taken out stay out by their
+     * scopes
+     */
+    public function deleteName(string $deletedName, string $nameKey): void
+    {
+        $this->name = $deletedName;
+        $this->nameKey = $nameKey;
+        $this->country = null;
     }
 
     public function leavesOut(RankingImportedLine $line): bool

@@ -12,9 +12,11 @@ use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Query\GetUnofficialRoundResults;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -200,6 +202,17 @@ final class UnofficialResultsPagesTest extends WebTestCase
         $crawler = $this->browser->request('GET', UnofficialResultsScene::RESULTS_PAGE);
         self::assertStringNotContainsString('Name On The List', $crawler->filter('[data-unofficial-results]')->text());
         self::assertStringContainsString('Hidden Puzzler', $crawler->filter('[data-unofficial-result]')->eq(1)->text());
+
+        // A name the organisers hid (hidden-names.md): not in a host's row of that person either
+        $this->database->executeStatement(
+            "UPDATE round_unofficial_result SET source = 'host', player_id = :player, participant_id = :participant WHERE player_id = :private",
+            ['player' => PlayerFixture::PLAYER_REGULAR, 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'private' => PlayerFixture::PLAYER_PRIVATE],
+        );
+        $this->database->executeStatement('UPDATE competition_participant SET name_hidden_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $section = $this->browser->request('GET', UnofficialResultsScene::RESULTS_PAGE)->filter('[data-unofficial-results]');
+        self::assertStringContainsString('Hidden Puzzler', $section->text());
+        self::assertStringNotContainsString('Name On The List', $section->html());
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, $section->html());
 
         // Unpublished round: nothing
         $this->database->executeStatement('UPDATE competition_round SET results_published_at = NULL WHERE id = :id', ['id' => UnofficialResultsScene::ROUND]);

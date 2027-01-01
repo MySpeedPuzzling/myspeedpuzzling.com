@@ -177,7 +177,8 @@ final class ProfileSocialTest extends WebTestCase
     {
         PlayerProfileRenderCharacterizationTest::ratingsWorld();
 
-        foreach (['guest' => [null, 8 + 2, 7 + 2], 'signed-in other' => [PlayerFixture::PLAYER_WITH_FAVORITES, 14 + 2, 12 + 2]] as $who => [$viewerId, $profile, $results]) {
+        // Results: one of them reads the logos of the brand filter (GetBrandLogos)
+        foreach (['guest' => [null, 8 + 2, 8 + 2], 'signed-in other' => [PlayerFixture::PLAYER_WITH_FAVORITES, 14 + 2, 13 + 2]] as $who => [$viewerId, $profile, $results]) {
             self::assertSame([$profile, $results], [$this->measure(self::URL, $viewerId, 'sc-activity-'), $this->measure(self::RESULTS, $viewerId)], $who);
         }
 
@@ -185,7 +186,7 @@ final class ProfileSocialTest extends WebTestCase
             'UPDATE player SET reactions_opted_out = true, comments_opted_out = true WHERE id = :id',
             ['id' => PlayerFixture::PLAYER_WITH_FAVORITES],
         );
-        self::assertSame([14, 12], [$this->measure(self::URL, PlayerFixture::PLAYER_WITH_FAVORITES), $this->measure(self::RESULTS, PlayerFixture::PLAYER_WITH_FAVORITES)], 'opted out of both');
+        self::assertSame([14, 13], [$this->measure(self::URL, PlayerFixture::PLAYER_WITH_FAVORITES), $this->measure(self::RESULTS, PlayerFixture::PLAYER_WITH_FAVORITES)], 'opted out of both');
     }
 
     /**

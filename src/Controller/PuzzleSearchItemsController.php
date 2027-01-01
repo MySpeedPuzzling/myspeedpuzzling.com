@@ -14,10 +14,10 @@ use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
+use SpeedPuzzling\Web\Services\EndOfList;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Services\PuzzleSearchFallback;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Value\PlainNumber;
 use SpeedPuzzling\Web\Value\PopularWindow;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\ShowAll;
@@ -25,7 +25,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Appends further result pages for the PuzzleSearch live component: returns
@@ -47,7 +46,7 @@ final class PuzzleSearchItemsController extends AbstractController
         readonly private GetTags $getTags,
         readonly private GetSellSwapListItems $getSellSwapListItems,
         readonly private GetPuzzleDifficulty $getPuzzleDifficulty,
-        readonly private TranslatorInterface $translator,
+        readonly private EndOfList $endOfList,
         readonly private PopularPuzzles $popularPuzzles,
         readonly private GetPuzzleBoxes $getPuzzleBoxes,
         readonly private PuzzleSearchFallback $puzzleSearchFallback,
@@ -184,22 +183,17 @@ final class PuzzleSearchItemsController extends AbstractController
      */
     private function listEnd(int $shown, int $total, array $parameters): array
     {
-        $left = max(0, $total - $shown);
-        $count = $this->translator->trans('show_more_end.count', [
-            '%shown%' => PlainNumber::format($shown),
-            '%total%' => PlainNumber::format($total),
-        ]);
+        $end = $this->endOfList->after(
+            $shown,
+            $total,
+            PuzzleSearchCriteria::PAGE_SIZE,
+            fn (bool $all): string => $this->generateUrl('puzzle_search_items', $parameters + ['offset' => $shown] + ($all ? ['all' => 1] : [])),
+        );
 
         return [
-            'hasMore' => $left > 0,
-            'nextUrl' => $left > 0 ? $this->generateUrl('puzzle_search_items', $parameters + ['offset' => $shown]) : null,
-            'allUrl' => $left > PuzzleSearchCriteria::PAGE_SIZE && $total <= ShowAll::UP_TO
-                ? $this->generateUrl('puzzle_search_items', $parameters + ['offset' => $shown, 'all' => 1])
-                : null,
-            'buttonLabel' => $this->translator->trans('show_more_end.step', ['%count%' => min(PuzzleSearchCriteria::PAGE_SIZE, $left)]),
-            'countLabel' => $count,
+            ...$end,
             // A tab opened before the deploy still writes this one under its list
-            'remainingLabel' => $count,
+            'remainingLabel' => $end['countLabel'],
         ];
     }
 

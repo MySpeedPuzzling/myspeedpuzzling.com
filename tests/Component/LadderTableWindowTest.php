@@ -100,6 +100,7 @@ final class LadderTableWindowTest extends WebTestCase
         $board = $this->board($this->client->request('GET', '/en/ladder/solo/500-pieces'));
         self::assertSame(range(1, 25), $this->ranks($board));
         self::assertCount(1, $board->filter('.lb-show-more'));
+        self::assertNotCount(0, $board->filter((string) $board->filter('.lb-show-more')->attr('data-show-more-list-value')), 'The rows its button keeps in place');
 
         $onScreen = new TimesBoardOnScreen($board);
         $onScreen->tap($this->client, 'more');

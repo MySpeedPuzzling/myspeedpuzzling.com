@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Message;
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
+use SpeedPuzzling\Web\Value\TeamToRegister;
 
 /**
  * A player registers for rounds of an event, adds some or gives some back (docs/features/competitions-management/
@@ -29,6 +30,8 @@ readonly final class ChooseRegistrationRounds implements SerializedByLock
         public bool $notOnTheList = false,
         // To what the organiser asks - only the first choice is asked
         public RegistrationAnswers $answers = new RegistrationAnswers(),
+        /** @var array<string, TeamToRegister> round id => who is in the pair or team, where one person registers the whole one */
+        public array $teams = [],
     ) {
     }
 

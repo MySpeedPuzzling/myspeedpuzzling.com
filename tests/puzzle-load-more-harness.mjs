@@ -25,7 +25,7 @@ registerHooks({
 
         // The live component library: getComponent() answers a fake whose hooks the scenario can run (globalThis.liveHooks)
         if (specifier === '@symfony/ux-live-component') {
-            return { url: 'data:text/javascript,export const getComponent = async () => ({ on: (name, callback) => { (globalThis.liveHooks[name] ??= []).push(callback); }, off: () => {} });', format: 'module', shortCircuit: true };
+            return { url: 'data:text/javascript,export const getComponent = async () => ({ set: (name, value) => globalThis.liveSet.push([name, value]), render: async () => { globalThis.liveSet.push(["render"]); }, on: (name, callback) => { (globalThis.liveHooks[name] ??= []).push(callback); }, off: () => {} });', format: 'module', shortCircuit: true };
         }
 
         return nextResolve(specifier, context);
@@ -46,7 +46,10 @@ const end = (page, busy = false) => `<div class="show-more"><button type="button
     + `<p><span data-show-more-count>2 of 40</span><span data-show-more-all>. <button type="button" id="all" data-action="puzzle-load-more#loadAll" data-puzzle-load-more-target="all" data-next-url="/en/puzzle-search-items?page=${page}&all=1">Show all</button></span></p></div>`;
 const dom = new JSDOM(`<!doctype html><html><body><div id="root" data-controller="live"${quiet}><div data-controller="puzzle-load-more">`
     + `<div data-puzzle-load-more-target="grid">${hold}${items(1, 2 + 2 * (Number(input.hold) || 0))}</div>`
-    + `<div data-puzzle-load-more-target="footer">${end(2 + (Number(input.hold) || 0), midLoad)}</div></div></div></body></html>`, { url: 'https://msp.test/en/puzzle' });
+    + `<div data-puzzle-load-more-target="footer">${end(2 + (Number(input.hold) || 0), midLoad)}</div>`
+    // `kept`: a list Back asks the server for (the marketplace). It says so only once there is something to keep
+    + (input.kept === true ? `<div hidden data-puzzle-load-more-target="kept">${input.asLastTime ? `<span data-kept-rows='{"of":"marketplace","list":"abc","rows":2,"asLastTime":true}'></span>` : ''}</div>` : '')
+    + '</div></div></body></html>', { url: 'https://msp.test/en/puzzle' });
 const { window } = dom;
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'sessionStorage', 'location']) {
     globalThis[name] = name === 'window' ? window : window[name];
@@ -56,11 +59,34 @@ window.scrollTo = () => {};
 
 const fetched = [];
 globalThis.liveHooks = {};
+globalThis.liveSet = [];
 // The controller reads `ok` and `json()` of the puzzle_search_items answer; `lastPage`: a popular window's last page -
 // no more, the footer's "Browse all puzzles" in `endHtml`
-globalThis.fetch = async (url) => {
+globalThis.fetch = async (url, { headers } = {}) => {
     fetched.push(String(url));
+    globalThis.liveHeader = headers?.['X-Kept-Rows'] ?? null;
+
+    // Signed out in another tab: the server has another list
+    if (input.otherList === true) {
+        return { ok: false, status: 409, json: async () => ({ grown: { page: 2 } }) };
+    }
+
+    // `newOnTop` offers came in above since the page was opened: 40 are there, every place has moved down by as many
+    if (input.newOnTop) {
+        const offset = Number(new URL(String(url), 'https://msp.test').searchParams.get('offset'));
+        const next = offset + 2;
+
+        return { ok: true, json: async () => ({ html: items(offset + 1 - input.newOnTop, 2), hasMore: next < 40, nextUrl: `/en/marketplace-offers?offset=${next}`, allUrl: null, buttonLabel: 'Show 2 more', countLabel: `${next} of 40`, keptRows: '{"of":"marketplace","list":"abc","rows":21}', grown: { page: next / 2 } }) };
+    }
+
     const page = Number(new URL(String(url), 'https://msp.test').searchParams.get('page'));
+
+    // An event's divider comes in every answer with an offer to ask for
+    if (input.kept === true) {
+        const divider = '<div class="item" role="separator" id="divider">not packed yet</div>';
+
+        return { ok: true, json: async () => ({ html: divider + items(page * 2 - 1, 2), hasMore: true, nextUrl: `/en/marketplace-offers?page=${page + 1}`, allUrl: null, buttonLabel: 'Show 2 more', countLabel: `${page * 2} of 40`, keptRows: '{"of":"marketplace","list":"abc","rows":21}', grown: { page } }) };
+    }
 
     // `overlap`: the page starts one row early (the read-time guard left a puzzle of an earlier page out) - its first row
     // is the grid's last one
@@ -136,6 +162,58 @@ if (input.quiet || input.busy) {
     await settle();
     await settle();
     out.afterQuiet = { fetched: [...fetched], items: items_(), hold: hold_() };
+}
+
+// Another filter is chosen while the next page is on its way: the list is another one when the answer comes
+if (input.filterMeanwhile) {
+    const real = globalThis.fetch;
+    let release;
+    const gate = new Promise((resolve) => {
+        release = resolve;
+    });
+    globalThis.fetch = async (url) => {
+        await gate;
+        return real(url);
+    };
+    button().dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    await settle();
+    grid().innerHTML = items(50, 2);
+    window.document.querySelector('[data-puzzle-load-more-target="footer"]').innerHTML = end('2&brand=x');
+    release();
+    await settle();
+    out.filteredMeanwhile = { ids: [...grid().querySelectorAll('.item')].map((row) => row.id), button: buttonState(), set: globalThis.liveSet };
+}
+
+if (input.newOnTop || input.otherList) {
+    for (let tap = 0; tap < (input.taps ?? 1); tap++) {
+        button().dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+        await settle();
+    }
+
+    out.tapped = {
+        ids: [...grid().querySelectorAll('.item')].map((row) => Number(row.id.replace('puzzle-list-item-', ''))),
+        fetched: fetched.map((url) => new URL(url, 'https://msp.test').searchParams.get('offset')),
+        said: window.document.querySelector('[data-kept-rows]')?.dataset.keptRows ?? null,
+        header: globalThis.liveHeader === null ? null : decodeURIComponent(globalThis.liveHeader),
+        button: buttonState(),
+        set: globalThis.liveSet,
+    };
+} else if (input.kept && !input.filterMeanwhile) {
+    const load = async () => {
+        button().dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+        await settle();
+    };
+    const rows = () => [...grid().querySelectorAll('.item')].map((row) => row.id.replace('puzzle-list-item-', ''));
+    const said = () => window.document.querySelector('[data-kept-rows]')?.dataset.keptRows ?? null;
+    await load();
+    out.first = { rows: rows(), said: said() };
+    // One was sold here, another reserved: a stream takes the first away and puts a new element in the second one's place
+    window.document.getElementById('puzzle-list-item-1').remove();
+    window.document.getElementById('puzzle-list-item-4').outerHTML = '<div class="item" id="puzzle-list-item-4">reserved</div>';
+    await load();
+    out.second = { rows: rows(), said: said(), fetched: [...fetched], set: globalThis.liveSet, hold: hold_(), stored: window.sessionStorage.length };
+    globalThis.liveHooks['render:started'].forEach((callback) => callback());
+    out.rendered = rows();
 }
 
 if (input.thenLoad || input.thenAll) {

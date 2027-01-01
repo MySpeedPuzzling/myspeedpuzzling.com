@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Services\Recap\RecapBarcodeHint;
 use SpeedPuzzling\Web\Services\Recap\RecapHeroBuilder;
 use SpeedPuzzling\Web\Services\Recap\RecapTriesBuilder;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
+use SpeedPuzzling\Web\Services\StopwatchTogether;
 use SpeedPuzzling\Web\Value\RecapProgress;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -75,6 +76,7 @@ final class AddedTimeRecapController extends AbstractController
         readonly private HasUsedAppSince $hasUsedAppSince,
         readonly private HasVerifiedEmail $hasVerifiedEmail,
         readonly private RecapHeroBuilder $recapHeroBuilder,
+        readonly private StopwatchTogether $stopwatchTogether,
         readonly private AddFormSameBox $addFormSameBox,
         readonly private RecapBarcodeHint $recapBarcodeHint,
         #[Autowire(param: 'resultPhotos')]
@@ -219,7 +221,7 @@ final class AddedTimeRecapController extends AbstractController
 
         $viewerTookPart = $solvingPuzzle->isOwnedBy($viewer?->playerId);
         $isNewcomer = $viewer !== null && $viewerIsOwner && $solvingPuzzle->players === null && count($puzzleHistory) < 2 && !$this->countPlayerSolves->hasAnotherResult($viewer->playerId, $solvingPuzzle->timeId);
-        $hero = $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $puzzleHistory, $viewerTookPart, $isNewcomer);
+        $hero = $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $puzzleHistory, $viewerTookPart, $isNewcomer, saysWhoElse: $celebrate && $viewerIsOwner && $solvingPuzzle->isFromStopwatch && $this->stopwatchTogether->isOn());
         $solvedOn = $solvingPuzzle->finishedAt ?? $solvingPuzzle->trackedAt;
 
         // "Add the next puzzle" (docs/features/multi-box/README.md)

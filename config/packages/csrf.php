@@ -115,6 +115,8 @@ return App::config([
                 // Registering the app's push token (RegisterPushDeviceController, X-CSRF-Token header): the layout of every
                 // page a signed-in player opens in the app re-checks the token - a session-backed one would write the session
                 'push_device',
+                // The token of a lock screen card (RegisterLiveCardTokenController): the same layout, the same reason
+                'live_card_token',
                 // Photos of the player's own copy (docs/features/collections/home-collection/README.md): the section's forms
                 // and attaches on the "Your copy" sheet, which stays open while photos upload
                 'copy_photos',
@@ -151,6 +153,8 @@ return App::config([
                 'puzzle_same_box',
                 // "Suggest a change" of a box (SuggestBoxChangeController): open while its puzzles are searched and scanned
                 'suggest-box-change',
+                // Who solves with somebody (StopwatchPeopleWindow): opened from the stopwatch, a page that stays open for hours
+                'stopwatch_people',
             ],
         ],
     ],

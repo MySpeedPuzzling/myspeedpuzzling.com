@@ -514,10 +514,13 @@ SQL,
     private function entries(string $competitionId, CompetitionTag $tag, null|string $viewerPlayerId, PublicNames $names): array
     {
         $private = $this->privateProfileAccess->sqlIsPrivate('player');
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('cp');
+        $nameOrder = GetPublicParticipantNames::sqlOrder('cp');
         $member = <<<SQL
 json_build_object(
     'participant_id', cp.id,
     'name', cp.name,
+    'name_hidden', {$nameHidden},
     'country', cp.country,
     'player_id', player.id,
     'player_name', player.name,
@@ -606,7 +609,7 @@ SELECT
     ct.result_puzzles::text AS result_puzzles,
     ct.name AS team_name,
     (
-        SELECT json_agg({$member} ORDER BY cp.name, cp.id)
+        SELECT json_agg({$member} ORDER BY {$nameOrder}, cp.id)
         FROM competition_participant_round m
         INNER JOIN competition_participant cp ON cp.id = m.participant_id AND cp.deleted_at IS NULL
         LEFT JOIN player ON player.id = cp.player_id
@@ -629,7 +632,7 @@ SQL,
 
         foreach ($rows as $row) {
             /** @var array{kind: string, id: string, round_id: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_in_extra_time: bool, solved_offline: bool, result_puzzles: null|string, team_name: null|string, members: null|string} $row */
-            /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool}> $members */
+            /** @var list<array{participant_id: string, name: string, name_hidden: bool, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
 
             // A line-up is its exact member set - hashed here, never stored (CompetitionLineupId)
@@ -648,15 +651,16 @@ SQL,
                 'result_in_extra_time' => $row['result_in_extra_time'],
                 'solved_offline' => $row['solved_offline'],
                 'puzzles' => RoundEntryPuzzles::fromStored($row['result_puzzles']),
-                'team_name' => $names->teamName($row['team_name']),
-                // The organiser's record of the people nobody is linked to - "This is me" (participant-linking.md §6.4)
+                'team_name' => $names->teamName($row['team_name'], $members),
+                // The organiser's record of the people nobody is linked to - "This is me" (participant-linking.md §6.4); a
+                // hidden name is nobody's to pick
                 'unlinked' => array_values(array_map(
                     static fn (array $member): ParticipantClaimCandidate => new ParticipantClaimCandidate(
                         participantId: strtolower($member['participant_id']),
-                        name: $names->name($member['name']),
+                        name: $names->name($member['name'], false),
                         country: CountryCode::fromCode($member['country']),
                     ),
-                    array_filter($members, static fn (array $member): bool => $member['player_id'] === null),
+                    array_filter($members, static fn (array $member): bool => $member['player_id'] === null && $member['name_hidden'] === false),
                 )),
                 'entrants' => array_map(
                     static fn (array $member): PublishedRoundEntrant => OfficialEntrantsView::entrant(
@@ -670,6 +674,7 @@ SQL,
                         $viewerPlayerId,
                         $names,
                         $member['player_name'],
+                        $member['name_hidden'],
                     ),
                     $members,
                 ),

@@ -78,9 +78,9 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
   -10 % worker time, page walks about half (`NativeTitlesTest` 47 → 23 s); `OverridesFeatureFlagEnv` boots the kernel
   again after changing an env flag. `PuzzledCardRendererTest` covers each axis where it varies (PR #813, 157 → ~100 s).
 - **Worker memory:** a ParaTest worker keeps ~0.1 MB per test class (median, after GC) plus one-time caches - PHPStan's
-  container in the rule tests (`tests/PHPStan/*RuleTest`, ~100 MB, static by PHPStan's design), API Platform's
-  metadata in the first API test (~25-45 MB). A whole local run (~600 classes per worker) reached 300-494 MB of the
-  512 MB limit and crashed a worker now and then. `--max-batch-size=100` (CI and `bin/worktree`; it counts test
+  container in the rule test (~100 MB, static by PHPStan's design; a process of its own since 2026-12-31, below), API
+  Platform's metadata in the first API test (~25-45 MB). A whole local run (~600 classes per worker) reached
+  300-494 MB of the 512 MB limit and crashed a worker now and then. `--max-batch-size=100` (CI and `bin/worktree`; it counts test
   files) starts a worker afresh after 100 classes - a local full run green again (10:46).
 - **A worker's opcache needs room (2026-12-19).** Batches of 100 were not enough: workers still died at PHP's 512 MB
   limit or killed by the kernel (exit 137). Every ParaTest worker is a process with an opcache of its own, and a CLI
@@ -88,9 +88,40 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
   from then on everything else (routes, translation catalogues of 2-4 MB each) was compiled into the worker's own
   memory. Shard 4/4 measured test by test: 192 MB = opcache full in all 4 first workers, up to 452 MB held, one worker
   killed (`RedisSlidingWindowLimiterTest` forks 24 copies of it); 512 MB = opcache at most 389 MB, at most 112 MB held,
-  green. `PHP_OPCACHE_MEMORY_CONSUMPTION=512` is set for tests only: `test.yml`, `bin/worktree` and the dev `web`
-  service; production keeps the image's value. Workers dying again: look at `opcache_get_status(false)['cache_full']`
-  and `num_cached_scripts` (limit `opcache.max_accelerated_files`) first.
+  green. `PHP_OPCACHE_MEMORY_CONSUMPTION=512` was set for tests only: `test.yml` (640 since 2026-12-31),
+  `bin/worktree` and the dev `web` service; production keeps the image's value.
+- **One test threw a worker's opcache away (2026-12-31).** A worker died at its 512 MB again (required the compiled
+  routes, 45 % into group 1/4). Measured per test class, all four groups, no crash in that run:
+
+  | Group (512 MB) | Opcache used at most | Wasted | Keys of 32,531 | Worker's own memory at most |
+  |---|---|---|---|---|
+  | 1/4 | 415 MB | 0 | 26,171 | 184 MB |
+  | 2/4 | 407 MB | 0 | 25,313 | 202 MB |
+  | 3/4 | 499 MB | 4 MB | 28,933 | 283 MB |
+  | 4/4 | 498 MB | 346 MB in another worker, which was full | 30,132 | 280 MB |
+
+  The waste came from one class: `SystemClockRuleTest` ran PHPStan inside the worker, and PHPStan 2.4 calls
+  `opcache_invalidate()` on every file the process has included before it runs an autoloader inside its file-read trap
+  (`AutoloadSourceLocator::invalidateIncludedFiles()`; a class of its own stubs triggers it, so no fixture avoids it).
+  A CLI process never gets invalidated memory back: everything was compiled a second time into what was left. With
+  1024 MB the same test wasted 361 MB and its worker ran out of keys instead. It now runs PHPStan's
+  `RuleTestCase` (`SystemClockRuleAnalysis`) in a small PHP process of its own - **never run PHPStan inside a test
+  worker.** (The `phpstan` command instead took 11-16 s where this takes 2-3 s on a loaded Mac.) That the
+  crashed worker had run this class is likely (same group; in the three measured runs the class that died came after it in the same
+  worker), not proven: the log does not say.
+- **640 MB on CI:** the 498-499 MB are real use. `ErrorPageViewerTest` and `PuzzledGateTest` boot the app with
+  `debug: false`, which loads a second container (+90-117 MB). The runner has 16 GB, at least 10 GB of them stayed
+  available. `bin/worktree` stays at 512: four workers of 0.9-1 GB each are close to its container's 4 GB. Larger
+  interned strings (64 MB instead of 16) saved up to ~60 MB and were full again, so they were left alone.
+- **The number of files is a limit too, and was reached (2026-12-31).** The image's `opcache.max_accelerated_files` 20000
+  rounds up to a prime of 32,531 keys, and a file takes one or two. 30,132 were in use when measured; in the first run
+  with the line below, a worker of group 2/4 ended with all 32,531 and no memory wasted - every further file then goes
+  into the worker's own memory. `test.yml` sets `PHP_OPCACHE_MAX_ACCELERATED_FILES=40000` = 65,407 keys, for ~1.3 MB
+  per worker. To measure: `opcache_get_status(false)['opcache_statistics']`, `num_cached_keys` against
+  `max_cached_keys`, at the end of a worker. `cache_full` is true for this limit too.
+- **A worker says it itself:** when its opcache ended full, waiting for a restart or with more than 100 MB wasted,
+  `tests/bootstrap.php` writes one line to `var/opcache-warnings.log`, and CI prints it after the tests (a warning,
+  never a failure).
 - **Result (2026-12-12):** worker time ~6,500 → ~2,600 s; a PR from push to green 280-312 s, the shards 184-258 s
   (PR #820's run). Runners vary: one main run had a shard whose same classes ran 1.6-1.9x slower. How to keep it
   that way when writing tests: `.claude/rules/testing.md` (make broad tests cheap - never cut what they catch).

@@ -26,8 +26,8 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   pair or team, whether they follow anybody or not** (since 2026-12-31; before, only to who follows somebody in it), instead of
   the row above: news about them, counted in the bell's number, in the bell's list. Nothing to a member who blocks somebody in
   the group; nothing for an import, a backlog marked as solved or official times saved together; a result not shown yet when
-  it is shown. "New times from people you follow" does not switch it off. Its push did not change: category `followed`, off
-  by default, and only to a member who follows somebody in the group. Somebody added by a later edit is told by
+  it is shown. "New times from people you follow" does not switch it off. Its push is a kind of its own, on by
+  default (`added_with_you`, push-notifications.md "A result added with you"). Somebody added by a later edit is told by
   "X edited your shared result for Y" (group-time-editing.md). Rows written before 2026-12-28 stay times of followed puzzlers.
 - **The page is for the notifications** (2026-12-12, an Android tester: "a banner saying I denied these … takes up
   screen estate and seems impossible to hide"): the title, ⚙ (→ Notification settings, below) and the list. No status
@@ -82,7 +82,7 @@ nobody = an icon), **what**, and the **puzzle's picture** at the right (at most 
   (`NotificationRowsTest`). With a mouse the bubble puts the cursor in the comment field.
 - **Privacy**: a Hidden Puzzler's row opens and offers nothing and carries no id. Where a private person is named on
   purpose (a loan, a request, a chat) it is the name alone - no link, picture, flag or id (`target_who`). **A secret puzzle is not named nor
-  pictured** ("A puzzle kept secret for now") - `puzzle_is_secret` = `PuzzleSecrecy` or any future `hide_until` (an
+  pictured** ("A puzzle kept secret for now"; a result added with the reader has a whole sentence of its own, `notifications.time_added_with_you_secret`, in its push too) - `puzzle_is_secret` = `PuzzleSecrecy` or any future `hide_until` (an
   approved puzzle hidden by hand too: the old row printed only the brand). Names and texts are escaped by hand where a
   translation prints with `raw` (`HtmlEscapingCanaryTest`).
 - **Width**: the rows look at their list's own width (container query), not the screen's: under 380 px a pill keeps only
@@ -246,6 +246,8 @@ topic. A new `PushCategory` or a new field gets its place there, else `Notificat
 `ShownNotificationKinds` leaves out what the player hides everywhere (applause, comments), questions and the activity e-mail while they are not
 open for them; the topic's line then does not name applause and comments either.
 
+**Quiet notices** ("A puzzle from your wishlist is offered") are off until the player says yes, also in the bell: `quiet-notices.md`.
+
 **"New times from people you follow"** (`feed_settings.notify_followed_times`, 2026-12-19 - an organiser who follows many puzzlers lost "your
 suggestion was accepted" among their times): off in the bell = `NotifyWhenPuzzleSolved` writes no row and asks for no push, from then on (older
 rows stay). A result the reader is a member of still comes - nothing else says it was added to their profile. Home's Following is not touched. The
@@ -253,11 +255,14 @@ phone's switch (push category `followed`) is off by default, so the choices are:
 time is not shown to who switched them off (`followed_times_in_bell()`). An "off" that is stored for the phone is left as it is: whether it was
 meant or came with an older form cannot be told, and guessing would send somebody a push for every time.
 
-**"On the lock screen"** (apps from 1.6.0, bridge component `live-card`, docs/features/mobile-apps/lock-screen.md "The website's side"): not a
+**"Results added with you"** (push category `added_with_you`, 2026-12-31) stands under "Puzzling together", always on in the bell. It is off for whoever
+had "Puzzling together" off, until they touch one of the two (push-notifications.md "A result added with you").
+
+**"On the lock screen"** (apps from 1.6.0, bridge component `live-card`, docs/features/mobile-apps/lock-screen.md "The website's side"; our pushes ask it too, `StopwatchCards::push()`): not a
 notification, but this is where a player looks for it. `NotificationTopic::LockScreen` has no push category and no field of the bell: its
 switches are `LockScreenSwitch` (Running stopwatch, Your competitions, Your best time beside the clock), all on by default, stored in
 `push_settings.lock_screen` by `EditLockScreenSettings` with "only what was flipped" as everywhere (`PostedSwitches`). "Your competitions" is
-stored but not shown before there is such a card (`LockScreenSwitch::isOffered()`). On the web and in an older app the topic is not listed and its
+shown while our server sends such cards (`LIVE_CARD_PUSHES`, `ShownNotificationKinds`), and only then the topic's line names them. On the web and in an older app the topic is not listed and its
 address is a 404. The page says what the app told it when the phone itself forbids the cards; a switch turned off takes the card, or the best
 time on it, away at once.
 
@@ -384,6 +389,8 @@ dot for new finishes only (`dot` / `dotLabel` of the Notifications button, mobil
 older app builds draw the number alone.
 
 `countUnreadForPlayer()` counts one list or both, up to the cap: how many new times the line says.
+
+The conditions of the quiet notices are asked by a second statement, only for a reader with such a line unread (docs/features/quiet-notices.md).
 
 - **Until 2026-12-17** the bell was that count: an index-only scan of `custom_notification_unread`, 0.08 ms however many
   (2026-10-26), as long as the table's visibility map is current. So `notification` is vacuumed and analyzed every ~1 % of

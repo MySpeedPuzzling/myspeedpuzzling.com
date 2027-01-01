@@ -196,6 +196,12 @@ readonly final class RankingReader
         $alike = [];
 
         foreach ($people as $personId => $person) {
+            if ($person['nameHidden']) {
+                $names[$personId] = $this->getPublicParticipantNames->hiddenName();
+
+                continue;
+            }
+
             $name = $person['name'];
 
             foreach ($person['shorteningEvents'] as $eventId) {

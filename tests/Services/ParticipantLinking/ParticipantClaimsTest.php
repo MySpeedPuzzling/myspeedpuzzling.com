@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Message\ClaimParticipant;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\WithdrawParticipantLinkRequest;
+use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Query\GetScanClaimTarget;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionParticipantFixture as Wjpc;
@@ -109,6 +111,25 @@ final class ParticipantClaimsTest extends KernelTestCase
 
         self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->linkedPlayer(Wjpc::PARTICIPANT_CONNECTED));
         self::assertSame('dispute', $this->requests()[0]['kind']);
+    }
+
+    /** hidden-names.md: a page that offers the name would tell it, one that refuses "nobody of that name" would lie */
+    public function testAHiddenNameIsClaimedThroughTheOrganiserOnly(): void
+    {
+        $scan = self::getContainer()->get(GetScanClaimTarget::class);
+        $names = self::getContainer()->get(GetCompetitionParticipants::class);
+        $userId = $this->database->fetchOne('SELECT user_id FROM player WHERE id = ?', [PlayerFixture::PLAYER_ADMIN]);
+        self::assertIsString($userId);
+        self::assertTrue($scan->offersClaim(self::EVENT, Wjpc::PARTICIPANT_UNCONNECTED, $userId));
+        self::assertTrue($names->isPickable(self::EVENT, Wjpc::PARTICIPANT_UNCONNECTED));
+
+        $this->database->executeStatement('UPDATE competition_participant SET name_hidden_at = ' . TestClock::SQL_NOW . ' WHERE id = ?', [Wjpc::PARTICIPANT_UNCONNECTED]);
+
+        self::assertFalse($scan->offersClaim(self::EVENT, Wjpc::PARTICIPANT_UNCONNECTED, $userId));
+        self::assertFalse($names->isPickable(self::EVENT, Wjpc::PARTICIPANT_UNCONNECTED));
+        self::assertSame(ClaimOutcome::AskOrganiser, $this->claim(PlayerFixture::PLAYER_ADMIN, Wjpc::PARTICIPANT_UNCONNECTED));
+        self::assertNull($this->linkedPlayer(Wjpc::PARTICIPANT_UNCONNECTED));
+        self::assertSame([], $this->requests());
     }
 
     public function testARemovedParticipantIsNotAvailable(): void

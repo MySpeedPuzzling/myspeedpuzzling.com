@@ -38,8 +38,8 @@ class ParticipantLinkLog
         #[Immutable]
         #[Column(type: UuidType::NAME)]
         public UuidInterface $participantId,
-        // The organiser's name of the person at the time
-        #[Immutable]
+        // The organiser's name of the person at the time - or what stands in its place once it was deleted for good
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column]
         public string $participantName,
         // Null only for `invitation_sent` - the person invited is linked to nobody
@@ -65,5 +65,13 @@ class ParticipantLinkLog
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $at,
     ) {
+    }
+
+    /**
+     * On the person's formal request (hidden-names.md "Deleting a name"): the log keeps what happened, not to whom
+     */
+    public function deleteParticipantName(string $deletedName): void
+    {
+        $this->participantName = $deletedName;
     }
 }

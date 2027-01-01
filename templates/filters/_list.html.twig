@@ -146,7 +146,7 @@
                 {% set field %}
                     {% set options %}<option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>{% endset %}
                     {{ include('filters/_select.html.twig', {
-                        attributes: {'data-collection-filter-target': line.target, 'data-action': 'change->collection-filter#filter', 'aria-label': line.label|trans, 'data-count-words': browser_translation(unit == 'offers' ? 'puzzler_offers.badge' : 'puzzle_box.count')|json_encode},
+                        attributes: {'data-collection-filter-target': line.target, 'data-action': 'change->collection-filter#filter', 'aria-label': line.label|trans, 'data-count-words': browser_translation(unit == 'offers' ? 'puzzler_offers.badge' : 'puzzle_box.count')|json_encode, 'data-logos': line.key == 'brand' ? brand_logos()|json_encode : null},
                         options: options,
                     }, with_context = false) }}
                 {% endset %}

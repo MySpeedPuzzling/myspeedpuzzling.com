@@ -46,6 +46,13 @@ return App::config([
                 'limit' => 3000,
                 'interval' => '10 minutes',
             ],
+            // The code of a shared stopwatch (docs/features/stopwatch.md "Joining"): only codes that open nothing count. Against
+            // noise, nobody guesses 128 random bits: a whole club behind one address may scan a code that just ran out
+            'stopwatch_join_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 300,
+                'interval' => '10 minutes',
+            ],
             'online_join_email' => [
                 'policy' => 'sliding_window',
                 'limit' => 5,
@@ -356,6 +363,13 @@ return App::config([
                 'limit' => 30,
                 'interval' => '10 minutes',
             ],
+            // Somebody adds several results with the same partner in a row: one push in 10 minutes per receiver and saver, the bell
+            // has them all (push-notifications.md "A result added with you")
+            'push_added_with_you' => [
+                'policy' => 'fixed_window',
+                'limit' => 1,
+                'interval' => '10 minutes',
+            ],
             // A comment push at most every 10 minutes per receiver and result (the bell row carries the rest) ...
             'push_comments_per_result' => [
                 'policy' => 'fixed_window',
@@ -424,6 +438,13 @@ return App::config([
             'push_register' => [
                 'policy' => 'sliding_window',
                 'limit' => 30,
+                'interval' => '1 hour',
+            ],
+            // The token of a lock screen card (RegisterLiveCardTokenController per player, TakeLiveCardTokenController per installation):
+            // one per started stopwatch, again when Apple changes it
+            'live_card_token' => [
+                'policy' => 'sliding_window',
+                'limit' => 60,
                 'interval' => '1 hour',
             ],
             // "Send me a new code" and correcting an address that bounced - authenticated, so the account is the key

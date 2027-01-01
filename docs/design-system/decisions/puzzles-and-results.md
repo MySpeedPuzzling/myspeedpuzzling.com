@@ -1046,6 +1046,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** the template counted letters and moved "You" away from 15 on. Names of 14 letters were cut on a computer ("Sarah Willia…"),
   names of 12 on a small phone, and names of 20 lost "You" from their side although there was room.
 - **Why this one:** the room depends on the letters, the column, the sign and the word itself ("You", "Vous", "あなた"). A name is never cut because of it.
+- **One distance** between the name and "You" in lists of times, on boards, in rounds and standings: .375rem, 6 px at normal letters. In the standings it was 3 px at every size of letters, so with large ones the two touched. An event's bracket and the standings of online events still have the 3 px.
 - **Turned down:** another number of letters. "You" before the facts on a tablet: there the row kept its height, but only a count could say when.
 
 ### Large letters, a row of a round stands on two storeys (31 December, coordinator)

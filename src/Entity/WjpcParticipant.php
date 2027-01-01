@@ -34,8 +34,9 @@ class WjpcParticipant
         #[Immutable]
         #[Column(type: UuidType::NAME, unique: true)]
         public UuidInterface $id,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column]
-        readonly public string $name,
+        public string $name,
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column]
         public string $country,
@@ -47,6 +48,14 @@ class WjpcParticipant
         #[Column(nullable: true)]
         readonly public null|int $year2022Rank = null,
     ) {
+    }
+
+    /**
+     * The person's name was deleted for good (hidden-names.md "Deleting a name")
+     */
+    public function deleteName(string $deletedName): void
+    {
+        $this->name = $deletedName;
     }
 
     public function connect(Player $player, DateTimeImmutable $connectedAt): void

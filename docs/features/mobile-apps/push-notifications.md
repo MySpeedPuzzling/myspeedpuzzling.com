@@ -16,13 +16,17 @@ and its body is the message text, like any messenger (no "says:").
 | `messages` | chat messages of accepted conversations, `NewConversationRequest` | on |
 | `marketplace` | lending (`Puzzle*`), `RateYourTransaction`, borrow and listing requests | on |
 | `together` | partner finder, guest links, pair/team renamed, group time edited | on |
+| `added_with_you` | "X added your shared result for Y" (`TimeAddedWithYou`, "A result added with you" below; opens the result) - Android: in the channel of `together` | on |
 | `events` | official results, event result claims, participant linking, spreadsheet imports, unlisted puzzles found, "Your time-lapse is ready" (`OnlineTimelapseReady`) | on |
 | `waitlist` | "You have a spot at …" (`SpotGiven`, registration.md "A spot from the waitlist") - Android: in the channel of `events` | on |
 | `round_soon` | "Your round starts soon" (`RoundStartsSoon`, `docs/features/event-reminders.md`) - Android: `events`; worth delivering for 15 minutes | on |
 | `stopwatch_running` | "Your stopwatch is still running" (`StopwatchStillRunning`, `docs/features/stopwatch.md` "Still running") - Android: `events` | on |
+| `wishlist_offers` | an offer of a puzzle on the player's wishlist (`WishlistOffers`, `docs/features/quiet-notices.md`) - Android: `marketplace`; worth delivering for 6 hours, never past 22:00 of the reader | **off** |
+| `month_ready` | the player's finished month (`MonthReady`, `docs/features/quiet-notices.md`) - Android: `events`; worth delivering for 6 hours, never past 22:00 of the reader | **off** |
+| `year_ago` | a result of the player's own from the same day of an earlier year (`YearAgo`, `docs/features/quiet-notices.md`) - Android: `events`; worth delivering for 6 hours, never past 22:00 of the reader | **off** |
 | `event_tomorrow` | "Your event is tomorrow" (`EventTomorrow`, same doc) and "Something changed at your event" (`EventChanged`, `docs/features/event-changed.md`) - Android: `events`; worth delivering for 6 hours | on |
 | `catalogue` | change/merge request decided, change of a box decided, "Same box" answered, moderator role / invitation | on |
-| `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications; opens the list of times) and "added your shared result" for a partner who follows them (`TimeAddedWithYou`, the same words and switch; opens the bell) | **off** |
+| `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications; opens the list of times), never to somebody who is in the result | **off** |
 
 The switches live in **Settings → Notifications** (`push_notification_settings`, `/en/notification-settings` since 2026-12-12 - the old
 `/en/push-notifications` answers 301), on the page of the kind's topic since 2026-12-31, together with the kind's switches of the bell and the
@@ -36,12 +40,32 @@ change anything).
 Not pushed: feature-request and collection comments (they have no notification type), team chat of competitions,
 newsletters, anything promotional.
 
+### A result added with you (2026-12-31)
+
+Jan: somebody saved a pair or team result, and everybody else in it hears of it on the phone, not only who follows somebody in the group. It
+was part of `followed` before, which is off by default.
+
+- **Who:** everybody who gets the bell row (`NotifyWhenPuzzleSolved`), so never who saved it and never who blocks somebody in the group. One
+  push for one result: a member is never asked as a follower too.
+- **The bell only:** imports, several marked as solved and official times saved together (they have no such row at all), a later edit (its own
+  row, `GroupSolvingTimeEdited`, kind `together`), an online round's result that goes to the profiles by itself (the phone may still be
+  the camera; until after 28 February 2027, docs/TODO.md), and a result solved more than 7 days ago. Without a day it is told; known to its month or year
+  only, it is old once that month or year ended more than 7 days ago.
+- **A hidden result** is told when it is shown, whatever its own day (`PushTimeAddedWithYou::$wasHidden`): nobody could hear of it before.
+- **Several in a row:** one push in 10 minutes per receiver and saver (`push_added_with_you`), the bell has them all. Asked after
+  everything below, so a result nobody is told about takes nobody's place (only the player's burst limit comes later). Hidden results shown together are one push that way.
+- **Asked when it is sent** (`PushTimeAddedWithYouHandler`): the result is still there and they are still in it, the row is not read, no block in
+  either direction. A private player is "A puzzler", a puzzle kept secret has no name and no link, as on the bell row.
+- **The switch follows "Puzzling together" until one of them is touched** (`PushCategory::isOnIn()`): that one said "results others add with you" before.
+  Whoever had it off keeps the new one off. The first tap on "Puzzling together" stores the new one as it stood on the page
+  (`PushSettings::change()`), so from then on each is on its own.
+
 ## How it flows
 
 1. `Notification` records `NotificationCreated` (an `EntityWithEvents`, so it reaches Messenger after the flush, `async`
-   like every `Events\*`). Followed-player times are inserted in bulk with SQL, so `NotifyWhenPuzzleSolved` dispatches
-   one `PushFollowedPlayerTime` itself. Chat: a second handler of `ChatMessageSent` (`PushOnChatMessageSent`).
-2. `PushOnNotificationCreated` / `PushOnChatMessageSent` / `PushFollowedPlayerTimeHandler` (async, read only): the
+   like every `Events\*`). The rows about an added time are inserted in bulk with SQL, so `NotifyWhenPuzzleSolved`
+   dispatches `PushTimeAddedWithYou` (who is in it) and `PushFollowedPlayerTime` (the followers) itself. Chat: a second handler of `ChatMessageSent` (`PushOnChatMessageSent`).
+2. `PushOnNotificationCreated` / `PushOnChatMessageSent` / `PushTimeAddedWithYouHandler` / `PushFollowedPlayerTimeHandler` (async, read only): the
    device lookup comes first (`GetPushTargets::devicesFor()` - most players have no app, that lookup is all they cost);
    then skip when the category is off, the notification was read in the meantime, anyone the row names is blocked
    either way (`GetUserBlocks::blockedEitherWay()` - the worker has no viewer, `HiddenPlayers` hides nobody there), or
@@ -86,9 +110,9 @@ are `info` (routine: uninstalled apps); a configuration error (403 from APNs, 40
   *without* the framework logger. The framework client logs `Request: "POST …/3/device/<token>"` at info on
   `http_client`, which reaches Sentry breadcrumbs and, flushed by any warning, Loki.
 - **Exception messages**: the clients log the exception class and a message with the token replaced, never the object.
-- **Messenger serialization**: `GenericObjectSerializer` redacts `token` of `RegisterPushDevice` / `RemovePushDevice`.
-- **Sentry**: `PushTokenSentryScrubber` (in `SentryBeforeSend` and `before_breadcrumb`) withholds the register body's
-  `token` and replaces anything shaped like a token (`/3/device/<hex>`, 64-200 hex, `…:APA91…`) in exception values,
+- **Messenger serialization**: `GenericObjectSerializer` redacts `token` of `RegisterPushDevice` / `RemovePushDevice`, and `token` + `secretHash` of the lock screen cards' messages.
+- **Sentry**: `PushTokenSentryScrubber` (in `SentryBeforeSend` and `before_breadcrumb`) withholds the `token` in a body of
+  `/native/push/` and `/native/live-card/` and replaces anything shaped like a token (`/3/device/<hex>`, 64 hex or more, `…:APA91…`) in exception values,
   the message and breadcrumbs.
 - Guarded by `PushTokensNeverLoggedTest`: a real HttpClient against a real local server (`php -S`) with a real
   Monolog logger - and a control case showing a client with the framework logger *does* log the token.
@@ -169,6 +193,83 @@ sandbox), app version, created / last registered (`last_seen_at` moves only on a
 - **Account deletion**: the foreign key.
 - **Dead tokens**: see above - the provider's answer is the only clean-up; FCM expires tokens inactive for 270 days and
   then answers `UNREGISTERED`, which removes the row.
+
+## Lock screen cards: which phones hear of a change
+
+A stopwatch that is started, stopped, continued, saved, reset, renamed or gets another puzzle on one device changes the card
+(`lock-screen.md`) on the player's other phones. The two platforms are found in two ways, because only Apple gives a card an address of
+its own:
+
+| | iPhone | Android |
+|---|---|---|
+| Where we can reach a card | `LiveCardToken`: installation, player, environment, card id, token. One row per installation and card | nowhere: no card tokens exist. The phone's own push token, `PushDevice` |
+| How a change finds the phones | **by the card's id** (`LiveCardTokenRepository::findAllOfCard()`), whoever the phones belong to | **by the player of the stopwatch** (`PushDeviceRepository::findAllOfPlayer()`), platform Android, app 1.6.0 or newer (`PushDevice::drawsLiveCards()`) |
+| Does the phone show the card? | yes, otherwise it had told no token | not known; the app ignores an `update` of a card it does not have |
+| Needs notifications allowed | no | yes: without them there is no `PushDevice` |
+| Sent by | `ApnsClient::sendLiveCard()`: `liveactivity`, `event` update / end, `content-state` = the whole card | `FcmClient::sendLiveCard()`: `data` only, key `live_card`, JSON text |
+| The card of a stopped stopwatch | our `end` two hours after the Stop (`EndStoppedStopwatchCard`), **to the phone that stopped it too** | goes by itself (`goneAtMs`) |
+| After the end | the token's row is removed | the device stays |
+
+So the day a stopwatch belongs to several people, the iPhones of all of them are found as they are; Android needs the players of
+the stopwatch in `SendStopwatchCardsHandler` instead of its one owner.
+
+**The way of a change**: `Stopwatch` records `StopwatchChanged` / `StopwatchDeleted` (one per change, no handler of the stopwatch knows about
+cards) → `TellPhonesOfStopwatchChange`, in the same request, reads the installation from the cookie `msp_push_installation`: that phone's
+page told its app already, with the moment of the tap → `SendStopwatchCards` (queued) finds the phones → one `DeliverLiveCard` per
+phone (`HandledOutsideTransaction`, the retries of `DeliverPush`).
+
+- **The words are made when it is sent**, for the player signed in on that phone (`StopwatchCards::push()`): their language, best time and
+  switches, a puzzle that is secret at that moment. A change queued before a newer one is not sent any more (`rev`), nor one older than 8 hours.
+- **"May this player open this stopwatch?"** is asked in one place, `StopwatchCardAccess`, by the rule of the stopwatch itself
+  (`GetStopwatch::byId()` with the player's id, the read side of `Stopwatch::isUsedBy()`): when a token is told and again when a push goes.
+  No longer theirs, saved or deleted = the card gets an `end` that names nothing.
+- **`timestamp` is the server's now**, never the tap's moment: an iPhone drops a push older than the card's last change.
+- **Tokens** come through the page (`POST /native/live-card/register`, `RegisterLiveCardTokenController`) or, while no page is open, from the app
+  itself (`POST /native/live-card/token`, `TakeLiveCardTokenController`: no session, `Authorization: Bearer <secret>`). The secret is new with every
+  registration of the token that starts cards and only its SHA-256 is kept, beside that token (card id `start`). A card its player may not
+  have, or one that is over, is answered as taken and not kept: 401 would cost the app its secret, anything else would be asked again.
+- **The page tries again** (`assets/live_card_tokens.js`): the app hands a token out once per launch and cannot tell whether it got
+  through, so it waits in `localStorage`, for this player only, until the server took it.
+- **Tokens go** with a sign-out, a new password, "Remove" of the phone, another player signing in on it, the account (foreign key), the
+  end of the card, and when Apple says they are dead. What nobody ended is pruned by the next registration: a card after 2 days, a phone after a year.
+- **Off until switched on**: `LIVE_CARD_PUSHES` (`docs/features/feature_flags.md`). While it is off a stopped card can stay on an iPhone for up
+  to 8 hours, and a change made elsewhere shows once the app is opened.
+- Never in a log, in Sentry or in a failed message: tokens, the secret and its hash (`PushTokensNeverLoggedTest`).
+- Pins: `LiveCardPushesTest`, `LiveCardTokenTest`, `StopwatchCardComposerTest` (the page's card and the server's card are the same,
+  `tests/fixtures/live-card-cases.json`).
+
+## The card of a round
+
+`lock-screen.md` "A round" says what is on it. One row per round, `round_card`: what the phones were told last, the counter (`rev`, never back)
+and when the round is looked at again.
+
+**One look, one chain** (`LookAtRoundCard`): the reminder job (`SendEventReminders`, 15 minutes before) and every change of the round's
+stopwatch (`RoundStopwatchChanged`) queue one message, whatever the size of the hall. The look compares the round with what was said:
+
+- the clock moved, stopped or set back, or the results are out: told at once;
+- anything else (a count, a table, a name): at most once a minute, and nothing when nothing changed;
+- then it plans the next look, in a minute or right at the next start or end. So a scheduled start and a new table need no hook of their own.
+  A look that is not the planned one does nothing: there is never a second chain. A lost one is taken up by the reminder job after 3 minutes.
+
+**The phones**: iPhones by the token of this round's card, else by the one that starts cards; Androids from 1.6.0 on by the player's device.
+Up to 100 of them share one `DeliverRoundCards`, which asks again who may have the card, writes each in the language of its player
+and sends them side by side. A busy provider is asked again after 30 seconds, 2 and 8 minutes, only for the phones that failed.
+
+**One alert, never two**: an iPhone that can start cards hears "Your round starts soon" with the card itself (Apple starts none without an
+alert), with a sound only when that reminder is on, and gets no ordinary push. When Apple does not take the card it gets the ordinary push after all
+(`RemindOfRoundWithoutCard`). Android gets the ordinary push and the card without a sound.
+
+**Again at the start** (`start`): whoever has the card takes it as an update, whoever missed it gets it now. **An end** goes to
+iPhones; an Android card carries its own `goneAtMs` and is told only when the round lost its clock - as an `update` whose time is over, because
+an `end` would keep the card of a round that is started again away for good.
+
+**What a round costs**: about one request per phone and minute in which the count changed. 300 phones and 90 minutes: at most 28,000
+(16,000 with a hall that finishes in the second half), in groups of 100. Counts go with Apple's priority 5, outside the app's budget. Where the
+site keeps the results back (`LiveResultsBeforePublishing`) there is no count to tell: about 1,200, and once the time is up 300 a minute while
+times are being entered. Measured with 300 phones, Apple and Google answered by a double: a look 20-50 ms and 11 statements, a hundred phones
+25-60 ms and 4 statements, the organiser's press one queued message.
+
+Behind `LIVE_CARD_PUSHES`; off, the reminders are what they were. Pins: `RoundCardsTest`.
 
 ## The bridge component `push`
 

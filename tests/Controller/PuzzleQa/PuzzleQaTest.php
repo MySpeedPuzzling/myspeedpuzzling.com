@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\PuzzleQa;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Query\GetPuzzleQa;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -208,6 +209,36 @@ final class PuzzleQaTest extends WebTestCase
             self::assertSame('Start with the border.', $field->text());
             self::assertNull($field->attr('data-controller'), $address);
         }
+    }
+
+    /**
+     * Over a saved text leaving asks "Leave without saving?", on the page of the apps and in the window; a form that starts
+     * empty keeps its words and asks nothing (docs/design-system/windows.md "Leaving with something not saved")
+     */
+    public function testOnlyEditingAsksBeforeLeaving(): void
+    {
+        $question = $this->seed('question', PlayerFixture::PLAYER_REGULAR, 'Hard?');
+        $puzzle = '/en/puzzle/' . self::PUZZLE;
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $window = ['HTTP_TURBO_FRAME' => 'modal-frame'];
+
+        foreach (['/questions/ask', '/tip', '/questions/' . $question] as $form) {
+            self::assertCount(0, $this->browser->request('GET', $puzzle . $form)->filter('[data-controller~="leave-question"]'), $form);
+            self::assertCount(0, $this->browser->request('GET', $puzzle . $form, server: $window)->filter('[data-controller~="leave-question"]'), $form . ', the window');
+        }
+
+        $edit = '/en/puzzle-qa/' . $this->seed('tip', PlayerFixture::PLAYER_WITH_STRIPE, 'Start with the border.') . '/edit';
+        $asks = '[data-controller~="leave-question"]:not([data-leave-question-refused-value]) ';
+
+        foreach ([$edit, $puzzle . '/tip'] as $form) {
+            $page = $this->browser->request('GET', $form);
+            self::assertCount(1, $page->filter($asks . '#qa-form-text'), $form);
+            self::assertStringContainsString('Leave without saving?', $page->filter($asks . 'template')->html(), $form);
+            self::assertCount(1, $this->browser->request('GET', $form, server: $window)->filter('#modal-frame > [data-modal-size][data-controller="leave-question"] #qa-form-text'), $form . ', the window');
+        }
+
+        $refused = $this->browser->request('POST', $edit, ['text' => '', 'language' => 'en', '_token' => $this->browser->request('GET', $edit)->filter('input[name="_token"]')->attr('value')]);
+        self::assertCount(1, $refused->filter('[data-leave-question-refused-value="true"] #qa-form-text'), 'Not saved: leaving asks');
     }
 
     public function testATextTooLongIsRefusedWithTheTextKept(): void
@@ -833,6 +864,32 @@ final class PuzzleQaTest extends WebTestCase
         }
 
         self::assertSame(['feed-question-' . $oldest], $cards('/en/hub'));
+    }
+
+    /**
+     * The third step stands inside the second one: a name both have would put it in the place of the rows shown before
+     */
+    public function testEveryStepOfTheListHasAFrameOfItsOwn(): void
+    {
+        for ($i = 0; $i < GetPuzzleQa::LIST_PAGE * 2 + 5; $i++) {
+            $this->seed('question', PlayerFixture::PLAYER_WITH_STRIPE, 'Question number ' . $i);
+        }
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=questions');
+        $rows = $crawler->filter('.qa-list > .qa-item')->count();
+
+        foreach ([20, 40] as $from) {
+            $frame = 'qa-list-from-' . $from;
+            $link = $crawler->filter('turbo-frame#' . $frame . ' a.show-more-button');
+            self::assertSame($frame, $link->attr('data-turbo-frame'));
+            $crawler = $this->browser->request('GET', (string) $link->attr('href'), server: ['HTTP_TURBO_FRAME' => $frame]);
+            self::assertCount(1, $crawler->filter('body > turbo-frame#' . $frame), 'the answer has the frame that asked, and no page around it');
+            $rows += $crawler->filter('.qa-list > .qa-item')->count();
+        }
+
+        self::assertSame(GetPuzzleQa::LIST_PAGE * 2 + 5, $rows);
+        self::assertCount(0, $crawler->filter('.show-more-button'));
     }
 
     /**

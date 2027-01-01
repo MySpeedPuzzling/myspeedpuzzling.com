@@ -107,6 +107,7 @@ SQL,
                     $viewerPlayerId,
                     $names,
                     $member['player_name'],
+                    $member['name_hidden'],
                 ),
                 $row['members'],
             );
@@ -125,7 +126,7 @@ SQL,
             }
 
             $lineupId = CompetitionLineupId::of($competitionId, array_column($row['members'], 'participant_id'));
-            $teamName = $row['team_name'] !== null && trim($row['team_name']) !== '' ? $names->teamName($row['team_name']) : null;
+            $teamName = $row['team_name'] !== null && trim($row['team_name']) !== '' ? $names->teamName($row['team_name'], $row['members']) : null;
 
             // Rows come in schedule order: the latest round's team name wins (the line-up page's header)
             // Every team name it played under is searchable, the tables of all its rounds in schedule order
@@ -229,16 +230,19 @@ SQL,
     /**
      * Everybody going and every pair/team with its members - one statement; pairs/teams in schedule order of their rounds.
      *
-     * @return list<array{kind: string, id: string, category: null|string, team_name: null|string, members: list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_is_private: null|bool}>, tables: list<array{number: int, label: null|string, round: string}>}>
+     * @return list<array{kind: string, id: string, category: null|string, team_name: null|string, members: list<array{participant_id: string, name: string, name_hidden: bool, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_is_private: null|bool}>, tables: list<array{number: int, label: null|string, round: string}>}>
      */
     private function entrants(string $competitionId): array
     {
         $private = $this->privateProfileAccess->sqlIsPrivate('player');
         // No avatar: hundreds of pictures would be most of what a phone at the venue loads
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('cp');
+        $nameOrder = GetPublicParticipantNames::sqlOrder('cp');
         $member = <<<SQL
 json_build_object(
     'participant_id', cp.id,
     'name', cp.name,
+    'name_hidden', {$nameHidden},
     'country', cp.country,
     'player_id', player.id,
     'player_name', player.name,
@@ -285,7 +289,7 @@ SELECT
     cr.name AS round_name,
     cr.id AS round_id,
     (
-        SELECT json_agg({$member} ORDER BY cp.name, cp.id)
+        SELECT json_agg({$member} ORDER BY {$nameOrder}, cp.id)
         FROM competition_participant_round m
         INNER JOIN competition_participant cp ON cp.id = m.participant_id AND cp.deleted_at IS NULL
         LEFT JOIN player ON player.id = cp.player_id
@@ -306,7 +310,7 @@ SQL,
 
         foreach ($rows as $row) {
             /** @var array{kind: string, id: string, category: null|string, team_name: null|string, members: null|string, tables: null|string} $row */
-            /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_is_private: null|bool}> $members */
+            /** @var list<array{participant_id: string, name: string, name_hidden: bool, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_is_private: null|bool}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
             /** @var list<array{number: int, label: null|string, round: string}> $tables */
             $tables = $row['tables'] !== null ? json_decode($row['tables'], true, flags: JSON_THROW_ON_ERROR) : [];

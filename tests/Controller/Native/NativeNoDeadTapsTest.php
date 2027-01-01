@@ -22,6 +22,7 @@ final class NativeNoDeadTapsTest extends WebTestCase
 {
     /** Turbo-less layouts that no app link reaches - route-less or outside the WebView (with the reason) */
     private const array TURBOLESS_WITHOUT_A_ROUTE_OF_THEIR_OWN = [
+        'puzzle_chess/copy.html.twig' => 'puzzle chess without a signal: fetched by the website\'s service worker, which the apps do not run - no page links to it',
         'native/confirm_sign_in.html.twig' => 'the system browser\'s page of the social sign-in',
         'native/auth_callback.html.twig' => 'the system browser\'s page of the social sign-in (native_auth_callback / native_auth_start), never a link in an app page',
         'native/browser_ticket_used.html.twig' => 'the system browser\'s page of a used one-time link (native_browser_ticket_open, listed)',

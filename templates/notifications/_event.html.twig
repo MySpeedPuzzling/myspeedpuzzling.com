@@ -243,6 +243,25 @@
     {%- set testid = 'stopwatch-running-notification' -%}
     {%- set who = {name: null, icon: 'time'} -%}
     {%- set text = m.sentence(path('stopwatch', {stopwatchId: n.stopwatch.id}), ('stopwatch.still_running.' ~ (n.stopwatch.name is null ? 'unnamed' : 'named'))|trans({'%name%': n.stopwatch.name})) -%}
+{%- elseif n.wishlistOffers is not null -%}
+    {#- Offers of puzzles on their wishlist (docs/features/quiet-notices.md) - no seller is named -#}
+    {%- set testid = 'wishlist-offers-notification' -%}
+    {%- set who = {name: null, icon: 'offer'} -%}
+    {%- set offers = n.wishlistOffers -%}
+    {%- set sentence -%}{{ ('quiet_notice.wishlist_offers.line.' ~ offers.words)|trans({'%puzzle%': '<b>' ~ offers.name|e ~ '</b>', '%count%': offers.count})|raw }}{%- endset -%}
+    {%- set text = m.sentence(offers.count == 1 ? path('marketplace_puzzle', {puzzleId: offers.puzzleId}) : path('marketplace', {onMyWishlist: 1}), sentence) -%}
+{%- elseif n.notificationType.value == 'MonthReady' -%}
+    {#- "Your December is ready" (docs/features/quiet-notices.md): the month's page (docs/features/month-recap.md) -#}
+    {%- set testid = 'month-ready-notification' -%}
+    {%- set who = {name: null, icon: 'bi-images'} -%}
+    {%- set month = month_recap_told(n.notifiedAt) -%}
+    {%- set text = m.sentence(path('month_recap', {month: month.month}), 'month_recap.card.title'|trans({'%month%': month.name})) -%}
+{%- elseif n.notificationType.value == 'YearAgo' -%}
+    {#- An own result of the same day of an earlier year (docs/features/quiet-notices.md): read days later, so by its date and never "today" -#}
+    {%- set testid = 'year-ago-notification' -%}
+    {%- set who = {name: null, icon: 'cal'} -%}
+    {%- set sentence -%}{{ 'quiet_notice.year_ago.line'|trans({'%puzzle%': '<b>' ~ n.yearAgo.puzzleName|e ~ '</b>', '%date%': n.yearAgo.finishedOn|format_date('long')|e})|raw }}{%- endset -%}
+    {%- set text = m.sentence(path('puzzle_result_detail', {timeId: n.yearAgo.timeId}), sentence) -%}
 {%- elseif n.isEventReminderNotification or n.isEventChangedNotification -%}
     {#- The reader's round soon, their event tomorrow (docs/features/event-reminders.md), what changed there (event-changed.md) -#}
     {%- set testid = n.isEventChangedNotification ? 'event-changed-notification' : 'event-reminder-notification' -%}
@@ -469,9 +488,12 @@
     {%- set kind = 'time-with-you' -%}
     {%- set who = n.targetPlayerIsPrivate ? {name: null, hidden: true} : target_who -%}
     {%- set by = n.targetPlayerIsPrivate ? 'secret_puzzler_name'|trans|e : target_html -%}
-    {%- set about = n.puzzleIsSecret ? 'insights.rating.strips.secret'|trans|e : m.go(path('puzzle_result_detail', {timeId: n.resultTimeId}), n.puzzleName, 'modal-frame') -%}
     {%- set text -%}
-        {{ 'notifications.time_added_with_you'|trans({'%name%': by, '%puzzle%': about})|raw }}
+        {%- if n.puzzleIsSecret -%}
+            {{ 'notifications.time_added_with_you_secret'|trans({'%name%': by})|raw }}
+        {%- else -%}
+            {{ 'notifications.time_added_with_you'|trans({'%name%': by, '%puzzle%': m.go(path('puzzle_result_detail', {timeId: n.resultTimeId}), n.puzzleName, 'modal-frame')})|raw }}
+        {%- endif -%}
         {%- if n.time is not null %}<span class="ntf-about"><span class="ntf-time">{{ n.time|puzzlingTime }}</span></span>{% endif -%}
     {%- endset -%}
     {%- set image = n.puzzleIsSecret ? null : n.puzzleImage -%}

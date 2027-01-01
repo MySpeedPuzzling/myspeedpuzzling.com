@@ -239,6 +239,7 @@ readonly final class VenueTeamWriter
                 }
 
                 if ($somebodyElse === false) {
+                    $this->roundRegistrations->teamIsDissolved($team, $this->participantRoundRepository->findByTeam($team));
                     $this->teamRepository->delete($team);
                 }
 
@@ -330,6 +331,7 @@ readonly final class VenueTeamWriter
                 $alone[] = $one->participant;
             }
 
+            $this->roundRegistrations->teamIsDissolved($team, $left);
             $this->teamRepository->delete($team);
         }
 

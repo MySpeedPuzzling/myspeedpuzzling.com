@@ -12,6 +12,9 @@ namespace SpeedPuzzling\Web\Results;
  * A payment never moves. It pays for the round it was noted for while they have a place there. Without that place it pays
  * for one other place of theirs that has no payment of its own: the first payment for the place they got first. What is
  * left over is paid ahead - for the next place they get.
+ *
+ * A pair or team registered as a whole is paid once, by its own payment (RegisteredTeam). A place in one is never paid by a
+ * payment for another round; what somebody paid for this very round before they were in the team stays there with them.
  */
 readonly final class RoundPayments
 {
@@ -26,14 +29,15 @@ readonly final class RoundPayments
     /**
      * @param list<string> $placeRoundIds rounds they have a place in, the one they got first first
      * @param list<RoundPayment> $payments the first one first
+     * @param list<string> $wholeTeamRoundIds rounds they have a place in with a pair or team registered as a whole
      */
-    public static function of(array $placeRoundIds, array $payments): self
+    public static function of(array $placeRoundIds, array $payments, array $wholeTeamRoundIds = []): self
     {
         $ofPlaces = [];
         $free = [];
 
         foreach ($payments as $payment) {
-            if ($payment->roundId !== null && in_array($payment->roundId, $placeRoundIds, true)) {
+            if ($payment->roundId !== null && in_array($payment->roundId, [...$placeRoundIds, ...$wholeTeamRoundIds], true)) {
                 $ofPlaces[$payment->roundId] = $payment;
             } else {
                 $free[] = $payment;

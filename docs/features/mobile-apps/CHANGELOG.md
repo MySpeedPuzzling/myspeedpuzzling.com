@@ -12,15 +12,8 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **1.5.0 (January, earlier only for a critical fix; the number is final - Jan, 2026-12-30):** the pages in the look just chosen (built, see
-  below): tried on a real phone before the review
-- **1.6.0 (after 1.5.0; Jan, 2026-12-30):** the running stopwatch and the competition one is in on the lock screen and in the Dynamic
+- **1.6.0 (the next one; Jan, 2026-12-30):** the running stopwatch and the competition one is in on the lock screen and in the Dynamic
   Island, start by voice or button, a switch for each *(both)* - [lock-screen.md](lock-screen.md)
-  - Android, in a draft: the card as a quiet ongoing notification with a running clock, on Android 16 a Live Update with the clock in
-    the status bar; back after a restart of the phone; "Start stopwatch" in the quick settings, and the icon's quick action "Start the
-    stopwatch" really starts it *(Android)* - [lock-screen.md](lock-screen.md) "As built on Android"
-  - The bundled path configuration knows the file of "Add to my calendar": it opens in the phone's browser, which hands it to the
-    calendar. A copy of the server's, which reaches every installed version *(both)* - [event-calendar.md](../event-calendar.md)
 - **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
   there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
   else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first
@@ -28,9 +21,22 @@ request moves its item from here to the version's lines below when it merges; a 
   bars one after the other *(both)* (`onepiece`, Jan's pick)
 - **Later:** a scanner that reads several codes in a row inside the apps; "Add" comes up from the bottom, over the page *(both)*
 
-## 1.5.0 - planned for January 2027, both stores
+## 1.6.0 - planned for January 2027, both stores
 
-Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' own lists joined. What else is meant to go in: "Planned versions" above.
+Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go in: "Planned versions" above.
+
+- On Android: the card as a quiet ongoing notification with a running clock, on Android 16 a Live Update with the clock in
+  the status bar; back after a restart of the phone; "Start stopwatch" in the quick settings, and the icon's quick action "Start the
+  stopwatch" really starts it *(Android)* - [lock-screen.md](lock-screen.md) "As built on Android"
+- The bundled path configuration knows the file of "Add to my calendar": it opens in the phone's browser, which hands it to the
+  calendar. A copy of the server's, which reaches every installed version *(both)* - [event-calendar.md](../event-calendar.md)
+- The QR code of a stopwatch for several people opens in the app, tab Add. Android needs this version (its list of links is part
+  of the app); on the iPhone every installed version does it once the website is out *(both)* -
+  [links-and-quick-actions.md](links-and-quick-actions.md)
+
+## 1.5.0 - public 2026-12-31 on Google Play (build 2310), 2027-01-01 on the App Store (build 1936)
+
+Opened on 2026-12-29 as 1.4.1, the day 1.4.0 came out; 1.5.0 since the phones' own lists joined.
 
 - The lists behind ⋯ and the order of a list as each phone shows them: Apple's own menu at the button, Google's sheet from the
   bottom over the whole screen *(both)* - [action-lists.md](../../design-system/action-lists.md) "In the apps"

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\LiveCard\LiveCardPushSwitch;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
@@ -26,6 +27,7 @@ readonly final class ShownNotificationKinds
         private PuzzleQaFeature $puzzleQaFeature,
         private XpFeatureGate $xpFeatureGate,
         private PlatformDetector $platformDetector,
+        private LiveCardPushSwitch $liveCardPushSwitch,
     ) {
     }
 
@@ -38,6 +40,7 @@ readonly final class ShownNotificationKinds
         $commentsShown = $this->commentsVisibility->forViewer();
         $puzzleQaVisible = $this->puzzleQaFeature->isVisible();
         $activityEmailShown = $this->xpFeatureGate->isVisibleFor($player);
+        $sendsCards = $this->liveCardPushSwitch->isOn;
         $appHasCards = $this->platformDetector->hasBridgeComponent(PlatformDetector::LIVE_CARD_COMPONENT);
 
         return array_values(array_filter(
@@ -45,7 +48,9 @@ readonly final class ShownNotificationKinds
             static fn (NotificationKind $kind): bool => ($topic === null || $kind->topic() === $topic)
                 && match (true) {
                     $kind === NotificationKind::ActivityEmail => $activityEmailShown,
-                    $kind->lockScreen() !== null => $appHasCards && $kind->lockScreen()->isOffered(),
+                    // Only our pushes bring the card of a round
+                    $kind === NotificationKind::LockScreenCompetitions => $appHasCards && $sendsCards,
+                    $kind->lockScreen() !== null => $appHasCards,
                     default => $kind->push()?->shownFor($reactionsShown, $commentsShown, $puzzleQaVisible) ?? true,
                 },
         ));

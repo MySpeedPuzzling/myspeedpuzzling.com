@@ -95,7 +95,7 @@ final class SubmitPuzzleMergeRequestHandlerTest extends KernelTestCase
     {
         $mergeRequestId = Uuid::uuid7()->toString();
 
-        // Submit without source puzzle in duplicatePuzzleIds
+        // Submit without source puzzle in duplicatePuzzleIds, another one twice
         $this->messageBus->dispatch(
             new SubmitPuzzleMergeRequest(
                 mergeRequestId: $mergeRequestId,
@@ -103,16 +103,17 @@ final class SubmitPuzzleMergeRequestHandlerTest extends KernelTestCase
                 reporterId: PlayerFixture::PLAYER_REGULAR,
                 duplicatePuzzleIds: [
                     PuzzleFixture::PUZZLE_1000_05,
+                    PuzzleFixture::PUZZLE_1000_05,
+                    PuzzleFixture::PUZZLE_1000_03,
                 ],
             ),
         );
 
         $mergeRequest = $this->mergeRequestRepository->get($mergeRequestId);
 
-        // Source puzzle should be included automatically
-        self::assertContains(PuzzleFixture::PUZZLE_1000_04, $mergeRequest->reportedDuplicatePuzzleIds);
-        self::assertContains(PuzzleFixture::PUZZLE_1000_05, $mergeRequest->reportedDuplicatePuzzleIds);
-        self::assertCount(2, $mergeRequest->reportedDuplicatePuzzleIds);
+        // Source puzzle should be included automatically. A list without a gap: else the column holds a JSON object, and no
+        // question for a puzzle in it finds it
+        self::assertSame([PuzzleFixture::PUZZLE_1000_04, PuzzleFixture::PUZZLE_1000_05, PuzzleFixture::PUZZLE_1000_03], $mergeRequest->reportedDuplicatePuzzleIds);
     }
 
     public function testExactlyTheseWaitingPuzzlesAreNotFiledAgain(): void

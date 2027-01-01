@@ -236,6 +236,7 @@ $lg-two-storeys: 15rem;
 
         .lg-col-team {
             left: calc(var(--place) - 1px);
+            min-width: var(--name);
         }
 
         @media (max-width: 991.98px) {

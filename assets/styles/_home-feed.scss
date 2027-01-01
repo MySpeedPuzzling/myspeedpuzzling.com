@@ -554,14 +554,14 @@ $hf-chips-fade: 28px;
     // Under the text on every width
     @include any-large-letters {
         flex-basis: 100%;
-        margin-left: calc(1.25rem + .625rem);
+        margin-left: calc(1.25rem * var(--letters, 1) + .625rem); // the tick is a letter and grows
     }
 }
 
 @include media-breakpoint-down(sm) {
     .hf-nothing-new-when {
         flex-basis: 100%;
-        margin-left: calc(1.25rem + .625rem);
+        margin-left: calc(1.25rem * var(--letters, 1) + .625rem); // the tick is a letter and grows
     }
 }
 

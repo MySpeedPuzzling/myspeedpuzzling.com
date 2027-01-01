@@ -82,6 +82,7 @@
 
 .players-cup-country-name {
     min-width: 0;
+    padding-block: .25rem; // between two lines and the next country's
     line-height: 1.25;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -212,6 +213,7 @@ td.players-cup-value {
         }
 
         .players-cup-country-name {
+            padding-block: 0;
             line-height: inherit;
         }
 

@@ -28,8 +28,8 @@ final class MercureTwigExtension extends AbstractExtension
     /**
      * @return list<string>
      */
-    public function getSubscribeTopics(string $playerId): array
+    public function getSubscribeTopics(string $playerId, bool $withStopwatches = true): array
     {
-        return $this->topicCollector->getAllTopicsForPlayer($playerId);
+        return $this->topicCollector->getAllTopicsForPlayer($playerId, $withStopwatches);
     }
 }

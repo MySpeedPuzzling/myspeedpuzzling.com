@@ -807,10 +807,11 @@ On both phones with an app 1.4.0:
       full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
       desktop Chrome.
 
-- [ ] Together (docs "Together", `STOPWATCH_TOGETHER` = admins): a walk on real phones, then everybody.
-- [ ] When `STOPWATCH_TOGETHER` goes to everybody: the audience check of the invitation goes with it (`StopwatchTogether::isOnFor()` in
-      `InviteToStopwatchHandler` and `PushOnNotificationCreated`), and the help text of the phone switch "Puzzling together" names the stopwatch.
-- [ ] Each at their own pace (docs "Its pages"): the code's page walked inside both apps before the switch is for everybody, and a
+- [ ] After a few quiet weeks with `STOPWATCH_TOGETHER=everybody` (on since 2027-01-01): remove the switch, and with it the audience check of the
+      invitation (`StopwatchTogether::isOnFor()` in `InviteToStopwatchHandler` and `PushOnNotificationCreated`). Until then one line goes back to `admins`.
+- [ ] The help text of the phone switch "Puzzling together" names the stopwatch too (six languages).
+- [ ] After 28 February 2027: the pages of online events name the stopwatches' live topic too (`mercure_subscribe_topics()` in `base.html.twig`).
+- [ ] Each at their own pace (docs "Its pages"): the code's page walked inside both apps, and a
       countdown with the phone locked in its four seconds.
 - [ ] After its first weeks of real use: measure the statements that read `stopwatch_person` once more (`GetStopwatch`,
       `GetStopwatchParty`, `GetStopwatchToJoin`). They were measured while the table was empty, so their joins are proven by shape only.

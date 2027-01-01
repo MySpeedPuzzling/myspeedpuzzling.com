@@ -28,7 +28,7 @@ final class SmallTableGuardTest extends TestCase
     ];
 
     /** With large letters their rows are two storeys: the name on a line of its own, the numbers under it */
-    private const array TWO_STOREYS = ['comparison/_league.html.twig', 'components/Players/CountryCup.html.twig'];
+    private const array TWO_STOREYS = ['comparison/_league.html.twig', 'components/Players/CountryCup.html.twig', 'league/_week_ranking.html.twig'];
 
     public function testNoNewTableHasStripesOrAColouredHead(): void
     {

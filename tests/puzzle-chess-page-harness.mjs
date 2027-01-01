@@ -487,6 +487,27 @@ const scenarios = {
         assert.deepEqual(server.sent[0][1].sides.map(({ people }) => people), [[{ playerId: null, name: 'Anna' }], [{ playerId: ME.id, name: 'Tom' }]]);
         assert.equal(visited.length, 1);
     },
+    'two other accounts: nobody is asked who they are, the server says no': async () => {
+        await finished();
+        const game = kept();
+        game.sides.forEach((side, at) => { side.people = [{ playerId: `018d0000-0000-0000-0000-00000000000${at + 5}`, name: `Other ${at}` }]; });
+        window.localStorage.setItem('puzzle-chess-game', JSON.stringify(game));
+        server.answer = () => new Response('{"ok":false,"reason":"not_theirs"}', { status: 422 });
+        await load();
+        await tap(button('save'));
+        assert.deepEqual([face(), server.sent.length, kept().isWaiting], ['refused', 1, false]);
+    },
+    'one side is somebody\'s account: only the other one is asked about': async () => {
+        await finished({ me: {} });
+        const game = kept();
+        game.sides[0].people = [{ playerId: '018d0000-0000-0000-0000-000000000005', name: 'Other' }];
+        window.localStorage.setItem('puzzle-chess-game', JSON.stringify(game));
+        signedIn = ME;
+        await load();
+        await tap(button('save'));
+        assert.equal(face(), 'who');
+        assert.deepEqual([0, 1].map((side) => target('who', side).closest('button').hidden), [true, false]);
+    },
     'nobody was written down: whoever saves takes an empty side with their own name': async () => {
         await finished({ me: {}, first: '', second: '' });
         signedIn = ME;

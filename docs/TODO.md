@@ -206,7 +206,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
-- [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
+- [ ] The stopwatch (`assets/stopwatch_text_zoom.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] On the iPad (not on the iPhone) a line height with a unit stays while its words grow (`--line-letters`). Done for the lists of times, the
   forecast, the month card on Home, the notifications, the names under "Popular" on `/puzzle`, the medal in the profile's standing, the

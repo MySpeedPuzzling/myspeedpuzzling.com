@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\StopwatchesToJoin;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -23,6 +24,7 @@ use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
  */
 final class JoinStopwatchControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
     use OverridesFeatureFlagEnv;
     use StopwatchesToJoin;
 
@@ -108,6 +110,12 @@ final class JoinStopwatchControllerTest extends WebTestCase
         self::assertStringContainsString('3 at the table', $waiting->text());
         self::assertSame($id, $waiting->attr('data-stopwatch-waiting-id-value'));
         self::assertSame(['replace'], $waiting->filter('form')->extract(['data-turbo-action']), self::BACK);
+
+        // The code once more, or Back to its page: it stands still and has a way on, instead of sending them there again
+        $already = $browser->request('GET', '/s/' . $code);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSaysOneThing($already, 'stopwatch-joined-already', 'You are in already', '/en/stopwatch/' . $id);
+        self::assertStringNotContainsString('John Doe', $already->filter('.one-thing')->text());
 
         // The same code scanned again, and by the owner: the stopwatch itself
         $browser->request('GET', '/s/' . $code);

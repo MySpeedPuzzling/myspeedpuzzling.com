@@ -4,6 +4,7 @@ import { visit } from '@hotwired/turbo';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { beganAt, createPartyAsker } from '../stopwatch_party.js';
 import { readAnchor, saveAnchor } from '../stopwatch_sync.js';
+import { undoTextZoom } from '../stopwatch_text_zoom.js';
 import { isLive } from './mercure_hub_controller.js';
 
 /**
@@ -21,6 +22,8 @@ export default class extends Controller {
     connect() {
         this.wakeLock = new ScreenWakeLock({ onChange: () => this.showWakeLock() }).attach();
         this.wakeLockTarget.classList.toggle('d-none', !this.wakeLock.isSupported());
+
+        undoTextZoom(this.digitsTarget.parentElement);
 
         this.mark = null;
         this.asker = createPartyAsker({

@@ -41,8 +41,8 @@
             </div>
         </div>
 
-        {# Always there, so the clock stays where it is when a puzzle is chosen - and a secret one looks like none. The next page's pencil
-           and "Change" are not for this one, but keep their place: the clock starts where it stood, with large letters too (_stopwatch.scss) #}
+        {# Always there, so the clock stays where it is when a puzzle is chosen - and a secret one looks like none. The next page's pencil,
+           "Change" and "Which puzzle?" are not for this one, but keep their place: the clock starts where it stood, with large letters too (_stopwatch.scss) #}
         <div class="stopwatch-header d-flex align-items-center gap-3 py-2 is-fresh">
             {% if puzzle is not null %}
                 <img class="rounded-2 stopwatch-puzzle-thumb flex-shrink-0"
@@ -52,7 +52,7 @@
             {% endif %}
             <div class="flex-grow-1 min-width-0">
                 <h2 class="stopwatch-title-heading"><span class="stopwatch-title"><span class="stopwatch-title-text">{{ puzzle is not null ? puzzle.puzzleName : 'stopwatch.untitled'|trans({'%date%': now()|format_date('medium')}) }}</span>{{ own_icon('edit', 'line', 'bi stopwatch-title-icon') }}</span></h2>
-                <div class="stopwatch-subline">{% if puzzle is not null %}<span class="text-truncate stopwatch-puzzle-facts">{{ puzzle.manufacturerName }} &middot; {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span><span class="flex-shrink-0 d-none"><span class="stopwatch-dot">&nbsp;&middot; </span><span class="link-button link-button--quiet stopwatch-puzzle-change">{{ 'stopwatch.puzzle.change'|trans }}</span></span>{% endif %}</div>
+                <div class="stopwatch-subline{{ puzzle is null ? ' stopwatch-subline--ask' }}">{% if puzzle is not null %}<span class="text-truncate stopwatch-puzzle-facts">{{ puzzle.manufacturerName }} &middot; {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span><span class="flex-shrink-0 d-none"><span class="stopwatch-dot">&nbsp;&middot; </span><span class="link-button link-button--quiet stopwatch-puzzle-change">{{ 'stopwatch.puzzle.change'|trans }}</span></span>{% else %}<span class="link-button link-button--quiet stopwatch-pick-compact invisible" aria-hidden="true">{{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'stopwatch.puzzle.pick_short'|trans }}</span>{% endif %}</div>
             </div>
         </div>
 

@@ -150,6 +150,23 @@ const away = async (milliseconds) => {
 };
 
 const scenarios = {
+    // Android's web view draws every letter larger: a line of 100 px is 180 px high
+    async largeLetters() {
+        const measured = window.HTMLElement.prototype.getBoundingClientRect;
+        window.HTMLElement.prototype.getBoundingClientRect = () => ({ height: 180 });
+        const zoom = [];
+
+        for (const joined of [false, true]) {
+            await mount(joined);
+            zoom.push(document.querySelector('p').style.getPropertyValue('--stopwatch-text-zoom'));
+        }
+
+        window.HTMLElement.prototype.getBoundingClientRect = measured;
+        await mount(true);
+
+        return { zoom, usual: document.querySelector('p').style.getPropertyValue('--stopwatch-text-zoom') };
+    },
+
     // News of its own stopwatch only, and the page comes again only when something changed for this player
     async news() {
         await mount(true);

@@ -220,6 +220,10 @@ On the stopwatch's page (`stopwatch.html.twig`, `stopwatch_people/_row.html.twig
 - **"Join", "Not with me" and "Leave this stopwatch" replace the page in the history** (`data-turbo-action="replace"`): afterwards the code's
   address and, once they have left, the stopwatch's own send the person on, so the first Back showed the same page again (two phones, 1 January
   2027). The apps take it the same way.
+- **Somebody who has joined and opens the code's address again** (scanned once more, or Back: an app asks for the address anew) gets "You are in
+  already" with a button, and is never sent on by itself. The owner's own code still leads to their stopwatch.
+- **Large letters:** the digits keep the card's width on every page of a stopwatch (`assets/stopwatch_text_zoom.js`), and without a puzzle
+  the line of "Which puzzle?" keeps its place before the start, so the clock stands where it will run.
 - **"Not with me" and "Leave this stopwatch"** (`LeaveStopwatch`): the code lets them in again. A full list takes only who is on it.
 - **Names:** the owner is named also with a private profile (showing the code is their choice), without face and id. Of the others
   only the number. "Somebody you blocked is in this stopwatch" goes by the viewer's own blocks; that somebody blocked them is not said.

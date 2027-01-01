@@ -9,7 +9,8 @@
 #}
 {# Its answer takes the place of "Your registration", which is empty from then on: Back never goes there #}
 {# The way out beside the "Yes" #}
-{% set inline_confirm %}{% if registration.isPageLinked %} data-controller="inline-confirm" data-action="keydown.esc->inline-confirm#cancel"{% endif %}{% endset %}
+{# `data-leave-narrow`: less room in the button with large letters (_registration-rounds.scss), not at an online event #}
+{% set inline_confirm %}{% if not registration.isOnline %} data-leave-narrow{% endif %}{% if registration.isPageLinked %} data-controller="inline-confirm" data-action="keydown.esc->inline-confirm#cancel"{% endif %}{% endset %}
 {% set keep %}{% if registration.isPageLinked %} <button type="button" class="btn btn-quiet" hidden data-inline-confirm-target="cancel" data-action="inline-confirm#cancel">{{ 'competition_registration.card.leave_confirm.keep'|trans }}</button>{% endif %}{% endset %}
 {% if registration.choice %}
     {% set choice = registration.choice %}

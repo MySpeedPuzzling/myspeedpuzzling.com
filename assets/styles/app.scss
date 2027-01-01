@@ -1951,6 +1951,32 @@ header.sticky-top {
     }
 }
 
+// A phone where only the words are enlarged, which no query sees: a link that has no room goes into a second line with its sign, and the
+// languages stay inside the screen. The links keep their margin of .5rem, so the group starts as much further left and both lines begin
+// at one edge
+@media (min-width: 18.76rem) and (max-width: 575.98px) {
+    html:not(.native-app) :where(body:not(.links-as-before, .desk-as-before)) .topbar > .container {
+        column-gap: .5rem;
+
+        > .topbar-text.text-nowrap {
+            margin-left: -.5rem;
+            white-space: normal !important; // over .text-nowrap
+
+            > * {
+                max-width: 100%;
+            }
+
+            > :first-child {
+                margin-left: .5rem;
+            }
+        }
+
+        > :last-child:not(:first-child) {
+            flex: none;
+        }
+    }
+}
+
 // A window under 300 px is a phone whose browser enlarges the whole page (200 % leave 195 of 390 px): the logo and the menu give their
 // air to the five buttons, and what stands in a button gets smaller with it, so nothing covers its neighbour. A button of 23 px is 46 px
 // on the screen there. From 250 % on a small phone even that is too little (docs/TODO.md)

@@ -201,9 +201,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] On the iPad (not on the iPhone) a line height with a unit stays while its words grow (`--line-letters`). Done for the lists of times, the
-  forecast, the month card on Home, the notifications, the names under "Popular" on `/puzzle`, the medal in the profile's standing and the
-  places on the comparison; the page crumbs, the heads of the fields on a result's page, the day in the history and the sign on a picked
-  photo need nothing. Left: the answers in forms (`.form-check-label`, 24 px: in a browser with large letters too); after 28 February 2027
+  forecast, the month card on Home, the notifications, the names under "Popular" on `/puzzle`, the medal in the profile's standing, the
+  places on the comparison and the answers in forms; the page crumbs, the heads of the fields on a result's page, the day in the history and the sign on a picked
+  photo need nothing. Left after 28 February 2027:
   the lists of events (`times-list-event`) and the medal of a public standing (`_event-rounds.scss`, `--medal`)
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
@@ -213,6 +213,12 @@ that would otherwise be forgotten. Newest section on top.
   one row, not even small ones. It takes another order of the header, not a rule; up to 200 % it fits (`@media (max-width: 299.98px)` in `app.scss`)
 - [ ] After 28 February 2027: that rule on the pages of online events too, and `.messages-number-exact` goes (`_own-icons.scss`,
   `messaging/_unread_badge.html.twig`): until then they show the number of messages from 100 on as it is, not "99+"
+- [ ] Very long words break without a hyphen with large letters (`hyphens: auto` with the right `lang`, if it is cheap). First the names of rounds
+  on "Choose your rounds": "Mannschaftswettbewer / b" at 390 px from 130 % on. Then a puzzle's name on the comparison's cards at 200 %
+- [ ] "Choose your rounds" in the apps: the tick (`.rr-tick`) stays 22 px while the letters double. It could grow a little with them, as in a
+  browser; the whole row stays the place to tap
+- [ ] After 28 February 2027: with `--roomy` on the months of every event the month head, the round's words and the bar with "Save" get
+  their lines at online events too (`_registration-rounds.scss`), and `data-leave-narrow` goes (`_registration_actions.html.twig`)
 - [ ] After 28 February 2027: `online-event-rounds` goes (`_times.scss`, `_event-rounds.scss`, `page_body_class` of five pages): the rows of a round
   and of a standing stand on two storeys with large letters at online events too, and "You" goes under one's own name there
 - [ ] A round at 320 px and normal letters: a long word in somebody's name still breaks ("Christophe / r"). The two gaps keep their column
@@ -222,7 +228,14 @@ that would otherwise be forgotten. Newest section on top.
   missing (4.)") and on a line of its own. Once is enough, in the line of rounds
 - [ ] A public standing by stages: "Qualified for …" starts a few pixels further right than "Stage 1: …"
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `footer-large-letters` (`_footer.scss`) goes: until then the footer
-  of an online event's page is wider than a tablet's window with large letters
+  of an online event's page is wider than a tablet's window with large letters. The same for `footer-by-its-words` beside it, for the phone's
+  strip in `app.scss` (`min-width: 18.76rem`) and for the face in the bar (`.desk-word--me` in `_desk-bar.scss`), there also without
+  `.desk-as-before`: until then a page of an online event is too wide where only the words are enlarged
+- [ ] The footer where only the words are enlarged to twice their size: the logo before "MySpeedPuzzling" shrinks to a dot at 320 px and is gone
+  at 1024 and 1440 px (a whole one of 24 px or more, or none); the signs of Instagram and GitHub nearly touch and start left of the text
+- [ ] The newsletter's field shows only "Your e-m" there: with large letters its button could stand under it, both as wide as the column
+- [ ] The phone's strip there in German is three lines high (390 px): while the page scrolls it could go and only the logo's row stay. Not worth
+  much work, the strip goes once the bar at the bottom is there for everybody
 - [ ] After 28 February 2027: `body:not(.links-as-before)` around `.btn-xs` in `assets/styles/app.scss` goes: small buttons grow with the
   reader's letters on the pages of online events too
 - [ ] After 28 February 2027: `:not(.links-as-before, .desk-as-before)` and `:where(:not(.competitor-list-search *))` in `_search-field.scss` go:

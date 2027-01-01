@@ -211,6 +211,7 @@ class CompetitionRegistrationQuestion
             $round->generatedName,
             $round->category,
             $round->expectedTeamSize(),
+            $round->registersWholeTeams,
         ), $this->askedRounds()));
 
         return new RegistrationQuestion(

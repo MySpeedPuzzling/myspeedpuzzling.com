@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use League\Flysystem\Filesystem;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionSlugTaken;
@@ -28,6 +31,8 @@ readonly final class EditCompetitionSeriesHandler
         private ImageOptimizer $imageOptimizer,
         private CompetitionSlugGenerator $slugGenerator,
         private GetRoundsUsingOnlineTiming $getRoundsUsingOnlineTiming,
+        private CompetitionRepository $competitionRepository,
+        private WholeTeamRounds $wholeTeamRounds,
     ) {
     }
 
@@ -35,6 +40,7 @@ readonly final class EditCompetitionSeriesHandler
      * @throws CompetitionSlugTaken
      * @throws InvalidCompetitionSlug
      * @throws OnlineTimingInUse a series an edition of which has a round using online timing changed to in person
+     * @throws WholeTeamsRegistered a series an edition of which has a pair or team registered as a whole changed to online
      */
     public function __invoke(EditCompetitionSeries $message): void
     {
@@ -63,6 +69,10 @@ readonly final class EditCompetitionSeriesHandler
             }
 
             $slug = $message->slug;
+        }
+
+        if ($series->isOnline === false && $message->isOnline) {
+            $this->wholeTeamRounds->endAt($this->competitionRepository->editionsOfSeries($series));
         }
 
         // "Use the organization's logo instead": only the column - the stored-files clean-up decides about the file

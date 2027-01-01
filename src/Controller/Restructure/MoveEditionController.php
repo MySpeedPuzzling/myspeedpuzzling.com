@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Restructure;
 
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionSlugTaken;
 use SpeedPuzzling\Web\Exceptions\EditionAlreadyInSeries;
@@ -133,7 +134,7 @@ final class MoveEditionController extends AbstractController
                     $form->get('slug')->addError(new FormError($this->translator->trans('restructure.slug_invalid')));
                 } catch (EditionAlreadyInSeries) {
                     $form->get('seriesId')->addError(new FormError($this->translator->trans('restructure.move_edition.same_series')));
-                } catch (EditionNotMovableIntoDraft | OnlineTimingInUse | RejectedEventNotMovable $refusal) {
+                } catch (EditionNotMovableIntoDraft | OnlineTimingInUse | RejectedEventNotMovable | WholeTeamsRegistered $refusal) {
                     $form->get('seriesId')->addError(new FormError($this->moveRefusalText->of($refusal) ?? $refusal->getMessage()));
                 }
             }

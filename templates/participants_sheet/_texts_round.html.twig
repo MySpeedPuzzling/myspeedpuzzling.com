@@ -4,8 +4,8 @@
     texts with |trans (their %placeholders% filled in the browser), plural texts with browser_translation() (chosen by
     translation_choice.js). Results wording reuses the official results' own texts. The `pick` round texts (competition
     toolkit A4, the Puzzles cell's popover v2 C5) only for an event with such a round, the Division texts
-    (shared-puzzles-and-divisions.md §3.4) only for an event with a round that uses divisions - every other sheet gets
-    the JSON it always got.
+    (shared-puzzles-and-divisions.md §3.4) only for an event with a round that uses divisions, `whole_*` (registration.md) only for one
+    with a round where one person registers the whole pair or team - every other sheet gets the JSON it always got.
 #}
 {{- {
     grid_label: 'participants_sheet_round.grid_label'|trans,
@@ -433,4 +433,57 @@
     division_filled: 'entry_divisions.sheet.filled'|trans,
     division_unknown: 'entry_divisions.sheet.unknown'|trans,
     division_not_in_round: 'entry_divisions.sheet.not_in_round'|trans,
+} : {})|merge(state is defined and state.rounds|filter(round => round.registersWholeTeams ?? false)|length > 0 ? {
+    whole_col: 'whole_team.sheet.column'|trans,
+    whole_looks_after: 'whole_team.manage.looks_after'|trans,
+    whole_organisers: 'whole_team.manage.organisers'|trans,
+    whole_free: browser_translation('whole_team.sheet.free'),
+    whole_is_paid: 'whole_team.sheet.paid'|trans,
+    whole_you: 'whole_team.sheet.you'|trans,
+    whole_free_cell: 'whole_team.sheet.free_cell'|trans,
+    whole_size_stays: 'whole_team.sheet.size_stays'|trans,
+    whole_take_out_title: 'whole_team.sheet.take_out_title'|trans,
+    whole_take_out_yes: 'whole_team.sheet.take_out_yes'|trans,
+    whole_remove_title: 'whole_team.sheet.remove_title'|trans,
+    whole_remove_yes: 'whole_team.sheet.remove_yes'|trans,
+    whole_end_title: 'whole_team.sheet.end_title'|trans,
+    whole_end_yes: 'whole_team.sheet.end_yes'|trans,
+    whole_payment_another_round: 'whole_team.sheet.payment_another_round'|trans,
+    whole_payment_stays: 'whole_team.sheet.payment_stays'|trans,
+    whole_captain: 'whole_team.sheet.captain'|trans,
+    whole_next: 'whole_team.sheet.next'|trans,
+    whole_next_organisers: 'whole_team.sheet.next_organisers'|trans,
+    whole_waits_number: 'whole_team.sheet.waits_number'|trans,
+    whole_waits_only: 'whole_team.sheet.waits_only'|trans,
+    whole_many_title: 'whole_team.sheet.many_title'|trans,
+    whole_many_more: 'whole_team.sheet.many_more'|trans,
+    whole_many_yes: 'whole_team.sheet.many_yes'|trans,
+    whole_last_duo: 'whole_team.sheet.last.duo'|trans,
+    whole_last_team: 'whole_team.sheet.last.team'|trans,
+    whole_all_go_duo: 'whole_team.sheet.all_go.duo'|trans,
+    whole_all_go_team: 'whole_team.sheet.all_go.team'|trans,
+    whole_paid_duo: 'whole_team.sheet.has_paid.duo'|trans,
+    whole_paid_team: 'whole_team.sheet.has_paid.team'|trans,
+    whole_rests_duo: 'whole_team.sheet.rests.duo'|trans,
+    whole_rests_team: 'whole_team.sheet.rests.team'|trans,
+    whole_keeps_duo: 'whole_team.sheet.keeps.duo'|trans,
+    whole_keeps_team: 'whole_team.sheet.keeps.team'|trans,
+    whole_keeps_paid_duo: 'whole_team.sheet.keeps_paid.duo'|trans,
+    whole_keeps_paid_team: 'whole_team.sheet.keeps_paid.team'|trans,
+    whole_waits_title_duo: 'whole_team.sheet.waits_title.duo'|trans,
+    whole_waits_title_team: 'whole_team.sheet.waits_title.team'|trans,
+    whole_waits_duo: 'whole_team.sheet.waits.duo'|trans,
+    whole_waits_team: 'whole_team.sheet.waits.team'|trans,
+    whole_waits_alone_duo: 'whole_team.sheet.waits_alone.duo'|trans,
+    whole_waits_alone_team: 'whole_team.sheet.waits_alone.team'|trans,
+    whole_waits_full_duo: 'whole_team.sheet.waits_full.duo'|trans,
+    whole_waits_full_team: 'whole_team.sheet.waits_full.team'|trans,
+    whole_waits_give_duo: 'whole_team.sheet.waits_give.duo'|trans,
+    whole_waits_give_team: 'whole_team.sheet.waits_give.team'|trans,
+    whole_waits_only_text_duo: 'whole_team.sheet.waits_only_text.duo'|trans,
+    whole_waits_only_text_team: 'whole_team.sheet.waits_only_text.team'|trans,
+    whole_waits_only_alone_duo: 'whole_team.sheet.waits_only_alone.duo'|trans,
+    whole_waits_only_alone_team: 'whole_team.sheet.waits_only_alone.team'|trans,
+    whole_waits_stops_duo: 'whole_team.sheet.waits_stops.duo'|trans,
+    whole_waits_stops_team: 'whole_team.sheet.waits_stops.team'|trans,
 } : {})|json_encode|raw -}}

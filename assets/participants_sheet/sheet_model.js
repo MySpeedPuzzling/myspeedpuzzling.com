@@ -22,6 +22,7 @@
 import { foldSearchText } from '../search_fold.js';
 import { tableLabels, tableText } from '../table_labels.js';
 import { answerFromValue, answerValue, cleanAnswer } from './answer_values.js';
+import { wholeTeam } from './whole_teams.js';
 
 export const OUT = 'out';
 export const IN = 'in';
@@ -1238,6 +1239,11 @@ export class SheetModel {
         }
 
         if (expected !== null && count < expected) {
+            // Registered as a whole: the places are its own, whoever is not known yet may come later
+            if (count + (wholeTeam(this, teamId)?.free ?? 0) >= expected) {
+                return { count, expected, status: 'places_free' };
+            }
+
             return { count, expected, status: 'incomplete' };
         }
 

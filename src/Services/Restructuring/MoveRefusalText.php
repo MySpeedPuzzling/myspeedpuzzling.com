@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Restructuring;
 
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\Exceptions\EditionNotMovableIntoDraft;
 use SpeedPuzzling\Web\Exceptions\EventRefusedBySeries;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
@@ -45,7 +46,7 @@ readonly final class MoveRefusalText
             return $this->translator->trans('restructure.move_event.rejected');
         }
 
-        $inUse = EventWizardRefusal::find($failure, OnlineTimingInUse::class);
+        $inUse = EventWizardRefusal::find($failure, OnlineTimingInUse::class) ?? EventWizardRefusal::find($failure, WholeTeamsRegistered::class);
 
         return $inUse !== null ? $this->translator->trans($inUse->translationKey(), $inUse->translationParameters()) : null;
     }

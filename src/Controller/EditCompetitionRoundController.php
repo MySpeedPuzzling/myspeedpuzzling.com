@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
@@ -271,8 +272,9 @@ final class EditCompetitionRoundController extends AbstractController
                     $round = $this->competitionRoundRepository->get($roundId);
                     $form->get(in_array($refused->reason, [RoundPuzzleFormatRefused::ONLINE_TIMING, RoundPuzzleFormatRefused::CONFLICTS_WITH_RESULTS], true) ? 'puzzleFormat' : 'puzzlesToSolve')
                         ->addError(new FormError($this->translator->trans($refused->translationKey(), $refused->translationParameters())));
-                } catch (OnlineTimingInUse $inUse) {
-                    // A round using online timing stays solo (docs/features/online-competitions/) - read it again too
+                } catch (OnlineTimingInUse | WholeTeamsRegistered $inUse) {
+                    // A round using online timing stays solo (docs/features/online-competitions/), one a whole pair or team is
+                    // registered in keeps its kind and size (registration.md) - read it again too
                     $round = $this->competitionRoundRepository->get($roundId);
                     $form->get('category')->addError(new FormError($this->translator->trans($inUse->translationKey(), $inUse->translationParameters())));
                 }

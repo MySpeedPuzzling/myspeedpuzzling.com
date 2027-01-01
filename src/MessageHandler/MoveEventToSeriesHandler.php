@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionSeries;
@@ -59,6 +61,7 @@ readonly final class MoveEventToSeriesHandler
         private EventUrlRedirects $eventUrlRedirects,
         private UnpublishBlockers $unpublishBlockers,
         private GetRoundsUsingOnlineTiming $getRoundsUsingOnlineTiming,
+        private WholeTeamRounds $wholeTeamRounds,
         private WaitingEventLinksApplier $waitingEventLinksApplier,
         private GetRoundsWithPublishedOfficialResults $getRoundsWithPublishedOfficialResults,
         private MessageBusInterface $messageBus,
@@ -73,6 +76,7 @@ readonly final class MoveEventToSeriesHandler
      * @throws CompetitionSlugTaken
      * @throws EditionNotMovableIntoDraft
      * @throws OnlineTimingInUse an event with a round using online timing moved into a series that is not online
+     * @throws WholeTeamsRegistered an event with a pair or team registered as a whole moved into an online series
      */
     public function __invoke(MoveEventToSeries $message): void
     {
@@ -115,6 +119,10 @@ readonly final class MoveEventToSeriesHandler
             if ($check->allowed() === false) {
                 throw new EditionNotMovableIntoDraft($check->blockers());
             }
+        }
+
+        if ($target->isOnline) {
+            $this->wholeTeamRounds->endAt([$event]);
         }
 
         if ($oldSeries === null) {

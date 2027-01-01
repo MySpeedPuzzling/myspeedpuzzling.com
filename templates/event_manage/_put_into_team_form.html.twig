@@ -1,0 +1,25 @@
+{#
+    Which pair or team somebody without one goes into (PutIntoWholeTeamController): the ones with a free place, then a new one.
+    Variables: competition, round, person (RoundRegistrant), teams (list<WholeTeamLine>), csrf_id, in_window.
+#}
+{% set kind = round.category.value %}
+<form method="post" action="{{ path('put_into_whole_team', {competitionId: competition.id, roundId: round.id, participantId: person.participantId}) }}" data-turbo-frame="_top" data-put-into-team>
+    <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+    {% if teams is empty %}
+        <p>{{ ('whole_team.manage.put.only_new.' ~ kind)|trans }}</p>
+        <input type="hidden" name="team" value="{{ constant('SpeedPuzzling\\Web\\Controller\\PutIntoWholeTeamController::NEW_TEAM') }}">
+    {% else %}
+        <fieldset class="field">
+            {{ include('form/_label.html.twig', {words: ('whole_team.manage.put.which.' ~ kind)|trans, tag: 'legend'}, with_context: false) }}
+            {% for line in teams %}
+                {% set title = line.name ?? (line.captain ? ('whole_team.manage.of.' ~ kind)|trans({'%name%': line.captain.name}) : line.names|join(', ')) %}
+                {{ include('form/_choice.html.twig', {
+                    kind: 'circle', id: 'put-into-' ~ loop.index, name: 'team', value: line.team.teamId, checked: loop.first, words: title,
+                    help: [line.name or line.captain ? line.names|join(', ') : null, 'whole_team.manage.free'|trans({'%count%': line.roomFor(round.teamPlaces)})]|filter(fact => fact)|join(' · '),
+                }, with_context: false) }}
+            {% endfor %}
+            {{ include('form/_choice.html.twig', {kind: 'circle', id: 'put-into-new', name: 'team', value: constant('SpeedPuzzling\\Web\\Controller\\PutIntoWholeTeamController::NEW_TEAM'), words: ('whole_team.manage.put.new.' ~ kind)|trans}, with_context: false) }}
+        </fieldset>
+    {% endif %}
+    {{ include('form/_end.html.twig', {main: ((teams is empty ? 'whole_team.manage.put.start.' : 'whole_team.manage.put_into.') ~ kind)|trans, cancel: in_window ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('registrations_by_round', {competitionId: competition.id, roundId: round.id})}}, with_context: false) }}
+</form>

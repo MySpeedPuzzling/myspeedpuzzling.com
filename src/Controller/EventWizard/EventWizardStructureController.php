@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\EventWizard;
 
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
@@ -671,7 +672,7 @@ final class EventWizardStructureController extends AbstractController
             return $this->translator->trans($protected->translationKey());
         }
 
-        $online = EventWizardRefusal::find($failure, OnlineTimingInUse::class);
+        $online = EventWizardRefusal::find($failure, OnlineTimingInUse::class) ?? EventWizardRefusal::find($failure, WholeTeamsRegistered::class);
         if ($online !== null) {
             return $this->translator->trans($online->translationKey(), $online->translationParameters());
         }

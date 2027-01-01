@@ -168,6 +168,13 @@
     color: $text-soft;
 }
 
+// Who is in a registered pair or team, under its name
+.rr-team-people {
+    margin: 0;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+}
+
 .rr-state {
     display: flex;
     flex: none;
@@ -394,6 +401,47 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
+// "One person registers the whole team" stands right under "Can be chosen": one tick under the other, its words under those.
+// Its help never decides how wide the columns are
+.rr-setting-team {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    min-width: 0;
+
+    > .field-choice {
+        margin-bottom: 0;
+    }
+}
+
+.rr-setting-said {
+    margin: .25rem 0 .5rem;
+    font-size: .875rem;
+    color: $text;
+
+    &:empty {
+        margin: 0;
+    }
+}
+
+// An event in person: on the narrowest phones the number has a line of its own, with what it counts
+.rr-setting--roomy {
+    @media (max-width: 359px) {
+        > .rr-setting-places {
+            grid-row: 3;
+            grid-column: 1 / -1;
+            justify-content: flex-start;
+
+            > [aria-hidden] {
+                display: inline;
+            }
+        }
+
+        > .rr-setting-team {
+            grid-row: 4;
+        }
+    }
+}
+
 .rr-setting-months {
     margin-top: .75rem;
     border-top: 1px solid $line;
@@ -418,6 +466,13 @@ html.native-keyboard-up .rr-bar-ground::before {
         grid-column: 4;
     }
 
+    .rr-setting-team {
+        grid-row: 2;
+        grid-column: 3 / -1;
+        width: 0;
+        min-width: 100%;
+    }
+
     .rr-setting > .rr-main {
         grid-column: 2;
     }
@@ -432,6 +487,10 @@ html.native-keyboard-up .rr-bar-ground::before {
 
 .rr-setting:has(.rr-setting-offered input:not(:checked)) .rr-setting-places {
     visibility: hidden;
+}
+
+.rr-setting:has(.rr-setting-offered input:not(:checked)) .rr-setting-team {
+    display: none;
 }
 
 .rr-same {

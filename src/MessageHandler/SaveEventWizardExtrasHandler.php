@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\Exceptions\CompetitionDisplayLimitReached;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\EventWizardExtraRefused;
@@ -46,7 +47,13 @@ readonly final class SaveEventWizardExtrasHandler
     public function __invoke(SaveEventWizardExtras $message): array
     {
         if ($message->registration !== null) {
-            $this->messageBus->dispatch($message->registration);
+            try {
+                $this->messageBus->dispatch($message->registration);
+            } catch (Throwable $failure) {
+                $refusal = EventWizardRefusal::find($failure, WholeTeamsRegistered::class);
+
+                throw $refusal !== null ? new EventWizardExtraRefused('registration', $refusal) : $failure;
+            }
         }
 
         if ($message->links !== null) {

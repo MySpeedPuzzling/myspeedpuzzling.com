@@ -19,6 +19,8 @@ readonly final class RegistrationQuestionAsked
         public array $rounds = [],
         // Somebody registered before that never saw it
         public null|DateTimeImmutable $createdAt = null,
+        // A "Pair or team" question of a round where one person registers all of them: nobody is asked it there
+        public bool $isReplacedByWholeTeams = false,
     ) {
     }
 }

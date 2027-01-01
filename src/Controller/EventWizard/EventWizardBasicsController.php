@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\EventWizard;
 
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
@@ -320,7 +321,7 @@ final class EventWizardBasicsController extends AbstractController
                         organization: self::assignOrganization($competitionId, $data, $currentOrganizationId, $player->playerId),
                     ));
                 }
-            } catch (HandlerFailedException | SecretPuzzlesWouldBeRevealed | OnlineTimingInUse | OrganizationNotManaged $failure) {
+            } catch (HandlerFailedException | SecretPuzzlesWouldBeRevealed | OnlineTimingInUse | OrganizationNotManaged | WholeTeamsRegistered $failure) {
                 // Two submits of the same new page at once: the second one's insert met the first one's draft
                 if ($competition === null && EventWizardRefusal::find($failure, UniqueConstraintViolationException::class) !== null) {
                     $draftId = $form->get('draftId')->getData();
@@ -383,7 +384,7 @@ final class EventWizardBasicsController extends AbstractController
                     organization: self::assignOrganization($competitionId, $data, $currentOrganizationId, $playerId),
                 ));
             }
-        } catch (HandlerFailedException | SecretPuzzlesWouldBeRevealed | OnlineTimingInUse | OrganizationNotManaged $failure) {
+        } catch (HandlerFailedException | SecretPuzzlesWouldBeRevealed | OnlineTimingInUse | OrganizationNotManaged | WholeTeamsRegistered $failure) {
             // Two submits of the same new page at once: the second one's insert met the first one's draft
             if ($competition === null && EventWizardRefusal::find($failure, UniqueConstraintViolationException::class) !== null && $this->existingDraft($competitionId, $playerId) === true) {
                 return $this->nextAfterBasics($request, $competitionId, $progress);
@@ -650,7 +651,7 @@ final class EventWizardBasicsController extends AbstractController
             return true;
         }
 
-        $online = EventWizardRefusal::find($failure, OnlineTimingInUse::class);
+        $online = EventWizardRefusal::find($failure, OnlineTimingInUse::class) ?? EventWizardRefusal::find($failure, WholeTeamsRegistered::class);
         if ($online !== null) {
             $form->get('isOnline')->addError(new FormError($this->translator->trans($online->translationKey(), $online->translationParameters())));
 

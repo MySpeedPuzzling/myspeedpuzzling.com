@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\Exceptions\CompetitionSlugTaken;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
 use SpeedPuzzling\Web\Exceptions\OrganizationNotManaged;
@@ -182,7 +183,7 @@ final class EditCompetitionSeriesController extends AbstractController
                 } catch (CompetitionSlugTaken) {
                     // Taken by another save since the check above
                     $this->urlField->markTaken($form->get('slug'));
-                } catch (OnlineTimingInUse $inUse) {
+                } catch (OnlineTimingInUse | WholeTeamsRegistered $inUse) {
                     // An edition's round uses online timing - the series stays online (docs/features/online-competitions/)
                     $field = $form->has('isOnline') ? $form->get('isOnline') : $form;
                     $field->addError(new FormError($this->translator->trans($inUse->translationKey(), $inUse->translationParameters())));

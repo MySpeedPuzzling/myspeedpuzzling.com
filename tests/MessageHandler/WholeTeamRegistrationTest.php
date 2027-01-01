@@ -6,6 +6,13 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
+use SpeedPuzzling\Web\Results\AppliedParticipantSheetChanges;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Message\MoveEventToSeries;
+use SpeedPuzzling\Web\Message\EditCompetitionRound;
+use SpeedPuzzling\Web\Message\EditCompetition;
 use SpeedPuzzling\Web\Exceptions\InvalidRegistrationSettings;
 use SpeedPuzzling\Web\Exceptions\RoundNotMovable;
 use SpeedPuzzling\Web\Exceptions\TooManyTeammates;
@@ -403,6 +410,49 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
         self::assertSame([1, 6], [$this->rounds()[self::TEAMS]->taken, self::getContainer()->get(CountCompetitionRegistrations::class)->of(self::EVENT)->placesTaken()]);
     }
 
+    /** What the sheet says before "Only Ben": the pair stops waiting, and waits as before once the place is taken back */
+    public function testAWaitingTeamWaitsAsBeforeWhenItsCaptainIsTakenOutAgain(): void
+    {
+        $this->waitingTeamOf(self::ADMIN);
+        $admin = $this->rowOf(self::ADMIN);
+        $this->sheet(SheetChange::place($admin, self::TEAMS, SheetChange::OUT, SheetChange::IN));
+        self::assertSame([[self::TEAMS => 'reserved'], 0], [$this->roundsOf(self::ADMIN), $this->rounds()[self::TEAMS]->waiting]);
+        self::assertTrue($this->places($admin)[self::TEAMS]->hasTeamWaiting);
+        self::assertSame(0, $this->peopleNamed('Kim'));
+        $this->sheet(SheetChange::place($admin, self::TEAMS, SheetChange::IN, SheetChange::OUT));
+
+        self::assertSame([self::TEAMS => 'waitlisted #1'], $this->roundsOf(self::ADMIN));
+        self::assertSame(['Kim'], $this->places($admin)[self::TEAMS]->team?->teammates);
+    }
+
+    /** "The payment stays noted for …, for another round" */
+    public function testThePaymentOfATeamThatEndedPaysForAnotherRound(): void
+    {
+        $this->wholeTeams();
+        $this->chooseTeam(self::REGULAR, new TeamToRegister(null, ['Kim']));
+        $this->manage(self::REGULAR, RoundRegistrationAction::MarkPaid, self::TEAMS);
+        $team = $this->database->fetchOne('SELECT team_id FROM competition_participant_round WHERE participant_id = ?', [$this->rowOf(self::REGULAR)]);
+        self::assertIsString($team);
+        $this->sheet(SheetChange::place($this->rowOf(self::REGULAR), self::TEAMS, SheetChange::teamPlace($team), SheetChange::OUT), SheetChange::place($this->idOf('Kim'), self::TEAMS, SheetChange::teamPlace($team), SheetChange::OUT));
+        self::assertSame([1, 0], [$this->paymentsOf($this->rowOf(self::REGULAR)), $this->paidTeams()]);
+        $this->choose(self::REGULAR, [self::FIRST]);
+
+        self::assertSame([self::FIRST => 'paid'], $this->roundsOf(self::REGULAR));
+    }
+
+    /** "Whoever looks after it gets a confirmation e-mail, if somebody does" */
+    public function testATeamNobodyLooksAfterIsPaidWithoutAnEmail(): void
+    {
+        $this->wholeTeams();
+        $this->chooseTeam(self::REGULAR, new TeamToRegister(null, ['Kim']));
+        $this->sheet(SheetChange::remove($this->rowOf(self::REGULAR)));
+        self::assertNull($this->captainOf(self::TEAMS));
+        $before = count(self::getMailerMessages());
+        $this->messageBus->dispatch(new ManageRoundRegistration(self::EVENT, $this->idOf('Kim'), RoundRegistrationAction::MarkPaid, self::TEAMS));
+
+        self::assertSame([1, $before], [$this->paidTeams(), count(self::getMailerMessages())]);
+    }
+
     public function testNamesOfAWaitingTeamGoWithItsCaptainsAccount(): void
     {
         $this->waitingTeamOf(self::ADMIN);
@@ -475,6 +525,79 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
         self::assertSame([CompetitionFixture::COMPETITION_WJPC_2024, true, 3], $this->database->fetchNumeric('SELECT competition_id, registers_whole_teams, registration_capacity FROM competition_round WHERE id = ?', [self::TEAMS]));
     }
 
+    /**
+     * An empty number means "no limit": a round would be open to everybody without the organiser having said so
+     */
+    public function testANumberOfTeamsNeverBecomesNoLimitByItself(): void
+    {
+        $places = fn (string $round): mixed => $this->database->fetchNumeric('SELECT registers_whole_teams, registration_capacity FROM competition_round WHERE id = ?', [$round]);
+        $set = function (): void {
+            $this->database->executeStatement("UPDATE competition_round SET category = CASE WHEN id = :teams THEN 'team' ELSE 'duo' END, team_size = CASE WHEN id = :teams THEN 4 END WHERE id IN (:teams, :pairs)", ['teams' => self::TEAMS, 'pairs' => self::PAIRS]);
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+            $this->byRound([new RoundPlaces(self::TEAMS, 3, false, wholeTeams: true), new RoundPlaces(self::PAIRS, 5, false, wholeTeams: true)]);
+        };
+
+        // The sheet: nobody knows any more how many people a team has
+        $set();
+        $this->sheet(SheetChange::teamSize(self::TEAMS, 4, null));
+        self::assertSame([false, 12], $places(self::TEAMS));
+
+        // The round's form: pairs become people one by one
+        $set();
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(self::PAIRS);
+        $this->messageBus->dispatch(new EditCompetitionRound(
+            roundId: self::PAIRS,
+            competitionId: self::EVENT,
+            name: $round->name,
+            minutesLimit: $round->minutesLimit ?? 60,
+            startsAt: $round->startsAt,
+            timezone: 'Europe/Prague',
+            badgeBackgroundColor: null,
+            badgeTextColor: null,
+            category: RoundCategory::Solo,
+            resultsLink: null,
+        ));
+        self::assertSame([false, 10], $places(self::PAIRS));
+
+        // The event is online now
+        $set();
+        $this->messageBus->dispatch($this->editedEvent(isOnline: true));
+        self::assertSame([[false, 12], [false, 10]], [$places(self::TEAMS), $places(self::PAIRS)]);
+        $this->messageBus->dispatch($this->editedEvent(isOnline: false));
+
+        // Its round moves to an online event
+        $set();
+        $this->database->executeStatement('UPDATE competition SET is_online = true, series_id = NULL WHERE id = ?', [CompetitionFixture::COMPETITION_WJPC_2024]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->messageBus->dispatch(new MoveRoundToCompetition(self::TEAMS, self::EVENT, CompetitionFixture::COMPETITION_WJPC_2024, self::ADMIN));
+        self::assertSame([false, 12], $places(self::TEAMS));
+
+        // It becomes an edition of an online series
+        $this->messageBus->dispatch(new MoveEventToSeries(self::EVENT, CompetitionSeriesFixture::SERIES_EJJ, self::ADMIN, numberTakenSlug: true));
+        self::assertSame([false, 10], $places(self::PAIRS));
+    }
+
+    public function testNothingThatSaysWhatATeamIsChangesUnderARegisteredTeam(): void
+    {
+        $this->wholeTeams();
+        $this->chooseTeam(self::REGULAR);
+
+        $refused = $this->sheet(SheetChange::teamSize(self::TEAMS, 4, 3));
+        self::assertInstanceOf(AppliedParticipantSheetChanges::class, $refused);
+        self::assertSame('whole_teams_registered', $refused->groups[0]->changes[0]->reason);
+
+        foreach ([WholeTeamsRegistered::EVENT_ONLINE => $this->editedEvent(isOnline: true), 'move' => new MoveEventToSeries(self::EVENT, CompetitionSeriesFixture::SERIES_EJJ, self::ADMIN, numberTakenSlug: true)] as $message) {
+            try {
+                $this->messageBus->dispatch($message);
+                self::fail('Online under a registered team');
+            } catch (WholeTeamsRegistered $registered) {
+                self::assertSame([WholeTeamsRegistered::EVENT_ONLINE, ['Teams']], [$registered->reason, $registered->roundNames]);
+            }
+
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+        }
+    }
+
     public function testTheSettingChangesOnlyWhileNobodyIsIn(): void
     {
         $this->wholeTeams();
@@ -509,6 +632,30 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->expectException(InvalidRegistrationSettings::class);
         $this->wholeTeams();
+    }
+
+    private function editedEvent(bool $isOnline): EditCompetition
+    {
+        $event = self::getContainer()->get(CompetitionRepository::class)->get(self::EVENT);
+
+        return new EditCompetition(
+            competitionId: self::EVENT,
+            name: $event->name,
+            shortcut: $event->shortcut,
+            description: $event->description,
+            link: $event->link,
+            registrationLink: $event->registrationLink,
+            resultsLink: $event->resultsLink,
+            location: $event->location,
+            locationCountryCode: $event->locationCountryCode,
+            dateFrom: $event->dateFrom,
+            dateTo: $event->dateTo,
+            isOnline: $isOnline,
+            logo: null,
+            maintainerIds: [],
+            eligibility: null,
+            eventTypes: null,
+        );
     }
 
     private function wholeTeams(null|int $teams = null, null|int $event = null): void

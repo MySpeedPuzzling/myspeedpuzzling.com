@@ -52,11 +52,14 @@ readonly final class ParticipantsSheetRound implements \JsonSerializable
         public array $plannedPuzzles = [],
         // How many people it takes where people choose their rounds - the JSON's `registrationCapacity`, absent while null
         public null|int $registrationCapacity = null,
+        // One person registers the whole pair or team (CompetitionRound::$registersWholeTeams), and that many of them fit in -
+        // the JSON's `wholeTeams: true`, absent otherwise
+        public bool $registersWholeTeams = false,
     ) {
     }
 
     /**
-     * @return array{id: string, name: string, category: string, teamSize: null|int, startsAt: string, timezone: string, started: bool, color: string, textColor: string, tableNumbersOff: bool, piecesCount: null|int, resultsPublished: bool, urls: array{liveEntry: string, resultsDesk: string, seating: null|string, edit: string}, puzzleFormat?: RoundPuzzleFormatView, divisions?: list<RoundDivision>, tableLabels?: list<string>, leagueNight?: true, plannedPuzzles?: array<string, string>, registrationCapacity?: int}
+     * @return array{id: string, name: string, category: string, teamSize: null|int, startsAt: string, timezone: string, started: bool, color: string, textColor: string, tableNumbersOff: bool, piecesCount: null|int, resultsPublished: bool, urls: array{liveEntry: string, resultsDesk: string, seating: null|string, edit: string}, puzzleFormat?: RoundPuzzleFormatView, divisions?: list<RoundDivision>, tableLabels?: list<string>, leagueNight?: true, plannedPuzzles?: array<string, string>, registrationCapacity?: int, wholeTeams?: true}
      */
     public function jsonSerialize(): array
     {
@@ -80,6 +83,7 @@ readonly final class ParticipantsSheetRound implements \JsonSerializable
             ...($this->isLeagueNight ? ['leagueNight' => true] : []),
             ...($this->plannedPuzzles !== [] ? ['plannedPuzzles' => $this->plannedPuzzles] : []),
             ...($this->registrationCapacity !== null ? ['registrationCapacity' => $this->registrationCapacity] : []),
+            ...($this->registersWholeTeams ? ['wholeTeams' => true] : []),
         ];
     }
 }

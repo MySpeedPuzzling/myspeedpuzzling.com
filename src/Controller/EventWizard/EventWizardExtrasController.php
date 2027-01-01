@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\EventWizard;
 
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
@@ -382,7 +383,9 @@ final class EventWizardExtrasController extends AbstractController
             $this->entityManager->refresh($this->competitionRepository->get($competitionId));
 
             $standingRefusal = EventWizardRefusal::find($refused, InvalidCompetitionStanding::class);
+            $wholeTeams = EventWizardRefusal::find($refused, WholeTeamsRegistered::class);
             $form->get($refused->row)->addError(new FormError(match (true) {
+                $wholeTeams !== null => $this->translator->trans($wholeTeams->translationKey(), $wholeTeams->translationParameters()),
                 $standingRefusal !== null => $this->translator->trans($standingRefusal->translationKey()),
                 // Another organiser named the tables meanwhile (or a list the generator made was refused after all)
                 $refused->row === 'tableNames' => $this->translator->trans('event_wizard.extras.table_names_refused'),

@@ -97,6 +97,7 @@ SQL,
             $id = strtolower($row['id']);
             $timezone = RoundTimezone::resolve($row['timezone'], $row['country_code'], $row['series_country_code']);
             $startsAt = new DateTimeImmutable($row['starts_at']);
+            $teamSize = RoundCategory::from($row['category'])->expectedTeamSize($row['team_size']);
 
             $rounds[$id] = new RegistrationRound(
                 id: $id,
@@ -123,7 +124,8 @@ SQL,
                 taken: $row['taken'],
                 waiting: $row['waiting'],
                 divisions: RoundDivision::listFromJson($row['divisions']),
-                teamPlaces: $row['registers_whole_teams'] ? RoundCategory::from($row['category'])->expectedTeamSize($row['team_size']) : null,
+                teamPlaces: $row['registers_whole_teams'] ? $teamSize : null,
+                teamSize: $teamSize,
             );
         }
 

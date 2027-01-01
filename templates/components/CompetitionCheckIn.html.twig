@@ -27,43 +27,17 @@
             <span class="mng-empty-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: this.totalCount > 0 and missing == 0 ? 'bi-check2-all' : 'participants'}, with_context = false) }}</span>
             <h3 class="mng-empty-title">{{ (this.totalCount == 0 ? 'competition.participants.no_participants' : (searchQuery|trim is empty and missing == 0 ? 'competition_registration.check_in.all_here' : 'competition_registration.check_in.nobody_found'))|trans }}</h3>
         </div>
-    {% elseif visible is not empty %}
+    {% elseif visible is not empty or this.visibleTeams is not empty %}
     <ul class="mng-card mng-card--list checkin-list">
-        {% for participant in visible %}
-            {% set paid = this.isPaid(participant) %}
-            {% set here = this.isHere(participant) %}
-            <li class="checkin-row{{ here ? ' is-here' }}" id="check-in-{{ participant.participantId }}">
-                <div class="checkin-who">
-                    <p class="checkin-name">{{ participant.participantName }}
-                        {%- if participant.participantCountry %} <small class="fi fi-{{ participant.participantCountry.name }}"></small>{% endif %}</p>
-                    {% if participant.playerName and participant.playerName != participant.participantName %}<p class="checkin-sub">{{ participant.playerName }}</p>{% endif %}
-                    {% if this.teamNames[participant.participantId] is defined %}<p class="checkin-sub" data-check-in-team>{{ this.teamNames[participant.participantId]|join(', ') }}</p>{% endif %}
-                    {% set unlinked = this.claimLinks and participant.playerId is null %}
-                    {% if not paid or unlinked %}
-                        <div class="checkin-facts">
-                            {% if not paid %}
-                                <span>
-                                    {% if this.feeDue %}<span class="checkin-due">{{ 'competition_registration.check_in.not_paid'|trans }}</span>{% endif %}
-                                    <button type="button" class="mng-quiet" data-action="live#action" data-live-action-param="markPaid" data-live-participant-id-param="{{ participant.participantId }}" aria-label="{{ 'competition_registration.manage.mark_paid'|trans }}: {{ participant.participantName }}">{{ 'competition_registration.manage.mark_paid'|trans }}</button>
-                                </span>
-                            {% endif %}
-                            {% if unlinked %}
-                                <span data-check-in-not-linked>
-                                    <span class="checkin-unlinked">{{ 'participant_claim_link.check_in.not_linked'|trans }}</span>
-                                    <button type="button" class="mng-quiet" data-action="claim-qr#show" data-participant-id="{{ participant.participantId }}" data-name="{{ participant.participantName }}"><i class="bi bi-qr-code me-1" aria-hidden="true"></i>{{ 'participant_claim_link.check_in.show_qr'|trans }}</button>
-                                </span>
-                            {% endif %}
-                        </div>
-                    {% endif %}
-                </div>
-                {% if here %}
-                    <button type="button" class="mng-quiet checkin-undo" data-action="live#action" data-live-action-param="undoCheckIn" data-live-participant-id-param="{{ participant.participantId }}" aria-label="{{ 'competition_registration.check_in.undo'|trans }}: {{ participant.participantName }}">{{ 'competition_registration.check_in.undo'|trans }}</button>
-                    <span class="checkin-ring" role="img" aria-label="{{ 'competition_registration.check_in.here'|trans }}"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
-                {% else %}
-                    <button type="button" class="checkin-tick" data-action="live#action" data-live-action-param="checkIn" data-live-participant-id-param="{{ participant.participantId }}" aria-label="{{ 'competition_registration.check_in.check_in'|trans }}: {{ participant.participantName }}" title="{{ 'competition_registration.check_in.check_in'|trans }}"><span class="checkin-ring" aria-hidden="true"><i class="bi bi-check-lg"></i></span></button>
-                {% endif %}
-            </li>
+        {% if this.wholeTeams %}
+        {% for line in this.visibleTeams %}
+            {{ include('event_manage/_check_in_team.html.twig', {this: this, line: line}, with_context: false) }}
         {% endfor %}
+        {% else %}
+        {% for participant in visible %}
+            {{ include('event_manage/_check_in_person.html.twig', {this: this, participant: participant, in_team: false}, with_context: false) }}
+        {% endfor %}
+        {% endif %}
     </ul>
     {% endif %}
     {% if elsewhere is not empty %}
@@ -73,10 +47,12 @@
                     {% if person.waitlistPosition %}
                         <div class="checkin-who">
                             <p class="mb-0">{{ 'round_registration.check_in.waits'|trans({'%name%': person.name, '%position%': person.waitlistPosition}) }}</p>
+                            {% if person.waitsWith %}<p class="checkin-sub">{{ person.waitsWith|join(', ') }}</p>{% endif %}
                             <p class="checkin-sub">{{ 'round_registration.check_in.gets_email'|trans }}</p>
+                            {% if person.wholeTeam %}<p class="checkin-sub">{{ ('whole_team.manage.give_help.' ~ person.wholeTeam.value)|trans({'%button%': 'round_registration.manage.give_place'|trans}) }}</p>{% endif %}
                         </div>
                         {# Asked first when the round is full or somebody is passed, as on the round's page (organizer_confirm_controller.js) #}
-                        <form class="flex-shrink-0" data-action="submit->live#action:prevent" data-live-action-param="givePlace" data-live-participant-id-param="{{ person.participantId }}"{% if person.question %} data-mng-confirm="{{ 'round_registration.manage.give_question'|trans({'%name%': person.name}) }}" data-mng-confirm-text="{{ person.question|trans }}" data-mng-confirm-yes="{{ 'round_registration.manage.give_place'|trans }}"{% endif %}>
+                        <form class="flex-shrink-0" data-action="submit->live#action:prevent" data-live-action-param="givePlace" data-live-participant-id-param="{{ person.participantId }}"{% if person.question %} data-mng-confirm="{{ (person.wholeTeam ? 'whole_team.manage.give_question.' ~ person.wholeTeam.value : 'round_registration.manage.give_question')|trans({'%name%': person.name}) }}" data-mng-confirm-text="{{ person.question|trans }}" data-mng-confirm-yes="{{ 'round_registration.manage.give_place'|trans }}"{% endif %}>
                             <button type="submit" class="btn btn-outline-secondary text-nowrap">{{ 'round_registration.manage.give_place'|trans }}<span class="visually-hidden">: {{ person.name }}</span></button>
                         </form>
                     {% else %}

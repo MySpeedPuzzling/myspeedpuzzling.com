@@ -1,7 +1,7 @@
 /**
  * "Changed since you last looked" in the participants sheet (docs/features/competitions-management/registration.md "Own questions"):
  * which answers to the organiser's questions their people have changed since this organiser last looked - `changedAnswers` of the state,
- * only at an event with questions. Who, which question, what it says now (from the sheet itself) and when; what it said before nobody
+ * only at an event with questions, or with pairs and teams registered as a whole (then a changed name too). Who, which question, what it says now (from the sheet itself) and when; what it said before nobody
  * keeps.
  *
  * - changedAnswers(model): the lines, the newest first, without people and questions that are gone meanwhile;
@@ -20,8 +20,15 @@ export function changedAnswers(model) {
     const questions = new Map(questionsOf(model.competition).map((question) => [question.id, question]));
 
     return (model.changedAnswers?.list ?? [])
-        .map(({ personId, questionId, at }) => ({ person: model.person(personId), question: questions.get(questionId) ?? null, at }))
-        .filter(({ person, question }) => person !== null && (person.removedAt ?? null) === null && question !== null);
+        .map(({ personId = null, questionId = null, teamId = null, at }) => ({
+            // The name of a pair or team opens whoever is first in it
+            person: teamId === null ? model.person(personId) : model.membersOf(teamId)[0] ?? null,
+            question: questions.get(questionId) ?? null,
+            team: teamId === null ? null : model.team(teamId),
+            isName: questionId === null,
+            at,
+        }))
+        .filter(({ person, question, isName }) => person !== null && (person.removedAt ?? null) === null && (isName || question !== null));
 }
 
 export function changedAnswersHtml(model, sayCount) {
@@ -56,9 +63,9 @@ function nowHtml(answer, say) {
 
 /** A line as in the phone's list of people: all of it opens the person, at that question */
 function linesHtml(model, { say, formatDate }) {
-    return changedAnswers(model).map(({ person, question, at }) => `<li><button type="button" class="sheet-pcard" data-changed-person="${escapeHtml(person.id)}" data-changed-question="${escapeHtml(question.id)}">
+    return changedAnswers(model).map(({ person, question, team, at }) => `<li><button type="button" class="sheet-pcard" data-changed-person="${escapeHtml(person.id)}"${question === null ? '' : ` data-changed-question="${escapeHtml(question.id)}"`}>
             <span class="sheet-changed-head"><span class="sheet-pcard-name">${escapeHtml(person.name)}</span> <time class="sheet-changed-at" datetime="${escapeHtml(at)}">${escapeHtml(formatDate(at))}</time></span>
-            <span class="sheet-changed-answer"><span class="sheet-changed-question">${escapeHtml(questionLabel(question, say))}:</span> ${nowHtml(answerNow(model, person, question), say)}</span>
+            <span class="sheet-changed-answer"><span class="sheet-changed-question">${escapeHtml(question === null ? say(team === null ? 'changed_name' : `changed_team_name_${model.round(team.roundId)?.category}`) : questionLabel(question, say))}:</span> ${question === null ? escapeHtml(team === null ? person.name : team.name ?? '-') : nowHtml(answerNow(model, person, question), say)}</span>
             <i class="bi bi-chevron-right sheet-pcard-go" aria-hidden="true"></i>
         </button></li>`).join('');
 }
@@ -109,7 +116,7 @@ export function openChangedAnswers(context, { say, formatDate, onPerson, onLooke
 
         if (person) {
             close({ focus: false });
-            onPerson(person.dataset.changedPerson, `${QUESTION_COLUMN}${person.dataset.changedQuestion}`);
+            onPerson(person.dataset.changedPerson, person.dataset.changedQuestion ? `${QUESTION_COLUMN}${person.dataset.changedQuestion}` : 'name');
         } else if (event.target === dialog || event.target.closest?.('[data-changed-close]')) {
             close();
         }

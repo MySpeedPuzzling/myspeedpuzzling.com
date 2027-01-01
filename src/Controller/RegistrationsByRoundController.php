@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\RegistrationRound;
 use SpeedPuzzling\Web\Results\RoundPlacesToGive;
+use SpeedPuzzling\Web\Results\WholeTeamLine;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -77,7 +78,8 @@ final class RegistrationsByRoundController extends AbstractController
         foreach ($this->getRoundRegistrations->ofCompetition($competition->id) as $person) {
             foreach ($person->rounds as $roundId => $registrant) {
                 if ($registrant->isPaid()) {
-                    $paid[$roundId] = ($paid[$roundId] ?? 0) + 1;
+                    // A pair or team registered as a whole is paid once
+                    $paid[$roundId][$registrant->team->teamId ?? $registrant->participantId] = true;
                 } elseif ($registrant->isWaiting() && new RoundPlacesToGive($rounds[$roundId], $counts, $competition->capacity)->hasOneFor($registrant)) {
                     $placeToGive[$roundId] = $roundId;
                 }
@@ -87,17 +89,20 @@ final class RegistrationsByRoundController extends AbstractController
         return $this->render('registrations_by_round.html.twig', [
             'competition' => $competition,
             'rounds' => array_values($rounds),
-            'paid' => $paid,
+            'paid' => array_map(count(...), $paid),
             'place_to_give' => $placeToGive,
         ]);
     }
 
     private function round(CompetitionEvent $competition, RegistrationRound $round): Response
     {
+        $people = $this->getRoundRegistrations->ofRound($competition->id, $round->id);
+
         return $this->render('round_registrations.html.twig', [
             'competition' => $competition,
             'round' => $round,
-            'people' => $this->getRoundRegistrations->ofRound($competition->id, $round->id),
+            'people' => $people,
+            'lines' => $round->registersWholeTeams() ? WholeTeamLine::of($people) : [],
             'to_give' => new RoundPlacesToGive($round, $this->countCompetitionRegistrations->of($competition->id), $competition->capacity),
             'csrf_id' => ManageRoundRegistrationController::CSRF_PREFIX . $competition->id,
         ]);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\EventWizard;
 
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
@@ -374,7 +375,7 @@ final class EventWizardPuzzleController extends AbstractController
             return true;
         }
 
-        $online = EventWizardRefusal::find($failure, OnlineTimingInUse::class);
+        $online = EventWizardRefusal::find($failure, OnlineTimingInUse::class) ?? EventWizardRefusal::find($failure, WholeTeamsRegistered::class);
         if ($online !== null) {
             $form->get('category')->addError(new FormError($this->translator->trans($online->translationKey(), $online->translationParameters())));
 

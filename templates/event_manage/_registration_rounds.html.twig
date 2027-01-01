@@ -1,10 +1,13 @@
 {#
     "People choose their rounds" on the registration settings (docs/features/competitions-management/registration.md "Per
     round"). Variables: form, competition, rounds (list<RegistrationRound>, all of the event), round_places (what was
-    typed, round id => {capacity, offered}), places_error (round id with a wrong number, or null), partly_paid (people who
+    typed, round id => RoundPlacesFormData), places_error (round id with a wrong number, or null), partly_paid (people who
     paid for only some of their rounds), waits (waits of all rounds), without_round (people going who are in no round), counts
     (CompetitionRegistrationCounts), refused.
+    "One person registers the whole pair or team" is asked at an event in person only: the number of places counts teams with
+    it, and the page works it out at once (round_places_controller.js, the server the same: WholeTeamPlaces).
 #}
+{% set of_teams = rounds|filter(round => round.registersWholeTeams and round.isSomebodyIn) %}
 {% set ahead = rounds|filter(round => round.isAhead) %}
 <section class="mng-form-section">
     {{ include('organizer/_section_head.html.twig', {title: 'round_registration.settings.title'|trans, help: 'round_registration.settings.help'|trans}, with_context: false) }}
@@ -21,7 +24,9 @@
         {% do form.registrationByRound.setRendered %}
 
         {# What the switch does to the people there are - said beside it, only once it is turned the other way #}
-        {% if competition.registrationByRound and (waits > 0 or partly_paid > 0) %}
+        {% if competition.registrationByRound and of_teams is not empty %}
+            <div class="rr-choice-off">{{ include('organizer/_form_fact.html.twig', {words: 'whole_team.settings.registered.not_by_round'|trans({'%rounds%': of_teams|map(round => round.name)|join(', ')}), attributes: {'data-whole-teams-registered': ''}}, with_context: false) }}</div>
+        {% elseif competition.registrationByRound and (waits > 0 or partly_paid > 0) %}
             <div class="rr-choice-off">
                 {% if waits > 0 %}{{ include('organizer/_form_fact.html.twig', {words: 'round_registration.settings.switch_off_warning'|trans({'%count%': waits}), attributes: {'data-round-waits': waits}}, with_context: false) }}{% endif %}
                 {% if partly_paid > 0 %}{{ include('organizer/_form_fact.html.twig', {words: 'round_registration.settings.partly_paid_warning'|trans({'%count%': partly_paid}), attributes: {'data-partly-paid': partly_paid}}, with_context: false) }}{% endif %}
@@ -41,9 +46,17 @@
             {% if ahead is empty %}
                 <p class="form-text mb-0">{{ 'round_registration.settings.no_rounds'|trans }}</p>
             {% else %}
-                <fieldset class="field" data-controller="round-places" aria-describedby="round-places-help">
+                {% set may_be_teams = not competition.isOnline and ahead|filter(round => round.category.value != 'solo') is not empty %}
+                <fieldset class="field" data-controller="round-places" aria-describedby="round-places-help"{% if may_be_teams %} data-action="organizer-edit-form:restored@window->round-places#restored" data-round-places-texts-value="{{ {
+                    people: browser_translation('whole_team.count.people'),
+                    duo: browser_translation('whole_team.count.pair'),
+                    team: browser_translation('whole_team.count.team'),
+                    toTeams: browser_translation('whole_team.settings.now_teams'),
+                    toPeople: browser_translation('whole_team.settings.now_people'),
+                    same: browser_translation('whole_team.settings.same_button'),
+                }|json_encode|e('html_attr') }}"{% endif %}>
                     {{ include('form/_label.html.twig', {words: 'round_registration.settings.places'|trans, tag: 'legend'}, with_context: false) }}
-                    {{ include('form/_help.html.twig', {words: 'round_registration.settings.places_help'|trans ~ ' ' ~ 'round_registration.settings.left_out_help'|trans, id: 'round-places-help', class: 'mt-0'}, with_context: false) }}
+                    {{ include('form/_help.html.twig', {words: (may_be_teams ? 'whole_team.settings.places_help' : 'round_registration.settings.places_help')|trans ~ ' ' ~ 'round_registration.settings.left_out_help'|trans, id: 'round-places-help', class: 'mt-0'}, with_context: false) }}
                     {% if ahead|length > 2 %}
                         <div class="rr-same" hidden data-round-places-target="same">
                             <div class="field">
@@ -66,19 +79,37 @@
                     }} %}{% block body %}
                         {% for round in of_month %}
                         {% set typed = round_places[round.id]|default(null) %}
-                        <div class="rr-setting" id="round-places-{{ round.id }}">
+                        {% set unit = typed.countsTeams ? round.category.value : 'people' %}
+                        {% set asks_about_teams = not competition.isOnline and round.category.value != 'solo' %}
+                        <div class="rr-setting{{ competition.isOnline ? '' : ' rr-setting--roomy' }}" id="round-places-{{ round.id }}"{% if may_be_teams %} data-round-places-target="round" data-unit="{{ unit }}"{% if asks_about_teams and round.teamSize %} data-category="{{ round.category.value }}" data-size="{{ round.teamSize }}"{% endif %}{% endif %}>
                             {{ include('organizer/_day.html.twig', {day: round.localStart, week: not round.dayKnown}, with_context: false) }}
                             <span class="rr-main">
                                 <span class="rr-name">{{ round.name }}</span>
-                                <span class="rr-facts">{{ [round.place, 'round_registration.settings.taken'|trans({'%count%': round.taken}), round.waiting > 0 ? 'competition_registration.card.waiting'|trans({'%count%': round.waiting}) : null]|filter(fact => fact)|join(' · ') }}</span>
+                                <span class="rr-facts">{{ [round.place, (round.registersWholeTeams ? 'whole_team.settings.taken.' ~ round.category.value : 'round_registration.settings.taken')|trans({'%count%': round.taken}), round.waiting > 0 ? (round.registersWholeTeams ? 'whole_team.manage.waiting.' ~ round.category.value : 'competition_registration.card.waiting')|trans({'%count%': round.waiting}) : null]|filter(fact => fact)|join(' · ') }}</span>
                             </span>
                             {% set offered_words %}{{ 'round_registration.settings.offered'|trans }}<span class="visually-hidden">: {{ round.name }}</span>{% endset %}
                             {{ include('form/_choice.html.twig', {id: 'round-offered-' ~ round.id, name: 'round_offered[]', value: round.id, checked: typed.offered, words: offered_words, class: 'rr-setting-offered'}, with_context: false) }}
                             <div class="rr-setting-places">
-                                <input type="number" min="1" max="{{ constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX') }}" inputmode="numeric" class="form-control{{ places_error == round.id ? ' is-invalid' }}" name="round_places[{{ round.id }}]" value="{{ typed.capacity }}" placeholder="{{ 'round_registration.settings.no_limit'|trans }}" aria-label="{{ 'round_registration.settings.places_of'|trans({'%round%': round.name}) }}" data-round-places-target="place"{% if places_error == round.id %} aria-invalid="true" aria-describedby="round-places-error"{% endif %}>
-                                <span aria-hidden="true">{{ 'round_registration.settings.places_unit'|trans }}</span>
+                                <input type="number" min="1" max="{{ constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX') }}" inputmode="numeric" class="form-control{{ places_error == round.id ? ' is-invalid' }}" name="round_places[{{ round.id }}]" value="{{ typed.capacity }}" placeholder="{{ 'round_registration.settings.no_limit'|trans }}" aria-label="{{ (unit == 'people' ? 'round_registration.settings.places_of' : 'whole_team.settings.places_of.' ~ unit)|trans({'%round%': round.name}) }}"{% if asks_about_teams %} data-label-people="{{ 'round_registration.settings.places_of'|trans({'%round%': round.name}) }}" data-label-teams="{{ ('whole_team.settings.places_of.' ~ round.category.value)|trans({'%round%': round.name}) }}"{% endif %} data-round-places-target="place"{% if places_error == round.id %} aria-invalid="true" aria-describedby="round-places-error"{% endif %}>
+                                <span aria-hidden="true"{% if asks_about_teams %} data-round-places-unit data-people="{{ 'round_registration.settings.places_unit'|trans }}" data-teams="{{ ('whole_team.settings.unit.' ~ round.category.value)|trans }}"{% endif %}>{{ (unit == 'people' ? 'round_registration.settings.places_unit' : 'whole_team.settings.unit.' ~ unit)|trans }}</span>
                             </div>
                             {% if places_error == round.id %}{{ include('form/_error.html.twig', {words: 'organizer_form.number_range'|trans({'{{ min }}': 1, '{{ max }}': constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX')|plain_number}, 'validators'), id: 'round-places-error'}, with_context: false) }}{% endif %}
+                            {% if asks_about_teams %}
+                                {% set locked = round.teamSize is null or round.isSomebodyIn %}
+                                {% set whole_words %}{{ ('whole_team.settings.one_registers.' ~ round.category.value)|trans }}<span class="visually-hidden">: {{ round.name }}</span>{% endset %}
+                                {% set whole_help %}
+                                    {%- if round.teamSize is null %}{{ 'whole_team.settings.needs_size'|trans }} <a href="{{ path('edit_competition_round', {roundId: round.id, return: path('manage_competition_registration', {competitionId: competition.id}), return_title: 'competition_registration.settings.title'|trans}) }}">{{ 'whole_team.settings.open_round'|trans }}</a>
+                                    {%- else %}{{ (locked ? 'whole_team.settings.locked' : 'whole_team.settings.help.' ~ round.category.value)|trans }}{% endif -%}
+                                {% endset %}
+                                <div class="rr-setting-team">
+                                    {{ include('form/_choice.html.twig', {id: 'round-whole-teams-' ~ round.id, name: 'round_whole_teams[]', value: round.id, checked: typed.wholeTeams, disabled: locked, words: whole_words, help: whole_help, input_attributes: {'data-round-places-whole': '', 'data-action': 'round-places#count'}}, with_context: false) }}
+                                    {# Only a form that asks says what the number counts: a locked one changes nothing #}
+                                    {% if not locked %}
+                                        <input type="hidden" name="round_unit[{{ round.id }}]" value="{{ typed.countsTeams ? 'teams' : 'people' }}" data-round-places-counts>
+                                        <p class="rr-setting-said" role="status" data-round-places-said></p>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
                         </div>
                         {% endfor %}
                     {% endblock %}{% endembed %}

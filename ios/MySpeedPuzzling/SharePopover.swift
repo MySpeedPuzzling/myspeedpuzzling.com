@@ -20,9 +20,17 @@ final class SharePopover: UIActivityViewController, UIPopoverPresentationControl
             Place(rect: CGRect(x: bounds.midX, y: bounds.midY, width: 1, height: 1), arrow: false)
         }
 
+        /// Pure: where it goes when iOS asks again. Nil: what it points at has the same size, so it is still there
+        static func again(in bounds: CGRect, placedIn size: CGSize) -> Place? {
+            bounds.size == size ? nil : middle(of: bounds)
+        }
+
         /// A picture is fetched first, so some seconds may lie between the tap and the sheet
         static let patience: TimeInterval = 15
     }
+
+    /// The size of what it points at, as long as its place is right
+    private var placedIn = CGSize.zero
 
     /// `screen`: whose page asked; its web view knows where it was touched last
     @MainActor static func make(_ items: [Any], for screen: UIViewController, web: WKWebView?) -> SharePopover {
@@ -38,15 +46,20 @@ final class SharePopover: UIActivityViewController, UIPopoverPresentationControl
 
     private func come(from place: Place, of source: UIView) {
         guard let popover = popoverPresentationController else { return }
+        placedIn = source.bounds.size
         popover.sourceView = source
         popover.sourceRect = place.rect
         popover.permittedArrowDirections = place.arrow ? .any : []
         popover.delegate = self
     }
 
-    /// The window was turned or resized: what was touched is somewhere else now
+    /// The window was turned or resized: what was touched is somewhere else now. iOS asks here also when nothing moved (the sheet
+    /// got its content some seconds after it opened): then it stays at the finger
     func popoverPresentationController(_ controller: UIPopoverPresentationController, willRepositionPopoverTo rect: UnsafeMutablePointer<CGRect>, in view: AutoreleasingUnsafeMutablePointer<UIView>) {
+        let bounds = view.pointee.bounds
+        guard let place = Place.again(in: bounds, placedIn: placedIn) else { return }
+        placedIn = bounds.size
         controller.permittedArrowDirections = []
-        rect.pointee = Place.middle(of: view.pointee.bounds).rect
+        rect.pointee = place.rect
     }
 }

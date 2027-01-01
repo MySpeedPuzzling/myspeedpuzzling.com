@@ -122,6 +122,58 @@ final class LiveCardWalkTests: XCTestCase {
         }
     }
 
+    /// Our own Appearance against the phone's: the card looks the same in all of them
+    @MainActor func test08OwnAppearanceAgainstThePhones() {
+        openStopwatch()
+        if web("Start").exists { web("Start").tap(); sleep(3) }
+        for (phone, own) in [("light", "dark"), ("dark", "light")] {
+            XCUIDevice.shared.appearance = phone == "dark" ? .dark : .light
+            open("/en/appearance", script: "document.querySelector('.look-choice[value=\(own)]').click()")
+            shot("08-phone-\(phone)-app-\(own)-page")
+            lock()
+            shot("08-phone-\(phone)-app-\(own)-lock")
+            unlock()
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+            openIsland()
+            shot("08-phone-\(phone)-app-\(own)-island-open")
+            XCUIDevice.shared.press(.home)
+        }
+        XCUIDevice.shared.appearance = .light
+        open("/en/appearance", script: "document.querySelector('.look-choice[value=auto]').click()")
+        shot("08-back-to-automatic")
+    }
+
+    /// The stopwatch's page with the phone's large letters, before the start and running, to its end
+    @MainActor func test10StopwatchPageInLargeLetters() {
+        let letters = environment["MSP_WALK_LETTERS"] ?? "usual"
+        openStopwatch()
+        shot("10-page-\(letters)-before")
+        web("Start").tap()
+        sleep(3)
+        shot("10-page-\(letters)-running")
+        app.webViews.firstMatch.swipeUp()
+        sleep(2)
+        shot("10-page-\(letters)-running-lower")
+    }
+
+    /// "Display always on" is still on after a lock
+    @MainActor func test11DisplayStaysOnAfterALock() {
+        openStopwatch()
+        let display = app.webViews.switches["Display always on"].firstMatch
+        XCTAssertTrue(display.waitForExistence(timeout: 10), "the switch")
+        if display.value as? String != "1" { display.tap() }
+        sleep(2)
+        XCTAssertEqual(display.value as? String, "1", "on")
+        shot("11-display-on")
+        lock()
+        sleep(5)
+        unlock()
+        sleep(3)
+        shot("11-display-after-the-lock")
+        XCTAssertEqual(display.value as? String, "1", "still on")
+    }
+
     private static let longStopwatch = """
     {v:1,id:'stopwatch-long',kind:'stopwatch',rev:1,title:'Frühlingserwachen in der Schwäbischen Alb, 1000 Teile',left:{label:'Läuft',clock:{mode:'up',atMs:Date.now()-4604000}},\
     right:{label:'Deine Bestzeit',text:'1:21:05'},progress:{fromMs:Date.now()-4604000,toMs:Date.now()+261000},note:null,button:'Öffnen',action:'open',path:'/en/stopwatch',goneAtMs:null}

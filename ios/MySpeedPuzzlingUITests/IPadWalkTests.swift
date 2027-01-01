@@ -87,7 +87,9 @@ final class IPadWalkTests: XCTestCase {
         let share = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Share' OR label CONTAINS[c] 'teilen'")).firstMatch
         guard share.waitForExistence(timeout: 20) else { return XCTFail("no Share on the page") }
         share.tap()
-        sleep(4)
+        XCTAssertTrue(app.popovers.firstMatch.waitForExistence(timeout: 20), "the small window")
+        sleep(8)
+        XCTAssertLessThan(app.popovers.firstMatch.frame.minY, share.frame.maxY + 40, "at the button, also once its content came")
         bothWays("04-share")
         XCTAssertEqual(app.state, .runningForeground, "the app lives")
     }
@@ -98,9 +100,11 @@ final class IPadWalkTests: XCTestCase {
         guard tapInTheBar(["Search", "Suche", "Suchen"]) else { return XCTFail("no Search in the bar") }
         let field = app.searchFields.firstMatch
         guard field.waitForExistence(timeout: 15) else { return XCTFail("no search field") }
+        sleep(8)
         shot("05-search-empty")
         field.typeText("puzzle")
-        sleep(4)
+        XCTAssertTrue(app.webViews.links.firstMatch.waitForExistence(timeout: 30), "something was found")
+        sleep(2)
         bothWays("05-search-results")
         let close = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Close', 'Cancel', 'Schließen', 'Abbrechen'}")).firstMatch
         XCTAssertTrue(close.exists, "a way out")
@@ -158,6 +162,17 @@ final class IPadWalkTests: XCTestCase {
             sleep(2)
             bothWays("10-scrolled-\(page.name)")
             app.terminate()
+        }
+    }
+
+    /// A chart is drawn for the width it finds: it has to follow the window
+    @MainActor func test11ChartsFollowTheWidth() {
+        open("/en/player-statistics/\(Self.player)")
+        shot("11-chart-upright")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        for moment in 1...3 {
+            sleep(4)
+            shot("11-chart-\(moment)-side")
         }
     }
 

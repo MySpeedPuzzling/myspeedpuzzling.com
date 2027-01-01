@@ -77,6 +77,13 @@ final class IPadTests: XCTestCase {
         XCTAssertEqual(SharePopover.Place.of(touch: CGPoint(x: 900, y: 1500), age: 1, in: page), middle)
     }
 
+    /// iOS asks again some seconds after the sheet opened, with nothing turned
+    func testTheShareSheetLeavesTheFingerOnlyWhenThePageGotAnotherSize() {
+        XCTAssertNil(SharePopover.Place.again(in: page, placedIn: page.size))
+        let turned = CGRect(x: 0, y: 0, width: 1200, height: 1024)
+        XCTAssertEqual(SharePopover.Place.again(in: turned, placedIn: page.size), .middle(of: turned))
+    }
+
     /// On an iPad this ends the app when the source is missing
     func testAShareSheetOfAnIPadIsPresentedWithAndWithoutAWebView() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)

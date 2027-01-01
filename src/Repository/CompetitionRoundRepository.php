@@ -40,7 +40,7 @@ readonly final class CompetitionRoundRepository
      *
      * @return list<CompetitionRound>
      */
-    public function registeringWholeTeams(Competition $competition): array
+    public function registeringWholeTeams(Competition|string $competition): array
     {
         return $this->entityManager->getRepository(CompetitionRound::class)->findBy(['competition' => $competition, 'registersWholeTeams' => true]);
     }

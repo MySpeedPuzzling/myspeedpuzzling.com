@@ -80,7 +80,7 @@
         }
 
         .your-copy-number {
-            width: 3.5rem;
+            width: calc(3.5rem * max(1, var(--letters, 1))); // in the apps only the words grow
             min-height: 44px;
             margin: 0 -1px;
             border-radius: 0;

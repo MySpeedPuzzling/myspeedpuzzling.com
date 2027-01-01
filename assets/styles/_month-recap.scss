@@ -119,16 +119,8 @@
 .pstats-recap {
     display: grid;
     gap: .375rem;
-    margin: .75rem 0;
-
-    &__link {
-        align-items: center;
-        display: inline-flex;
-        font-weight: 500;
-        gap: .5rem;
-        justify-self: start;
-        min-height: 2.75rem;
-    }
+    justify-items: start;
+    margin-bottom: .75rem;
 
     &__off {
         color: $text-soft;

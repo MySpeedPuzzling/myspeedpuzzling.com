@@ -27,6 +27,9 @@ final class SmallTableGuardTest extends TestCase
         'xp_leaderboard.html.twig' => 2,
     ];
 
+    /** With large letters their rows are two storeys: the name on a line of its own, the numbers under it */
+    private const array TWO_STOREYS = ['comparison/_league.html.twig', 'components/Players/CountryCup.html.twig', 'league/_week_ranking.html.twig'];
+
     public function testNoNewTableHasStripesOrAColouredHead(): void
     {
         $more = [];
@@ -59,8 +62,14 @@ final class SmallTableGuardTest extends TestCase
             }
         }
 
+        foreach (self::TWO_STOREYS as $template) {
+            foreach (self::partsWithoutRole((string) file_get_contents(__DIR__ . '/../templates/' . $template)) as $part) {
+                $without[] = $template . ': ' . $part;
+            }
+        }
+
         self::assertGreaterThanOrEqual(4, $tables, 'The scan found almost no folding tables');
-        self::assertSame([], $without, 'On a phone a folding table gives up its table boxes and a screen reader its rows and columns: role="table", "rowgroup", "row", "columnheader", "rowheader" and "cell" stand in the markup, as in the list of times.');
+        self::assertSame([], $without, 'On a phone, or with large letters, a folding table gives up its table boxes and a screen reader its rows and columns: role="table", "rowgroup", "row", "columnheader", "rowheader" and "cell" stand in the markup, as in the list of times.');
     }
 
     public function testItSeesAPartWithoutItsRole(): void

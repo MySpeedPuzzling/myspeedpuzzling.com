@@ -34,6 +34,7 @@ import { HearHelp } from '../online/hear_help.js';
 import { createVoiceContext, unlockVoiceContext } from '../online/page_voice.js';
 import { ReadyTodos, todoPlan } from '../online/ready_todos.js';
 import { TestSound } from '../online/sound_check.js';
+import { CallsConsent, CallsLine } from '../online/calls_consent.js';
 import { TimelapseConsent } from '../online/timelapse_consent.js';
 import { FrameGrabber } from '../online/frame_grabber.js';
 import { countsForConnection, createCompeteApi, isDeadLink } from '../online/compete_api.js';
@@ -473,10 +474,24 @@ export default class extends Controller {
             preview: this.preview,
             refresh: () => this.refreshState(),
         });
+        // Whether others may see the camera while people puzzle (call-while-puzzling.md): the question and the line afterwards
+        this.calls = new CallsConsent({
+            api: this.api,
+            storage: this.storage,
+            participantId: this.participantId,
+            deviceId: this.deviceId,
+            video: this.videoConfig !== null,
+            preview: this.preview,
+            people: () => this.peopleDirectory(),
+            stamp: () => this.clock.stamp(),
+            changed: () => this.requestRender(),
+        });
+        this.callsLine = new CallsLine({ root: this.element, calls: this.calls, changed: () => this.requestRender() });
         this.readyTodos = new ReadyTodos({
             root: this.element,
             sound: this.testSound(() => this.readyTodos.played()),
             timelapse: this.timelapseConsent,
+            calls: this.calls,
             saveHeard: (heard) => this.saveHeard(heard),
             takePhoto: () => this.takeEmptyMat(),
             changed: () => this.requestRender(),
@@ -545,6 +560,8 @@ export default class extends Controller {
         }
 
         this.readyTodos.close();
+        this.calls.close();
+        this.callsLine.close();
         this.hearHelp.close();
         this.timelapse.close();
         this.grabber.stop();
@@ -3912,8 +3929,9 @@ export default class extends Controller {
         // A device of the same pairing is no surprise - the devices panel names it
         this.setShown('otherDevice', screen === 'checklist' && this.otherDeviceActive && plan.mode !== 'controls' && !this.isLinked());
         // Get ready: who can watch the camera - by the state of the round shown, never a surprise later
+        // - unless the page asks about it there (paintTodos())
         const watchers = cameraWatchers(this.state);
-        this.setShown('othersWatch', watchers !== null);
+        this.setShown('othersWatch', watchers !== null && !this.calls.offered());
         this.setField('othersWatch', watchers === null ? '' : this.t(`video_watched_${watchers}`));
         this.setShown('takenOverElsewhere', !this.unpaired);
         this.setShown('takenOverText', !this.unpaired && !isTeamRound(this.state));
@@ -4138,6 +4156,7 @@ export default class extends Controller {
      */
     paintTodos() {
         this.timelapseConsent.update(this.state);
+        this.calls.update(this.state);
         const screen = this.shownScreen;
         const plan = todoPlan({
             screen,
@@ -4146,6 +4165,7 @@ export default class extends Controller {
             hearsHosts: this.videoConfig !== null && this.hallWanted() && this.soundsHere() && this.look().look !== 'camera',
             detection: this.detectionConfig !== null,
             timelapse: this.timelapseConsent.offered(),
+            calls: this.calls.offered(),
         });
 
         // The lobby's card: what is still open there (compete.scss)
@@ -4157,6 +4177,7 @@ export default class extends Controller {
             emptyMat: this.progress.emptyMat,
             mayPhoto: this.camera.status === 'live' && this.mayRecord(),
         });
+        this.callsLine.update({ screen, team: isTeamRound(this.state), asked: this.readyTodos.shows('calls') });
     }
 
     /** The person's answer to the test sound - the only proof there is: no website can see silent mode or the volume */

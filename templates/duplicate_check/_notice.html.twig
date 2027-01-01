@@ -11,7 +11,7 @@
         {%- if not same_day -%}
             {{ 'duplicate_check.line.own_other_day'|trans({'%time%': time, '%date%': date}) }}
         {%- elseif line.savedToday -%}
-            {{ 'duplicate_check.line.own_today'|trans({'%time%': time, '%clock%': line.time.trackedAt|date('H:i')}) }}
+            {{ 'duplicate_check.line.own_today'|trans({'%time%': time, '%clock%': line.time.trackedAt|date('H:i', readers_zone())}) }}
         {%- else -%}
             {{ 'duplicate_check.line.own'|trans({'%time%': time, '%date%': date}) }}
         {%- endif -%}

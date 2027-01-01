@@ -48,7 +48,7 @@ readonly final class ParticipantsSheetRegistration implements \JsonSerializable
     }
 
     /**
-     * @return array{status: string, registeredAt: null|string, paidAt: null|string, checkedInAt: null|string, waitlistPosition: null|int, rounds?: list<array{round: string, status: string, registeredAt: null|string, paidAt: null|string, checkedInAt: null|string, waitlistPosition: null|int}>, paidAhead?: int}
+     * @return array{status: string, registeredAt: null|string, paidAt: null|string, checkedInAt: null|string, waitlistPosition: null|int, rounds?: list<array{round: string, status: string, registeredAt: null|string, paidAt: null|string, checkedInAt: null|string, waitlistPosition: null|int, team?: array{id: null|string, captain: null|string, places: int, people: list<string>, name: null|string}, teamWaiting?: true}>, paidAhead?: int}
      */
     public function jsonSerialize(): array
     {
@@ -65,6 +65,15 @@ readonly final class ParticipantsSheetRegistration implements \JsonSerializable
                 'paidAt' => $round->paidAt?->format(DateTimeImmutable::ATOM),
                 'checkedInAt' => $round->checkedInAt?->format(DateTimeImmutable::ATOM),
                 'waitlistPosition' => $round->waitlistPosition,
+                // Registered as a whole pair or team, or waiting with one: who else was written down, and its name
+                ...($round->team !== null ? ['team' => [
+                    'id' => $round->team->teamId,
+                    'captain' => $round->team->captainParticipantId,
+                    'places' => $round->team->places,
+                    'people' => $round->team->teammates,
+                    'name' => $round->team->name,
+                ]] : []),
+                ...($round->hasTeamWaiting ? ['teamWaiting' => true] : []),
             ], array_values($this->rounds->rounds)), 'paidAhead' => count($this->rounds->paidAhead)] : []),
         ];
     }

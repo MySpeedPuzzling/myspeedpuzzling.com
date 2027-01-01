@@ -252,7 +252,7 @@ final class SeriesPageBuilderTest extends TestCase
     }
 
     /**
-     * "Add my time" in the header (P27) unless every dated public edition is still to come - a series without editions
+     * "Add a solve" in the header (P27) unless every dated public edition is still to come - a series without editions
      * or with undated ones only offers it too (H13)
      */
     public function testAddMyTimeUnlessEveryDatedEditionIsStillToCome(): void

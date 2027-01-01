@@ -665,6 +665,17 @@ const scenarios = {
         assert.deepEqual(heard('show').map((data) => data.tapped), [true, false]);
     },
 
+    async 'a start this phone slept through takes the place of an older card, once'() {
+        await open(page({ own: running(FIRST), facts: { [FIRST]: MARKET } }));
+        assert.equal(lastCard().id, `stopwatch-${FIRST}`);
+        window.sessionStorage.setItem('stopwatch-carried-start', JSON.stringify(SECOND));
+        await open(page({ own: running(SECOND), rows: [running(FIRST)], facts: { [FIRST]: MARKET, [SECOND]: MARKET } }));
+        assert.deepEqual([heard('show').at(-1).tapped, lastCard().id], [true, `stopwatch-${SECOND}`]);
+        const shown = heard('show').filter((data) => data.tapped).length;
+        await open(page({ own: running(SECOND), rows: [running(FIRST)], facts: { [FIRST]: MARKET, [SECOND]: MARKET } }));
+        assert.equal(heard('show').filter((data) => data.tapped).length, shown, 'the next page says "opened"');
+    },
+
     async 'a new name keeps the number, taken away it is the puzzle again'() {
         await open(page({ own: running(FIRST), facts: { [FIRST]: { ...MARKET, name: 'Old name' } }, name: 'Old name' }));
         const rename = async (name) => {

@@ -112,10 +112,19 @@ final class OnlineStageWatchControllerTest extends WebTestCase
             self::assertResponseStatusCodeSame(404, $url);
             self::assertSame(['error' => 'not_found'], $this->json($browser), $url);
         }
+        self::assertSame([], RealtimeKitHttpMock::requests(), 'nothing asked of RealtimeKit for a closed page');
+    }
 
-        // Allowed, but the round has no live video: the page says that instead
-        StageWatchScene::allow($browser->getContainer(), true);
-        $this->connection($browser)->executeStatement('UPDATE online_round SET video_enabled = false WHERE round_id = :id', ['id' => self::ROUND]);
+    /**
+     * Allowed, but the site has no live video: the page says that instead. A round's own switch closes nothing
+     * (testADayWithoutLiveVideoIsWatchedToo())
+     */
+    public function testWithoutLiveVideoOnTheSiteTheClosedPageSaysThat(): void
+    {
+        $this->turnLiveVideoOff();
+        $browser = self::createClient();
+        StageWatchScene::open($browser->getContainer(), self::HOST);
+
         $crawler = $browser->request('GET', StageWatchScene::PAGE);
         self::assertResponseStatusCodeSame(404);
         self::assertCount(1, $crawler->filter('[data-stage-watch="closed"][data-reason="no_video"]'));
@@ -135,6 +144,20 @@ final class OnlineStageWatchControllerTest extends WebTestCase
         $crawler = $browser->request('GET', StageWatchScene::PAGE);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-controller="online-stage-watch"]'));
+        $browser->request('GET', StageWatchScene::STATE);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->json($browser)['live'] ?? null);
+    }
+
+    /**
+     * A camera only for the photos, Live video off (venue-parts.md §3 "As built: hosts are heard in every round")
+     */
+    public function testADayWithoutLiveVideoIsWatchedToo(): void
+    {
+        $browser = self::createClient();
+        StageWatchScene::open($browser->getContainer(), self::HOST);
+        $this->connection($browser)->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = false WHERE round_id = :id", ['id' => self::ROUND]);
+
         $browser->request('GET', StageWatchScene::STATE);
         self::assertResponseIsSuccessful();
         self::assertTrue($this->json($browser)['live'] ?? null);

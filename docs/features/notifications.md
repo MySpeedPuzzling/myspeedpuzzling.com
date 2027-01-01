@@ -29,6 +29,10 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   it is shown. "New times from people you follow" does not switch it off. Its push is a kind of its own, on by
   default (`added_with_you`, push-notifications.md "A result added with you"). Somebody added by a later edit is told by
   "X edited your shared result for Y" (group-time-editing.md). Rows written before 2026-12-28 stay times of followed puzzlers.
+- **"X wants to puzzle with you"** (`StopwatchTogether`, 2027-01-01): somebody put the reader on their shared stopwatch. Once per
+  person and stopwatch, in the bell's list and number, in the page and the dropdown alike; there only as long as the page it
+  opens is, so it goes with the stopwatch. Joining marks it read. Its push is of the category `together`
+  ([stopwatch.md](stopwatch.md#the-invitation)).
 - **The page is for the notifications** (2026-12-12, an Android tester: "a banner saying I denied these … takes up
   screen estate and seems impossible to hide"): the title, ⚙ (→ Notification settings, below) and the list. No status
   banner about the phone ever: granted and denied show nothing here - the state and the way to the phone's settings

@@ -320,10 +320,17 @@ final class EventWizardExtrasTest extends WebTestCase
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $competitionId = $this->startDraft();
+        // A round for pairs in person: where one person can register both is said, and only there
+        $this->browser->request('GET', $this->url($competitionId));
+        self::assertSelectorNotExists('[data-wizard-whole-teams]');
+        $this->database()->executeStatement("UPDATE competition_round SET category = 'duo' WHERE competition_id = :id", ['id' => $competitionId]);
+        $this->browser->request('GET', $this->url($competitionId));
+        self::assertSelectorExists('[data-wizard-whole-teams]');
         $this->database()->executeStatement('UPDATE competition SET is_online = true, location = NULL WHERE id = :id', ['id' => $competitionId]);
 
         $this->browser->request('GET', $this->url($competitionId));
         self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-wizard-whole-teams]');
         self::assertSelectorExists('[data-event-wizard-toolkit-rows]');
         self::assertSelectorNotExists('[data-event-wizard-extra="qr_tags"]');
         self::assertSelectorNotExists('[data-event-wizard-extra="timer_screen"]');

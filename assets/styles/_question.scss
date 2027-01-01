@@ -110,6 +110,14 @@
         white-space: normal;
     }
 
+    // What one answer means, right under it
+    > .question-note {
+        margin: 0 .5rem .5rem;
+        color: $text-soft;
+        font-size: $font-size-sm;
+        text-align: center;
+    }
+
     // Three answers, the main one first
     &.is-stacked {
         flex-direction: column;

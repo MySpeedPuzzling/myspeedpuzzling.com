@@ -50,17 +50,28 @@ readonly final class DeletePersonNameHandler
      */
     public function __invoke(DeletePersonName $message): array
     {
-        $participant = $this->participantRepository->getOfCompetition($message->competitionId, $message->participantId);
-        $key = $participant->deletedNameKey ?? $this->deletedNameKey->of($participant->name);
-        $places = $this->getPlacesOfName->ofParticipant($message->participantId, $key);
-        $ticked = $places->ticked($message->places);
+        if ($message->competitionId !== null && $message->participantId !== null) {
+            $participant = $this->participantRepository->getOfCompetition($message->competitionId, $message->participantId);
+            $key = $participant->deletedNameKey ?? $this->deletedNameKey->of($participant->name);
+            $places = $this->getPlacesOfName->ofParticipant($message->participantId, $key);
+            $ticked = $places->ticked($message->places);
+        } else {
+            $participant = null;
+            $key = (string) $message->deletedNameKey;
+            $places = $this->getPlacesOfName->ofName($key);
+            $ticked = $places->fingerprint() === $message->fingerprint ? $places->only($message->places) : null;
+        }
+
+        if ($ticked === null) {
+            throw new PlacesOfNameChangedMeanwhile();
+        }
 
         if (!array_all($ticked, static fn (NamePlace $place): bool => $message->locks($place->competitionId, $place->leagueId))) {
             throw new PlacesOfNameChangedMeanwhile();
         }
 
         // Deleted before and found somewhere else since: it stays the same person
-        $deletedName = $participant->isNameDeleted() ? $participant->name : DeletedName::withTag(DeletedName::newTag());
+        $deletedName = $participant?->isNameDeleted() === true ? $participant->name : DeletedName::withTag(DeletedName::newTag());
 
         $this->storedNames->delete(
             $ticked,
@@ -73,7 +84,7 @@ readonly final class DeletePersonNameHandler
             everyPartnerIsThem: array_all($places->places, static fn (NamePlace $place): bool => $place->kind !== NamePlaceKind::PartnerOnResults || in_array($place, $ticked, true)),
         );
 
-        $competitionIds = array_values(array_unique(array_filter([strtolower($message->competitionId), ...array_column($ticked, 'competitionId')])));
+        $competitionIds = array_values(array_unique(array_filter([strtolower((string) $message->competitionId), ...array_column($ticked, 'competitionId')])));
 
         foreach ($competitionIds as $competitionId) {
             $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competitionId, boardToo: true), [new DispatchAfterCurrentBusStamp()]);

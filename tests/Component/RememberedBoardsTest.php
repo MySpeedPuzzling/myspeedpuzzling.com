@@ -118,7 +118,7 @@ final class RememberedBoardsTest extends WebTestCase
             }
 
             // Back: with the line, or the rows would stand higher by it
-            $kept = json_decode((string) $opened->attr('data-kept-rows'), true, flags: JSON_THROW_ON_ERROR);
+            $kept = json_decode((string) $opened->filterXPath('descendant-or-self::*[@data-kept-rows]')->attr('data-kept-rows'), true, flags: JSON_THROW_ON_ERROR);
             $back = $this->list($name, $this->client->request('GET', $url . '?' . $chosen, server: self::header([$kept])));
             self::assertSame($filtered, $this->shown($name, $back), $name);
             $this->assertSaid($name, $back);

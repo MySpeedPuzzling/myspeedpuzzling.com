@@ -58,6 +58,8 @@ readonly final class EventWizardExtrasState
         public bool $liveVideoAvailable = false,
         // Live video is on for the first of its online rounds
         public bool $onlineVideoOn = false,
+        // In person, with a round for pairs or teams: one person can register the whole one (registration.md) - set on the registration page
+        public bool $mayRegisterWholeTeams = false,
     ) {
     }
 

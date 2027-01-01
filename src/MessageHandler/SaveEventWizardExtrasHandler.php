@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
 use SpeedPuzzling\Web\Exceptions\TableLabelsRefused;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\Message\SaveEventWizardExtras;
 use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -46,7 +47,13 @@ readonly final class SaveEventWizardExtrasHandler
     public function __invoke(SaveEventWizardExtras $message): array
     {
         if ($message->registration !== null) {
-            $this->messageBus->dispatch($message->registration);
+            try {
+                $this->messageBus->dispatch($message->registration);
+            } catch (Throwable $failure) {
+                $refusal = EventWizardRefusal::find($failure, WholeTeamsRegistered::class);
+
+                throw $refusal !== null ? new EventWizardExtraRefused('registration', $refusal) : $failure;
+            }
         }
 
         if ($message->links !== null) {

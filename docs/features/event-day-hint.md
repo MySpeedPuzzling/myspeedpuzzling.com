@@ -13,8 +13,9 @@ and an existing puzzle are chosen:
 > Others solved this puzzle at Cedar Online Speed Events on 24 Oct 2026. Was yours that day too?
 > Use 24 Oct 2026 · Keep my date (plain words, underlined - `.field-question`)
 
-- **Use** sets the date field (flatpickr `setDate(…, true)`, so the form's other checks - first try, the round hint -
-  follow the new day). The line then goes away: the form's day is no longer later.
+- **Use** sets the date field (flatpickr, with one change event, so the form's other checks - first try, the round hint -
+  follow the new day). Set quietly first, then told: flatpickr rebuilds its month list when the year changes with the event, and the
+  device's own picker on a phone has none (a day in another year threw and the old day stayed, January 2027). The line then goes away: the form's day is no longer later.
 - **Keep my date** hides it for this event, puzzle and day until the page is reloaded.
 - Nothing else happens: the date changes only by the player's tap, a save never depends on the hint.
 

@@ -141,7 +141,7 @@ sending:
 "puzzle_solved": "完了"
 "puzzle_available": "貸出可能"
 "puzzle_not_available": "貸出不可"
-"add_solving": "タイムを追加"
+"add_solving": "記録を追加"
 "start_solving": "ストップウォッチ"
 "show_times": "タイム表示"
 "fastest_time_short": "最速: %time%"
@@ -190,7 +190,7 @@ sending:
   "time_limit": "制限時間 %minutes% 分"
   "all_rounds": "すべてのラウンド"
   "official_results": "公式結果"
-  "add_my_time": "タイムを追加"
+  "add_my_time": "記録を追加"
   "not_started": "このラウンドは%when%に始まります。パズラーがタイムを追加すると、すぐにここに結果が表示されます。"
   "not_started_week": "このラウンドは%date%からの週に行われます。パズラーがタイムを追加すると、ここに結果が表示されます。"
   "no_results": "まだ結果がありません"
@@ -1171,7 +1171,7 @@ sending:
       "wishlist": "ほしいものリストを作り、パズルの貸し出しをお願いする"
       "marketplace": "マーケットを見て、出品者にメッセージを送る"
       "compare": "ほかのパズラー1人と比較"
-      "scanner": "タイム追加時にバーコードをスキャン"
+      "scanner": "記録の追加時にバーコードをスキャン"
       "photo_sharing": "写真をリンクで共有"
   "closing":
     "title_trial": "まだ迷っていますか？%days%日間試してみましょう。"
@@ -1260,6 +1260,7 @@ sending:
     "player_rank": "パズルでのあなたの順位"
     "puzzle_total_solved": "パズルの総完成回数"
     "msp_rating": "MSPレーティングに反映されるかどうか、反映されない場合はその理由"
+    "puzzle_chess": "保存したパズルチェスの対局（最後に別のリストとして。CSVには含まれません）"
   "results":
     "heading": "記録"
   "library":
@@ -1301,7 +1302,7 @@ sending:
   "past_editions": "過去のエディション"
   "edition_date": "日付"
   "no_editions_yet": "まだエディションがありません"
-  "add_my_time": "タイムを追加"
+  "add_my_time": "記録を追加"
   "no_participants_message": "参加者リストはまだ利用できません"
   no_participants_text: "主催者が追加すると、他の参加者と自分を比べられます。"
 "puzzlers":
@@ -1493,16 +1494,16 @@ competition_referees:
   "answer_fair_play": "<p>正直に言うと - おそらくわからないでしょう。パズラーが自分でタイムを入力する公開リーダーボードでは、各パズラーの正直さと誠実さに依存しています。不正に入力された結果を本当に楽しめるでしょうか？</p>\n<p>私たちと同じように、他のパズラーも主に楽しみのために組み立てており、このタイプの組み立てからのタイムは、他の人と比較し、競技会での成績を測るための大まかな目安として示されると想定しています。プラットフォームでは20分のタイムがあるのに、競技会では3時間かかったとしたら、疑わしく見えませんか？</p>\n<p>将来的には、ビデオ録画などによるタイム検証が必要なレーティングリーグも計画しています。</p>\n<p class=\"text-danger mb-0\"><small>私たちのコミュニティには世界ジグソーパズル選手権のファイナリストで上位に入った方々が含まれているため、彼らのタイムを参考にできます。疑わしいタイムは監視され、不正が証明されれば容赦なく削除されます。不正行為を繰り返した場合、プレイヤーのプラットフォームへのアクセスが制限されます。</small></p>\n"
   "question_qr": "QRコードとmyspeedpuzzling.comのロゴが付いたパズルを受け取りました。どうすればよいですか？"
   "answer_qr": "<p>組み立てとタイム入力をできるだけ快適にするために、私たちの手を通ったすべてのパズルにQRコードを追加しています - スキャンすると、そのパズルのページに移動し、直接タイミングを開始したり、タイムを入力したりできます。</p>\n<p class=\"mb-0\">スピードパズリングの普及を手伝いたく、パズルにQRコード付きのチラシを追加したい場合は、ご連絡ください - 印刷できるPDFを送信するか、印刷したチラシを直接郵送します。</p>\n"
-  "question_add_time_for_missing_puzzle": "プラットフォームにないパズルのタイムを追加できますか？"
-  "answer_add_time_for_missing_puzzle": "<p>もちろんです！まだプラットフォームにないパズルを組み立てた場合、タイムを追加する際にオプションを切り替えてください：</p>\n<div class=\"form-check form-switch mb-3\">\n    <input type=\"checkbox\" class=\"form-check-input\" id=\"switch-add-puzzle\">\n    <label class=\"form-check-label\" for=\"switch-add-puzzle\">パズルを手動で入力 - 不明なメーカーまたはリストにありません</label>\n</div>\n<p class=\"mb-0\">その後、メーカーのリストから選択するオプションがあります。メーカーもデータベースにない場合は、自分で入力できます。</p>\n"
+  "question_add_time_for_missing_puzzle": "プラットフォームにないパズルの記録を追加できますか？"
+  "answer_add_time_for_missing_puzzle": "<p>もちろんです！まだプラットフォームにないパズルを組み立てた場合、記録を追加する際にオプションを切り替えてください：</p>\n<div class=\"form-check form-switch mb-3\">\n    <input type=\"checkbox\" class=\"form-check-input\" id=\"switch-add-puzzle\">\n    <label class=\"form-check-label\" for=\"switch-add-puzzle\">パズルを手動で入力 - 不明なメーカーまたはリストにありません</label>\n</div>\n<p class=\"mb-0\">その後、メーカーのリストから選択するオプションがあります。メーカーもデータベースにない場合は、自分で入力できます。</p>\n"
   "question_edit_or_delete_time": "入力したタイムを編集または削除するにはどうすればよいですか？"
   "answer_edit_or_delete_time": "<p><a href=\"%link%\">マイプロフィール</a>の「%results%」で、入力された各タイムの横に編集リンクがあります（リンクは鉛筆アイコンのようになっています <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>）。</p>\n<p>編集ページの一番下に、インターネット全体からその記録を永久に削除する<a class=\"btn btn-sm btn-outline-danger mx-2\">マジックボタン</a>があります。</p>\n<p class=\"mb-0 mt-3\">ペアやチームのタイムは、入力した本人だけでなく、グループ内の登録済みパズラー全員が編集できます。削除できるのは、タイムを入力したパズラーのみです。</p>\n"
   "question_physical_puzzles": "サイト上でオンラインでパズルを組むのですか？"
   "answer_physical_puzzles": "<p>いいえ、MySpeedPuzzlingはオンラインのパズルゲームではありません。ご自宅など好きな場所でお手持ちの本物のパズルを組み、かかった時間をこのサイトに記録します。</p>\n<p>時間はサイトのストップウォッチで計ることも、ご自身のタイマーで計って後から手動で入力することもできます。過去に組んだパズルのタイムも入力できます。</p>\n<p class=\"mb-0\">ストップウォッチとタイムの記録は無料で、ログインするだけで使えます。メンバーシップは不要です。メンバーシップは詳細な統計などの追加機能を利用するためのものです。</p>\n"
   "question_button_start_solving": "「ストップウォッチ」ボタンは何をしますか？"
   "answer_button_start_solving": "<p class=\"mb-0\">選択したパズルのストップウォッチを開きます。ご自宅で本物のパズルを組み始めるときにスタートし、完成したらタイムをプロフィールに保存してください。パズル自体をサイト上で組むわけではありません。</p>\n"
-  "question_button_add_my_time": "「タイムを追加」ボタンは何をしますか？"
-  "answer_button_add_my_time": "<p class=\"mb-0\">選択したパズルにタイムを追加する画面を開きます - 独自のストップウォッチを使用し、組み立てを終えたばかりの場合に適しています。過去に組み立てて、タイムを記録したい場合は、組み立てた日付も指定するオプションがあります。</p>\n"
+  "question_button_add_my_time": "「記録を追加」ボタンは何をしますか？"
+  "answer_button_add_my_time": "<p class=\"mb-0\">完成したパズルを追加するフォームを開きます。ご自分のストップウォッチで計ったタイムを入力するか、タイムなしなら「リラックス」を選んでください。日付も選べるので、以前に完成したパズルも追加できます。</p>\n"
   "question_import_spreadsheet": "タイムやコレクションをスプレッドシートで管理しています。インポートできますか？"
   "answer_import_spreadsheet": "<p>はい、無料でインポートできます。Excel / CSV ファイルや Google スプレッドシートをインポートすると、MySpeedPuzzling が読み取り、あなたが内容を確認してからプロフィールに追加します。二重に追加されることはなく、あとで元に戻すこともできます。<a href=\"%import_guide_link%\">インポートのしくみ</a></p>"
   "question_helping": "お手伝いが必要ですか？"
@@ -2180,7 +2181,7 @@ competition_referees:
     "note_minimum": "アクティブパズラーが%minimum%人以上いる国が対象です。"
     "note_your_country": "あなたが記録するパズルのピースは、すべてあなたの国に加算されます。"
     "note_no_country": "国を追加すると、あなたのピースがその国に加算されます。"
-    "note_guest": "サインインしてタイムを追加すると、あなたのピースが自分の国に加算されます。"
+    "note_guest": "サインインして記録を追加すると、あなたのピースが自分の国に加算されます。"
   "directory":
     "title": "すべてのパズラー"
     "title_country": "すべてのパズラー：%country%"
@@ -2566,7 +2567,7 @@ xp:
                 subtitle: "合計XPによるランキング：各パズラーが全期間でどれだけパズルをしたか。"
                 column: "XP"
                 value: "%value% XP"
-                empty: "まだ誰もいません — タイムを追加して、このボードの一番乗りになりましょう！"
+                empty: "まだ誰もいません — 記録を追加して、このボードの一番乗りになりましょう！"
                 heading: "レベル"
             achievement-points:
                 tab: "実績"
@@ -2574,7 +2575,7 @@ xp:
                 subtitle: "全期間の実績ポイントによるメンバーのランキング。"
                 column: "AP"
                 value: "%value% AP"
-                empty: "まだ誰もいません — タイムを追加して、このボードの一番乗りになりましょう！"
+                empty: "まだ誰もいません — 記録を追加して、このボードの一番乗りになりましょう！"
                 login_required: "実績ポイントのリーダーボードを見るにはサインインしてください。"
                 heading: "実績ポイント"
             karma:
@@ -2591,7 +2592,7 @@ xp:
           all: "全期間"
           month: "今月"
         month_since: "%date%以降に獲得したXP"
-        month_empty: "今月はまだ誰もXPを獲得していません。タイムを追加して一番乗りしましょう。"
+        month_empty: "今月はまだ誰もXPを獲得していません。記録を追加して一番乗りしましょう。"
         rarest: "最もレアな実績：%achievement%・%tier%・%rarity%"
     history:
         meta_title: "マイXP履歴"
@@ -2742,7 +2743,7 @@ badges:
     browse_all: "すべての実績を見る"
     reveal: "新しい実績をお披露目する"
     waiting_teaser: "{1}実績1個があなたを待っています — メンバーになってお披露目しましょう！|[0,Inf[実績%count%個があなたを待っています — メンバーになってお披露目しましょう！"
-    waiting_teaser_zero: "最初の実績は思っているより近くにあります — タイムを追加して、何が起こるか見てみましょう。"
+    waiting_teaser_zero: "最初の実績は思っているより近くにあります — 記録を追加して、何が起こるか見てみましょう。"
     unlock_with_membership: "メンバーシップで解除"
     ap_total: "%points% AP"
     ap_total_tooltip: "あなたの実績ポイント — 獲得したティアはすべて、ずっとカウントされます"
@@ -3005,7 +3006,7 @@ badges:
             earned: "獲得済み"
             all: "すべて"
         empty:
-            next: "進行中のものはまだありません。タイムを追加すると、次の目標がここに表示されます。"
+            next: "進行中のものはまだありません。記録を追加すると、次の目標がここに表示されます。"
             earned: "まだ実績はありません。最初の実績は思っているより近くにあります。"
             all: "まだ実績はありません。"
         rarity: "パズラーの%percent%"
@@ -4195,7 +4196,7 @@ badges:
     "updated": "ウィッシュリストが正常に更新されました。"
   "form":
     "remove_on_add": "自動的にウィッシュリストから削除"
-    "remove_on_add_help": "チェックすると、このパズルをコレクションに追加したり、解決タイムを追加したり、借りたりすると、ウィッシュリストから自動的に削除されます。"
+    "remove_on_add_help": "チェックすると、このパズルをコレクションに追加したり、記録を追加したり、借りたりすると、ウィッシュリストから自動的に削除されます。"
   "login_required": "ウィッシュリストにパズルを追加するにはログインが必要です。"
   "meta":
     "title": "ウィッシュリスト"
@@ -5748,7 +5749,7 @@ qr_code:
     "form":
       "hide_until_round_starts": "公開までこのパズルを非公開にする"
       "hide_help": "イベントページでは%date%（%after_start%）に自動で公開されます。別のラウンドがより長く非公開にしている場合、MySpeedPuzzlingの他の場所ではそれより後に公開されることがあります。公開時刻の変更や手動での公開は、ラウンドのパズルページで行えます。"
-      "hide_new_puzzle": "新しいパズルの場合はMySpeedPuzzling全体（検索、ブランドページ、パズル自体のページを含む）で非公開になり、公開されるまではあなたを含め誰もタイムの追加、コレクションやウィッシュリストへの追加、出品、貸し出しができません。"
+      "hide_new_puzzle": "新しいパズルの場合はMySpeedPuzzling全体（検索、ブランドページ、パズル自体のページを含む）で非公開になり、公開されるまではあなたを含め誰も記録の追加、コレクションやウィッシュリストへの追加、出品、貸し出しができません。"
       "hide_existing_puzzle": "データベースにすでにある公開済みのパズルは、MySpeedPuzzlingの他の場所では公開のままで、イベントページでのみ非表示になります。まだ非公開のパズル（別のラウンドで使われているもの、または以前にあなたが追加したもの）は、それを非公開にしている最後のラウンドが公開するまで、すべての場所で非公開のままです。"
       "hide_mode_image_only": "画像のみ非表示"
       "hide_mode_entirely": "パズルを完全に非表示"
@@ -6742,6 +6743,182 @@ registration_teammate:
 
 # One person registers the whole pair or team (docs/features/competitions-management/registration.md)
 whole_team:
+    count:
+        people: "[0,Inf[%count%人"
+        pair: "[0,Inf[%count%ペア"
+        team: "[0,Inf[%count%チーム"
+    settings:
+        one_registers:
+            duo: "1人が2人分を登録"
+            team: "1人がチーム全員を登録"
+        help:
+            duo: "登録する人が相手の名前を書き、相手には専用のリンクが届きます。キャンセル待ちも支払いもペア単位です。"
+            team: "登録する人がほかのメンバーの名前を書き、それぞれに専用のリンクが用意されます。キャンセル待ちも支払いもチーム単位です。"
+        locked: "登録済みまたはキャンセル待ちの人がいるため、変更できません。"
+        needs_size: "先に1チームの人数を決めてください："
+        open_round: "ラウンドを開く"
+        places_help: "1枠は1人です。1人がペアやチーム全員を登録するラウンドでは、1枠は1ペアまたは1チームです。空欄はイベント全体の上限のみ適用。満員になるとキャンセル待ちが始まります。"
+        places_of:
+            duo: "%round%のペア数"
+            team: "%round%のチーム数"
+        unit:
+            duo: "ペア"
+            team: "チーム"
+        taken:
+            duo: "{0}まだいません|[1,Inf[%count%ペア"
+            team: "{0}まだいません|[1,Inf[%count%チーム"
+        now_teams: "[0,Inf[%people%を%teams%に換算しました。必要なら変更してください。"
+        now_people: "[0,Inf[%teams%を%people%に換算しました。"
+        same_button: "[0,Inf[%count%ラウンドに設定"
+        question_replaced: "質問しません：このラウンドでは1人がペアまたはチーム全員を登録します"
+        wizard: "ペアやチームのラウンドがありますか？あとで「参加登録」で、参加者がラウンドを選べるようにしてください。1人がペアまたはチーム全員を登録できるようになります。"
+        ended_online: "%round%はオンラインイベントに移りました。オンラインでは各自が登録します。"
+        registered:
+            round: "ペアまたはチーム単位の登録があります：%rounds%。外すまで、ラウンドの種類とチームの人数は変更できません。"
+            not_by_round: "ペアまたはチーム単位の登録があります：%rounds%。外すまで、参加者がラウンドを選ぶ設定は変更できません。"
+            event_online: "ペアまたはチーム単位の登録があります：%rounds%。会場で開くイベントでしか使えないため、先に外してください。"
+    manage:
+        of:
+            duo: "%name%さんのペア"
+            team: "%name%さんのチーム"
+        without:
+            duo: "ペアなし（1ペアとして数えます）"
+            team: "チームなし（1チームとして数えます）"
+        looks_after: "担当：%name%さん"
+        organisers: "担当：あなた"
+        free: "[0,Inf[空き%count%枠"
+        taken_of:
+            duo: "%taken% / %capacity%ペア"
+            team: "%taken% / %capacity%チーム"
+        waiting:
+            duo: "[0,Inf[キャンセル待ち %count%ペア"
+            team: "[0,Inf[キャンセル待ち %count%チーム"
+        placed:
+            duo: "登録済みのペア（%count%）"
+            team: "登録済みのチーム（%count%）"
+        paid_count:
+            duo: "[0,Inf[支払い済み %count%ペア"
+            team: "[0,Inf[支払い済み %count%チーム"
+        give_help:
+            duo: "「%button%」でペアの2枠がまとめて確保されます。"
+            team: "「%button%」でチームの全枠がまとめて確保されます。"
+        give_question:
+            duo: "%name%さんのペアに枠を割り当てますか？"
+            team: "%name%さんのチームに枠を割り当てますか？"
+        mark_paid_email:
+            duo: "「%button%」はペア全体に適用されます。担当者がいれば、確認メールが届きます。"
+            team: "「%button%」はチーム全体に適用されます。担当者がいれば、確認メールが届きます。"
+        put_into:
+            duo: "ペアに入れる"
+            team: "チームに入れる"
+        put:
+            title:
+                duo: "%name%さんをペアに入れる"
+                team: "%name%さんをチームに入れる"
+            which:
+                duo: "どのペアですか？"
+                team: "どのチームですか？"
+            new:
+                duo: "新しいペア"
+                team: "新しいチーム"
+            choose:
+                duo: "ペアを選んでください。"
+                team: "チームを選んでください。"
+            only_new:
+                duo: "空きのあるペアがないため、新しいペアを作ります。"
+                team: "空きのあるチームがないため、新しいチームを作ります。"
+            start:
+                duo: "新しいペアを作る"
+                team: "新しいチームを作る"
+            done:
+                duo: "%name%さんをペアに入れました。"
+                team: "%name%さんをチームに入れました。"
+        everybody_here: "全員そろいました"
+        place_free: "%number%番目の枠が空いています"
+        write_name: "名前を書く"
+        name_of_place: "%number%番目の枠は誰ですか？"
+        add_name: "追加"
+    sheet:
+        column: "担当"
+        you: "あなた"
+        free: "[0,Inf[空き%count%枠"
+        free_cell: "空き"
+        paid: "支払い済み"
+        size_stays: "登録済みの人がいるため、変更できません。"
+        counter_capacity:
+            duo: "%round%：%taken% / %capacity%ペア"
+            team: "%round%：%taken% / %capacity%チーム"
+        counter:
+            duo: "[0,Inf[%round%：%count%ペア"
+            team: "[0,Inf[%round%：%count%チーム"
+        changed_name: "名前"
+        changed_title: "前回確認したあとの変更"
+        changed_help: "登録後に変更された回答と名前です。残っているのは現在の内容だけです。"
+        changed_count: "[0,Inf[変更%count%件"
+        take_out_title: "%name%さんを%round%から外しますか？"
+        take_out_yes: "はい、%name%さんを外します"
+        remove_title: "%name%さんをイベントから削除しますか？"
+        remove_yes: "はい、%name%さんを削除します"
+        end_title: "%team%の登録を終了しますか？"
+        end_yes: "はい、終了します"
+        last:
+            duo: "%name%さんは%team%の最後の1人です。ペアの登録は終了し、枠が空きます。"
+            team: "%name%さんは%team%の最後の1人です。チームの登録は終了し、枠が空きます。"
+        last_unnamed:
+            duo: "%name%さんはペアの最後の1人です。ペアの登録は終了し、枠が空きます。"
+            team: "%name%さんはチームの最後の1人です。チームの登録は終了し、枠が空きます。"
+        captain_unnamed:
+            duo: "ペアの担当は%name%さんです。"
+            team: "チームの担当は%name%さんです。"
+        all_go:
+            duo: "%team%には誰も残りません。ペアの登録は終了し、枠が空きます。"
+            team: "%team%には誰も残りません。チームの登録は終了し、枠が空きます。"
+        has_paid:
+            duo: "このペアは支払い済みです。"
+            team: "このチームは支払い済みです。"
+        payment_another_round: "支払いは別のラウンド用として%name%さんの記録に残ります。"
+        payment_stays: "支払いは%name%さんの記録に残ります。"
+        rests:
+            duo: "リストに戻すと、ペアと支払いも元に戻ります。"
+            team: "リストに戻すと、チームと支払いも元に戻ります。"
+        captain: "%team%の担当は%name%さんです。"
+        next: "今後は%next%さんが担当します。"
+        next_organisers: "ほかに自分の枠を引き受けた人がまだいないため、今後はあなたが担当します。"
+        keeps:
+            duo: "ペアの2枠はそのまま残ります。"
+            team: "チームの%places%枠はそのまま残ります。"
+        keeps_paid:
+            duo: "ペアの2枠と支払いはそのまま残ります。"
+            team: "チームの%places%枠と支払いはそのまま残ります。"
+        waits_title:
+            duo: "%name%さんはペアでキャンセル待ち中です"
+            team: "%name%さんはチームでキャンセル待ち中です"
+        waits:
+            duo: "%name%さんが登録したペアの相手：%others%。"
+            team: "%name%さんが登録したチームのメンバー：%others%。"
+        waits_alone:
+            duo: "%name%さんはペアを登録しましたが、相手はまだ決まっていません。"
+            team: "%name%さんはチームを登録しましたが、ほかのメンバーはまだ決まっていません。"
+        waits_number: "キャンセル待ちの%position%番目です。"
+        waits_full:
+            duo: "ラウンドは満員です。%capacity%ペアのところ%taken%ペアになります。"
+            team: "ラウンドは満員です。%capacity%チームのところ%taken%チームになります。"
+        waits_give:
+            duo: "ペア全体に枠を割り当てる"
+            team: "チーム全体に枠を割り当てる"
+        waits_only: "%name%さんだけ"
+        waits_only_text:
+            duo: "%name%さんだけの場合：%others%さんはリストに載らず、ペアのキャンセル待ちは止まります。%name%さんをラウンドから外すと、元どおり待ちます。"
+            team: "%name%さんだけの場合：ほかのメンバーはリストに載らず、チームのキャンセル待ちは止まります。%name%さんをラウンドから外すと、元どおり待ちます。"
+        waits_only_alone:
+            duo: "%name%さんだけの場合：ペアのキャンセル待ちは止まります。%name%さんをラウンドから外すと、元どおり待ちます。"
+            team: "%name%さんだけの場合：チームのキャンセル待ちは止まります。%name%さんをラウンドから外すと、元どおり待ちます。"
+        waits_stops:
+            duo: "%name%さんが1人で枠を得て、一緒に待っているペアのキャンセル待ちは止まります。"
+            team: "%name%さんが1人で枠を得て、一緒に待っているチームのキャンセル待ちは止まります。"
+        many_title: "登録済みのペアまたはチーム%count%組が変わります"
+        many_more: "ほか%count%組。"
+        many_yes: "続ける"
     your:
         pair: "あなたのペア"
         team: "あなたのチーム"
@@ -9414,7 +9591,7 @@ puzzle_picker:
                 text: "パズルが1つ表示されます – あなたのタイム、コミュニティ平均、完成した人数と一緒に。違うなと思ったら、もう一度回すか、さらに5件表示。"
             solve:
                 title: "組み始める"
-                text: "カードからそのままストップウォッチを開始するか、完成タイムを追加できます。迷いは終わり、さあパズルへ。"
+                text: "カードからそのままストップウォッチを開始するか、記録を追加できます。迷いは終わり、さあパズルへ。"
         filters_title: "絞り込める条件"
         filters_text: "すべてあなた自身のコレクションとタイムに基づいています。"
         filters:
@@ -9593,7 +9770,7 @@ favorite_puzzlers:
   "times_together": "一緒に%count%回"
   "not_used_yet": "一緒のタイムはまだありません"
   "one_offs": "一度だけ一緒に解いた相手：%count%"
-  "add_time": "タイムを追加"
+  "add_time": "記録を追加"
   "results": "結果"
   "delete": "削除"
   "name_it": "名前を付ける"
@@ -9602,19 +9779,20 @@ favorite_puzzlers:
   "name_placeholder": "例：家族"
   "name_help": "名前は結果の横に表示され、誰でも見ることができます。メンバーなら誰でも変更でき、他のメンバーには誰が変更したか通知されます。空欄にすると名前が削除されます。"
   "new_title": "新しいペアまたはチーム"
-  "new_help": "あらかじめグループを作っておくと、タイムを追加するときにワンタップで選べます。削除しても結果が消えることはありません。結果のあるペアやチームは削除できず、名前を付けることだけができます。"
+  "new_help": "あらかじめグループを作っておくと、記録を追加するときにワンタップで選べます。削除しても結果が消えることはありません。結果のあるペアやチームは削除できず、名前を付けることだけができます。"
   "new_submit": "保存"
   "flash":
     "renamed": "保存しました。"
     "deleted": "削除しました。"
     "put_back": "元に戻しました。"
-    "prepared": "保存しました。タイムを追加するときにワンタップで選べます。"
+    "prepared": "保存しました。記録を追加するときにワンタップで選べます。"
     "nobody_picked": "一緒に解く人を1人以上選んでください。"
+    "not_ahead": "このペアまたはチームをあらかじめ作ることはできません。一緒に解いた記録を追加すると、ここに自動で表示されます。"
     "archived": "アーカイブしました。ショートカットには表示されません。"
     "unarchived": "ショートカットに戻しました。"
   "tab_guests": "ゲスト"
   "guests":
-    "intro": "一緒にパズルを解いた、アカウントを持たない人たちです。名前はタイム追加時に入力されたままになっています。ここで入力ミスを直すと、表記の違いで分かれていた結果が一つにまとまります。"
+    "intro": "一緒にパズルを解いた、アカウントを持たない人たちです。名前は記録の追加時に入力されたままになっています。ここで入力ミスを直すと、表記の違いで分かれていた結果が一つにまとまります。"
     "rename": "名前を修正"
     "rename_help": "この人との結果すべてで名前が変わります。同じ名前の別の表記がある場合は、一つにまとまります。"
     "flash":
@@ -9693,7 +9871,7 @@ favorite_puzzlers:
   "archive": "アーカイブ"
   "unarchive": "元に戻す"
   "archived": "アーカイブ済み（%count%）"
-  "archived_help": "タイム追加時のショートカットに表示されなくなります。あなただけの設定で、結果・チームページ・他のメンバーには影響しません。同じメンバーでまた解くと自動的に元に戻ります。"
+  "archived_help": "記録の追加時のショートカットに表示されなくなります。あなただけの設定で、結果・チームページ・他のメンバーには影響しません。同じメンバーでまた解くと自動的に元に戻ります。"
 
 "puzzling_team":
   "pair": "ペア"
@@ -9720,7 +9898,7 @@ favorite_puzzlers:
   "welcome":
     "title_named": "%name%さん、ようこそ！"
     "question": "まず何をしますか？"
-    "log_puzzle": "タイムを追加"
+    "log_puzzle": "記録を追加"
     "start_stopwatch": "ストップウォッチを開始する"
     "finish_profile": "プロフィールを完成させる"
     "finish_profile_hint": "名前・写真・国"
@@ -9739,7 +9917,7 @@ favorite_puzzlers:
     "guide_link": "使い方ガイド"
     "step":
       "create_account": "アカウントを作成する"
-      "log_puzzle": "最初のタイムを追加する"
+      "log_puzzle": "最初の記録を追加する"
       "finish_profile": "プロフィールを完成させる"
       "add_to_library": "持っているパズルを追加する"
       "add_favorite": "プレイヤーをフォローする"
@@ -9768,7 +9946,7 @@ favorite_puzzlers:
       "button_stopwatch": "これから始める"
       "more_relax": "タイムを計っていませんか？<strong>リラックス</strong>を選んでください。日付を覚えていなくても大丈夫です。"
       "more_groups": "ほかの人と一緒に解きましたか？メンバーを追加すると、ペアまたはチームのタイムになります。"
-      "more_missing": "パズルがデータベースにありませんか？名前を入力して、タイムと一緒に追加できます。"
+      "more_missing": "パズルがデータベースにありませんか？名前を入力して、記録と一緒に追加できます。"
       "more_edit": "間違えましたか？自分のタイムはいつでも編集・削除できます。"
     "profile":
       "title": "プロフィールを整える"
@@ -10354,7 +10532,7 @@ comparison_entry:
         try_again: "問題が発生しました。もう一度お試しください。"
 
 player_results:
-    meta_description: "%name%さんのMySpeedPuzzlingでのパズルの記録。ソロ、ペア、チームのタイムを新しい順に掲載。"
+    meta_description: "%name%さんのMySpeedPuzzlingでのパズルの記録。ソロ、ペア、チームのタイムを速い順に掲載。"
     latest_own: "あなたの最新の記録"
     latest: "最新の記録"
     all: "すべての記録"
@@ -11441,6 +11619,7 @@ participants_sheet_delete_name:
     table_spot: "テーブルの席（%where%）"
     guest_link_request: "%where% さんからのゲスト確認"
     stopwatch: "%where% さんのストップウォッチ"
+    puzzle_chess: "%where% さんが保存したパズルチェスの対局"
     championship_list: "大会の旧リスト"
 
 participants_sheet_people:
@@ -11987,7 +12166,7 @@ participants_sheet_people:
   "picture_hidden": "画像はラウンド開始時に公開されます"
   "picture_after_results": "結果の公開後に画像を表示します"
   "official_results": "公式結果"
-  "add_my_time": "タイムを追加"
+  "add_my_time": "記録を追加"
   "more_puzzles": "このイベントのその他のパズル"
   "taking_part": "参加"
   competitors_link: "出場者"
@@ -12849,7 +13028,7 @@ my_activity:
     empty: "この期間の記録はありません"
     empty_in_progress: "まだ記録はありません"
     empty_in_progress_text: "時間はまだあります。"
-    add_time: "タイムを追加"
+    add_time: "記録を追加"
     pick_puzzle: "次のパズルを選ぶ"
     level: "レベル%level%"
     level_up: "レベル%from% → %to%"
@@ -12941,7 +13120,7 @@ leaderboards:
         experience_opted_out: "レベルと実績をオフにしているため、ここには表示されません。設定でオンに戻せます。"
         karma_opted_out: "カルマを非表示にしているため、ここには表示されません。設定で再び表示できます。"
         achievements_opted_out: "実績を非表示にしているため、ここには表示されません。設定で再び表示できます。"
-        xp: "最初のタイムを追加すると、このリーダーボードに載ります。"
+        xp: "最初の記録を追加すると、このリーダーボードに載ります。"
         achievement-points: "最初の実績を獲得すると、このリーダーボードに載ります。"
         karma: "パズルデータベースへの最初の貢献が承認されると、このリーダーボードに載ります。"
         karma_filtered: "このリストに数えられるものはまだありません。"
@@ -12950,7 +13129,7 @@ leaderboards:
         settings: "設定で変更"
         membership: "メンバーシップ"
         sign_in: "サインイン"
-        xp_month: "今月タイムを追加すると、このリストに載ります。"
+        xp_month: "今月記録を追加すると、このリストに載ります。"
     gap:
         hidden: "⋯ あと%number%件"
         reveal: "%from%〜%to%位を表示（全%total%）"
@@ -13327,11 +13506,25 @@ compete:
         taken_over_button: "この端末に切り替える"
         hidden_warning: "このページが%time%の間バックグラウンドになっていました。ラウンド中はずっと、このページを開いて画面に表示しておいてください。"
         offline_banner: "オフラインです。すべてこのスマートフォンに保存され、接続が戻ると送信されます。"
+    calls:
+        question: "パズル中、ほかの参加者にあなたのカメラを表示してもいいですか？"
+        explain: "ホストとほかの参加者は、パズル中もあなたのカメラを見ることができます。あなたの隣にいる人も見えます。ホストはあなたのカメラを全員に大きく表示することができます。"
+        "yes": "はい、表示する"
+        only_hosts: "ホストだけ"
+        only_hosts_team: "ホストと自分のチームだけ"
+        later: "答えはいつでも変更できます。"
+        is_shown: "ホストとほかの参加者があなたのカメラを見ることができます"
+        is_hosts_only: "パズル中にあなたのカメラを見られるのはホストだけです"
+        is_hosts_only_team: "パズル中にあなたのカメラを見られるのはホストとあなたのチームだけです"
+        not_broadcast: "配信にも表示されません"
+        sentence: "%words%。"
+        show: "ほかの参加者にも表示する"
+        hide: "ホストだけに表示する"
+        hide_team: "ホストと自分のチームだけに表示する"
     checklist:
         camera_seen: "ライブ映像がオンの場合、その日にイベントに参加する全員が、パズルを映すカメラの映像を見られる可能性があります。当サイトのページがほかの人に表示するのは主催者が許可した場合だけです。録画はされません。"
         watched_hosts: "ホストはあなたのカメラを見ることができます。"
         watched_not_puzzling: "ホストはあなたのカメラを見ることができます。ほかの参加者には、スタート前と、自分が完了した後に表示されます。"
-        watched_always: "ホストとほかの参加者は、自分のパズル中もあなたのカメラを見ることができます。"
         title: "準備をしましょう"
         row_camera: "カメラ"
         row_clock: "時計"
@@ -13765,6 +13958,13 @@ online_rounds:
             help: "完成したパズルに欠けがある場合に、判定でどう扱うかです。"
             complete_required: "パズルが完全に完成していることが必要"
             penalty_5s: "欠けているピース1個につき5秒を加算"
+        calls:
+            label: "パズル中のほかの人のカメラ"
+            help: "ライブ映像と「参加者同士で映像を見られる」がオンのときに有効です。スタート前に参加者一人ひとりに確認します。「いいえ」と答えた人のカメラは、パズル中はモデレーター（と自分のチーム）だけに表示されます。"
+            locked: "ラウンドは始まっています。これからは表示を減らすことしかできません。"
+            nobody: "ほかの参加者には表示しない"
+            second_screen: "2台目の画面だけ"
+            everywhere: "撮影しているスマートフォンにも"
         video:
             title: "ライブ映像"
             is_off: "オフ"
@@ -14867,7 +15067,7 @@ insights:
     empty:
         title: "インサイトは%count%件の結果から始まります"
         text: "{0}タイム付きのソロ結果はまだありません。インサイトはあなたの結果を、そのパズルを解いた他の人たちやあなたのいつものペースと比べるため、いくつか結果が必要です。%needed%件記録すると、このページが埋まります。|[1,Inf[タイム付きのソロ結果は%count%件です。インサイトはあなたの結果を、そのパズルを解いた他の人たちやあなたのいつものペースと比べるため、いくつか結果が必要です。%needed%件記録すると、このページが埋まります。"
-        add: "タイムを追加"
+        add: "記録を追加"
     ask:
         label: "このページが答える質問"
         members_only: "メンバー限定"
@@ -15213,7 +15413,7 @@ insights:
         question: "インサイトをもっと正確にするには？"
         title: "インサイトをもっと正確に"
         action:
-            add: "タイムを追加"
+            add: "記録を追加"
             results: "あなたの結果"
             settings: "設定"
         more_results:
@@ -20280,7 +20480,7 @@ event_wizard_backfill:
         help_series: "その日付の前後のあなたの結果です。各結果に合うシリーズの日付はMySpeedPuzzlingが見つけます。"
         waits: "このイベントは管理者の承認待ちです。チェックした結果は、管理者がイベントを承認した時点で紐付けられます（通常1日以内）。"
         none: "このイベントに合うあなたの結果はまだありません。"
-        add_result: "タイムを追加"
+        add_result: "記録を追加"
         linked_here: "このイベントに紐付け済み"
         linked_elsewhere: "現在は%event%に紐付け済み - チェックするとこちらに移動します"
         waiting_for: "管理者が承認すると%event%に紐付けられます（通常1日以内）"
@@ -21132,7 +21332,7 @@ native_app:
         manage_events: "イベント管理"
     gate:
         add:
-            title: "パズルのタイムを記録しよう"
+            title: "完成したパズルを記録しよう"
             text: "サインインすると、完成タイムを保存し、上達を記録して、自分の順位を確認できます。"
         profile:
             title: "あなたのパズルプロフィール"
@@ -21201,7 +21401,7 @@ native_app:
         someone: "パズラー"
         suggestions_approved: "あなたの提案%count%件が承認されました"
         suggestions_decided: "あなたの提案%count%件が確認されました"
-        followed_time: "%player%さんがタイムを追加しました: %puzzle%"
+        followed_time: "%player%さんが記録を追加しました: %puzzle%"
         rate_transaction: "%puzzle%の取引について%player%さんを評価してください"
         title:
             messages: "メッセージ"
@@ -21307,8 +21507,8 @@ native_app:
                 title: "メッセージを見逃さないように"
                 text: "通知を許可すると、新しいメッセージがスマートフォンに直接届きます。"
             result_saved:
-                title: "フレンドがタイムを記録したらお知らせします"
-                text: "通知を許可すると、フォロー中のパズラーがタイムを追加したときにお知らせします。通知設定からいつでも変更できます。"
+                title: "フレンドが記録を追加したらお知らせします"
+                text: "通知を許可すると、フォロー中のパズラーが記録を追加したときにお知らせします。通知設定からいつでも変更できます。"
         faster_body: "%name%さんが%time%で完成 - あなたのベスト%yours%より速い記録です"
         faster_body_no_best: "%name%さんが%time%で完成"
         comment_body: "%name%：%text%"
@@ -25421,7 +25621,7 @@ result_page:
         short: "%ppm% PPM"
     next:
         label: "次にすること"
-        add: "別のタイムを追加"
+        add: "別の記録を追加"
         again: "もう一度完成した"
         all: "すべての結果"
         edit: "結果を編集"
@@ -25723,7 +25923,11 @@ month_recap:
         title: "%month%のまとめができました"
         hide: "このカードを隠す"
         hidden: "非表示にしました。この月はいつでも統計で見られます。"
-    from_statistics: "この月をシェア用の画像にする"
+    share_month: "%month%のまとめをシェア"
+    # The card leaves Home once the month was shared: where the month stays
+    after:
+        stays: "この月はいつでも統計で見られます。"
+        done: "%done%。この月はいつでも統計で見られます。"
     off:
         text: "3回続けて非表示にしたため、月のまとめカードは表示されません。"
         again: "もう一度表示する"
@@ -26169,6 +26373,10 @@ settings:
             label: "他の人からのメッセージ"
             'on': "パズラーがメッセージリクエストを送れます"
             'off': "すでにやり取りしている人、あなたの出品への問い合わせ、自分が送ったリクエストへの返信のみ"
+        stopwatch:
+            label: "他の人が自分と一緒にストップウォッチを始められる"
+            'on': "誰かがあなたをストップウォッチに追加すると通知が届きます"
+            'off': "通知は届きません。相手のリストには追加されることがあります"
         photos_help: "最初の設定です。結果ごとに変更できます"
         partners_photos:
             label: "プロフィールにパートナーの写真を表示"
@@ -28620,10 +28828,10 @@ nothing_here:
     offer_received: "出品中のパズルを希望する人がいると、ここに表示されます"
     pairs:
         title: "ペアがここに並びます"
-        text: "協力者1人と一緒のタイムを追加してください。"
+        text: "協力者1人と一緒の記録を追加してください。"
     teams:
         title: "チームがここに並びます"
-        text: "協力者2人以上と一緒のタイムを追加してください。"
+        text: "協力者2人以上と一緒の記録を追加してください。"
     gallery: "写真がここに並びます"
     comments:
         title: "コメントがここに並びます"
@@ -29011,7 +29219,12 @@ stopwatch_people:
     with_you: "誰と一緒に解きますか？"
     who: "一緒に解く人"
     add: "追加"
+    add_and_invite: "追加して招待"
     add_somebody: "人を追加"
+    # Somebody put the reader on their stopwatch: in the bell, on the phone, on the shelf
+    invitation:
+        asks: "%name% さんが一緒にパズルをしようと誘っています"
+        asks_puzzle: "%name% さんが一緒にパズルをしようと誘っています：%puzzle%"
     guest_note: "ゲストも、ほかの人と同じように記録に入ります。"
     guest_note_each: "スマートフォンなし：あなたがタイムを止めます。"
     not_added: "「%text%」はまだ追加されていません。入力欄の下の名前をタップするか、入力欄を空にしてください。"
@@ -29031,9 +29244,13 @@ stopwatch_people:
         blocked: "このストップウォッチには、あなたがブロックした人がいます。"
         full: "このストップウォッチには空きがありません。"
         own_stopwatch: "自分のストップウォッチを開く"
+        already_title: "すでに参加しています"
+        already_text: "このストップウォッチに参加済みです。"
+        already_open: "このストップウォッチを開く"
         signed_out_title: "同時にパズルを解こう"
         signed_out_text: "ログインするかアカウントを作成すると、ほかの人と同時に自分の時計がスタートします。"
         signed_out_note: "アカウントがなくても大丈夫です。コードを見せた人があなたの名前を追加し、代わりにタイムを止められます。"
+        signed_out_app: "アプリでログイン済みでも、ブラウザには引き継がれません。こちらでもログインしてください。"
         puzzling: "{0}%name% さんが解いています|]0,Inf[%name% さんとほか%count%人が解いています"
         same_start: "あなたの時計も同じスタートから数えます。"
         signed_out: "サインアウトされました。"

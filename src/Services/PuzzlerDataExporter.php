@@ -11,6 +11,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use SimpleXMLElement;
+use SpeedPuzzling\Web\Results\Export\ExportablePuzzleChessGame;
 use SpeedPuzzling\Web\Results\Export\OwnCustomColumns;
 use SpeedPuzzling\Web\Results\ExportableSolvingTime;
 use SpeedPuzzling\Web\Services\Export\SpreadsheetSafeValue;
@@ -71,23 +72,25 @@ readonly final class PuzzlerDataExporter
      *
      * @param array<ExportableSolvingTime> $data
      * @param null|OwnCustomColumns $custom the downloading player's own values, keyed by result id
+     * @param list<ExportablePuzzleChessGame> $chessGames a list of its own after the results. A CSV has room for one list only
      */
-    public function export(array $data, ExportFormat $format, null|OwnCustomColumns $custom = null): string
+    public function export(array $data, ExportFormat $format, null|OwnCustomColumns $custom = null, array $chessGames = []): string
     {
         $custom ??= new OwnCustomColumns();
 
         return match ($format) {
-            ExportFormat::Json => $this->toJson($data, $custom),
-            ExportFormat::Xlsx => $this->toXlsx($data, $custom),
+            ExportFormat::Json => $this->toJson($data, $custom, $chessGames),
+            ExportFormat::Xlsx => $this->toXlsx($data, $custom, $chessGames),
             ExportFormat::Csv => $this->toCsv($data, $custom),
-            ExportFormat::Xml => $this->toXml($data, $custom),
+            ExportFormat::Xml => $this->toXml($data, $custom, $chessGames),
         };
     }
 
     /**
      * @param array<ExportableSolvingTime> $data
+     * @param list<ExportablePuzzleChessGame> $chessGames
      */
-    private function toJson(array $data, OwnCustomColumns $custom): string
+    private function toJson(array $data, OwnCustomColumns $custom, array $chessGames): string
     {
         $rows = array_map(
             static fn(ExportableSolvingTime $item): array => $custom->isEmpty()
@@ -97,15 +100,24 @@ readonly final class PuzzlerDataExporter
             $data,
         );
 
+        if ($chessGames !== []) {
+            $rows[] = [ExportablePuzzleChessGame::ELEMENT => array_map(static fn (ExportablePuzzleChessGame $game): array => $game->toArray(), $chessGames)];
+        }
+
         return json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 
     /**
      * @param array<ExportableSolvingTime> $data
+     * @param list<ExportablePuzzleChessGame> $chessGames
      */
-    private function toXlsx(array $data, OwnCustomColumns $custom): string
+    private function toXlsx(array $data, OwnCustomColumns $custom, array $chessGames): string
     {
         $spreadsheet = $this->createSpreadsheet($data, $custom, forCsv: false);
+
+        if ($chessGames !== []) {
+            self::addChessSheet($spreadsheet, $chessGames);
+        }
 
         $writer = new Xlsx($spreadsheet);
         $tempFile = tempnam(sys_get_temp_dir(), 'export_');
@@ -145,8 +157,9 @@ readonly final class PuzzlerDataExporter
 
     /**
      * @param array<ExportableSolvingTime> $data
+     * @param list<ExportablePuzzleChessGame> $chessGames
      */
-    private function toXml(array $data, OwnCustomColumns $custom): string
+    private function toXml(array $data, OwnCustomColumns $custom, array $chessGames): string
     {
         $xml = new SimpleXMLElement('<?xml version="1.0" encoding="UTF-8"?><solving_times></solving_times>');
 
@@ -175,6 +188,18 @@ readonly final class PuzzlerDataExporter
             }
         }
 
+        if ($chessGames !== []) {
+            $games = $xml->addChild(ExportablePuzzleChessGame::ELEMENT);
+
+            foreach ($chessGames as $chessGame) {
+                $element = $games->addChild('game');
+
+                foreach ($chessGame->toArray() as $key => $value) {
+                    $element->addChild($key, htmlspecialchars((string) $value, ENT_XML1, 'UTF-8'));
+                }
+            }
+        }
+
         $dom = new DOMDocument('1.0', 'UTF-8');
         $dom->preserveWhiteSpace = false;
         $dom->formatOutput = true;
@@ -190,6 +215,29 @@ readonly final class PuzzlerDataExporter
         $result = $dom->saveXML();
 
         return $result !== false ? $result : '';
+    }
+
+    /**
+     * @param non-empty-list<ExportablePuzzleChessGame> $chessGames
+     */
+    private static function addChessSheet(Spreadsheet $spreadsheet, array $chessGames): void
+    {
+        $sheet = $spreadsheet->createSheet();
+        $sheet->setTitle(ExportablePuzzleChessGame::ELEMENT);
+
+        foreach (ExportablePuzzleChessGame::COLUMNS as $column => $header) {
+            $sheet->setCellValue([$column + 1, 1], $header);
+        }
+
+        foreach ($chessGames as $row => $chessGame) {
+            $values = $chessGame->toArray();
+
+            foreach (ExportablePuzzleChessGame::COLUMNS as $column => $header) {
+                SpreadsheetSafeValue::writeXlsxCell($sheet, $column + 1, $row + 2, $values[$header]);
+            }
+        }
+
+        $spreadsheet->setActiveSheetIndex(0);
     }
 
     /**

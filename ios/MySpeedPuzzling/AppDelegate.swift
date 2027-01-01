@@ -25,6 +25,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         if Environment.storeBillingEnabled && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             StoreKitBilling.shared.startObservingTransactions()
         }
+        // The lock screen cards and their tokens - also when a push that started a card launched the app without a screen
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            LiveCards.shared.start()
+        }
+        // "Start stopwatch" by voice, the Action button or Control Center (StartStopwatchIntent)
+        StartStopwatchIntent.noted = { LiveCardTaps.shared.openNotedStart() }
         return true
     }
 
@@ -135,6 +141,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             LinkMenuCapability.self,
             // The My puzzling widget's read-only token (WidgetComponent.swift, widget.md "My puzzling on iOS")
             WidgetComponent.self,
+            // The card on the lock screen and in the Dynamic Island (LiveCardComponent.swift, lock-screen.md)
+            LiveCardComponent.self,
             // The language chosen in the menu (AppLanguageComponent.swift, native-chrome.md "Choosing the language")
             AppLanguageComponent.self,
             // Back asks before typed text is lost (LeaveGuardComponent.swift, native-chrome.md "Back over unsaved text")

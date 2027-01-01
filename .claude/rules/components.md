@@ -53,6 +53,9 @@ Turbo, design work, lists, forms and everything else of the frontend: `frontend.
 - Clicks that hit no line stop in the list, so `row-link` around it hears nothing.
 - A puzzle's list: `puzzle/_dropdown_actions.html.twig`, what removes in `puzzle/_dropdown_removals.html.twig`; a seller's offer:
   `sell-swap/_own_offer_lines.html.twig`; behind a page title's ⋯: the `menu` of `_page_head.html.twig`, `<li>`s with these lines.
+- A dropdown's button with an id inside a Live component: give its wrapper an id too (`filters/_sort.html.twig`), or an answer that puts
+  something before it makes a new wrapper and a new list around the old button. Bootstrap would go on opening the old list;
+  `assets/dropdown_after_redraw.js` lets go of it, at the next press and at once while it is open (`DropdownAfterRedrawScriptTest`).
 - One of many is chosen (an order, a country): each line is `action_list/_choice.html.twig` (tick, `aria-current`), no icons.
   A long list opens with that line in sight: the list's own `scrollTop`, never `scrollIntoView()` or `scrollBy()`; by a key at its first line.
 - A list a script of the participants sheet builds: `listLineHtml()` (`assets/participants_sheet/sheet_grid.js`) prints the same line; the menu at a cell (`.sheet-cell-menu`) has the look without the class.

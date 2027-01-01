@@ -431,7 +431,7 @@ final class UnfinishedResultsAreInvisibleTest extends KernelTestCase
             )),
             'activityBuckets' => [
                 'dow' => $container->get(GetPlayerActivityCalendar::class)->dayOfWeekBucketsInMonth(self::REGULAR, $year, $month),
-                'hour' => $container->get(GetPlayerActivityCalendar::class)->hourOfDayBucketsInMonth(self::REGULAR, $year, $month),
+                'hour' => $container->get(GetPlayerActivityCalendar::class)->hourOfDayBucketsInMonth(self::REGULAR, $year, $month, new \DateTimeZone('UTC')),
             ],
         ];
 

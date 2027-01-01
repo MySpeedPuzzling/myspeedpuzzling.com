@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Value\CollectionWindowAudience;
 
 /**
@@ -21,6 +22,18 @@ readonly final class StopwatchTogether
     public function isOn(): bool
     {
         return $this->listWindow->isOpenFor($this->stopwatchTogetherAudience);
+    }
+
+    /**
+     * Is it there for somebody who is not the one asking: a message about it goes to nobody else
+     */
+    public function isOnFor(Player $player): bool
+    {
+        return match (CollectionWindowAudience::fromSetting($this->stopwatchTogetherAudience)) {
+            CollectionWindowAudience::Nobody => false,
+            CollectionWindowAudience::Admins => $player->isAdmin,
+            CollectionWindowAudience::Everybody => true,
+        };
     }
 
     /**

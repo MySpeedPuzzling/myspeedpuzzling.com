@@ -23,6 +23,8 @@ final readonly class RegistrationSentryScrubber
         . '|moje-registrace|my-registration'
         // The organisers' sheet: what they type into its cells, people's phone numbers too
         . '|participants-sheet-api'
+        // The name of somebody who asks to be forgotten (docs/features/internal-api.md "A person's name")
+        . '|internal-api/person-names'
         . ')/~iu';
 
     public function scrub(Event $event): Event

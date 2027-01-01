@@ -78,6 +78,41 @@ enum RevealedPage {
         return session.topmostVisitable == nil ? .liveWithoutPage : .live
     }
 
+    /// How a `replaced` screen got the session of its stack again, and who loads its page
+    enum Reattachment: String {
+        /// Hotwire, as for any Back: the session knows the page being left
+        case hotwireLoads = "replaced, re-attached"
+        /// We do: no page of the new session has appeared yet, so Hotwire starts no visit for this one. The page over it was
+        /// loaded anew in a hidden tab and went before anybody saw it (Me goes back to its menu before it is shown, MeTab)
+        case appLoads = "replaced, re-attached, loaded by the app"
+    }
+
+    /// Pure (RevealedPageTests). Only a screen found `replaced` and without a web view: a page that is there is never loaded
+    /// over, it may hold typed words
+    nonisolated static func reattachment(hold: Hold?, hasWebView: Bool, sessionHasPage: Bool) -> Reattachment? {
+        guard hold == .replaced, !hasWebView else { return nil }
+        return sessionHasPage ? .hotwireLoads : .appLoads
+    }
+
+    /// Before Hotwire hears that `screen` appears. When iOS ended a stack's page while the app was away, Hotwire makes a new
+    /// session and gives it only the top screen (Navigator.recreateWebView, 1.3.1). The screens below keep the old one: no
+    /// visit started when they were shown, and LostPage loaded them only after its `delay`.
+    static func reattach(_ screen: VisitableViewController, hold: Hold?) -> Reattachment? {
+        guard let session = session(of: screen) else { return nil }
+        return reattach(screen, to: session, hold: hold)
+    }
+
+    static func reattach(_ screen: VisitableViewController, to session: Session, hold: Hold?) -> Reattachment? {
+        let way = reattachment(hold: hold, hasWebView: screen.visitableView.webView != nil, sessionHasPage: session.topmostVisitable != nil)
+        guard let way else { return nil }
+        screen.visitableDelegate = session
+        // Hotwire's word from the last time this screen was shown by its tab; a pop to the first screen leaves it, and with it
+        // neither appearing is told to the session
+        if screen.appearReason == .tabSelected { screen.appearReason = .revealedByPop }
+        if way == .appLoads { session.visit(screen, action: .restore) }
+        return way
+    }
+
     static func isSettled(_ session: Session) -> Bool {
         guard let active = session.activeVisitable, let topmost = session.topmostVisitable else { return true }
         return active === topmost

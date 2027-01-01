@@ -5,7 +5,10 @@
     - camera: the page's own check (`data-compete-check`, painted by compete_controller.js) - it never opens; its trouble is
       the check line's (_ready_sum.html.twig).
     - sound, emptyMat, timelapse: one open at a time. Answered = one line and a quiet way to change it.
-    Variables: name (camera | sound | emptyMat | timelapse), place (checklist | lobby - for the ids).
+    - calls: who sees the camera while puzzling (calls_consent.js). Answered = who does, and the other answer: less is one tap,
+      more opens the question again, so that its words are read before the yes.
+    Variables: name (camera | calls | sound | emptyMat | timelapse), place (checklist | lobby - for the ids), broadcast_line
+    (calls: the event is broadcast).
 #}
 {% set body_id = 'compete-todo-' ~ place ~ '-' ~ name %}
 <li class="compete-todo{% if name != 'camera' %} compete-todo--question{% endif %}" data-compete-todo="{{ name }}"{% if name == 'camera' %} data-compete-check="camera"{% endif %} data-level="warn" hidden>
@@ -19,6 +22,8 @@
                 <span class="compete-todo__label">{{ 'compete.checklist.todo_sound'|trans }}</span>
             {% elseif name == 'emptyMat' %}
                 <span class="compete-todo__label">{{ 'compete.checklist.todo_mat'|trans }} <small class="compete-todo__tag">{{ 'compete.checklist.optional'|trans }}</small></span>
+            {% elseif name == 'calls' %}
+                <span class="compete-todo__label">{{ 'compete.calls.question'|trans }}</span>
             {% else %}
                 <span class="compete-todo__label">{{ 'compete.checklist.todo_timelapse'|trans }}</span>
             {% endif %}
@@ -29,6 +34,12 @@
         {% elseif name == 'emptyMat' %}
             <span class="compete-todo__label" data-todo-done="" hidden>{{ 'compete.checklist.todo_mat'|trans }}</span>
             <button type="button" class="compete-todo__quiet" data-todo-part="again" data-todo-act="again" hidden>{{ 'compete.checklist.mat_again'|trans }}</button>
+        {% elseif name == 'calls' %}
+            <span class="compete-todo__label" data-todo-done="yes" hidden>{{ include('compete/_calls_says.html.twig', {shown: true, broadcast: false}, with_context = false) }}</span>
+            <span class="compete-todo__label" data-todo-done="no" hidden>{{ include('compete/_calls_says.html.twig', {shown: false, broadcast: broadcast_line ?? false}, with_context = false) }}</span>
+            <button type="button" class="compete-todo__quiet" data-todo-done="yes" data-todo-act="calls-no" hidden><span data-calls-team="0">{{ 'compete.calls.hide'|trans }}</span><span data-calls-team="1" hidden>{{ 'compete.calls.hide_team'|trans }}</span></button>
+            <button type="button" class="compete-todo__quiet" data-todo-done="no" data-todo-act="again" data-calls-show hidden>{{ 'compete.calls.show'|trans }}</button>
+            <p class="compete-todo__problem" data-calls-part="problem" role="alert" hidden>{{ 'online_timelapse.switch.failed'|trans }}</p>
         {% else %}
             <span class="compete-todo__label" data-todo-done="yes" hidden>{{ 'compete.checklist.timelapse_is_yes'|trans }}</span>
             <span class="compete-todo__label" data-todo-done="no" hidden>{{ 'compete.checklist.timelapse_is_no'|trans }}</span>
@@ -56,6 +67,8 @@
             {% elseif name == 'emptyMat' %}
                 <p>{{ 'compete.checklist.mat_why'|trans }}</p>
                 <button type="button" class="btn btn-outline-primary" data-todo-act="photo" hidden><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'compete.checklist.empty_mat_button'|trans }}</button>
+            {% elseif name == 'calls' %}
+                {{ include('compete/_calls_question.html.twig', {act: 'data-todo-act', prefix: 'calls-'}, with_context = false) }}
             {% else %}
                 <p>{{ 'compete.checklist.timelapse_why'|trans }}</p>
                 <div class="compete-todo__buttons">

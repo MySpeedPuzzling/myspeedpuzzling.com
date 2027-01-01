@@ -215,8 +215,10 @@ const scenarios = {
     'without a result: asked first, then nothing is kept': async () => {
         await run();
         await tap(button('pause'));
+        target('window').scrollTop = 300;
         await tap(button('askToDrop'));
         assert.equal(target('face', 1).hidden, false);
+        assert.equal(target('window').scrollTop, 0);
         await tap(button('keepPlaying'));
         assert.equal(target('face', 0).hidden, false);
         await tap(button('askToDrop'));

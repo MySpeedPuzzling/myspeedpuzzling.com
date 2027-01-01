@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Exceptions\OnlineCallsWhilePuzzlingLocked;
 use SpeedPuzzling\Web\FormData\OnlineRoundSettingsFormData;
+use SpeedPuzzling\Web\Value\OnlineCallsWhilePuzzling;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
@@ -161,6 +163,25 @@ final class OnlineRoundSettingsFormType extends AbstractType
                 'help' => 'live_video.see_each_other_help',
                 'label_attr' => ['class' => 'checkbox-switch'],
             ]);
+
+            // Everybody is asked before the start, so from then on only what shows no more than now can be chosen
+            // (OnlineRound::mayChangeCallsWhilePuzzlingTo()); `calls_while_puzzling` null = the setting is not offered
+            if ($options['calls_while_puzzling'] instanceof OnlineCallsWhilePuzzling) {
+                $now = $options['calls_while_puzzling'];
+                $locked = $options['detection_locked'] === true;
+                $builder->add('callsWhilePuzzling', EnumType::class, [
+                    'class' => OnlineCallsWhilePuzzling::class,
+                    'choices' => array_values(array_filter(
+                        OnlineCallsWhilePuzzling::cases(),
+                        static fn (OnlineCallsWhilePuzzling $calls): bool => !$locked || !$calls->isMoreThan($now),
+                    )),
+                    'expanded' => true,
+                    'label' => 'online_rounds.settings.calls.label',
+                    'help' => $locked ? 'online_rounds.settings.calls.locked' : 'online_rounds.settings.calls.help',
+                    'choice_label' => static fn (OnlineCallsWhilePuzzling $calls): string => 'online_rounds.settings.calls.' . $calls->value,
+                    'invalid_message' => OnlineCallsWhilePuzzlingLocked::TRANSLATION_KEY,
+                ]);
+            }
         }
     }
 
@@ -220,11 +241,13 @@ final class OnlineRoundSettingsFormType extends AbstractType
             'detection_locked' => false,
             'has_venue' => false,
             'extra_time' => false,
+            'calls_while_puzzling' => null,
         ]);
 
         $resolver->setAllowedTypes('extra_time', 'bool');
         $resolver->setAllowedTypes('video_available', 'bool');
         $resolver->setAllowedTypes('detection_locked', 'bool');
         $resolver->setAllowedTypes('has_venue', 'bool');
+        $resolver->setAllowedTypes('calls_while_puzzling', ['null', OnlineCallsWhilePuzzling::class]);
     }
 }

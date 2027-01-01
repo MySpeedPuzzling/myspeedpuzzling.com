@@ -1,0 +1,69 @@
+{#
+    The pairs or teams of a round where one person registers the whole one (round_registrations.html.twig): a pair or team is one
+    line, with one payment and one turn on the waitlist. Somebody the organisers put in without a team counts as one.
+    Variables: competition, round, lines (list<WholeTeamLine>), to_give (RoundPlacesToGive), csrf_id.
+#}
+{% import 'round_registrations.html.twig' as rr %}
+{% set kind = round.category.value %}
+{% set waiting = lines|filter(line => line.isWaiting) %}
+{% set placed = lines|filter(line => not line.isWaiting) %}
+{% set mark_paid = 'competition_registration.manage.mark_paid'|trans %}
+{% if waiting is not empty %}
+    <div class="mng-card mng-card--list mb-3" data-round-waitlist>
+        <div class="mng-card-head"><div><h3 class="mng-card-title">{{ 'round_registration.manage.waiting'|trans({'%count%': waiting|length}) }}</h3><p class="mng-card-sub mb-0">{{ to_give.summary(waiting|map(line => line.person))|trans }} {{ ('whole_team.manage.give_help.' ~ kind)|trans({'%button%': 'round_registration.manage.give_place'|trans}) }}</p></div></div>
+        <ul class="mng-list">
+            {% for line in waiting %}
+                {% set title = line.name ?? ('whole_team.manage.of.' ~ kind)|trans({'%name%': line.person.name}) %}
+                {% set question = to_give.question(line.person, waiting|first.person.name) %}
+                <li class="mng-row" data-round-team="{{ line.person.participantId }}">
+                    <div class="mng-row-main">
+                        <div class="mng-row-title">{{ line.waitlistPosition }}. {{ title }}</div>
+                        <p class="rr-team-people">{{ line.names|join(', ') }}</p>
+                        {% set facts = [line.name ? 'whole_team.manage.looks_after'|trans({'%name%': line.person.name}) : null, line.person.division]|filter(fact => fact) %}
+                        {% if facts %}<ul class="mng-facts mng-facts--small">{% for fact in facts %}<li>{{ fact }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                    <div class="mng-row-work"><div></div><div class="mng-row-actions">
+                        {{ rr.action(competition, round, {participantId: line.person.participantId, name: title}, 'promote', 'round_registration.manage.give_place'|trans, csrf_id, 'btn ' ~ (loop.first and not question ? 'btn-primary' : 'btn-outline-secondary'),
+                            question ? ('whole_team.manage.give_question.' ~ kind)|trans({'%name%': line.person.name}) : null,
+                            question ? question|trans : null) }}
+                    </div></div>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+{% if placed is not empty %}
+    <div class="mng-card mng-card--list" data-round-placed>
+        <div class="mng-card-head"><div><h3 class="mng-card-title">{{ ('whole_team.manage.placed.' ~ kind)|trans({'%count%': placed|length}) }}</h3>{% if placed|filter(line => not line.isPaid) is not empty %}<p class="mng-card-sub mb-0">{{ ('whole_team.manage.mark_paid_email.' ~ kind)|trans({'%button%': mark_paid}) }}</p>{% endif %}</div></div>
+        <ul class="mng-list">
+            {% for line in placed %}
+                {% set title = line.team is null ? line.person.name : (line.name ?? (line.captain ? ('whole_team.manage.of.' ~ kind)|trans({'%name%': line.captain.name}) : line.names|join(', '))) %}
+                {% set actor = {participantId: line.person.participantId, name: title} %}
+                <li class="mng-row" data-round-team="{{ line.team ? line.team.teamId : line.person.participantId }}">
+                    <div class="mng-row-main">
+                        <div class="mng-row-title">{{ title }}</div>
+                        {% if line.team and (line.name or line.captain) %}<p class="rr-team-people">{{ line.names|join(', ') }}</p>{% endif %}
+                        {% set facts = [
+                            line.team is null ? ('whole_team.manage.without.' ~ kind)|trans : (line.captain is null ? 'whole_team.manage.organisers'|trans : (line.name ? 'whole_team.manage.looks_after'|trans({'%name%': line.captain.name}) : null)),
+                            line.freePlaces > 0 ? 'whole_team.manage.free'|trans({'%count%': line.freePlaces}) : null,
+                            line.person.division,
+                            line.peopleHere > 0 ? (line.people|length == 1 ? 'competition_registration.check_in.here'|trans : 'competition_registration.check_in.progress'|trans({'%checkedIn%': line.peopleHere, '%total%': line.people|length})) : null,
+                        ]|filter(fact => fact) %}
+                        {% if facts %}<ul class="mng-facts mng-facts--small">{% for fact in facts %}<li>{{ fact }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                    <div class="mng-row-work">
+                        <div>{% if line.isPaid %}{{ include('_label.html.twig', {kind: 'done', label: 'round_registration.state.paid'|trans}, with_context = false) }}{% endif %}</div>
+                        <div class="mng-row-actions">
+                            {% if line.team is null %}<a href="{{ path('put_into_whole_team', {competitionId: competition.id, roundId: round.id, participantId: line.person.participantId}) }}" class="mng-quiet" data-turbo-frame="modal-frame">{{ ('whole_team.manage.put_into.' ~ kind)|trans }}<span class="visually-hidden">: {{ title }}</span></a>{% endif %}
+                            {% if line.isPaid %}
+                                {{ rr.action(competition, round, actor, 'unmarkPaid', 'round_registration.manage.take_back'|trans, csrf_id, 'mng-quiet', 'round_registration.manage.take_back_confirm'|trans({'%name%': title})) }}
+                            {% else %}
+                                {{ rr.action(competition, round, actor, 'markPaid', mark_paid, csrf_id, 'btn btn-outline-secondary') }}
+                            {% endif %}
+                        </div>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}

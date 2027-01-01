@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Message;
 
+use SpeedPuzzling\Web\Value\OnlineCallsWhilePuzzling;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
@@ -36,6 +37,8 @@ readonly final class UpdateOnlineRoundSettings
         public null|bool $asksReady = null,
         // Extra time after the limit (extra-time.md): 0 = off, 1..60 minutes - null keeps the round's
         public null|int $extraMinutes = null,
+        // The others' cameras while people puzzle (call-while-puzzling.md) - null keeps the round's
+        public null|OnlineCallsWhilePuzzling $callsWhilePuzzling = null,
     ) {
     }
 }

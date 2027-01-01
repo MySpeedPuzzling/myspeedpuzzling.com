@@ -25,6 +25,7 @@ final readonly class KnownExportLayout
     /** Puzzle Tracker's export since autumn 2026: a "Folder" instead of a status, headers in the app's language */
     public const string PUZZLE_TRACKER_FOLDERS = 'puzzle_tracker_folders';
     public const string MYSPEEDPUZZLING_RESULTS = 'myspeedpuzzling_results';
+    public const string MYSPEEDPUZZLING_PUZZLE_CHESS = 'myspeedpuzzling_puzzle_chess';
 
     /** Hashtags its players share */
     private const array PUZZLE_TRACKER_TAGS = [
@@ -69,7 +70,7 @@ final readonly class KnownExportLayout
      */
     public static function all(): array
     {
-        return [self::puzzleTracker(), self::puzzleTrackerFolders(), self::mySpeedPuzzlingResults()];
+        return [self::puzzleTracker(), self::puzzleTrackerFolders(), self::mySpeedPuzzlingResults(), self::mySpeedPuzzlingPuzzleChess()];
     }
 
     public static function byId(string $id): null|self
@@ -288,6 +289,21 @@ final readonly class KnownExportLayout
             ],
             DateOrder::DayMonthYear,
             everyRowIsAPuzzle: true,
+        );
+    }
+
+    /**
+     * The games of puzzle chess on the second sheet of our own .xlsx (ExportablePuzzleChessGame): nothing of them is imported. A
+     * half's time is nobody's solving time, and by its name, brand and pieces alone the sheet would pass for puzzles they own.
+     */
+    private static function mySpeedPuzzlingPuzzleChess(): self
+    {
+        return new self(
+            self::MYSPEEDPUZZLING_PUZZLE_CHESS,
+            [['game id'], ['my side seconds'], ['other side seconds']],
+            array_fill_keys(['game id', 'started at', 'ended at', 'puzzle id', 'puzzle name', 'brand name', 'pieces count', 'my side', 'other side', 'my side seconds', 'other side seconds', 'winner', 'result id'], []),
+            DataImportSheetKind::NotPuzzles,
+            DataImportRowMeaning::Result,
         );
     }
 

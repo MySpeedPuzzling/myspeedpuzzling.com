@@ -22,7 +22,8 @@ previous one, no targeting, marked as "displayed" by any HTML response - even wi
 ### Order of checks (cheapest first)
 
 1. main request, not an error sub-request; `GET`; no `Turbo-Frame` header, not XHR (a fragment has no place for it); no page the browser loads ahead (`Sec-Purpose: prefetch`)
-2. no `?return=` (a step of a flow), route not on `QUIET_ROUTES` (membership, checkout, voucher, sign-in/registration/password/account, edit profile, add/edit time, stopwatch), not admin / API
+2. no `?return=` (a step of a flow), route not on `QUIET_ROUTES` (membership, checkout, voucher, sign-in/registration/password/account, edit profile, add/edit time), not admin / API.
+   Every page of a stopwatch and of puzzle chess is on it, and a test reads the routes so that none is forgotten: a clock runs or is about to
 3. in the apps only a modal whose `AnnouncementModal::showsInApps()` says so (the Christmas greeting; never one that
    offers a membership - the apps sell it through their stores), and never on a page the apps open as a sheet
    (`NativePathConfiguration::ALL_MODAL_ROUTES`); nor a page an app's own HTTP client fetched

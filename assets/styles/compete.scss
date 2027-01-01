@@ -1201,6 +1201,118 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     }
 }
 
+// Who sees the camera while puzzling (calls_consent.js). Answered, its words are a sentence: the button stands under them
+.compete-todo[data-compete-todo='calls'] {
+    // Only where one word is wider than its line: letters at 200 % on a phone
+    overflow-wrap: anywhere;
+
+    // The room a one-line row has above its words by its height
+    &:has(> .compete-todo__label:not([hidden])) {
+        padding-top: 0.625rem;
+    }
+
+    > .compete-todo__quiet,
+    > .compete-todo__problem {
+        flex: 0 0 calc(100% - 2.15rem);
+        margin: 0 0 0 2.15rem;
+        // Words of two lines keep their distance from the ones above them
+        padding: 0.375rem 0;
+        text-align: start;
+    }
+
+    // Never wider than the card, whatever the longest answer is
+    > .compete-todo__body {
+        min-width: 0;
+    }
+
+    > .compete-todo__problem {
+        padding: 0 0 0.625rem;
+        font-size: 0.9375rem;
+    }
+}
+
+// The two answers are equally wide, so that neither is the one to take
+.compete-calls-answers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+
+    // "Nur die Gastgeber und mein Team" on a small phone, and large letters: two lines, never cut off ($btn-white-space)
+    .btn {
+        padding-inline: min(0.75rem, 5%);
+        text-wrap: balance;
+        white-space: normal;
+    }
+}
+
+// A second sentence under who sees the camera: the Broadcast
+.compete-calls-more {
+    display: block;
+    color: var(--compete-muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+
+// The same afterwards (_calls_line.html.twig): a quiet line under the screen, the page's own side margin
+.compete-calls {
+    width: calc(100% - 2rem);
+    margin: 0.5rem auto 0;
+    color: var(--compete-muted);
+    font-size: 0.875rem;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &__line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0 0.5rem;
+        text-align: center;
+
+        p {
+            margin: 0;
+            text-wrap: balance;
+        }
+
+        .compete-todo__quiet {
+            flex-shrink: 1;
+            padding: 0.25rem 0;
+        }
+    }
+
+    // The lobby: "Change my settings" under it is pulled up by as much (.compete-options)
+    .compete[data-screen='waiting'] & {
+        margin-bottom: 1rem;
+    }
+
+    &__question {
+        padding: 0.5rem 0 0;
+
+        .compete-todo__label {
+            margin-bottom: 0.375rem;
+        }
+    }
+
+    > .compete-todo__problem {
+        margin: 0;
+        text-align: center;
+    }
+}
+
+.compete-todo__body [data-calls-note] {
+    margin: 0.625rem 0 0;
+}
+
+.compete-calls-later {
+    font-size: 0.875rem;
+
+    .compete-todo__body & {
+        margin: 0.625rem 0 0;
+    }
+}
+
 // The Android app's touch size (Material: 48 dp), 44 px everywhere else
 .platform-android {
     .compete-cant-hear,

@@ -3,7 +3,8 @@ import { Controller } from '@hotwired/stimulus';
 import { visit } from '@hotwired/turbo';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { beganAt, createPartyAsker } from '../stopwatch_party.js';
-import { readAnchor, saveAnchor } from '../stopwatch_sync.js';
+import { carryStart, readAnchor, saveAnchor } from '../stopwatch_sync.js';
+import { undoTextZoom } from '../stopwatch_text_zoom.js';
 import { isLive } from './mercure_hub_controller.js';
 
 /**
@@ -21,6 +22,8 @@ export default class extends Controller {
     connect() {
         this.wakeLock = new ScreenWakeLock({ onChange: () => this.showWakeLock() }).attach();
         this.wakeLockTarget.classList.toggle('d-none', !this.wakeLock.isSupported());
+
+        undoTextZoom(this.digitsTarget.parentElement);
 
         this.mark = null;
         this.asker = createPartyAsker({
@@ -96,6 +99,8 @@ export default class extends Controller {
             // The start on this phone's clock, so its page goes on from it without the time the page needs to come
             if (state.startsAtMs !== null && readAnchor(window.localStorage, state.ownStopwatchId) === null) {
                 saveAnchor(window.localStorage, state.ownStopwatchId, { status: 'running', laps: 1, totalMs: 0, lastStartAt: Math.round(state.startsAtMs - state.offsetMs) }, Date.now());
+                // Only with the first look at the start: a kept copy of this page finds the moment above and says nothing again
+                carryStart(window.sessionStorage, state.ownStopwatchId);
             }
 
             this.open(state.ownStopwatchId);
@@ -104,6 +109,19 @@ export default class extends Controller {
         }
 
         this.mark = state.mark;
+    }
+
+    // "Leave this stopwatch" is on its way. Once it is through, the server says 404 to this page, also to a question asked before the
+    // tap: it would open the address they are leaving, which then says that the stopwatch is no longer there
+    leaves() {
+        this.asker.stop();
+    }
+
+    // It did not get through, so they are still in and must see the start. Through or cut off, another page comes
+    stays(event) {
+        if (event.detail.success === false && this.joinedValue) {
+            this.asker.start();
+        }
     }
 
     open(stopwatchId) {

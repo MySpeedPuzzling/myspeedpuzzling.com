@@ -31,6 +31,12 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- The lock screen card (docs/features/mobile-apps/lock-screen.md). A round's card changes about once a minute: the
+	     second key asks iOS for the larger allowance of pushes -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
+	<true/>
 	<!-- "Instagram story" is offered only where Instagram is installed (PictureShareComponent.swift) -->
 	<key>LSApplicationQueriesSchemes</key>
 	<array>

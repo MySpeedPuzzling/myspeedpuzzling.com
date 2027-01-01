@@ -103,7 +103,7 @@
                             division_error: errors.division is defined ? errors.division|trans : null,
                         }, with_context: false) }}
                     </div>
-                    {% if own_teams %}<div class="mt-3">{{ include('_whole_team_fields.html.twig', {form: own_teams, suggests: false}, with_context: false) }}</div>{% endif %}
+                    {% if own_teams %}<div class="gr-team">{{ include('_whole_team_fields.html.twig', {form: own_teams, suggests: false}, with_context: false) }}</div>{% endif %}
                     {% if own_questions %}<div class="mt-3">{{ include('_registration_questions.html.twig', {form: own_questions, in_rounds: true}, with_context: false) }}</div>{% endif %}
                     {{ include('_registration_privacy.html.twig', {questions: competition.registrationQuestions, guest: true, own_questions: own_questions, ticked: values.privacyTicked, error: errors.privacy is defined ? errors.privacy|trans : null, names: competition.participantNames}, with_context: false) }}
                     {{ _self.bot_check(turnstile_site_key) }}

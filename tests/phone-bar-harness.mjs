@@ -2,6 +2,7 @@
 // an iPhone (695 px of page, 365 px left above the keyboard and its bar). Prints {scenario: "ok" | error}.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const { JSDOM } = createRequire(import.meta.url)('jsdom');
@@ -32,7 +33,50 @@ async function browser({ app = null, bar = true } = {}) {
     };
 }
 
+// The script behind the bar. What the browser measures is counted here as the styles have it: a place is as wide as its word or its
+// mark of 30 px and 6 px beside it, the bar has 6 px of its own
+const [, fitting] = readFileSync(new URL('../templates/phone_bar/_bar.html.twig', import.meta.url), 'utf8').match(/<script>([\s\S]*?)<\/script>/);
+
+function fitted(width, { letters = 1, words = [30, 45, 66, 64, 17] } = {}) {
+    const { window } = new JSDOM('<nav class="phone-bar"><a><span class="phone-bar-word"></span></a></nav><span class="phone-bar-letters"></span>');
+    const bar = window.document.querySelector('.phone-bar');
+    const share = (name) => Number(bar.style.getPropertyValue(name) || 1);
+    const needs = () => words.reduce((sum, word) => sum + Math.max(word * share('--phone-bar-letters'), 30 * share('--phone-bar-marks')) + 6 * share('--phone-bar-marks'), 6);
+    Object.defineProperties(bar, { offsetWidth: { value: width }, clientWidth: { configurable: true, value: width }, scrollWidth: { configurable: true, get: () => Math.max(width, Math.ceil(needs())) } });
+    Object.defineProperty(bar.firstChild, 'clientWidth', { value: 1000 });
+    window.document.querySelector('.phone-bar-letters').getBoundingClientRect = () => ({ height: 100 * letters });
+    new Function('window', 'document', fitting)(window, window.document);
+
+    return { style: bar.getAttribute('style') || '', letters: share('--phone-bar-letters'), marks: share('--phone-bar-marks'), fits: needs() <= width, again: () => window.fitPhoneBar(), bar };
+}
+
 const scenarios = {
+    'all five fit at normal letters: nothing is touched'() {
+        for (const width of [390, 320, 272]) {
+            assert.equal(fitted(width).style, '', String(width));
+        }
+    },
+    'large letters grow the words as before'() {
+        assert.deepEqual([fitted(430, { letters: 1.3 }).letters, fitted(430, { letters: 2 }).letters], [1.3, 1.4]);
+        assert.equal(fitted(320, { letters: 2 }).marks, 1);
+    },
+    'a page enlarged by the browser: smaller words, all five are there'() {
+        for (const width of [260, 195, 156, 130, 107]) {
+            const { fits, letters, marks } = fitted(width);
+            assert.equal(fits, true, String(width));
+            assert.ok(letters < 1, String(width));
+            assert.equal(marks < 1, width < 186, String(width));
+            assert.ok(66 * letters * 390 / width > 50, `the longest word stays about as large on the screen: ${width}`);
+        }
+
+        assert.equal(fitted(195, { letters: 2 }).fits, true, 'with large letters too');
+    },
+    'the normal size again once the page is as wide as before'() {
+        const { bar, again } = fitted(130);
+        Object.defineProperties(bar, { clientWidth: { value: 390 }, scrollWidth: { value: 390 } });
+        again();
+        assert.equal(bar.getAttribute('style') || '', '');
+    },
     async 'away while the keyboard is up, back with it gone'() {
         const { focus, see, typing, blur } = await browser();
         focus('name');

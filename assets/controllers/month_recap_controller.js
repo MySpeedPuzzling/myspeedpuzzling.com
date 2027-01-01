@@ -1175,6 +1175,7 @@ export default class extends Controller {
                     // iOS tells once the window is closed. Android never does: an open window is not a shared month, the card stays
                     if (result === 'completed') {
                         this.tellShared();
+                        this.toast(this.textsValue.stays);
                     } else if (result !== 'opened' && result !== 'cancelled') {
                         this.toast(this.textsValue.failed, 'danger');
                     }
@@ -1187,6 +1188,7 @@ export default class extends Controller {
                 try {
                     await navigator.share({ files });
                     this.tellShared();
+                    this.toast(this.textsValue.stays);
                 } catch (error) {
                     if (error?.name === 'NotAllowedError') {
                         // The pages took longer than the tap lasts - they are ready now

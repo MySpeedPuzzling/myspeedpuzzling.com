@@ -33,7 +33,8 @@ final class WaitingEventLinkCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $bus = self::getContainer()->get(MessageBusInterface::class);
-        // His latest result: one of the profile's five, and the attempt his Results show for the puzzle
+        // His latest result: one of the profile's five, and the attempt his Results show for the puzzle when they are asked for
+        // the newest first (the fastest first shows his best attempt, which is another one)
         self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ', finished_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_06]);
 
         // TIME_06: PLAYER_REGULAR's solo PUZZLE_500_02, linked to his own pending event
@@ -91,8 +92,8 @@ final class WaitingEventLinkCanaryTest extends WebTestCase
     {
         foreach (['guest' => null, 'another player' => PlayerFixture::PLAYER_WITH_FAVORITES] as $who => $viewer) {
             yield "player profile ({$who})" => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $viewer];
-            yield "player results ({$who})" => ['/en/player-results/' . PlayerFixture::PLAYER_REGULAR, $viewer];
-            yield "player results, the next rows ({$who})" => ['/en/player-result-rows/' . PlayerFixture::PLAYER_REGULAR . '?offset=0', $viewer];
+            yield "player results ({$who})" => ['/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?sort=newest', $viewer];
+            yield "player results, the next rows ({$who})" => ['/en/player-result-rows/' . PlayerFixture::PLAYER_REGULAR . '?offset=0&sort=newest', $viewer];
             yield "result detail ({$who})" => ['/en/result/' . PuzzleSolvingTimeFixture::TIME_06, $viewer];
         }
     }

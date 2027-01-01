@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 final class MessagingSettingsFormData
 {
     public bool $allowDirectMessages = true;
+    public bool $allowStopwatchInvitations = true;
     public bool $emailNotificationsEnabled = true;
     public EmailNotificationFrequency $emailNotificationFrequency = EmailNotificationFrequency::TwentyFourHours;
     public bool $newsletterEnabled = true;
@@ -44,6 +45,7 @@ final class MessagingSettingsFormData
     {
         $data = new self();
         $data->allowDirectMessages = $playerProfile->allowDirectMessages;
+        $data->allowStopwatchInvitations = $playerProfile->allowStopwatchInvitations;
         $data->emailNotificationsEnabled = $playerProfile->emailNotificationsEnabled;
         $data->emailNotificationFrequency = $playerProfile->emailNotificationFrequency;
         $data->newsletterEnabled = $playerProfile->newsletterEnabled;

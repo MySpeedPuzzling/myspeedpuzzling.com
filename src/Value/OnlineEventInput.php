@@ -20,7 +20,8 @@ namespace SpeedPuzzling\Web\Value;
  *   media ids, `finish.candidate` (Phase 2) its finish machine's numbers, view and mode (isCandidate()),
  *   `detector.changed` (stream P2F) whether the detector watches the round and why not (isDetectorChange()),
  *   `page.reloaded` (stream RP) how long the page was gone - whole milliseconds, null when the device does not know
- *   (isReload()).
+ *   (isReload()), `consent.given` with an answer about being seen while puzzling whether it is a yes and since when the
+ *   round asks (isConsent()).
  * Anything else wrong is `invalid_fields`. RecordOnlineEntryEventsHandler decides the rest (seen before, the round, the
  * participant's entry, the caps, the side effects).
  */
@@ -258,6 +259,7 @@ final readonly class OnlineEventInput
             OnlineEventType::TimeUpStoppedUndone => CanonicalUuid::isValid($data['eventId'] ?? null),
             OnlineEventType::DetectorChanged => self::isDetectorChange($data),
             OnlineEventType::PageReloaded => self::isReload($data),
+            OnlineEventType::ConsentGiven => self::isConsent($data),
             // Two devices (venue.md §4): what the device is for - optional, an older page sends neither
             OnlineEventType::DeviceReady => self::isRoles($data['roles'] ?? null)
                 && (($data['paired'] ?? null) === null || is_bool($data['paired'])),
@@ -265,6 +267,28 @@ final readonly class OnlineEventInput
         };
 
         return $valid ? $data : null;
+    }
+
+    /**
+     * `consent.given`: may other puzzlers see this camera while its person puzzles (call-while-puzzling.md, read by
+     * OnlineCallsAnswers)? Null - the event does not answer that
+     */
+    public function seenWhilePuzzling(): null|bool
+    {
+        $puzzlers = $this->data['puzzlers'] ?? null;
+
+        return is_bool($puzzlers) ? $puzzlers : null;
+    }
+
+    /**
+     * `consent.given`: an answer about being seen while puzzling names since when the round asks; without one nothing is needed
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function isConsent(array $data): bool
+    {
+        return ($data['puzzlers'] ?? null) === null
+            || (is_bool($data['puzzlers']) && is_int($data['since'] ?? null));
     }
 
     /**

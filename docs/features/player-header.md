@@ -59,7 +59,7 @@ One row and the tabs right under it, the same on every page of a player and at e
 | Hidden private profile | picture, "Hidden Puzzler", code, ⋯, Follow from 768 px; no tabs |
 
 **It is in the page once**: one ⋯, one row of tabs. Every button of the row is white, also Share: the profile's coral button is the page's
-own ("Add a time", "Reveal it"), and a followed player's star is the filled one.
+own ("Add a solve", "Reveal it"), and a followed player's star is the filled one.
 
 **While the page scrolls** (`slim_header_controller.js`, `_player-header-slim.scss`):
 

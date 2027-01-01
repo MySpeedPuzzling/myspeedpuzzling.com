@@ -55,7 +55,7 @@
                 {%- if page.facts.nextIsLive %}<span class="ev-detail-fact ev-when-live">{{ include('event_parts/_live.html.twig') }}</span>{% endif -%}
             {% endblock %}
             {% block actions %}
-                {#- "Add my time" (docs/features/events-page/high-frequency-series.md P27): a series pick - MySpeedPuzzling finds
+                {#- "Add a solve" (docs/features/events-page/high-frequency-series.md P27): a series pick - MySpeedPuzzling finds
                     the edition. Signed in, a publicly visible series, unless every dated edition is still to come (a series
                     without editions, or with undated ones only, offers it too - H13) -#}
                 {% if series_publicly_visible and page.offersAddMyTime and is_granted('IS_AUTHENTICATED_REMEMBERED') %}

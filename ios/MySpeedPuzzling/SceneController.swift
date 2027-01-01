@@ -72,6 +72,7 @@ extension SceneController: UIWindowSceneDelegate {
         PushNotifications.shared.tabBarController = tabBarController
         RevealedPage.tabBarController = tabBarController
         PurchaseIntentRouter.shared.tabBarController = tabBarController
+        LiveCardTaps.shared.tabBarController = tabBarController
 
         // Back online: the page in front tries again by itself; a tab shown again (or the app back in front) while the
         // phone is online: so does its page if it shows "No connection" (ConnectionReturn)
@@ -142,8 +143,10 @@ extension SceneController: UIWindowSceneDelegate {
         if let shortcutItem = connectionOptions.shortcutItem {
             open(shortcutItem: shortcutItem)
         }
-        // Launched by a tap on the home-screen widget (WidgetLink.swift)
-        WidgetLink.open(connectionOptions.urlContexts, in: tabBarController)
+        // Launched by a tap on the lock screen card (LiveCardTaps.swift) or on the home-screen widget (WidgetLink.swift)
+        if !LiveCardTaps.shared.open(connectionOptions.urlContexts) {
+            WidgetLink.open(connectionOptions.urlContexts, in: tabBarController)
+        }
 #if MSP_STORE_SHOTS
         StoreShots.start(in: tabBarController)
 #endif
@@ -151,6 +154,12 @@ extension SceneController: UIWindowSceneDelegate {
 
     func sceneWillEnterForeground(_ scene: UIScene) {
         retryPageInFront()
+        LiveCards.shared.sweep()
+    }
+
+    /// A start noted by voice or a button while the app was away or not running
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        LiveCardTaps.shared.openNotedStart()
     }
 
     /// Leaving the app right after saving a time: the My puzzling widget counts it at once, not in half an hour
@@ -182,8 +191,9 @@ extension SceneController: UIWindowSceneDelegate {
         open(userActivity: userActivity)
     }
 
-    /// A tap on the home-screen widget while the app runs (WidgetLink.swift)
+    /// A tap on the lock screen card or the home-screen widget while the app runs
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        if LiveCardTaps.shared.open(URLContexts) { return }
         WidgetLink.open(URLContexts, in: tabBarController)
     }
 

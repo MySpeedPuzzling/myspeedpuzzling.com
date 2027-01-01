@@ -34,15 +34,17 @@ readonly final class StopwatchPeople
      *
      * @param list<string> $people "#CODE" or the name of a guest
      *
+     * @return list<StopwatchPerson> who is new on the list, or back on it
+     *
      * @throws TooManyStopwatchPeople
      */
-    public function add(Stopwatch $stopwatch, Player $addedBy, array $people): void
+    public function add(Stopwatch $stopwatch, Player $addedBy, array $people): array
     {
         try {
             $group = $this->puzzlersGrouping->assembleGroup($stopwatch->player, $people);
         } catch (CanNotAssembleEmptyGroup) {
             // Only the owner's own code
-            return;
+            return [];
         }
 
         $everybody = $this->stopwatchPersonRepository->withThoseGone($stopwatch);
@@ -104,5 +106,7 @@ readonly final class StopwatchPeople
 
             $this->stopwatchPersonRepository->save($person);
         }
+
+        return array_values($new);
     }
 }

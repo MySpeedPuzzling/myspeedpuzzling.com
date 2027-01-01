@@ -10,7 +10,8 @@ namespace SpeedPuzzling\Web\Value;
  * somebody is connected: what a page loads and plays decides, our server says what that is.
  * - `puzzler`: every participant's device - camera and microphone allowed, no screen;
  * - `host`: moderators and hosts - camera, microphone and screen;
- * - `viewer`: watching only, hidden from everybody (the public watch page).
+ * - `viewer`: watching only, hidden from everybody (the public watch page, the program page, and a participant of a round
+ *   whose cameras stay with the photos - OnlineRound::puzzlersOnlyListen()).
  */
 enum LiveVideoRole: string
 {

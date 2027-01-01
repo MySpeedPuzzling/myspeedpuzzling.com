@@ -56,7 +56,7 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   position (and its row id, so two merges in a row revert cleanly). The same for the "separate boxes" answers.
 - **On the puzzle page**: `GetPuzzleBoxes::ofPuzzle()` (one statement for every puzzle, 0.01 ms without a box on 60,000
   puzzles) → `puzzle/_box_strip.html.twig` under the action buttons, `_puzzle-box.scss`.
-  - Up to 6 puzzles are pictures, more are numbers (from the label, else the place in the box). A green tick (number:
+  - Up to 6 puzzles are pictures, more are numbers (from the label, for bags its letter, else the place in the box). A green tick (number:
     green tile) = you solved it. A box of numbers says "23 puzzles", not "5 of 23" - a day nobody added yet shifts the
     count against the labels.
   - **Secret and unapproved puzzles are not shown and not counted** - "1 of 2" even when four are inside. A puzzle whose
@@ -79,7 +79,9 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - **The card says only what holds now** (`PuzzleBoxEvidence`, 2026-12-29): the source of a card is stored, but barcodes, names and
   pictures change and cards are joined. So "Each has a barcode of its own", "The names say" and "The photo of the box says" are
   checked against the card's puzzles as they are; who suggested it and "Left out of another box" are history and stay.
-- **The card is prepared** (`PuzzleBoxDrafter`): name, order, labels, how many are inside, which one is "all as one". When a
+- **The card is prepared** (`PuzzleBoxDrafter`): name, order, labels, how many are inside, which one is "all as one". It knows
+  the bags of a big puzzle too ("Bag C", "Section A", "(bag B)", capitals A to J): I is the ninth where the others are letters
+  and the first where they are I, II, III. When a
   puzzle of it is in a box already, the card adds the others to that box. Two or more pictures left out become a card of
   their own.
 - **Players**: "Same box", third tab of "Suggest changes" - a lazy Turbo frame of its own (`SameBoxController`), so opening the

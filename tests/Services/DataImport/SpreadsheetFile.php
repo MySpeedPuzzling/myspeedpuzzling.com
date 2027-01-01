@@ -13,11 +13,11 @@ use SpeedPuzzling\Web\Value\Spreadsheet\SpreadsheetLimits;
 
 /**
  * A real file's bytes the way the import stores them: read by SpreadsheetReader, kept as ImportRowCells keeps a
- * row - the first sheet, as a SheetSample.
+ * row - one sheet, as a SheetSample.
  */
 final class SpreadsheetFile
 {
-    public function read(string $content, SpreadsheetFormat $format): SheetSample
+    public function read(string $content, SpreadsheetFormat $format, int $sheetNumber = 0): SheetSample
     {
         $path = tempnam(sys_get_temp_dir(), 'msp-import-test');
         assert($path !== false);
@@ -26,7 +26,7 @@ final class SpreadsheetFile
 
         try {
             $workbook = (new SpreadsheetReader())->open($path, $format, new SpreadsheetLimits());
-            $sheet = $workbook->sheets()[0];
+            $sheet = $workbook->sheets()[$sheetNumber];
             $rows = [];
 
             foreach ($workbook->rows($sheet) as $row) {

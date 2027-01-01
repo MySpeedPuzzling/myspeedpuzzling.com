@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\PlayerMonth;
 use SpeedPuzzling\Web\Results\PlayerMonthPicture;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\PlayersToday;
 use SpeedPuzzling\Web\Value\DatePrecision;
 
 /**
@@ -34,6 +35,7 @@ readonly final class GetPlayerMonths
         private Connection $database,
         private ClockInterface $clock,
         private HiddenPlayers $hiddenPlayers,
+        private PlayersToday $playersToday,
     ) {
     }
 
@@ -117,8 +119,8 @@ SQL;
         $rows = $this->database->executeQuery($query, [
             'playerId' => $playerId,
             'from' => self::FIRST_DAY,
-            // The Calendar opens no month to come
-            'until' => $now->modify('first day of next month')->format('Y-m-d'),
+            // The Calendar opens no month to come - the player's own month, which may have begun before UTC's
+            'until' => $this->playersToday->of($playerId)->modify('first day of next month')->format('Y-m-d'),
             'now' => $now->format('Y-m-d H:i:s'),
             'months' => self::MONTHS,
             'pictures' => self::PICTURES,

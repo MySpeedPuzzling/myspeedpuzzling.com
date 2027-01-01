@@ -107,4 +107,7 @@ because "Sign in" stands in the header, languages that are links, and a mark on 
 - The lit place: a tinted ground (`$primary-tint`) with a thin line, the word in `$primary-ink`, the filled mark in `$icon-on`.
 - **Large letters:** the words grow as far as all five fit beside each other, at most 1.4 times; marks do not grow. `fitPhoneBar` measures it right
   behind the bar, before anything is drawn.
+- **The whole page enlarged in the browser** (Safari's "aA", Chrome's zoom: 200 % leave 195 of 390 px): where not even the normal words fit
+  beside each other, `fitPhoneBar` makes them smaller until all five are there. On the glass they are no smaller than on the same
+  phone at 100 % (320 and 390 px, six languages). The marks stay as they are down to 186 px and take their share of the width below.
 - The header 56 px, what is tapped in it 44 px, "Sign in" 40 px high.

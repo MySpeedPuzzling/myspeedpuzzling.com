@@ -535,7 +535,7 @@ activity_digest:
         first_try: "erster Versuch"
         personal_best: "persönliche Bestzeit"
     miss_you:
-        button: "Zeit hinzufügen"
+        button: "Ergebnis eintragen"
         footer: "Diese E-Mail schicken wir nur einmal nach einer ruhigen Phase. Sie kommt zusammen mit deiner Aktivitäts-E-Mail."
         line_add: "Falls ja, kannst du sie immer noch nachtragen: Wähl einfach den Tag, an dem du fertig geworden bist, und sie zählen genau wie alle anderen."
         line_back: "Und falls du einen Grund suchst, eine neue Schachtel aufzumachen:"

@@ -273,6 +273,11 @@ fixed/sticky) → ⋯ and Customize offcanvas sheets (1045) → the site's float
 1. The chip is selected at once.
 2. The old list stays. It is dimmed only after **300 ms** of waiting (no spinner, no blip).
 3. Then the list is swapped without animation, and its top is scrolled to just under the sticky chips.
+4. A list that does not come (no connection, a 5xx, no answer in 15 seconds): the chip stays chosen and "This did not load. Try again" stands in place of the
+   rows - rows of one chip never stand under another. A copy of the page kept for Back in that moment asks again. Where the rows on the
+   page are right (the "↑ N new" pill, Undo, the same chip again) they stay and a floating message says it. Neither goes to Sentry; an
+   error of the script or a 4xx does. `data-hf-rows-of` on `#home-feed` says which chip the rows belong to.
+   Undo and a card's menu say "The connection dropped. Check if it worked."
 
 Infinite scroll follows the same 300 ms rule. After 300 ms, a **fixed-height skeleton below the fold** appears (the
 height of a cardless finish card). It is below the viewport, so it cannot shift what is seen. A page that fails, or has no answer after

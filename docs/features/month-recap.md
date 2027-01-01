@@ -13,7 +13,7 @@ December 2026 shown on 1 January 2027, free for everybody). The sibling of the p
   starts last; without a country the last zone of the world. So "nothing before the 1st" holds for everybody, at the price of
   a card that comes some hours late.
 - **The card**: days 1-10 of a month, about the month before, the first one about December 2026.
-- **The editor and its link in Statistics**: every finished month with a solve, from 1 January 2027 on. Admins may open them
+- **The editor and its button in Statistics and the calendar**: every finished month with a solve, from 1 January 2027 on. Admins may open them
   before that day (to look at it on production); the card has no such exception.
 
 The zone decides only *when*. What belongs to a month is the calendar month of the stored dates, as on every other page.
@@ -47,6 +47,18 @@ room kept, so a slow or broken answer costs the page nothing and the card still 
   `left_in_peace_at` on that third card, so nothing but the player's own wish ends it - sharing a month from Statistics does
   not. Statistics then offers "Show the card again", which clears the marks.
 - A failure of any of its questions is logged (a warning) and the page is shown without the card.
+
+## The way back
+
+"Share your December" (`month_recap/_share_button.html.twig`, `month_recap_link()`), an outlined button for the owner alone, in the
+words of the card: in **Statistics** under the period and in the **activity calendar** under the month's name. Every finished
+month with a solve has it, without a last day, also the months before the first card. × and sharing end the card only.
+
+- **After sharing or saving** the message adds "You can find the month in Statistics any time", the sentence × says: the card
+  leaves Home at that moment. Android never tells whether the pages were shared, so nothing is said there and the card stays.
+- Why (1 January 2027): the link in Statistics said "Make pictures of this month to share" in plain text. A player who knew the card
+  looked under December and did not recognise it; the calendar, where people also look at a month, had none. So: the card's
+  words, a button, both places. Turned down: anything more on Home.
 
 ## The editor
 

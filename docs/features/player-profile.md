@@ -25,8 +25,8 @@ Under the tabs, before everything: tier, place and karma (`<twig:PlayerStanding>
 
 | | What stands there |
 |---|---|
-| No result | the empty place with "Add a time", "Getting started" folded, About you |
-| One result | the result, "Add a time", "Getting started" folded, About you |
+| No result | the empty place with "Add a solve", "Getting started" folded, About you |
+| One result | the result, "Add a solve", "Getting started" folded, About you |
 | From two | everything above |
 | Only pairs or teams, or never with a clock | "My puzzles" in place of "My times": how many at a size and with whom, no columns of times |
 

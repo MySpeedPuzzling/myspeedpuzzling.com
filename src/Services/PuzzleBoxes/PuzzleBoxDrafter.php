@@ -11,12 +11,16 @@ use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use SpeedPuzzling\Web\Value\PuzzleToBox;
 
 /**
- * Works out a box from the names of its puzzles: what they begin with is its name, "Day 7" / "2 of 4" their labels and
- * order, "4 x 500" how many are inside, and one puzzle as big as all the others together is all of them as one picture.
+ * Works out a box from the names of its puzzles: what they begin with is its name, "Day 7" / "Bag C" / "2 of 4" their
+ * labels and order, "4 x 500" how many are inside, and one puzzle as big as all the others together is all of them as
+ * one picture.
  */
 final class PuzzleBoxDrafter
 {
-    private const string NUMBERED = '~\b(?<word>day|door|part|box|tag|teil|den|část|jour|partie|día|parte|no\.?|vol\.?|#)\s*(?<number>\d{1,3}|[ivx]{1,4})\b~iu';
+    // What numbers the puzzles of a box, also how a brand marks the bags of a big one
+    private const string WORDS = 'day|door|part|tag|teil|den|část|jour|partie|día|parte|no\.?|bag|section|beutel|abschnitt|sachet|sac|bolsa|sección|sáček|pytlík|sekce';
+    // A letter is a capital of its own: neither "TEILE" nor "Jour d'été" is one
+    private const string NUMBERED = '~\b(?<word>' . self::WORDS . '|box|vol\.?|#)\s*(?<number>\d{1,3}|[ivx]{1,4}|(?<=\s)(?-i:[A-J])(?![\'’]))\b~iu';
     private const string OF = '~\b(?<number>\d{1,2})\s?(?:/|of)\s?(?<count>\d{1,2})\b~iu';
     private const string TRAILING = '~(?:^|[\s:\-–#])(?<number>\d{1,2})$~u';
     private const string HOW_MANY = '~\b(\d{1,2})\s?[-–]?\s?in\s?[-–]?\s?1\b|\b(\d{1,2})\s?[x×]\s?\d{2,4}\b~iu';
@@ -29,7 +33,7 @@ final class PuzzleBoxDrafter
         $labels = self::labels($puzzles);
         $wholeId = self::wholeAsOne($puzzles, $labels);
         $inside = array_values(array_filter($puzzles, static fn (PuzzleToBox $puzzle): bool => $puzzle->puzzleId !== $wholeId));
-        $numbers = array_map(self::numberIn(...), $labels);
+        $numbers = self::numbers($labels);
 
         usort($puzzles, static fn (PuzzleToBox $a, PuzzleToBox $b): int =>
             [$a->puzzleId === $wholeId, $numbers[$a->puzzleId] ?? PHP_INT_MAX] <=> [$b->puzzleId === $wholeId, $numbers[$b->puzzleId] ?? PHP_INT_MAX]
@@ -49,13 +53,19 @@ final class PuzzleBoxDrafter
     }
 
     /**
-     * "Day 7" and "Day 8", "1 of 4" and "2 of 4" - two puzzles of a box, whatever else they share.
+     * "Day 7" and "Day 8", "Bag A" and "Bag B", "1 of 4" and "2 of 4" - two puzzles of a box, whatever else they share.
      */
     public static function numberedApart(string $nameA, string $nameB): bool
     {
         $labels = self::labels([new PuzzleToBox('a', $nameA, 0), new PuzzleToBox('b', $nameB, 0)]);
 
-        return count($labels) === 2 && self::numberIn($labels['a']) !== self::numberIn($labels['b']);
+        if (count($labels) !== 2) {
+            return false;
+        }
+
+        $numbers = self::numbers($labels);
+
+        return $numbers['a'] !== $numbers['b'];
     }
 
     /**
@@ -139,7 +149,7 @@ final class PuzzleBoxDrafter
 
     private static function withoutEnding(string $name): string
     {
-        return trim((string) preg_replace('~(?:[\s:,\-–(#]+(?:day|door|part|tag|teil|den|část|jour|partie|día|parte|no\.?)?)+$~iu', '', $name));
+        return trim((string) preg_replace('~(?:[\s:,\-–(#]+(?:' . self::WORDS . ')?)+$~iu', '', $name));
     }
 
     /**
@@ -162,10 +172,28 @@ final class PuzzleBoxDrafter
         return $most;
     }
 
-    private static function numberIn(string $label): int
+    /**
+     * @param array<string, string> $labels
+     * @return array<string, int>
+     */
+    private static function numbers(array $labels): array
+    {
+        // "Part I" is the first part, and the ninth where the others are A, B, C…
+        $lettered = array_filter($labels, static fn (string $label): bool => !in_array(PuzzleBoxPlace::letterIn($label), [null, 'I'], true)) !== [];
+
+        return array_map(static fn (string $label): int => self::numberIn($label, $lettered), $labels);
+    }
+
+    private static function numberIn(string $label, bool $lettered): int
     {
         if (preg_match('/\d+/', $label, $match) === 1) {
             return (int) $match[0];
+        }
+
+        $letter = $lettered ? PuzzleBoxPlace::letterIn($label) : null;
+
+        if ($letter !== null) {
+            return PuzzleBoxPlace::numberOfLetter($letter);
         }
 
         $roman = ['i' => 1, 'v' => 5, 'x' => 10];

@@ -222,15 +222,16 @@ final class PuzzleTimesRowsTest extends WebTestCase
         self::assertCount(1, $opened->filter('[data-times-board-box] #puzzle-times[data-controller="times-board"]'));
     }
 
-    public function testOnlyAdminsHaveItUntilTheSwitchIsTurned(): void
+    public function testEverybodyHasItUntilTheSwitchIsClosed(): void
     {
         $this->seedSoloSolvers(self::PUZZLE, 120, secondsBetween: 10);
-        self::assertCount(1, $this->client->request('GET', self::PAGE)->filter('[data-live-action-param="showMore"]'));
-
-        TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_ADMIN);
         $page = $this->client->request('GET', self::PAGE);
         self::assertCount(0, $page->filter('[data-live-action-param="showMore"]'));
         self::assertCount(1, $page->filter('form[data-turbo-stream] button[type="submit"][value="more"]'));
+
+        $page = $this->openPage('nobody');
+        self::assertCount(1, $page->filter('[data-live-action-param="showMore"]'));
+        self::assertCount(0, $page->filter('form[data-turbo-stream] button[type="submit"][value="more"]'));
     }
 
     private function openPage(string $audience): Crawler

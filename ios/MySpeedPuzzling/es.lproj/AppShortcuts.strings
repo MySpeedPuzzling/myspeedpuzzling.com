@@ -1,0 +1,4 @@
+/* What people say to Siri (StopwatchShortcuts.swift). The key is the English phrase; the file name is Apple's */
+"Start stopwatch in ${applicationName}" = "Iniciar cronómetro en ${applicationName}";
+"Start the ${applicationName} stopwatch" = "Inicia el cronómetro de ${applicationName}";
+"Time my puzzle with ${applicationName}" = "Cronometra mi puzzle con ${applicationName}";

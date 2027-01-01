@@ -241,6 +241,7 @@ SQL,
                 isOnlyWaiting: $row['is_self_joined'] && $row['has_no_spot'],
                 hasNoSpot: $row['has_no_spot'],
                 team: $row['registers_whole_teams'] ? $teams[$row['entry_id'] !== null ? strtolower($row['team_id'] ?? '') : $round . '|' . $personId] ?? null : null,
+                hasTeamWaiting: $row['entry_id'] !== null && isset($teams[$round . '|' . $personId]),
             );
         }
 

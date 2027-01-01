@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Query\GetStopwatchInvitations;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\SecretPuzzleRefusalMessage;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
@@ -49,6 +50,7 @@ final class StopwatchController extends AbstractController
         readonly private GetStopwatchToJoin $getStopwatchToJoin,
         readonly private StopwatchJoinPage $stopwatchJoinPage,
         readonly private GetStopwatchParty $getStopwatchParty,
+        readonly private GetStopwatchInvitations $getStopwatchInvitations,
         readonly private GetResultSavedFromStopwatch $getResultSavedFromStopwatch,
         readonly private TranslatorInterface $translator,
     ) {
@@ -170,7 +172,7 @@ final class StopwatchController extends AbstractController
             ]);
         }
 
-        // Only beside a fresh one: there nothing else says that the others still puzzle
+        // Only beside a fresh one: there nothing else says that the others still puzzle, and nobody's clock waits for it
         $goingOn = $stopwatchId === null && $this->stopwatchTogether->isOn() ? $this->getStopwatchParty->goingOnWithout($player->playerId) : [];
 
         // The list names each stopwatch's puzzle - never one a competition keeps secret from this player (one query)
@@ -191,6 +193,7 @@ final class StopwatchController extends AbstractController
         }
 
         return $this->render('stopwatch.html.twig', [
+            'invitations' => $stopwatchId === null && $this->stopwatchTogether->isOn() ? $this->getStopwatchInvitations->ofPlayer($player->playerId) : [],
             'active_stopwatch' => $activeStopwatch,
             'stopwatches' => $stopwatches,
             'active_puzzle' => $activePuzzle,

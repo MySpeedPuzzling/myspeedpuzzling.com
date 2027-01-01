@@ -240,7 +240,7 @@ Rows reuse the `PuzzleSolver` / `PuzzleSolversGroup` DTOs and `PuzzleTimes` row 
 1. **Header** — event name (back link), round name with badge colours, category, start date/time, time limit, **official results** button: the round's `results_link`, else the event's; UTM appended like every external link.
 2. **Round puzzle(s)** — honours `hideUntilRoundStarts` / `hide_until` / `hide_image_until` (same rules as `GetEditionRounds`).
 3. **State** — upcoming ("starts in …", no ranking), running / finished (ranking so far).
-4. **"Add my time from this round"** — the existing `puzzle_add` deep link with the puzzle and `?competition=`; signed-in only, once the round has started.
+4. **"Add a solve from this round"** — the existing `puzzle_add` deep link with the puzzle and `?competition=`; signed-in only, once the round has started.
 5. **Round navigation** — previous / next and a round switcher; with 13+ rounds this matters most.
 6. **SEO** — indexable, title "{round} – {event} results", canonical from the base route, started rounds in `SitemapEventsController`.
 

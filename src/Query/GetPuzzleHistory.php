@@ -43,6 +43,7 @@ readonly final class GetPuzzleHistory
         'competitionRoundPuzzles' => 'event round puzzles',
         'conversations' => 'conversations',
         'stopwatches' => 'stopwatches',
+        'puzzleChessGames' => 'games of puzzle chess',
         'changeRequests' => 'change requests',
         'puzzlePictures' => 'box and further pictures',
         'borrowRequestItems' => 'borrow requests',

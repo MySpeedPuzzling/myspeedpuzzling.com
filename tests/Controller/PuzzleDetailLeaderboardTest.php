@@ -12,7 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * Popular puzzle pages used to carry the whole leaderboard (up to ~1,700 rows / 8 MB of HTML).
  * The page renders the top PuzzleTimes::DEFAULT_LIMIT rows; everybody else stays reachable
- * through Live Component buttons, never through crawlable pagination URLs.
+ * through buttons, never through crawlable pagination URLs.
  */
 final class PuzzleDetailLeaderboardTest extends WebTestCase
 {
@@ -38,7 +38,7 @@ final class PuzzleDetailLeaderboardTest extends WebTestCase
 
         // ...but still counted and reachable, through buttons only
         self::assertSame('101 times', $crawler->filter('[data-testid="times-title"]')->text());
-        self::assertSame('Show 1 more', trim($crawler->filter('button[data-live-action-param="showMore"]')->text()));
+        self::assertSame('Show 1 more', trim($crawler->filter('form[data-turbo-stream] button[value="more"]')->text()));
         self::assertSame('100 of 101', trim($crawler->filter('.show-more [data-show-more-count]')->text()));
     }
 }

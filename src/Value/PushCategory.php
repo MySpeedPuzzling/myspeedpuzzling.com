@@ -165,6 +165,7 @@ enum PushCategory: string
             NotificationType::PartnerRequest,
             NotificationType::PartnerTeamedUp,
             NotificationType::PartnerGroupMember,
+            NotificationType::StopwatchTogether,
             NotificationType::ImportResultsAddedWithYou => self::Together,
 
             NotificationType::OfficialResultPublished,

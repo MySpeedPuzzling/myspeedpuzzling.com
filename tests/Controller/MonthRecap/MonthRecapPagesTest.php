@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
  * The month recap on the site (docs/features/month-recap.md): whose card is on which page on which day, how it goes away, and
@@ -28,11 +29,13 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class MonthRecapPagesTest extends WebTestCase
 {
+    use InteractsWithLiveComponents;
     use MonthRecapSeeding;
     use QueryCountAssertions;
 
     private const string PROFILE = '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR;
     private const string STATISTICS = '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR;
+    private const string CALENDAR = '/en/activity-calendar/' . PlayerFixture::PLAYER_REGULAR;
 
     public function testTheCardComesOnNewYearsDayAndLeavesOnTheEleventh(): void
     {
@@ -42,6 +45,7 @@ final class MonthRecapPagesTest extends WebTestCase
         self::assertNoTrace($browser, '/en/hub', 'the last evening of the year in Prague');
         self::assertNoTrace($browser, self::PROFILE, 'nor there');
         self::assertNoTrace($browser, self::STATISTICS . '?year=2026&month=11', 'nor for a month that is over: the recap begins on 1 January');
+        self::assertNoTrace($browser, self::CALENDAR . '?year=2026&month=11', 'nor in the calendar');
         $browser->request('GET', '/en/my-month/2026-11');
         self::assertResponseRedirects(self::STATISTICS . '?year=2026&month=11', 303);
         $browser->request('GET', '/en/my-month/2026-11/card');
@@ -62,6 +66,7 @@ final class MonthRecapPagesTest extends WebTestCase
         self::assertNoTrace($browser, '/en/hub', 'in the app', $app);
         self::assertCount(1, $browser->getCrawler()->filter('[data-testid="puzzled-entry-hub"]'));
         self::assertNoTrace($browser, self::STATISTICS . '?year=2026&month=12', 'Statistics in the app', $app);
+        self::assertNoTrace($browser, self::CALENDAR . '?year=2026&month=12', 'the calendar in the app', $app);
         $browser->request('GET', '/en/my-month/2026-12', server: $app);
         self::assertResponseRedirects(self::STATISTICS . '?year=2026&month=12', 303, 'a link somebody sent');
 
@@ -72,6 +77,34 @@ final class MonthRecapPagesTest extends WebTestCase
         self::assertNoTrace($browser, '/en/hub', 'the 11th');
         self::assertCount(1, $browser->getCrawler()->filter('[data-testid="puzzled-entry-hub"]'), 'Puzzled comes back');
         self::assertCount(1, $browser->request('GET', self::STATISTICS . '?year=2026&month=12')->filter('[data-testid="month-recap-link"]'), 'the month stays in Statistics');
+    }
+
+    /**
+     * docs/features/month-recap.md "The way back": whatever was answered to the card, and however one comes to the month
+     */
+    public function testAFinishedMonthKeepsItsButtonInStatisticsAndInTheCalendar(): void
+    {
+        $browser = $this->browserOn('2027-01-02 12:00');
+        $this->solvedOn('2026-12-14 10:00:00');
+        $this->solvedOn('2026-11-14 10:00:00');
+        $button = static fn (string $page, string $month): Crawler => $browser->request('GET', $page . '?year=2026&month=' . $month)->filter('a.btn[data-testid="month-recap-link"]');
+
+        foreach (['hidden', 'shared'] as $answer) {
+            $browser->getContainer()->get(Connection::class)->executeStatement('DELETE FROM month_recap_card');
+            self::answer($browser, self::card($browser), '/en/my-month/2026-12/' . $answer);
+            self::assertNoTrace($browser, '/en/hub', $answer);
+
+            foreach ([self::STATISTICS, self::CALENDAR] as $page) {
+                self::assertSame(['Share your December', '/en/my-month/2026-12'], [trim($button($page, '12')->text()), $button($page, '12')->attr('href')], $page . ' ' . $answer);
+                self::assertSame('Share your November', trim($button($page, '11')->text()), 'a month before the first card as well');
+            }
+        }
+
+        // Both pages open on January: back with the arrow
+        self::assertNoTrace($browser, self::CALENDAR, 'a month still running');
+        $calendar = $this->createLiveComponent('ActivityCalendar', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'year' => 2027, 'month' => 1], $browser);
+        $calendar->call('prevMonth');
+        self::assertSame('Share your December', trim($calendar->render()->crawler()->filter('[data-testid="month-recap-link"]')->text()));
     }
 
     /** docs/features/quiet-notices.md "Your month is ready" */
@@ -115,11 +148,11 @@ final class MonthRecapPagesTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertCount(1, $editor->filter('.rpe.rpe--app[data-native-prevent-pull-to-refresh] [data-testid="month-recap-save"]'), $platform);
             self::assertCount(0, $editor->filter('.rpe-head .web-back'), 'the app has its own way out');
-            self::assertCount($platform === 'Android' ? 1 : 0, $editor->filter('.rpe > script:first-child'), 'the room over the phone\'s own bar, before the first paint');
+            self::assertCount(1, $editor->filter('.rpe > script:first-child'), 'the room over the phone\'s own bar, before the first paint');
             self::assertSame($platform === 'iOS' ? 'image/*' : null, $editor->filter('[data-month-recap-target="file"]')->attr('accept'));
             /** @var array{saved: list<string>} $texts */
             $texts = self::value($editor, 'texts');
-            self::assertSame([10, '1 picture saved to your photos', '10 pictures saved to your photos'], [count($texts['saved']), $texts['saved'][0] ?? null, $texts['saved'][9] ?? null]);
+            self::assertSame([10, '1 picture saved to your photos. You can find the month in Statistics any time.', '10 pictures saved to your photos. You can find the month in Statistics any time.'], [count($texts['saved']), $texts['saved'][0] ?? null, $texts['saved'][9] ?? null]);
         }
 
         self::assertCount(0, $browser->request('GET', '/en/my-month/2026-12', server: ['HTTP_USER_AGENT' => 'Mozilla/5.0'])->filter('[data-testid="month-recap-save"]'), 'a browser has one way');
@@ -138,6 +171,7 @@ final class MonthRecapPagesTest extends WebTestCase
         self::assertNoTrace($browser, '/en/hub', 'a player without a solve in December');
         self::assertNoTrace($browser, self::PROFILE, 'somebody else\'s profile');
         self::assertNoTrace($browser, self::STATISTICS . '?year=2026&month=12', 'somebody else\'s Statistics');
+        self::assertNoTrace($browser, self::CALENDAR . '?year=2026&month=12', 'somebody else\'s calendar');
         $browser->request('GET', '/en/my-month/2026-12');
         self::assertResponseRedirects('/en/player-statistics/' . PlayerFixture::PLAYER_WITH_STRIPE . '?year=2026&month=12', 303);
         $browser->request('GET', '/en/my-month/2026-12/card');
@@ -153,6 +187,7 @@ final class MonthRecapPagesTest extends WebTestCase
         $browser->request('POST', '/en/my-month/2026-12/hidden');
         self::assertResponseStatusCodeSame(401);
         self::assertNoTrace($browser, self::PROFILE, 'a guest');
+        self::assertNoTrace($browser, self::CALENDAR . '?year=2026&month=12', 'a guest in the calendar');
     }
 
     /**
@@ -266,7 +301,7 @@ final class MonthRecapPagesTest extends WebTestCase
         // Every count the script may need has its own words
         /** @var array{share: list<string>, save: list<string>, fits: list<string>} $texts */
         $texts = self::value($crawler, 'texts');
-        self::assertSame([10, 10, 9, 'Share 1 page', 'Share 10 pages'], [count($texts['share']), count($texts['save']), count($texts['fits']), $texts['share'][0] ?? null, $texts['share'][9] ?? null]);
+        self::assertSame([10, 10, 9, "Share 1\u{a0}page", "Share 10\u{a0}pages"], [count($texts['share']), count($texts['save']), count($texts['fits']), $texts['share'][0] ?? null, $texts['share'][9] ?? null]);
 
         // The picture from this site, or no browser would let the canvas out again - and only for the one it was given to
         $address = $facts['covers'][0]['small'] ?? '';

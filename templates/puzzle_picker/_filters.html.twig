@@ -51,12 +51,12 @@
         choices: criteria.piecesChipValues|reduce((choices, value) => choices + {(value): pieces_label(value)}, {}),
     }, with_context = false) }}
     {% set own_range %}
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 filter-short-row filter-short-row--two">
             <label class="visually-hidden" for="picker-pieces-min">{{ 'puzzle_picker.filters.pieces.min'|trans }}</label>
-            <input type="number" class="form-control" style="max-width: 6rem;" id="picker-pieces-min" name="pieces_min" min="1" step="1" inputmode="numeric" placeholder="{{ 'puzzle_picker.filters.pieces.min'|trans }}" data-filter-toggle-target="field" value="{{ custom_range is not null and custom_range[0] is not null ? custom_range[0] : '' }}">
+            <input type="number" class="form-control filter-short-field" style="--short: 6rem;" id="picker-pieces-min" name="pieces_min" min="1" step="1" inputmode="numeric" placeholder="{{ 'puzzle_picker.filters.pieces.min'|trans }}" data-filter-toggle-target="field" value="{{ custom_range is not null and custom_range[0] is not null ? custom_range[0] : '' }}">
             <span class="text-muted">–</span>
             <label class="visually-hidden" for="picker-pieces-max">{{ 'puzzle_picker.filters.pieces.max'|trans }}</label>
-            <input type="number" class="form-control" style="max-width: 6rem;" id="picker-pieces-max" name="pieces_max" min="1" step="1" inputmode="numeric" placeholder="{{ 'puzzle_picker.filters.pieces.max'|trans }}" data-filter-toggle-target="field" value="{{ custom_range is not null and custom_range[1] is not null ? custom_range[1] : '' }}">
+            <input type="number" class="form-control filter-short-field" style="--short: 6rem;" id="picker-pieces-max" name="pieces_max" min="1" step="1" inputmode="numeric" placeholder="{{ 'puzzle_picker.filters.pieces.max'|trans }}" data-filter-toggle-target="field" value="{{ custom_range is not null and custom_range[1] is not null ? custom_range[1] : '' }}">
             <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.pieces.pieces_word'|trans }}</span>
         </div>
     {% endset %}
@@ -84,11 +84,11 @@
         {% set count_range %}
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <label class="fs-sm text-muted mb-0" for="picker-solved-min">{{ 'puzzle_picker.filters.solved.between'|trans }}</label>
-                <input type="number" class="form-control px-2" style="width: 4rem;" id="picker-solved-min" name="solved_min" min="0" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SOLVE_COUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="1" value="{{ show_count_min ? criteria.solvedMin : '' }}">
+                <input type="number" class="form-control px-2 filter-short-field filter-short-field--fixed" style="--short: 4rem;" id="picker-solved-min" name="solved_min" min="0" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SOLVE_COUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="1" value="{{ show_count_min ? criteria.solvedMin : '' }}">
                 {# The last word never alone on a line #}
                 <div class="d-flex align-items-center gap-2">
                     <label class="fs-sm text-muted mb-0" for="picker-solved-max">{{ 'puzzle_picker.filters.solved.and'|trans }}</label>
-                    <input type="number" class="form-control px-2" style="width: 4rem;" id="picker-solved-max" name="solved_max" min="0" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SOLVE_COUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="3" value="{{ show_count_max ? criteria.solvedMax : '' }}">
+                    <input type="number" class="form-control px-2 filter-short-field filter-short-field--fixed" style="--short: 4rem;" id="picker-solved-max" name="solved_max" min="0" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SOLVE_COUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="3" value="{{ show_count_max ? criteria.solvedMax : '' }}">
                     <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.solved.times'|trans }}</span>
                 </div>
             </div>
@@ -150,9 +150,9 @@
     {% set since_field %}
         <div class="d-flex flex-wrap align-items-center gap-2">
             <label class="fs-sm text-muted mb-0" for="picker-since">{{ 'puzzle_picker.filters.since.more_than'|trans }}</label>
-            <input type="number" class="form-control" style="max-width: 5rem;" id="picker-since" name="since" min="1" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SINCE_AMOUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="6" value="{{ criteria.sinceAmount ?? '' }}">
+            <input type="number" class="form-control filter-short-field" style="--short: 5rem;" id="picker-since" name="since" min="1" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_SINCE_AMOUNT') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="6" value="{{ criteria.sinceAmount ?? '' }}">
             <label class="visually-hidden" for="picker-since-unit">{{ 'puzzle_picker.filters.since.unit'|trans }}</label>
-            <select class="form-select" style="max-width: 8rem;" id="picker-since-unit" name="since_unit" data-filter-toggle-target="field">
+            <select class="form-select filter-short-field" style="--short: 8rem;" id="picker-since-unit" name="since_unit" data-filter-toggle-target="field">
                 {% for unit in ['d', 'w', 'm'] %}
                     <option value="{{ unit }}" {{ (criteria.sinceAmount is not null ? criteria.sinceUnit.value : 'm') == unit ? 'selected' }}>{{ ('puzzle_picker.filters.since.units.' ~ unit)|trans }}</option>
                 {% endfor %}
@@ -177,20 +177,23 @@
     {% set my_time_field %}
         <div class="d-flex flex-wrap align-items-center gap-2">
             <label class="fs-sm text-muted mb-0" for="picker-my-time">{{ 'puzzle_picker.filters.my_time.label'|trans }}</label>
-            <select class="form-select" style="max-width: 9rem;" id="picker-my-time" name="my_time" data-filter-toggle-target="field">
+            <select class="form-select filter-short-field" style="--short: 9rem;" id="picker-my-time" name="my_time" data-filter-toggle-target="field">
                 {% for metric in ['fastest', 'latest', 'first'] %}
                     <option value="{{ metric }}" {{ (criteria.myTime is not null ? criteria.myTime.value : 'fastest') == metric ? 'selected' }}>{{ ('puzzle_picker.filters.my_time.' ~ metric)|trans }}</option>
                 {% endfor %}
             </select>
             <label class="visually-hidden" for="picker-my-time-op">{{ 'puzzle_picker.filters.my_time.op_label'|trans }}</label>
-            <select class="form-select" style="max-width: 8rem;" id="picker-my-time-op" name="my_time_op" data-filter-toggle-target="field">
+            <select class="form-select filter-short-field" style="--short: 8rem;" id="picker-my-time-op" name="my_time_op" data-filter-toggle-target="field">
                 {% for op in ['lt', 'gt'] %}
                     <option value="{{ op }}" {{ criteria.myTimeOperator.value == op ? 'selected' }}>{{ ('puzzle_picker.filters.my_time.' ~ op)|trans }}</option>
                 {% endfor %}
             </select>
-            <label class="visually-hidden" for="picker-my-time-minutes">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</label>
-            <input type="number" class="form-control" style="max-width: 6rem;" id="picker-my-time-minutes" name="my_time_minutes" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_MY_TIME_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_MY_TIME_MINUTES') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="60" value="{{ criteria.myTimeMinutes ?? '' }}">
-            <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
+            {# The number never without its word #}
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <label class="visually-hidden" for="picker-my-time-minutes">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</label>
+                <input type="number" class="form-control filter-short-field filter-short-field--fixed" style="--short: 6rem;" id="picker-my-time-minutes" name="my_time_minutes" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_MY_TIME_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_MY_TIME_MINUTES') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="60" value="{{ criteria.myTimeMinutes ?? '' }}">
+                <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
+            </div>
         </div>
         {{ include('filters/_hint.html.twig', {text: 'puzzle_picker.filters.my_time.note'|trans}, with_context = false) }}
     {% endset %}
@@ -214,9 +217,9 @@
 {# Free for everybody, the source differs: a member's own predictions, or the average of the community #}
 {% set field_budget %}
     {% set budget_field %}
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 filter-short-row">
             <label class="fs-sm text-muted mb-0" for="picker-predicted-max">{{ 'puzzle_picker.filters.budget.i_have'|trans }}</label>
-            <input type="number" class="form-control" style="max-width: 6rem;" id="picker-predicted-max" name="predicted_max" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_PREDICTED_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_PREDICTED_MINUTES') }}" step="5" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="60" value="{{ criteria.predictedMaxMinutes ?? '' }}">
+            <input type="number" class="form-control filter-short-field" style="--short: 6rem;" id="picker-predicted-max" name="predicted_max" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_PREDICTED_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_PREDICTED_MINUTES') }}" step="5" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="60" value="{{ criteria.predictedMaxMinutes ?? '' }}">
             <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
         </div>
         {% set engine %}
@@ -247,9 +250,9 @@
                 choices: {slower: 'slower', faster: 'faster'}|map(option => ('puzzle_picker.filters.insights.gap.' ~ option)|trans),
             }, with_context = false) }}
             <div class="ms-1 mt-2" data-filter-toggle-target="panel">
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 filter-short-row">
                     <label class="fs-sm text-muted mb-0" for="picker-gap-min">{{ 'puzzle_picker.filters.insights.gap.by_at_least'|trans }}</label>
-                    <input type="number" class="form-control" style="max-width: 6rem;" id="picker-gap-min" name="gap_min" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_GAP_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_GAP_MINUTES') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="1" value="{{ criteria.gapMinMinutes ?? '' }}">
+                    <input type="number" class="form-control filter-short-field" style="--short: 6rem;" id="picker-gap-min" name="gap_min" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_GAP_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_GAP_MINUTES') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="1" value="{{ criteria.gapMinMinutes ?? '' }}">
                     <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
                 </div>
             </div>

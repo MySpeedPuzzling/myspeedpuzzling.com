@@ -117,7 +117,7 @@ corrected rule needs no new app. Native code decides nothing about privacy and n
 | page to app | `show` | `{"card": …, "tapped": bool}` - also for a change; `tapped` = this follows a start or continue on this phone |
 | page to app | `secret` | `{"secret": "…" or null}` - for the app's own calls ("Tokens"), after the push-to-start token was registered |
 | page to app | `end` | `{"id": …}` - finished, reset, deleted, switched off |
-| app to page | `tap` | as in the answer of `connect`, for a page that is already open |
+| app to page | `tap` | the tap itself, `{action, id, atMs}` - not wrapped as in the answer of `connect`; for a page that is already open. A start is never given to the page in between of a redirect (`/native/…`): it would start it and be gone |
 | app to page | `token` | `{"installationId", "environment", "cardId": null or id, "token"}`; `cardId` null = the iPhone's push-to-start token. The page registers it like a push device |
 
 **How the app reaches an open page**: a shell can only answer a message of the page. So the page also sends `tap` `{}` and `token` `{}`; the
@@ -139,6 +139,11 @@ The page knows from the user agent whether the app has `live-card`; older apps a
 
 - **Several stopwatches run**: the card shows the one started or continued last on this phone. It ends: the card goes, no other one jumps in.
 - **Stopped**: the card says so for 2 hours, then it goes (Android `setTimeoutAfter`; iPhone: a delayed message on our server).
+- **Locked while the start counts down** (a stopwatch with others begins four seconds after the tap): a page behind a locked screen cannot
+  bring a card, Android drops what it says and the iPhone refuses a new one. The page says `started` once when it is seen again, not at
+  every look: a card swiped away stays away. Who joined and slept through the start gets it the same way, from the page that waited
+  (`carryStart()` in `stopwatch_sync.js`). `opened` would not do: it never replaces another stopwatch's card.
+  The limit that stays: who locks within the four seconds and looks at the lock screen alone sees no card until the app is in front again.
 - **Started on another device**: no card until its page is opened in the app. Our server starts no stopwatch's card by a push, but the
   iPhone app takes such a push for either kind.
 - **Android's chip** (the promoted Live Update): a stopwatch, running or stopped, and a round with a clock. A round that is over is an
@@ -307,3 +312,44 @@ which only opened the page before: most launchers show four, so a fifth would no
 [App Actions](https://developer.android.com/develop/devices/assistant/get-started) work for people only after Google approved them, there is no
 intent for a stopwatch, and Assistant is being replaced by Gemini. [AppFunctions](https://developer.android.com/ai/appfunctions), Gemini's way,
 is experimental, from Android 16, and needs the Connected Apps developer preview.
+
+## As built on the iPhone
+
+Apps 1.6.0. A Live Activity in the widget extension; no capability in Apple's developer portal, no App Group, no broadcast channel.
+
+| File in `ios/` | What it does |
+|---|---|
+| `Shared/LiveCard.swift` | The card (`ContentState`) and `LiveCardAttributes`. Default decoding for the page and a push alike; `kind`, `action` and `mode` are plain strings, so an unknown word breaks nothing; no range can run backwards (that would end the process) |
+| `Shared/LiveCardViews.swift` | Lock screen, StandBy, Apple Watch and CarPlay. In `Shared` so the unit tests can measure it |
+| `MySpeedPuzzlingWidget/LiveCardWidget.swift` | `ActivityConfiguration` and the Dynamic Island |
+| `MySpeedPuzzling/LiveCards.swift` | Shows, changes and ends; the rules without ActivityKit are `LiveCardRules` |
+| `MySpeedPuzzling/LiveCardTokens.swift` | Push tokens: to a page, else by the app's own call; the secret is in the Keychain |
+| `MySpeedPuzzling/LiveCardTaps.swift`, `Shared/LiveCardLink.swift` | A tap on the card, and the one waiting tap for a page |
+| `MySpeedPuzzling/LiveCardComponent.swift` | The bridge component |
+| `Shared/StartStopwatchIntent.swift`, `MySpeedPuzzling/StopwatchShortcuts.swift`, `MySpeedPuzzlingWidget/StopwatchControl.swift` | "Start stopwatch": Siri, Spotlight, Action button, Shortcuts; Control Center from iOS 18 |
+
+- **160 points is all iOS gives a card.** `LiveCardLockScreen` takes the first layout that fits: the approved one with the wide button; the
+  button beside the title (a bar **and** a note, or large letters); then without the bar, without the note, with a smaller clock.
+- **One look, navy with light words, on every phone.** iOS keeps the ground (`activityBackgroundTint`) of the look a card was made in and draws
+  its words in the lock screen's: on a light phone a new card was white on white until its first change (iOS 27.2). So the colours are fixed,
+  the ground is drawn with the words, and nothing in the card asks for the look (`testACardIsTheSameInBothLooks`).
+- **Table, time and button are never cut** (`WholeValue`, `LiveCardSides`). "Grande salle B14" pushed the time to the round off the card: where both
+  sides do not fit, the small side's label shrinks a little, then the big letters, then the label is shortened. Beside the button it is the title.
+  In the Dynamic Island a long table takes two lines. Where everything fits nothing changes (`testShortNamesAreDrawnAsTheyWere`).
+- **Clocks** are the system's timer text. It takes all the width it is offered, so a hidden widest time holds its place.
+- **The smallest places** (Dynamic Island, Apple Watch, StandBy) show the side with a clock, wherever it stands on the card.
+- **Swiped away** is only seen by the card not being there: `LiveCardMemory` keeps which cards were up, for the 8 hours iOS keeps one.
+- **`goneAtMs`**: iOS has no "end then" for a card that is still up. The app gives it as the stale date (the card turns pale) and takes the card
+  away when it gets to run; in time it goes only by the server's delayed `end` push. Without that push a stopped card stays up to 8 hours.
+- **Whose cards**: the player's id of `auth-state` is kept over launches, so a sign-out or another player found at the next launch ends
+  them as well. A card that a push starts while nobody is signed in ends at once.
+- **Tokens** are told once per launch and player; the app cannot know whether the page's request got through. With the app in the background and no
+  page to take one it calls `/native/live-card/token` itself: three tries, then the next page that sends `token`. Never logged: the crash
+  trail has a bridge message's component and event only, the address of the call has no token. Hotwire prints whole messages in Debug builds alone.
+- **The card's buttons are links** (`com.myspeedpuzzling.app:/live-card/…`, not registered, the path checked like a push's), not intents. The
+  moment of "Continue" is noted when iOS hands the link over, so after Face ID on a locked phone.
+- **A start** is noted in the Keychain group the app and the extension share, so it does not matter which process runs the intent. From iOS 26 it is
+  noted before the app comes up, on 17 and 18 after. The app then opens `/native/shortcut/stopwatch`.
+- **Languages**: the control's label follows the app's language. The names in Shortcuts, Spotlight and the control gallery are looked up by iOS.
+  Siri knows no Czech; the Czech phrases help in Spotlight and Shortcuts only.
+- The narrow Dynamic Island of iOS 27 gets a ring instead of the clock; that part is compiled by Xcode 27 and later only.

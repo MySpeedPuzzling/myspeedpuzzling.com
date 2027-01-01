@@ -129,6 +129,13 @@
                     ean_applies: request.hasEanChange(),
                 } only %}
 
+                {% if request.mayBeOneBagOfABiggerPuzzle %}
+                    <div class="alert alert-warning small" data-role="maybe-one-bag">
+                        <strong>This may be one bag of a bigger puzzle. Look at the picture first.</strong>
+                        More than twice the pieces, and people have results on it. If they solved one bag, reject this and add the whole puzzle as a new one.
+                    </div>
+                {% endif %}
+
                 {% for ean, box in boxes_of_ean|default({}) %}
                     <div class="alert alert-info small text-break" data-role="box-barcode">
                         {{ own_icon('several', 'line', 'bi me-1') }}The barcode {{ ean }} belongs to a box with several puzzles, <a href="{{ path('admin_puzzle_box_edit', {boxId: box.boxId, return: app.request.requestUri, return_title: 'Change request'}) }}">{{ box.name }}</a>. If this puzzle is one of them, approve the barcode and add the puzzle to the box.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use SpeedPuzzling\Web\Services\StopwatchJoinRules;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -14,7 +15,6 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\StopwatchKind;
-use SpeedPuzzling\Web\Value\StopwatchStatus;
 
 /**
  * A stopwatch for somebody who is not its owner (docs/features/stopwatch.md "Joining"). Null says nothing about why: no such
@@ -25,9 +25,6 @@ use SpeedPuzzling\Web\Value\StopwatchStatus;
  */
 readonly final class GetStopwatchToJoin
 {
-    // The same as StopwatchKind::canBeJoined()
-    private const string CAN_BE_JOINED = "(stopwatch.kind = :each AND (stopwatch.status = :notStarted OR (stopwatch.laps->0->>'start')::timestamp > :startedAfter))";
-
     public function __construct(
         private Connection $database,
         private PrivateProfileAccess $privateProfileAccess,
@@ -38,7 +35,7 @@ readonly final class GetStopwatchToJoin
     public function byCode(string $codeHash, string $viewerId): null|StopwatchToJoin
     {
         return $this->find(
-            'stopwatch.join_token_hash = :codeHash AND stopwatch.join_token_expires_at > :now AND viewer.removed_by_owner IS NOT TRUE AND ' . self::CAN_BE_JOINED,
+            'stopwatch.join_token_hash = :codeHash AND stopwatch.join_token_expires_at > :now AND viewer.removed_by_owner IS NOT TRUE AND ' . StopwatchJoinRules::sqlCanBeJoined('stopwatch', ':startedAfter'),
             ['codeHash' => $codeHash, 'now' => $this->now()],
             $viewerId,
         );
@@ -54,7 +51,7 @@ readonly final class GetStopwatchToJoin
         }
 
         return $this->find(
-            'stopwatch.id = :stopwatchId AND viewer.id IS NOT NULL AND viewer.gone_at IS NULL AND (' . self::CAN_BE_JOINED . ' OR (viewer.joined_at IS NOT NULL AND viewer.own_stopwatch_id IS NOT NULL))',
+            'stopwatch.id = :stopwatchId AND viewer.id IS NOT NULL AND ' . StopwatchJoinRules::sqlIsThereFor('viewer', 'stopwatch', ':startedAfter'),
             ['stopwatchId' => $stopwatchId],
             $viewerId,
         );
@@ -66,8 +63,8 @@ readonly final class GetStopwatchToJoin
     public function isCodeValid(string $codeHash): bool
     {
         return $this->database->fetchOne(
-            'SELECT 1 FROM stopwatch WHERE join_token_hash = :codeHash AND join_token_expires_at > :now AND ' . self::CAN_BE_JOINED,
-            ['codeHash' => $codeHash, 'now' => $this->now(), ...$this->canBeJoined()],
+            'SELECT 1 FROM stopwatch WHERE join_token_hash = :codeHash AND join_token_expires_at > :now AND ' . StopwatchJoinRules::sqlCanBeJoined('stopwatch', ':startedAfter'),
+            ['codeHash' => $codeHash, 'now' => $this->now(), 'startedAfter' => $this->startedAfter()],
         ) !== false;
     }
 
@@ -77,6 +74,7 @@ readonly final class GetStopwatchToJoin
     private function find(string $condition, array $parameters, string $viewerId): null|StopwatchToJoin
     {
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('owner');
+        $noBlock = StopwatchJoinRules::sqlNoBlock('stopwatch', ':viewerId');
 
         // A block an admin made (source) is told to nobody, also not here
         $row = $this->database->fetchAssociative(
@@ -106,14 +104,9 @@ FROM stopwatch
 INNER JOIN player owner ON owner.id = stopwatch.player_id
 LEFT JOIN stopwatch_person viewer ON viewer.stopwatch_id = stopwatch.id AND viewer.player_id = :viewerId
 WHERE {$condition}
-    AND NOT EXISTS (
-        SELECT 1
-        FROM user_block
-        WHERE (user_block.blocker_id = :viewerId AND user_block.blocked_id = stopwatch.player_id)
-            OR (user_block.blocked_id = :viewerId AND user_block.blocker_id = stopwatch.player_id)
-    )
+    AND {$noBlock}
 SQL,
-            [...$parameters, 'viewerId' => $viewerId, ...$this->canBeJoined()],
+            [...$parameters, 'viewerId' => $viewerId, 'startedAfter' => $this->startedAfter()],
         );
 
         if ($row === false) {
@@ -141,16 +134,9 @@ SQL,
         );
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function canBeJoined(): array
+    private function startedAfter(): string
     {
-        return [
-            'each' => StopwatchKind::Each->value,
-            'notStarted' => StopwatchStatus::NotStarted->value,
-            'startedAfter' => $this->clock->now()->modify('-' . StopwatchKind::HOURS_TO_JOIN . ' hours')->format('Y-m-d H:i:s.v'),
-        ];
+        return $this->clock->now()->modify('-' . StopwatchKind::HOURS_TO_JOIN . ' hours')->format('Y-m-d H:i:s.v');
     }
 
     private function now(): string

@@ -22,7 +22,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
 final readonly class OnlinePeopleDirectory
 {
     // v4: kept as SharedAnswers does - never read an answer of the release before
-    public const string KEY_PREFIX = 'online_people.v7.';
+    public const string KEY_PREFIX = 'online_people.v8.';
     public const string GENERATION_KEY_PREFIX = 'online_people_generation.';
     public const int TTL_SECONDS = 3;
 
@@ -62,7 +62,7 @@ final readonly class OnlinePeopleDirectory
                 // Before the database is read: never newer than it says
                 $builtAtMs = RoundClock::milliseconds($this->clock->now());
 
-                return ['builtAtMs' => $builtAtMs, 'directory' => $this->getOnlinePeople->directory($competitionId)];
+                return ['builtAtMs' => $builtAtMs, 'directory' => $this->getOnlinePeople->directory($competitionId, $this->clock->now())];
             },
         );
     }

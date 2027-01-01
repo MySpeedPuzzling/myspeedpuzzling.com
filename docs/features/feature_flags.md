@@ -494,6 +494,8 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Flag:** env var → parameter `puzzleChess` (`config/services.php`, **no `.env` line**) → `PuzzleChessFeature::isOn()`. Values `nobody` |
   `admins` | `everybody` (`SideMenuAudience`); any other word = `nobody`. One switch for the website and both apps
 - **Default: `admins`.** Everybody else gets a 404. The page is linked from nowhere yet and `noindex`
+- **Also behind it:** `POST /api/puzzle-chess` (404 while off), the games in the data download and the line about them on its page. What the server
+  keeps stays there while the switch is off, and goes with the account
 - **Kill switch:** `nobody`. A game kept on a phone stays there and is not shown. The page's copy for a moment without a signal exists only with
   `everybody` and goes with the next 404 of the page
 - **Before `everybody`:** a game on a real iPhone and a real Android phone, in the browser and in the app; a link to it; whether it stays `noindex`
@@ -516,14 +518,19 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## A stopwatch for several people (`STOPWATCH_TOGETHER`)
 
 - **Feature:** a stopwatch is prepared with the people it is for, and more can be added to it (`docs/features/stopwatch.md` "Together").
-  With it on, the stopwatch's page offers people and the puzzle before Start, and a clock for each with one common start ("Own pace")
+  With it on, the stopwatch's page offers people and the puzzle before Start, and a clock for each with one common start ("Own pace").
+  Who is added to such a one is told ("The invitation")
 - **Flag:** env var → parameter `stopwatchTogether` (`config/services.php`, **no `.env` line**) → `StopwatchTogether::isOn()`. Values
   `nobody` | `admins` | `everybody`; any other word = `nobody`
-- **Default: `admins`.** For everybody else `/stopwatch-people/new` and `/stopwatch-people/{id}/add` answer 404, and the page is as
-  before, except for a stopwatch that has people already: it keeps its row, "Back to 0:00" and the people in the save form
+- **Default: `everybody`** since 2027-01-01. The page of a fresh stopwatch costs two statements more, every other page none
+- **Back to `admins`:** the one line in `config/services.php`, or the variable on the server. For everybody else `/stopwatch-people/new` and
+  `/stopwatch-people/{id}/add` then answer 404, and the page is as before, except for a stopwatch that has people already: it keeps its row,
+  "Back to 0:00" and the people in the save form. An admin can add anybody, but only admins are told (`isOnFor()` the receiver), and only they see
+  the switch in Settings → Privacy
+- **Not on the pages of online events** until 28 February 2027: they name one live topic less (`mercure_subscribe_topics()` in `base.html.twig`)
 - **Kill switch:** `nobody`. Nobody is added any more; a list that exists is still shown, people can be taken off it, and "Back to 0:00"
   keeps it. No join code opens anything (`isOnForSomebody()`), who has joined stays in
-- **Remove when:** a few weeks after on for everybody
+- **Remove when:** a few quiet weeks after on for everybody, with the audience check of the invitation (`docs/TODO.md`)
 
 ## The website's bar on a phone (`PHONE_BAR_WEB`)
 
@@ -858,6 +865,19 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Off means:** the page receives every picture as before and measures nothing.
 - **Remove when:** a few real rounds ran with it and nobody lost pictures on a good line.
 
+## Participants see each other while they puzzle (`ONLINE_CALLS_WHILE_PUZZLING`)
+
+- **Owner:** Jan (online venue, the call while puzzling).
+- **Feature:** a round's "Cameras of the others while puzzling" (Nobody / Only on a second screen / On the filming phone too)
+  on its Online timing page. Participants are asked before the start; `docs/features/online-competitions/call-while-puzzling.md`
+  "Who is shown".
+- **Flag:** env var `ONLINE_CALLS_WHILE_PUZZLING` (`.env` `0`), read in one place: `CallsWhilePuzzlingSettings::isOffered()` =
+  the switch **and** live video configured.
+- **Default:** **OFF**. Meant for the sandbox until the pages that show the pictures are out.
+- **Off means:** the choice is shown nowhere and a save keeps what the round has. It does not stop a round that has it on:
+  for that choose "Nobody" there, which works in the middle of a round.
+- **Remove when:** the pages are live and one event ran with it.
+
 ## The measuring page of the puzzlers' call (`ONLINE_CALL_MEASUREMENT`)
 
 - **Owner:** Jan (online venue, the call while puzzling).
@@ -947,8 +967,9 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## One puzzle's times: a tap brings only its new rows (`PUZZLE_TIMES_IN_STEPS`)
 
 - **Feature:** "Show 100 more", "Show all" and the "⋯ N more" row of the times on a puzzle's page bring their new rows instead of drawing every row again; the "⋯ N more" row opens from both ends, 50 places a tap, as on the MSP Rating and Records (`docs/features/puzzle-leaderboard-chart.md` "Update 2026-12-30")
-- **Switch:** `PuzzleTimesInSteps::isOn()` - `PUZZLE_TIMES_IN_STEPS` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`
-- **Status: admins** (30 December 2026)
+- **Switch:** `PuzzleTimesInSteps::isOn()` - `PUZZLE_TIMES_IN_STEPS` (`config/services.php`, default `everybody`): `nobody`, `admins` or `everybody`; any other word means `nobody`
+- **Status: everybody**, guests too (1 January 2027; from 30 December for admins). Walked before in the Android app with a list of about 1,500 invented times: opened to its end tap by tap, no row twice and none moved, also with letters at 200 %; filter, a whole page and Back in Chrome and WebKit
+- **Known limits:** Back brings at most 200 opened rows (`KeptRows::UP_TO`), further down the place is lost, and pull to refresh in the apps opens the page without the chosen filter - both the same with the old buttons. In the apps the whole opened list now comes back as long as no tab, filter or chart was changed. The other chart starts the list from its top, with the old buttons the opened rows stayed. A tap takes longer the more rows are open
 - **Kill switch:** `PUZZLE_TIMES_IN_STEPS=nobody`; the next page has the old buttons again
 - **Not behind the switch:** the rows' address (`puzzle_times_rows`) answers whoever may see the puzzle, so a page opened before the switch was turned keeps working
 - **Remove when:** it has been open for everybody for a few weeks; then the Live actions `showMore`, `revealGap` and `showAll` of `PuzzleTimes` go too

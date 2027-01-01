@@ -23,6 +23,9 @@ into the people directory. Read every 3 s, so they have an index of their own
 - Taking it back is signalled at once (`online.people`) and never refused for a full entry. A yes sends nothing: the pages
   learn it at their next read, else 150 answers would make 150 pages read 150 times.
 
+**The page reads the mark and fails closed** (`people.js` `isShownWhilePuzzling()`; no page shows anybody by it yet): an answer too
+old to trust, a page that was away, a lost live stream = nobody, the own pair or team neither.
+
 **The people answer** marks with `whilePuzzling` whose camera a page may show while people puzzle: the own pair or team, and who
 said yes **and** is on the strip by its own rules (this round only, no block either way, not solving another round). Never whose
 camera stays off (solved in advance, a round without the box picture).
@@ -37,6 +40,8 @@ are seen as in every round.
 - **Asked once, in Get ready** ("May other puzzlers see your camera while you puzzle?", the row `calls`; in the lobby where there is no
   "I'm ready" step). It holds "I'm ready" back no more than the other rows. Both answers look the same and are equally wide, nothing is
   chosen in advance, and "I understand - continue" of the welcome card is never a yes.
+- **Nobody has to show themselves to see the others**: one quiet line under the two answers says so ("Either way you see
+  everybody who said yes, on a second device."). Not in a round without the box picture, where nobody is seen.
 - **Afterwards one line with one button** (`_calls_line.html.twig`): in Get ready without the row, in the lobby, while puzzling and on
   a second screen. It stands under Finished, so nothing above Finished moves. Not after Done: then they are seen as in every round.
 - **Less is one tap** ("Show it only to the hosts"), **more opens the question** with its full words, also in the middle of a

@@ -13513,6 +13513,7 @@ compete:
         "yes": "Oui, la montrer"
         only_hosts: "Seulement les hôtes"
         only_hosts_team: "Seulement les hôtes et mon équipe"
+        either_way: "Quelle que soit votre réponse, vous voyez sur un deuxième appareil tous ceux qui ont dit oui."
         later: "Vous pouvez changer votre réponse à tout moment."
         is_shown: "Les hôtes et les autres participants voient votre caméra"
         is_hosts_only: "Seuls les hôtes voient votre caméra pendant votre puzzle"

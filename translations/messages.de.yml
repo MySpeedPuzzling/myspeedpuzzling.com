@@ -13518,6 +13518,7 @@ compete:
         "yes": "Ja, zeigen"
         only_hosts: "Nur die Gastgeber"
         only_hosts_team: "Nur die Gastgeber und mein Team"
+        either_way: "So oder so siehst du alle, die Ja gesagt haben, auf einem zweiten Gerät."
         later: "Du kannst deine Antwort jederzeit ändern."
         is_shown: "Gastgeber und andere Puzzler sehen deine Kamera"
         is_hosts_only: "Nur die Gastgeber sehen deine Kamera, während du puzzelst"

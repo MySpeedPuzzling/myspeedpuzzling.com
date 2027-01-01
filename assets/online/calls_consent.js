@@ -96,6 +96,13 @@ export class CallsConsent {
         return said === true || said === 'yes' ? 'yes' : 'no';
     }
 
+    /** Whoever said yes is seen on a second device: not in a round without the box picture, and not said before it is known */
+    othersAreSeen() {
+        const { callsAnswered = null, camerasAfterRound = false } = this.people();
+
+        return callsAnswered !== null && !camerasAfterRound;
+    }
+
     /** "Show it to other puzzlers" can do something */
     mayShow() {
         return this.without !== this.question();
@@ -226,6 +233,10 @@ export class CallsLine {
 
         for (const node of this.root.querySelectorAll('[data-calls-team]')) {
             setHidden(node, (node.dataset.callsTeam === '1') !== team);
+        }
+
+        for (const node of this.root.querySelectorAll('[data-calls-see]')) {
+            setHidden(node, !this.calls.offered() || !this.calls.othersAreSeen());
         }
 
         if (this.line === null) {

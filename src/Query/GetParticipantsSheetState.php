@@ -161,7 +161,7 @@ readonly final class GetParticipantsSheetState
             wishes: $event['registration_has_own_questions']
                 ? array_values(array_filter($this->getTeamWishes->atEvent($competitionId), static fn (ParticipantsSheetTeamWish $wish): bool => $wish->state !== TeamWishState::Declined))
                 : [],
-            changedAnswers: $event['registration_has_own_questions'] && $viewerPlayerId !== null
+            changedAnswers: $viewerPlayerId !== null && ($event['registration_has_own_questions'] || array_any($rounds, static fn (ParticipantsSheetRound $round): bool => $round->registersWholeTeams))
                 ? $this->getChangedRegistrationAnswers->forOrganiser($competitionId, $viewerPlayerId)
                 : null,
             answerReminders: $answers !== null ? $this->answerReminders->atEvent($competitionId, $answers) : null,
@@ -260,6 +260,7 @@ SELECT
     cr.puzzles_to_solve,
     cr.table_labels,
     cr.registration_capacity,
+    cr.registers_whole_teams,
     puzzles.pieces_count,
     {$roundDivisions} AS divisions,
     {$leagueNight} AS is_league_night
@@ -293,7 +294,7 @@ SQL,
 
         $rounds = [];
         foreach ($rows as $schedulePosition => $row) {
-            /** @var array{id: string, name: string, category: string, team_size: null|int, starts_at: string, timezone: null|string, badge_background_color: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, results_published_at: null|string, table_numbers_off: bool, puzzle_format: string, puzzles_to_solve: null|int, table_labels: null|string, registration_capacity: null|int, pieces_count: null|int, divisions: null|string, is_league_night: bool} $row */
+            /** @var array{id: string, name: string, category: string, team_size: null|int, starts_at: string, timezone: null|string, badge_background_color: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, results_published_at: null|string, table_numbers_off: bool, puzzle_format: string, puzzles_to_solve: null|int, table_labels: null|string, registration_capacity: null|int, registers_whole_teams: bool, pieces_count: null|int, divisions: null|string, is_league_night: bool} $row */
             $roundId = strtolower($row['id']);
             $startsAt = new DateTimeImmutable($row['starts_at']);
             $color = RoundBadgeColor::background($row['badge_background_color'], $schedulePosition);
@@ -329,6 +330,7 @@ SQL,
                 isLeagueNight: $row['is_league_night'],
                 plannedPuzzles: $plannedPuzzles[$roundId] ?? [],
                 registrationCapacity: $registrationByRound ? $row['registration_capacity'] : null,
+                registersWholeTeams: $registrationByRound && $row['registers_whole_teams'],
             );
         }
 

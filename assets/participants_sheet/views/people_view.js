@@ -100,6 +100,7 @@ import {
     runRegistrationBulk,
     waitlistPositions,
 } from '../registration_actions.js';
+import { freePlaces, inTeams, isWholeTeamRound } from '../whole_teams.js';
 import { COPY, COPY_ONLINE, QR, RENEW, claimLinkActions, copyText, openClaimLinkDialog, requestClaimLink } from '../claim_links.js';
 import { askDeleteName, canDeleteName, requestDeleteName, requestPlacesOfName } from '../delete_name.js';
 import {
@@ -4298,7 +4299,7 @@ export function registrationSummaryHtml(model, competition, say, sayCount, round
         return roundSummaryHtml(model, round, say, sayCount);
     }
 
-    const counts = registrationCounts(people, competition.capacity ?? null);
+    const counts = registrationCounts(people, competition.capacity ?? null, freePlaces(model));
     const items = [
         counts.capacity !== null
             ? say('counter_spots_capacity', { taken: counts.taken, capacity: counts.capacity })
@@ -4333,8 +4334,16 @@ export function registrationSummaryHtml(model, competition, say, sayCount, round
 
 /** With a round selected where people choose their rounds: "Opening night: 4 / 4 places · 3 waiting · 2 paid". */
 function roundSummaryHtml(model, round, say, sayCount) {
-    const counts = registrationCounts(model.people().map((person) => inRound(person, round.id)), round.registrationCapacity ?? null);
-    const items = [
+    const ofPeople = registrationCounts(model.people().map((person) => inRound(person, round.id)), round.registrationCapacity ?? null);
+    const whole = isWholeTeamRound(round);
+    const counts = whole ? inTeams(model, round, ofPeople) : ofPeople;
+    const items = whole ? [
+        counts.capacity !== null
+            ? say(`counter_whole_capacity_${round.category}`, { round: round.name, taken: counts.taken, capacity: counts.capacity })
+            : sayCount(`counter_whole_${round.category}`, counts.taken, { round: round.name }),
+        say('counter_waiting', { count: counts.waitlisted }),
+        sayCount('counter_round_paid', counts.paid),
+    ] : [
         counts.capacity !== null
             ? say('counter_round_capacity', { round: round.name, taken: counts.taken, capacity: counts.capacity })
             : sayCount('counter_round', counts.taken, { round: round.name, taken: counts.taken }),

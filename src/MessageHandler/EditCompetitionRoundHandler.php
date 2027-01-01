@@ -167,6 +167,7 @@ readonly final class EditCompetitionRoundHandler
 
         // What a registered pair or team is stays as it is while one is registered
         $this->wholeTeamRounds->assertTeamMayChange($round, $category, $teamSize);
+        $teamSizeBefore = $round->expectedTeamSize();
 
         // The round's automatic reveal (start + delay) moved earlier lets its secret puzzles out earlier than planned -
         // only on a yes for exactly that list (SecretRevealPreview), checked again here, after the locks. A later moment
@@ -241,7 +242,7 @@ readonly final class EditCompetitionRoundHandler
 
         // Null for a solo or pair round (a pair always has 2)
         $round->changeTeamSize($teamSize);
-        $this->wholeTeamRounds->followTeam($round);
+        $this->wholeTeamRounds->followTeam($round, $teamSizeBefore);
 
         if ($message->puzzleFormat !== null) {
             $round->changePuzzleFormat($message->puzzleFormat, $message->puzzlesToSolve);

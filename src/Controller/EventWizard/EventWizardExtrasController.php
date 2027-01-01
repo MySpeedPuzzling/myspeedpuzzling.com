@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Exceptions\EventWizardExtraRefused;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionStanding;
 use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
 use SpeedPuzzling\Web\Exceptions\InvalidTableLabels;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\FormData\EventWizardExtrasFormData;
 use SpeedPuzzling\Web\FormType\EventWizardExtrasFormType;
 use SpeedPuzzling\Web\Message\AddCompetitionDisplay;
@@ -382,7 +383,9 @@ final class EventWizardExtrasController extends AbstractController
             $this->entityManager->refresh($this->competitionRepository->get($competitionId));
 
             $standingRefusal = EventWizardRefusal::find($refused, InvalidCompetitionStanding::class);
+            $wholeTeams = EventWizardRefusal::find($refused, WholeTeamsRegistered::class);
             $form->get($refused->row)->addError(new FormError(match (true) {
+                $wholeTeams !== null => $this->translator->trans($wholeTeams->translationKey(), $wholeTeams->translationParameters()),
                 $standingRefusal !== null => $this->translator->trans($standingRefusal->translationKey()),
                 // Another organiser named the tables meanwhile (or a list the generator made was refused after all)
                 $refused->row === 'tableNames' => $this->translator->trans('event_wizard.extras.table_names_refused'),

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\EditionNotMovableIntoDraft;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionSlug;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
 use SpeedPuzzling\Web\Exceptions\RejectedEventNotMovable;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\FormData\MoveEditionFormData;
 use SpeedPuzzling\Web\FormType\MoveEditionFormType;
 use SpeedPuzzling\Web\Message\MoveEventToSeries;
@@ -133,7 +134,7 @@ final class MoveEditionController extends AbstractController
                     $form->get('slug')->addError(new FormError($this->translator->trans('restructure.slug_invalid')));
                 } catch (EditionAlreadyInSeries) {
                     $form->get('seriesId')->addError(new FormError($this->translator->trans('restructure.move_edition.same_series')));
-                } catch (EditionNotMovableIntoDraft | OnlineTimingInUse | RejectedEventNotMovable $refusal) {
+                } catch (EditionNotMovableIntoDraft | OnlineTimingInUse | RejectedEventNotMovable | WholeTeamsRegistered $refusal) {
                     $form->get('seriesId')->addError(new FormError($this->moveRefusalText->of($refusal) ?? $refusal->getMessage()));
                 }
             }

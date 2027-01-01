@@ -1,0 +1,18 @@
+{% extends 'event_manage/_layout.html.twig' %}
+
+{# "Put into a team" without JavaScript, or opened in a tab of its own (PutIntoWholeTeamController) #}
+
+{% set competition_id = competition.id %}
+{% set active = 'participants' %}
+{% set crumbs = [
+    {label: 'round_registration.manage.title'|trans, url: path('registrations_by_round', {competitionId: competition_id})},
+    {label: round.name, url: path('registrations_by_round', {competitionId: competition_id, roundId: round.id})},
+] %}
+{% set page_title = ('whole_team.manage.put.title.' ~ round.category.value)|trans({'%name%': person.name}) %}
+
+{% block event_content %}
+    <div class="mng-section">
+        {{ include('organizer/_section_head.html.twig', {title: page_title}, with_context: false) }}
+        <div class="mng-card mng-form-card">{{ include('event_manage/_put_into_team_form.html.twig', {in_window: false}) }}</div>
+    </div>
+{% endblock %}

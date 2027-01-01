@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use League\Flysystem\Filesystem;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionSlugTaken;
@@ -11,10 +12,12 @@ use SpeedPuzzling\Web\Exceptions\InvalidCompetitionSlug;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
 use SpeedPuzzling\Web\Message\EditCompetitionSeries;
 use SpeedPuzzling\Web\Query\GetRoundsUsingOnlineTiming;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -28,6 +31,8 @@ readonly final class EditCompetitionSeriesHandler
         private ImageOptimizer $imageOptimizer,
         private CompetitionSlugGenerator $slugGenerator,
         private GetRoundsUsingOnlineTiming $getRoundsUsingOnlineTiming,
+        private CompetitionRepository $competitionRepository,
+        private WholeTeamRounds $wholeTeamRounds,
     ) {
     }
 
@@ -35,6 +40,7 @@ readonly final class EditCompetitionSeriesHandler
      * @throws CompetitionSlugTaken
      * @throws InvalidCompetitionSlug
      * @throws OnlineTimingInUse a series an edition of which has a round using online timing changed to in person
+     * @throws WholeTeamsRegistered a series an edition of which has a pair or team registered as a whole changed to online
      */
     public function __invoke(EditCompetitionSeries $message): void
     {
@@ -63,6 +69,10 @@ readonly final class EditCompetitionSeriesHandler
             }
 
             $slug = $message->slug;
+        }
+
+        if ($series->isOnline === false && $message->isOnline) {
+            $this->wholeTeamRounds->endAt($this->competitionRepository->editionsOfSeries($series));
         }
 
         // "Use the organization's logo instead": only the column - the stored-files clean-up decides about the file

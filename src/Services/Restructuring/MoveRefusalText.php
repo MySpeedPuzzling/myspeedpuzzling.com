@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Exceptions\EditionNotMovableIntoDraft;
 use SpeedPuzzling\Web\Exceptions\EventRefusedBySeries;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
 use SpeedPuzzling\Web\Exceptions\RejectedEventNotMovable;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
@@ -45,7 +46,7 @@ readonly final class MoveRefusalText
             return $this->translator->trans('restructure.move_event.rejected');
         }
 
-        $inUse = EventWizardRefusal::find($failure, OnlineTimingInUse::class);
+        $inUse = EventWizardRefusal::find($failure, OnlineTimingInUse::class) ?? EventWizardRefusal::find($failure, WholeTeamsRegistered::class);
 
         return $inUse !== null ? $this->translator->trans($inUse->translationKey(), $inUse->translationParameters()) : null;
     }

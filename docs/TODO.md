@@ -4889,7 +4889,7 @@ What goes is taken off the list in `BrowserBoxGuardTest`.
 
 ## `:has()` rules every page pays for (`HasRulesGuardTest`, 2026-12-29)
 
-- [ ] The 41 rules that look for "anything" inside `:has()` (`:has(> *)`, `:has(:checked)`; the list: `node assets/build/has-rules.js`) cost about 28 ms of a page with 150 puzzles on a Mac: name what is looked for when such a place is touched anyway.
+- [ ] The 32 rules (41 when they were measured) that look for "anything" inside `:has()` (`:has(> *)`, `:has(:checked)`; the list: `node assets/build/has-rules.js`) cost up to 28 ms of a page with 150 puzzles on a Mac: name what is looked for when such a place is touched anyway.
 
 ## Warnings of the assets' build (2026-12-29)
 

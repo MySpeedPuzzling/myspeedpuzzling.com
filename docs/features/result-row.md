@@ -51,7 +51,8 @@ January 2027, windows of 1024 to 1366 px). So the table gives way to the rows th
 - **One question for both worlds** (`result-table-too-small`): em in a container query is the letter size of the container itself. `.result-rows`
   takes 1rem, beside the side column .6593rem (`--result-letters`, 30 / 45.5), in the apps 3rem from 130 % on, and the query asks for 45.5em.
   A new place with a narrower table says its own size there, or it gets the rows at usual letters (`ResultTableWidthTest`).
-- **The phone's rules stand once**, in the mixin `result-phone-rows`, and are printed twice.
+- **The phone's rules stand once**, in the mixin `result-phone-rows`, and are printed twice. So no rule in it may look for "anything" inside `:has()`:
+  a row without a pill and a fact has the class `result-row-no-tags` from its template (`HasRulesGuardTest`).
 - **No fact of the table is left out**: "Personal best", "finished later in …", the place beside a prediction and everybody of a team stay in these rows. A phone's row does without them.
 - **115 %**: the table stays, with a wider date column in Japanese ("2026年10月28日") and German, and a wider one for the labels in German
   ("Überprüfung" broke inside the word).

@@ -109,7 +109,57 @@
     {%- endset -%}
 {%- endif -%}
 {%- set opens_card = puzzle_card(result.puzzleId, result.puzzleName, result.piecesCount, result.manufacturerName, lines: card_lines|default(null)) -%}
-<tr id="{{ row_id }}" class="result-row{{ has_menu ? ' result-row-own' }}{{ with_who ? ' result-row-people' }}{{ own ? ' result-row-you' }}{{ pace_words is not null and result.players is null ? ' result-row-paced' }}{{ row_class|default('') is not empty ? ' ' ~ row_class }}" data-controller="row-link" data-action="click->row-link#open">
+{#- Above the row: its class says when there are none (_result-row.scss) -#}
+{%- set tags -%}
+    {%- if own -%}<span class="result-row-you-pill">{{ 'result_row.you'|trans }}</span>{%- endif -%}
+    {% set row_facts %}
+        {%- if result.isUnfinished %}{{ include('_unfinished_result_limit.html.twig', {time_limit: result.timeLimitSeconds}, with_context = false) }}{% endif -%}
+        {%- if rank|default(null) is not null -%}
+            <span class="result-row-phone result-row-rank">{{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers, you: mine}) }}</span>
+        {%- endif -%}
+        {%- if prediction_percent is not null -%}
+            <span class="pr-chip pr-chip-prediction{{ prediction_percent < 0 ? ' pr-chip-prediction-ahead' }}" data-testid="prediction-chip">
+                {%- if prediction_percent < 0 -%}
+                    {{ 'profile.latest_attempt_prediction.faster'|trans({'%percent%': -prediction_percent}) }}
+                {%- elseif prediction_percent > 0 -%}
+                    {{ 'profile.latest_attempt_prediction.slower'|trans({'%percent%': prediction_percent}) }}
+                {%- else -%}
+                    {{ 'profile.latest_attempt_prediction.on_target'|trans }}
+                {%- endif -%}
+            </span>
+        {%- endif -%}
+        {%- if best is not null -%}
+            <span class="result-row-best-time{{ best.place is null ? ' result-row-best-time-alone' }}" data-testid="best-time">
+                {{- 'result_row.best'|trans({'%time%': best.seconds|puzzlingTime}) -}}
+                {%- if best.place is not null %}&nbsp;· <span class="text-nowrap">{{ 'puzzle_times.stats.rank'|trans({'%rank%': best.place.rank|plain_number, '%total%': best.place.totalPlayers|plain_number}) }}</span>
+                    {%- set best_share = rank_share(best.place.rank, best.place.totalPlayers) -%}
+                    {%- if best_share %}&nbsp;· {{ include('_rank_share.html.twig', {share: best_share, you: mine}, with_context = false) }}{% endif -%}
+                {%- endif -%}
+            </span>
+        {%- endif -%}
+        {%- if personal_best -%}<span class="result-row-best result-row-wide">{{ 'puzzle_result.personal_best'|trans }}</span>{%- endif -%}
+    {% endset %}
+    {{ include('_leaderboard_time_badges.html.twig', {
+        time: result,
+        attempts: attempts|default(1),
+        team_page_label: feed and result.teamName is null ? null : (people_count == 2 ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans,
+        is_pair: people_count == 2,
+        facts: row_facts,
+    }) }}
+    {%- if gallery is not null -%}
+        {{ include('result_photos/_viewer.html.twig', gallery) }}
+    {%- endif -%}
+    {#- The last facts, before applause and comments. One person's PPM stands under the time -#}
+    {%- if finish_estimate -%}<span class="result-row-phone result-row-quiet">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}) }}</span>{%- endif -%}
+    {%- if pace_words is not null and result.players is not null -%}<span class="result-row-phone result-row-quiet">{{ pace_words }}</span>{%- endif -%}
+    {%- if relay_total is not null -%}
+        <span class="result-row-phone result-row-relay">{{ relay_total }}</span>
+    {%- endif -%}
+    {%- if my_time is not null -%}
+        <span class="result-row-phone result-row-mine">{{ 'my_time'|trans }} <span class="tabular-nums">{{ my_time|puzzlingTime }}</span></span>
+    {%- endif -%}
+{%- endset -%}
+<tr id="{{ row_id }}" class="result-row{{ tags|trim is empty ? ' result-row-no-tags' }}{{ has_menu ? ' result-row-own' }}{{ with_who ? ' result-row-people' }}{{ own ? ' result-row-you' }}{{ pace_words is not null and result.players is null ? ' result-row-paced' }}{{ row_class|default('') is not empty ? ' ' ~ row_class }}" data-controller="row-link" data-action="click->row-link#open">
     <td class="result-row-picture">
         <div class="position-relative diff-corner-host">
             <a href="{{ puzzle_url }}"{{ opens_card|raw }}>
@@ -148,55 +198,7 @@
     </td>
 
     <td class="result-row-labels">
-        <div class="ps-tags">
-            {%- if own -%}<span class="result-row-you-pill">{{ 'result_row.you'|trans }}</span>{%- endif -%}
-            {% set row_facts %}
-                {%- if result.isUnfinished %}{{ include('_unfinished_result_limit.html.twig', {time_limit: result.timeLimitSeconds}, with_context = false) }}{% endif -%}
-                {%- if rank|default(null) is not null -%}
-                    <span class="result-row-phone result-row-rank">{{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers, you: mine}) }}</span>
-                {%- endif -%}
-                {%- if prediction_percent is not null -%}
-                    <span class="pr-chip pr-chip-prediction{{ prediction_percent < 0 ? ' pr-chip-prediction-ahead' }}" data-testid="prediction-chip">
-                        {%- if prediction_percent < 0 -%}
-                            {{ 'profile.latest_attempt_prediction.faster'|trans({'%percent%': -prediction_percent}) }}
-                        {%- elseif prediction_percent > 0 -%}
-                            {{ 'profile.latest_attempt_prediction.slower'|trans({'%percent%': prediction_percent}) }}
-                        {%- else -%}
-                            {{ 'profile.latest_attempt_prediction.on_target'|trans }}
-                        {%- endif -%}
-                    </span>
-                {%- endif -%}
-                {%- if best is not null -%}
-                    <span class="result-row-best-time" data-testid="best-time">
-                        {{- 'result_row.best'|trans({'%time%': best.seconds|puzzlingTime}) -}}
-                        {%- if best.place is not null %}&nbsp;· <span class="text-nowrap">{{ 'puzzle_times.stats.rank'|trans({'%rank%': best.place.rank|plain_number, '%total%': best.place.totalPlayers|plain_number}) }}</span>
-                            {%- set best_share = rank_share(best.place.rank, best.place.totalPlayers) -%}
-                            {%- if best_share %}&nbsp;· {{ include('_rank_share.html.twig', {share: best_share, you: mine}, with_context = false) }}{% endif -%}
-                        {%- endif -%}
-                    </span>
-                {%- endif -%}
-                {%- if personal_best -%}<span class="result-row-best result-row-wide">{{ 'puzzle_result.personal_best'|trans }}</span>{%- endif -%}
-            {% endset %}
-            {{ include('_leaderboard_time_badges.html.twig', {
-                time: result,
-                attempts: attempts|default(1),
-                team_page_label: feed and result.teamName is null ? null : (people_count == 2 ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans,
-                is_pair: people_count == 2,
-                facts: row_facts,
-            }) }}
-            {%- if gallery is not null -%}
-                {{ include('result_photos/_viewer.html.twig', gallery) }}
-            {%- endif -%}
-            {#- The last facts, before applause and comments. One person's PPM stands under the time -#}
-            {%- if finish_estimate -%}<span class="result-row-phone result-row-quiet">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}) }}</span>{%- endif -%}
-            {%- if pace_words is not null and result.players is not null -%}<span class="result-row-phone result-row-quiet">{{ pace_words }}</span>{%- endif -%}
-            {%- if relay_total is not null -%}
-                <span class="result-row-phone result-row-relay">{{ relay_total }}</span>
-            {%- endif -%}
-            {%- if my_time is not null -%}
-                <span class="result-row-phone result-row-mine">{{ 'my_time'|trans }} <span class="tabular-nums">{{ my_time|puzzlingTime }}</span></span>
-            {%- endif -%}
-        </div>
+        <div class="ps-tags">{{ tags }}</div>
     </td>
 
     <td class="result-row-social">

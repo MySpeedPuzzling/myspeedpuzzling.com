@@ -511,11 +511,12 @@ $you-edge-in-row: $primary !default;
             // The most of what stands at the end of its lines: PPM, applause and comments before the ⋯, the ⋯ alone
             padding-right: max(var(--pace-room, 0px), var(--social-room, 0px), var(--menu-room, 0px));
             font-size: .8125rem;
+        }
 
-            // Nothing in it: no line
-            &:not(:has(> *)) {
-                display: none;
-            }
+        // Nothing in it: no line. The template says so, `:has()` would be asked about every element of every page (HasRulesGuardTest)
+        // `:where()`: the class makes no rule stronger than the ones for large letters
+        &:where(.result-row-no-tags) .ps-tags {
+            display: none;
         }
 
         .result-pill-verification {
@@ -671,7 +672,7 @@ $you-edge-in-row: $primary !default;
 
             // One piece with the last words, so they go to the next line together
             .result-row-best-time > :where(.text-nowrap, .rank-share):last-child::after,
-            .result-row-best-time:not(:has(> *))::after,
+            .result-row-best-time-alone::after,
             .result-row-rank .rank-share::after {
                 content: '';
                 display: inline-block;
@@ -707,7 +708,7 @@ $you-edge-in-row: $primary !default;
             }
 
             // The day is on the last line: it ends before the ⋯ under it
-            &:not(.result-row-paced, :has(.ps-tags > *)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
+            &:where(.result-row-no-tags):not(.result-row-paced):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
                 padding-right: 2rem;
             }
         }
@@ -743,12 +744,12 @@ $you-edge-in-row: $primary !default;
             }
 
             // No pill and no fact: they stand beside the details, under PPM where the day may have gone to the second line
-            &.result-row-paced:not(.result-row-own, :has(.ps-tags > *, .result-row-fact, .result-row-later)) .ps-puzzle-meta {
+            &:where(.result-row-no-tags).result-row-paced:not(.result-row-own, :has(.result-row-fact, .result-row-later)) .ps-puzzle-meta {
                 grid-row: var(--row-details, 2) / span 5;
                 padding-right: var(--signs-room);
             }
 
-            &:not(.result-row-paced, :has(.ps-tags > *, .result-row-fact, .result-row-later)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
+            &:where(.result-row-no-tags):not(.result-row-paced, :has(.result-row-fact, .result-row-later)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
                 --day-last-room: var(--last-room);
 
                 grid-row: var(--row-last, 6);

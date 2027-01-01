@@ -100,6 +100,8 @@ final class PuzzleChessTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertCount($whole, $page->filter('.puzzle-chess.is-whole-screen'), $shell);
             self::assertSame($whole === 1, str_contains($page->filter('.puzzle-chess')->html(), "classList.add('is-over-bar')"), $shell);
+            // The windows too: they lie on the edge of the screen, "Done" stood under the phone's buttons (_window.scss)
+            self::assertSame($whole === 1, str_contains($page->filter('.puzzle-chess')->html(), "classList.add('windows-over-bar')"), $shell);
             self::assertCount($search, $page->filter('[data-testid="native-nav-buttons"] [data-id="search"]'), $shell);
         }
 

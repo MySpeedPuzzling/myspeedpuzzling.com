@@ -55,6 +55,12 @@ $rpe-tick-edge: $text-soft !default; // on its white disc, so dark in every look
 // The three buttons of Android's navigation bar (result_picture_controller.js clearSystemBar)
 .rpe.is-over-bar {
     padding-bottom: 3rem;
+
+    // It lies on the edge of the screen, its buttons lay under the phone's.
+    // A border, not padding: the month recap's foot sticks to the end of what scrolls, and that goes down to the border
+    .rpe-sheet__body {
+        border-bottom: 3rem solid $raised;
+    }
 }
 
 // The iPhone app while it opens (result_picture/_room_for_the_bar.html.twig): what the page has grown by is the strip at the bottom
@@ -1122,6 +1128,14 @@ body:has(.rpe) .toast-container {
 
         &__body {
             border-radius: 20px;
+        }
+    }
+
+    .rpe.is-over-bar .rpe-sheet {
+        padding-bottom: 3rem;
+
+        &__body {
+            border-bottom: 0;
         }
     }
 }

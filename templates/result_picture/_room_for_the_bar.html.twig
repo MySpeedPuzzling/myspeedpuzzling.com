@@ -17,6 +17,8 @@
 
             if (version && Number(version[1]) < 144 && !parseFloat(getComputedStyle(editor).paddingBottom)) {
                 editor.classList.add('is-over-bar');
+                // A window lies at the edge of the screen, not in the page's room (_window.scss). The next page has a body of its own
+                editor.closest('body').classList.add('windows-over-bar');
             }
         })();
     </script>

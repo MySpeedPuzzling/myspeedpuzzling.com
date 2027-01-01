@@ -41,6 +41,8 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
  */
 final class WholeTeamOrganiserControllerTest extends WebTestCase
 {
+    use InteractsWithLiveComponents;
+
     private const string EVENT = CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024;
     private const string SOLO = CompetitionRoundFixture::ROUND_CZECH_FINAL;
     private const string TEAMS = '018d0005-0000-0000-0000-0000000000c2';
@@ -51,8 +53,6 @@ final class WholeTeamOrganiserControllerTest extends WebTestCase
     private const string ALONE = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string WAITING = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string LATE = PlayerFixture::PLAYER_ADMIN;
-
-    use InteractsWithLiveComponents;
 
     private KernelBrowser $browser;
 
@@ -369,7 +369,8 @@ final class WholeTeamOrganiserControllerTest extends WebTestCase
         // One paid team of one, full, with nobody missing; the round without the setting says nothing of its own
         $round = $said['rounds'][self::TEAMS];
         self::assertNotNull($round);
-        self::assertSame(['paid' => 1, 'taken' => 1, 'capacity' => 1, 'free' => 0], array_intersect_key($round['counts'], ['taken' => 1, 'paid' => 1, 'free' => 1, 'capacity' => 1]));
+        $counts = $round['counts'];
+        self::assertSame([1, 1, 1, 0], [$counts['paid'] ?? null, $counts['taken'] ?? null, $counts['capacity'] ?? null, $counts['free'] ?? null]);
         self::assertSame(['text' => $names, 'sentence' => $names . ' looks after it', 'free' => '', 'paid' => 'Paid'], $round['teams'][0]);
         self::assertNull($said['rounds'][self::SOLO]);
 

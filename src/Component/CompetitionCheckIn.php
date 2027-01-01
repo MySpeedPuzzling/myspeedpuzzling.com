@@ -352,8 +352,10 @@ final class CompetitionCheckIn
             return;
         }
 
-        if ($teamId === null || $line === null || $this->roundId === null || $line->freePlaces() === 0 || mb_strlen($name) > RegistrationQuestion::PERSON_NAME_MAX_LENGTH
-            || $this->wholeTeamByHand->writeDown($this->competitionId, $this->roundId, $teamId, $name) === false) {
+        if (
+            $teamId === null || $line === null || $this->roundId === null || $line->freePlaces() === 0 || mb_strlen($name) > RegistrationQuestion::PERSON_NAME_MAX_LENGTH
+            || $this->wholeTeamByHand->writeDown($this->competitionId, $this->roundId, $teamId, $name) === false
+        ) {
             $this->isNameRefused = true;
 
             return;

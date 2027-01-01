@@ -155,7 +155,7 @@ export function wholeTeamsTouched(model, changes) {
                 const payer = (team.known ? model.person(team.captainId ?? '') : null) ?? staying[0] ?? gone[0]?.person ?? null;
                 // Removed from the event's list: the team only rests, and is back with its payment when they are (TeamRegistrations::removed())
                 const rests = !deleted.has(teamId) && gone.every((left) => left.removed);
-                touched.push({ kind: rests ? 'rests' : (staying.length === 0 ? 'last' : 'dissolved'), person: gone.at(-1)?.person ?? null, teamId, roundId, payer, removed: rests, people: gone.length });
+                touched.push({ kind: rests ? 'rests' : (staying.length === 0 ? 'last' : 'dissolved'), person: gone[gone.length - 1]?.person ?? null, teamId, roundId, payer, removed: rests, people: gone.length });
             }
         } else if (team.captainId !== null && gone.some((left) => left.person.id === team.captainId)) {
             touched.push({ kind: 'captain', removed: gone.some((left) => left.removed && left.person.id === team.captainId), person: model.person(team.captainId), teamId, roundId, next: nextCaptain(model, roundId, staying), places: team.places, paid: team.paid, people: 1 });

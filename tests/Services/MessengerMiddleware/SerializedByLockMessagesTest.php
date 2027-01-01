@@ -9,6 +9,8 @@ use Error;
 use SpeedPuzzling\Web\Events\PuzzleListedForSale;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
+use SpeedPuzzling\Web\Message\EditCompetitionSeries;
+use SpeedPuzzling\Web\Message\LookAtChangedRegistrationAnswers;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
 use SpeedPuzzling\Web\Message\AllowLoungeCamera;
 use SpeedPuzzling\Web\Message\AnswerTableKnock;
@@ -648,6 +650,41 @@ final class SerializedByLockMessagesTest extends TestCase
     }
 
     /**
+     * Nobody registers a whole pair or team at an edition while its series becomes an online one, where there are none. For one
+     * event EditCompetition holds that event's lock, and so do the moves into a series or another event (the test above).
+     */
+    public function testASeriesGoingOnlineLocksEveryEdition(): void
+    {
+        $editions = ['018D0004-0000-0000-0000-000000000001', '018D0004-0000-0000-0000-000000000002'];
+
+        self::assertSame(array_map(CompetitionParticipantsLock::key(...), $editions), self::seriesEdit($editions)->moreLockKeys());
+        self::assertSame([], self::seriesEdit([])->moreLockKeys());
+    }
+
+    /**
+     * @param list<string> $editionsGoingOnline
+     */
+    private static function seriesEdit(array $editionsGoingOnline): EditCompetitionSeries
+    {
+        return new EditCompetitionSeries(
+            seriesId: '018D0006-0000-0000-0000-000000000001',
+            name: 'Series',
+            shortcut: null,
+            description: null,
+            link: null,
+            isOnline: true,
+            location: null,
+            locationCountryCode: null,
+            logo: null,
+            maintainerIds: [],
+            eligibility: null,
+            schedule: null,
+            eventTypes: null,
+            editionsGoingOnline: $editionsGoingOnline,
+        );
+    }
+
+    /**
      * Every league write takes turns per league (docs/features/leagues/README.md "Write model") - and none takes an
      * event's participants lock: nothing of an event is written.
      */
@@ -888,6 +925,8 @@ final class SerializedByLockMessagesTest extends TestCase
      * Messages whose handler touches the participant model and that deliberately do not take the event's lock.
      */
     private const array NOT_LOCKED = [
+        LookAtChangedRegistrationAnswers::class => 'an organiser looks at what people have changed: asks whether a round registers whole pairs or teams, writes only its own row of when they last looked',
+        EditCompetitionSeries::class => 'a series is several events at once: one that becomes an online one takes every edition\'s CompetitionParticipantsLock in moreLockKeys() (testASeriesGoingOnlineLocksEveryEdition), an ordinary edit touches no event',
         \SpeedPuzzling\Web\Message\SendEventReminders::class => 'reminders of rounds and events (docs/features/event-reminders.md): only reads the participant and the round, writes notifications',
         \SpeedPuzzling\Web\Message\TellEventChanges::class => 'what changed at an event since its people were told (docs/features/event-changed.md): only reads the participant and the round, writes event_as_told and notifications; one at a time by its own lock',
         \SpeedPuzzling\Web\Message\LookAtRoundCard::class => 'the lock screen card of a round (mobile-apps/lock-screen.md "A round"): only reads the round and its participants, writes its own round_card row under a key of the round and queues the phones - never a participant, entry, team or official result',

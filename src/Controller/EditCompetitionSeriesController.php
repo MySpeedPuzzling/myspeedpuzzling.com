@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\FormType\CompetitionFormType;
 use SpeedPuzzling\Web\Message\AssignEventToOrganization;
 use SpeedPuzzling\Web\Message\EditCompetitionSeries;
 use SpeedPuzzling\Web\Query\GetCompetitionSeries;
+use SpeedPuzzling\Web\Query\GetSeriesEditionIds;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
@@ -52,6 +53,7 @@ final class EditCompetitionSeriesController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly OrganizationSelectChoices $organizationSelectChoices,
         private readonly EventLogoInheritance $eventLogoInheritance,
+        private readonly GetSeriesEditionIds $getSeriesEditionIds,
     ) {
     }
 
@@ -152,6 +154,7 @@ final class EditCompetitionSeriesController extends AbstractController
                         eligibility: $data->eligibility,
                         schedule: $data->schedule,
                         eventTypes: EventTypes::of($data->eventTypes),
+                        editionsGoingOnline: $data->isOnline === true ? $this->getSeriesEditionIds->ofInPerson($seriesId) : [],
                         slug: $slug,
                         removeLogo: $form->has('removeLogo') && $data->removeLogo,
                     ));

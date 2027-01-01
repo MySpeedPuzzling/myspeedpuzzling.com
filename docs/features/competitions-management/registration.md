@@ -875,6 +875,9 @@ The lock is held until commit (`LockUntilCommittedMiddleware`), so two registrat
 it, and a guard's "no official result" check never races a result being recorded (the guards read the database under
 the lock, never an entity a controller loaded before it).
 
+A series in person that becomes an online one takes the lock of each of its editions (`EditCompetitionSeries`, `GetSeriesEditionIds`):
+nobody registers a whole pair or team there while it looks for them. An ordinary edit of a series takes none.
+
 The `competitionId` of these messages comes from the entity the caller was authorised on (the round's, the team's, the
 participant's event) - never from the client - and every handler refuses an entity of another event (404).
 

@@ -38,6 +38,8 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
         'added_' => ['to_round', 'new_to_round'],
         'link_' => ['live_entry', 'results_desk', 'seating'],
         'wish_tray_' => ['pair', 'team'],
+        'whole_last_' => ['duo_unnamed', 'team_unnamed'],
+        'whole_keeps_' => ['duo', 'team', 'paid_duo', 'paid_team'],
         'together_' => ['put_pair', 'put_team', 'check_pair', 'check_team', 'title_pair', 'title_team', 'intro_pair', 'intro_team', 'done_pair', 'done_team', 'too_many_pair', 'too_many_team', 'names_differ_pair', 'names_differ_team', 'with_others', 'too_many_there', 'full', 'not_here', 'not_in_round', 'several', 'waitlisted', 'twice', 'full_now', 'part_agreed', 'part_each_other', 'part_waits', 'part_check', 'part_one_sided'],
     ];
 
@@ -50,6 +52,7 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
         'round/copy_people.js',
         'round/team_wishes.js',
         'round/put_together_window.js',
+        'whole_teams.js',
     ];
 
     public function testEveryTextTheRoundScriptsUseIsInTheJson(): void
@@ -69,6 +72,13 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
             foreach ($matches[1] as $key) {
                 $used[] = $key . '_pair';
                 $used[] = $key . '_team';
+            }
+
+            // `whole_…_${kind}`, by the kind of round
+            preg_match_all('/`(whole_[a-z_]+)_\$\{(?:kind|model\.round\([^)]*\)\.category)\}([a-z_]*)/', $source, $matches, PREG_SET_ORDER);
+            foreach ($matches as [, $key, $ending]) {
+                $used[] = $key . '_duo' . $ending;
+                $used[] = $key . '_team' . $ending;
             }
         }
 
@@ -130,7 +140,7 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
         self::assertSame('Puzzles', $withPick['col_puzzles'] ?? null);
         self::assertIsString($withPick['puzzles_cleared'] ?? null);
 
-        $json = self::getContainer()->get(Environment::class)->render('participants_sheet/_texts_round.html.twig', ['state' => ['rounds' => [['puzzleFormat' => null, 'divisions' => [['id' => 'd1', 'name' => 'Regular', 'shortName' => null]]]]]]);
+        $json = self::getContainer()->get(Environment::class)->render('participants_sheet/_texts_round.html.twig', ['state' => ['rounds' => [['puzzleFormat' => null, 'divisions' => [['id' => 'd1', 'name' => 'Regular', 'shortName' => null]], 'registersWholeTeams' => true]]]]);
         $texts = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($texts);
         self::assertArrayNotHasKey('col_puzzles', $texts);
@@ -150,12 +160,27 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
         $withDivisions = $this->render();
         self::assertSame('Division', $withDivisions['col_division'] ?? null);
 
-        $json = self::getContainer()->get(Environment::class)->render('participants_sheet/_texts_round.html.twig', ['state' => ['rounds' => [['puzzleFormat' => ['mode' => 'pick']]]]]);
+        $json = self::getContainer()->get(Environment::class)->render('participants_sheet/_texts_round.html.twig', ['state' => ['rounds' => [['puzzleFormat' => ['mode' => 'pick'], 'registersWholeTeams' => true]]]]);
         $texts = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($texts);
         $divisionKeys = array_values(array_filter(array_keys($withDivisions), static fn (string $key): bool => $key === 'col_division' || str_starts_with($key, 'division_')));
         self::assertCount(10, $divisionKeys);
         self::assertSame(array_keys($texts), array_values(array_diff(array_keys($withDivisions), $divisionKeys)));
+    }
+
+    /**
+     * The texts of whole pairs and teams (registration.md) come only with a round one person registers them for - every other
+     * sheet gets exactly the JSON it always got.
+     */
+    public function testWholeTeamTextsOnlyForAnEventWithWholeTeams(): void
+    {
+        $withTeams = $this->render();
+        self::assertSame('Looks after it', $withTeams['whole_col'] ?? null);
+
+        $json = self::getContainer()->get(Environment::class)->render('participants_sheet/_texts_round.html.twig', ['state' => ['rounds' => [['puzzleFormat' => ['mode' => 'pick'], 'divisions' => [['id' => 'd1', 'name' => 'Regular', 'shortName' => null]], 'registersWholeTeams' => false]]]]);
+        $texts = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($texts);
+        self::assertSame(array_keys($texts), array_values(array_filter(array_keys($withTeams), static fn (string $key): bool => str_starts_with($key, 'whole_') === false)));
     }
 
     /**
@@ -169,8 +194,8 @@ final class ParticipantsSheetRoundTextsTest extends KernelTestCase
         $container->get('request_stack')->push($request);
         $container->get('router')->getContext()->setParameter('_locale', 'en');
 
-        // An event with a `pick` round (competition toolkit A4) and a round with divisions - their texts too
-        $json = self::getContainer()->get(Environment::class)->render($template, ['state' => ['rounds' => [['puzzleFormat' => ['mode' => 'pick'], 'divisions' => [['id' => 'd1', 'name' => 'Regular', 'shortName' => null]]]]]]);
+        // An event with a `pick` round (competition toolkit A4), a round with divisions and one for whole teams - their texts too
+        $json = self::getContainer()->get(Environment::class)->render($template, ['state' => ['rounds' => [['puzzleFormat' => ['mode' => 'pick'], 'divisions' => [['id' => 'd1', 'name' => 'Regular', 'shortName' => null]], 'registersWholeTeams' => true]]]]);
         $texts = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($texts);
 

@@ -10,7 +10,7 @@ const line = (id, words, { more = '', small = '', end = '', attributes = '' } = 
 const { window } = new JSDOM(`<html data-bridge-components="share action-list"><body>
     <button id="dots" aria-expanded="false">…</button>
     <ul class="dropdown-menu action-list" id="list" data-list-title="Camp <b>Sight" data-list-row="Camp <b>Sight · 00:48:20" data-list-note="00:48:20" data-list-picture="/p.webp" style="display: none">
-        ${line('add', 'Add a\n   time')}
+        ${line('add', 'Add a\n   solve')}
         ${line('hidden', 'Not for you', { attributes: 'hidden' })}
         <li><hr class="dropdown-divider"></li>
         <li><h6 class="dropdown-header"> Moderation </h6></li>

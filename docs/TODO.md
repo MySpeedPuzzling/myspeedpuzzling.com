@@ -219,6 +219,8 @@ that would otherwise be forgotten. Newest section on top.
   parameter from `_unfinished_result_ppm.html.twig`
 - [ ] After 28 February 2027: a narrow list of an online event's round shows the PPM of an unfinished result too, also of somebody who
   kept going - `is-not-narrow` goes from the same two templates and its rule from `assets/styles/_times.scss`
+- [ ] After 28 February 2027: "Add a solve" has the plus on the pages of online events (`event_parts/_taking_part.html.twig`) and beside a
+  round's puzzle (`round_results/_puzzle_card.html.twig`, with its golden file) too; then the list in `AddASolveWordTest` is empty.
 - [ ] After 28 February 2027: "You" goes under one's own name in the standings of an online event too - `you_goes_under` goes from
   `standing.html.twig`, `standing/table_fragment.html.twig` and the two tables, which ask `calm` alone then
 - [ ] After 28 February 2027: the standings of an online event name the rounds not published yet on a phone too - `names_waiting`

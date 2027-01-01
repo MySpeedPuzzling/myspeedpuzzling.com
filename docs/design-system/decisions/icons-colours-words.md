@@ -271,10 +271,12 @@ something:
 - **What:** "Add a solve" on every button that opens the add form, "Add another solve" after a saved one. One wording in each language:
   Přidat složení, Ergebnis eintragen, Añadir resolución, Ajouter une résolution, 記録を追加.
 - **The problem:** until 1 January the button said "Add a time" (the pick of 26 December). Behind it one can add a relaxed solve, which
-  has no time: a player read the button and took it for the wrong one. **Why this one:** true for both, and "solve" is the word the
+  has no time: a player pointed out that the word does not fit there. **Why this one:** true for both, and "solve" is the word the
   achievements and statistics have in every language.
 - **Where a time is there for sure, the time is named:** "Done! Add a time" on the own stopwatch, "Add my time" when several puzzled by one
   stopwatch, boards that need a time ("Add a solo time of a 500-piece puzzle"), sentences about times.
+- **Its icon is the plus**, never the stopwatch: on a button the stopwatch means "start the clock". Two buttons keep it
+  until 28 February: an online event's "Add a solve" and the one beside a round's puzzle (`docs/TODO.md`, `AddASolveWordTest`).
 - **Turned down:** "Add a time" (see above), "Add a result" (right for relaxed solves, but sounds like a competition), "Track" (alone on a
   button it could mean "start the clock now", and other languages have no short word). German has only "Ergebnis" for it ("Puzzle
   eintragen" would be a new puzzle for the database), French "assemblage" is warmer, but "résolution" is our word everywhere else.

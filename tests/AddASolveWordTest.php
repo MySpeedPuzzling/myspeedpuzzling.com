@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -59,6 +63,31 @@ final class AddASolveWordTest extends TestCase
         }
 
         self::assertSame([], $found, 'A relaxed solve has no time: say "Add a solve" (the six wordings: .claude/rules/translations.md), or list the key with its reason');
+    }
+
+    public function testTheButtonHasAPlusAndNeverTheStopwatch(): void
+    {
+        $templates = dirname(__DIR__) . '/templates/';
+        $found = [];
+
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($templates, FilesystemIterator::SKIP_DOTS)) as $file) {
+            self::assertInstanceOf(SplFileInfo::class, $file);
+            $template = (string) file_get_contents($file->getPathname());
+
+            // On the line of the address (`icon: 'time'`) or right inside the link (`own_icon('time'`)
+            if (preg_match('~path\(\'puzzle_add\'[^\n]*(icon: |>\s*\{\{ own_icon\((event\.isOnline \? )?)\'time\'~', $template) === 1) {
+                $found[] = str_replace($templates, '', $file->getPathname());
+            }
+        }
+
+        sort($found);
+
+        // The stopwatch of online events stays until 28 February 2027 (docs/TODO.md)
+        self::assertSame(
+            ['event_parts/_taking_part.html.twig', 'round_results/_puzzle_card.html.twig'],
+            $found,
+            'On a button the stopwatch means "start the clock": a button that opens the add form has the icon `plus`',
+        );
     }
 
     /**

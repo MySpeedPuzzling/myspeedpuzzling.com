@@ -178,11 +178,12 @@ final class WholeTeamOrganiserControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $placed = $page->filter('[data-round-placed] [data-round-team]');
         self::assertCount(2, $placed);
-        self::assertStringContainsString('Night Owls', $placed->eq(0)->text());
-        self::assertStringContainsString($captain . ', Kim', $placed->eq(0)->text());
-        self::assertStringContainsString($captain . ' looks after it', $placed->eq(0)->text());
-        self::assertStringContainsString("2\u{a0}places\u{a0}free", $placed->eq(0)->text(null, false));
-        self::assertStringContainsString('Without a team, counts as one team', $placed->eq(1)->text());
+        // By the name shown
+        self::assertStringContainsString('Night Owls', $placed->eq(1)->text());
+        self::assertStringContainsString($captain . ', Kim', $placed->eq(1)->text());
+        self::assertStringContainsString($captain . ' looks after it', $placed->eq(1)->text());
+        self::assertStringContainsString("2\u{a0}places\u{a0}free", $placed->eq(1)->text(null, false));
+        self::assertStringContainsString('Without a team, counts as one team', $placed->eq(0)->text());
         self::assertCount(1, $placed->filter('a[href*="/team/"]'), 'Only who has no team is put into one');
         self::assertCount(2, $placed->filter('form'), 'One "Mark paid" for each team');
         self::assertStringContainsString('1. Team of ' . $waiting, $page->filter('[data-round-waitlist]')->text());
@@ -349,7 +350,7 @@ final class WholeTeamOrganiserControllerTest extends WebTestCase
         // One paid team of one, full, with nobody missing; the round without the setting says nothing of its own
         $round = $said['rounds'][self::TEAMS];
         self::assertNotNull($round);
-        self::assertSame(['taken' => 1, 'paid' => 1, 'free' => 0, 'capacity' => 1], array_intersect_key($round['counts'], ['taken' => 1, 'paid' => 1, 'free' => 1, 'capacity' => 1]));
+        self::assertSame(['paid' => 1, 'taken' => 1, 'capacity' => 1, 'free' => 0], array_intersect_key($round['counts'], ['taken' => 1, 'paid' => 1, 'free' => 1, 'capacity' => 1]));
         self::assertSame(['text' => $names, 'sentence' => $names . ' looks after it', 'free' => '', 'paid' => 'Paid'], $round['teams'][0]);
         self::assertNull($said['rounds'][self::SOLO]);
 

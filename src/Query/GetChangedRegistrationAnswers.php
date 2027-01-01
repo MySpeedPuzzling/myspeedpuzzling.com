@@ -14,8 +14,7 @@ use SpeedPuzzling\Web\Value\RegistrationLookTimes;
 
 /**
  * Which answers to an organiser's own questions people have changed since this organiser last looked (registration.md "Own questions").
- * And which names in
- * the pairs and teams registered as a whole. For the event's organisers only, and only at an event with either: three statements.
+ * And which names in the pairs and teams registered as a whole. For the event's organisers only, and only at an event with either: three statements.
  */
 readonly final class GetChangedRegistrationAnswers
 {

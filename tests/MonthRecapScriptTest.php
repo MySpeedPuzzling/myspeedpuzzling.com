@@ -173,6 +173,13 @@ final class MonthRecapScriptTest extends TestCase
         self::assertSame([1, 2], self::out('told', 'kept', 'refused'));
     }
 
+    public function testAMonthFullOfPuzzlesFillsTheWall(): void
+    {
+        $walls = array_diff_key(self::scenario('fullWall'), ['failures' => true]);
+        self::assertCount(12, $walls, 'four looks in three shapes');
+        self::assertSame(array_fill_keys(array_keys($walls), 120), $walls, 'every picture stands on the page, large enough to be seen');
+    }
+
     public function testEveryBrowserHasItsWayOut(): void
     {
         $files = ['myspeedpuzzling-2026-12-01-cover.jpg', 'myspeedpuzzling-2026-12-02-numbers.jpg', 'myspeedpuzzling-2026-12-03-favourite.jpg', 'myspeedpuzzling-2026-12-04-tough.jpg'];

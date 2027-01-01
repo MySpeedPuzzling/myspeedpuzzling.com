@@ -69,8 +69,10 @@ function rows(images, W, H, gap) {
             list[list.length - 1].push(i);
             s += a;
         });
-        const heights = list.map((r) => (W - gap * (r.length - 1)) / r.reduce((a, i) => a + ratios[i], 0)),
-            total = heights.reduce((a, b) => a + b, 0) + gap * (list.length - 1),
+        const heights = list.map((r) => (W - gap * (r.length - 1)) / r.reduce((a, i) => a + ratios[i], 0));
+        // The gaps alone are wider than the page: so many pictures need more rows
+        if (Math.min(...heights) <= 0) continue;
+        const total = heights.reduce((a, b) => a + b, 0) + gap * (list.length - 1),
             off = Math.abs(Math.log(total / H)) + (Math.max(...heights) / Math.min(...heights) - 1) * 0.25;
         if (!best || off < best.off) best = { off, list, heights, total };
     }
@@ -641,7 +643,7 @@ const PAGES = {
         draw(g, b, t, c) {
             const y = statsLine(g, c, t, b, heading(g, c, t, b, c.page.text ?? this.text(c.facts), 112, 1) + 20, 42) + 18,
                 n = c.covers.length;
-            rows(c.covers, b.w, b.y + b.h - y, c.look === 'gallery' ? 20 : n > 24 ? 8 : 14).forEach(([i, x, top, w, h]) => {
+            rows(c.covers, b.w, b.y + b.h - y, c.look === 'gallery' ? (n > 40 ? 10 : 20) : n > 24 ? 8 : 14).forEach(([i, x, top, w, h]) => {
                 c.L.mount(g, c.covers[i], b.x + x, y + top, w, h, t, { plain: n > 9, flat: true });
             });
         },

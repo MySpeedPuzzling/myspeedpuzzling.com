@@ -1026,6 +1026,9 @@ On both phones with an app 1.4.0:
 - [ ] Jan decides: a notification "Your month is ready" (and an e-mail) - nothing is built
 - [ ] A result without a finish date (2 % in November 2026) counts by its saved day here and in Puzzled, but not in Statistics
 - [ ] Walk it on a real iPhone and a real Android phone: Instagram with several pictures from the share window
+- [ ] Statistics on a computer: "Share your December" at the right end of the period's row - a row less above the numbers, and nothing moves when the month changes
+- [ ] Activity calendar at 320 px: the second row of a day's small signs is cut off - let the cells grow with it (at 390 px a day with four signs is tight already)
+- [ ] The editor in the dark look: the grey dots under the pages are almost invisible beside the purple one
 
 ## Friendly prediction zones (`docs/features/insights/prediction-feel.md`, 2026-12-14)
 

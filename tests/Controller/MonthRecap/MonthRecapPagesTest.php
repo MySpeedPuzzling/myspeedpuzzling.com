@@ -301,7 +301,7 @@ final class MonthRecapPagesTest extends WebTestCase
         // Every count the script may need has its own words
         /** @var array{share: list<string>, save: list<string>, fits: list<string>} $texts */
         $texts = self::value($crawler, 'texts');
-        self::assertSame([10, 10, 9, 'Share 1 page', 'Share 10 pages'], [count($texts['share']), count($texts['save']), count($texts['fits']), $texts['share'][0] ?? null, $texts['share'][9] ?? null]);
+        self::assertSame([10, 10, 9, "Share 1\u{a0}page", "Share 10\u{a0}pages"], [count($texts['share']), count($texts['save']), count($texts['fits']), $texts['share'][0] ?? null, $texts['share'][9] ?? null]);
 
         // The picture from this site, or no browser would let the canvas out again - and only for the one it was given to
         $address = $facts['covers'][0]['small'] ?? '';

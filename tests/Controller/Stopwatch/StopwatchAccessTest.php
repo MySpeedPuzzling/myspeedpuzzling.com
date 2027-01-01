@@ -55,6 +55,9 @@ final class StopwatchAccessTest extends WebTestCase
             'remove somebody' => '303 /en/stopwatch/' . self::RUNNING,
             // Not onto itself
             'back to zero' => '404',
+            // Theirs, and of one phone: nothing to join or leave, a tap only leads on
+            'join' => '303 /en/stopwatch/' . self::RUNNING,
+            'leave' => '303 /en/stopwatch',
             'reset' => '200',
             'old reset' => '302 /en/puzzle-stopwatch/' . PuzzleFixture::PUZZLE_500_01,
         ], $this->answers($browser));
@@ -82,6 +85,9 @@ final class StopwatchAccessTest extends WebTestCase
             'add people, sent' => '404',
             'remove somebody' => '404',
             'back to zero' => '404',
+            // As one that never was: its address leads on to their own
+            'join' => '303 /en/stopwatch/' . self::RUNNING,
+            'leave' => '303 /en/stopwatch',
             'reset' => '404',
             'old reset' => '404',
         ], $this->answers($browser));
@@ -146,14 +152,21 @@ final class StopwatchAccessTest extends WebTestCase
             'add people, sent' => $this->ask($browser, 'POST', $people . '/add'),
             'remove somebody' => $this->ask($browser, 'POST', $people . '/' . self::PAUSED . '/remove'),
             'back to zero' => $this->ask($browser, 'POST', $api . self::RUNNING . '/back-to-zero', '{"newStopwatchId": "' . self::RUNNING . '"}'),
+            'join' => $this->ask($browser, 'POST', '/en/stopwatch-join/' . self::RUNNING, token: true),
+            'leave' => $this->ask($browser, 'POST', '/en/stopwatch-leave/' . self::RUNNING, token: true),
             'reset' => $this->ask($browser, 'POST', $api . self::RUNNING . '/reset'),
             'old reset' => $this->ask($browser, 'POST', $page . self::PAUSED . '/reset'),
         ];
     }
 
-    private function ask(KernelBrowser $browser, string $method, string $address, string $body = ''): string
+    private function ask(KernelBrowser $browser, string $method, string $address, string $body = '', bool $token = false): string
     {
-        $browser->request($method, $address, server: ['CONTENT_TYPE' => 'application/json'], content: $body);
+        if ($token) {
+            $browser->request($method, $address, ['_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        } else {
+            $browser->request($method, $address, server: ['CONTENT_TYPE' => 'application/json'], content: $body);
+        }
+
         $response = $browser->getResponse();
         $target = $response->headers->get('Location');
 

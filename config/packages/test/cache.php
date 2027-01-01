@@ -104,6 +104,10 @@ return App::config([
                 'manufacturer_overviews_cache' => [
                     'adapters' => ['cache.adapter.array'],
                 ],
+                // Read from the brands a test changes and DAMA rolls back
+                'brand_logos_cache' => [
+                    'adapters' => ['cache.adapter.array'],
+                ],
                 // Chosen from the puzzles a test seeds and DAMA rolls back
                 'related_puzzles_cache' => [
                     'adapters' => ['cache.adapter.array'],

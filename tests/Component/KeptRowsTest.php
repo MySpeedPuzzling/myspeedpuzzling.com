@@ -49,7 +49,6 @@ final class KeptRowsTest extends WebTestCase
             'PuzzleTimes' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_1000_04, ['showMore'], 'tr.lb-row, .show-more'],
             'PlayerSolvedPuzzles' => ['/en/player-results/' . PlayerFixture::PLAYER_REGULAR, ['showMore', 'showMore'], '[data-controller="row-link"], .show-more'],
             'Comparison' => ['/en/compare?kind=solo', ['showMore', 'showMore'], '[data-testid="comparison-row"], .show-more'],
-            'MarketplaceListing' => ['/en/marketplace', ['loadMore', 'loadMore'], '[id^="marketplace-listing-"], .show-more'],
         ];
 
         foreach ($lists as $name => [$url, $taps, $rows]) {
@@ -326,11 +325,6 @@ final class KeptRowsTest extends WebTestCase
              SELECT gen_random_uuid(), solvers.player_id, puzzles.id, solvers.seconds, {$now} - INTERVAL '1 day', {$now} - INTERVAL '1 day', true, true, false, 'solo', 1
              FROM puzzles CROSS JOIN solvers",
             ['a' => PlayerFixture::PLAYER_REGULAR, 'b' => PlayerFixture::PLAYER_WITH_STRIPE],
-        );
-        $database->executeStatement(
-            "INSERT INTO sell_swap_list_item (id, player_id, puzzle_id, listing_type, price, condition, added_at, published_on_marketplace, reserved)
-             SELECT gen_random_uuid(), :seller, id, 'sell', 10, 'like_new', {$now}, true, false FROM puzzle WHERE name LIKE 'Shared %' ORDER BY pieces_count LIMIT 70",
-            ['seller' => PlayerFixture::PLAYER_WITH_STRIPE],
         );
     }
 }

@@ -42,8 +42,9 @@ final readonly class RequestOAuth2ClientAccessHandler
             clientDescription: $message->clientDescription,
             purpose: $message->purpose,
             applicationType: $message->applicationType,
-            requestedScopes: $message->requestedScopes,
-            redirectUris: $message->redirectUris,
+            // Lists: an array with a gap (an empty line between two addresses) is stored as a JSON object
+            requestedScopes: array_values($message->requestedScopes),
+            redirectUris: array_values($message->redirectUris),
             fairUsePolicyAcceptedAt: $now,
             createdAt: $now,
         );

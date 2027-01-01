@@ -308,6 +308,7 @@ rows, `RefreshedPageRowIdsTest`).
   room, it stands under the name: on the cards the time, the own time and "2 h ⋯" on one line, as under 360 px; in the rows of an opened
   group (and of the grey rows before them), on photo cards and on offers the time or the price. Known by the list's width in letters
   (`$hf-few-words` in `_home-feed.scss`), never by the phone's. Normal letters look as before.
+  The hands and the signs under a card grow with the letters, up to 28 px.
 - **The fact line wraps and is never cut**: it is the card's point.
 - The "Since" line's parts are separate inline segments that wrap between parts.
 - Chips never wrap. The row scrolls.

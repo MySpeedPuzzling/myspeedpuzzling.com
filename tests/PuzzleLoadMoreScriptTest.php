@@ -163,6 +163,75 @@ final class PuzzleLoadMoreScriptTest extends TestCase
     }
 
     /**
+     * The answer of the list before never lands under the one that is there now
+     */
+    public function testAFilterChosenMeanwhileKeepsTheOldListsRowsOut(): void
+    {
+        foreach ([false, true] as $kept) {
+            self::assertSame(
+                ['ids' => ['puzzle-list-item-50', 'puzzle-list-item-51'], 'button' => ['disabled' => false, 'wheel' => false, 'busy' => null], 'set' => []],
+                $this->harness(['app' => false, 'filterMeanwhile' => true] + ($kept ? ['kept' => true] : []))['filteredMeanwhile'],
+            );
+        }
+    }
+
+    /**
+     * The marketplace: Back asks the server for as many offers as were shown, so the script only says how many there are - in the
+     * page and to the component - and remembers nothing itself. The next page starts after the offers that are there
+     */
+    public function testAListBackAsksTheServerForSaysHowManyRowsItShows(): void
+    {
+        // "Opened with your filters from last time" stands above the second one: only the page knows that
+        foreach (['' => true, ',"asLastTime":true' => false] as $asLastTime => $app) {
+            $result = $this->harness(['app' => $app, 'kept' => true, 'asLastTime' => $asLastTime !== '']);
+
+            self::assertSame(['rows' => ['1', '2', 'divider', '3', '4'], 'said' => '{"of":"marketplace","list":"abc","rows":4' . $asLastTime . '}'], $result['first']);
+            self::assertSame([
+                'rows' => ['2', 'divider', '3', '4', '5', '6'],
+                'said' => '{"of":"marketplace","list":"abc","rows":5' . $asLastTime . '}',
+                'fetched' => ['https://msp.test/en/puzzle-search-items?page=2&offset=2', 'https://msp.test/en/marketplace-offers?page=3&offset=3'],
+                'set' => [['page', 2], ['page', 3]],
+                'hold' => null,
+                'stored' => 0,
+            ], $result['second']);
+            // Also the offer that came with "Show more" and was reserved since; what the page itself brought is the component's
+            self::assertSame(['2'], $result['rendered']);
+        }
+    }
+
+    /**
+     * New offers at the top move every place down, so the next page begins with offers that are there already: they count too, and
+     * a page of nothing else is no answer to a tap
+     */
+    public function testNewOffersAtTheTopNeverHoldTheListUp(): void
+    {
+        $cases = [
+            'one: 2 and 3, 4 and 5' => [1, [1, 2, 3, 4, 5, 6, 7], ['2', '4', '6']],
+            'two: 1 and 2 first' => [2, [1, 2, 3, 4, 5, 6, 7, 8], ['2', '4', '6', '8']],
+            'four: two of them come under the page\'s own' => [4, [1, 2, -1, 0, 3, 4, 5, 6], ['2', '4', '6', '8']],
+        ];
+
+        foreach ($cases as $case => [$new, $ids, $offsets]) {
+            $tapped = $this->harness(['app' => false, 'kept' => true, 'newOnTop' => $new, 'taps' => 3])['tapped'];
+            self::assertIsArray($tapped);
+            self::assertSame([$ids, $offsets], [$tapped['ids'], $tapped['fetched']], $case);
+            self::assertSame(['disabled' => false, 'wheel' => false, 'busy' => null], $tapped['button'], $case);
+            // Back asks as far down as the page has come, or the last ones were missing
+            self::assertSame('{"of":"marketplace","list":"abc","rows":' . ((int) end($offsets) + 2) . '}', $tapped['said'], $case);
+        }
+    }
+
+    public function testAnotherListOnTheServerIsDrawnByTheComponent(): void
+    {
+        $tapped = $this->harness(['app' => false, 'kept' => true, 'asLastTime' => true, 'otherList' => true])['tapped'];
+
+        self::assertIsArray($tapped);
+        self::assertSame([[1, 2], [['page', 2], ['render']]], [$tapped['ids'], $tapped['set']]);
+        self::assertSame('[{"of":"marketplace","list":"abc","rows":2,"asLastTime":true}]', $tapped['header'], 'What only the page knows of its list goes along');
+        self::assertSame(['disabled' => false, 'wheel' => false, 'busy' => null], $tapped['button']);
+    }
+
+    /**
      * @param array<string, mixed> $input
      * @return array<string, mixed>
      */

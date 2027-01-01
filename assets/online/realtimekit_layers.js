@@ -7,7 +7,9 @@
  * - **simulcastOf()** - the SDK asks for every new camera with a layer we do not have (`f`) and lets the server choose by
  *   bandwidth, so a tile of 160 px got 1.5 Mbit/s. Here a small tile asks for `q` with `priorityOrdering: none` ("keep
  *   sending the layer selected by preferredRid"): the server never climbs. A large one asks for `h` and the server may
- *   step down when the viewer's line is too thin. Who never says a size (the studio, watching) gets what the SDK asks.
+ *   step down when the viewer's line is too thin - which it also does on a good line (big only half of the time, measured
+ *   31 Dec 2026): `keep` asks for `h` with `none`, and the page steps down itself. Who never says a size (the studio,
+ *   watching) gets what the SDK asks.
  * - **simulcastLayer()** - the same when a subscription changes its layer: the SDK's own way sent a small tile back up.
  * - **keepRoom()** - the SDK's controller of a room, to change a layer at once (wantLayer()) and to close a subscription for
  *   good (newSubscription(): unsubscribe() keeps it for 10-15 s and gives the same one back).
@@ -20,11 +22,19 @@
 
 const AS_THE_SDK_ASKS = Object.freeze({ preferredRid: 'f', priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' });
 const LARGE = Object.freeze({ preferredRid: 'h', priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' });
+const KEPT_LARGE = Object.freeze({ preferredRid: 'h', priorityOrdering: 'none', ridNotAvailable: 'asciibetical' });
 const SMALL = Object.freeze({ preferredRid: 'q', priorityOrdering: 'none', ridNotAvailable: 'asciibetical' });
 
-// Peer id (one connection of one person, never the same twice) → what our page wants / what the server was asked: small?
-const wantedSmall = new Map();
-const askedSmall = new Map();
+// What a page may want of a camera → the layer handed through the SDK (only 0 is small to it) and what the server is asked
+const SIZES = {
+    small: { layer: 0, asks: SMALL },
+    large: { layer: 1, asks: LARGE },
+    keep: { layer: 'keep', asks: KEPT_LARGE },
+};
+
+// Peer id (one connection of one person, never the same twice) → the size our page wants / the server was asked for
+const wantedSizes = new Map();
+const askedSizes = new Map();
 const rooms = new Set();
 const senders = new Set();
 const layersOfTracks = new WeakMap();
@@ -48,19 +58,15 @@ export function simulcastOf(producer) {
         return { ...AS_THE_SDK_ASKS };
     }
 
-    const small = wantedSmall.get(producer.producingPeerId);
+    const size = wantedSizes.get(producer.producingPeerId);
     // No size said (yet): the large one, as the SDK asks
-    askedSmall.set(producer.producingPeerId, small === true);
+    askedSizes.set(producer.producingPeerId, size ?? 'large');
 
-    if (small === undefined) {
-        return { ...AS_THE_SDK_ASKS };
-    }
-
-    return small ? { ...SMALL } : { ...LARGE };
+    return size === undefined ? { ...AS_THE_SDK_ASKS } : { ...SIZES[size].asks };
 }
 
 export function simulcastLayer(layer) {
-    return layer === 0 ? { ...SMALL } : { ...LARGE };
+    return { ...(Object.values(SIZES).find((size) => size.layer === layer)?.asks ?? LARGE) };
 }
 
 export function keepRoom(room) {
@@ -83,11 +89,15 @@ export function addSender(connection, track, init) {
 /**
  * The layer a peer's camera is wanted in - the running subscription is changed at once; one that is just being made is
  * caught up by the next call (the session calls again with every look at the room)
+ *
+ * @param {string} peerId
+ * @param {'small'|'large'|'keep'} size  `keep` = the large one, and the server never steps down by itself
  */
-export function wantLayer(peerId, small) {
-    wantedSmall.set(peerId, small);
+export function wantLayer(peerId, size) {
+    wantedSizes.set(peerId, size);
+    const asked = askedSizes.get(peerId);
 
-    if (!askedSmall.has(peerId) || askedSmall.get(peerId) === small) {
+    if (asked === undefined || asked === size) {
         return;
     }
 
@@ -98,16 +108,16 @@ export function wantLayer(peerId, small) {
         return;
     }
 
-    askedSmall.set(peerId, small);
+    askedSizes.set(peerId, size);
 
-    Promise.resolve(room.roomNodeClient.switchConsumersToLayer([consumer], small ? 0 : 1)).catch(() => {
-        askedSmall.set(peerId, !small);
+    Promise.resolve(room.roomNodeClient.switchConsumersToLayer([consumer], SIZES[size].layer)).catch(() => {
+        askedSizes.set(peerId, asked);
     });
 }
 
 export function forgetPeer(peerId) {
-    wantedSmall.delete(peerId);
-    askedSmall.delete(peerId);
+    wantedSizes.delete(peerId);
+    askedSizes.delete(peerId);
 }
 
 /**

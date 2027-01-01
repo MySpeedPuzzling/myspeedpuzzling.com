@@ -522,6 +522,11 @@ sending:
       "distribution": "分布"
       "ranking": "ランキング"
 "stopwatch":
+  # /s/<code>, the address of a shared stopwatch's QR code
+  join:
+    dead_code:
+      title: "このコードは無効になりました"
+      text: "新しいコードをもらってください。"
   # The bell and the phone, after twelve hours
   still_running:
     unnamed: "ストップウォッチが12時間を超えました。まだパズル中ですか？"
@@ -28807,3 +28812,19 @@ stopwatch_people:
     not_added: "「%text%」はまだ追加されていません。入力欄の下の名前をタップするか、入力欄を空にしてください。"
     nobody: "1人以上選んでください。"
     expired: "ページを開いてから時間が経ちすぎました。もう一度お試しください。"
+    # Somebody else's stopwatch: before joining, and the wait for its start
+    join:
+        join: "参加する"
+        not_with_me: "参加しない"
+        starts: "%name% さんが全員のスタートを押します"
+        own_clock: "それぞれのパズルを、同時にスタート"
+        at_table: "参加者：%count%人"
+        you_are_in: "参加しました。%name% さんが全員のスタートを押します。"
+        get_ready: "ピースを準備してください"
+        leave: "このストップウォッチから抜ける"
+        blocked: "このストップウォッチには、あなたがブロックした人がいます。"
+        full: "このストップウォッチには空きがありません。"
+        own_stopwatch: "自分のストップウォッチを開く"
+        signed_out_title: "同時にパズルを解こう"
+        signed_out_text: "ログインするかアカウントを作成すると、ほかの人と同時に自分の時計がスタートします。"
+        signed_out_note: "アカウントがなくても大丈夫です。コードを見せた人があなたの名前を追加し、代わりにタイムを止められます。"

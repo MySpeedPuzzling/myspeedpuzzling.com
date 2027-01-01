@@ -274,6 +274,7 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
         foreach (['a guest' => null, 'another player' => self::VISITOR, 'the seller' => self::OWNER] as $who => $viewer) {
             $this->signIn($browser, $viewer);
             $this->assertRows($this->page($browser, '/en/marketplace?sort=newest'), $viewer === self::OWNER, false, "the marketplace for {$who}");
+            $this->assertRows($this->page($browser, '/en/marketplace-offers?sort=newest&offset=0'), $viewer === self::OWNER, false, "the marketplace's next offers for {$who}");
         }
 
         // The page of one offer, where a buyer writes to the seller

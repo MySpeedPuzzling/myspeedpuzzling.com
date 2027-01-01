@@ -520,6 +520,11 @@ sending:
       "distribution": "Verteilung"
       "ranking": "Rangliste"
 "stopwatch":
+  # /s/<code>, the address of a shared stopwatch's QR code
+  join:
+    dead_code:
+      title: "Dieser Code ist nicht mehr gültig"
+      text: "Lass dir einen neuen geben."
   # The bell and the phone, after twelve hours
   still_running:
     unnamed: "Deine Stoppuhr läuft schon über 12 Stunden. Puzzelst du noch?"
@@ -28815,3 +28820,19 @@ stopwatch_people:
     not_added: "„%text%“ ist noch nicht hinzugefügt. Tippe auf den Namen unter dem Feld oder leere das Feld."
     nobody: "Wähle mindestens eine Person aus."
     expired: "Die Seite war zu lange offen. Versuche es noch einmal."
+    # Somebody else's stopwatch: before joining, and the wait for its start
+    join:
+        join: "Mitmachen"
+        not_with_me: "Ohne mich"
+        starts: "%name% startet für alle"
+        own_clock: "Jeder für sich, gleicher Start"
+        at_table: "%count% am Tisch"
+        you_are_in: "Du bist dabei. %name% startet für alle."
+        get_ready: "Leg deine Teile bereit"
+        leave: "Diese Stoppuhr verlassen"
+        blocked: "Bei dieser Stoppuhr ist jemand dabei, den du blockiert hast."
+        full: "Bei dieser Stoppuhr ist kein Platz mehr frei."
+        own_stopwatch: "Deine eigene Stoppuhr öffnen"
+        signed_out_title: "Puzzelt zur gleichen Zeit"
+        signed_out_text: "Melde dich an oder erstelle ein Konto, dann startet deine eigene Uhr zusammen mit den anderen."
+        signed_out_note: "Oder puzzle einfach mit: Wer dir den Code zeigt, kann deinen Namen eintragen und deine Zeit für dich stoppen."

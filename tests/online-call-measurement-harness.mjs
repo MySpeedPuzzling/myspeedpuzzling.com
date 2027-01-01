@@ -25,8 +25,62 @@ const received = (id, framesDecoded, framesDropped = 0) => ({ id, kind: 'receive
 
 await scenario('the short run has every step once and stays within 25 minutes', () => {
     const short = measurementPlan('short');
-    assert.deepEqual(short.steps.map((step) => step.key), Object.keys(STEPS));
+    assert.deepEqual(short.steps.map((step) => step.key), Object.keys(STEPS).filter((key) => STEPS[key].onlyIn === null));
+    assert.equal(short.steps.length, 9);
     assert.ok(short.totalMs <= 25 * 60000);
+});
+
+await scenario('the run about the big picture\'s size: as a round asks, with "keep", alone', () => {
+    const sizes = measurementPlan('sizes');
+    assert.deepEqual(sizes.steps.map(({ small, big, keep }) => [small, big, keep]), [[4, true, false], [4, true, true], [0, true, false]]);
+    assert.equal(sizes.totalMs, 9 * 60000);
+});
+
+await scenario('the run on a thin line has one step, and only that one follows our own rules', () => {
+    const rules = measurementPlan('rules');
+    assert.deepEqual(rules.steps.map(({ small, big, keep, ownRules }) => [small, big, keep, ownRules]), [[4, true, true, true]]);
+    assert.equal(rules.totalMs, 3 * 60000);
+    assert.equal(measurementPlan('short').steps.some((step) => step.ownRules), false);
+});
+
+await scenario('a freeze, a late picture and an event are told with their second, also before a step is judged', () => {
+    const log = newLog();
+    const picture = (freezeCount, totalFreezesDuration) => ({ id: 'a', kind: 'received', each: true, counters: { framesDecoded: 1, freezeCount, totalFreezesDuration }, values: { size: '1280x720' } });
+    log.sample(T0 + 5000, { groups: [picture(0, 0)] });
+    log.sample(T0 + 10000, { groups: [picture(2, 0.5)] });
+    log.sample(T0 + 15000, { groups: [picture(2, 0.5)] });
+    log.ring(T0 + 20000);
+    log.ring(T0 + 20450);
+    log.timelapse(T0 + 21000);
+    log.timelapse(T0 + 27000);
+    log.event('camera mute', 0, T0 + 30000);
+    assert.deepEqual(log.toJSON().moments.map(({ s, what }) => `${s} ${what}`), [
+        '10 a received picture froze (1280x720) 2 times, 0.5 s together',
+        '20 a gap in the pictures around a finish, 450 ms',
+        '27 a late time-lapse picture, 6000 ms',
+        '30 camera mute',
+    ]);
+    assert.match(resultText(log.toJSON(), plan), /\n10 s: a received picture froze/);
+});
+
+await scenario('a moment that comes all the time does not fill the result, a run saved before moments goes on', () => {
+    const log = newLog();
+
+    for (let s = 0; s < 5000; s += 1) {
+        log.event('hands up seen', 0, T0 + s * 1000);
+    }
+
+    log.event('hidden', 0, T0 + 5000 * 1000);
+    assert.equal(log.toJSON().moments.length, 61);
+    assert.match(log.toJSON().moments[59].what, /later ones are not kept/);
+    assert.ok(resultText(log.toJSON(), plan).length < 20000);
+
+    const { moments, ...old } = newLog().toJSON();
+    const next = MeasurementLog.fromJSON(old, plan);
+    next.event('hidden', 0, T0);
+    assert.equal(next.toJSON().moments.length, 1);
+    delete old.moments;
+    assert.doesNotThrow(() => resultText(old, plan));
 });
 
 await scenario('the long run is an hour', () => {

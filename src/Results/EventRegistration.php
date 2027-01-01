@@ -47,7 +47,16 @@ readonly final class EventRegistration
         public bool $answersCanChange = false,
         // The event's card leads to "Your registration" (RegistrationPageIsLinked)
         public bool $isPageLinked = false,
+        // Places of whole pairs and teams nobody has a name for yet - taken, and what waiting ones need besides their captain
+        public int $freeTeamPlaces = 0,
+        public int $awaitedTeamPlaces = 0,
     ) {
+    }
+
+    /** Of the event's number of places - with the ones kept for people a team does not know yet */
+    public function placesTaken(): int
+    {
+        return $this->spotsTaken + $this->freeTeamPlaces;
     }
 
     /**
@@ -56,9 +65,9 @@ readonly final class EventRegistration
      */
     public function isFull(): bool
     {
-        $waitingBefore = $this->choice !== null ? $this->waitlistedCount - ($this->isWaitlisted() ? 1 : 0) : 0;
+        $waitingBefore = $this->choice !== null ? $this->waitlistedCount + $this->awaitedTeamPlaces - ($this->isWaitlisted() ? 1 : 0) : 0;
 
-        return $this->capacity !== null && $this->spotsTaken + $waitingBefore >= $this->capacity;
+        return $this->capacity !== null && $this->placesTaken() + $waitingBefore >= $this->capacity;
     }
 
     /**
@@ -153,6 +162,6 @@ readonly final class EventRegistration
             return 0;
         }
 
-        return (int) min(100, round($this->spotsTaken / $this->capacity * 100));
+        return (int) min(100, round($this->placesTaken() / $this->capacity * 100));
     }
 }

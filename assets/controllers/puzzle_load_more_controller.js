@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { session } from '@hotwired/turbo';
+import { askForRows, shownRows } from '../kept_rows.js';
 
 // native_page_refresh.js REFRESH_HOLD (not imported: that module is the apps' own bundle part)
 const HOLD = 'data-msp-refresh-hold';
@@ -47,11 +48,24 @@ const APPENDED = 'data-msp-appended';
  * a puzzle appended by "Show more" that is also on the new page one (the popular window switched to All time, a brand
  * filter) stayed with its old row ("N puzzlers" under All time). A fetched row whose id the grid holds already is
  * skipped: the read-time guard leaving a puzzle out shifts the pages after it, so one row can come twice.
+ *
+ * The marketplace's offers grow the same way (marketplace_offers). There Back asks the server for as many rows as were shown
+ * (kept_rows.js), so with a `kept` target nothing is remembered or loaded again here: after each page the target says how
+ * many rows there are, the component's own size (`grown`: its `page`) follows without a render (a render of the same list shows them
+ * all again), and the next page starts after the rows that are there: an offer sold here has left the list and shifts the rest up,
+ * new ones at its top shift it down - as many as came a second time are counted too, and a page of nothing else goes straight on.
+ * The address names its list. Is it another one for the server (signed out in another tab, a new release), it answers 409 and
+ * the component draws its list itself.
  */
 export default class extends Controller {
-    static targets = ['grid', 'footer', 'button', 'all'];
+    static targets = ['grid', 'footer', 'button', 'all', 'kept'];
 
     loading = false;
+
+    appended = new Set();
+
+    // Rows that came again: the list has become longer above them
+    shifted = 0;
 
     connect() {
         this.watchRenders();
@@ -115,8 +129,12 @@ export default class extends Controller {
 
         this.dropAppended = () => {
             if (this.hasGridTarget) {
-                this.gridTarget.querySelectorAll(`:scope > [${APPENDED}]`).forEach((row) => row.remove());
+                // By id too: a stream puts another element in the place of an offer that was reserved
+                [...this.gridTarget.children].filter((row) => row.hasAttribute(APPENDED) || this.appended.has(row.id)).forEach((row) => row.remove());
             }
+
+            this.appended.clear();
+            this.shifted = 0;
         };
 
         import('@symfony/ux-live-component')
@@ -150,7 +168,7 @@ export default class extends Controller {
     }
 
     remember() {
-        if (this.restoreKey && this.pages > 0) {
+        if (this.restoreKey && this.pages > 0 && !this.hasKeptTarget) {
             this.write({ pages: this.pages, all: this.all === true, y: window.scrollY });
         }
     }
@@ -178,6 +196,10 @@ export default class extends Controller {
     }
 
     read() {
+        if (this.hasKeptTarget) {
+            return null;
+        }
+
         try {
             return JSON.parse(sessionStorage.getItem(this.restoreKey) ?? 'null');
         } catch {
@@ -191,6 +213,46 @@ export default class extends Controller {
         } catch {
             // Storage full or blocked: Back shows page one, as before
         }
+    }
+
+    // How far down the list the page has come
+    reached() {
+        return this.rows() + this.shifted;
+    }
+
+    rows() {
+        return [...this.gridTarget.children].filter((row) => row.id !== '' && row.getAttribute('role') !== 'separator').length;
+    }
+
+    afterTheRows(href) {
+        const url = new URL(href, location.href);
+        url.searchParams.set('offset', String(this.reached()));
+
+        return url.href;
+    }
+
+    // Inside the target, never its attribute: a render replaces what is in it, but lays a script's attributes back
+    keep({ keptRows, grown }) {
+        const said = this.keptTarget.querySelector('[data-kept-rows]')?.dataset.keptRows ?? keptRows;
+        const mark = document.createElement('span');
+        mark.dataset.keptRows = JSON.stringify({ ...JSON.parse(said), rows: this.reached() });
+        this.keptTarget.replaceChildren(mark);
+        this.grow(grown);
+    }
+
+    grow(sizes) {
+        Object.entries(sizes).forEach(([name, size]) => this.component?.set(name, size));
+    }
+
+    // What nobody but the server may know of the list goes along in a header, never in the address
+    request() {
+        const options = { headers: { 'Accept': 'application/json' }, signal: this.asking.signal };
+
+        if (this.hasKeptTarget) {
+            askForRows(options, shownRows(this.keptTarget));
+        }
+
+        return options;
     }
 
     // The grid's hidden mark of the appended pages (created at the first one)
@@ -272,6 +334,7 @@ export default class extends Controller {
             this.restoreKey = this.keyForHere();
         }
 
+        let goesOn = false;
         this.loading = true;
         this.buttons().forEach((button) => {
             button.setAttribute('aria-busy', 'true');
@@ -288,10 +351,13 @@ export default class extends Controller {
             }
 
             const asking = this.asking = new AbortController();
-            const response = await fetch(url, {
-                headers: { 'Accept': 'application/json' },
-                signal: asking.signal,
-            });
+            const response = await fetch(this.hasKeptTarget ? this.afterTheRows(url) : url, this.request());
+
+            if (response.status === 409 && this.component) {
+                this.grow((await response.json()).grown);
+                await this.component.render();
+                return;
+            }
 
             if (!response.ok) {
                 return;
@@ -299,22 +365,36 @@ export default class extends Controller {
 
             const data = await response.json();
 
+            // A filter was chosen meanwhile: these rows are of the list before
+            await this.renderDone();
+            if (asking.signal.aborted || tapped()?.dataset.nextUrl !== url) {
+                return;
+            }
+
             const page = document.createElement('template');
             page.innerHTML = data.html;
             // A row the list shows already (the read-time guard left a puzzle out of an earlier page, the next one shifted
             // by it) is not shown twice - ids stay unique
             const shown = new Set([...this.gridTarget.children].map((row) => row.id).filter((id) => id !== ''));
+            const before = this.rows();
+            let again = 0;
             [...page.content.children].forEach((row) => {
                 if (row.id !== '' && shown.has(row.id)) {
+                    again += row.getAttribute('role') === 'separator' ? 0 : 1;
                     row.remove();
                     return;
                 }
                 shown.add(row.id);
+                this.appended.add(row.id);
                 row.setAttribute(APPENDED, '');
             });
             this.gridTarget.append(page.content);
             this.pages = (this.pages ?? 0) + 1;
-            if (window.isNativeApp) {
+            if (this.hasKeptTarget) {
+                this.shifted += again;
+                goesOn = again > 0 && this.rows() === before && data.hasMore;
+                this.keep(data);
+            } else if (window.isNativeApp) {
                 this.holdMark().setAttribute(HOLD, String(this.pages));
             }
 
@@ -345,6 +425,10 @@ export default class extends Controller {
             this.asking = null;
             this.loading = false;
             this.ready();
+        }
+
+        if (goesOn) {
+            await this.loadFrom(tapped);
         }
     }
 }

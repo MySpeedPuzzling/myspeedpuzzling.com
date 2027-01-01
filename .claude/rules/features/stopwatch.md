@@ -57,6 +57,10 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   moment for both. Pinned by `StopwatchSyncScriptTest` - extend the harness for any change to timing or sending.
 - **Still running** (12 hours, once, 8-22 by the player's clock, never older than 30 hours): `GetForgottenStopwatches`,
   `RemindOfRunningStopwatches`, docs/features/stopwatch.md "Still running".
+- **`/s/<token>`** (`stopwatch_join`) and joining (docs "Joining"): the token is a secret, never in a message, a log or a live
+  update; the apps know the address from 1.6.0. Every refusal has the words of a code that never was; a new reason goes into
+  `GetStopwatchToJoin` and `JoinStopwatchHandler` both. Whoever changes a shared stopwatch tells the others through `StopwatchNews`
+  (ids only), after `isShared()`.
 - **The card on the apps' lock screen** (1.6.0, docs/features/mobile-apps/lock-screen.md): after every change `_tell(cause, …)` once the tap is in the
   outbox - a new way to change a stopwatch calls it too. Never wait for the app; a noted tap goes through `_doNotedTap()`. Pinned by `LiveCardScriptTest`.
 - **Other phones' cards** (push-notifications.md "Lock screen cards"): every method of `Stopwatch` that changes it records `StopwatchChanged`, a new

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\ParticipantImportPreviewStale;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\SheetChangesetIdTaken;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetParticipantsSheetVersion;
@@ -31,6 +32,7 @@ use SpeedPuzzling\Web\Services\ParticipantsSheet\Plan\SheetPlan;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\SheetChangesPlanner;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\Undo\ApprovalUndo;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\Undo\ApprovalUndoOutcome;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\SheetChangeGroup;
 use SpeedPuzzling\Web\Value\SheetChangeStatus;
@@ -71,6 +73,7 @@ readonly final class ApplyParticipantSheetChangesHandler
         private ClockInterface $clock,
         private OnlinePersonalLinks $onlinePersonalLinks,
         private MessageBusInterface $messageBus,
+        private WholeTeamRounds $wholeTeamRounds,
     ) {
     }
 
@@ -78,6 +81,7 @@ readonly final class ApplyParticipantSheetChangesHandler
      * @throws CompetitionNotFound
      * @throws SheetChangesetIdTaken the id belongs to a change set of another event - nothing changed
      * @throws ParticipantImportPreviewStale something the plan names vanished outside the event's lock - nothing changed
+     * @throws WholeTeamsRegistered a team size changed while pairs or teams are registered as a whole - nothing changed
      */
     public function __invoke(ApplyParticipantSheetChanges $message): AppliedParticipantSheetChanges
     {
@@ -123,6 +127,11 @@ readonly final class ApplyParticipantSheetChangesHandler
             );
         }
 
+        foreach ($plan->teamSizes as $roundId => $teamSize) {
+            $round = $this->roundRepository->get($roundId);
+            $this->wholeTeamRounds->assertTeamMayChange($round, $round->category, $teamSize);
+        }
+
         $groups = $undo === ApprovalUndoOutcome::NothingKept ? array_map(self::withPlaceNotMovedBack(...), $plan->groups) : $plan->groups;
         $approval = $isAlone ? array_first($plan->approvals) : null;
         $approvalBefore = $approval !== null ? $this->approvalUndo->noteBefore($competition, $approval) : null;
@@ -135,7 +144,9 @@ readonly final class ApplyParticipantSheetChangesHandler
 
         foreach ($plan->teamSizes as $roundId => $teamSize) {
             // Validated by the planner (TEAM_SIZE_MIN..TEAM_SIZE_MAX or null, team rounds of this event only)
-            $this->roundRepository->get($roundId)->changeTeamSize($teamSize);
+            $round = $this->roundRepository->get($roundId);
+            $round->changeTeamSize($teamSize);
+            $this->wholeTeamRounds->followTeam($round);
         }
 
         // The version after this write needs the write in the database - inside the middleware's transaction, still

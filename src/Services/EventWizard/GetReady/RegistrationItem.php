@@ -33,7 +33,7 @@ readonly final class RegistrationItem implements GetReadyItem
             linkKey: 'event_wizard.get_ready.link.manage',
             noteKey: $facts->capacity !== null ? 'event_wizard.get_ready.places_taken' : 'event_wizard.get_ready.registered',
             noteParameters: $facts->capacity !== null
-                ? ['%taken%' => $facts->participantsGoing, '%capacity%' => $facts->capacity]
+                ? ['%taken%' => $facts->participantsGoing + $facts->freeTeamPlaces, '%capacity%' => $facts->capacity]
                 : ['%count%' => $facts->participantsGoing],
         );
     }

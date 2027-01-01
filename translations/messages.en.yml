@@ -582,6 +582,11 @@ puzzle_times:
             ranking: "Rankings"
 
 stopwatch:
+    # /s/<code>, the address of a shared stopwatch's QR code
+    join:
+        dead_code:
+            title: "This code is no longer valid"
+            text: "Ask for a new one."
     # The bell and the phone, after twelve hours
     still_running:
         unnamed: "Your stopwatch passed 12 hours. Still puzzling?"
@@ -29079,3 +29084,19 @@ stopwatch_people:
     not_added: "“%text%” is not added yet. Tap the name under the field, or clear the field."
     nobody: "Choose at least one person."
     expired: "The page was open too long. Try again."
+    # Somebody else's stopwatch: before joining, and the wait for its start
+    join:
+        join: "Join"
+        not_with_me: "Not with me"
+        starts: "%name% starts for everybody"
+        own_clock: "Each on their own, same start"
+        at_table: "%count% at the table"
+        you_are_in: "You are in. %name% starts for everybody."
+        get_ready: "Get your pieces ready"
+        leave: "Leave this stopwatch"
+        blocked: "Somebody you blocked is in this stopwatch."
+        full: "There is no room left in this stopwatch."
+        own_stopwatch: "Open your own stopwatch"
+        signed_out_title: "Puzzle at the same time"
+        signed_out_text: "Sign in or create an account, and your own clock starts together with the others."
+        signed_out_note: "Or just puzzle: whoever shows you the code can add your name and stop your time for you."

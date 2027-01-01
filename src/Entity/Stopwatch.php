@@ -221,6 +221,59 @@ class Stopwatch implements EntityWithEvents
     }
 
     /**
+     * Is there anybody whose own phone follows it. A list of names alone changes nothing
+     */
+    public function isShared(): bool
+    {
+        return $this->kind !== StopwatchKind::Own;
+    }
+
+    /**
+     * May somebody else join it now. One that has started cannot be joined yet: their own clock would have to begin with it
+     */
+    public function canBeJoined(): bool
+    {
+        return $this->kind === StopwatchKind::Each && $this->status === StopwatchStatus::NotStarted;
+    }
+
+    /**
+     * No StopwatchChanged here and in closeJoining(): that is for the card on the lock screen, which shows the time and no code
+     */
+    public function openJoining(string $nonce, string $tokenHash, DateTimeImmutable $until): void
+    {
+        $this->joinNonce = $nonce;
+        $this->joinTokenHash = $tokenHash;
+        $this->joinTokenExpiresAt = $until;
+    }
+
+    /**
+     * The code shown so far lets nobody in any more, the next one is another
+     */
+    public function closeJoining(): void
+    {
+        $this->joinNonce = null;
+        $this->joinTokenHash = null;
+        $this->joinTokenExpiresAt = null;
+    }
+
+    public function isOpenedBy(string $tokenHash, DateTimeImmutable $now): bool
+    {
+        return $this->joinTokenHash !== null
+            && hash_equals($this->joinTokenHash, $tokenHash)
+            && $this->joinTokenExpiresAt > $now;
+    }
+
+    /**
+     * "Back to 0:00" goes on with a new stopwatch of the same kind. Its code is a new one
+     */
+    public function takesAfter(self $old): void
+    {
+        $this->name = $old->name;
+        $this->kind = $old->kind;
+        $this->countdownSeconds = $old->countdownSeconds;
+    }
+
+    /**
      * How many laps it has - a Stop or Continue names the lap it was tapped on, so one sent twice changes nothing twice
      */
     public function lapCount(): int

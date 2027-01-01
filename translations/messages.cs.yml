@@ -571,6 +571,11 @@ puzzle_result:
       "distribution": "Rozložení časů"
       "ranking": "Pořadí"
 "stopwatch":
+  # /s/<code>, the address of a shared stopwatch's QR code
+  join:
+    dead_code:
+      title: "Tento kód už neplatí"
+      text: "Požádej o nový."
   # The bell and the phone, after twelve hours
   still_running:
     unnamed: "Tvoje stopky běží už přes 12 hodin. Pořád skládáš?"
@@ -28815,3 +28820,19 @@ stopwatch_people:
     not_added: "„%text%“ zatím není přidané. Klepni na jméno pod polem, nebo pole vymaž."
     nobody: "Vyber aspoň jednoho člověka."
     expired: "Stránka byla otevřená moc dlouho. Zkus to znovu."
+    # Somebody else's stopwatch: before joining, and the wait for its start
+    join:
+        join: "Přidat se"
+        not_with_me: "Beze mě"
+        starts: "%name% odstartuje všem"
+        own_clock: "Každý sám za sebe, stejný start"
+        at_table: "U stolu: %count%"
+        you_are_in: "Jsi ve hře. %name% odstartuje všem."
+        get_ready: "Připrav si dílky"
+        leave: "Opustit tyto stopky"
+        blocked: "V těchto stopkách je někdo, koho blokuješ."
+        full: "V těchto stopkách už není volné místo."
+        own_stopwatch: "Otevřít vlastní stopky"
+        signed_out_title: "Skládejte ve stejnou chvíli"
+        signed_out_text: "Přihlas se nebo si vytvoř účet a tvůj čas poběží od stejné chvíle jako ostatním."
+        signed_out_note: "Nebo prostě skládej: kdo ti kód ukázal, může přidat tvoje jméno a zastavit čas za tebe."

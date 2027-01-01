@@ -37,13 +37,30 @@ readonly final class RoundRegistrant
         public bool $isOnlyWaiting,
         // On the event's waitlist: a place in the round takes one of the event's too
         public bool $hasNoSpot = false,
+        // The pair or team they are in or wait with, where one person registers the whole one - it is paid once for everybody
+        public null|RegisteredTeam $team = null,
     ) {
+        $paidWith = $payment ?? $team?->payment();
         $this->status = match (true) {
             $waitlistPosition !== null => RegistrationStatus::Waitlisted,
-            $payment !== null => RegistrationStatus::Paid,
+            $paidWith !== null => RegistrationStatus::Paid,
             default => RegistrationStatus::Reserved,
         };
-        $this->paidAt = $payment?->paidAt;
+        $this->paidAt = $paidWith?->paidAt;
+    }
+
+    /**
+     * What is lost when they leave the round: their own payment - and the one of a pair or team that ends without them
+     */
+    public function paymentLostWithIt(): null|RoundPayment
+    {
+        return $this->payment ?? ($this->team?->people === 1 ? $this->team->ownPayments[0] ?? null : null);
+    }
+
+    /** Spots of the event a place in the round takes */
+    public function spotsNeeded(): int
+    {
+        return ($this->hasNoSpot ? 1 : 0) + ($this->isWaiting() && $this->team !== null ? max(0, $this->team->places - 1) : 0);
     }
 
     public function isWaiting(): bool

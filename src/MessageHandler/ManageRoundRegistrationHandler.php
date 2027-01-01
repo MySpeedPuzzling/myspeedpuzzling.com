@@ -117,8 +117,14 @@ readonly final class ManageRoundRegistrationHandler
             default => $theirs->payments(),
         };
 
-        if ($payments !== []) {
-            $this->roundRegistrations->takePaymentsBack($participant, $theirs, $payments, $now);
+        // Of a pair or team registered as a whole: everything that pays for it, or it would still be paid
+        $ofTeams = array_merge(...array_map(
+            static fn (RoundRegistrant $registrant): array => $registrant->team->payments ?? [],
+            $here !== null ? [$here] : ($message->onlyPaidAhead ? [] : array_values($theirs->places())),
+        ));
+
+        if ($payments !== [] || $ofTeams !== []) {
+            $this->roundRegistrations->takePaymentsBack($participant, $theirs, $payments, $now, $ofTeams);
         }
     }
 
@@ -131,7 +137,26 @@ readonly final class ManageRoundRegistrationHandler
 
         if ($rounds !== []) {
             $this->roundRegistrations->markPaid($participant, $rounds, $now);
-            $this->registrationMailer->sendRoundsOf($participant, RegistrationEmail::Paid, $rounds);
+            $this->tellWhoPaid($participant, $places, $rounds);
+        }
+    }
+
+    /**
+     * A pair or team registered as a whole is paid by its captain, whoever of it the organiser had in front of them
+     *
+     * @param array<string, RoundRegistrant> $places
+     * @param non-empty-list<CompetitionRound> $rounds
+     */
+    private function tellWhoPaid(CompetitionParticipant $participant, array $places, array $rounds): void
+    {
+        $paidBy = [];
+
+        foreach ($rounds as $round) {
+            $paidBy[$places[$round->id->toString()]->team->captainParticipantId ?? $participant->id->toString()][] = $round;
+        }
+
+        foreach ($paidBy as $participantId => $theirs) {
+            $this->registrationMailer->sendRoundsOf($this->participantRepository->get((string) $participantId), RegistrationEmail::Paid, $theirs);
         }
     }
 

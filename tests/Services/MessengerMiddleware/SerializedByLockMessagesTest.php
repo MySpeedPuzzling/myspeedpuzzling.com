@@ -291,6 +291,7 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Tests\MessageHandler\SetUpOnlineEveningHandlerTest;
 use SpeedPuzzling\Web\Value\StandingRules;
+use SpeedPuzzling\Web\Value\WholeTeamActor;
 use SplFileInfo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -1055,14 +1056,24 @@ final class SerializedByLockMessagesTest extends TestCase
             return 'does not implement SerializedByLock';
         }
 
-        if ($class->hasProperty('competitionId') === false) {
+        // The event is a part of who acts (registration.md "One person registers the whole pair or team")
+        $hasActor = $class->hasProperty('actor') && (string) $class->getProperty('actor')->getType() === WholeTeamActor::class;
+
+        if ($hasActor === false && $class->hasProperty('competitionId') === false) {
             return 'has no competitionId to lock the event by';
         }
 
         // Only competitionId is set - lockKey() must not need anything else
         $message = $class->newInstanceWithoutConstructor();
         $competitionId = Uuid::uuid7()->toString();
-        Closure::bind(static function (object $message) use ($competitionId): void {
+        Closure::bind(static function (object $message) use ($competitionId, $hasActor): void {
+            if ($hasActor) {
+                /** @phpstan-ignore property.notFound */
+                $message->actor = new WholeTeamActor($competitionId, Uuid::uuid7()->toString(), null);
+
+                return;
+            }
+
             /** @phpstan-ignore property.notFound */
             $message->competitionId = $competitionId;
         }, null, $messageClass)($message);

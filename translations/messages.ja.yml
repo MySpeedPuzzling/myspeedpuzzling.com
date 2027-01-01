@@ -6739,6 +6739,202 @@ registration_teammate:
             wish_team_full: "%team%はすでに満員です。その間に最後の枠が埋まりました。"
 
 # "Put 4 pairs together" in the participants sheet: the pairs and teams people wished for at the registration, confirmed by the organisers
+
+# One person registers the whole pair or team (docs/features/competitions-management/registration.md)
+whole_team:
+    your:
+        pair: "あなたのペア"
+        team: "あなたのチーム"
+    not_any_more: "この操作はもうできません"
+    form:
+        one_registers:
+            duo: "ペア - 1人が2人分を登録します"
+            team: "チーム - 1人が全員分を登録します"
+        left:
+            pair: "[0,Inf[残り%count%ペア"
+            team: "[0,Inf[残り%count%チーム"
+        bar:
+            pair: "1ペア（%count%枠）"
+            team: "1チーム（%count%枠）"
+        bar_waits:
+            pair: "1ペア（キャンセル待ち）"
+            team: "1チーム（キャンセル待ち）"
+        added:
+            pair: "ラウンドの下に「%round%」のペアを入力できます。"
+            team: "ラウンドの下に「%round%」のチームを入力できます。"
+        takes_all:
+            pair: "ペアで2枠を使います。相手が決まっていなければ、後から追加できます。"
+            team: "チームで%count%枠すべてを使います。決まっていない人は後から追加できます。"
+        somebody_else:
+            pair: "相手が2人分を登録する場合は、あなた用のリンクを送ってもらってください。"
+            team: "ほかの人がチームを登録する場合は、あなた用のリンクを送ってもらってください。"
+        who: "一緒に出る人"
+        only_who_knows: "了解を得た人だけを書いてください。名前はイベントの公開リストに載ります。"
+        place_of_team: "「あなたの登録」で取り消せます"
+    card:
+        you: "あなた"
+        name_it:
+            pair: "ペアに名前をつける"
+            team: "チームに名前をつける"
+        change_name:
+            pair: "ペアの名前を変更"
+            team: "チームの名前を変更"
+        waits:
+            pair: "ペアはキャンセル待ちです。2枠が同時に確保されます。それまで相手の名前はイベントのリストに載りません。"
+            team: "チームはキャンセル待ちです。%count%枠が同時に確保されます。それまでほかの人の名前はイベントのリストに載りません。"
+        link_of: "%name%さん用のリンク"
+        send_link: "リンクを送る"
+        free:
+            pair: "パートナーの枠が空いています"
+            team: "%number%番目の枠が空いています"
+        organisers:
+            pair: "主催者がペアを管理しています。"
+            team: "主催者がチームを管理しています。"
+        pays:
+            pair: "2人分の支払いは%name%さんが担当します。"
+            team: "チーム全員分の支払いは%name%さんが担当します。"
+        change_people:
+            pair: "ペアを変更"
+            team: "チームを変更"
+        hand_over:
+            pair: "ペアの管理を引き継ぐ"
+            team: "チームの管理を引き継ぐ"
+        cancel:
+            pair: "ペアの登録を取り消す"
+            team: "チームの登録を取り消す"
+        leave:
+            pair: "ペアから抜ける"
+            team: "チームから抜ける"
+        to_pay: "全員分の未払い：%rounds%"
+        to_pay_for_all: "全員分をまとめて支払うラウンド：%rounds%"
+    state:
+        captain_pair: "ペアの管理担当"
+        captain_team: "チームの管理担当"
+        taken: "枠を受け取り済み"
+        not_used: "リンク未使用"
+        asked: "お知らせで確認中"
+    end:
+        question:
+            pair: "ペアの登録をどうしますか？"
+            team: "チームの登録をどうしますか？"
+        next:
+            pair: "%name%さんがペアを管理する"
+            team: "%name%さんがチームを管理する"
+        next_help:
+            pair: "あなたは抜け、ペアの2枠と支払いはそのまま残ります。"
+            team: "あなたは抜け、チームの%count%枠と支払いはそのまま残ります。"
+        all:
+            pair: "ペア全体を取り消す"
+            team: "チーム全体を取り消す"
+        all_help:
+            pair: "あなたと%names%さんは枠を失います。"
+            team: "全員が枠を失います（%names%さんも含む）。"
+        all_alone:
+            pair: "ペアの2枠を返します。"
+            team: "チームの枠をすべて返します。"
+        paid:
+            pair: "支払い済みです。返金は主催者にお問い合わせください。"
+            team: "支払い済みです。返金は主催者にお問い合わせください。"
+        go_on: "続ける"
+        stay:
+            pair: "ペアに残る"
+            team: "チームに残る"
+        leave_yes:
+            pair: "はい、ペアから抜ける"
+            team: "はい、チームから抜ける"
+        all_yes:
+            pair: "はい、ペア全体を取り消す"
+            team: "はい、チーム全体を取り消す"
+        leave_text:
+            pair: "あなたの枠が空き、%name%さんがほかの人に渡せます。ペアの登録は残ります。"
+            team: "チームのあなたの枠が空き、%name%さんがほかの人に渡せます。チームの登録は残ります。"
+        leave_text_organisers:
+            pair: "あなたの枠が空きます。ペアの登録は残ります。"
+            team: "チームのあなたの枠が空きます。チームの登録は残ります。"
+        with_everything: "あなたが管理しているペアやチームの登録は残ります。以後は枠を受け取った人が管理し、いなければ主催者が管理します。"
+        stayed: "ほかの変更は保存されました。ペアまたはチームは、その間に変更があったため元のままです。もう一度確認してください。"
+    person:
+        text: "%name%さんに送ってください。このリンクから自分の枠を受け取れます。"
+        text_questions: "%name%さんに送ってください。このリンクから自分の枠を受け取り、主催者の質問に自分で答えられます。"
+        only_for: "%name%さん専用です。開いた人は誰でも枠を受け取れます。"
+        in_their_bell: "お知らせでも確認しています。"
+        no_link: "%name%さん用のリンクはもうありません。"
+        answer: "%name%さんの代わりに答える"
+        answer_text: "%name%さんが枠を受け取るまで代わりに答えられます。その後は本人が回答を確認・変更でき、あなたには表示されません。"
+        person_name: "名前を変更"
+        link_stays: "リンクは変わりません。"
+        name_corrected: "この名前は主催者が修正しました。変更が必要な場合は主催者にお問い合わせください。"
+        take_off:
+            pair: "%name%さんをペアから外す"
+            team: "%name%さんをチームから外す"
+        take_off_text:
+            pair: "名前はイベントのリストから消え、リンクは使えなくなり、ペアの枠が空きます。"
+            team: "名前はイベントのリストから消え、リンクは使えなくなり、チームの枠が空きます。"
+        take_off_yes: "はい、外す"
+    hand_over:
+        question:
+            pair: "これから誰がペアを管理しますか？"
+            team: "これから誰がチームを管理しますか？"
+        stay:
+            pair: "あなたはペアに残ります。"
+            team: "あなたはチームに残ります。"
+    done:
+        added: "追加しました。リンクを送ってください。"
+        added_picked: "追加しました。お知らせでも確認しています。リンクを送ることもできます。"
+        saved: "保存しました。"
+        taken_off: "%name%さんをリストから外しました。枠が空きました。"
+        handed_over: "引き継ぎました。"
+        left_pair: "ペアから抜けました。"
+        left_team: "チームから抜けました。"
+        cancelled_pair: "ペア全体の登録を取り消しました。"
+        cancelled_team: "チーム全体の登録を取り消しました。"
+        not_playing: "完了しました。名前はリストから外れ、枠が空きました。"
+    link:
+        registered_you:
+            pair: "%name%さんがあなたをペアに登録しました。"
+            team: "%name%さんがあなたをチームに登録しました。"
+        registered:
+            pair: "あなたはペアに登録されています。"
+            team: "あなたはチームに登録されています。"
+        a_pair: "名前のないペア"
+        a_team: "名前のないチーム"
+        in_it:
+            pair: "ペア：%names%"
+            team: "チーム：%names%"
+        take: "枠を受け取る"
+        take_with_account: "枠を受け取るには、ログインするかアカウントを作成してください。"
+        public_name: "あなたの名前はイベントの公開リストに載っています。枠を受け取ると、自分で管理できます。"
+        not_playing: "参加しません"
+        not_playing_question:
+            pair: "%name%さんは「%event%」に参加しませんか？名前はリストから外れ、ペアの枠が空きます。"
+            team: "%name%さんは「%event%」に参加しませんか？名前はリストから外れ、チームの枠が空きます。"
+        not_playing_back:
+            captain: "%name%さんに伝わります。気が変わったら、新しいリンクを送ってもらってください。"
+            organisers: "気が変わったら、主催者に連絡してください。"
+        not_playing_yes: "はい、参加しません"
+        not_me: "これは私ではありません"
+    bell:
+        registered_pair: "%name%さんがあなたをペアに登録しました"
+        registered_team: "%name%さんがあなたをチームに登録しました"
+        cancelled_pair: "%name%がペアの登録を取り消しました：%event%「%round%」。あなたの枠はなくなりました。"
+        cancelled_team: "%name%がチームの登録を取り消しました：%event%「%round%」。あなたの枠はなくなりました。"
+        handed_over_pair: "これからはあなたがペアを管理します：%event%「%round%」。%name%から引き継ぎました。"
+        handed_over_team: "これからはあなたがチームを管理します：%event%「%round%」。%name%から引き継ぎました。"
+    refusal:
+        not_in_team: "このペアまたはチームには、もう入っていません。"
+        not_captain: "現在はほかの人が管理しています。変更できるのはその人だけです。"
+        closed: "もう変更できません。主催者にお問い合わせください。"
+        name_missing: "名前を入力してください。"
+        name_invalid: "保存できない文字が含まれている名前があります。もう一度入力してください。"
+        name_too_long: "長すぎる名前があります。"
+        no_free_place: "人数が枠の数を超えています。"
+        already_in: "この名前はすでに入っています。"
+        not_yours: "この枠は本人または主催者が管理しています。"
+        taken: "この枠はすでにアカウントで受け取られています。「あなたの登録」から取り消せます。"
+        in_another_team: "このラウンドでは、すでに別のペアまたはチームに入っています。"
+        nobody_to_hand_to: "この人は枠を受け取っていないか、抜けています。別の人を選んでください。"
+        unanswered: "その間に枠を受け取った人がいます。ペアまたはチームをどうするか選んでください。"
+
 registration_together:
     put_pair: "[0,Inf[ペアを%count%組つくる"
     put_team: "[0,Inf[チームを%count%組つくる"
@@ -6880,6 +7076,9 @@ round_registration:
         team: "%name%があなたのチームから抜けました：%event%「%round%」"
         event: "%name%が複数のラウンドであなたのペアやチームから抜けました：%event%"
         somebody: "だれか"
+        # Of a pair or team they registered as a whole
+        whole_pair: "%name%は参加しません。ペアの枠が空いています：%event%「%round%」"
+        whole_team: "%name%は参加しません。チームの枠が空いています：%event%「%round%」"
     # Somebody named the reader as a teammate: the bell and the notice on "Your registration"
     named:
         told: "%name%さんがあなたをチームメイトに挙げました"
@@ -6951,6 +7150,7 @@ round_registration:
         change: "ラウンドを変更"
         add_or_change: "ラウンドを追加・変更"
         change_name: "名前を変更"
+        change_my_name: "自分の名前を変更"
         on_offer: "{1}選べるラウンドは1つです。|[0,Inf[選べるラウンドは%count%つです。"
         with_places: "{0}すべて満員です。キャンセル待ちに登録できます。|{1}そのうち1つに空きがあります。|[2,Inf[そのうち%count%つに空きがあります。"
         none_on_offer: "現在、登録できるラウンドはありません。"
@@ -11232,6 +11432,7 @@ participants_sheet_delete_name:
     ranking: "ランキング %where%"
     league_entrant: "リーグ %where%"
     guest_registration: "未確認の参加登録（%where%）"
+    named_in_guest_registration: "未確認の登録に記入された名前（%where%）"
     named_at_registration: "登録時にパートナーとして記入（%where%）"
     asked_for_in_team: "ペア・チームへの希望（%where%）"
     waiting_team: "空きを待っているペア・チーム（%where%）"
@@ -20354,7 +20555,7 @@ participant_claim_link:
     page:
         title: "MySpeedPuzzling プロフィールを連携"
         not_valid: "このリンクは使えなくなりました"
-        not_valid_help: "主催者に新しいリンクを依頼してください。"
+        not_valid_help: "リンクをくれた方に、新しいリンクを依頼してください。"
         too_many: "短時間に試行が多すぎます"
         too_many_help: "1分ほど待ってから、もう一度リンクを開いてください。"
         draft_team: "このリンクはイベントが公開されると使えるようになります。"

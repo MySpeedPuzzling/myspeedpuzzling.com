@@ -13,6 +13,7 @@ use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationNamedPuzzler;
+use SpeedPuzzling\Web\Entity\CompetitionTeamPlace;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\PartnerListing;
@@ -89,6 +90,11 @@ readonly final class NotificationRepository
             ->andWhere(sprintf(
                 'NOT EXISTS (SELECT 1 FROM %s person JOIN person.answer answer JOIN answer.participant theirs WHERE person.player = n.player AND theirs.player = n.actorPlayer AND theirs.competition = asker.competition AND theirs.deletedAt IS NULL)',
                 CompetitionRegistrationNamedPuzzler::class,
+            ))
+            // "Ann registered you for their team": as long as the place waits for them
+            ->andWhere(sprintf(
+                'NOT EXISTS (SELECT 1 FROM %s place JOIN place.registration registration JOIN place.participant written WHERE place.askedPlayer = n.player AND registration.round = n.targetCompetitionRound AND written.player IS NULL AND written.deletedAt IS NULL)',
+                CompetitionTeamPlace::class,
             ))
             ->setParameter('type', NotificationType::NamedAsTeammate)
             ->setParameter('competition', $competitionId)

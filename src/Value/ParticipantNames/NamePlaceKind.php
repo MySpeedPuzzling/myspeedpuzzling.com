@@ -19,6 +19,7 @@ enum NamePlaceKind: string
     case Ranking = 'ranking';
     case LeagueEntrant = 'league_entrant';
     case GuestRegistration = 'guest_registration';
+    case NamedInGuestRegistration = 'named_in_guest_registration';
     case NamedAtRegistration = 'named_at_registration';
     case AskedForInTeam = 'asked_for_in_team';
     case WaitingTeam = 'waiting_team';

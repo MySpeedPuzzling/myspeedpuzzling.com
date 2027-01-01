@@ -38,11 +38,16 @@ readonly final class ParticipantLinksOfDeletedAccount
      *    online-competition evidence photos go after the commit (the ids returned, DeletePlayerHandler);
      * 3. every row lets go of the account - the organiser's rows and self-joined ones holding official data stay on the
      *    list, unlinked, with nothing of the link left (a claim token only when the link was made with it - R6).
+     *
+     * Somebody whom a captain wrote down (ParticipantSource::TeamRegistration) is on no list of the organisers' either: their
+     * row goes like a self-joined one, also where the account was only picked and never took the place ($withTheirName), and so
+     * does the name in a pair or team that still waits.
+     *
+     * @param list<string> $withTheirName participants without the account who carry its name, removed already
+     *
+     * @return list<string> the participants emptied of everything personal
      */
-    /**
-     * @return list<string> the self-joined participants emptied of everything personal
-     */
-    public function release(string $playerId): array
+    public function release(string $playerId, array $withTheirName = []): array
     {
         $conn = $this->database;
         $now = $this->clock->now()->format('Y-m-d H:i:s');
@@ -101,6 +106,25 @@ SQL,
             ['p' => $playerId],
         );
 
+        // Written down with the account picked, in a pair or team that waits for its places
+        $conn->executeStatement(
+            <<<SQL
+UPDATE competition_team_registration registration
+SET teammates = (
+    SELECT COALESCE(jsonb_agg(teammate.said ORDER BY teammate.place), '[]'::jsonb)
+    FROM jsonb_array_elements(registration.teammates) WITH ORDINALITY AS teammate(said, place)
+    WHERE teammate.said ->> 'player' IS DISTINCT FROM :p
+)
+WHERE registration.team_id IS NULL AND registration.teammates @> jsonb_build_array(jsonb_build_object('player', CAST(:p AS text)))
+SQL,
+            ['p' => $playerId],
+        );
+
+        // What a captain answered for somebody who never took the place
+        foreach ($withTheirName !== [] ? ['competition_registration_answer', 'competition_registration_change'] : [] as $table) {
+            $conn->executeStatement(sprintf('DELETE FROM %s WHERE participant_id IN (:ids)', $table), ['ids' => $withTheirName], ['ids' => ArrayParameterType::STRING]);
+        }
+
         $holdsOfficialData = OfficialResultsGuard::sqlParticipantHoldsOfficialData('cp');
 
         /** @var list<string> $erasedIds */
@@ -122,12 +146,13 @@ SET deleted_at = COALESCE(cp.deleted_at, CAST(:now AS timestamp)),
     answers_reminded_at = NULL,
     answer_reminders = 0,
     answer_reminders_refused_at = NULL
-WHERE cp.player_id = :p
-    AND cp.source = :selfJoined
+WHERE (cp.player_id = :p OR cp.id IN (:withTheirName))
+    AND cp.source IN (:notTheOrganisers)
     AND NOT {$holdsOfficialData}
 RETURNING cp.id
 SQL,
-            ['p' => $playerId, 'selfJoined' => ParticipantSource::SelfJoined->value, 'now' => $now],
+            ['p' => $playerId, 'withTheirName' => $withTheirName, 'notTheOrganisers' => [ParticipantSource::SelfJoined->value, ParticipantSource::TeamRegistration->value], 'now' => $now],
+            ['withTheirName' => ArrayParameterType::STRING, 'notTheOrganisers' => ArrayParameterType::STRING],
         )->fetchFirstColumn();
 
         if ($erasedIds !== []) {

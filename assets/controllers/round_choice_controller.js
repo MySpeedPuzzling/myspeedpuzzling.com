@@ -11,7 +11,7 @@ const PLACE_KEY = 'round-choice-place';
  * Without JavaScript every round, the question and an enabled button are there and the server decides.
  */
 export default class extends Controller {
-    static targets = ['row', 'box', 'chips', 'month', 'monthCount', 'monthTicked', 'summary', 'submit', 'paid', 'ends', 'division', 'question', 'questions', 'questionAdded'];
+    static targets = ['row', 'box', 'chips', 'month', 'monthCount', 'monthTicked', 'summary', 'submit', 'paid', 'ends', 'division', 'question', 'questions', 'questionAdded', 'team', 'teamAdded', 'teamEnd'];
     static values = { texts: Object, paidAhead: Boolean };
 
     connect() {
@@ -30,10 +30,13 @@ export default class extends Controller {
         const boxes = this.boxTargets.filter(box => !box.disabled);
         // `name`: theirs on a name of the organiser's list they let go of - registering takes it along or gives it back
         const added = boxes.filter(box => box.checked && box.dataset.had !== 'true');
-        const waitlists = added.filter(box => box.dataset.full === 'true').length;
+        // A whole pair or team is one of these, not one place, and says itself whether it waits
+        const waitlists = added.filter(box => box.dataset.full === 'true' && !box.dataset.team).length;
         const back = boxes.filter(box => !box.checked && box.dataset.had !== 'false');
+        const own = added.filter(box => box.dataset.full !== 'true' && !box.dataset.team).length;
         const words = [
-            added.length > waitlists ? this.count('places', added.length - waitlists) : null,
+            own > 0 ? this.count('places', own) : null,
+            ...added.filter(box => box.dataset.team).map(box => box.dataset.team),
             waitlists > 0 ? this.count('waitlists', waitlists) : null,
             back.length > 0 ? this.withRounds('giveUp', back) : null,
         ].filter(Boolean);
@@ -49,6 +52,7 @@ export default class extends Controller {
             this.divisionTarget.required = this.divisionTarget.dataset.required === 'true' && added.length > 0;
         }
 
+        this.askAboutTeams(back);
         this.askAboutPaid(back);
         this.sayItEnds(back);
         this.noteSameTimes();
@@ -70,6 +74,16 @@ export default class extends Controller {
 
         if (this.hasQuestionsTarget) {
             this.questionsTarget.hidden = [...this.questionsTarget.querySelectorAll('[data-registration-question]')].every(question => question.hidden);
+        }
+
+        for (const team of this.teamTargets) {
+            const asked = ticked.includes(team.dataset.rounds);
+
+            if (asked && team.hidden && this.hasTeamAddedTarget) {
+                this.teamAddedTarget.textContent = team.dataset.added;
+            }
+
+            team.hidden = !asked;
         }
 
         // For who does not see it come below the rounds
@@ -113,13 +127,28 @@ export default class extends Controller {
         return this.textsValue.adds ? this.textsValue.adds.replace('%rounds%', () => words) : words;
     }
 
+    // Whoever looks after a pair or team and gives its round back says what becomes of it
+    askAboutTeams(back) {
+        for (const question of this.teamEndTargets) {
+            question.hidden = !back.some(box => box.value === question.dataset.round);
+        }
+    }
+
+    // Somebody else looks after it from then on: its payment stays with it
+    staysWithATeam(box) {
+        const question = this.teamEndTargets.find(target => target.dataset.round === box.value);
+        const chosen = question?.querySelector('input[type="radio"]:checked');
+
+        return chosen !== undefined && chosen !== null && chosen.value !== 'all';
+    }
+
     // A paid round being given back; or everything, by somebody whose payment waits for a round
     askAboutPaid(back) {
         if (!this.hasPaidTarget) {
             return;
         }
 
-        const paid = back.filter(box => box.dataset.paid === 'true');
+        const paid = back.filter(box => box.dataset.paid === 'true' && !this.staysWithATeam(box));
         const endsPaid = this.paidAheadValue && back.length > 0 && !this.boxTargets.some(box => box.checked);
         const asks = paid.length > 0 || endsPaid;
         const box = this.paidTarget.querySelector('input');

@@ -73,9 +73,10 @@ readonly final class RoundRegistrant
         return $this->status === RegistrationStatus::Paid;
     }
 
+    /** Their own, or the pair or team they look after - also when somebody else registered it and handed it over */
     public function isCancellable(): bool
     {
-        return $this->isOwnChoice && $this->isFixed === false;
+        return ($this->isOwnChoice || $this->team?->isLedBy($this->participantId) === true) && $this->isFixed === false;
     }
 
     /** They asked for it themselves - on a name of the organiser's list it goes when they let go of the name */

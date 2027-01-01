@@ -6829,6 +6829,202 @@ registration_teammate:
             wish_team_full: "%team% už má plno: poslední místo mezitím někdo dostal."
 
 # "Put 4 pairs together" in the participants sheet: the pairs and teams people wished for at the registration, confirmed by the organisers
+
+# One person registers the whole pair or team (docs/features/competitions-management/registration.md)
+whole_team:
+    your:
+        pair: "Tvoje dvojice"
+        team: "Tvůj tým"
+    not_any_more: "Tohle už nejde"
+    form:
+        one_registers:
+            duo: "Dvojice - jeden registruje oba"
+            team: "Týmy - jeden registruje všechny"
+        left:
+            pair: "{1}Zbývá 1 dvojice|[2,4]Zbývají %count% dvojice|[0,Inf[Zbývá %count% dvojic"
+            team: "{1}Zbývá 1 tým|[2,4]Zbývají %count% týmy|[0,Inf[Zbývá %count% týmů"
+        bar:
+            pair: "1 dvojice, míst: %count%"
+            team: "1 tým, míst: %count%"
+        bar_waits:
+            pair: "1 dvojice na čekací listině"
+            team: "1 tým na čekací listině"
+        added:
+            pair: "Pod koly teď můžeš vyplnit svou dvojici: %round%."
+            team: "Pod koly teď můžeš vyplnit svůj tým: %round%."
+        takes_all:
+            pair: "Tvoje dvojice zabere obě místa. Pokud partnera ještě neznáš, můžeš ho doplnit později."
+            team: "Tvůj tým zabere všechna místa (%count%). Koho ještě neznáš, můžeš doplnit později."
+        somebody_else:
+            pair: "Registruje vás oba tvůj partner? Řekni si mu o svůj odkaz."
+            team: "Registruje tvůj tým někdo jiný? Řekni si o svůj odkaz."
+        who: "Kdo hraje s tebou"
+        only_who_knows: "Napiš jen lidi, kteří o tom vědí. Jejich jména jsou na veřejném seznamu akce."
+        place_of_team: "Vrátit ho můžeš na stránce „Tvoje registrace“"
+    card:
+        you: "Ty"
+        name_it:
+            pair: "Pojmenovat dvojici"
+            team: "Pojmenovat tým"
+        change_name:
+            pair: "Změnit název dvojice"
+            team: "Změnit název týmu"
+        waits:
+            pair: "Tvoje dvojice je na čekací listině. Obě místa dostane najednou. Do té doby na seznamu akce nikdo další není."
+            team: "Tvůj tým je na čekací listině. Všechna místa (%count%) dostane najednou. Do té doby na seznamu akce nikdo další není."
+        link_of: "Odkaz pro: %name%"
+        send_link: "Poslat odkaz"
+        free:
+            pair: "Místo partnera je volné"
+            team: "Místo %number% je volné"
+        organisers:
+            pair: "O tvoji dvojici se starají organizátoři."
+            team: "O tvůj tým se starají organizátoři."
+        pays:
+            pair: "O platbu za vás oba se stará %name%."
+            team: "O platbu za celý tým se stará %name%."
+        change_people:
+            pair: "Změnit dvojici"
+            team: "Změnit tým"
+        hand_over:
+            pair: "Předat dvojici"
+            team: "Předat tým"
+        cancel:
+            pair: "Zrušit dvojici"
+            team: "Zrušit tým"
+        leave:
+            pair: "Odejít z dvojice"
+            team: "Odejít z týmu"
+        to_pay: "K zaplacení za všechny dohromady: %rounds%"
+        to_pay_for_all: "Tady platíš za všechny dohromady: %rounds%"
+    state:
+        captain_pair: "Stará se o dvojici"
+        captain_team: "Stará se o tým"
+        taken: "Místo přijato"
+        not_used: "Odkaz zatím nepoužitý"
+        asked: "Pozvánka v oznámeních"
+    end:
+        question:
+            pair: "Tuhle dvojici máš na starosti. Co s ní bude?"
+            team: "Máš na starosti celý tým. Co s ním bude?"
+        next:
+            pair: "O dvojici se postará %name%"
+            team: "O tým se postará %name%"
+        next_help:
+            pair: "Ty odejdeš a dvojici zůstanou obě místa i platba."
+            team: "Ty odejdeš a týmu zůstanou všechna místa (%count%) i platba."
+        all:
+            pair: "Zrušit celou dvojici"
+            team: "Zrušit celý tým"
+        all_help:
+            pair: "O místo přijdeš ty i %names%."
+            team: "O místo přijdou všichni, tedy i: %names%."
+        all_alone:
+            pair: "Dvojice vrátí obě místa."
+            team: "Tým vrátí všechna místa."
+        paid:
+            pair: "Dvojice má zaplaceno: na vrácení peněz se zeptej organizátorů."
+            team: "Tým má zaplaceno: na vrácení peněz se zeptej organizátorů."
+        go_on: "Pokračovat"
+        stay:
+            pair: "Zůstat ve dvojici"
+            team: "Zůstat v týmu"
+        leave_yes:
+            pair: "Ano, odejít z dvojice"
+            team: "Ano, odejít z týmu"
+        all_yes:
+            pair: "Ano, zrušit celou dvojici"
+            team: "Ano, zrušit celý tým"
+        leave_text:
+            pair: "Tvoje místo se uvolní a %name% ho může dát někomu jinému. Dvojice zůstává registrovaná."
+            team: "Tvoje místo v týmu se uvolní a %name% ho může dát někomu jinému. Tým zůstává registrovaný."
+        leave_text_organisers:
+            pair: "Tvoje místo se uvolní. Dvojice zůstává registrovaná."
+            team: "Tvoje místo v týmu se uvolní. Tým zůstává registrovaný."
+        with_everything: "Dvojice nebo tým, o které se staráš, zůstávají registrované. Postará se o ně někdo, kdo už své místo přijal, jinak organizátoři."
+        stayed: "Ostatní změny jsou uložené. Tvá dvojice nebo tým zůstává beze změny, protože se u nich mezitím něco změnilo. Podívej se na ně prosím znovu."
+    person:
+        text: "Pošli ho: %name%. Přes něj přijme své místo."
+        text_questions: "Pošli ho: %name%. Přes něj přijme své místo a odpoví na otázky organizátorů."
+        only_for: "Jen pro: %name%. Kdo ho otevře, může místo přijmout."
+        in_their_bell: "Pozvánku má i v oznámeních."
+        no_link: "Pro tohle jméno už odkaz není: %name%."
+        answer: "Odpovědět za: %name%"
+        answer_text: "Odpovídat můžeš, dokud %name% nepřijme své místo. Pak odpovědi uvidí a může je změnit, ty už je neuvidíš."
+        person_name: "Změnit jméno"
+        link_stays: "Odkaz zůstává stejný."
+        name_corrected: "Toto jméno opravili organizátoři. Pokud se má změnit, zeptej se jich."
+        take_off:
+            pair: "Odebrat z dvojice: %name%"
+            team: "Odebrat z týmu: %name%"
+        take_off_text:
+            pair: "Jméno zmizí ze seznamu akce, odkaz přestane platit a místo ve tvé dvojici bude volné."
+            team: "Jméno zmizí ze seznamu akce, odkaz přestane platit a místo ve tvém týmu bude volné."
+        take_off_yes: "Ano, odebrat"
+    hand_over:
+        question:
+            pair: "Kdo se odteď postará o dvojici?"
+            team: "Kdo se odteď postará o tým?"
+        stay:
+            pair: "Ve dvojici zůstáváš."
+            team: "V týmu zůstáváš."
+    done:
+        added: "Přidáno. Teď pošli odkaz."
+        added_picked: "Přidáno. Pozvánku má v oznámeních a odkaz můžeš poslat taky."
+        saved: "Uloženo."
+        taken_off: "%name% už na seznamu není. Místo je volné."
+        handed_over: "Předáno."
+        left_pair: "Už nejsi ve dvojici."
+        left_team: "Už nejsi v týmu."
+        cancelled_pair: "Celá dvojice je zrušená."
+        cancelled_team: "Celý tým je zrušený."
+        not_playing: "Hotovo. Tvoje jméno už na seznamu není a místo je volné."
+    link:
+        registered_you:
+            pair: "Do dvojice tě registruje %name%."
+            team: "Do týmu tě registruje %name%."
+        registered:
+            pair: "Máš místo ve dvojici."
+            team: "Máš místo v týmu."
+        a_pair: "Dvojice zatím bez názvu"
+        a_team: "Tým zatím bez názvu"
+        in_it:
+            pair: "Ve dvojici: %names%"
+            team: "V týmu: %names%"
+        take: "Přijmout místo"
+        take_with_account: "Pro přijetí místa se přihlas nebo si založ účet."
+        public_name: "Tvoje jméno je na veřejném seznamu akce. Až místo přijmeš, budeš si ho spravovat už jen ty."
+        not_playing: "Nehraju"
+        not_playing_question:
+            pair: "%name% na akci %event% nehraje? Jméno zmizí ze seznamu a místo ve dvojici bude volné."
+            team: "%name% na akci %event% nehraje? Jméno zmizí ze seznamu a místo v týmu bude volné."
+        not_playing_back:
+            captain: "%name% to uvidí. Když si to rozmyslíš, řekni si o nový odkaz."
+            organisers: "Když si to rozmyslíš, napiš organizátorům."
+        not_playing_yes: "Ano, nehraju"
+        not_me: "Tohle nejsem já"
+    bell:
+        registered_pair: "%name% tě registruje do své dvojice"
+        registered_team: "%name% tě registruje do svého týmu"
+        cancelled_pair: "%name% ruší vaši dvojici: %round%, %event%. Místo tam už nemáš."
+        cancelled_team: "%name% ruší váš tým: %round%, %event%. Místo tam už nemáš."
+        handed_over_pair: "Odteď se staráš o svou dvojici: %round%, %event%. Předává ti ji %name%."
+        handed_over_team: "Odteď se staráš o svůj tým: %round%, %event%. Předává ti ho %name%."
+    refusal:
+        not_in_team: "V téhle dvojici nebo týmu už nejsi."
+        not_captain: "Teď se o to stará někdo jiný. Změnit to může jen ten člověk."
+        closed: "Tohle už změnit nejde. Napiš organizátorům."
+        name_missing: "Napiš jméno."
+        name_invalid: "V jednom ze jmen jsou znaky, které neumíme uložit. Napiš ho prosím znovu."
+        name_too_long: "Jedno ze jmen je příliš dlouhé."
+        no_free_place: "Lidí je víc než míst."
+        already_in: "Tohle jméno už tu je."
+        not_yours: "O tohle místo se stará ten člověk sám, nebo organizátoři."
+        taken: "Tohle místo už někdo přijal se svým účtem. Odejít může na stránce „Tvoje registrace“."
+        in_another_team: "V tomhle kole už je v jiné dvojici nebo týmu."
+        nobody_to_hand_to: "Tenhle člověk své místo nepřijal, nebo odešel. Vyber někoho jiného."
+        unanswered: "Mezitím někdo přijal své místo. Vyber, co bude s tvou dvojicí nebo týmem."
+
 registration_together:
     put_pair: "{1}Dát dohromady 1 dvojici|[2,4]Dát dohromady %count% dvojice|[0,Inf[Dát dohromady %count% dvojic"
     put_team: "{1}Dát dohromady 1 tým|[2,4]Dát dohromady %count% týmy|[0,Inf[Dát dohromady %count% týmů"
@@ -6970,6 +7166,9 @@ round_registration:
         team: "%name% už není ve tvém týmu: %round%, %event%"
         event: "%name% už ve více kolech není ve tvé dvojici nebo týmu: %event%"
         somebody: "Někdo"
+        # Of a pair or team they registered as a whole
+        whole_pair: "%name% nehraje. Místo ve tvé dvojici je volné: %round%, %event%"
+        whole_team: "%name% nehraje. Místo ve tvém týmu je volné: %round%, %event%"
     # Somebody named the reader as a teammate: the bell and the notice on "Your registration"
     named:
         told: "%name% chce hrát s tebou"
@@ -7041,6 +7240,7 @@ round_registration:
         change: "Změnit kola"
         add_or_change: "Přidat nebo změnit kola"
         change_name: "Změnit jméno"
+        change_my_name: "Změnit moje jméno"
         on_offer: "{1}Na výběr je 1 kolo.|[2,4]Na výběr jsou %count% kola.|[0,Inf[Na výběr je %count% kol."
         with_places: "{0}Všechna jsou plná - můžeš na čekací listinu.|{1}V 1 z nich jsou volná místa.|[2,Inf[Ve %count% z nich jsou volná místa."
         none_on_offer: "Teď není kolo, na které by šlo se zaregistrovat."
@@ -11333,6 +11533,7 @@ participants_sheet_delete_name:
         ranking: "Žebříček %where%"
         league_entrant: "Liga %where%"
         guest_registration: "Nepotvrzená registrace, %where%"
+        named_in_guest_registration: "Napsáno v nepotvrzené registraci někoho jiného, %where%"
         named_at_registration: "Uvedeno parťákem při registraci, %where%"
         asked_for_in_team: "Hledá se do dvojice nebo týmu, %where%"
         waiting_team: "Dvojice nebo tým, který čeká na místo, %where%"
@@ -20361,7 +20562,7 @@ participant_claim_link:
     page:
         title: "Propoj svůj profil MySpeedPuzzling"
         not_valid: "Tento odkaz už nefunguje"
-        not_valid_help: "Požádej organizátora o nový."
+        not_valid_help: "Požádej o nový toho, od koho ho máš."
         too_many: "Příliš mnoho pokusů za krátkou dobu"
         too_many_help: "Počkej prosím minutu a otevři odkaz znovu."
         draft_team: "Tento odkaz bude fungovat, jakmile bude akce zveřejněna."

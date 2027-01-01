@@ -66,6 +66,13 @@ final class RegistrationAnswersCoverageTest extends TestCase
         'src/Controller/RegistrationQuestions/PreviewRegistrationQuestionsController.php' => 'the form without any answer',
         'src/Controller/RegistrationQuestions/EditRegistrationQuestionController.php' => 'the same, for one question',
         'src/Controller/RegistrationQuestions/EditPairOrTeamQuestionController.php' => 'the organisers\' page: how many people answered, nobody by name',
+        // Somebody who registers a whole pair or team (registration.md): only of people whose place nobody took yet
+        'src/Message/AnswerForTeammate.php' => 'the captain answers for somebody they wrote down',
+        'src/MessageHandler/AnswerForTeammateHandler.php' => 'the same, refused once the place is taken',
+        'src/Services/WholeTeamWindow.php' => 'the window for that, and the names of the team as they were sent',
+        'src/Services/WholeTeams.php' => 'the names of the team as they were sent, never an answer',
+        'src/Results/WholeTeamForm.php' => 'the same, what the form shows again',
+        'src/Results/WholeTeamField.php' => 'the same, for one round',
         // Which answers were changed, and when: never what they say
         'src/Entity/CompetitionRegistrationChange.php' => 'that the person changed an answer, for the organisers',
         'src/Entity/CompetitionRegistrationLook.php' => 'when an organiser last looked at the changed ones',

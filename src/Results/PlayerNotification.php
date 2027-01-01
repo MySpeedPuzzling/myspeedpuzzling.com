@@ -699,7 +699,35 @@ readonly final class PlayerNotification
     /** `round_registration.teammate_left.*` */
     public function teammateLeftWords(): string
     {
-        return $this->roundName !== null && $this->partnerRequestKind !== null ? $this->partnerRequestKind->value : 'event';
+        return match (true) {
+            $this->roundName === null || $this->partnerRequestKind === null => 'event',
+            $this->isAboutWholeTeam() => 'whole_' . $this->partnerRequestKind->value,
+            default => $this->partnerRequestKind->value,
+        };
+    }
+
+    /**
+     * One person registers the whole pair or team of the round (registration.md) - on the partner request's field
+     */
+    public function isAboutWholeTeam(): bool
+    {
+        return $this->participantLinkCompetitionId !== null && $this->roundId !== null && $this->partnerReaderListed === true;
+    }
+
+    /**
+     * Whoever registered the reader's pair or team cancelled it or left it to them, on the fields of isTeammateLeftNotification()
+     */
+    public function isWholeTeamNotification(): bool
+    {
+        return $this->participantLinkCompetitionId !== null && in_array($this->notificationType, [NotificationType::WholeTeamCancelled, NotificationType::WholeTeamHandedOver], true);
+    }
+
+    /** `whole_team.bell.*` */
+    public function wholeTeamWords(): string
+    {
+        $what = $this->notificationType === NotificationType::WholeTeamCancelled ? 'cancelled' : 'handed_over';
+
+        return $what . '_' . ($this->partnerRequestKind->value ?? 'team');
     }
 
     /**

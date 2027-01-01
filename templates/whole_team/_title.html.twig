@@ -1,0 +1,10 @@
+{# What the window is about. Variables: step, team, person, is_only_round #}
+{%- if person and step == 'person' %}{{ person.name }}
+{%- elseif person %}{{ ('whole_team.person.' ~ step|replace({'-': '_'}) ~ (step == 'take-off' ? '.' ~ team.kind))|trans({'%name%': person.name}) }}
+{%- elseif step == 'add' %}{{ ('registration_teammate.title.' ~ team.kind)|trans }}
+{%- elseif step == 'team-name' %}{{ ('registration_question.' ~ team.kind ~ '.name')|trans }}
+{%- elseif step == 'people' %}{{ ('whole_team.your.' ~ team.kind)|trans }}
+{%- elseif step == 'hand-over' %}{{ ('whole_team.card.hand_over.' ~ team.kind)|trans }}
+{%- elseif is_only_round %}{{ 'competition_registration.card.cancel'|trans }}
+{%- else %}{{ ('whole_team.card.' ~ (team.isLedByReader ? 'cancel' : 'leave') ~ '.' ~ team.kind)|trans }}
+{%- endif -%}

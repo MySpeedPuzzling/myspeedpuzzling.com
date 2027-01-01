@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\GuestRegistrationAccess;
 use SpeedPuzzling\Web\Services\RegistrationOwnQuestions;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
+use SpeedPuzzling\Web\Services\WholeTeams;
 use SpeedPuzzling\Web\Value\GuestRegistrationRefusal;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -49,6 +50,7 @@ readonly final class ChangeGuestRegistrationHandler
         private ClockInterface $clock,
         private GetRoundRegistrations $getRoundRegistrations,
         private RegistrationOwnQuestions $ownQuestions,
+        private WholeTeams $wholeTeams,
     ) {
     }
 
@@ -80,7 +82,8 @@ readonly final class ChangeGuestRegistrationHandler
             throw new RoundRegistrationRefused(RoundRegistrationRefusal::NotByRound);
         }
 
-        $plan = $this->roundRegistrations->plan($competition, $participant, $message->addRoundIds, $message->cancelRoundIds, $message->divisionId, $now, $message->releasedPayments);
+        $sentTeams = $this->wholeTeams->readAll($competition, $message->addRoundIds, $message->teams, null);
+        $plan = $this->roundRegistrations->plan($competition, $participant, $message->addRoundIds, $message->cancelRoundIds, $message->divisionId, $now, $message->releasedPayments, teams: $sentTeams->teams);
 
         if ($plan->leavesNothing()) {
             if ($message->mayEnd === false) {
@@ -106,8 +109,10 @@ readonly final class ChangeGuestRegistrationHandler
         );
         $own = $this->ownQuestions->read($competition, $asked, $message->ownAnswers);
 
-        if ($own->refusals !== []) {
-            throw new RegistrationAnswersMissing([], $own->refusals);
+        $teamRefusals = array_intersect_key($sentTeams->refusals, array_flip(array_map(static fn (RoundChoicePlacement $placement): string => $placement->round->id, $plan->added)));
+
+        if ($own->refusals !== [] || $teamRefusals !== []) {
+            throw new RegistrationAnswersMissing([], $own->refusals, $teamRefusals);
         }
 
         // Everything is decided - from here on, the writes

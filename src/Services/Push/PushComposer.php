@@ -64,7 +64,7 @@ final readonly class PushComposer
         // ... and one about a box that has it, or that is gone (multi-box/README.md "part 8")
         // Somebody who left the reader's pair or team, or named them as a teammate: a line in the bell is enough (registration.md)
         // A recording to check too: a secret of the hosts stays off a lock screen (venue-parts.md §7)
-        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed || $type === NotificationType::PuzzleBoxSuggestionClosed || $type === NotificationType::TeammateLeft || $type === NotificationType::NamedAsTeammate) {
+        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::PuzzleChangeRequestAlreadyApplied || $type === NotificationType::PuzzleBoxChangeClosed || $type === NotificationType::PuzzleBoxSuggestionClosed || $type === NotificationType::TeammateLeft || $type === NotificationType::NamedAsTeammate || $type === NotificationType::WholeTeamCancelled || $type === NotificationType::WholeTeamHandedOver) {
             return null;
         }
 
@@ -436,7 +436,7 @@ final readonly class PushComposer
                 $n->yearAgo !== null ? $this->path('puzzle_result_detail', ['timeId' => $n->yearAgo->timeId]) : $notifications,
             ],
             // Never composed, see forNotification()
-            NotificationType::TeammateLeft, NotificationType::NamedAsTeammate => ['', $notifications],
+            NotificationType::TeammateLeft, NotificationType::NamedAsTeammate, NotificationType::WholeTeamCancelled, NotificationType::WholeTeamHandedOver => ['', $notifications],
             NotificationType::EventCommunityPhotosAdded => [
                 $this->trans('event_photos.notification.added', ['%event%' => $n->participantLinkCompetitionName ?? '']),
                 $n->participantLinkCompetitionId !== null

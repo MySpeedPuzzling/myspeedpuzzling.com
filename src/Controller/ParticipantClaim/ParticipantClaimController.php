@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\ParticipantClaim;
 
 use SpeedPuzzling\Web\Query\GetParticipantClaimPage;
 use SpeedPuzzling\Web\Query\GetRoundsUnderAnotherName;
+use SpeedPuzzling\Web\Query\GetTeamPlacesToTake;
 use SpeedPuzzling\Web\Results\ParticipantClaimPage;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
@@ -39,6 +40,8 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ParticipantClaimController extends AbstractController
 {
     public const string CSRF_TOKEN_ID = 'submit';
+    /** In the address: "I'm not playing" was chosen, the page asks once - opening it changes nothing */
+    public const string NOT_PLAYING = 'not_playing';
 
     public function __construct(
         private readonly GetParticipantClaimPage $getParticipantClaimPage,
@@ -48,6 +51,7 @@ final class ParticipantClaimController extends AbstractController
         private readonly ClaimPageLimit $claimPageLimit,
         private readonly GetRoundsUnderAnotherName $getRoundsUnderAnotherName,
         private readonly RoundsGoingAlong $roundsGoingAlong,
+        private readonly GetTeamPlacesToTake $getTeamPlacesToTake,
     ) {
     }
 
@@ -90,7 +94,7 @@ final class ParticipantClaimController extends AbstractController
             return $this->page('draft_team', $page, $token);
         }
 
-        return $this->page(self::state($page, $viewerPlayerId, signedIn: $this->getUser() !== null), $page, $token);
+        return $this->page(self::state($page, $viewerPlayerId, signedIn: $this->getUser() !== null), $page, $token, $request->query->getBoolean(self::NOT_PLAYING));
     }
 
     /**
@@ -123,13 +127,18 @@ final class ParticipantClaimController extends AbstractController
         return $response;
     }
 
-    private function page(string $state, ParticipantClaimPage $page, string $token): Response
+    private function page(string $state, ParticipantClaimPage $page, string $token, bool $isNotPlaying = false): Response
     {
         $viewerPlayerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+
+        // Written down for a pair or team: said as such, with a way to say no
+        $teamPlaces = $page->linkedPlayerId === null && $state !== 'draft_team' ? $this->getTeamPlacesToTake->ofParticipant($page->competitionId, $page->participantId) : [];
 
         return self::withPrivateHeaders($this->render('participant_claim/page.html.twig', [
             'state' => $state,
             'page' => $page,
+            'team_places' => $teamPlaces,
+            'asks_not_playing' => $isNotPlaying && $teamPlaces !== [],
             // Not what pays for a place that goes along
             'leaves_a_payment' => $page->viewerOtherPaid && $viewerPlayerId !== null
                 && $this->roundsGoingAlong->leavesAPaymentBehind($page->competitionId, $viewerPlayerId, $page->participantId, $this->getRoundsUnderAnotherName->ofPlayer($page->competitionId, $viewerPlayerId)),

@@ -33,6 +33,7 @@ readonly final class GetPlayerProfile
         private HiddenPlayers $hiddenPlayers,
         private PrivateProfileAccess $privateProfileAccess,
         private GetPlayerRatingRanking $getPlayerRatingRanking,
+        private GetPlayerTimezone $getPlayerTimezone,
         /**
          * A closure, not the service: GalleryAccess -> RetrieveLoggedUserProfile -> this class
          *
@@ -145,7 +146,9 @@ SELECT
     header_skill.skill_tier,
     header_skill.skill_percentile,
     {$artistPages} AS artist_pages,
-    {$hasProfileGalleries} AS has_profile_galleries
+    {$hasProfileGalleries} AS has_profile_galleries,
+    -- Private: for GetPlayerTimezone alone, taken out of the row below
+    player.timezone
 FROM player
 LEFT JOIN user_account ON user_account.user_id = player.user_id
 LEFT JOIN membership ON membership.player_id = player.id
@@ -169,6 +172,11 @@ SQL;
         if (is_array($row) === false) {
             throw new PlayerNotFound();
         }
+
+        // Their clock for the page's counting (docs/features/player-timezone.md) without a statement of its own. Never in the
+        // profile itself: this one reaches public pages and the API
+        $this->getPlayerTimezone->remember($playerId, $row['timezone'] ?? null, $row['country']);
+        unset($row['timezone']);
 
         return PlayerProfile::fromDatabaseRow($row, $this->clock->now());
     }
@@ -318,7 +326,7 @@ SELECT
     confirmation_mail.bounce_type AS email_confirmation_bounce_type,
     confirmation_mail.bounce_reason AS email_confirmation_bounce_reason,
     (confirmation_mail.delivered_at <= confirmation_mail.bounced_at) AS email_confirmation_bounced_after_delivery,
-    -- Private (docs/features/player-timezone.md): the owner's own row only, byId() never selects it
+    -- Private (docs/features/player-timezone.md): the owner's own row only, byId() never puts it into the profile
     player.timezone,
     -- Private (docs/features/player-birth-year.md): the owner's own row only, like the time zone - byId() never selects it
     player.birth_year,

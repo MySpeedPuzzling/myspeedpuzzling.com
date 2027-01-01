@@ -304,7 +304,7 @@ readonly final class PlayerProfile
         public null|EmailConfirmation $emailConfirmation = null,
         /**
          * The signed-in player's own profile only (docs/features/player-timezone.md): their IANA time zone, null while
-         * not known. Private - GetPlayerProfile::byId() never selects it, so it reaches no public page nor API.
+         * not known. Private - GetPlayerProfile::byId() takes it out of its row, so it reaches no public page nor API.
          */
         public null|string $timezone = null,
         /**

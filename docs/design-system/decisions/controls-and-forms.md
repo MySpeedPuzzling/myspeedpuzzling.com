@@ -143,6 +143,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   without a name there, who may be a private player.
 - **The people one puzzles with open under the name that is touched** (ours, 1 January): the rows of "Who is solving with you?" on the stopwatch. Not
   there before a touch: "Play" stays on the first screen.
+- **The windows over a game of puzzle chess: their margins do not grow with the letters** (ours, 1 January). With the largest letters at 320 px the air
+  had taken the room, words were cut off and a name stood one letter per line.
 - **German "gewinnst mit 0:34 Vorsprung"**, as on the halves: "gewinnst mit 0:34" read like the winner's own time.
 
 ### The list behind ⋯ (`dots`, `ddots`, 23 December, live on the web, the phones' own menus from app version 1.5.0)

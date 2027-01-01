@@ -57,6 +57,7 @@ export default class extends Controller {
             const response = await fetch(this.urlValue, { headers: { Accept: 'text/html' }, credentials: 'same-origin', redirect: 'manual', signal: this.asking.signal });
             const list = response.ok ? new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('ul.swp-list') : null;
             this.list = list === null ? null : document.importNode(list, true);
+            this.people = [...(this.list?.children ?? [])];
         } catch {
             this.list = null;
         }
@@ -73,18 +74,14 @@ export default class extends Controller {
         }
 
         const wanted = plain(this.field.value);
-        const onOtherSide = this.fieldTargets.find((field) => field !== this.field)?.dataset.playerId;
-        const hasPicked = 'picked' in this.field.dataset;
-        let shown = 0;
-
-        for (const line of this.list.children) {
-            const { playerId } = line.querySelector('button').dataset;
-            const isOffered = !hasPicked && shown < this.constructor.AT_ONCE && plain(line.dataset.text).includes(wanted) && (playerId === undefined || playerId !== onOtherSide);
-            line.hidden = !isOffered;
-            shown += Number(isOffered);
-        }
-
-        this.list.hidden = shown === 0;
+        const other = this.fieldTargets.find((field) => field !== this.field);
+        const isOnOtherSide = ({ name, playerId }) => (playerId ? playerId === other?.dataset.playerId : other?.value === name);
+        const offered = 'picked' in this.field.dataset ? [] : this.people
+            .filter((line) => plain(line.dataset.text).includes(wanted) && !isOnOtherSide(line.querySelector('button').dataset))
+            .slice(0, this.constructor.AT_ONCE);
+        // Only they stand in the list: the lines between them are drawn from one to the next
+        this.list.replaceChildren(...offered);
+        this.list.hidden = offered.length === 0;
         const place = this.field.closest('.field');
 
         if (this.list.parentElement !== place) {

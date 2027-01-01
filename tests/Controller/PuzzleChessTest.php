@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\PersonToChoose;
 use SpeedPuzzling\Web\Services\StopwatchPeopleSuggestions;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\PuzzleChessGameSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -85,12 +87,17 @@ final class PuzzleChessTest extends WebTestCase
     public function testThePeopleOnePuzzlesWithAreOfferedOnBothSides(): void
     {
         $browser = $this->browser('everybody', PlayerFixture::PLAYER_REGULAR);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET favorite_players = ? WHERE id = ?', [json_encode([PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_PRIVATE], JSON_THROW_ON_ERROR), PlayerFixture::PLAYER_REGULAR]);
+        PuzzleChessGameSeeding::withoutTheBlockOfThePrivatePlayer(self::getContainer()->get(Connection::class));
         $page = $browser->request('GET', '/en/puzzle-chess');
         $list = $browser->request('GET', (string) $page->filter('[data-puzzle-chess-people-url-value]')->attr('data-puzzle-chess-people-url-value'));
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
         $offered = self::getContainer()->get(StopwatchPeopleSuggestions::class)->forPlayer(PlayerFixture::PLAYER_REGULAR, [], [])->people;
         $named = array_filter($offered, static fn (PersonToChoose $person): bool => $person->isHidden === false);
+        self::assertContains(PlayerFixture::PLAYER_WITH_STRIPE, array_column($named, 'playerId'));
+        self::assertGreaterThan(count($named), count($offered), 'Nobody hidden is offered on the stopwatch - no proof.');
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $list->html());
         self::assertSame(
             array_values(array_map(static fn (PersonToChoose $person): array => [$person->label, $person->playerId], $named)),
             $list->filter('button')->each(static fn (Crawler $row): array => [$row->attr('data-name'), $row->attr('data-player-id')]),

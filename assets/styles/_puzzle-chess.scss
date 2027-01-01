@@ -528,9 +528,10 @@
     top: calc(50% - var(--under) / 2);
     left: 50%;
     z-index: 2;
-    width: min(20rem, 100% - 2rem);
-    max-height: calc(100% - 2rem - var(--under));
-    padding: 1.25rem;
+    // Large letters need the room themselves: what is around them does not grow with them
+    width: min(20rem, 100% - 32px);
+    max-height: calc(100% - 32px - var(--under));
+    padding: 20px;
     overflow-y: auto;
     border-radius: $window-radius;
     background: $raised;
@@ -547,7 +548,7 @@
         top: auto;
         bottom: 24px;
         grid-area: 1 / 1 / 2 / -1;
-        width: min(34rem, 100% - 2rem);
+        width: min(34rem, 100% - 32px);
         transform: translateX(-50%);
 
         // Two and two: low enough for a laptop and a tablet
@@ -565,11 +566,15 @@
 
     > :not([hidden]) {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: .5rem;
+        overflow-wrap: break-word;
     }
 
     .btn {
         min-height: 2.75rem;
+        padding-right: 16px;
+        padding-left: 16px;
         white-space: normal;
     }
 
@@ -587,6 +592,7 @@
     margin-bottom: .25rem;
     font-size: 1.0625rem;
     text-align: center;
+    text-wrap: balance;
 }
 
 .puzzle-chess-window-text {

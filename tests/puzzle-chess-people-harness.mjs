@@ -47,6 +47,7 @@ globalThis.fetch = window.fetch = async () => { asked += 1; return answer(); };
 const field = (side) => window.document.querySelector(`#puzzle-chess-name-${side}`);
 const offered = (side) => [...field(side).closest('.field').querySelectorAll('ul:not([hidden]) li:not([hidden]) button')];
 const names = (side) => offered(side).map(({ dataset }) => dataset.name);
+const myName = () => JSON.parse(window.document.querySelector('.puzzle-chess').dataset.puzzleChessPlayerValue).name;
 const people = () => JSON.parse(window.localStorage.getItem('puzzle-chess-game')).sides.map((side) => side.people.map(({ playerId }) => playerId));
 
 async function load() {
@@ -146,6 +147,10 @@ const scenarios = {
     'a guest is a name': async () => {
         await touch(1);
         await pick(1, 'Grandma');
+        await type(0, '');
+        await touch(0);
+        assert.equal(names(0).includes('Grandma'), false);
+        await type(0, myName());
         await play();
         assert.deepEqual(people(), [[me], [null]]);
     },
@@ -156,7 +161,7 @@ const scenarios = {
         await touch(1);
         assert.deepEqual(names(1), ['Éva', 'Grandma', 'Player 1', 'Player 2', 'Player 3']);
         // The reader writes their own name where the free side is
-        await type(1, JSON.parse(window.document.querySelector('.puzzle-chess').dataset.puzzleChessPlayerValue).name);
+        await type(1, myName());
         await play();
         assert.deepEqual(people(), [[TOM], [me]]);
     },

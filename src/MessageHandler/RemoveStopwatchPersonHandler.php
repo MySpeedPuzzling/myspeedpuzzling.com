@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\RemoveStopwatchPerson;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
+use SpeedPuzzling\Web\Services\StopwatchNews;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -20,6 +21,7 @@ readonly final class RemoveStopwatchPersonHandler
         private PlayerRepository $playerRepository,
         private StopwatchRepository $stopwatchRepository,
         private StopwatchPersonRepository $stopwatchPersonRepository,
+        private StopwatchNews $stopwatchNews,
         private ClockInterface $clock,
     ) {
     }
@@ -30,7 +32,7 @@ readonly final class RemoveStopwatchPersonHandler
     public function __invoke(RemoveStopwatchPerson $message): void
     {
         $player = $this->playerRepository->getByUserIdCreateIfNotExists($message->userId);
-        $stopwatch = $this->stopwatchRepository->get($message->stopwatchId->toString());
+        $stopwatch = $this->stopwatchRepository->getForPeople($message->stopwatchId->toString());
 
         if ($stopwatch->isOwnedBy($player) === false || $stopwatch->status === StopwatchStatus::Finished) {
             throw new StopwatchNotFound();
@@ -51,5 +53,11 @@ readonly final class RemoveStopwatchPersonHandler
         }
 
         $person->takenOut($this->clock->now());
+        // Whoever photographed it for them shall not have it either
+        $stopwatch->closeJoining();
+
+        if ($stopwatch->isShared()) {
+            $this->stopwatchNews->tell($stopwatch, $this->stopwatchPersonRepository->withThoseGone($stopwatch), except: $player, also: $person->player);
+        }
     }
 }

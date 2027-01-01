@@ -2,8 +2,9 @@
 import { Controller } from '@hotwired/stimulus';
 import { MeasurementLog, TYPED, measurementPlan, resultText, resultToSave, stepAt } from '../online/call_measurement.js';
 import { ResultOutbox } from '../online/call_measurement_outbox.js';
-import { hookPeers, limitSending, readPeers } from '../online/call_measurement_peers.js';
+import { hookPeers, limitSending, readPeers, SignReader } from '../online/call_measurement_peers.js';
 import { MeasurementApi, joinMeasurement } from '../online/call_measurement_room.js';
+import { CallPictures, StepLadder } from '../online/call_plan.js';
 import { Camera } from '../online/camera.js';
 import { createFrameBuffer } from '../online/frame_buffer.js';
 import { FrameGrabber } from '../online/frame_grabber.js';
@@ -23,6 +24,7 @@ const PICTURES_WAIT_MS = 120000;
 // The made-up voice buzzes for the whole run: heard, but bearable
 const VOICE_VOLUME = 0.1;
 const BIG = { width: 1280, height: 720 };
+const KEPT_BIG = { ...BIG, keep: true };
 const SMALL = { width: 320, height: 180 };
 
 /**
@@ -44,6 +46,9 @@ export default class extends Controller {
         });
         this.tiles = new Map();
         this.participants = [];
+        this.ladder = new StepLadder();
+        this.callPictures = new CallPictures();
+        this.signs = new SignReader();
         this.timers = [];
         this.lagMs = 0;
         this.onVisibility = () => this.visibilityChanged();
@@ -93,6 +98,10 @@ export default class extends Controller {
             await this.cameraMoves();
             this.plan = measurementPlan(run.mode, this.settings);
             this.log = new MeasurementLog({ runId: run.id, plan: this.plan, startedAtMs: Date.now() });
+            // A second run in this tab starts with every picture again
+            this.ladder = new StepLadder();
+            this.callPictures = new CallPictures();
+            this.signs = new SignReader();
             await this.describeDevice();
             this.measure();
         } catch (e) {
@@ -234,6 +243,8 @@ export default class extends Controller {
                 this.showStep();
             }
         });
+        // All that a round's page hears of a weak line: does it say anything when only the way to us is thin?
+        session.room?.on?.('connectionQualityChanged', (value) => this.log?.moment(Date.now(), 'connection quality', `connection quality: ${value}`));
         session.onConnectionState(({ state, reason }) => {
             if (this.session === session) {
                 this.connectionChanged(state, reason);
@@ -433,6 +444,7 @@ export default class extends Controller {
         }
 
         this.shownBefore = shown === null ? null : { frames: shown, at };
+        this.lookAtRules(at, groups, this.lagMs);
 
         this.log.sample(at, {
             groups,
@@ -449,6 +461,29 @@ export default class extends Controller {
         this.lagMs = 0;
         this.save();
         await this.beat({ step: this.stepKey });
+    }
+
+    /** The step that follows our own rules (call_plan.js): what this reading says, and what they do about it */
+    lookAtRules(at, groups, stoodStillMs) {
+        const step = stepAt(this.plan, at - this.log.data.startedAtMs)?.step;
+        const idOf = (tile) => tile?.track.mediaStreamTrack?.id ?? null;
+        const signs = this.signs.read(groups, at, {
+            tracks: new Set([...this.tiles.values()].map(idOf)),
+            bigTrack: idOf(this.tiles.get(this.bigKey)),
+            stoodStillMs,
+        });
+
+        if (step?.ownRules) {
+            const changed = this.ladder.look(signs, at);
+            const { element } = this.tiles.get(this.bigKey) ?? {};
+            // The computer's own count beside it: did it really send as many as before?
+            this.log.moment(at, 'reading', `big: ${element ? `${element.videoWidth}x${element.videoHeight}` : 'none'}, sent ${this.source?.fps?.toFixed(0) ?? 'not told'} a second; signs: ${JSON.stringify(signs, (name, value) => (typeof value === 'number' ? Math.round(value * 10) / 10 : value))}`);
+
+            if (changed !== null) {
+                this.log.moment(at, 'step', `STEP ${changed.down ? 'down' : 'back'}: ${changed.step}${changed.sign === null ? '' : ` (${changed.sign})`}`);
+                this.receive(step);
+            }
+        }
     }
 
     save() {
@@ -502,10 +537,10 @@ export default class extends Controller {
         const cameras = this.participants.filter((entry) => entry.camera && this.pictures?.includes(entry.identity));
         const host = cameras.find((entry) => entry.identity.startsWith('h:'));
         const small = cameras.filter((entry) => entry !== host).slice(0, step.small);
-        const wanted = new Map(small.map((entry) => [entry.identity, SMALL]));
+        const wanted = step.ownRules ? this.wantedByRules(cameras, step) : new Map(small.map((entry) => [entry.identity, SMALL]));
 
-        if (step.big && host) {
-            wanted.set(host.identity, BIG);
+        if (step.big && host && !step.ownRules) {
+            wanted.set(host.identity, step.keep ? KEPT_BIG : BIG);
         }
 
         for (const entry of cameras) {
@@ -542,12 +577,29 @@ export default class extends Controller {
         this.voices.follow(voices.map((entry) => ({ key: entry.identity, track: entry.microphone.track?.mediaStreamTrack })));
     }
 
+    wantedByRules(cameras, step) {
+        const plan = this.callPictures.update({
+            people: cameras.map((entry) => ({
+                key: entry.identity,
+                kind: entry.identity.startsWith('h:') ? 'host' : 'puzzler',
+                camera: true,
+                frame: (this.tiles.get(entry.identity)?.element.videoWidth ?? 0) > 0,
+            })),
+            stretches: this.voices.stretches(),
+            steps: this.ladder.view(),
+            room: step.small,
+        }, Date.now());
+        this.bigKey = plan.big?.key ?? plan.coming;
+
+        return new Map([...plan.receive].map(([key, size]) => [key, size === 'keep' ? KEPT_BIG : SMALL]));
+    }
+
     paint(entry, size) {
         const track = size === null ? null : entry.camera.track ?? null;
         const tile = this.tiles.get(entry.identity);
 
         if (tile?.track === track) {
-            tile?.element.classList.toggle('is-big', size === BIG);
+            tile?.element.classList.toggle('is-big', size !== SMALL);
 
             return;
         }
@@ -562,7 +614,7 @@ export default class extends Controller {
         element.muted = true;
         element.playsInline = true;
         element.autoplay = true;
-        element.classList.toggle('is-big', size === BIG);
+        element.classList.toggle('is-big', size !== SMALL);
         track.attach(element);
         this.picturesTarget.append(element);
         this.tiles.set(entry.identity, { element, track });

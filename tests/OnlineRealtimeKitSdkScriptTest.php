@@ -35,7 +35,7 @@ final class OnlineRealtimeKitSdkScriptTest extends TestCase
         $process = new Process([$node, __DIR__ . '/online-realtimekit-sdk-harness.mjs'], timeout: 90);
         $process->mustRun();
 
-        /** @var array{version: string, asItIs: array{found: array<string, int>}, built: array{steps: array<string, bool|string>, seen: list<string>, afterLeaving: int, channels: list<string>, statisticsNameCamera: bool, found: array<string, int>}, anotherWayStopsTheBuild: list<bool>, ourCalls: array<string, int>, anotherSdkStopsTheBuild: list<bool|string>, page: array{labels: list<string>, ownProperties: list<string>}} $result */
+        /** @var array{version: string, asItIs: array{found: array<string, int>}, built: array{steps: array<string, bool|string>, seen: list<string>, afterLeaving: int, channels: list<string>, statisticsNameCamera: bool, found: array<string, int>}, anotherWayStopsTheBuild: list<bool>, ourCalls: array<string, int>, anotherSdkStopsTheBuild: list<bool|string>, layersHandedOn: array<int|string, list<mixed>>, drawnByTheSdk: list<string>, page: array{labels: list<string>, ownProperties: list<string>}} $result */
         $result = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertSame(self::CHECKED_VERSION, $result['version']);
@@ -78,6 +78,16 @@ final class OnlineRealtimeKitSdkScriptTest extends TestCase
         // where the SDK decides them, no other way to ask for a layer is left, and an SDK changed there stops the build
         self::assertSame(['simulcastOf' => 1, 'simulcastLayer' => 1, 'keepRoom' => 1, 'addSender' => 3, 'saysModified' => 1, 'otherLayersLeft' => 0], $result['ourCalls']);
         self::assertSame(array_fill(0, 8, true), $result['anotherSdkStopsTheBuild']);
+
+        // The large size kept (realtimekit_layers.js `keep`): every function of the SDK on the way hands our word on, and
+        // the request that goes out never lets the server step down; the other two ask as before
+        $large = ['preferredRid' => 'h', 'priorityOrdering' => 'asciibetical', 'ridNotAvailable' => 'asciibetical'];
+        self::assertSame([
+            0 => [[['preferredRid' => 'q', 'priorityOrdering' => 'none', 'ridNotAvailable' => 'asciibetical']], 0, 0],
+            1 => [[$large], 1, 1],
+            'keep' => [[[...$large, 'priorityOrdering' => 'none']], 'keep', 'keep'],
+        ], $result['layersHandedOn']);
+        self::assertSame([], $result['drawnByTheSdk'], 'the SDK changes the layer of a picture it draws itself');
 
         // The page's own devices keep their names - the pickers need them - and nothing was put on the browser's objects
         self::assertSame(["Anna's AirPods"], $result['page']['labels']);

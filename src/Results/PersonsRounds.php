@@ -38,7 +38,7 @@ readonly final class PersonsRounds
     }
 
     /**
-     * Every payment of theirs, the first one first
+     * Every payment of theirs, the first one first - not the one of a pair or team they are in: that is the team's
      *
      * @return non-empty-list<RoundPayment>|array{}
      */
@@ -60,7 +60,7 @@ readonly final class PersonsRounds
     /** They owe nothing: every place is paid, or there is a payment and no place yet */
     public function isPaid(): bool
     {
-        return $this->payments() !== [] && $this->owes() === false;
+        return $this->isAnythingPaid() && $this->owes() === false;
     }
 
     /** What is said of them as a whole where one word has to do - the participants sheet, the export */
@@ -75,7 +75,7 @@ readonly final class PersonsRounds
 
     public function isPartlyPaid(): bool
     {
-        return $this->payments() !== [] && $this->owes();
+        return $this->isAnythingPaid() && $this->owes();
     }
 
     /** Nothing pays for one of their places */
@@ -86,6 +86,13 @@ readonly final class PersonsRounds
 
     public function lastPaidAt(): null|DateTimeImmutable
     {
-        return array_last($this->payments())?->paidAt;
+        $moments = array_filter([array_last($this->payments())?->paidAt, ...array_map(static fn (RoundRegistrant $registrant): null|DateTimeImmutable => $registrant->paidAt, array_values($this->places()))]);
+
+        return $moments !== [] ? max($moments) : null;
+    }
+
+    private function isAnythingPaid(): bool
+    {
+        return $this->paidAhead !== [] || array_any($this->rounds, static fn (RoundRegistrant $registrant): bool => $registrant->payment !== null || $registrant->isPaid());
     }
 }

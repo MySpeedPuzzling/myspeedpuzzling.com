@@ -69,7 +69,15 @@ templates/components/MarketplaceListing.html.twig
 - On mount, read query parameters from the request to restore filter state
 - URL is updated via Stimulus controller that syncs LiveProp changes to `history.replaceState()`
 - Debounced text search (300ms) to avoid excessive re-renders
-- Pagination with "Load more" button or traditional pagination (consistent with existing patterns)
+- "Show more" brings only the next 21 offers (`marketplace_offers`, 2026-12-31), so a tap costs the same however long the list is
+  by then. The answer is made by the component itself from the filters in the address (`MarketplaceListing::openNextOffers()`,
+  `marketplace/_offers.html.twig`), so it knows no rule of its own; `puzzle_load_more_controller.js` puts the offers under the
+  shown ones, leaves out what stands there already (an offer that moved a place, the event's divider) and starts after the
+  offers that are there and those that came again: new ones at the top move the rest down, and a tap never brings nothing. The
+  address names its list (`list`); when the viewer has another one by now (signed out in another tab) the answer is 409 and the
+  component draws its own list. Any render of the component - a filter, the order, the search - takes them away with the list.
+  Back brings as many as were shown (`data-kept-rows`, up to 200) with the page's first answer
+  (`MarketplaceOffersTest`: page after page is the list asked for at once; `PuzzleLoadMoreScriptTest`)
 
 **Query**: New `GetMarketplaceListings` query class
 

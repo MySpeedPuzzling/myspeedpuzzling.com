@@ -143,6 +143,12 @@ readonly final class MoveRoundToCompetitionHandler
         // Nobody waits for it or paid for it (refused above) - what is noted of people taken out of it stays with neither event
         $this->roundRegistrations->forgetRound($round);
 
+        if ($round->registersWholeTeams && EventIsOnline::of($target)) {
+            // Nobody registers a whole team at an online event - and the number of places counted teams
+            $round->changeWholeTeams(false);
+            $round->changeRegistrationPlaces(null, $round->registrationLeftOut);
+        }
+
         $round->moveToCompetition($target, $this->freeSlug($round, $target));
 
         // The source event's standings lose it (competition toolkit A6) - a round with entries never moves (refused

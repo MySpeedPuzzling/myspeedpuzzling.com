@@ -16,7 +16,10 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionRoundDivision;
 use SpeedPuzzling\Web\Entity\CompetitionRoundRegistration;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
+use SpeedPuzzling\Web\Entity\CompetitionTeam;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
+use SpeedPuzzling\Web\Exceptions\TooManyTeammates;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
@@ -25,6 +28,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
+use SpeedPuzzling\Web\Results\CompetitionRegistrationCounts;
 use SpeedPuzzling\Web\Results\PersonsRounds;
 use SpeedPuzzling\Web\Results\RegistrationRound;
 use SpeedPuzzling\Web\Results\RoundChoice;
@@ -40,6 +44,7 @@ use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
+use SpeedPuzzling\Web\Value\TeamToRegister;
 
 /**
  * Places in the rounds of an event where people choose their rounds (docs/features/competitions-management/
@@ -60,6 +65,7 @@ readonly final class RoundRegistrations
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
         private TeammateLeftNotifications $teammateLeft,
+        private TeamRegistrations $teamRegistrations,
     ) {
     }
 
@@ -73,9 +79,12 @@ readonly final class RoundRegistrations
      *     paid for it - nobody waiting is passed by that, and they do not pass themselves
      * @param list<string> $releasedPayments what they were told goes with it and said yes to (RoundPayment::$id) - a payment
      *     noted since is none of these, and is asked about first
+     * @param array<string, TeamToRegister> $teams round id => who is in the pair or team, where one person registers the whole
+     *     one. Nothing said = nothing known yet: its places are taken all the same
      *
      * @throws RegistrationNotOpen
      * @throws RoundRegistrationRefused
+     * @throws TooManyTeammates
      */
     public function plan(
         Competition $competition,
@@ -87,6 +96,7 @@ readonly final class RoundRegistrations
         array $releasedPayments = [],
         array $recordedRoundIds = [],
         null|CompetitionParticipant $leaving = null,
+        array $teams = [],
     ): RoundChoicePlan {
         $competitionId = $competition->id->toString();
         $rounds = $this->getRegistrationRounds->ofCompetition($competitionId);
@@ -100,7 +110,8 @@ readonly final class RoundRegistrations
             $rounds[$roundId] = $rounds[$roundId]->withoutOne($registrant->isWaiting());
         }
 
-        $given = array_diff_key($had, array_flip($addRoundIds));
+        // What goes with the name they let go of, and with each round they give back
+        $lost = self::paymentsLostWith(array_diff_key($had, array_flip($addRoundIds)));
 
         $cancelled = [];
         foreach (array_unique(array_map(strtolower(...), $cancelRoundIds)) as $roundId) {
@@ -112,7 +123,8 @@ readonly final class RoundRegistrations
                 throw new RoundRegistrationRefused(RoundRegistrationRefusal::CannotCancel);
             }
 
-            $given[$roundId] = $current[$roundId];
+            // Whoever gives a pair or team back gives all of it back
+            $lost = [...$lost, ...array_filter([$current[$roundId]->payment]), ...$current[$roundId]->team->ownPayments ?? []];
             $cancelled[] = $roundId;
         }
 
@@ -127,6 +139,10 @@ readonly final class RoundRegistrations
 
             if ($round === null || ($round->isOffered() === false && isset($had[$roundId]) === false)) {
                 throw new RoundRegistrationRefused(RoundRegistrationRefusal::RoundNotOffered);
+            }
+
+            if ($round->teamPlaces !== null && count($teams[$roundId]->teammates ?? []) >= $round->teamPlaces) {
+                throw new TooManyTeammates($round->teamPlaces);
             }
 
             $wanted[] = $round;
@@ -146,8 +162,22 @@ readonly final class RoundRegistrations
         $division = $this->division($competition, $wanted, $divisionId);
 
         // Somebody going already holds the event's spot; everybody else waits in every round while the event is full
-        $hasSpot = $participant?->isGoing() === true
-            || $this->countCompetitionRegistrations->of($competitionId)->hasRoomPastTheWaitlist($competition->capacity, 1, $participant !== null ? 1 : 0);
+        $isGoing = $participant?->isGoing() === true;
+        $counts = $isGoing && array_all($wanted, static fn (RegistrationRound $round): bool => $round->teamPlaces === null) ? null : $this->countCompetitionRegistrations->of($competitionId)->withSeatsLeft(self::seatsLeftToTeams(array_diff_key($had, array_flip($addRoundIds))));
+        $hasSpot = $isGoing || $counts->hasRoomPastTheWaitlist($competition->capacity, 1, $participant !== null ? 1 : 0) === true;
+        $teamsWithSpots = $counts !== null && $hasSpot ? self::teamsWithSpots($wanted, $had, $counts, $competition->capacity, $isGoing, $participant !== null) : [];
+
+        if (
+            array_any($wanted, static fn (RegistrationRound $round): bool => $round->teamPlaces !== null
+            && isset($had[$round->id])
+            && $had[$round->id]->isWaiting() === false
+            && ($hasSpot === false || (self::isAPlaceInNoTeam($had[$round->id]) && in_array($round->id, $teamsWithSpots, true) === false)))
+        ) {
+            // Their pair or team has its places, and there is none at the event for the captain under another name: a team
+            // never waits with half of its people in the round. The same where they had only their own place, and the event
+            // has no room for the rest of a team
+            throw new RoundRegistrationRefused(RoundRegistrationRefusal::CannotCancel);
+        }
 
         $added = array_map(
             fn (RegistrationRound $round): RoundChoicePlacement => new RoundChoicePlacement(
@@ -155,13 +185,14 @@ readonly final class RoundRegistrations
                 match (true) {
                     in_array($round->id, $recordedRoundIds, true) => null,
                     $hasSpot && isset($had[$round->id]) => $had[$round->id]->waitlistPosition,
-                    $hasSpot && $round->isFull() === false => null,
+                    $hasSpot && $round->isFull() === false && ($round->teamPlaces === null || in_array($round->id, $teamsWithSpots, true)) => null,
                     // The turn they had is kept, so is its number; a place they had becomes the turn they got it with
                     isset($had[$round->id]) => $had[$round->id]->waitlistPosition
                         ?? $this->getRoundRegistrations->positionOf($round->id, $had[$round->id]->registeredAt ?? $now),
                     default => $round->waiting + 1,
                 },
                 ($had[$round->id] ?? null)?->registeredAt,
+                $teams[$round->id] ?? null,
             ),
             $wanted,
         );
@@ -175,8 +206,8 @@ readonly final class RoundRegistrations
         $isWaiting = $waits !== [] || count($added) > count($placed);
         // The last one given back ends their own registration, and everything they paid with it
         $released = $holdsAPlace === false && $isWaiting === false && $participant?->source === ParticipantSource::SelfJoined
-            ? $mine->payments()
-            : self::paymentsOf($given);
+            ? self::once([...$mine->payments(), ...$lost])
+            : $lost;
 
         if (self::isAgreedTo($released, $releasedPayments) === false) {
             throw new RoundRegistrationRefused(RoundRegistrationRefusal::Paid);
@@ -192,6 +223,7 @@ readonly final class RoundRegistrations
             placesCount: count(array_filter($places, $isAhead)) + count($placed),
             waitsCount: count(array_filter($waits, $isAhead)) + count($added) - count($placed),
             keepsOthers: $kept !== [],
+            wholeTeamRoundIds: array_values(array_filter($cancelled, static fn (string $roundId): bool => $current[$roundId]->team?->teamId !== null)),
         );
     }
 
@@ -207,9 +239,13 @@ readonly final class RoundRegistrations
             return true;
         }
 
-        $ahead = $this->aheadOfWhatBegan($participant);
+        [$began, $rounds] = $this->whatEndsWithThem($participant);
+        $lost = self::paymentsLostWith($rounds);
 
-        return self::isAgreedTo($ahead !== null ? self::paymentsOf($ahead) : $this->registrationsOf($participant)->payments(), $releasedPayments);
+        return self::isAgreedTo(
+            $began ? $lost : [...$this->registrationsOf($participant)->payments(), ...array_filter($lost, static fn (RoundPayment $payment): bool => $payment->isOfTeam)],
+            $releasedPayments,
+        );
     }
 
     /**
@@ -221,9 +257,13 @@ readonly final class RoundRegistrations
      */
     public function keepWhatBegan(CompetitionParticipant $participant): bool
     {
-        $ahead = $this->aheadOfWhatBegan($participant);
+        if ($participant->competition->registrationManaged === false) {
+            return false;
+        }
 
-        if ($ahead === null) {
+        [$began, $ahead] = $this->whatEndsWithThem($participant);
+
+        if ($began === false) {
             return false;
         }
 
@@ -242,7 +282,7 @@ readonly final class RoundRegistrations
                 continue;
             }
 
-            $registrations->find($roundId)?->giveBack();
+            $this->giveBack($registrations->find($roundId));
 
             if ($entry !== null) {
                 $entries[] = $entry;
@@ -252,31 +292,27 @@ readonly final class RoundRegistrations
         $this->teammateLeft->leaves($participant, $entries);
 
         foreach ($entries as $entry) {
-            $this->deleteEntry($entry);
+            $this->deleteEntry($entry, losesPayment: true);
         }
 
         return true;
     }
 
     /**
-     * @return null|array<string, RoundRegistrant> round id => what they have in the rounds still ahead; null: none of the
-     *     rounds they have a place in began
+     * @return array{bool, array<string, RoundRegistrant>} whether a round they have a place in began; round id => what goes when
+     *     they cancel - then only what they have in the rounds still ahead
      */
-    private function aheadOfWhatBegan(CompetitionParticipant $participant): null|array
+    private function whatEndsWithThem(CompetitionParticipant $participant): array
     {
-        if ($participant->competition->registrationManaged === false) {
-            return null;
-        }
-
         $competitionId = $participant->competition->id->toString();
         $theirs = $this->getRoundRegistrations->ofParticipant($competitionId, $participant->id->toString());
         $rounds = $this->getRegistrationRounds->ofCompetition($competitionId);
 
         if (array_all($theirs->places(), static fn (RoundRegistrant $registrant, string $roundId): bool => $rounds[$roundId]->isAhead)) {
-            return null;
+            return [false, $theirs->rounds];
         }
 
-        return array_filter($theirs->rounds, static fn (string $roundId): bool => $rounds[$roundId]->isAhead, ARRAY_FILTER_USE_KEY);
+        return [true, array_filter($theirs->rounds, static fn (string $roundId): bool => $rounds[$roundId]->isAhead, ARRAY_FILTER_USE_KEY)];
     }
 
     /**
@@ -286,10 +322,11 @@ readonly final class RoundRegistrations
     {
         $registrations = $this->registrationsOf($participant);
         $registrations->takePaymentsBack($plan->released);
+        $this->teamRegistrations->takePaymentsBack(array_values(array_filter($plan->released, static fn (RoundPayment $payment): bool => $payment->isOfTeam)));
 
         foreach ($plan->cancelledRoundIds as $roundId) {
-            $registrations->find($roundId)?->giveBack();
-            $this->removeEntry($participant, $roundId);
+            $this->giveBack($registrations->find($roundId));
+            $this->cancelPlace($participant, $roundId, $now);
         }
 
         foreach ($plan->added as $placement) {
@@ -300,12 +337,27 @@ readonly final class RoundRegistrations
             if ($placement->isWaiting()) {
                 // A place that came along from the name they let go of - the full event has none for them
                 $this->removeEntry($participant, $placement->round->id);
+                $this->teamRegistrations->wait($participant, $round, $placement->team, $now);
             } else {
-                $this->enter($participant, $round, $division);
+                $this->entriesMade(...$this->teamRegistrations->takePlaces($this->enter($participant, $round, $division), $placement->team, $division, $now));
             }
         }
 
         $this->settleTheSpot($participant, $plan->holdsAPlace, $plan->waits, $registrations, $now);
+    }
+
+    /**
+     * The registration ends with the plan (RoundChoicePlan::leavesNothing()), and the step that ends it knows of one person
+     * only: the pairs and teams they give back go first, with everybody in them
+     */
+    public function cancelTeams(CompetitionParticipant $participant, RoundChoicePlan $plan, DateTimeImmutable $now): void
+    {
+        foreach ($plan->cancelledRoundIds as $roundId) {
+            if ($plan->isOfWholeTeam($roundId)) {
+                $this->teamRegistrations->takePaymentsBack(array_values(array_filter($plan->released, static fn (RoundPayment $payment): bool => $payment->isOfTeam)));
+                $this->cancelPlace($participant, $roundId, $now);
+            }
+        }
     }
 
     /**
@@ -334,7 +386,7 @@ readonly final class RoundRegistrations
      * The place itself - the entry they have in the round already, when there is one. The division goes on a solo entry
      * only: in a pair or team round it is the team's.
      */
-    private function enter(CompetitionParticipant $participant, CompetitionRound $round, null|CompetitionDivision $division): void
+    private function enter(CompetitionParticipant $participant, CompetitionRound $round, null|CompetitionDivision $division): CompetitionParticipantRound
     {
         $entry = $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $round->id->toString())
             ?? new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round);
@@ -344,10 +396,13 @@ readonly final class RoundRegistrations
         }
 
         $this->participantRoundRepository->save($entry);
+
+        return $entry;
     }
 
     /**
-     * The organiser gives them the places they wait for - the wait is over for good
+     * The organiser gives them the places they wait for - the wait is over for good. Whoever waits with a whole pair or team
+     * gets all of its places
      *
      * @param list<CompetitionRound> $rounds
      */
@@ -358,12 +413,12 @@ readonly final class RoundRegistrations
         foreach ($rounds as $round) {
             $registration = $registrations->of($round);
             $registration->endWait();
-            $this->enter($participant, $round, $registration->division);
+            $this->entriesMade(...$this->teamRegistrations->takePlaces($this->enter($participant, $round, $registration->division), null, $registration->division, $this->clock->now()));
         }
     }
 
     /**
-     * The organiser notes a payment for each of the rounds
+     * The organiser notes a payment for each of the rounds - for the whole pair or team where one person registers it
      *
      * @param list<CompetitionRound> $rounds places of theirs nothing pays for
      */
@@ -372,7 +427,13 @@ readonly final class RoundRegistrations
         $registrations = $this->registrationsOf($participant);
 
         foreach ($rounds as $round) {
-            $registrations->of($round)->pay($now);
+            $team = $round->registersWholeTeams ? $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $round->id->toString())?->team : null;
+
+            if ($team !== null) {
+                $this->teamRegistrations->pay($team, $now);
+            } else {
+                $registrations->of($round)->pay($now);
+            }
         }
     }
 
@@ -380,11 +441,13 @@ readonly final class RoundRegistrations
      * The organiser takes these payments back
      *
      * @param list<RoundPayment> $payments
+     * @param list<RoundPayment> $ofTeams what pays for the pairs and teams they are in
      */
-    public function takePaymentsBack(CompetitionParticipant $participant, PersonsRounds $theirs, array $payments, DateTimeImmutable $now): void
+    public function takePaymentsBack(CompetitionParticipant $participant, PersonsRounds $theirs, array $payments, DateTimeImmutable $now, array $ofTeams = []): void
     {
         $registrations = $this->registrationsOf($participant);
         $registrations->takePaymentsBack($payments);
+        $this->teamRegistrations->takePaymentsBack($ofTeams);
         $this->settleTheSpot($participant, $theirs->places() !== [], $theirs->waits() !== [], $registrations, $now);
     }
 
@@ -463,8 +526,74 @@ readonly final class RoundRegistrations
      *
      * @param list<CompetitionParticipantRound> $made
      * @param list<CompetitionParticipantRound> $removed
+     * @param bool $teamsStay nobody leaves a pair or team registered as a whole by it: the same places go on with another row
+     *     of the person, or the caller tells it when everything is written (teamsLeft())
      */
-    public function entriesChanged(array $made, array $removed): void
+    public function entriesChanged(array $made, array $removed, bool $teamsStay = false): void
+    {
+        if ($teamsStay === false) {
+            $this->leaveTeams($removed);
+        }
+
+        $this->peopleMoved($made, $removed);
+    }
+
+    /**
+     * People were put into other pairs or teams of the round, or into none. Asked after the change is written.
+     *
+     * @param array<array{CompetitionTeam, list<CompetitionParticipantRound>}> $left each team, and who was in it before
+     */
+    public function teamsLeft(array $left): void
+    {
+        foreach ($left as [$team, $entries]) {
+            $this->teamRegistrations->left($team, $entries);
+        }
+    }
+
+    /**
+     * Somebody is removed from the event's list - with their places, for when they come back. Asked after it is written.
+     */
+    public function personIsRemoved(CompetitionParticipant $participant): void
+    {
+        if ($participant->competition->takesRegistrationsByRound()) {
+            $this->teamRegistrations->removed($this->participantRoundRepository->ofParticipant($participant->id->toString()));
+        }
+    }
+
+    /**
+     * The organiser dissolves the pair or team - its people stay in the round
+     *
+     * @param list<CompetitionParticipantRound> $members
+     */
+    public function teamIsDissolved(CompetitionTeam $team, array $members): void
+    {
+        $this->teamRegistrations->dissolved($team, $members);
+    }
+
+    /**
+     * @param list<CompetitionParticipantRound> $removed
+     */
+    private function leaveTeams(array $removed): void
+    {
+        $teams = [];
+
+        foreach ($removed as $entry) {
+            if ($entry->team !== null && $entry->round->registersWholeTeams) {
+                $teams[$entry->team->id->toString()][] = $entry;
+            }
+        }
+
+        foreach ($teams as $entries) {
+            assert($entries[0]->team !== null);
+            $this->teamRegistrations->left($entries[0]->team, $entries);
+        }
+    }
+
+    /**
+     * @param list<CompetitionParticipantRound> $made
+     * @param list<CompetitionParticipantRound> $removed
+     */
+    private function peopleMoved(array $made, array $removed): void
     {
         $isByRound = static fn (CompetitionParticipantRound $entry): bool => $entry->round->competition->takesRegistrationsByRound();
         $made = array_values(array_filter($made, $isByRound));
@@ -486,7 +615,7 @@ readonly final class RoundRegistrations
                 if ($registration->participant->id->equals($participant->id)) {
                     $this->giveAskedDivision($entry, $registration->division);
                 } elseif ($participant->player !== null && $registration->participant->isConnectedTo($participant->player)) {
-                    $registration->giveBack();
+                    $this->giveBack($registration);
                 }
             }
 
@@ -574,7 +703,7 @@ readonly final class RoundRegistrations
 
             foreach ($registrations as $registration) {
                 $registration->waitingSince !== null && isset($theirs->places()[$registration->round?->id->toString() ?? '']) === false
-                    ? $registration->giveBack()
+                    ? $this->giveBack($registration)
                     : $registration->endWait();
 
                 if ($registration->checkedInAt !== null) {
@@ -625,6 +754,7 @@ readonly final class RoundRegistrations
             }
         }
 
+        $this->teamRegistrations->roundIsGoing($round);
         $registrations = $this->registrationRepository->ofParticipants(array_values($here));
         $this->forgetRound($round);
 
@@ -632,8 +762,10 @@ readonly final class RoundRegistrations
             $theirs = $people[$participant->id->toString()] ?? new PersonsRounds();
             $isElsewhere = static fn (RoundRegistrant $registrant): bool => $registrant->roundId !== $round->id->toString();
             $isLeftWithNothing = array_any($theirs->rounds, $isElsewhere) === false && $theirs->payments() === [];
+            // Somebody a captain wrote down is at the event with their team only
+            $cameForThis = ($theirs->rounds[$round->id->toString()] ?? null)?->isOnlyWaiting === true || $participant->source === ParticipantSource::TeamRegistration;
 
-            if ($isLeftWithNothing && ($theirs->rounds[$round->id->toString()] ?? null)?->isOnlyWaiting === true) {
+            if ($isLeftWithNothing && $cameForThis && array_all($registrations[$participant->id->toString()] ?? [], static fn (CompetitionRoundRegistration $noted): bool => $noted->paidAt === null)) {
                 $left[] = $participant;
 
                 continue;
@@ -663,6 +795,8 @@ readonly final class RoundRegistrations
                 $this->registrationRepository->delete($registration);
             }
         }
+
+        $this->teamRegistrations->forgetRound($round);
     }
 
     /**
@@ -680,13 +814,20 @@ readonly final class RoundRegistrations
         $theirs = $this->getRoundRegistrations->ofParticipant($participant->competition->id->toString(), $participant->id->toString());
         $own = array_filter(
             array_diff_key($this->ownChoices($theirs, $this->getRegistrationRounds->ofCompetition($participant->competition->id->toString())), array_flip([...$exceptRoundIds, ...$placesKept])),
-            static fn (RoundRegistrant $registrant): bool => $withPayments || $registrant->isPaid() === false,
+            static fn (RoundRegistrant $registrant): bool => $withPayments || $registrant->paymentLostWithIt() === null,
         );
         $registrations = $this->registrationsOf($participant);
 
         foreach ($theirs->places() as $roundId => $registrant) {
             if (($registrant->isFixed || in_array($roundId, $placesKept, true)) && $registrant->isPaid() === false) {
-                $registrations->find($roundId)?->leaveToTheOrganiser();
+                $registration = $registrations->find($roundId);
+
+                if ($registration?->waitingSince !== null) {
+                    // A place got by hand, with the turn of a whole team resting under it
+                    $this->teamRegistrations->turnGivenBack($participant, $registration->round);
+                }
+
+                $registration?->leaveToTheOrganiser();
             }
         }
 
@@ -697,8 +838,8 @@ readonly final class RoundRegistrations
         )));
 
         foreach (array_keys($own) as $roundId) {
-            $registrations->find($roundId)?->giveBack();
-            $this->removeEntry($participant, $roundId);
+            $this->giveBack($registrations->find($roundId));
+            $this->removeEntry($participant, $roundId, losesPayment: $withPayments);
         }
 
         // What is left on the name is read again (moveOwnChoices())
@@ -728,6 +869,12 @@ readonly final class RoundRegistrations
         }
     }
 
+    /** After releaseOwnChoicesOf(), when the account is deleted */
+    public function accountIsGoing(Player $player): void
+    {
+        $this->teamRegistrations->accountIsGoing($player);
+    }
+
     /**
      * The same person goes on with another row (a partner's invitation, the venue's host, "Not on the list?"): what they
      * chose themselves comes along - the place or the turn in the queue - and what they paid, but for a place that stays with
@@ -752,9 +899,10 @@ readonly final class RoundRegistrations
             $registration->takeOver($old->of($round));
 
             if ($registrant->isWaiting() === false) {
-                $this->removeEntry($from, $roundId);
-                $this->enter($to, $round, $registration->division);
+                $this->goOnInTheRound($from, $to, $round, $registration->division);
                 $hasAPlace = true;
+            } else {
+                $this->teamRegistrations->goesOnAs($from, $to, $round);
             }
         }
 
@@ -806,6 +954,8 @@ readonly final class RoundRegistrations
                 $new->of($round)->takeOver($noted);
             }
 
+            $this->teamRegistrations->goesOnAs($from, $to, $round);
+
             if ($payment === null) {
                 continue;
             }
@@ -828,11 +978,35 @@ readonly final class RoundRegistrations
     }
 
     /**
+     * Somebody takes over another name that is in the round of their pair or team already: that is one place, in the team. When
+     * the name is in another pair or team there, theirs goes on without them - and what was paid for one that ends by it is
+     * the name's
+     */
+    public function goOnInTeamsAs(CompetitionParticipant $from, CompetitionParticipant $to): void
+    {
+        if ($from->competition->takesRegistrationsByRound() === false) {
+            return;
+        }
+
+        foreach ($this->participantRoundRepository->ofParticipant($from->id->toString()) as $entry) {
+            if ($entry->team !== null && $entry->round->registersWholeTeams && $this->participantRoundRepository->findOfParticipantInRound($to->id->toString(), $entry->round->id->toString()) !== null) {
+                // Their turn, when one rests under this place, goes its own way: with moveOwnChoices(), or it is given up
+                $this->goOnInTheTeam($entry, $to, withTheirTurn: false);
+            }
+        }
+    }
+
+    /**
      * Their own registration ends and they said yes to losing what they paid with it. The organiser's record says "Paid on …,
-     * before the registration was cancelled" (CompetitionParticipant::$paidAt).
+     * before the registration was cancelled" (CompetitionParticipant::$paidAt). The pairs and teams they registered go on
+     * without them.
      */
     public function endPayments(CompetitionParticipant $participant): void
     {
+        if ($participant->competition->takesRegistrationsByRound()) {
+            $this->teamRegistrations->leavesTheEvent($participant, $this->participantRoundRepository->ofParticipant($participant->id->toString()));
+        }
+
         if ($participant->competition->registrationManaged === false || ($participant->competition->registrationByRound === false && $participant->registrationStatus !== RegistrationStatus::Paid)) {
             // The card says nothing of payments of rounds here - these are still theirs when the choice is on again
             return;
@@ -869,7 +1043,7 @@ readonly final class RoundRegistrations
     public function forgetEarlierRegistrations(CompetitionParticipant $participant): void
     {
         foreach ($this->registrationsOf($participant)->ofRounds() as $registration) {
-            $registration->giveBack();
+            $this->giveBack($registration);
         }
     }
 
@@ -919,6 +1093,158 @@ readonly final class RoundRegistrations
     private function ownChoices(PersonsRounds $theirs, array $rounds): array
     {
         return new RoundChoice($rounds, $theirs)->ownChoices();
+    }
+
+    private static function isAPlaceInNoTeam(RoundRegistrant $registrant): bool
+    {
+        return $registrant->isWaiting() === false && $registrant->team === null;
+    }
+
+    /**
+     * Of the pairs and teams wanted, the ones the event has room for - each needs a spot for everybody besides its captain,
+     * one after another, and none that belongs to somebody waiting
+     *
+     * @param list<RegistrationRound> $wanted
+     * @param array<string, RoundRegistrant> $had what comes along from another name has its spots
+     *
+     * @return list<string> round ids
+     */
+    private static function teamsWithSpots(array $wanted, array $had, CompetitionRegistrationCounts $counts, null|int $capacity, bool $isGoing, bool $isOnTheList): array
+    {
+        $taken = $isGoing ? 0 : 1;
+        $fitting = [];
+
+        foreach ($wanted as $round) {
+            $hadOne = $had[$round->id] ?? null;
+
+            // A place of theirs that is in no team (any more) becomes a whole team under the new name
+            if ($round->teamPlaces === null || ($hadOne === null ? $round->isFull() : self::isAPlaceInNoTeam($hadOne) === false)) {
+                continue;
+            }
+
+            if ($counts->hasRoomPastTheWaitlist($capacity, $taken + $round->teamPlaces - 1, $isGoing === false && $isOnTheList ? 1 : 0)) {
+                $taken += $round->teamPlaces - 1;
+                $fitting[] = $round->id;
+            }
+        }
+
+        return $fitting;
+    }
+
+    /**
+     * The name they let go of stays on the organiser's list, and its seat in a pair or team stays the team's: somebody else
+     * can take it. With nobody left in the team its other seats are free.
+     *
+     * @param array<string, RoundRegistrant> $leaving
+     */
+    private static function seatsLeftToTeams(array $leaving): int
+    {
+        $seats = 0;
+
+        foreach ($leaving as $registrant) {
+            $team = $registrant->team;
+
+            if ($team?->teamId !== null) {
+                $seats += $team->people > 1 ? (int) ($team->people <= $team->places) : 1 - max(1, $team->places);
+            }
+        }
+
+        return $seats;
+    }
+
+    /**
+     * What goes when they leave these rounds: their own payments, and the one of a pair or team that ends without them
+     *
+     * @param array<RoundRegistrant> $registrants
+     *
+     * @return list<RoundPayment>
+     */
+    private static function paymentsLostWith(array $registrants): array
+    {
+        return array_values(array_filter(array_map(static fn (RoundRegistrant $registrant): null|RoundPayment => $registrant->paymentLostWithIt(), $registrants)));
+    }
+
+    /**
+     * @param list<RoundPayment> $payments
+     *
+     * @return list<RoundPayment>
+     */
+    private static function once(array $payments): array
+    {
+        $byId = [];
+
+        foreach ($payments as $payment) {
+            $byId[$payment->id] ??= $payment;
+        }
+
+        return array_values($byId);
+    }
+
+    /** They give a round back - and with a turn in its queue what they wrote down of their pair or team */
+    private function giveBack(null|CompetitionRoundRegistration $registration): void
+    {
+        if ($registration?->waitingSince !== null) {
+            $this->teamRegistrations->turnGivenBack($registration->participant, $registration->round);
+        }
+
+        $registration?->giveBack();
+    }
+
+    /** Their own entry, or the whole pair or team they registered */
+    private function cancelPlace(CompetitionParticipant $participant, string $roundId, DateTimeImmutable $now): void
+    {
+        $entry = $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $roundId);
+
+        if ($entry?->team !== null && $entry->round->registersWholeTeams) {
+            $this->teammateLeft->leaves($participant, [$entry]);
+            $this->peopleMoved([], array_values(array_filter(
+                $this->teamRegistrations->cancel($entry->team, $now),
+                static fn (CompetitionParticipantRound $other): bool => $other->participant !== $participant,
+            )));
+        } elseif ($entry !== null) {
+            $this->participantRoundRepository->delete($entry);
+        }
+    }
+
+    /**
+     * The same person goes on with another row in a round they have a place in. A place in the pair or team they registered
+     * stays the same entry, with its team
+     */
+    private function goOnInTheRound(CompetitionParticipant $from, CompetitionParticipant $to, CompetitionRound $round, null|CompetitionDivision $division): void
+    {
+        $entry = $this->participantRoundRepository->findOfParticipantInRound($from->id->toString(), $round->id->toString());
+
+        if ($entry?->team !== null && $round->registersWholeTeams) {
+            $this->goOnInTheTeam($entry, $to, withTheirTurn: true);
+
+            return;
+        }
+
+        $this->removeEntry($from, $round->id->toString());
+        $this->enter($to, $round, $division);
+    }
+
+    private function goOnInTheTeam(CompetitionParticipantRound $entry, CompetitionParticipant $to, bool $withTheirTurn): void
+    {
+        $team = $entry->team;
+        assert($team !== null);
+        $there = $this->participantRoundRepository->findOfParticipantInRound($to->id->toString(), $entry->round->id->toString());
+
+        if ($there?->team !== null) {
+            $this->teamRegistrations->left($team, [$entry], payer: $to);
+            $this->participantRoundRepository->delete($entry);
+
+            return;
+        }
+
+        $this->teamRegistrations->goesOnAs($entry->participant, $to, $entry->round, $withTheirTurn);
+
+        if ($there === null) {
+            $entry->handOverTo($to);
+        } else {
+            $there->assignToTeam($team);
+            $this->participantRoundRepository->delete($entry);
+        }
     }
 
     /**
@@ -990,6 +1316,7 @@ readonly final class RoundRegistrations
 
         foreach ($entries as $entry) {
             $registrations->of($entry->round)->waitSince($participant->registeredAt ?? $this->clock->now(), $entry->division);
+            $this->teamRegistrations->wait($participant, $entry->round, null, $this->clock->now());
             $this->deleteEntry($entry);
         }
     }
@@ -1000,11 +1327,15 @@ readonly final class RoundRegistrations
         return $entry->hasOfficialData() || $entry->team?->hasOfficialData() === true || $this->participantRoundRepository->hasOnlineRecord($entry);
     }
 
-    private function deleteEntry(CompetitionParticipantRound $entry): void
+    /**
+     * @param bool $losesPayment they said yes to losing what was paid for the pair or team that ends without them
+     */
+    private function deleteEntry(CompetitionParticipantRound $entry, bool $losesPayment = false): void
     {
         $team = $entry->team;
 
         if ($team !== null) {
+            $this->teamRegistrations->left($team, [$entry], $losesPayment);
             $team->letGoOfOnlineCaptain($entry);
 
             if (array_all($this->participantRoundRepository->findByTeam($team), static fn (CompetitionParticipantRound $member): bool => $member === $entry || $member->team === null)) {
@@ -1042,11 +1373,13 @@ readonly final class RoundRegistrations
         return $people;
     }
 
-    private function removeEntry(CompetitionParticipant $participant, string $roundId): void
+    private function removeEntry(CompetitionParticipant $participant, string $roundId, bool $losesPayment = false): void
     {
         $entry = $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $roundId);
 
-        if ($entry !== null) {
+        if ($entry?->team !== null && $entry->round->registersWholeTeams) {
+            $this->deleteEntry($entry, $losesPayment);
+        } elseif ($entry !== null) {
             $this->participantRoundRepository->delete($entry);
         }
     }

@@ -45,6 +45,8 @@ readonly final class GetReadyFacts
         public null|string $onlineJoinToken = null,
         // The organisation's online venue (its own or the series' - docs/features/online-competitions/venue.md §3)
         public null|GetReadyVenueFacts $venue = null,
+        // Places of whole pairs and teams nobody has a name for yet (TeamPlaces) - taken all the same
+        public int $freeTeamPlaces = 0,
     ) {
     }
 

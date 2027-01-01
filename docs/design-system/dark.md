@@ -19,6 +19,8 @@ Which page may turn, the choice and the colours of the first paint: [dark-mode.m
   shadow lifts nothing on a dark page, so a card has a thin light upper edge.
 - **`$line` and `$fill` are see-through**: the same step on the page, on a card and in a window. So neither may be the ground of something
   that sticks or floats over what scrolls: that is `$page` or `$raised`.
+- **A grey that lies on something else is solid**: `$fill-solid`, a grey face on another face `lb-avatar-ground-on()` (`_leaderboard.scss`).
+  Otherwise what is below shines through.
 - **Never dark:** pages of online events, displays, tables on other sites, the Puzzled story, print, e-mails.
 
 ## Your own row

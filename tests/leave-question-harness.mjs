@@ -370,6 +370,16 @@ const scenarios = {
         say(field('delete'), 'turbo:submit-end', { success: false });
         assert.equal(leavesTab(), true, 'not deleted');
     },
+    async 'a form beside it that is done in place says nothing about this one'() {
+        await onPage();
+        type('12');
+        say(field('delete'), 'turbo:submit-start');
+        say(field('delete'), 'turbo:submit-end', { success: true, fetchResponse: { redirected: false } });
+        field('delete').remove();
+        assert.equal(visit().defaultPrevented, true, 'a suggestion taken back: what is typed is still not sent');
+        await shown();
+        await answer('keep');
+    },
     async 'a search on the page does not let go of the form'() {
         await onPage();
         document.body.insertAdjacentHTML('beforeend', '<form id="search" action="/find"></form>');

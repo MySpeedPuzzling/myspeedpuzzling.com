@@ -46,6 +46,13 @@ return App::config([
                 'limit' => 3000,
                 'interval' => '10 minutes',
             ],
+            // The code of a shared stopwatch (docs/features/stopwatch.md "Joining"): only codes that open nothing count. Against
+            // noise, nobody guesses 128 random bits: a whole club behind one address may scan a code that just ran out
+            'stopwatch_join_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 300,
+                'interval' => '10 minutes',
+            ],
             'online_join_email' => [
                 'policy' => 'sliding_window',
                 'limit' => 5,

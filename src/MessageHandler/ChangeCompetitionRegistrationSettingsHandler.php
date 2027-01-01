@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\InvalidRegistrationSettings;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Services\SpotGivenNotifications;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
@@ -41,11 +43,13 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
         private CompetitionRoundRepository $roundRepository,
         private RoundRegistrations $roundRegistrations,
         private ClockInterface $clock,
+        private WholeTeamRounds $wholeTeamRounds,
     ) {
     }
 
     /**
      * @throws InvalidRegistrationSettings
+     * @throws WholeTeamsRegistered
      */
     public function __invoke(ChangeCompetitionRegistrationSettings $message): void
     {
@@ -55,6 +59,16 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
         $switchedOff = $competition->registrationManaged && $message->registrationManaged === false;
         $wasByRound = $competition->takesRegistrationsByRound();
         $rounds = $this->roundsToChange($message);
+
+        foreach ($message->roundChoice->places ?? [] as $places) {
+            if ($places->wholeTeams !== null) {
+                $this->wholeTeamRounds->assertMayChange($rounds[strtolower($places->roundId)], $places->wholeTeams);
+            }
+        }
+
+        if ($wasByRound && ($message->registrationManaged === false || $message->roundChoice?->byRound === false)) {
+            $this->wholeTeamRounds->assertNobodyIsRegisteredAt($competition);
+        }
 
         $competition->changeRegistrationSettings(
             registrationManaged: $message->registrationManaged,
@@ -70,7 +84,12 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
             $competition->changeRegistrationByRound($message->roundChoice->byRound, $message->roundChoice->divisionQuestion);
 
             foreach ($message->roundChoice->places as $places) {
-                $rounds[strtolower($places->roundId)]->changeRegistrationPlaces($places->capacity, $places->leftOut);
+                $round = $rounds[strtolower($places->roundId)];
+                $round->changeRegistrationPlaces($places->capacity, $places->leftOut);
+
+                if ($places->wholeTeams !== null) {
+                    $round->changeWholeTeams($places->wholeTeams);
+                }
             }
         }
 

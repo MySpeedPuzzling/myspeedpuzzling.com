@@ -19,8 +19,8 @@ Related: [social-sign-in.md](social-sign-in.md) (the verified https callback use
   somebody without an account stays in the browser, its address is the secret), and a player's Results
   (`player_results`, tab Community like the profile) and a box with several puzzles (`puzzle_box`, tab Puzzles; both Android from
   1.5.0, iPhone every version), and the QR code of a stopwatch for several people (`/s/<32 hex>` = `stopwatch_join`, tab Add;
-  Android from 1.6.0, iPhone every version). Joining is only planned: until it is built the page says "This
-  code is no longer valid" (`docs/features/stopwatch.md` "The join address"). Every other link keeps opening in the browser.
+  Android from 1.6.0, iPhone every version; `docs/features/stopwatch.md` "The join address"). No code is shown to anybody
+  until the stopwatch with a clock for each is out. Every other link keeps opening in the browser.
 - **Quick actions** (long press on the app icon): Add time, Stopwatch, Scan, Search. The **quick-add widget** triggers
   the first three the same way (widget.md "Quick-add widget", 2026-12-15).
 - Both open on the app's own site, in a tab the server names.

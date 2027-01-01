@@ -1,6 +1,5 @@
 {# "Suggest a change" of a box as a page of its own (SuggestBoxChangeController) #}
 {% extends 'base.html.twig' %}
-{% import '_leave_question.html.twig' as leave_question %}
 
 {% set hide_comparison_launcher = true %}
 
@@ -12,9 +11,8 @@
             {{ include('_back_button.html.twig', {url: path('puzzle_box', {boxId: box.boxId}), title: box.name}, with_context = false) }}
             {{ include('_page_head.html.twig', {title: 'puzzle_box.suggest.title'|trans, facts: [box.name]}, with_context = false) }}
 
-            <div class="card" {% if waiting.hasRoom %}{{ leave_question.guard(true) }}{% endif %}>
+            <div class="card">
                 <div class="card-body">
-                    {% if waiting.hasRoom %}{{ include('puzzle-report/_box_change_leave_question.html.twig', with_context = false) }}{% endif %}
                     {{ include('puzzle-report/_box_change_form.html.twig', {in_modal: false}) }}
                     {% if waiting.hasRoom %}
                         {{ include('form/_end.html.twig', {main: 'puzzle_report.form.submit_changes'|trans, main_attributes: {form: 'box-change'}, cancel: {href: path('puzzle_box', {boxId: box.boxId})}, wrong: wrong_fields}, with_context = false) }}

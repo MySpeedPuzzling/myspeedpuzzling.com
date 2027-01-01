@@ -380,7 +380,7 @@ readonly final class JoinOnlineRoundHandler
         $counts = $this->countCompetitionRegistrations->of($competition->id->toString());
 
         // A pair/team goes together: all of them hold a spot, or all of them wait
-        if ($competition->capacity !== null && $counts->spotsTaken + $newRows > $competition->capacity) {
+        if ($competition->capacity !== null && $counts->placesTaken() + $newRows > $competition->capacity) {
             return RegistrationStatus::Waitlisted;
         }
 

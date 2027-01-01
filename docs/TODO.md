@@ -239,6 +239,10 @@ that would otherwise be forgotten. Newest section on top.
       the name goes to a second line (`.offer-top` in `assets/styles/_offer-card.scss`).
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
+- [ ] The wide table of results (from 992 px, `_result-row.scss`) needs a layout of its own for large letters, for example the phone's rows.
+      Until then an iPad lying down at 200 %: the number of comments touches the date, a player's comments' sign lies on the place ("#10")
+      and long names of people and puzzles are cut there from 115 %
+- [ ] A browser's own large letters (24 px) at 390 px: the applause of a long number touches the date in Recent activity
 
 ## The bell: news first, one line for the times (`docs/features/notifications.md` "Two lists", 2026-12-28)
 - [ ] Walk in the iPhone app (Android done 2026-12-29): tap the line, then Back - the list stands at the same height, the dot is
@@ -740,6 +744,8 @@ On both phones with an app 1.4.0:
       desktop Chrome.
 
 - [ ] Together (docs "Together", `STOPWATCH_TOGETHER` = admins): a walk on real phones, then everybody.
+- [ ] Joining (docs "Joining"): choosing "each on their own", showing the code, the common start on every phone, the others' names.
+      Condition: no page shows a code before the waiting page of somebody without the live topic can ask by itself.
 - Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
   list of the other stopwatches shows it.
 
@@ -1733,6 +1739,14 @@ every modal and sheet on the site and in the apps and unify:
       punctuation typed, spaced or dropped, not words) - a small synonym list (`&` = and/und/et/y) if players ask
 - [ ] The people you follow under the empty search field end with "See all" (`site_search.favorites.see_all`); every other
       list says "Show all" - the same word here, in all six languages
+
+## Events page - past events in the index (`docs/features/events-page/README.md` "Performance and privacy", 2026-12-31)
+
+- [ ] The page's index (`EventsIndexFactory`, `data-events-index`) carries every past event, though only the search, the archive
+      and past months of the calendar read them, and it grows with every year. Fetch them when one of these needs them
+- Tried and left out: the browser lays the far months out only after the page is ready (`content-visibility`, then month by month).
+  It works, but it pays only once the list is several times longer than today - then the saving is worth a second look.
+  Branch `events-far-rows` (2026-12-31, local, not pushed)
 
 ## Events page - organizers (`docs/features/events-page/README.md` "Organizers", 2026-12-05)
 - [ ] "by {organization}" on past lines of one-time events (archive, the search's Past) - `event_parts/_archive_line.html.twig` and the browser's `fillArchiveLine()` were owned by a parallel change
@@ -3300,7 +3314,9 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 - [x] Whether the organisers get a line in the bell or an e-mail when somebody is asked for on a free place ("Add"): neither, the number stands on the event's Overview and on the round's tab
 - [x] "Put together" for pairs and teams from the names people gave
-- [ ] The captain registers the whole pair or team: a setting per round, "Everybody registers for themselves" (today's way, stays the first choice) or "One person registers the whole pair or team". Needs a plan of its own: places counted by team, people not known yet, one payment for the team, check-in, a teammate who registered alone as well, a teammate who takes their place by a link, the waitlist, guests, results
+- [x] One person registers the whole pair or team: the data, the rules, the counts, the payment of the team (no page offers the setting yet)
+- [ ] One person registers the whole pair or team: the captain's pages (the form with and without an account, a link for each teammate, leaving, handing the team over)
+- [ ] One person registers the whole pair or team: the organiser's side (the setting, the sheet's words with the two questions - whose the team's payment is when its last person is taken out, the whole team or only its captain when a waiting one is put in -, e-mails, both APIs, the organiser guide)
 - [x] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
 - [x] In the sheet's column whom somebody wants to puzzle with is empty once they are in the pair or team of that round; on "Your registration" it may stay
 - [x] The dashed frame of "Use “Sar” as written" is hardly visible: the grey of the field's frame
@@ -3741,6 +3757,8 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
 
 ## Marketplace card (`docs/features/marketplace/01-marketplace.md` "Listing Card Content")
 
+- [ ] `MarketplaceListing::loadMore()` and `showAllRows()` are only for tabs opened before "Show more" brought the next offers alone
+      (2026-12-31): remove them after January 2027
 - [ ] Country names in the "Seller country" picker and in the chosen filter's pill are English in every language.
 - [ ] A seller who once typed a currency of their own and later chose one from the list still has the typed text (saving the
       settings does not clear it). The marketplace and the list show the typed one first, the home feed and the export the
@@ -4755,7 +4773,8 @@ What goes is taken off the list in `BrowserBoxGuardTest`.
   - [x] the note to a seller, per seller (`listing_requests/ask_sheet_modal.html.twig`)
   - [x] the text of a transaction's rating, without the stars
   - [x] "The time is correct": the message, per result
-- [ ] Forms of many fields or over a saved text ask before leaving instead (`assets/back_question.js`, `assets/organizer_leave_guard.js`), a change of its own: a listing and the list's settings, editing a result and a hidden result (its handlers stay as they are), the artist page's editing, the request for API access
+- [x] Forms over a saved text ask before leaving instead (`_leave_question.html.twig`, [windows.md](design-system/windows.md#leaving-with-something-not-saved)): a listing and the list's settings, a result and a hidden result, the artist page, since 2027-01-01 a question, answer or tip about a puzzle, "Suggest a change" of a puzzle, a feature request, the sheet of one result in My data
+- [ ] The same for what still closes without a word over something saved: "Your copy" (its photos are saved at once and must not count), the own fields' values of a result, editing one's own field, a comment turned into the field in place, a partner finder listing, a collection's and a gallery's description
 - As they are, on purpose: the short notes (asking to borrow, the partner finder; a refusal leaves them in the open window), a collection, a gallery, lending, the moderators' notes. The add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
 
 ## Ask only when something is lost (`docs/features/undo.md`, 2026-12-26)

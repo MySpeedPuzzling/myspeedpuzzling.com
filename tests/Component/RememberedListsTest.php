@@ -122,7 +122,7 @@ final class RememberedListsTest extends WebTestCase
             self::assertSame($rows, $this->rows($name, $back), $name);
             self::assertCount(1, $back->filter('[data-testid="remembered-note"]'), $name);
             self::assertCount(0, $this->back($name, $opened, 'pieces=1000&piecesMin=1000&piecesMax=1000')->filter('[data-testid="remembered-note"]'), 'Another list than the one that was left');
-            self::assertStringNotContainsString('asLastTime', (string) $left->filter('[data-live-name-value]')->attr('data-kept-rows'), 'No line for a list they filtered themselves');
+            self::assertStringNotContainsString('asLastTime', $this->kept($left), 'No line for a list they filtered themselves');
 
             // Changed, and changed back: the person's own now
             [$order, $picked] = [array_key_last($models), $models[array_key_last($models)]];
@@ -269,10 +269,20 @@ final class RememberedListsTest extends WebTestCase
      */
     private function back(string $name, Crawler $left, string $query): Crawler
     {
-        $kept = (string) $left->attr('data-kept-rows');
+        $kept = $this->kept($left);
         self::assertNotSame('', $kept, $name);
 
         return $this->list($name, $this->client->request('GET', self::LISTS[$name][0] . '?' . $query, server: self::header([json_decode($kept, true, flags: JSON_THROW_ON_ERROR)])));
+    }
+
+    /**
+     * Said on the list, or inside it where its script writes it anew (the marketplace)
+     */
+    private function kept(Crawler $list): string
+    {
+        $inside = $list->filter('[data-kept-rows]');
+
+        return (string) ($list->attr('data-kept-rows') ?? ($inside->count() > 0 ? $inside->attr('data-kept-rows') : ''));
     }
 
     private function list(string $name, Crawler $page): Crawler

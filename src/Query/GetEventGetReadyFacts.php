@@ -40,6 +40,7 @@ readonly final class GetEventGetReadyFacts
         }
 
         $going = CompetitionParticipantGoing::sql('cp');
+        $freeTeamPlaces = TeamPlaces::sqlFree('c.id');
         $screen = DisplayKind::Screen->value;
         $overlay = DisplayKind::Overlay->value;
         // An edition is online by its series (EventIsOnline)
@@ -61,6 +62,7 @@ SELECT
     -- Kinds without "Competition" - with no round, a calendar event ("Something else", GetEventWizardState calendar_event)
     COALESCE(c.event_types <> '[]'::jsonb AND NOT c.event_types @> '["competition"]'::jsonb, false) AS calendar_kinds,
     (SELECT COUNT(*) FROM competition_participant cp WHERE cp.competition_id = c.id AND {$going}) AS participants_going,
+    {$freeTeamPlaces} AS free_team_places,
     -- People on the list without a MySpeedPuzzling profile linked - the hub's "not linked" (GetParticipantLinkSummary)
     (SELECT COUNT(*) FROM competition_participant cp WHERE cp.competition_id = c.id AND cp.deleted_at IS NULL AND cp.player_id IS NULL) AS participants_not_linked,
     (SELECT COUNT(*) FROM competition_referee r WHERE r.competition_id = c.id) AS referees_count,
@@ -78,7 +80,7 @@ LEFT JOIN online_venue v ON v.organization_id = COALESCE(c.organization_id, cs.o
 WHERE c.id = :competitionId
 SQL;
 
-        /** @var false|array{is_draft: bool, is_online: bool, date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, participants_going: int|string, participants_not_linked: int|string, referees_count: int|string, screens_count: int|string, overlays_count: int|string, qr_tag_mode: null|string, calendar_kinds: bool, online_join_token: null|string, venue_slug: null|string, venue_passcode: null|string, venue_is_open: null|bool, venue_organization_id: null|string, is_approved: bool, is_not_draft: bool} $row */
+        /** @var false|array{is_draft: bool, is_online: bool, date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, participants_going: int|string, free_team_places: int|string, participants_not_linked: int|string, referees_count: int|string, screens_count: int|string, overlays_count: int|string, qr_tag_mode: null|string, calendar_kinds: bool, online_join_token: null|string, venue_slug: null|string, venue_passcode: null|string, venue_is_open: null|bool, venue_organization_id: null|string, is_approved: bool, is_not_draft: bool} $row */
         $row = $this->database->executeQuery($event, ['competitionId' => $competitionId])->fetchAssociative();
 
         if ($row === false) {
@@ -161,6 +163,7 @@ SQL;
             registrationManaged: $row['registration_managed'],
             capacity: $row['capacity'],
             participantsGoing: (int) $row['participants_going'],
+            freeTeamPlaces: (int) $row['free_team_places'],
             participantsNotLinked: (int) $row['participants_not_linked'],
             refereesCount: (int) $row['referees_count'],
             screenDisplaysCount: (int) $row['screens_count'],

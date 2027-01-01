@@ -306,6 +306,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Choose your rounds" at 200 % letters: the card with "Save" takes about a quarter of the screen. While nothing is changed yet, the sentence
       alone without the pale button gives more room, but nothing may jump under the finger at the first tick
 - [ ] An iPad standing up at 200 %: in a player's results PPM touches the day by 5 px
+- [ ] The rows of results with large letters, on an iPad standing up and lying down alike (`result-phone-rows`): PPM belongs right under the time, today an
+      empty line is between them; and the dot before the day has no space at 200 % in the apps ("Ravensburger•16. Sept.")
 - [ ] An iPad standing up at 200 %: in a player's results an applause of three digits ("120") touches the bubble beside it (`_result-social.scss`)
 - [ ] The iPad app standing up: a filter sheet in the middle of the screen ends above the glass bar with square corners, the strip under it is
       the dimmed page (`filter-sheet-from-the-bottom`, `.bottom-edge`). Round them or let the sheet go on behind the bar: a question of looks

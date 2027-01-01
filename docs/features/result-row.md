@@ -54,7 +54,10 @@ January 2027, windows of 1024 to 1366 px). So the table gives way to the rows th
 - **The phone's rules stand once**, in the mixin `result-phone-rows`, and are printed twice. So no rule in it may look for "anything" inside `:has()`:
   a row without a pill and a fact has the class `result-row-no-tags` from its template (`HasRulesGuardTest`).
 - **No fact of the table is left out**: "Personal best", "finished later in …", the place beside a prediction and everybody of a team stay in these rows. A phone's row does without them.
-- **115 %**: the table stays, with a wider date column in Japanese ("2026年10月28日") and German, and a wider one for the labels in German
+- **A browser at 125 %** (Chrome's "Large") keeps the table, and the day's column grows with the letters (`result-day()` in `_result-row.scss`): in px alone
+  the day lay on the time in another player's list, in German by 16 px, in Japanese by 38. At usual letters it is as wide as before. Beside a side column the day takes two lines and
+  needs no more.
+- **115 % in the apps**: the table stays, with a wider date column in Japanese ("2026年10月28日") and German, and a wider one for the labels in German
   ("Überprüfung" broke inside the word).
 - Safari 15 has no container queries: it keeps the table.
 

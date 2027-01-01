@@ -22,6 +22,12 @@ $result-table-wide-more: 1220px;
 // takes its own from the reader's letters (below). In the apps, where a rem does not grow, it is 3rem from 130 % on
 $result-table-letters: 45.5em;
 
+// The day's column. At usual letters it is as wide as given: a rem is 18 px at most. With a browser's larger letters, until the rows come, it
+// grows so much that the longest day keeps 12 px before the time. `--day-spare`: what a list does not need of it
+@function result-day($width) {
+    @return max(#{$width}, 11.2rem - #{201.6px - $width} - var(--day-spare, 0px));
+}
+
 @mixin result-table-too-small {
     @media (min-width: $result-row-wide) {
         @container result-table (max-width: #{$result-table-letters}) {
@@ -775,6 +781,21 @@ $you-edge-in-row: $primary !default;
 
 @media (min-width: $result-row-wide) {
     .result-table {
+        // The longest day is the Japanese one ("2026年10月28日"), and before the ⋯ the time needs no room of its own
+        --day-spare: 21px;
+
+        &.result-table-menu {
+            --day-spare: 41px;
+        }
+
+        &:lang(ja) {
+            --day-spare: 0px;
+
+            &.result-table-menu {
+                --day-spare: 20px;
+            }
+        }
+
         table-layout: fixed;
 
         th,
@@ -835,7 +856,7 @@ $you-edge-in-row: $primary !default;
         }
 
         .result-col-day {
-            width: 114px;
+            width: result-day(114px);
         }
 
         // "18 minutes ago" on one line, a longer one takes two
@@ -1124,7 +1145,7 @@ $you-edge-in-row: $primary !default;
         --result-who: 0px;
         --result-social: 0px;
         --result-place: 0px;
-        --result-when: 114px;
+        --result-when: #{result-day(114px)};
         --result-time: 156px;
         --result-menu-column: 0px;
 

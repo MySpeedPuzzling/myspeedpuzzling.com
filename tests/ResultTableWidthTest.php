@@ -156,9 +156,19 @@ final class ResultTableWidthTest extends TestCase
         }
 
         // Columns without a width share the rest with the puzzle
-        $rest = $tableWidth - array_sum(array_map(static fn (string $width): float => (float) $width, $widths));
+        $rest = $tableWidth - array_sum(array_map(self::atUsualLetters(...), $widths));
 
         return $rest / (1 + count(array_keys($widths, 'auto', true))) - self::CELL_PADDING;
+    }
+
+    /**
+     * `calc(88px * min(var(--letters, 1), 1.4) + 10px)` is 98, `result-day(114px)` is 114
+     */
+    private static function atUsualLetters(string $width): float
+    {
+        preg_match_all('/([\d.]+)px/', $width, $px);
+
+        return array_sum(array_map(floatval(...), $px[1]));
     }
 
     /**

@@ -46,7 +46,9 @@ thin from the first second, there is nothing to compare with yet; lost packets a
 **The voices come before every picture.** Every second the page looks at the voices' lost packets (at the pictures' when nobody
 talks). Three seconds in a row over 20 %: ALL pictures are let go at once. After 5 clean seconds (5 % at most) the big one and two
 others come back small; if it happens again, one step less. A slow thin line with few losses keeps the order of the table.
-A picture is closed for it (`setSubscribed(false, { atOnce: true })`): one that is only unsubscribed comes for another 10-15 s.
+For it the SDK is asked to close the picture (`setSubscribed(false, { atOnce: true })`): one that is only unsubscribed comes for
+another 10-15 s. **Not proved yet that this works every time**: after one cut the line was free within about 3 s, after the other
+only after 11 s.
 
 **A round starts with the big picture small**; `keep` is asked for after 10 clean seconds. So there is a usual rate to compare
 with. It does not prove that the line carries the large size: a line that carries only the small ones breaks once when the
@@ -58,10 +60,15 @@ large one is asked for.
 |---|---|
 | As on our pages today: the service steps down, nobody lets a picture go | the whole rest of the run (95 s), 30-80 % lost |
 | The steps of the table alone | about 30 s |
-| Every picture let go at once, then five small ones back | 15 s, and 4 s more when the five came back; clean with three |
+| Every picture let go, then five small ones back | 15 s, and 4 s more when the five came back; clean with three |
 
-The page's own pictures of the finish and the time-lapse were never in danger. What a round's page hears today
-(`connectionQualityChanged`) never said "poor"; the SDK's `mediaScoreUpdate` of each participant told the loss within seconds.
+The runs differ in more than the rule (the second one had a much busier computer and did not close pictures), so read the
+seconds as a direction. That three come back at the first time, not five, was changed after the run: only tests prove it.
+
+The time-lapse missed nothing. Between two pictures of the finish there were at most 102 ms, 370 ms and 334 ms in the three
+runs (over 300 ms: never, once, three times); the cause of the longer ones is not known. What a round's page hears today
+(`connectionQualityChanged`) never said "poor"; the SDK's `mediaScoreUpdate` of each participant told the loss, every 7 s. **The reading every second exists
+only on the measuring page** (it has the browser's connections); a round's page needs a way of its own before this rule works there.
 
 **Read signs only from pictures that are wanted.** One that was just let go stands still as well, and each step down would
 cause the next one (`SignReader` in `call_measurement_peers.js`).

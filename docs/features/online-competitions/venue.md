@@ -132,7 +132,8 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   `puzzleCamera`: up to 150 of them), **a host's and the studio's (it may be broadcast) 2.5 Mbit/s at 1080p, 1.5 Mbit/s at
   720p**, 900 kbit/s below. The last two are limits set in code, not measured on the service yet.
 - **Subscribing again**: `unsubscribe` keeps the subscription 10-15 s, so off and on gives the same (broken) one back.
-  `publication.resubscribe()` closes it first: a new picture after 1.7 s.
+  `publication.resubscribe()` closes it first: a new picture after 1.7 s. `setSubscribed(false, { atOnce: true })` closes it too
+  (only the measuring page so far; on a thin line once free within 3 s, once only after 11 s: `call-while-puzzling.md`).
 - **How we get in**: none of this is public, so the build puts four calls into the SDK
   (`assets/build/realtimekit-navigator-loader.js` `withOurCalls()`). **An SDK changed at any of these places stops the
   build**; `OnlineRealtimeKitSdkScriptTest` runs the real one with them. Measure again after every SDK update.

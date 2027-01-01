@@ -240,6 +240,11 @@ await scenario('heavy loss: every picture goes at once and comes back small when
     assert.deepEqual(ladder.view(), { small: 2, big: 'small', paused: false, cut: false });
 });
 
+await scenario('nobody talks while the pictures are gone: no voice can break, so they come back', () => {
+    const { ladder } = seconds(new StepLadder(), 60, HEAVY_SECONDS);
+    assert.deepEqual(seconds(ladder, null, CLEAN_SECONDS, HEAVY_SECONDS).changes, [`${HEAVY_SECONDS + CLEAN_SECONDS} +cut`]);
+});
+
 await scenario('a short hole in the line lets no picture go; a slow thin line keeps its own order', () => {
     const { ladder } = seconds(new StepLadder(), 0, 20);
     assert.deepEqual(seconds(ladder, 90, 2, 20).changes, []);

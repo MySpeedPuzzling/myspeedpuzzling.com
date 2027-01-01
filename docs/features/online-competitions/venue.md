@@ -173,7 +173,7 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   over 5 % for 3 s: the cameras of the strip, the Lounge and a second screen's host are let go at once, names with flags
   stand on their cards and one line says why, on the strip in the place of their number. A voice that breaks alone comes broken from its own sender: nobody's pictures
   go. **Whose line it is, voice by voice:** the service hands the holes of a speaker's own bad line on in their voice and in
-  their picture, and hides nothing (measured 1 January 2027, three computers, one run: 30 % lost at the sender = 30 % in
+  their picture, and hides nothing (measured 1 January 2027, three pages on one computer, made-up sound, one run: 30 % lost at the sender = 30 % in
   that voice and 16 % in that picture, the other voice and picture 0 %; the same at 15 %). So another voice that comes whole in
   the same second, or whole pictures of people whose voice does not break, say that this page's line is good: nothing goes,
   and what was let go before comes back. No such witness (one host alone talks and is the only picture, the other pictures

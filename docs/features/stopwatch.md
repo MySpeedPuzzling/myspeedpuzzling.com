@@ -217,7 +217,7 @@ On the stopwatch's page (`stopwatch.html.twig`, `stopwatch_people/_row.html.twig
   next one must open. Good ones do not count.
 - **A tap that comes too late** (the owner deleted it, or took them off): "Join" leads to the stopwatch's address, which decides what
   they see, "Leave" to their own stopwatch. Never a bare 404.
-- **"Join", "Not with me" and "Leave this stopwatch" replace the page in the history** (`data-turbo-action="replace"`): afterwards the code's
+- **"Join", "Not with me" and "Leave this stopwatch" (also in the window) replace the page in the history** (`data-turbo-action="replace"`): afterwards the code's
   address and, once they have left, the stopwatch's own send the person on, so the first Back showed the same page again (two phones, 1 January
   2027). The apps take it the same way.
 - **Somebody who has joined and opens the code's address again** (scanned once more, or Back: an app asks for the address anew) gets "You are in

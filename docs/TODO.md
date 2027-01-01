@@ -193,6 +193,8 @@ that would otherwise be forgotten. Newest section on top.
   add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
 - [ ] The whole site: who signed in on the way to a page and goes Back comes to `/login`, which sends a signed-in person on to their profile
   instead of the page before it
+- [ ] The code of a shared stopwatch, opened again by who has joined (`joined_already.html.twig`): once both phones have shown that Back
+  leaves after "Join", see whether the second scan may lead straight to the stopwatch again (`docs/features/stopwatch.md`)
 
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 

@@ -55,7 +55,8 @@ export function receivedOf(report) {
 /**
  * What was lost between two readings, of 100: of the voices and of the pictures. null = too little came to say
  *
- * @returns {{voice: ?number, pictures: ?number, everyPicture: ?number}}  everyPicture: of the one that lost the least
+ * @returns {{voice: ?number, pictures: ?number, everyPicture: ?number, picturesRead: number}}  everyPicture: of the one that
+ *   lost the least of the `picturesRead`
  */
 export function lostBetween(before, now) {
     const earlier = new Map(before.map((group) => [group.id, group.counters]));
@@ -74,7 +75,7 @@ export function lostBetween(before, now) {
     const of = (kind) => now.filter((group) => group.kind === kind && earlier.has(group.id));
     const each = of('received').map((group) => shareOf([group])).filter((share) => share !== null);
 
-    return { voice: shareOf(of('voice')), pictures: shareOf(of('received')), everyPicture: each.length === 0 ? null : Math.min(...each) };
+    return { voice: shareOf(of('voice')), pictures: shareOf(of('received')), everyPicture: each.length === 0 ? null : Math.min(...each), picturesRead: each.length };
 }
 
 export class VoicesFirst {
@@ -91,7 +92,7 @@ export class VoicesFirst {
     /**
      * Every second while pictures are wanted.
      *
-     * @param {{voice: ?number, pictures: ?number, everyPicture: ?number}|null} lost  lostBetween(); null = not read
+     * @param {{voice: ?number, pictures: ?number, everyPicture: ?number, picturesRead: number}|null} lost  lostBetween(); null = not read
      * @param {{large: boolean, small: number}} wanted  the pictures the page would show
      * @returns {boolean} what is received changes
      */
@@ -112,8 +113,9 @@ export class VoicesFirst {
         // hears the holes, and letting pictures go helps nobody
         const breaksVoices = isHeavy && lost.pictures !== null && lost.pictures > CLEAN_LOSS;
         // Nobody talks: every picture breaking is this line, too. Kept, they would break the first words of whoever speaks
-        // next (measured: 4 s). One that breaks alone comes broken from its own phone
-        const wouldBreakThem = lost.voice === null && (lost.everyPicture ?? 0) > HEAVY_LOSS;
+        // next (measured: 4 s). A single one may come broken from its own phone: it counts only once this line fell before
+        const isThisLine = lost.picturesRead >= 2 || this.#step < STEPS.length - 1;
+        const wouldBreakThem = lost.voice === null && isThisLine && (lost.everyPicture ?? 0) > HEAVY_LOSS;
         this.#heavySeconds = breaksVoices || wouldBreakThem ? this.#heavySeconds + 1 : 0;
         const isClean = (lost.voice ?? 0) <= CLEAN_LOSS;
         this.#cleanSeconds = isClean ? this.#cleanSeconds + 1 : 0;

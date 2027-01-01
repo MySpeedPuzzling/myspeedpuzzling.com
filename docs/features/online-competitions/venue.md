@@ -156,7 +156,8 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   cameras are wanted, the page reads what was lost of every voice and of four pictures. Voices over 20 % **and** pictures
   over 5 % for 3 s: the cameras of the strip, the Lounge and a second screen's host are let go at once, names with flags
   stand on their cards and one line says why, on the strip in the place of their number. A voice that breaks alone comes broken from its own sender: nobody's pictures
-  go. While nobody talks, every picture read losing over 20 % counts as the line, too: pictures kept through a silence broke
+  go. While nobody talks, every picture read losing over 20 % counts as the line, too (a single one only
+  after a fall: it may come broken from its own phone): pictures kept through a silence broke
   the first 4 s of the next speaker (measured). After 5 clean seconds (or nobody talks) the large one comes back small, then 2, 8 and all small ones with a clean
   minute between, the large size after 10 clean minutes. The second fall from the same pictures keeps them away for
   10 minutes without a heavy loss, then they are tried once more; every further fall from them doubles the wait. Never touched: the Stage, the page's own camera, anything while solving (no camera is received

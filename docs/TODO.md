@@ -290,10 +290,6 @@ that would otherwise be forgotten. Newest section on top.
       the name goes to a second line (`.offer-top` in `assets/styles/_offer-card.scss`).
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
-- [ ] A league's own pages (`.lg-grid`, `.lg-week-ranking` in `_league.scss`): the pinned column of names keeps its width in the apps while the
-      letters grow, and a name ends after two lines. Read in the styles, not looked at yet. The embed stays as it is
-- [ ] A filter's line in its sheet at 200 % letters: the value "Alle" is cut to "Al…", and at 320 px or with a browser's own large letters the
-      arrow leaves the card on the right. The value goes under the line's name, left and whole, the arrow stays at the right end (`filters/_part.html.twig`)
 - [ ] "Choose your rounds" at 200 % letters: the card with "Save" takes about a quarter of the screen. While nothing is changed yet, the sentence
       alone without the pale button gives more room, but nothing may jump under the finger at the first tick
 - [ ] The wide table of results (from 992 px, `_result-row.scss`) needs a layout of its own for large letters, for example the phone's rows.

@@ -55,7 +55,8 @@ language() { printf "update player set locale = :'l' where id = '018d0000-0000-0
 # know the app's newest part, and a page made for the app has it
 check_site() {
     local site=$1 jar page token plist agent='Hotwire Native iOS; Turbo Native iOS; bridge-components: [live-card top-bar side-menu]'
-    curl -sf -m 60 "$site/build/app.js" | grep -q native_live_card || { echo "$site serves scripts without native_live_card: an old public/build (docs/worktrees.md)" >&2; return 1; }
+    # Read to the end: `grep -q` stops at the first hit, and pipefail takes curl's broken pipe for a missing script
+    curl -sf -m 60 "$site/build/app.js" | grep native_live_card > /dev/null || { echo "$site serves scripts without native_live_card: an old public/build (docs/worktrees.md)" >&2; return 1; }
     jar=$(mktemp)
     token=$(curl -s -m 60 -A "$agent" -c "$jar" -b "$jar" "$site/login" | grep -oE 'name="_csrf_token"[^>]*value="[^"]*"' | head -1 | sed 's/.*value="//;s/"$//')
     curl -s -m 60 -o /dev/null -A "$agent" -c "$jar" -b "$jar" -H "Origin: $site" -H "Referer: $site/login" \

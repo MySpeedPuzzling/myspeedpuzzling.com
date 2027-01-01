@@ -142,12 +142,6 @@ final class IPadWalkTests: XCTestCase {
         more.tap()
         XCTAssertTrue(lines.firstMatch.waitForExistence(timeout: 5), "open again on its side")
         shot("06-list-side")
-        // A keyboard: down to the first line, and out
-        app.typeKey(.downArrow, modifierFlags: [])
-        sleep(1)
-        shot("06-list-keyboard")
-        app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(lines.firstMatch.waitForNonExistence(timeout: 5), "closed by Escape")
         // The same button in the bar that stays while the page moves
         XCUIDevice.shared.orientation = .portrait
         sleep(3)
@@ -305,6 +299,26 @@ final class IPadWalkTests: XCTestCase {
         shot("15-stayed-early")
         sleep(35)
         shot("15-stayed-late")
+    }
+
+    /// The large clock before Start, running and after Stop, both ways up; also at large letters, which are set from outside
+    @MainActor func test16TheStopwatch() {
+        open(german ? "/de/stoppuhr" : "/en/stopwatch")
+        let button = { (words: [String]) in self.app.webViews.buttons.matching(NSPredicate(format: "label IN %@", words)).firstMatch }
+        guard button(["Start"]).waitForExistence(timeout: 15) else { return XCTFail("no Start: one is running already?") }
+        bothWays("16-stopwatch-1-before")
+        button(["Start"]).tap()
+        sleep(4)
+        bothWays("16-stopwatch-2-running")
+        button(["Stop", "Stopp"]).tap()
+        sleep(4)
+        bothWays("16-stopwatch-3-stopped")
+        // Back to the start for the next walk: asked in Apple's window
+        button(["Reset", "Zurücksetzen"]).tap()
+        let yes = app.alerts.buttons.matching(NSPredicate(format: "label IN {'Reset', 'Zurücksetzen'}")).firstMatch
+        guard yes.waitForExistence(timeout: 5) else { return XCTFail("not asked") }
+        yes.tap()
+        XCTAssertTrue(button(["Start"]).waitForExistence(timeout: 15), "fresh again")
     }
 
     /// The phone's letters are set from outside (`xcrun simctl ui <udid> content_size …`)

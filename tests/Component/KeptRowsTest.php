@@ -141,7 +141,7 @@ final class KeptRowsTest extends WebTestCase
 
         self::assertSame(100, $rows($url, $kept));
 
-        foreach ([$url . '?sort=fastest' => $kept, $url => str_replace('"of":"results"', '"of":"rating"', $kept)] as $address => $header) {
+        foreach ([$url . '?sort=newest' => $kept, $url => str_replace('"of":"results"', '"of":"rating"', $kept)] as $address => $header) {
             self::assertSame(50, $rows($address, $header));
         }
 
@@ -152,6 +152,25 @@ final class KeptRowsTest extends WebTestCase
         self::assertEquals(new KeptRows('x', KeptRows::UP_TO), KeptRows::capped('x', 90_000, 90_000, 90_000));
         self::assertEquals(new KeptRows('x', 100, 40, 60), KeptRows::capped('x', 100, 900, 60));
         self::assertEquals(new KeptRows('x', 0), KeptRows::capped('x', -5, -5, -5));
+    }
+
+    /**
+     * Until January 2027 the results opened newest first, and the address of such a page names no order: its list does
+     */
+    public function testBackToResultsLeftNewestFirstKeepsTheirOrder(): void
+    {
+        $this->seedLists();
+        $url = '/en/player-results/' . PlayerFixture::PLAYER_REGULAR;
+        $rows = fn (Crawler $page): array => $this->rows($this->listOf('PlayerSolvedPuzzles', $page), '[data-controller="row-link"]');
+
+        $opened = $this->browserLiveRequest($this->client, $this->listOf('PlayerSolvedPuzzles', $this->client->request('GET', $url . '?sort=newest')), 'showMore');
+        $kept = (string) self::keptOf($this->listOf('PlayerSolvedPuzzles', $opened));
+        $newest = $rows($this->back($url . '?sort=newest', $kept));
+
+        self::assertCount(100, $newest);
+        self::assertNotSame($newest, $rows($this->back($url . '?sort=oldest', $kept)));
+        self::assertSame($newest, $rows($this->back($url, $kept)));
+        self::assertSame($rows($this->client->request('GET', $url)), $rows($this->back($url, str_replace('|newest|', '|cheapest|', $kept))), 'No order of the list');
     }
 
     /**
@@ -180,7 +199,7 @@ final class KeptRowsTest extends WebTestCase
         $uncollected = $puzzles($filtered);
         self::assertGreaterThan(0, count($uncollected));
         self::assertLessThan(count($puzzles($all)), count($uncollected));
-        self::assertStringContainsString('sort=newest', $address, 'The other filters are in it');
+        self::assertStringContainsString('sort=fastest', $address, 'The other filters are in it');
         self::assertStringNotContainsString('none', $address, 'Not in the address');
 
         $back = $this->listOf('PlayerSolvedPuzzles', $this->back($url, $kept));
@@ -207,7 +226,7 @@ final class KeptRowsTest extends WebTestCase
         self::assertSame('Bought', trim($chip->text()));
         $own = $this->listOf('PlayerSolvedPuzzles', $this->browserLiveRequest($this->client, $all, 'toggleOwn', args: ['field' => $acquired, 'token' => (string) $chip->attr('data-live-token-param')]));
         $address = (string) $this->client->getResponse()->headers->get('X-Live-Url');
-        self::assertStringContainsString('sort=newest', $address);
+        self::assertStringContainsString('sort=fastest', $address);
         self::assertStringNotContainsString($acquired, $address, 'Not in the address');
         $keptOwn = (string) self::keptOf($own);
         self::assertCount(1, $puzzles($own));

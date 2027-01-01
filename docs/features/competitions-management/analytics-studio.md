@@ -629,7 +629,7 @@ Every link is `rel="nofollow"` and uses only data the page already has.
   rounds (since 2026-12-24, before a line of its own under the header), built from `round_route_params` + `round.slug` (0 statements). `OfficialRoundResultsGoldenTest` stays green
   **without regenerating the golden**: the test strips the single `[data-analytics-studio-link]` element before comparing, and a
   new assertion checks the link is the only difference. `DetailPagesQueryBudgetTest` numbers unchanged.
-- **Event / edition page** rounds list (S4): a quiet link, last after "Results" and "Add my time", for slugged rounds (the rounds are
+- **Event / edition page** rounds list (S4): a quiet link, last after "Results" and "Add a solve", for slugged rounds (the rounds are
   already loaded; `DetailPagesQueryBudgetTest` unchanged).
 - Not linked from: competitor pages (competitors, not commentators), standings, bracket, sitemap.
 

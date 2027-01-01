@@ -620,6 +620,8 @@ export default class extends Controller {
     showAsked(isAsked) {
         this.windowTarget.classList.toggle('is-asked', isAsked);
         this.faceTargets.forEach((face) => { face.hidden = (face.dataset.face === 'asked') !== isAsked; });
+        // With very large letters the button that asks is reached by scrolling, and the question began out of sight
+        this.windowTarget.scrollTop = 0;
     }
 
     sayWhat(stage, names, halves) {

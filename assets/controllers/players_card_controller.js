@@ -49,7 +49,7 @@ const PICTURE_WIDTH = 72;
 const PICTURE_HEIGHT = 66;
 // What a list shows for a puzzle without a picture (LazyImageTwigExtension)
 const NO_PICTURE = '/placeholder-puzzle.jpg';
-// The puzzle in the address of "Add a time" on the waiting card (templates/puzzle/_card_waiting.html.twig)
+// The puzzle in the address of "Add a solve" on the waiting card (templates/puzzle/_card_waiting.html.twig)
 const NO_PUZZLE = '00000000-0000-0000-0000-000000000000';
 // The row whose card is open (_puzzle-card.scss: seen where the card is a popover beside it)
 const ROW_IS_OPEN = 'is-on-its-card';

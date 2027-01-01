@@ -122,7 +122,7 @@ Any fault in the script leaves the server's day. Nothing is written to the profi
 - **The edit form is left alone:** it shows the stored day, and an empty one is an answer ("I do not remember the date").
 - **The server refuses no future day** here, it never did; only the calendar does.
 - **Right after midnight** the form offers the new day, also for a puzzle finished at 23:50.
-- **Readers that compare with "today"** must expect UTC's tomorrow: `ActivityCalendarStreakCalculator` counts a streak
+- **Readers that compare with "today"** must expect a day ahead of it: `ActivityCalendarStreakCalculator` counts a streak
   that reached it as running.
 - Days saved before stay as they are.
 - The stopwatch saves through the same form.
@@ -139,9 +139,16 @@ Tests: `DatePickerScriptTest` (calendar and touch, five zones, clock change, wro
   (UTC+14). A far-east morning's own day used to be refused as "in the future". The year they offer first follows the same day.
 - **The marked day of the activity calendar and its last month are the viewer's**, also on somebody else's calendar:
   `HomeFeedReader::zoneOf()` (the stored zone, else the main zone of the country, else UTC). A link to a month still ahead shows
-  the viewer's own last month. The streak keeps its own rule (above).
+  the viewer's own last month.
+- **The hours of "Tracking rhythm" and the running streak are of the player the calendar is about**, whoever looks (2027-01-01): `GetPlayerTimezone`,
+  their stored zone, else their country's main one. The hours and the month they are in come from `tracked_at`; until then they were UTC's.
+  With neither known there is **no chart** (an hour in UTC says nothing to anybody) and the streak compares with UTC's day. The
+  zone stays private: the page counts with it and never prints it.
+- **The grid, the weekdays and the lists stay as stored**: `finished_at` is a day, never converted. Solved at 23:30 on 31 December in Toronto is
+  31 December, a day of that year.
 
-Tests: `SolveDateTest`, `MarkSelectedPuzzlesSolvedControllerTest`, `MultiscanTrayTest`, `ActivityCalendarControllerTest`.
+Tests: `SolveDateTest`, `MarkSelectedPuzzlesSolvedControllerTest`, `MultiscanTrayTest`, `ActivityCalendarControllerTest`,
+`GetPlayerActivityCalendarTest`, `ActivityCalendarStreakCalculatorTest`.
 
 ## How to use it in a feature
 
@@ -156,6 +163,7 @@ Fall back to the main zone of the player's country (`TimezoneIdentifier::mainOf(
 wizards do: New York for the USA; never the first of `ofCountry()`, which is `America/Adak`), then to UTC. Not
 `CountryCode::defaultTimezone()` alone: it answers Prague for a country it does not name. Never guess from the request (the
 server sees no zone), and never store a converted time. In SQL, `tracked_at AT TIME ZONE 'UTC' AT TIME ZONE :zone`
-(the column is `timestamp without time zone` holding UTC).
+(the column is `timestamp without time zone` holding UTC);
+for an hour of the day `TimezoneIdentifier::clockOf()`, null while nothing is known.
 
 Translations: `player_timezone.*` in all 6 locales.

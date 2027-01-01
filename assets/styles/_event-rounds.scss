@@ -249,7 +249,7 @@ $ev-round-hover: rgba($ev-sunken, .45) !default; // a round with results under t
     margin-top: .375rem;
 }
 
-// The puzzle on the round's own page (round_results/_puzzle_card.html.twig): picture, name, "Add my time" at the end of the line.
+// The puzzle on the round's own page (round_results/_puzzle_card.html.twig): picture, name, "Add a solve" at the end of the line.
 // On a phone the button stands under the name, or a word of the name breaks beside it
 .round-puzzle {
     display: grid;

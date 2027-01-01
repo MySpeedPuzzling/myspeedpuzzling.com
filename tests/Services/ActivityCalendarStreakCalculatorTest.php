@@ -63,6 +63,29 @@ final class ActivityCalendarStreakCalculatorTest extends TestCase
         self::assertSame(0, $calculator->calculate(['2026-04-17'], new \DateTimeImmutable('2026-04-16'))->current);
     }
 
+    /**
+     * The calendar's streak by its player's clock
+     *
+     * @param list<string> $days
+     */
+    #[TestWith([['2026-12-29', '2026-12-30'], '2027-01-01 01:00:00', 'America/Toronto', 2, false], 'the evening of the 31st in Toronto, 2027 in UTC: still time')]
+    #[TestWith([['2026-12-30', '2026-12-31'], '2027-01-01 01:00:00', 'America/Toronto', 2, true], 'puzzled on that evening')]
+    #[TestWith([['2026-12-31', '2027-01-01'], '2027-01-01 01:00:00', 'America/Toronto', 2, true], 'an evening that was saved under the day of UTC')]
+    #[TestWith([['2026-12-29', '2026-12-30'], '2027-01-01 05:00:00', 'America/Toronto', 0, false], 'midnight in Toronto')]
+    #[TestWith([['2026-12-30', '2026-12-31'], '2026-12-31 20:00:00', 'Pacific/Auckland', 2, false], 'New Year\'s morning in Auckland: yesterday is not today')]
+    #[TestWith([['2026-12-29', '2026-12-30'], '2026-12-31 20:00:00', 'Pacific/Auckland', 0, false], 'a whole day missed in Auckland')]
+    #[TestWith([['2026-12-31', '2027-01-01'], '2026-12-31 20:00:00', 'Pacific/Auckland', 2, true], 'puzzled on that morning')]
+    #[TestWith([['2026-12-31', '2027-01-01'], '2026-12-31 20:00:00', 'UTC', 2, true], 'a zone nobody knows: as before')]
+    public function testAStreakRunsByThePlayersOwnClock(array $days, string $now, string $zone, int $current, bool $puzzledToday): void
+    {
+        $now = new DateTimeImmutable($now, new \DateTimeZone('UTC'));
+
+        $streak = new ActivityCalendarStreakCalculator(new MockClock($now))->calculateAt($days, $now->setTimezone(new \DateTimeZone($zone)));
+
+        self::assertSame([$current, $puzzledToday], [$streak->current, $streak->puzzledToday]);
+        self::assertSame(2, $streak->longest);
+    }
+
     public function testThreeConsecutiveDaysEndingToday(): void
     {
         $calculator = new ActivityCalendarStreakCalculator(new MockClock('2026-04-16 12:00:00'));

@@ -128,7 +128,13 @@ Tests: `ServiceWorkerPuzzleChessCopyTest`, `PuzzleChessCopyTest`.
 
 **Android: yes** (`NativePathConfiguration::ANDROID_FULL_SCREEN_ROUTES`), in every installed app: they all read the server's list. The bar has only
 the way out, and that and the system's Back ask the page first (`leave-guard`). The page ends above the phone's own buttons (`is-whole-screen`;
-`is-over-bar` for a WebView before 144, which does not say how high they are, as in the picture editor). Tried on a phone: not yet.
+`is-over-bar` for a WebView before 144, which does not say how high they are, as in the picture editor). Tried on a phone on 1 January 2027: the halves, "Play", Back and the ✕ are right.
+
+- **A window of such a page needs the room as well.** It lies on the edge of the screen and not in the page, so "Done" stood under the phone's
+  buttons and a tap on it left the app. The page's script puts `windows-over-bar` on the body (`_window.scss`): every window has the room, also
+  one that is opened in the site's frame. The next page has a body of its own and looks as always.
+- The strip under the lower half stays empty. With gestures the phone's own line is lower than three buttons, and an old WebView does not say
+  which of the two it is: a strip nobody can tap is better than a half under the buttons.
 
 **iPhone: not yet**, there it is an ordinary screen of the app, with its bars. A page over the whole screen is alone in its stack:
 `LeaveGuardComponent.swift` holds Back only with a screen below, and the ✕ (`ModalClose.swift`) leaves without asking. The clocks would run on.

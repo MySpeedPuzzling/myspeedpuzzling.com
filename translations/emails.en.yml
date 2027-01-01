@@ -571,7 +571,7 @@ activity_digest:
         title: "We miss your times, %name%"
         line_secret: "It has been a few weeks since your last time here. Maybe you took a well-earned break – or maybe you have been puzzling in secret and the times never made it to us? 🧩"
         line_add: "If so, you can still add them: pick the day you finished, and they count just like the others."
-        button: "Add a time"
+        button: "Add a solve"
         line_back: "And if you are looking for a reason to open a new box:"
         link_picker: "Let us pick your next puzzle"
         link_hub: "See what the community is puzzling"

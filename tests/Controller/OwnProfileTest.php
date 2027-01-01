@@ -44,16 +44,16 @@ final class OwnProfileTest extends WebTestCase
     public function testThePageGrowsWithTheResults(): void
     {
         $page = $this->profile();
-        self::assertSame('Add a time', $this->words($page, '.profile-latest .nothing-here-button'));
+        self::assertSame('Add a solve', $this->words($page, '.profile-latest .nothing-here-button'));
         self::assertSame([], $this->waysIn($page), 'no rows and no zeros');
-        self::assertCount(1, $page->filter('main .btn-primary'), '"Add a time" is the one coral button');
+        self::assertCount(1, $page->filter('main .btn-primary'), '"Add a solve" is the one coral button');
         self::assertCount(0, $page->filter('[data-testid="profile-times"], .profile-body-more'));
         self::assertSame('Say something about yourself', $this->words($page, '[data-testid="profile-info-add"]'));
 
         $this->solve(3000);
         $page = $this->profile();
         self::assertCount(1, $page->filter('.result-row'));
-        self::assertSame('Add a time', $this->words($page, '.profile-latest-add a.btn-primary'));
+        self::assertSame('Add a solve', $this->words($page, '.profile-latest-add a.btn-primary'));
         self::assertCount(0, $page->filter('[data-testid="all-results"], [data-testid="profile-times"], [data-testid="results-moved"], [data-testid="my-months"]'));
         self::assertSame([], $this->waysIn($page));
 

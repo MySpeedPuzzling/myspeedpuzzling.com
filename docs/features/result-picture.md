@@ -164,6 +164,7 @@ filters are under "Photo".
 - That room is there in the first paint, in the month's editor too: `templates/result_picture/_room_for_the_bar.html.twig` asks before
   anything is drawn, the script came later and the lower row jumped up by 48 px. Only for a WebView before 144: from 144 on every
   WebView passes `env(safe-area-inset-bottom)` on, before that only one as large as the screen, and the editor stands under the app's bar.
+  The editor's own window (`.rpe-sheet`) lies on the edge of the screen and has the room too (1 January 2027): its two buttons stood half under the phone's.
 - The iPhone app tells the page of its strip at the bottom (34 px) and gives it the room for it in different frames, now the one
   first, now the other, and the lower row went up or down and back while an editor opened. The same file remembers the height before
   the first paint; for two seconds the room kept free is what the page has grown by, at most 3rem (`.rpe.is-growing`). Both editors.

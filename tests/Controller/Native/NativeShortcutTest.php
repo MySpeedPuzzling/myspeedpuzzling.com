@@ -79,7 +79,7 @@ final class NativeShortcutTest extends WebTestCase
 
         // Anything else keeps the Add tab's own words; `for` means nothing on the Profile tab
         $crawler = $browser->request('GET', $router->generate('native_sign_in_gate', ['_locale' => 'en', 'tab' => 'add', 'for' => 'membership']));
-        self::assertSame('Add your puzzle times', trim($crawler->filter('h1')->text()));
+        self::assertSame('Add your solves', trim($crawler->filter('h1')->text()));
         $crawler = $browser->request('GET', $router->generate('native_sign_in_gate', ['_locale' => 'en', 'tab' => 'profile', 'for' => 'stopwatch']));
         self::assertSame('Your puzzling profile', trim($crawler->filter('h1')->text()));
 

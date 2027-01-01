@@ -833,7 +833,7 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         $janeId = $jane->id->toString();
         $bus = self::getContainer()->get(MessageBusInterface::class);
 
-        // Their only result of the puzzle: Results show the last attempt
+        // Their only result of the puzzle: Results show one attempt, the best
         self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM puzzle_solving_time WHERE player_id = :claimer AND puzzle_id = :puzzle', ['claimer' => PlayerFixture::PLAYER_WITH_FAVORITES, 'puzzle' => self::PUZZLE]);
         $bus->dispatch(new ClaimEventResultSlot($janeId, PlayerFixture::PLAYER_WITH_FAVORITES));
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);

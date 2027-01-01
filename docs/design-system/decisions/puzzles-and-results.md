@@ -623,8 +623,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** Jan: on my own profile I want my times first, then Statistics, Insights and Library; others want a short
   overview and then choose. The structure is ours, he left it to our proposal: the times stood far below the first
   screen, and seven tabs did not fit a phone. Five do, in all six languages.
-- **Newest first on Results:** ours. Fastest first puts the smallest puzzles on top and never changes; "my times" means what
-  I did lately. An address that names an order keeps it.
+- **Fastest first on Results** (1 January 2027), as before the redesign, after a week of newest first. People look for
+  their best times here, and the newest stand on the profile already. All three tabs, own and others', for everybody;
+  "Newest" is one tap away. "All results" on the profile opens it like the tab: one page, one way it opens. Only after an
+  import and after official times were added the link asks for the newest, to see what was just added. An address that names
+  an order keeps it. Turned down: newest first (the best times were hard to find again), also only behind "All results" (the
+  same again on the largest way there), and fastest first only once a size is chosen (an order that changes by itself). All
+  sizes together put the small puzzles on top, as they always did.
 - **A place stands only beside the time that earned it:** ours. The newest time can be slower than the one with the place,
   and it is the first thing everybody sees.
 - **"Getting started" stands folded under the results:** ours. The empty place asks for the first puzzle already, and a

@@ -131,7 +131,7 @@ GROUP BY 1;
 ```
 - **Content** (`templates/emails/content_digest_miss_you.html.twig`, keys `activity_digest.miss_you.*`): "Your puzzles
   miss you" / "We miss your times" - maybe a break, maybe puzzling in secret; times can still be added with the day they
-  were finished ("Add a time" button → `puzzle_add`), then: let us pick your next puzzle (Puzzle Picker), see what the
+  were finished ("Add a solve" button → `puzzle_add`), then: let us pick your next puzzle (Puzzle Picker), see what the
   community is puzzling (Hub), your profile; the community's most solved of last week (no favourites since 2026-10-19). No guilt, no
   blame, no streak talk. Humour that survives translation (no puns).
 - Opt-outs: the digest has its own switch only. `experience_system_opted_out` no longer stops the e-mail - it leaves
@@ -259,7 +259,7 @@ period - puzzle, brand, pieces, time, the current place on the puzzle ("#3 of 40
 Team / Awaiting verification marks, its XP; favourites' activity; the community's most solved; **what next** - the
 member's nearest achievement tiers with progress, and for everybody "Pick my next puzzle" (Puzzle Picker) - and a
 Share button (public profiles: "My week on MySpeedPuzzling: N puzzles, N pieces" + the profile link). Empty period:
-"Add a time" / "Pick my next puzzle".
+"Add a solve" / "Pick my next puzzle".
 
 Cost: **24 statements, constant** whatever the period holds (`MyActivityControllerTest::testThePageCostsTheSameWhateverThePeriodHolds`):
 results with each one's XP and personal-best mark through LATERALs, places from one `GetRanking::allForPlayer()`.

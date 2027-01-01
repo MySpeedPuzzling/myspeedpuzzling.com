@@ -30,7 +30,7 @@
             icon: 'xp',
             title: 'nothing_here.xp.title'|trans,
             text: 'nothing_here.xp.text'|trans,
-            button: has_result ? null : {url: path('puzzle_add'), label: 'nothing_here.solved.button'|trans, icon: 'time'},
+            button: has_result ? null : {url: path('puzzle_add'), label: 'nothing_here.solved.button'|trans, icon: 'plus'},
         }, with_context = false) }}
     {% else %}
         {% set card_lines = puzzle_card_lines(blocks|map(block => block.puzzleId)) %}

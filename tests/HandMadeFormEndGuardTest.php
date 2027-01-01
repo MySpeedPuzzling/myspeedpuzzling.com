@@ -59,6 +59,7 @@ final class HandMadeFormEndGuardTest extends TestCase
 
     /** @var array<string, string> file => why its link says Cancel by itself */
     private const array OWN_CANCEL_LINKS = [
+        'templates/_registration_actions.html.twig' => '"Cancel registration" of somebody who looks after a pair or team: it opens the question, it is no way back',
         'templates/account_deletion_confirm.html.twig' => '"I changed my mind" is an answer: it stays in the apps',
         'templates/data_import/undo_confirm.html.twig' => '"Keep it as it is" is an answer: it stays in the apps',
         'templates/organizer/_save_bar.html.twig' => 'a bar of its own, it asks page_shows_cancel() like the shared part',

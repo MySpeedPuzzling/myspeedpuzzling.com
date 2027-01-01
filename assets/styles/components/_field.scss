@@ -639,6 +639,12 @@ $form-end-on-a-page: ':where(:not(#{$form-end-later}))';
   align-items: stretch;
   gap: .375rem;
 
+  // In a low window the rule above is the button's width in a row. Here it would be its height
+  > .form-end-main {
+    flex: none;
+    max-width: none;
+  }
+
   .form-end-cancel.btn {
     --#{$prefix}btn-border-color: transparent;
     --#{$prefix}btn-bg: transparent;

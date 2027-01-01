@@ -20,7 +20,7 @@ const HAS_BAR = '(min-width: 576px)';
  * - One thing is open at a time: also the bell's list and the search close a menu, and a menu closes the bell's list.
  *
  * What fits into the bar is decided before it is drawn (window.fitDeskBar, desk_bar/_fit.html.twig); here only again after
- * the window or the letters changed.
+ * the window, the room of the bar or the letters changed on an open page.
  */
 export default class extends Controller {
     static targets = ['word', 'panel'];
@@ -48,11 +48,64 @@ export default class extends Controller {
         window.addEventListener('resize', () => this.resized(), { signal, passive: true });
 
         window.fitDeskBar?.();
+        this.watch();
     }
 
     disconnect() {
         this.close();
         this.events.abort();
+        this.sizes?.disconnect();
+        this.letters?.remove();
+        this.letters = null;
+    }
+
+    /**
+     * Somebody makes the letters larger while the page is open: no window changes its size then and nothing tells a script. A
+     * word nobody sees grows with them, in no step of the bar, so what the bar gives up never asks again. The pages of online
+     * events have nothing of it (until 28 February 2027).
+     */
+    watch() {
+        const bar = this.element.querySelector(':scope > .navbar > .container');
+
+        if (bar === null || window.ResizeObserver === undefined || document.body.classList.contains('links-as-before')) {
+            return;
+        }
+
+        // A copy of the page that Turbo kept has the word of its time in it
+        this.element.querySelectorAll('[data-desk-letters]').forEach((old) => old.remove());
+
+        this.bar = bar;
+        this.letters = document.createElement('span');
+        this.letters.dataset.deskLetters = '';
+        this.letters.textContent = 'MySpeedPuzzling';
+        this.letters.setAttribute('aria-hidden', 'true');
+        this.letters.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;white-space:nowrap;font-size:1rem;pointer-events:none';
+        this.element.append(this.letters);
+        this.fitted = this.room();
+        this.sizes = new window.ResizeObserver(() => this.changed());
+        this.sizes.observe(this.letters);
+        this.sizes.observe(bar);
+    }
+
+    /** The two widths the answer of window.fitDeskBar hangs on; null while the header is not shown */
+    room() {
+        const letters = this.letters.getBoundingClientRect().width;
+        const bar = this.bar.getBoundingClientRect().width;
+
+        return letters === 0 || bar === 0 ? null : { letters, bar };
+    }
+
+    /** Called before the page is drawn, so nobody sees the bar in between. Less than half a pixel is no change */
+    changed() {
+        const now = this.room();
+
+        if (now === null || !window.matchMedia(HAS_BAR).matches) {
+            return;
+        }
+
+        if (this.fitted === null || Math.abs(now.letters - this.fitted.letters) >= .5 || Math.abs(now.bar - this.fitted.bar) >= .5) {
+            this.resized();
+        }
     }
 
     /** `pointerenter` comes before it, so the word that waited for this move is entered here */
@@ -248,6 +301,10 @@ export default class extends Controller {
 
     resized() {
         window.fitDeskBar?.();
+
+        if (this.letters) {
+            this.fitted = this.room();
+        }
 
         if (this.open === null) {
             return;

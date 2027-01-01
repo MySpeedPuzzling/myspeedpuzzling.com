@@ -7,23 +7,28 @@ namespace SpeedPuzzling\Web\Services;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionDivision;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionRoundRegistration;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
+use SpeedPuzzling\Web\Entity\CompetitionTeamPlace;
 use SpeedPuzzling\Web\Entity\CompetitionTeamRegistration;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
+use SpeedPuzzling\Web\Repository\CompetitionTeamPlaceRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRegistrationRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
 use SpeedPuzzling\Web\Results\RoundPayment;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
+use SpeedPuzzling\Web\Value\TeammateToRegister;
 use SpeedPuzzling\Web\Value\TeamToRegister;
 
 /**
@@ -37,6 +42,7 @@ readonly final class TeamRegistrations
 {
     public function __construct(
         private CompetitionTeamRegistrationRepository $teamRegistrationRepository,
+        private CompetitionTeamPlaceRepository $placeRepository,
         private CompetitionTeamRepository $teamRepository,
         private CompetitionParticipantRepository $participantRepository,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
@@ -90,13 +96,11 @@ readonly final class TeamRegistrations
         $known = $team->teammates !== [] ? $this->peopleOfOtherTeamsOf($captain, $registration) : [];
         $entries = [];
 
-        foreach ($team->teammates as $name) {
-            $key = mb_strtolower($name);
+        foreach ($team->teammates as $teammate) {
+            $key = mb_strtolower($teammate->name);
             // The same name in a pair and in a team of one captain is one person - but never two places in one round
-            $person = $known[$key] ?? $this->newPerson($captain, $name, $now);
+            $entries[] = $this->putInTheTeam($registration, $made, $teammate, $known[$key] ?? null, $now);
             unset($known[$key]);
-            $entries[] = $entry = new CompetitionParticipantRound(Uuid::uuid7(), $person, $round, $made);
-            $this->participantRoundRepository->save($entry);
         }
 
         $registration->takesPlacesAs($made);
@@ -104,6 +108,119 @@ readonly final class TeamRegistrations
         $this->entityManager->flush();
 
         return $entries;
+    }
+
+    /**
+     * Somebody more on a place of the team that is free
+     */
+    public function addTeammate(CompetitionTeamRegistration $registration, CompetitionParticipant $captain, TeammateToRegister $teammate, DateTimeImmutable $now): CompetitionParticipantRound
+    {
+        assert($registration->team !== null);
+        $entry = $this->putInTheTeam($registration, $registration->team, $teammate, $this->peopleOfOtherTeamsOf($captain, $registration)[mb_strtolower($teammate->name)] ?? null, $now);
+        $this->entityManager->flush();
+
+        return $entry;
+    }
+
+    private function putInTheTeam(CompetitionTeamRegistration $registration, CompetitionTeam $team, TeammateToRegister $teammate, null|CompetitionParticipant $known, DateTimeImmutable $now): CompetitionParticipantRound
+    {
+        $person = $known ?? $this->newPerson($registration->round->competition, $teammate->name, $now);
+        $entry = new CompetitionParticipantRound(Uuid::uuid7(), $person, $registration->round, $team);
+        $this->participantRoundRepository->save($entry);
+        $this->placeRepository->save(new CompetitionTeamPlace(
+            Uuid::uuid7(),
+            $registration,
+            $person,
+            // Written down while the team waited, and the account may be gone since: then it is a name like any other
+            $teammate->playerId !== null ? $this->entityManager->find(Player::class, $teammate->playerId) : null,
+            $teammate->isPicked,
+        ));
+
+        return $entry;
+    }
+
+    /**
+     * Their places in teams are given up - by themselves, by "I'm not playing" or by the captain who wrote them down: each
+     * stays its team's. The link they had is dead; whoever came to the event only with a team is not at the event any more.
+     *
+     * @param list<CompetitionParticipantRound> $entries theirs, deleted already
+     */
+    public function gone(CompetitionParticipant $person, array $entries, DateTimeImmutable $now): void
+    {
+        $rounds = array_map(static fn (CompetitionParticipantRound $entry): CompetitionRound => $entry->round, $entries);
+        $registrations = $this->registrationRepository->ofParticipants([$person])[$person->id->toString()] ?? [];
+
+        foreach ($registrations as $noted) {
+            if ($noted->round !== null && in_array($noted->round, $rounds, true)) {
+                $noted->giveBack();
+            }
+        }
+
+        foreach ($this->placeRepository->ofParticipant($person) as $place) {
+            if (in_array($place->registration->round, $rounds, true)) {
+                $this->placeRepository->delete($place);
+            }
+        }
+
+        $this->entityManager->flush();
+
+        if ($this->cameWithATeamOnly($person, $this->participantRoundRepository->ofParticipant($person->id->toString()), $registrations)) {
+            $person->softDelete($now);
+            $this->participantLinks->participantRemoved($person, $now);
+        } elseif ($person->player === null && $person->isDeleted() === false && $person->claimToken !== null) {
+            $person->assignClaimToken(OnlineToken::generate());
+        }
+    }
+
+    /**
+     * The organisers changed the names themselves: a captain who wrote one down changes it no more
+     *
+     * @param list<CompetitionParticipant> $people
+     */
+    public function namesAreCorrected(array $people, DateTimeImmutable $at): void
+    {
+        foreach ($this->placeRepository->ofParticipants($people) as $place) {
+            $place->nameIsCorrected($at);
+        }
+    }
+
+    /**
+     * Whom captains picked by this account for a place nobody took, with the places they have only that way. A place with an
+     * official result is the organisers' record and is left out
+     *
+     * @return list<array{CompetitionParticipant, list<CompetitionParticipantRound>}>
+     */
+    public function askedAndNotTaken(Player $player): array
+    {
+        $asked = [];
+
+        foreach ($this->placeRepository->askedFor($player) as $place) {
+            if ($place->participant->player === null) {
+                $asked[$place->participant->id->toString()] = $place->participant;
+            }
+        }
+
+        return array_values(array_map(function (CompetitionParticipant $person): array {
+            $entries = [];
+
+            foreach ($this->placeRepository->ofParticipant($person) as $place) {
+                $entry = $this->participantRoundRepository->findOfParticipantInRound($person->id->toString(), $place->registration->round->id->toString());
+
+                if ($entry?->team !== null && $entry->team === $place->registration->team && $entry->hasOfficialData() === false && $entry->team->hasOfficialData() === false) {
+                    $entries[] = $entry;
+                }
+            }
+
+            return [$person, $entries];
+        }, $asked));
+    }
+
+    /** They look after the team from now on */
+    public function handOver(CompetitionTeamRegistration $registration, CompetitionParticipant $to): void
+    {
+        $registration->isLedBy($to);
+        // A captain has one team per round
+        $this->entityManager->flush();
     }
 
     /**
@@ -284,6 +401,26 @@ readonly final class TeamRegistrations
         }
     }
 
+    /**
+     * Places captains wrote down that this account took and gives up when it is deleted. One with an official result stays
+     *
+     * @return list<array{CompetitionParticipant, CompetitionParticipantRound}>
+     */
+    public function takenBy(Player $player): array
+    {
+        $taken = [];
+
+        foreach ($this->placeRepository->takenBy($player) as $place) {
+            $entry = $this->participantRoundRepository->findOfParticipantInRound($place->participant->id->toString(), $place->registration->round->id->toString());
+
+            if ($entry?->team !== null && $entry->team === $place->registration->team && $entry->hasOfficialData() === false && $entry->team->hasOfficialData() === false) {
+                $taken[] = [$place->participant, $entry];
+            }
+        }
+
+        return $taken;
+    }
+
     /** The round leaves the event with nobody in it: what is left is what somebody wrote down who was removed since */
     public function forgetRound(CompetitionRound $round): void
     {
@@ -443,23 +580,25 @@ readonly final class TeamRegistrations
         $this->entityManager->flush();
     }
 
-    private function newPerson(CompetitionParticipant $captain, string $name, DateTimeImmutable $now): CompetitionParticipant
+    private function newPerson(Competition $competition, string $name, DateTimeImmutable $now): CompetitionParticipant
     {
         $person = new CompetitionParticipant(
             id: Uuid::uuid7(),
             name: $name,
             country: null,
-            competition: $captain->competition,
+            competition: $competition,
             source: ParticipantSource::TeamRegistration,
         );
         $person->register(RegistrationStatus::Reserved, $now);
+        // Their link: the captain sends it, opening a page never makes one
+        $person->assignClaimToken(OnlineToken::generate());
         $this->participantRepository->save($person);
 
         return $person;
     }
 
     /**
-     * Only people who came to the event by such a registration. Somebody the organisers have on their list is never taken for
+     * Only people these registrations wrote down. Somebody the organisers have on their list is never taken for
      * them by a name alone, also when they put them into the captain's other team: a second person of that name is made, and
      * the organisers see it. The same once somebody took their place: from then on the row is a person's own, and only they
      * can say that they are the other one too.
@@ -471,19 +610,16 @@ readonly final class TeamRegistrations
         $people = [];
 
         foreach ($this->teamRegistrationRepository->ofCaptain($captain) as $other) {
-            if ($other === $registration || $other->team === null) {
-                continue;
-            }
+            foreach ($other === $registration || $other->team === null ? [] : $this->placeRepository->ofRegistration($other) as $place) {
+                $person = $place->participant;
 
-            foreach ($this->participantRoundRepository->findByTeam($other->team) as $entry) {
                 if (
-                    $entry->participant !== $captain
-                    && $entry->participant->source === ParticipantSource::TeamRegistration
-                    && $entry->participant->player === null
-                    && $entry->participant->isGoing()
-                    && $this->participantRoundRepository->findOfParticipantInRound($entry->participant->id->toString(), $registration->round->id->toString()) === null
+                    $person->player === null
+                    && $person->isGoing()
+                    && $this->participantRoundRepository->findOfParticipantInRound($person->id->toString(), $other->round->id->toString())?->team === $other->team
+                    && $this->participantRoundRepository->findOfParticipantInRound($person->id->toString(), $registration->round->id->toString()) === null
                 ) {
-                    $people[mb_strtolower($entry->participant->name)] ??= $entry->participant;
+                    $people[mb_strtolower($person->name)] ??= $person;
                 }
             }
         }

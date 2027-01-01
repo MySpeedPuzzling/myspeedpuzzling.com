@@ -426,6 +426,14 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         }
     };
 
+    // How many rows a list shows, said by "Show more" (puzzle_load_more_controller.js): a re-render says it too, and it is no change of
+    // the player's
+    const withoutGrown = (element, values) => {
+        const grown = JSON.parse(element?.querySelector('[data-grown]')?.getAttribute('data-grown') ?? '{}');
+
+        return Object.entries(values ?? {}).filter(([name]) => !(name in grown));
+    };
+
     // A component on a restored copy: the library saw none of the states the player set before the copy was taken, so
     // a re-render that changes no prop (ours, the feed's 60 s refresh) would close them - they are laid back after it.
     // A render with an action or a model change keeps the server's word (the library keeps what it saw itself)
@@ -442,7 +450,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         let pictures = [];
         component.on('request:started', (request) => {
             pure = !request || ((!request.actions || request.actions.length === 0)
-                && (!request.updated || Object.keys(request.updated).length === 0)
+                && withoutGrown(component.element, request.updated).length === 0
                 && (!request.files || Object.keys(request.files).length === 0));
         });
         component.on('render:started', () => {
@@ -522,7 +530,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         // The player's own change: an action, or a model whose value differs from the one rendered - not the "" a
         // restored copy's rebuilt picker (TomSelect) leaves over a null (that is no change: our render stays quiet)
         const original = store && typeof store.getOriginalProps === 'function' ? store.getOriginalProps() : {};
-        const playersChange = actions > 0 || Object.entries(dirty).some(([name, value]) => !sameValue(value, valueAt(original, name)));
+        const playersChange = actions > 0 || withoutGrown(element, dirty).some(([name, value]) => !sameValue(value, valueAt(original, name)));
         // The library shows its loading state for this render too ("Searching…", spinners, a dimmed list): the player did
         // not ask for it - `_native-app.scss` keeps it hidden inside this component while its background re-render runs
         // (at most `quietCapMs`). A render carrying the player's own change shows it: that one they asked for

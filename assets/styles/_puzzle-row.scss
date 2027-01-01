@@ -1090,6 +1090,10 @@ $puzzle-row-two-storeys: 15.5rem;
                 }
             }
 
+            > .puzzle-row-time {
+                margin-top: 0;
+            }
+
             // Without a picture the time begins the row
             &:first-child > .puzzle-row-time,
             &:first-child > .history-day {
@@ -1126,6 +1130,19 @@ $puzzle-row-two-storeys: 15.5rem;
         > * + * {
             margin-bottom: 8px;
         }
+    }
+}
+
+// The first step: the time goes under the puzzle's name, so no word breaks for it. The same limit as in a player's results
+// (_result-row.scss). Before the two storeys below, which put it beside the picture
+// The ticks of "Your official times" have their own
+.result-rows-small .puzzle-row-body > .puzzle-row-time {
+    @include large-letters(21.25rem, puzzle-list, $screen: 19.98rem) {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        justify-self: start;
+        margin-top: .25rem;
+        padding-left: 0;
     }
 }
 

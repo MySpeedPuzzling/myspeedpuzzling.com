@@ -125,14 +125,43 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   `priorityOrdering: asciibetical` = "the server may pick by its own bandwidth guess". `none` = "keep what I asked for".
 - **What we do** (`assets/online/realtimekit_layers.js`): a small tile (asked height ≤ 180 px) asks for `q` with `none`,
   the spotlight for `h` with `asciibetical` - on a thin line it steps down to 320 × 180 instead of freezing and taking the
-  voices' bandwidth. A camera nobody gave a size (console, studio, watch page) is asked for as the SDK does.
+  voices' bandwidth. A camera nobody gave a size (console, studio, watch page) is asked for as the SDK does. That is the
+  VIEWER's line; for the sender's see "A large picture that stands still" below.
 - **Bitrate**: the SDK has a bitrate per layer only for the whole meeting (`overrides.simulcastConfig.encodings`), so the
   running sender gets its own through `RTCRtpSender.setParameters()` (`cameraLayers()`): `q` 180 px / 150 kbit/s, `h` by
   what the camera is for - the lounge 450 kbit/s, a participant's puzzle camera in the hall 900 kbit/s (`joinRoom()`'s
   `puzzleCamera`: up to 150 of them), **a host's and the studio's (it may be broadcast) 2.5 Mbit/s at 1080p, 1.5 Mbit/s at
   720p**, 900 kbit/s below. The last two are limits set in code, not measured on the service yet.
+- **A large picture that stands still** (`assets/online/standing_picture.js`, the control room's spotlight, 1 January 2027):
+  when the SENDER's line is weak, its browser stops `h`, and the viewer of `h` may keep a picture that stands still although
+  `q` goes out all the time (measured with a computer: 0.2 pictures a second for about a minute; cause not known). A puzzle
+  that stands still looks live, so the spotlight says it: after 3 s with fewer than 3 new pictures "Picture frozen for 8 s"
+  stands in the place of "Live" and the picture loses its colours (the corner alone is easy to miss), both gone by
+  themselves once it moves. It asks for `q` first (nothing blinks, no work for the
+  phone); if that brings nothing in 4 s it subscribes again (then after 6, 9, 13.5 … 30 s, at most 3 times a minute over
+  all pictures opened). After 10 good seconds `h` again; each `h` that stood still doubles that wait, up to 160 s. The last
+  picture is drawn over the video until a new one is there, never black. Camera off, page hidden or not
+  drawn for 2 s (another window covers it), nobody looked for 2 s (the page slept), room gone = not standing.
+  **What counts as a new picture** is `requestVideoFrameCallback` alone: in WebKit `totalVideoFrames` stops while the video
+  is scrolled out of sight, and the clock of a live stream goes on under a picture that stands (both measured). A browser
+  without it is told nothing, as before. Not yet: the Stage, a host's picture on the participants' pages, the broadcast
+  and watch pages; the lounge's tiles have their own `watchPictures()`, which takes
+  either count as a sign of life: WebKit's own one made it subscribe again for tiles scrolled out of sight.
 - **Subscribing again**: `unsubscribe` keeps the subscription 10-15 s, so off and on gives the same (broken) one back.
-  `publication.resubscribe()` closes it first: a new picture after 1.7 s.
+  `publication.resubscribe()` closes it first: a new picture after 1.7 s. `setSubscribed(false, { atOnce: true })` closes it too
+  (the measuring page, and the pictures let go below; repaired after the measured runs, where it did nothing:
+  `call-while-puzzling.md`).
+- **Voices first** (`assets/online/voices_first.js`, the participant's page, `ONLINE_VOICES_FIRST`): on a line too thin for
+  both, the voices never got clean while pictures went on (measured with a computer). So once a second, while others'
+  cameras are wanted, the page reads what was lost of every voice and of four pictures. Voices over 20 % **and** pictures
+  over 5 % for 3 s: the cameras of the strip, the Lounge and a second screen's host are let go at once, names with flags
+  stand on their cards and one line says why, on the strip in the place of their number. A voice that breaks alone comes broken from its own sender: nobody's pictures
+  go. While nobody talks, every picture read losing over 20 % counts as the line, too (a single one only
+  after a fall: it may come broken from its own phone): pictures kept through a silence broke
+  the first 4 s of the next speaker (measured). After 5 clean seconds (or nobody talks) the large one comes back small, then 2, 8 and all small ones with a clean
+  minute between, the large size after 10 clean minutes. The second fall from the same pictures keeps them away for
+  10 minutes without a heavy loss, then they are tried once more; every further fall from them doubles the wait. Never touched: the Stage, the page's own camera, anything while solving (no camera is received
+  then). `watchPictures()` asks for nothing meanwhile. The limits are measured with one computer, not with phones.
 - **How we get in**: none of this is public, so the build puts four calls into the SDK
   (`assets/build/realtimekit-navigator-loader.js` `withOurCalls()`). **An SDK changed at any of these places stops the
   build**; `OnlineRealtimeKitSdkScriptTest` runs the real one with them. Measure again after every SDK update.

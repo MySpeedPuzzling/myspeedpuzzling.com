@@ -19,6 +19,11 @@
     to { visibility: hidden; }
 }
 
+// The Android app shows the page over the whole screen, down under the phone's own buttons
+.puzzle-chess.is-whole-screen {
+    padding-bottom: var(--page-safe);
+}
+
 .puzzle-chess-lead {
     margin-bottom: 1.5rem;
     color: $text;
@@ -174,6 +179,12 @@
     &[data-halves="columns"]:not([data-stage="running"], [data-stage="paused"]) {
         grid-template: "first second" minmax(0, 1fr) "middle middle" minmax(64px, auto) / minmax(0, 1fr) minmax(0, 1fr);
     }
+}
+
+// An Android WebView before 144 does not say how high the phone's three buttons are (result_picture/_room_for_the_bar.html.twig)
+.puzzle-chess.is-over-bar,
+.puzzle-chess.is-over-bar .puzzle-chess-game {
+    padding-bottom: 3rem;
 }
 
 // Nobody scrolls the page behind it

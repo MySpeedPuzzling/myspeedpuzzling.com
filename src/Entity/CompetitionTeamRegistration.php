@@ -16,6 +16,7 @@ use Doctrine\ORM\Mapping\UniqueConstraint;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\TeammateToRegister;
 use SpeedPuzzling\Web\Value\TeamToRegister;
 
 /**
@@ -42,7 +43,7 @@ class CompetitionTeamRegistration
     #[Column(length: CompetitionTeam::NAME_MAX_LENGTH, nullable: true)]
     public null|string $teamName = null;
 
-    /** @var list<string> the names written down, only while there is no team */
+    /** @var list<array{name: string, player: null|string, picked: bool}> who was written down (TeammateToRegister), only while there is no team */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::JSONB)]
     public array $teammates = [];
@@ -50,6 +51,11 @@ class CompetitionTeamRegistration
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $paidAt = null;
+
+    // Its people changed the name: the organisers see it among what changed
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $renamedAt = null;
 
     public function __construct(
         #[Id]
@@ -79,12 +85,12 @@ class CompetitionTeamRegistration
     public function writeDown(TeamToRegister $team): void
     {
         $this->teamName = $team->name;
-        $this->teammates = $team->teammates;
+        $this->teammates = array_map(static fn (TeammateToRegister $teammate): array => $teammate->toArray(), $team->teammates);
     }
 
     public function writtenDown(): TeamToRegister
     {
-        return new TeamToRegister($this->teamName, $this->teammates);
+        return new TeamToRegister($this->teamName, array_map(TeammateToRegister::fromArray(...), $this->teammates));
     }
 
     /**
@@ -95,7 +101,7 @@ class CompetitionTeamRegistration
     public function deleteName(\Closure $withoutName): void
     {
         $this->teamName = $this->teamName !== null ? mb_substr($withoutName($this->teamName), 0, CompetitionTeam::NAME_MAX_LENGTH) : null;
-        $this->teammates = array_map($withoutName, $this->teammates);
+        $this->teammates = array_map(static fn (array $teammate): array => [...$teammate, 'name' => $withoutName($teammate['name'])], $this->teammates);
     }
 
     /** It has its places: from now on the team carries its name, and the people are people of the event */
@@ -104,6 +110,13 @@ class CompetitionTeamRegistration
         $this->team = $team;
         $this->teamName = null;
         $this->teammates = [];
+    }
+
+    public function rename(null|string $name, DateTimeImmutable $at): void
+    {
+        assert($this->team !== null);
+        $this->team->rename($name);
+        $this->renamedAt = $at;
     }
 
     public function isLedBy(null|CompetitionParticipant $captain): void

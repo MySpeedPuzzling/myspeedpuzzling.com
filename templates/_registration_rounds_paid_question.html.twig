@@ -1,5 +1,11 @@
 {# The yes to give up what is paid, inside the bar of a form of round_choice_controller.js. The yes is to these payments - one
    noted after the page was opened is asked about first. Variable: choice (RoundChoice). #}
+{# ... and what becomes of a pair or team whose captain takes the tick off its round. whole_teams (round id => OwnWholeTeam): their own #}
+{% for own_team in whole_teams|default({})|filter(own_team => own_team.isLedByReader and not own_team.isWaiting and own_team.isAhead) %}
+    <div class="rr-bar-question" data-round-choice-target="teamEnd" data-round="{{ own_team.roundId }}">
+        {{ include('whole_team/_end_choice.html.twig', {team: own_team, id: 'rr-team-end-' ~ loop.index}, with_context: false) }}
+    </div>
+{% endfor %}
 {% if choice.hasPaid %}
     {% for payment in choice.paymentIds %}<input type="hidden" name="paid[]" value="{{ payment }}">{% endfor %}
     <div class="rr-bar-question" data-round-choice-target="paid" data-release-paid="unticked">

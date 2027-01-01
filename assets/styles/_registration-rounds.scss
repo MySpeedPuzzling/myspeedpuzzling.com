@@ -26,6 +26,22 @@
     }
 }
 
+// The ground of a ticked round reaches 12px further, so its box and its words do not stand on the edge
+.rr-months--roomy .rr-row:has(.rr-tick:checked) {
+    position: relative;
+    isolation: isolate;
+    background: none;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0 -12px;
+        z-index: -1;
+        border-radius: inherit;
+        background: rgba($primary, .05);
+    }
+}
+
 .rr-month-ticked {
     margin-right: .5rem;
 }
@@ -872,4 +888,72 @@ html.native-keyboard-up .rr-bar-ground::before {
 
 .own-answers-row {
     min-height: 44px;
+}
+
+// Somebody's own pair or team where one person registers the whole one (whole_team/_card.html.twig)
+.whole-team-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 .5rem;
+    overflow-wrap: anywhere;
+}
+
+.whole-team-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: .875rem;
+    color: $text-soft;
+}
+
+.whole-team-people {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    // The button beside the name, on a small phone or with large letters below it, always at the right end
+    > li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .25rem .75rem;
+        min-height: 44px;
+        padding: .5rem 0;
+
+        > .btn {
+            margin-left: auto;
+        }
+    }
+
+    > li + li {
+        border-top: 1px solid $line;
+    }
+}
+
+.whole-team-who {
+    flex: 1 1 8rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.whole-team-state {
+    display: block;
+    font-size: .875rem;
+    color: $text-soft;
+}
+
+.whole-team-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+    margin-top: .5rem;
+
+    > .link-button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
 }

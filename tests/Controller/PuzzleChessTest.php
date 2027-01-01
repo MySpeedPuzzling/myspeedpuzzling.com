@@ -82,6 +82,32 @@ final class PuzzleChessTest extends WebTestCase
         self::assertCount(1, $page->filter('.puzzle-chess-game[data-native-prevent-pull-to-refresh]'));
     }
 
+    /**
+     * Android shows it over the whole screen (NativePathConfiguration::ANDROID_FULL_SCREEN_ROUTES): nothing in its bar but the way
+     * out, and room over the phone's own buttons. On the iPhone it is an ordinary page with the app's buttons
+     */
+    public function testOnlyTheAndroidAppShowsItOverTheWholeScreen(): void
+    {
+        $browser = $this->browser('everybody');
+        $shells = [
+            'android' => [NativeChromeTest::android('button top-bar leave-guard'), 1, 0],
+            'ios' => [NativeChromeTest::ios('button top-bar leave-guard'), 0, 1],
+        ];
+
+        foreach ($shells as $shell => [$userAgent, $whole, $search]) {
+            $page = $browser->request('GET', '/en/puzzle-chess', server: ['HTTP_USER_AGENT' => $userAgent]);
+
+            self::assertResponseIsSuccessful();
+            self::assertCount($whole, $page->filter('.puzzle-chess.is-whole-screen'), $shell);
+            self::assertSame($whole === 1, str_contains($page->filter('.puzzle-chess')->html(), "classList.add('is-over-bar')"), $shell);
+            self::assertCount($search, $page->filter('[data-testid="native-nav-buttons"] [data-id="search"]'), $shell);
+        }
+
+        $page = $browser->request('GET', '/en/puzzle-chess', server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (Linux; Android 16) Chrome/143.0.0.0']);
+        self::assertCount(0, $page->filter('.puzzle-chess.is-whole-screen'));
+        self::assertStringNotContainsString('is-over-bar', $page->filter('.puzzle-chess')->html());
+    }
+
     private function browser(string $setting, null|string $player = null): KernelBrowser
     {
         $this->overrideFeatureFlagEnvValue('PUZZLE_CHESS', $setting);

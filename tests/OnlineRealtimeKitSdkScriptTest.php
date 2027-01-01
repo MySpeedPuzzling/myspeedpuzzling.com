@@ -77,7 +77,7 @@ final class OnlineRealtimeKitSdkScriptTest extends TestCase
         // The layers of a camera and its bitrate (assets/online/realtimekit_layers.js, venue.md §2.1 "Layers"): our calls stand
         // where the SDK decides them, no other way to ask for a layer is left, and an SDK changed there stops the build
         self::assertSame(['simulcastOf' => 1, 'simulcastLayer' => 1, 'keepRoom' => 1, 'addSender' => 3, 'saysModified' => 1, 'otherLayersLeft' => 0], $result['ourCalls']);
-        self::assertSame(array_fill(0, 8, true), $result['anotherSdkStopsTheBuild']);
+        self::assertSame(array_fill(0, 9, true), $result['anotherSdkStopsTheBuild']);
 
         // The large size kept (realtimekit_layers.js `keep`): every function of the SDK on the way hands our word on, and
         // the request that goes out never lets the server step down; the other two ask as before

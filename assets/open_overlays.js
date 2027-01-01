@@ -118,7 +118,11 @@ export class OpenOverlays {
 
         const dialog = [...document.querySelectorAll('dialog[open]')].pop();
         if (dialog) {
-            dialog.close();
+            // One with something not saved in it asks first (leave_question_controller.js)
+            if (dialog.dispatchEvent(new CustomEvent('msp:close-dialog', { cancelable: true }))) {
+                dialog.close();
+            }
+
             return true;
         }
 

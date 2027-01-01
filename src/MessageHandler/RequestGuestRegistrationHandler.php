@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Services\GuestRegistrationAccess;
 use SpeedPuzzling\Web\Services\GuestRegistrationMailer;
 use SpeedPuzzling\Web\Services\RegistrationOwnQuestions;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
+use SpeedPuzzling\Web\Services\WholeTeams;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\GuestName;
 use SpeedPuzzling\Web\Value\GuestRegistrationRefusal;
@@ -51,6 +52,7 @@ readonly final class RequestGuestRegistrationHandler
         private ClockInterface $clock,
         private RateLimiterFactoryInterface $guestRegistrationEmailLimiter,
         private RegistrationOwnQuestions $ownQuestions,
+        private WholeTeams $wholeTeams,
     ) {
     }
 
@@ -89,6 +91,7 @@ readonly final class RequestGuestRegistrationHandler
 
         $roundIds = [];
         $divisionId = null;
+        $teams = $this->wholeTeams->readAll($competition, $message->roundIds, $message->answers->teams, null);
 
         if ($competition->takesRegistrationsByRound()) {
             // Only checked - the places are decided by the confirmation
@@ -98,8 +101,8 @@ readonly final class RequestGuestRegistrationHandler
         }
 
         $own = $this->ownQuestions->read($competition, $this->ownQuestions->askedOf($competition, $roundIds), $message->answers->ownAnswers);
-        RegistrationAnswersMissing::check($competition->registrationQuestions(), $message->answers, $own->refusals);
-        $answers = $competition->registrationQuestions()->asked($message->answers)->withOwnAnswers($own->answers);
+        RegistrationAnswersMissing::check($competition->registrationQuestions(), $message->answers, $own->refusals, $teams->refusals);
+        $answers = $competition->registrationQuestions()->asked($message->answers)->withOwnAnswers($own->answers)->withTeams($teams->teams);
 
         // Counted only now and never said: a refusal here would tell that somebody asked for this address before
         if ($this->guestRegistrationEmailLimiter->create($email)->consume()->isAccepted() === false) {

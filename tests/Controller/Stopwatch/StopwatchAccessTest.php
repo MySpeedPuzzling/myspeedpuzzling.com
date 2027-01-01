@@ -55,6 +55,8 @@ final class StopwatchAccessTest extends WebTestCase
             'remove somebody' => '303 /en/stopwatch/' . self::RUNNING,
             // Not onto itself
             'back to zero' => '404',
+            'waiting for it' => '404',
+            'somebody is done' => '404',
             // Theirs, and of one phone: nothing to join or leave, a tap only leads on
             'join' => '303 /en/stopwatch/' . self::RUNNING,
             'leave' => '303 /en/stopwatch',
@@ -85,6 +87,8 @@ final class StopwatchAccessTest extends WebTestCase
             'add people, sent' => '404',
             'remove somebody' => '404',
             'back to zero' => '404',
+            'waiting for it' => '404',
+            'somebody is done' => '404',
             // As one that never was: its address leads on to their own
             'join' => '303 /en/stopwatch/' . self::RUNNING,
             'leave' => '303 /en/stopwatch',
@@ -152,6 +156,8 @@ final class StopwatchAccessTest extends WebTestCase
             'add people, sent' => $this->ask($browser, 'POST', $people . '/add'),
             'remove somebody' => $this->ask($browser, 'POST', $people . '/' . self::PAUSED . '/remove'),
             'back to zero' => $this->ask($browser, 'POST', $api . self::RUNNING . '/back-to-zero', '{"newStopwatchId": "' . self::RUNNING . '"}'),
+            'waiting for it' => $this->ask($browser, 'GET', $api . self::RUNNING . '/party'),
+            'somebody is done' => $this->ask($browser, 'POST', $api . self::RUNNING . '/people/' . self::PAUSED . '/done', '{"doneAfterMs": 1000}'),
             'join' => $this->ask($browser, 'POST', '/en/stopwatch-join/' . self::RUNNING, token: true),
             'leave' => $this->ask($browser, 'POST', '/en/stopwatch-leave/' . self::RUNNING, token: true),
             'reset' => $this->ask($browser, 'POST', $api . self::RUNNING . '/reset'),

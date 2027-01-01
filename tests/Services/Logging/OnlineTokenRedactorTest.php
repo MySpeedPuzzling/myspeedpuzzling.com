@@ -44,6 +44,8 @@ final class OnlineTokenRedactorTest extends TestCase
         yield 'the claim page' => ['https://myspeedpuzzling.com/en/claim/' . self::TOKEN, 'https://myspeedpuzzling.com/en/claim/[redacted]'];
         yield 'the claim page in Czech' => ['/cs/claim/' . self::TOKEN . '?x=1', '/cs/claim/[redacted]?x=1'];
         yield 'the claim link without a language' => ['https://myspeedpuzzling.com/claim/' . self::TOKEN, 'https://myspeedpuzzling.com/claim/[redacted]'];
+        yield 'the answer "I am not playing"' => ['/en/claim/' . self::TOKEN . '/not-playing', '/en/claim/[redacted]/not-playing'];
+        yield 'the team behind a personal link' => ['/registrace/' . self::TOKEN . '/tym/018d0005-0000-0000-0000-0000000000c2?do=add', '/registrace/[redacted]/tym/018d0005-0000-0000-0000-0000000000c2?do=add'];
         yield 'the claim page as a sign-in return' => ['/en/login?return=%2Fen%2Fclaim%2F' . self::TOKEN, '/en/login?return=%2Fen%2Fclaim%2F[redacted]'];
         yield 'the claim page JSON-escaped' => ['{"url":"https:\/\/x\/de\/claim\/' . self::TOKEN . '"}', '{"url":"https:\/\/x\/de\/claim\/[redacted]"}'];
         yield 'a router message of the claim page' => ['No route found for "POST http://localhost/claim/' . self::TOKEN . '"', 'No route found for "POST http://localhost/claim/[redacted]"'];

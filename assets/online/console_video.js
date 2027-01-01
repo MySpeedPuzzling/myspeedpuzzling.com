@@ -15,6 +15,8 @@
  *   waits (console_grid.js orderHeld()), every tile keeps its place and only its state changes (heldOrder()); the new
  *   order comes once the host is away from it, and a click on a tile that moved less than FRESH_TILE_MS ago does
  *   nothing. Another filter is another list: its own order at once (releaseOrder()).
+ * - The spotlight says when its picture stands still, keeps the last one visible and asks for another size
+ *   (standing_picture.js): a puzzle that stands still looks like a live one.
  * - The host talks on the Stage alone (venue-parts.md §3 "As built: one live sign"). Here stands what the host is now - "Not
  *   live", "Live", "Live, but muted" (live_sign.js, from `online_stage_state` `me.sign`) - with the one way there, always
  *   the same tab (stage_tab.js), and by name who may not hear them.
@@ -30,7 +32,7 @@
  * as they are.
  */
 
-import { dimensionsFor, heldOrder, isFreshTile, movedOnPage, orderHeld, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, subscriptionPlan, tileVideoState } from './console_grid.js';
+import { dimensionsFor, heldOrder, isFreshTile, LAYER_LOW, movedOnPage, orderHeld, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, subscriptionPlan, tileVideoState } from './console_grid.js';
 import { hostPerson, speakingHosts } from './host_voices.js';
 import { hasKeyboard } from './live_sign.js';
 import { formatRemaining, stageFree, stageLinkView, stageTileView } from './console_invites.js';
@@ -38,6 +40,7 @@ import { RoomLink, stageAct, StageReader, stageRefusal } from './console_room.js
 import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from './people.js';
 import { hearingOf, roomSign } from './live_sign.js';
 import { StageDoor } from './stage_tab.js';
+import { LOOK_EVERY_MS, pictureCounter, SLEPT_MS, StandingPicture } from './standing_picture.js';
 import { scrollBehavior } from '../reduced_motion.js';
 
 // How long a refused "Bring to the stage" / "Thank you"'s message stays on its tile
@@ -62,8 +65,25 @@ export class ConsoleVideo {
      * @param {function(): Array} options.participants   the round's people as online_live tells them
      * @param {function(): void} options.render  draws the grid again (the controller's renderGrid())
      * @param {function(): number} [options.now] the page's clock for holding the order (performance.now())
+     * @param {{every: function(function(), number): *, stop: function(*): void}} [options.timers]
+     * @param {function(): boolean} [options.isVisible]
+     * @param {function(function()): *} [options.nextDraw]   calls when the browser draws the page next
      */
-    constructor({ element, grid, config, t, tc = t, serverNow, render, participants = () => [], roundView = () => null, now = () => performance.now() }) {
+    constructor({
+        element,
+        grid,
+        config,
+        t,
+        tc = t,
+        serverNow,
+        render,
+        participants = () => [],
+        roundView = () => null,
+        now = () => performance.now(),
+        timers = { every: (fn, ms) => setInterval(fn, ms), stop: (timer) => clearInterval(timer) },
+        isVisible = () => document.visibilityState !== 'hidden',
+        nextDraw = (fn) => requestAnimationFrame(fn),
+    }) {
         this.element = element;
         this.grid = grid;
         this.config = config && typeof config === 'object' ? config : {};
@@ -98,6 +118,16 @@ export class ConsoleVideo {
         this.items = new Map();
         this.tiles = new Map();
         this.spotlightId = null;
+
+        // Does the spotlight's picture move (standing_picture.js): of the one open now; when it was subscribed to again, of all
+        this.timers = timers;
+        this.isVisible = isVisible;
+        this.nextDraw = nextDraw;
+        this.drawnAtMs = -Infinity;
+        this.standing = null;
+        this.standingTimer = null;
+        this.standsMs = null;
+        this.subscribedAgainAt = [];
 
         // A tile never moves under the host's pointer (console_grid.js orderHeld()): the ids as drawn last (null = take
         // the console's order as it is), whether a pointer can rest over the grid (a mouse - a touch screen's `:hover`
@@ -214,6 +244,12 @@ export class ConsoleVideo {
         this.closed = true;
         this.offs.splice(0).forEach((off) => off());
         this.stageReader?.close();
+
+        if (this.spot) {
+            this.leaveSpotlight();
+            this.spot.pictures?.stop();
+        }
+
         // Lets go of the tiles and the spotlight (lost()), then leaves the hall
         this.link?.close();
     }
@@ -348,7 +384,8 @@ export class ConsoleVideo {
                     publication.setSubscribed(true);
                 }
 
-                publication.setVideoDimensions(dimensionsFor(layer));
+                const small = participantId === this.spotlightId && this.standing?.size === 'small';
+                publication.setVideoDimensions(dimensionsFor(small ? LAYER_LOW : layer));
             } else if (publication.isDesired === true) {
                 publication.setSubscribed(false);
             }
@@ -642,9 +679,14 @@ export class ConsoleVideo {
         video.playsInline = true;
         video.autoplay = true;
         video.setAttribute('aria-hidden', 'true');
+        // The last picture, over the video while that has none to show
+        const last = document.createElement('canvas');
+        last.className = 'online-spotlight-last';
+        last.setAttribute('aria-hidden', 'true');
+        last.hidden = true;
         const badge = document.createElement('span');
         badge.className = 'online-tile-video-state';
-        stage.append(video, badge);
+        stage.append(video, last, badge);
 
         const side = document.createElement('div');
         side.className = 'online-spotlight-side';
@@ -681,16 +723,20 @@ export class ConsoleVideo {
         next.dataset.consoleAction = 'spotlight-next';
         next.textContent = '›';
         next.setAttribute('aria-label', this.t('video_spotlight_next'));
-        const keys = document.createElement('span');
-        keys.className = 'small text-body-secondary';
-        keys.textContent = this.t('video_spotlight_keys');
-        nav.append(previous, next, keys);
+        nav.append(previous, next);
+
+        if (hasKeyboard()) {
+            const keys = document.createElement('span');
+            keys.className = 'small text-body-secondary';
+            keys.textContent = this.t('video_spotlight_keys');
+            nav.append(keys);
+        }
 
         side.append(head, chips, finish, studio, nav);
         section.append(stage, side);
         this.grid.before(section);
 
-        this.spot = { section, video, badge, name, chips, finish, studio, close, previous, next, track: null, detach: null, playing: false, studioKey: null, opener: null };
+        this.spot = { section, video, last, lastAt: 0, pictures: pictureCounter(video), badge, name, chips, finish, studio, close, previous, next, track: null, detach: null, playing: false, studioKey: null, opener: null };
 
         video.addEventListener('playing', () => {
             this.spot.playing = true;
@@ -708,6 +754,11 @@ export class ConsoleVideo {
         }
 
         const wasClosed = this.spotlightId === null;
+
+        if (this.spotlightId !== participantId) {
+            this.watchSpotlight(participantId);
+        }
+
         this.spotlightId = participantId;
         this.spot.opener = opener ?? this.spot.opener;
         this.page = pageWith(this.orderedIds, participantId, this.pageSize) ?? this.page;
@@ -729,6 +780,7 @@ export class ConsoleVideo {
         const opener = this.spot.opener;
         this.spotlightId = null;
         this.spot.opener = null;
+        this.leaveSpotlight();
         this.detachSpotlight();
         this.spot.section.hidden = true;
 
@@ -757,6 +809,79 @@ export class ConsoleVideo {
         this.spot.playing = false;
     }
 
+    /**
+     * Another camera in the spotlight: watched from now on. Its tile's picture stands in until the large one is there
+     */
+    watchSpotlight(participantId) {
+        this.leaveSpotlight();
+        this.keepLastPicture(this.tiles.get(participantId)?.console?.video);
+
+        if (this.spot.pictures !== null) {
+            this.standing = new StandingPicture(this.subscribedAgainAt);
+            // The host opened it just now: the page is drawn
+            this.drawnAtMs = this.now();
+            this.standingTimer = this.timers.every(() => this.lookAtSpotlight(), LOOK_EVERY_MS);
+        }
+    }
+
+    leaveSpotlight() {
+        if (this.standingTimer !== null) {
+            this.timers.stop(this.standingTimer);
+        }
+
+        this.standing = null;
+        this.standingTimer = null;
+        this.standsMs = null;
+        this.spot.last.hidden = true;
+    }
+
+    /**
+     * What the element shows now, drawn over the spotlight until its video shows a new picture (never black in between)
+     */
+    keepLastPicture(video) {
+        const { last, pictures } = this.spot;
+
+        if (pictures === null || !(video?.videoWidth > 0)) {
+            return;
+        }
+
+        try {
+            last.width = video.videoWidth;
+            last.height = video.videoHeight;
+            last.getContext('2d').drawImage(video, 0, 0);
+            last.hidden = false;
+            this.spot.lastAt = pictures.count;
+        } catch (e) {
+            // No picture to keep: as without it
+        }
+    }
+
+    lookAtSpotlight() {
+        const camera = this.session === null ? null : (this.cameras.get(this.spotlightId)?.camera ?? null);
+        const { standsMs, ask } = this.standing.look({
+            count: this.spot.pictures.count,
+            nowMs: this.now(),
+            // A page the browser does not draw now (covered by another window) counts no pictures either
+            watching: camera !== null && camera.isMuted !== true && this.isVisible() && this.now() - this.drawnAtMs <= SLEPT_MS,
+        });
+        this.standsMs = standsMs;
+        this.nextDraw(() => {
+            this.drawnAtMs = this.now();
+        });
+
+        if (ask === 'again') {
+            if (this.spot.last.hidden) {
+                this.keepLastPicture(this.spot.video);
+            }
+
+            Promise.resolve(camera.resubscribe?.()).catch(() => {});
+        } else if (ask !== null) {
+            this.applySubscriptions();
+        }
+
+        this.renderSpotlightPicture();
+    }
+
     renderSpotlight() {
         const spot = this.spot;
         const id = this.spotlightId;
@@ -773,26 +898,10 @@ export class ConsoleVideo {
 
         const item = this.items.get(id);
         const tile = this.tiles.get(id);
-        const connected = this.session !== null;
-        const entry = connected ? (this.cameras.get(id) ?? null) : null;
-        const track = entry?.camera?.track ?? null;
 
         spot.section.hidden = false;
         spot.section.dataset.participantId = id;
-
-        if (track !== spot.track) {
-            this.detachSpotlight();
-
-            if (track !== null) {
-                spot.detach = this.session.attach(entry.camera, spot.video);
-                spot.track = track;
-            }
-        }
-
-        const state = tileVideoState({ connected, entry, playing: spot.playing && spot.track !== null, unreachable: this.connection === 'unreachable' });
-        spot.section.dataset.video = state;
-        spot.badge.textContent = this.t(`video_tile_${state}`);
-        spot.badge.className = `online-tile-video-state online-tile-video-state--${state}`;
+        this.renderSpotlightPicture();
 
         const name = item?.participant?.name ?? '';
 
@@ -811,6 +920,41 @@ export class ConsoleVideo {
         spot.previous.disabled = this.orderedIds[0] === id;
         spot.next.disabled = this.orderedIds[this.orderedIds.length - 1] === id;
         this.renderStage(spot.studio, id, item?.view ?? null, spot);
+    }
+
+    /** The spotlight's camera and the line on it */
+    renderSpotlightPicture() {
+        const spot = this.spot;
+        const connected = this.session !== null;
+        const entry = connected ? (this.cameras.get(this.spotlightId) ?? null) : null;
+        const track = entry?.camera?.track ?? null;
+
+        if (track !== spot.track) {
+            this.detachSpotlight();
+
+            if (track !== null) {
+                spot.detach = this.session.attach(entry.camera, spot.video);
+                spot.track = track;
+            }
+        }
+
+        let state = tileVideoState({ connected, entry, playing: spot.playing && spot.track !== null, unreachable: this.connection === 'unreachable' });
+
+        // A new picture came, or the camera is off or gone: the kept one would say something else
+        if (!spot.last.hidden && (spot.pictures.count > spot.lastAt || !['playing', 'loading'].includes(state))) {
+            spot.last.hidden = true;
+        }
+
+        // Only what shows a picture can stand still; without any, the badge says that it is loading
+        if (this.standsMs !== null && (state === 'playing' || !spot.last.hidden)) {
+            state = 'standing';
+        }
+
+        spot.section.dataset.video = state;
+        spot.badge.textContent = state === 'standing'
+            ? this.t('video_spotlight_standing', { seconds: Math.floor(this.standsMs / 1000) })
+            : this.t(`video_tile_${state}`);
+        spot.badge.className = `online-tile-video-state online-tile-video-state--${state}`;
     }
 
     // ---------------------------------------------------------------- clicks and keys

@@ -54,6 +54,7 @@
 import { register } from './panels.js';
 import { ConfirmingReads } from './confirming_reads.js';
 import { awayGap, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, PacedReader, readDelayFor, STALE_ANSWER_MS, trustedUntilMs } from './paced_reader.js';
+import { flagOf } from './people.js';
 import { uuidv7 } from '../uuid_v7.js';
 import { readClock } from './round_state.js';
 import { saveSetting, settingOn } from './round_settings.js';
@@ -364,15 +365,6 @@ export function changeReadDelayMs(answer, serverNowMs) {
     return readDelayFor(answer?.lounge?.changesAtMs, serverNowMs);
 }
 
-/** A flag of a two-letter country code (regional indicators) - nothing for anything else */
-export function flagOf(country) {
-    if (typeof country !== 'string' || !/^[a-z]{2}$/i.test(country)) {
-        return '';
-    }
-
-    return [...country.toUpperCase()].map((letter) => String.fromCodePoint(0x1F1E6 + letter.charCodeAt(0) - 65)).join('');
-}
-
 export function createLoungePanel({
     storage = globalThis.localStorage ?? null,
     readerOptions = {},
@@ -648,6 +640,10 @@ export function createLoungePanel({
 
         const grid = make('ul', 'compete-lounge__tiles list-unstyled');
         const empty = make('p', 'small mb-0 compete-lounge__tiles-empty');
+        // The line carries no more than the voices (voices_first.js): why names stand where pictures were
+        const away = make('p', 'small mb-1 compete-lounge__tiles-away', context.t('lounge_pictures_away'));
+        away.setAttribute('role', 'status');
+        away.hidden = true;
         const pager = make('div', 'compete-lounge__pager');
         const previous = make('button', 'btn btn-link btn-sm compete-lounge__previous', context.t('lounge_page_previous'));
         previous.type = 'button';
@@ -663,7 +659,7 @@ export function createLoungePanel({
             draw();
         });
         pager.append(previous, pageText, next);
-        cameras.append(tabs, grid, empty, pager);
+        cameras.append(tabs, away, grid, empty, pager);
 
         const openChat = make('button', 'btn btn-outline-primary btn-sm compete-lounge__open');
         openChat.type = 'button';
@@ -754,7 +750,7 @@ export function createLoungePanel({
 
         return {
             card, line, voice, mic, hand, hearSwitch, videoLine, retry, openChat, box, list, text, counter, send, refusal, outside,
-            camera, cameraNote, cameraAsk, cameraAskYes, talking, talkingNames, talkingMore, talkingRest, cameras, tabs, tabButtons, grid, empty, pager, previous, pageText, next,
+            camera, cameraNote, cameraAsk, cameraAskYes, talking, talkingNames, talkingMore, talkingRest, cameras, tabs, tabButtons, away, grid, empty, pager, previous, pageText, next,
         };
     };
 
@@ -1319,7 +1315,8 @@ export function createLoungePanel({
         const lead = spotlight ?? (tab === 'speaker' && shown.items.length > 0 ? { kind: shown.items[0].kind, id: shown.items[0].id } : null);
         const card = puzzleCard(lastState);
         const ownRound = lastState?.round?.id ?? null;
-        const withoutPicture = new Set(context.video?.()?.loungeStatus?.()?.withoutPicture ?? []);
+        const videoStatus = context.video?.()?.loungeStatus?.() ?? null;
+        const withoutPicture = new Set(videoStatus?.withoutPicture ?? []);
         const nodes = [];
         const tiles = [];
         // Their own camera, first - in Everyone and at a table (the views their camera is in)
@@ -1380,6 +1377,7 @@ export function createLoungePanel({
             button.setAttribute('aria-pressed', name === tab ? 'true' : 'false');
         }
 
+        parts.away.hidden = !inside || tiles.length === 0 || videoStatus?.picturesAway !== true;
         parts.empty.hidden = !inside || sources.length > 0 || self !== null;
         parts.empty.textContent = sources.length > 0 ? '' : (stale ? context.t('lounge_offline') : emptyTilesText(tab));
         parts.pager.hidden = shown.pages < 2;

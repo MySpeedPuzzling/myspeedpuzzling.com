@@ -1376,6 +1376,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 // ... and the partner's profile with its photo row
                 'partner profile' => $this->get($browser, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR),
                 'partner results page' => $this->get($browser, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo'),
+                'partner results, the next rows' => $this->get($browser, '/en/player-result-rows/' . PlayerFixture::PLAYER_REGULAR . '?category=duo&offset=0'),
             ];
         };
 
@@ -1611,12 +1612,12 @@ final class PrivateProfileCanaryTest extends WebTestCase
             }
             $label = $viewerId ?? 'guest';
 
-            foreach (['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo'] as $url) {
+            foreach (['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo', '/en/player-result-rows/' . PlayerFixture::PLAYER_REGULAR . '?category=duo&offset=0'] as $url) {
                 self::assertStringContainsString(PuzzleSolvingTimeFixture::TIME_12, $this->get($browser, $url), "No canary: {$url} does not show their pair.");
             }
 
             // The Community page renders Most active of every period in the page (Home's Most active board moved there)
-            foreach (['/en/hub', '/en/puzzlers', '/en/puzzlers?scope=us', '/en/puzzlers/all?period=all_time&kind=solo', '/en/recent-activity', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo'] as $url) {
+            foreach (['/en/hub', '/en/puzzlers', '/en/puzzlers?scope=us', '/en/puzzlers/all?period=all_time&kind=solo', '/en/recent-activity', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo', '/en/player-result-rows/' . PlayerFixture::PLAYER_REGULAR . '?category=duo&offset=0'] as $url) {
                 self::assertStringNotContainsString(self::OWNER, $this->get($browser, $url), "{$url} for {$label}");
             }
 
@@ -5617,6 +5618,39 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringContainsString('2 at the table', $html, "{$who}: she is not on it - no canary.");
                 self::assertStringNotContainsString(self::OWNER_NAME, $html, $who);
                 self::assertStringNotContainsString('#' . strtoupper($code), $html, $who);
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Everybody at their own pace (docs/features/stopwatch.md "Own pace"): beside her at the table she is another puzzler, with the time
+     * her clock stands at. The friend reads her name
+     */
+    public function testAmongTheOthersAtTheirPaceSheIsAnotherPuzzler(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $code = self::getContainer()->get(Connection::class)->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+            self::assertIsString($code);
+
+            foreach ([...self::STRANGERS, 'friend' => self::FRIEND] as $who => $viewer) {
+                $owner = $viewer === PlayerFixture::PLAYER_ADMIN ? PlayerFixture::PLAYER_WITH_STRIPE : PlayerFixture::PLAYER_ADMIN;
+                $id = $this->stopwatchForEach($owner, [self::OWNER, $viewer]);
+                TestingLogin::asPlayer($browser, $viewer);
+                $html = $this->othersOnTheirPace($browser, $id);
+
+                self::assertSame($who === 'friend', str_contains($html, self::OWNER_NAME), (string) $who);
+                self::assertSame($who !== 'friend', str_contains($html, 'another puzzler'), (string) $who);
+
+                if ($who !== 'friend') {
+                    self::assertStringNotContainsString(self::OWNER, $html, $who);
+                    self::assertStringNotContainsString(strtoupper($code), $html, $who);
+                }
             }
         } finally {
             $this->restoreFeatureFlagEnv();

@@ -14,6 +14,12 @@ use Symfony\Component\Mercure\Authorization;
 
 final class MercureSubscribeCookieListener implements EventSubscriberInterface
 {
+    /**
+     * A route asked every few seconds by an open page (`defaults: [… => true]`): the page has its cookie, and the whole profile would be
+     * read only to write it again - without the topics of that page
+     */
+    public const string PAGE_KEEPS_ITS_COOKIE = '_page_keeps_its_live_cookie';
+
     public function __construct(
         private readonly Authorization $authorization,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -35,7 +41,7 @@ final class MercureSubscribeCookieListener implements EventSubscriberInterface
 
     public function onKernelResponse(ResponseEvent $event): void
     {
-        if (!$event->isMainRequest()) {
+        if (!$event->isMainRequest() || $event->getRequest()->attributes->getBoolean(self::PAGE_KEEPS_ITS_COOKIE)) {
             return;
         }
 

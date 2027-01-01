@@ -55,6 +55,7 @@ final class ResultMyFieldsControllerTest extends WebTestCase
         $form = $crawler->filter('[data-testid="custom-values-form"]');
         // An explicit action: in the modal frame a form without one posts to the page under the modal
         self::assertSame('/en/custom-fields/result/' . $timeId, $form->attr('action'));
+        self::assertCount(1, $crawler->filter('[data-controller~="leave-question"] [data-testid="custom-values-form"]'), 'Over saved values: leaving asks');
         self::assertSame('edges last', $form->filter('textarea[name="my_fields[' . $notes . ']"]')->text());
         self::assertSame('2.5', $form->filter('input[name="my_fields[' . $breaks . ']"]')->attr('value'));
         self::assertSame('decimal', $form->filter('input[name="my_fields[' . $breaks . ']"]')->attr('inputmode'));
@@ -81,6 +82,7 @@ final class ResultMyFieldsControllerTest extends WebTestCase
         self::assertStringStartsWith('<turbo-frame id="modal-frame">', trim($content));
         self::assertStringNotContainsString('<html', $content);
         self::assertSame('/en/custom-fields/result/' . $timeId, $crawler->filter('[data-testid="custom-values-form"]')->attr('action'));
+        self::assertCount(1, $crawler->filter('[data-controller="leave-question"]:not([data-leave-question-refused-value]) [data-testid="custom-values-form"]'));
         // The link out of the modal leaves the frame
         self::assertSame('_top', $crawler->filter('a[href="/en/custom-fields"]')->attr('data-turbo-frame'));
     }

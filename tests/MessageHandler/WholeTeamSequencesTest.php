@@ -10,14 +10,19 @@ use Ramsey\Uuid\Uuid;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
+use SpeedPuzzling\Web\Message\AddTeamPlaceName;
 use SpeedPuzzling\Web\Message\ApplyParticipantImport;
 use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\ClaimParticipantByToken;
+use SpeedPuzzling\Web\Message\DeclineTeamPlace;
 use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
 use SpeedPuzzling\Web\Message\DeletePlayer;
+use SpeedPuzzling\Web\Message\FreeTeamPlace;
+use SpeedPuzzling\Web\Message\HandWholeTeamOver;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
+use SpeedPuzzling\Web\Message\LeaveWholeTeam;
 use SpeedPuzzling\Web\Message\ManageRoundRegistration;
 use SpeedPuzzling\Web\Message\TakeEntryOutOfRound;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
@@ -35,7 +40,9 @@ use SpeedPuzzling\Web\Value\RoundPlaces;
 use SpeedPuzzling\Web\Value\RoundRegistrationAction;
 use SpeedPuzzling\Web\Value\SheetChange;
 use SpeedPuzzling\Web\Value\SheetChangeGroup;
+use SpeedPuzzling\Web\Value\TeammateToRegister;
 use SpeedPuzzling\Web\Value\TeamToRegister;
+use SpeedPuzzling\Web\Value\WholeTeamActor;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -294,9 +301,9 @@ final class WholeTeamSequencesTest extends RoundRegistrationTestCase
         $agreed = $releases ? $this->paymentIds($own, $teams) : [];
         $less = count($agreed);
         $written = array_map(fn (int $size): TeamToRegister => new TeamToRegister(null, array_slice($this->random?->shuffleArray(self::TEAMMATES) ?? [], 0, $this->number(0, $size - 1))), self::SIZES);
-        $names = implode(' + ', array_map(static fn (string $id): string => self::ROUNDS[$id] . (isset($written[$id]) ? ' with ' . (implode(', ', $written[$id]->teammates) ?: 'nobody yet') : ''), $some));
+        $names = implode(' + ', array_map(static fn (string $id): string => self::ROUNDS[$id] . (isset($written[$id]) ? ' with ' . (implode(', ', array_map(static fn (TeammateToRegister $teammate): string => $teammate->name, $written[$id]->teammates)) ?: 'nobody yet') : ''), $some));
 
-        return match ($this->number(1, 34)) {
+        return match ($this->number(1, 44)) {
             1, 2, 3, 4, 5, 6 => new SequenceStep($who . ' chooses ' . $names, new ChooseRegistrationRounds(self::EVENT, $playerId, $some, teams: $written), [$playerId], isTheirOwn: true),
             7, 8, 9 => $back !== []
                 ? new SequenceStep($who . ' gives back ' . implode(' + ', array_map(static fn (string $id): string => self::ROUNDS[$id], $back)) . $yes, new ChooseRegistrationRounds(self::EVENT, $playerId, [], $back, releasedPayments: $agreed), [$playerId], less: $less, endsWaits: true, isTheirOwn: true)
@@ -321,9 +328,48 @@ final class WholeTeamSequencesTest extends RoundRegistrationTestCase
             33 => $this->hasTeams
                 ? new SequenceStep('Teams is deleted', new DeleteCompetitionRound(self::TEAMS, self::EVENT), [...array_keys($people), ...self::PLAYERS], endsWaits: true)
                 : new SequenceStep('Teams is added', $this->addTeams(...)),
-            default => $this->number(0, 2) === 0
-                ? new SequenceStep($who . ' deletes the account', new DeletePlayer($playerId), [$playerId], less: count($this->paymentIds($own, $teams)), endsWaits: true)
-                : SequenceStep::nothingToDo(),
+            35, 36, 37, 38, 39, 40, 41, 42, 43, 44 => $this->byItsPeople($who, $playerId, $people, $teams),
+            default => new SequenceStep($who . ' deletes the account', new DeletePlayer($playerId), [$playerId], less: count($this->paymentIds($own, $teams)), endsWaits: true),
+        };
+    }
+
+    /**
+     * What the people of a team do with it themselves: somebody more written down, taken off, handed over, left, or a place taken or
+     * turned down by the link. Whoever may not is refused, and nothing changes
+     *
+     * @param array<string, SequencePerson> $people
+     * @param list<SequenceTeam> $teams
+     */
+    private function byItsPeople(string $who, string $playerId, array $people, array $teams): SequenceStep
+    {
+        $placed = array_values(array_filter($teams, static fn (SequenceTeam $team): bool => $team->teamId !== null));
+
+        if ($placed === []) {
+            return SequenceStep::nothingToDo();
+        }
+
+        $theirs = array_values(array_filter($placed, static fn (SequenceTeam $team): bool => array_any($team->members, static fn (string $id): bool => ($people[$id] ?? null)?->playerId === $playerId)));
+        $team = $this->oneOf($theirs !== [] && $this->number(0, 4) > 0 ? $theirs : $placed);
+
+        if ($team->members === []) {
+            return SequenceStep::nothingToDo();
+        }
+
+        $memberId = $this->oneOf($team->members);
+        $member = $people[$memberId]->name ?? 'somebody removed';
+        $actor = new WholeTeamActor(self::EVENT, $team->roundId, $playerId);
+        $name = $this->oneOf(self::TEAMMATES);
+        $where = ' in ' . self::ROUNDS[$team->roundId];
+        $token = $this->database->fetchOne('SELECT claim_token FROM competition_participant WHERE id = ?', [$memberId]);
+        $token = is_string($token) ? $token : 'N0SuchLink222222222222';
+
+        return match ($this->number(1, 8)) {
+            1, 2 => new SequenceStep($who . ' writes ' . $name . ' down' . $where, new AddTeamPlaceName($actor, $name), [$playerId], isTheirOwn: true),
+            3 => new SequenceStep($who . ' takes ' . $member . ' off' . $where, new FreeTeamPlace($actor, $memberId), [$playerId, $memberId]),
+            4 => new SequenceStep($who . ' hands over to ' . $member . $where, new HandWholeTeamOver($actor, $memberId), [$playerId, $memberId]),
+            5 => new SequenceStep($who . ' leaves' . $where . ', next ' . $member, new LeaveWholeTeam($actor, $memberId), [$playerId, $memberId], endsWaits: true),
+            6 => new SequenceStep($member . ' is not playing', new DeclineTeamPlace(self::EVENT, $token), [$memberId]),
+            default => new SequenceStep($who . ' takes the place of ' . $member, new ClaimParticipantByToken(self::EVENT, $token, $playerId, switch: true), [$playerId, $memberId], endsWaits: true),
         };
     }
 

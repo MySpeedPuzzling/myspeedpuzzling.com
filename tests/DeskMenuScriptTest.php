@@ -82,6 +82,29 @@ final class DeskMenuScriptTest extends TestCase
         self::assertSame(['opensTheBell' => 'none', 'hovered' => 'none', 'clicked' => 'more', 'bell' => false], self::$facts['theBell']);
     }
 
+    /** Each pair: how often the bar was fitted, and how often the browser's observer was told until it was quiet */
+    public function testTheBarIsFittedAgainWhenItsLettersOrItsRoomChange(): void
+    {
+        self::assertSame([
+            'first' => [0, 1],
+            'same' => [0, 0],
+            'letters' => [1, 1],
+            'room' => [1, 2],
+            'lessThanAPixel' => [0, 1],
+            'hidden' => [0, 1],
+            'shownAgain' => [0, 1],
+            'phone' => [0, 1],
+            'word' => true,
+            'left' => [0, 0],
+        ], self::$facts['theLettersGrowOnAnOpenPage']);
+        self::assertSame(
+            ['rounds' => array_fill(0, 3, [1, 1, 1, true, 1])],
+            self::$facts['aKeptCopyComesBack'],
+            'In the copy an old word, on the page one word, one observer that watches it, one answer',
+        );
+        self::assertSame(['observer' => false, 'word' => false, 'fits' => 1], self::$facts['anOnlineEventsPage'], 'Those pages stay as they are until 28 February 2027');
+    }
+
     public function testNothingStaysOpenBehind(): void
     {
         self::assertSame(['newTab' => 'more', 'after' => 'none'], self::$facts['aLine']);

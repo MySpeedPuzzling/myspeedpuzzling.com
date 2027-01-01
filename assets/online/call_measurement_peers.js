@@ -100,6 +100,8 @@ export function groupsOf(report, prefix) {
                 }),
                 values: { size: sizeOf(stat), decoder: madeBy(stat, report, stat.decoderImplementation, stat.powerEfficientDecoder) },
             });
+        } else if (stat.type === 'inbound-rtp' && stat.kind === 'audio') {
+            groups.push({ id: id(stat), kind: 'voice', counters: told({ packetsLost: stat.packetsLost, packetsReceived: stat.packetsReceived }) });
         }
     }
 

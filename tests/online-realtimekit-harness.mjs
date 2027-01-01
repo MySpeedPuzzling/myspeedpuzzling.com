@@ -1649,6 +1649,80 @@ const scenarios = {
         await session.leave();
     },
 
+    async 'let go at once: the camera is closed after it is no longer asked for, and without the word nothing is closed'() {
+        const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false } });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        const room = fakeRoom(meeting);
+        meeting.add(new FakePeer('now-1', HOST).produce('video').produce('audio'));
+        await settle();
+        const { camera } = list[0];
+        camera.setSubscribed(true);
+        await settle();
+        room.videoPeerConsumerMap.set('now-1', 'consumer-1');
+        camera.setSubscribed(false);
+        await settle();
+        assert.deepEqual([meeting.unsubscribed().length, room.closed], [1, []], 'as every page today');
+        camera.setSubscribed(true);
+        await settle();
+        room.roomNodeClient.closeConsumersById = async (ids) => {
+            assert.ok([2, 4].includes(meeting.unsubscribed().length), 'else the SDK would make it anew');
+            room.closed.push(...ids);
+        };
+        camera.setSubscribed(false, { atOnce: true });
+        await settle();
+        assert.deepEqual(room.closed, ['consumer-1']);
+        camera.setSubscribed(true);
+        await settle();
+        camera.setSubscribed(false);
+        await settle();
+        assert.deepEqual(room.closed, ['consumer-1'], 'the word holds once');
+
+        // A page lets the picture go and asks for the voice of the same person in one breath
+        camera.setSubscribed(true);
+        await settle();
+        camera.setSubscribed(false, { atOnce: true });
+        list[0].microphone.setSubscribed(true);
+        await settle();
+        assert.deepEqual(room.closed, ['consumer-1', 'consumer-1']);
+        await session.leave();
+    },
+
+    async 'received(): every voice and four pictures at most are asked for their counts; one that was closed meanwhile is left out'() {
+        const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false } });
+        assert.equal(await session.received(), null, 'nobody here');
+        const room = fakeRoom(meeting);
+        meeting.add(new FakePeer('counted-1', HOST).produce('video').produce('audio'));
+        await settle();
+        room.roomNodeClient.getConsumers = undefined;
+        assert.equal(await session.received(), null, 'not in a room yet');
+        room.roomNodeClient.getConsumers = () => new Map();
+        assert.deepEqual(await session.received(), [], 'nothing received: not the same as not read');
+        const asked = [];
+        const consumer = (id, kind, more = {}) => [id, {
+            kind,
+            closed: false,
+            getStats: async () => {
+                asked.push(id);
+
+                return new Map([[id, { id, type: 'inbound-rtp', kind, packetsLost: 1, packetsReceived: 9 }], [`codec-${id}`, { id: `codec-${id}`, type: 'codec' }]]);
+            },
+            ...more,
+        }];
+        room.roomNodeClient.getConsumers = () => new Map([
+            ...[1, 2, 3, 4, 5, 6].map((n) => consumer(`p${n}`, 'video')),
+            consumer('v1', 'audio'),
+            consumer('v2', 'audio', { getStats: () => { throw new Error('closed'); } }),
+            consumer('v3', 'audio', { closed: true }),
+        ]);
+        const received = await session.received();
+        assert.deepEqual(asked, ['v1', 'p1', 'p2', 'p3', 'p4']);
+        assert.deepEqual(received.map(({ id, kind }) => [id, kind]), [['v1', 'voice'], ['p1', 'received'], ['p2', 'received'], ['p3', 'received'], ['p4', 'received']]);
+        await session.leave();
+    },
+
     async 'resubscribe() between two looks at the room: another connection of the person is not received on the word for the one before'() {
         let at = 1;
         const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false }, now: () => at, vouches: ({ sinceMs }) => sinceMs === 1 });

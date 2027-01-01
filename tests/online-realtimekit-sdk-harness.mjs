@@ -573,6 +573,7 @@ process.stdout.write(JSON.stringify({
         ['"videoPeerConsumerMap"', '"consumersByPeer"'],
         ['get roomNodeClient()', 'get mediaClient()'],
         ['closeConsumersById(t) {', 'closeById(t) {'],
+        ['getConsumers() {', 'getStreams() {'],
         ['scheduleSyncConsumers(t) {', 'scheduleSync(t) {'],
     ].map(([from, to]) => changedStops(from, to)),
     version: JSON.parse(readFileSync(join(dirname(sdkFile), '../package.json'), 'utf8')).version,

@@ -190,6 +190,8 @@ enum PushCategory: string
             NotificationType::AdvanceSolveAsked,
             NotificationType::TeammateLeft,
             NotificationType::NamedAsTeammate,
+            NotificationType::WholeTeamCancelled,
+            NotificationType::WholeTeamHandedOver,
             NotificationType::EventCommunityPhotosAdded => self::Events,
 
             NotificationType::SpotGiven => self::Waitlist,

@@ -1,0 +1,6 @@
+{# Something of the pair or team was changed in its window: the card on the page as it is now. What was typed elsewhere on the page stays #}
+<turbo-stream action="replace" target="whole-team-{{ team.roundId }}">
+    <template>{{ include('whole_team/_card.html.twig', {team: team, page: page, is_only_round: is_only_round}, with_context: false) }}</template>
+</turbo-stream>
+{{ include('_modal_close_stream.html.twig') }}
+{{ include('_toast_stream.html.twig', {message: message, type: type}, with_context: false) }}

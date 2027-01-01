@@ -168,8 +168,8 @@ A stopwatch for several people is there for admins (switch `STOPWATCH_TOGETHER`)
 - **A player taken off keeps a row that no list shows** (`gone_at`, `removed_by_owner`), a guest's is deleted. Once people can join by
   a code it is what keeps somebody out whom the owner took out. Adding them again clears it, and "Back to 0:00" takes it along. Their
   place is free at once. Every statement on the table says what it does with these rows (`StopwatchPeopleGoneCoverageTest`).
-- **Columns** that nothing writes yet: `stopwatch.countdown_seconds`, `stopwatch_person.own_stopwatch_id`, `done_after_milliseconds`
-  (a length, not a moment: dates keep whole seconds, and the time would be a second shorter than the phone showed).
+- **A list is not always a group.** Whoever reads it asks `StopwatchKind::isOneResult()` (or `StopwatchDetail::isSoloTime()`) before
+  anything that is true of a pair or team only: the people in the save form, no rank and no best time. `StopwatchPeopleAreAGroupCoverageTest`.
 - **One without people costs nothing more**, page or tap: `StopwatchQueryBudgetTest` pins its statements.
 - **Back to 0:00** (`SetStopwatchBackToZero`, `POST /api/stopwatch/{id}/back-to-zero` `{"newStopwatchId": "…"}`): a new stopwatch that
   never ran, with the same puzzle, name and people. A new id, so a tap of the old one still in the outbox changes nothing.
@@ -202,8 +202,7 @@ On the stopwatch's page (`stopwatch.html.twig`, `stopwatch_people/_row.html.twig
 
 ### Joining
 
-`StopwatchKind::Each`: everybody puzzles for themselves on their own phone, with one common start. Built so far is the way in and the
-wait; no page makes such a stopwatch or shows its code yet, and nothing starts the others' clocks.
+`StopwatchKind::Each`: everybody puzzles for themselves on their own phone, with one common start ("Own pace" below).
 
 - **The code** (`StopwatchJoinCode`): 32 hex characters made from a random nonce of the stopwatch and the app's secret; the database has
   the nonce and the SHA-256. Valid for 30 minutes, shown again it is the same one for another 30 (`ShowStopwatchJoinCode`). Taking a
@@ -211,12 +210,12 @@ wait; no page makes such a stopwatch or shows its code yet, and nothing starts t
 - **Before joining** (`StopwatchJoinPage`, `stopwatch_people/join.html.twig`): who starts, how many they are, the puzzle unless it is
   secret for the viewer. Whoever is on the owner's list gets it at the stopwatch's own address without a code, asked only once the
   stopwatch turned out not to be theirs, so the page of an own one waits for nothing.
-- **One answer to every code that opens nothing:** never was, ran out, started, a block between owner and viewer in either direction,
-  taken out by the owner. `GetStopwatchToJoin` for the page, `JoinStopwatchHandler` again for the tap. 300 such tries in 10 minutes
+- **One answer to every code that opens nothing:** never was, ran out, started more than 12 hours ago, a block between owner and viewer in
+  either direction, taken out by the owner. `GetStopwatchToJoin` for the page, `JoinStopwatchHandler` again for the tap. 300 such tries in 10 minutes
   from one network, looking or joining, then good codes get the same page (`StopwatchJoinAttempts`). It is against noise, nobody
   guesses 128 random bits, and so high because a club sits behind one address: all of them may scan a code that just ran out, and the
   next one must open. Good ones do not count.
-- **A tap that comes too late** (it started, or the owner took them off): "Join" leads to the stopwatch's address, which decides what
+- **A tap that comes too late** (the owner deleted it, or took them off): "Join" leads to the stopwatch's address, which decides what
   they see, "Leave" to their own stopwatch. Never a bare 404.
 - **"Not with me" and "Leave this stopwatch"** (`LeaveStopwatch`): the code lets them in again. A full list takes only who is on it.
 - **Names:** the owner is named also with a private profile (showing the code is their choice), without face and id. Of the others
@@ -226,7 +225,88 @@ wait; no page makes such a stopwatch or shows its code yet, and nothing starts t
 - **Live** (`StopwatchNews`): the player's topic `/stopwatches/<player id>`, sent after the answer to the owner and who joined, with
   the stopwatch's id and nothing else. The page asks the server again (`stopwatch_waiting_controller.js`), also when a phone wakes up.
   One topic for each player, because the subscribe cookie is written anew by every page; only for whom the switch is on.
-- **Before any page shows a code**, a condition and not a wish: a way for the waiting page of somebody without the live topic to ask.
-  While the switch says `admins`, whoever is no admin has none and would miss the start.
-- **Joining one that runs** is refused: their own clock would have to begin with it. It comes with the common start.
+- **Before any page shows a code**, a condition and not a wish: the waiting page of somebody without the live topic asks by itself
+  (`GET /api/stopwatch/{id}/party`, "Own pace"). While the switch says `admins`, whoever is no admin has no topic and would miss the start.
+- **Joining one that runs** is possible for 12 hours after the start, also when the owner has saved their time by then
+  (`StopwatchKind::canBeJoined()`; the same in SQL in `GetStopwatchToJoin`). "Back to 0:00" for everybody and deleting it end it.
 - **Switched to `nobody`** no code opens anything, and who has joined stays in.
+
+### Own pace
+
+One start, and a time for everybody. **Everybody who joined gets an ordinary stopwatch of their own** (`StopwatchCommonStart`), only its first
+lap begins at the common moment. From there on it is today's stopwatch with all that belongs to it: Stop, Continue, puzzle, save, the
+reminder after 12 hours, the lock screen card. Turned down: one stopwatch with everybody's laps in it. It would be a second stopwatch
+inside the first, with a save, a reminder and a card of its own.
+
+- **The kind is chosen before the first Start** (`ChooseStopwatchKind`), never after it. Back to one result, who joined stays as a name
+  and the code is over; they are told nothing by the bell until a result with them is saved.
+- **The start** is the owner's tap plus `countdown_seconds` (4: "Get ready", then 3, 2, 1), added by the server, so the request is the one
+  every Start sends. The laps hold a moment still to come for these seconds: a clock reads 0:00, a Stop ends at 0:00, and the card is
+  told when it comes (`TellPhonesOfStopwatchChange`), or it would count from the future.
+- **A secret puzzle** is on somebody's own stopwatch only if they may use it. The owner's name for the stopwatch is on nobody else's: it is
+  a free text.
+- **Coming later**, somebody gets the same start. Left and come back by the code, they find the clock they had.
+- **Somebody without a phone in it** is stopped by the owner's ("Tom is done", `MarkStopwatchPersonDone`): the time that phone showed, kept as a
+  length, because our dates keep whole seconds. The first tap counts, `null` takes it back. Joining later, their own clock begins stopped
+  at that time. Who has joined is stopped by their own phone alone.
+- **Going:** who leaves or is taken out keeps their clock. Who resets or deletes their own clock is off the list. The owner deletes the
+  stopwatch or their account: the list is gone, everybody's clock goes on. A block between the
+  owner and somebody who joined: who waits finds nothing any more and gets no clock, who puzzles keeps theirs without the list. One between two
+  of the others hides only the name.
+- **"Back to 0:00" for everybody** deletes the others' clocks, so it is refused (409) later than a minute after the start, and once anybody has
+  stopped. The moment the server hears of it counts: one that waited on a phone without a connection would stop a table in the middle.
+- **`stopwatch.countdown_seconds` on somebody's own stopwatch says that it has a common start** (`Stopwatch::hasCommonStart()`). Only then
+  a tap looks for the others. Every other stopwatch costs what it did, `StopwatchQueryBudgetTest`.
+- **News:** whatever changes one of these clocks is told to the others from one place (`TellOthersOfStopwatchChange`), still with the
+  stopwatch's id and nothing else.
+- **`GET /api/stopwatch/{id}/party`** answers the stopwatch, the start, the asker's own clock, the server's time and a mark that changes with the list. No
+  names, and not that somebody saved. With the live topic a page asks when it is told to, without one every few seconds, so there is one
+  way for both. It costs two statements, the account and one row by its keys (`StopwatchPartyControllerTest` pins it). Who
+  joined asks with their place on the list (`?person=`), which goes along when "Back to 0:00" goes on with a new stopwatch: a phone that
+  slept missed the message. Not in it, taken out, deleted, never there: the same 404.
+- **The list** (`GetStopwatchParty::members()`) is for the owner and who joined. It shows what the clocks stand at, never a result: a corrected
+  time, a result kept back or another puzzle do not reach it. Done by time, then who still puzzles; "no time" 24 hours after the start.
+- **Names in it:** a private player is another puzzler, for the owner their code as in the owner's own list. A private owner is named without
+  face and profile, as before joining. Blocked by the viewer (`HiddenPlayers`) = another puzzler for the viewer; the other one is told nothing.
+  A guest is the name the owner typed, and everybody who joined reads it.
+
+#### Its pages
+
+- **The choice** stands first in the window "Who is solving with you?" (`_kinds.html.twig`), before the first Start only: "Together" or "Each
+  their own time", a line of explanation under each. Plain choice rows and no switch, so a third kind is one more row. With "Each" nobody has to be
+  chosen: the button says "Show the code".
+- **The code** (`StopwatchCodeController`, `stopwatch_code_controller.js`) is under the clock until the start. Showing it makes it valid, so
+  that is a POST: the page sends it by itself, again after 20 minutes while somebody looks at it, and its button stays when it did not get
+  through. An old token is a 422 and the sign-in page no code: both leave the button, and a tap loads the page anew. Its place has its size before it is there. Only the picture, dark on white in the dark look too: no link and no address in words,
+  because a long press in the apps would share it. For who comes late it is in the window behind the row, also once the owner has saved.
+- **Get ready, 3, 2, 1** lies over the digits, which keep their place. There is nothing to stop until it is over, also not by a second tap or a
+  key. The outbox item has `lead`, this phone's own knowledge of the four seconds; the request is that of every Start. The card on the
+  lock screen is told when the clock begins, not at the tap.
+- **The row under the clock** (`_party.html.twig`) says who is in, who is done and who still puzzles. Who stops reads the list with everybody's
+  time in its place; the window "Who is solving" behind the row says "done" without a time to somebody who still puzzles, or it
+  would tell them what they have to beat. No place numbers: it is no competition, only the first one reads "fastest". "Undo" stands under the
+  name, so the times stay under each other; with large letters the time and the button go there too, and names keep their words whole. The
+  owner's two ways (show the code, add or remove somebody) are under the list and in the window, each a finger high.
+- **How it stays fresh** (`stopwatch_party_controller.js`): the same question as the waiting page (`stopwatch_party.js`), slower, every 10 s without
+  the live connection and about every minute with it, because nobody waits at 0:00 for it. A new mark draws the frame again, morphed. It
+  only listens: nothing that happens on another phone starts, stops or changes this clock or is told to its card. One exception, somebody set
+  everybody back to 0:00: then this part is over, and the page waits for the next start.
+- **"Ida is done"** (`stopwatch_person_done_controller.js`) reads the clock first and goes through an outbox of its own (`doneOutbox()`), so a tap about
+  somebody else never stands in front of the player's own and, refused, never touches their clock. It waits for a Start still on its way.
+  The moment of the common start stays on the element (`beganAt()`): Turbo's Back shows an old line again, and how long ago it was is old too.
+- **"Started by mistake? Back to 0:00 for everybody"** is there for the owner in the first minute. It asks the server at once and is never kept
+  for later: once the others puzzle, it must not reach them. Without an answer the next tap sends the same new id, so a second try is no
+  second stopwatch.
+- **Gone** (404): somebody who joined goes on alone with their own clock. The owner's own one is the shared one: its card hears `over` and the
+  page says that it is no longer there, also on their second device.
+- **Reset without a connection** leaves a fresh stopwatch of their own on the page: no countdown, no list, no "everybody" in its words
+  (`_partWithTheOthers()`), or the phone would count four seconds that the server does not know.
+- **Saved**, the page has no clock any more (`party_saved.html.twig`): the list, and the way to the own result. A result does not know its
+  stopwatch, so the link is the newest one of that puzzle since the start (`GetResultSavedFromStopwatch`).
+- **On the page of a fresh stopwatch** a row "2 of 3 are done" leads back to the list while anybody puzzles, for 24 hours
+  (`GetStopwatchParty::goingOnWithout()`): one statement, there only and only with the switch on.
+- **Joining a running one** the page shows the clock as it would be theirs, before "Join": it counts from the same start.
+- **A session that ended** answers the question with the sign-in page, which `fetch` can follow to a page with 200. That is no "not started
+  yet": the phone goes on asking, more slowly, and after the third time in a row it says so with a way to sign in, until it is answered
+  again (`onSignedOut` of `stopwatch_party.js`).
+- **"This stopwatch is no longer there."** is the one sentence for deleted, taken off the list, a block and never there. It must not tell which.

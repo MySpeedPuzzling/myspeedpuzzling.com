@@ -17,8 +17,10 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] A whole game on a real iPhone and a real Android phone, in the browser and in both apps: two hands at once, the locked phone, Back in the app's
   bar, a pull to refresh, large letters
-- [ ] The whole screen in the apps: `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` and the bundled lists of `ios/` and `android/`, with the room
-  over Android's three buttons
+- [ ] Before `everybody`, the whole screen on the iPhone: first a ✕ that asks the page as Back does (Swift, app 1.6.0), then only for apps from that
+  version on. The server's list does not know the version: docs/features/puzzle-chess.md "The apps' whole screen"
+- [ ] Before `everybody`, the whole screen on a real Android phone, with the three buttons and with gestures: the lower half and "Play" end above
+  them, the arrow and Back stop the clocks first
 - [ ] Without a signal the apps show their own "no connection" screen instead of the page: they run no service worker
 - [ ] Before `everybody`, on the sandbox: the page without a signal on a real iPhone and Android phone (open, play, reload, play on)
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
@@ -198,12 +200,19 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
+- [ ] On the iPad (not on the iPhone) a line height with a unit stays while its words grow (`--line-letters`). Done for the lists of times, the
+  forecast, the month card on Home, the notifications, the names under "Popular" on `/puzzle`, the medal in the profile's standing and the
+  places on the comparison; the page crumbs, the heads of the fields on a result's page, the day in the history and the sign on a picked
+  photo need nothing. Left: the answers in forms (`.form-check-label`, 24 px: in a browser with large letters too); after 28 February 2027
+  the lists of events (`times-list-event`) and the medal of a public standing (`_event-rounds.scss`, `--medal`)
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
   `@media (max-width: 18.75rem)`), in the number of messages and the bell and in `.navbar-tool-icon-box` below them: until then the header
   of an online event's page is wider than a phone with large letters (an organiser at 320 px from 165 %, up to 390 px at 200 %)
-- [ ] The number of messages in the header from 100 on: "99+" in the wide shape, like the bell (three digits fill the round one to its edges;
-  `messaging/_unread_badge.html.twig`). Look at 320 px then: the bell beside it has to be seen
+- [ ] The website's page enlarged to 250 % and more in a phone's browser (156 of 390 px and fewer): the header's five buttons have no room in
+  one row, not even small ones. It takes another order of the header, not a rule; up to 200 % it fits (`@media (max-width: 299.98px)` in `app.scss`)
+- [ ] After 28 February 2027: that rule on the pages of online events too, and `.messages-number-exact` goes (`_own-icons.scss`,
+  `messaging/_unread_badge.html.twig`): until then they show the number of messages from 100 on as it is, not "99+"
 - [ ] After 28 February 2027: `online-event-rounds` goes (`_times.scss`, `_event-rounds.scss`, `page_body_class` of five pages): the rows of a round
   and of a standing stand on two storeys with large letters at online events too, and "You" goes under one's own name there
 - [ ] A round at 320 px and normal letters: a long word in somebody's name still breaks ("Christophe / r"). The two gaps keep their column
@@ -241,7 +250,9 @@ that would otherwise be forgotten. Newest section on top.
       window with a form's end in its foot (`form/_end.html.twig`).
 - [ ] The wide table of results (from 992 px, `_result-row.scss`) needs a layout of its own for large letters, for example the phone's rows.
       Until then an iPad lying down at 200 %: the number of comments touches the date, a player's comments' sign lies on the place ("#10")
-      and long names of people and puzzles are cut there from 115 %
+      and long names of people and puzzles are cut there from 115 %. On an iPad standing up at 200 % PPM touches the day by 5 px
+- [ ] A hidden result and a solve of the calendar at 320 px with normal letters: a long word of the puzzle's name breaks beside the time
+      (`.result-rows-small`). With large letters the time stands under the name
 - [ ] A browser's own large letters (24 px) at 390 px: the applause of a long number touches the date in Recent activity
 
 ## The bell: news first, one line for the times (`docs/features/notifications.md` "Two lists", 2026-12-28)
@@ -744,8 +755,10 @@ On both phones with an app 1.4.0:
       desktop Chrome.
 
 - [ ] Together (docs "Together", `STOPWATCH_TOGETHER` = admins): a walk on real phones, then everybody.
-- [ ] Joining (docs "Joining"): choosing "each on their own", showing the code, the common start on every phone, the others' names.
-      Condition: no page shows a code before the waiting page of somebody without the live topic can ask by itself.
+- [ ] Each at their own pace (docs "Its pages"): the code's page walked inside both apps before the switch is for everybody, and a
+      countdown with the phone locked in its four seconds.
+- [ ] After its first weeks of real use: measure the statements that read `stopwatch_person` once more (`GetStopwatch`,
+      `GetStopwatchParty`, `GetStopwatchToJoin`). They were measured while the table was empty, so their joins are proven by shape only.
 - Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
   list of the other stopwatches shows it.
 
@@ -3282,6 +3295,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 ## Managed registration (`docs/features/competitions-management/registration.md`)
 
+- [ ] After 28 February 2027: online events get the ticked round's 12 px and "Change my name" too: `.rr-months--roomy` with `is_online` in
+  `_registration_rounds_choice.html.twig`, and `EventRegistration::$isOnline` with the words "Change name" in `_registration_actions.html.twig`.
 - [x] Registration status / paid / checked-in as optional columns of the participants spreadsheet's People tab
       (participants-spreadsheet.md D10) - the import reads nothing from the export's registration columns today.
 - [ ] Notify maintainers about a new registration, a cancelled *paid* registration (refund talk) and a listed name
@@ -3313,7 +3328,7 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [x] Whether the organisers get a line in the bell or an e-mail when somebody is asked for on a free place ("Add"): neither, the number stands on the event's Overview and on the round's tab
 - [x] "Put together" for pairs and teams from the names people gave
 - [x] One person registers the whole pair or team: the data, the rules, the counts, the payment of the team (no page offers the setting yet)
-- [ ] One person registers the whole pair or team: the captain's pages (the form with and without an account, a link for each teammate, leaving, handing the team over)
+- [x] One person registers the whole pair or team: the captain's pages (the form with and without an account, a link for each teammate, leaving, handing the team over)
 - [ ] One person registers the whole pair or team: the organiser's side (the setting, the sheet's words with the two questions - whose the team's payment is when its last person is taken out, the whole team or only its captain when a waiting one is put in -, e-mails, both APIs, the organiser guide)
 - [x] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
 - [x] In the sheet's column whom somebody wants to puzzle with is empty once they are in the pair or team of that round; on "Your registration" it may stay
@@ -3757,6 +3772,7 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
 
 - [ ] `MarketplaceListing::loadMore()` and `showAllRows()` are only for tabs opened before "Show more" brought the next offers alone
       (2026-12-31): remove them after January 2027
+- [ ] The same for `PlayerSolvedPuzzles::showMore()` and `showAllRows()` (a player's results)
 - [ ] Country names in the "Seller country" picker and in the chosen filter's pill are English in every language.
 - [ ] A seller who once typed a currency of their own and later chose one from the list still has the typed text (saving the
       settings does not clear it). The marketplace and the list show the typed one first, the home feed and the export the
@@ -4771,8 +4787,7 @@ What goes is taken off the list in `BrowserBoxGuardTest`.
   - [x] the note to a seller, per seller (`listing_requests/ask_sheet_modal.html.twig`)
   - [x] the text of a transaction's rating, without the stars
   - [x] "The time is correct": the message, per result
-- [x] Forms over a saved text ask before leaving instead (`_leave_question.html.twig`, [windows.md](design-system/windows.md#leaving-with-something-not-saved)): a listing and the list's settings, a result and a hidden result, the artist page, since 2027-01-01 a question, answer or tip about a puzzle, "Suggest a change" of a puzzle, a feature request, the sheet of one result in My data
-- [ ] The same for what still closes without a word over something saved: "Your copy" (its photos are saved at once and must not count), the own fields' values of a result, editing one's own field, a comment turned into the field in place, a partner finder listing, a collection's and a gallery's description
+- [x] Forms over a saved text ask before leaving instead (`_leave_question.html.twig`, [windows.md](design-system/windows.md#leaving-with-something-not-saved)): a listing and the list's settings, a result and a hidden result, the artist page, since 2027-01-01 a question, answer or tip about a puzzle, "Suggest a change" of a puzzle, a feature request, the sheet of one result in My data, the own fields' values of a result, an own field, a partner finder listing, a collection, a gallery, "Your copy" of a puzzle, a comment edited in its place
 - As they are, on purpose: the short notes (asking to borrow, the partner finder; a refusal leaves them in the open window), a collection, a gallery, lending, the moderators' notes. The add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
 
 ## Ask only when something is lost (`docs/features/undo.md`, 2026-12-26)

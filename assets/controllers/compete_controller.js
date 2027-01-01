@@ -4462,6 +4462,7 @@ export default class extends Controller {
                 serverNow: () => this.clock.serverNow(),
                 requestRender: () => this.requestRender(),
                 onOwnConnection: () => this.beatAgain(),
+                voicesFirst: this.videoConfig.voicesFirst === true,
             });
 
             this.videoPage.of(this.leftStudios);

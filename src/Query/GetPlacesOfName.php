@@ -41,6 +41,7 @@ readonly final class GetPlacesOfName
             ...$this->participants($participantId, $name),
             ...$this->teams($participantId, $name),
             ...$this->waitingTeams($participantId, $name),
+            ...$this->writtenDownByUnconfirmedGuests($participantId, $name),
             ...$this->importedResults($name),
             ...$this->partnersOnResults($name),
             ...$this->unofficialResults($participantId, $name),
@@ -146,12 +147,55 @@ SQL);
 
         $places = [];
         foreach ($rows as $row) {
-            /** @var list<string> $teammates */
+            /** @var list<array{name: string}> $teammates */
             $teammates = Json::decode($row['teammates'], forceArrays: true);
-            $found = array_find([...$teammates, $row['team_name']], $name->isIn(...));
+            $found = array_find([...array_column($teammates, 'name'), $row['team_name']], $name->isIn(...));
 
             if ($found !== null) {
                 $places[] = new NamePlace(NamePlaceKind::WaitingTeam, strtolower($row['id']), $found, $row['event'], $row['captain_id'] !== null && strtolower($row['captain_id']) === $participantId, strtolower($row['competition_id']));
+            }
+        }
+
+        return $places;
+    }
+
+    /**
+     * Whom somebody without an account wrote down, in a pair or team or as an answer, and has not confirmed yet: the confirmation would
+     * take the name along. Their own registration goes as a whole (NamePlaceKind::GuestRegistration)
+     *
+     * @return list<NamePlace>
+     */
+    private function writtenDownByUnconfirmedGuests(string $participantId, NameInText $name): array
+    {
+        /** @var list<array{id: string, name: string, teams: null|string, own_answers: null|string, competition_id: string, event: string}> $rows */
+        $rows = $this->database->fetchAllAssociative(<<<SQL
+SELECT g.id, g.name, g.teams, g.own_answers, g.competition_id, c.name AS event
+FROM guest_registration g
+INNER JOIN competition c ON c.id = g.competition_id
+WHERE (g.teams IS NOT NULL OR g.own_answers IS NOT NULL) AND g.participant_id IS DISTINCT FROM :participantId
+ORDER BY g.id
+SQL, ['participantId' => $participantId]);
+
+        $places = [];
+        foreach ($rows as $row) {
+            if ($name->isIn($row['name'])) {
+                continue;
+            }
+
+            /** @var array<string, array{text: string, people: list<string>}> $teams */
+            $teams = Json::decode($row['teams'] ?? '[]', forceArrays: true);
+            /** @var array<string, array{people: list<string>}> $answers */
+            $answers = Json::decode($row['own_answers'] ?? '[]', forceArrays: true);
+            $texts = array_column($teams, 'text');
+
+            foreach ([...array_values($teams), ...array_values($answers)] as $written) {
+                $texts = [...$texts, ...$written['people']];
+            }
+
+            $found = array_find($texts, $name->isIn(...));
+
+            if ($found !== null) {
+                $places[] = new NamePlace(NamePlaceKind::NamedInGuestRegistration, strtolower($row['id']), $found, $row['event'], false, strtolower($row['competition_id']));
             }
         }
 

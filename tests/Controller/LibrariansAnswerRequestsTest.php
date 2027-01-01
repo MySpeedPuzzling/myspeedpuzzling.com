@@ -406,9 +406,15 @@ final class LibrariansAnswerRequestsTest extends WebTestCase
 
     private function assertTellsNothingOfTheOther(string $html, string $where): void
     {
-        foreach (['Harbour', '1500', $this->harbour, $this->otherShelf, '2 puzzles', '2 requests'] as $trace) {
+        foreach (['Harbour', $this->harbour, $this->otherShelf, '2 puzzles', '2 requests'] as $trace) {
             self::assertStringNotContainsString($trace, $html, $where);
         }
+
+        // The piece count is a bare number, and the site's own scripts have numbers too (a wait of 1500 ms): only they are left out
+        // for it. A script with a type carries data (application/json, ld+json) and stays
+        $withoutOwnScripts = preg_replace('~<script\b(?![^>]*\stype=)[^>]*>.*?</script>~s', '', $html);
+        self::assertIsString($withoutOwnScripts);
+        self::assertStringNotContainsString('1500', $withoutOwnScripts, $where);
     }
 
     private function message(): AskToBorrowPuzzles

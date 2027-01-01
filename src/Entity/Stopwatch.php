@@ -119,8 +119,43 @@ class Stopwatch implements EntityWithEvents
         // Not only a new one: a stopwatch may stand there for a while before its first Start
         $this->recordThat(new StopwatchChanged($this->id));
 
-        $this->laps[] = Lap::start($now);
+        $this->laps[] = Lap::start($this->countdownSeconds > 0 ? $now->modify(sprintf('+%d seconds', $this->countdownSeconds)) : $now);
         $this->status = StopwatchStatus::Running;
+    }
+
+    /**
+     * Somebody's own clock in a stopwatch where everybody has one: an ordinary stopwatch of theirs, only its start is the common
+     * one. Without the owner's name for it, which is a free text
+     *
+     * @param null|int $stoppedAfterMilliseconds the owner's phone had stopped them already
+     */
+    public static function withTheStartOf(self $shared, UuidInterface $id, Player $player, null|Puzzle $puzzle, null|int $stoppedAfterMilliseconds): self
+    {
+        $start = $shared->startedAt() ?? throw new \LogicException('A stopwatch that never started has no start to share');
+        $lap = Lap::start($start);
+
+        $own = new self($id, $player, $puzzle);
+        $own->countdownSeconds = $shared->countdownSeconds;
+        $own->laps = [$stoppedAfterMilliseconds === null ? $lap : $lap->finish($start->modify(sprintf('+%d milliseconds', $stoppedAfterMilliseconds)))];
+        $own->status = $stoppedAfterMilliseconds === null ? StopwatchStatus::Running : StopwatchStatus::Paused;
+        $own->recordThat(new StopwatchChanged($own->id));
+
+        return $own;
+    }
+
+    public function startedAt(): null|DateTimeImmutable
+    {
+        return $this->laps === [] ? null : $this->laps[array_key_first($this->laps)]->start;
+    }
+
+    /**
+     * More than 0 while it counts down to its start
+     */
+    public function beginsInMilliseconds(DateTimeImmutable $now): int
+    {
+        $begins = $this->status === StopwatchStatus::Running ? $this->getLastLap()?->start : null;
+
+        return $begins === null ? 0 : max(0, (int) $begins->format('Uv') - (int) $now->format('Uv'));
     }
 
     /**
@@ -163,8 +198,7 @@ class Stopwatch implements EntityWithEvents
             $lapMilliseconds = max(0, $shownTotalMilliseconds - $this->finishedLapsMilliseconds());
             $end = $lap->start->modify(sprintf('+%d milliseconds', $lapMilliseconds));
 
-            // The phone may run a little ahead of the server (request delays), never more
-            $latestEnd = $now->modify(sprintf('+%d milliseconds', self::SHOWN_TIME_TOLERANCE_MILLISECONDS));
+            $latestEnd = self::latestMomentShown($now);
             if ($end > $latestEnd) {
                 $end = $latestEnd;
             }
@@ -229,11 +263,56 @@ class Stopwatch implements EntityWithEvents
     }
 
     /**
-     * May somebody else join it now. One that has started cannot be joined yet: their own clock would have to begin with it
+     * Did it start together with others? The owner's of everybody's own pace, and each of their clocks. Any other one is not worth
+     * a question about other people: a tap on it costs what it always did
      */
-    public function canBeJoined(): bool
+    public function hasCommonStart(): bool
     {
-        return $this->kind === StopwatchKind::Each && $this->status === StopwatchStatus::NotStarted;
+        return $this->kind === StopwatchKind::Each || ($this->kind === StopwatchKind::Own && $this->countdownSeconds > 0);
+    }
+
+    /**
+     * What the people have to do with the clock, chosen before the first Start and never after it
+     *
+     * @throws StopwatchAlreadyStarted
+     */
+    public function isPlayedAs(StopwatchKind $kind): void
+    {
+        if ($this->status !== StopwatchStatus::NotStarted) {
+            throw new StopwatchAlreadyStarted();
+        }
+
+        $this->kind = $kind;
+        $this->countdownSeconds = $kind->countdownSeconds();
+        $this->closeJoining();
+    }
+
+    /**
+     * May somebody else join it now
+     */
+    public function canBeJoined(DateTimeImmutable $now): bool
+    {
+        return $this->kind->canBeJoined($this->status, $this->startedAt(), $now);
+    }
+
+    /**
+     * May the owner add somebody or take somebody out. Once a result is saved its people are the result's - but where everybody
+     * has their own time the others go on without the owner
+     */
+    public function takesPeople(DateTimeImmutable $now): bool
+    {
+        return $this->status !== StopwatchStatus::Finished || $this->canBeJoined($now);
+    }
+
+    /**
+     * What a phone says it showed, never longer than it can have been since the start
+     */
+    public function shownMilliseconds(int $milliseconds, DateTimeImmutable $now): int
+    {
+        $start = $this->startedAt();
+        $longest = $start === null ? 0 : (int) self::latestMomentShown($now)->format('Uv') - (int) $start->format('Uv');
+
+        return max(0, min($milliseconds, $longest));
     }
 
     /**
@@ -270,7 +349,8 @@ class Stopwatch implements EntityWithEvents
     {
         $this->name = $old->name;
         $this->kind = $old->kind;
-        $this->countdownSeconds = $old->countdownSeconds;
+        // One's own clock out of a common start is an ordinary one from here on
+        $this->countdownSeconds = $old->isShared() ? $old->countdownSeconds : 0;
     }
 
     /**
@@ -279,6 +359,14 @@ class Stopwatch implements EntityWithEvents
     public function lapCount(): int
     {
         return count($this->laps);
+    }
+
+    /**
+     * The phone may run a little ahead of the server (request delays), never more
+     */
+    private static function latestMomentShown(DateTimeImmutable $now): DateTimeImmutable
+    {
+        return $now->modify(sprintf('+%d milliseconds', self::SHOWN_TIME_TOLERANCE_MILLISECONDS));
     }
 
     private function finishedLapsMilliseconds(): int

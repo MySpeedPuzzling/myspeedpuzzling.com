@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 
 readonly final class StopwatchDetail
@@ -34,14 +35,30 @@ readonly final class StopwatchDetail
         public int $lapCount = 0,
         // When one that never ran was prepared, null when its id does not say
         public null|DateTimeInterface $preparedAt = null,
+        public StopwatchKind $kind = StopwatchKind::Own,
+        // Everybody at their own pace: the stopwatch they all started with (the owner's own one), null for any other
+        public null|string $partyId = null,
+        // Their place on its list, null for its owner
+        public null|string $partyPersonId = null,
     ) {
         $interval = $totalSeconds;
 
         if ($lastEnd === null) {
-            $interval += $now->getTimestamp() - $lastStart->getTimestamp();
+            // A common start lies some seconds after the tap: until then it stands at 0:00
+            $interval += max(0, $now->getTimestamp() - $lastStart->getTimestamp());
         }
 
         $this->interval = $interval;
+    }
+
+    /**
+     * Is its time one the player can compare with solo times
+     *
+     * @param bool $hasPeople is anybody else on its list
+     */
+    public function isSoloTime(bool $hasPeople): bool
+    {
+        return $hasPeople === false || $this->kind->isOneResult() === false;
     }
 
     /**
@@ -77,6 +94,9 @@ readonly final class StopwatchDetail
      *     first_start_time?: null|string,
      *     lap_count?: int,
      *     prepared_at?: null|string,
+     *     kind: string,
+     *     party_id?: null|string,
+     *     party_person_id?: null|string,
      * } $row
      */
     public static function fromDatabaseRow(array $row, DateTimeImmutable $now): self
@@ -115,6 +135,9 @@ readonly final class StopwatchDetail
             firstStart: isset($row['first_start_time']) ? new DateTimeImmutable($row['first_start_time']) : null,
             lapCount: $row['lap_count'] ?? 0,
             preparedAt: isset($row['prepared_at']) ? new DateTimeImmutable($row['prepared_at']) : null,
+            kind: StopwatchKind::from($row['kind']),
+            partyId: $row['party_id'] ?? null,
+            partyPersonId: $row['party_person_id'] ?? null,
         );
     }
 }

@@ -516,7 +516,7 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## A stopwatch for several people (`STOPWATCH_TOGETHER`)
 
 - **Feature:** a stopwatch is prepared with the people it is for, and more can be added to it (`docs/features/stopwatch.md` "Together").
-  With it on, the stopwatch's page offers people and the puzzle before Start
+  With it on, the stopwatch's page offers people and the puzzle before Start, and a clock for each with one common start ("Own pace")
 - **Flag:** env var → parameter `stopwatchTogether` (`config/services.php`, **no `.env` line**) → `StopwatchTogether::isOn()`. Values
   `nobody` | `admins` | `everybody`; any other word = `nobody`
 - **Default: `admins`.** For everybody else `/stopwatch-people/new` and `/stopwatch-people/{id}/add` answer 404, and the page is as
@@ -845,6 +845,18 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   2 CPUs, ~1 GB, the image with ffmpeg), (3) the privacy texts of venue.md §7 are live in 6 locales - then
   `ONLINE_TIMELAPSE=1` on lily. Without the consumer the videos wait in the queue and the panel says "being made".
 - **Remove when:** the time-lapse has run at a real event without trouble - then drop the switch, keep the code.
+
+## Voices before pictures on a thin line (`ONLINE_VOICES_FIRST`)
+
+- **Owner:** Jan (online venue).
+- **Feature:** when a voice and the pictures both lose packets for 3 s, the participant's page lets the other cameras of the
+  strip, the Lounge and a second screen go until the voices are whole again, and takes them back in parts (`venue.md` §2.1
+  "Voices first"). The Stage and the page's own camera are never touched.
+- **Flag:** env var `ONLINE_VOICES_FIRST` (`.env` `1`), read in one place: `VoicesFirstSettings::isOn()`. A page already open
+  keeps what it was loaded with.
+- **Default:** **ON** everywhere. It is a way back, should the rule take pictures away wrongly in a real round.
+- **Off means:** the page receives every picture as before and measures nothing.
+- **Remove when:** a few real rounds ran with it and nobody lost pictures on a good line.
 
 ## The measuring page of the puzzlers' call (`ONLINE_CALL_MEASUREMENT`)
 

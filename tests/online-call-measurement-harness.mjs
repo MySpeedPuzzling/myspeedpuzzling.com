@@ -40,7 +40,8 @@ await scenario('the run on a thin line has one step, and only that one follows o
     const rules = measurementPlan('rules');
     assert.deepEqual(rules.steps.map(({ small, big, keep, ownRules }) => [small, big, keep, ownRules]), [[4, true, true, true]]);
     assert.equal(rules.totalMs, 3 * 60000);
-    assert.equal(measurementPlan('short').steps.some((step) => step.ownRules), false);
+    assert.deepEqual(measurementPlan('thin').steps.map(({ small, big, keep, ownRules, watchVoice }) => [small, big, keep, ownRules, watchVoice]), [[4, true, false, false, true]]);
+    assert.equal(measurementPlan('short').steps.some((step) => step.ownRules || step.watchVoice), false, 'the phone\'s long run is measured as before');
 });
 
 await scenario('a freeze, a late picture and an event are told with their second, also before a step is judged', () => {
@@ -61,6 +62,13 @@ await scenario('a freeze, a late picture and an event are told with their second
         '30 camera mute',
     ]);
     assert.match(resultText(log.toJSON(), plan), /\n10 s: a received picture froze/);
+});
+
+await scenario('the voice is told second by second, a second not read is no loss', () => {
+    const log = newLog();
+    [[0, 0], [1, 33.4], [3, null], [4, 78]].forEach(([s, lost]) => log.voiceSecond(T0 + s * 1000, lost));
+    assert.match(resultText(log.toJSON(), plan), /second by second.*\n0 33 - - 78$/);
+    assert.doesNotMatch(resultText(newLog().toJSON(), plan), /second by second/);
 });
 
 await scenario('a moment that comes all the time does not fill the result, a run saved before moments goes on', () => {
@@ -245,7 +253,7 @@ await scenario('a connection is read into sizes, limits and codecs, and a missin
         ['p1', { id: 'p1', type: 'candidate-pair', nominated: true, bytesSent: 10, bytesReceived: 20 }],
     ]);
     const groups = groupsOf(report, 0);
-    assert.deepEqual(groups.map((group) => group.kind), ['camera', 'camera', 'camera', 'received', 'transport']);
+    assert.deepEqual(groups.map((group) => group.kind), ['camera', 'camera', 'camera', 'received', 'voice', 'transport']);
     assert.deepEqual(groups[0].values, { size: '1280x720', limit: 'cpu', encoder: 'VP8 libvpx' });
     assert.deepEqual(groups[0].counters, { framesLarge: 240 });
     // A spare sender of the SDK says nothing about the camera

@@ -2,9 +2,12 @@
 import { Controller } from '@hotwired/stimulus';
 import { Dropdown } from 'bootstrap';
 import * as Turbo from '@hotwired/turbo';
+import { say } from '../floating_message.js';
+import { giveFocus } from '../give_focus.js';
+import { announce } from '../live_region.js';
 import { COALESCE_MS } from '../refresh_coalesce.js';
 import { keepsPlaceOnce } from '../scroll_anchoring.js';
-import { pressAgain, wordsUnder } from '../show_more_late.js';
+import { pressAgain, wordsUnder, wordsWithAgain } from '../show_more_late.js';
 
 /**
  * Home's feed (docs/features/home-feed/phase-2-feed.md): infinite scroll, the chips (in place - no navigation), "↑ N new"
@@ -17,8 +20,10 @@ import { pressAgain, wordsUnder } from '../show_more_late.js';
  *   dims / the fixed-height skeleton below the fold shows (D-design 8);
  * - the element is the held block of the apps' class B page (`data-live-ignore`): a morph after Back keeps it, so the
  *   chip, the appended pages and the scroll position stay; fresh data then comes as "↑ N new" only.
- * - the runtime state (the list's top, the chip, the frozen seen mark) lives in instance fields mirrored onto the held
- *   `#home-feed`, never in the layout's data-* values after connect(): the apps' background refresh morphs those
+ * - rows never stand under a chip they are not of: a list that did not load gives way to the words and "Try again", and
+ *   a copy of the page kept for Back in that moment asks again;
+ * - the runtime state (the list's top, the chip, whose rows they are, the frozen seen mark) lives in instance fields
+ *   mirrored onto the held `#home-feed`, never in the layout's data-* values after connect(): the apps' background refresh morphs those
  *   values to the fresh page's, while the held list still shows the old rows and chip.
  */
 const POLL_MS = 60000;
@@ -28,6 +33,14 @@ const SLOW_MS = 300;
 const NEXT_PAGE_LIMIT_MS = 15000;
 const SEEN_MIN_VISIBLE_MS = 2000;
 const NEW_HIGHLIGHT_MS = 1600;
+
+/** No connection, or the server refused: it is told on the page. Whatever else goes wrong is an error of this script */
+class NotLoaded extends Error {
+    constructor(status) {
+        super(`The feed did not load (${status})`);
+        this.status = status;
+    }
+}
 
 export default class extends Controller {
     static targets = ['list', 'next', 'pill', 'pillText', 'nothingNew', 'chipsFades'];
@@ -89,6 +102,7 @@ export default class extends Controller {
         this.onRefreshed = () => {
             this.readState();
             this.lastInteraction = Date.now();
+            this.loadMissingList();
             this.poll();
         };
         document.addEventListener('visibilitychange', this.onVisibility);
@@ -102,6 +116,12 @@ export default class extends Controller {
 
         this.watchChipsSlot();
         this.watchChipsEdges();
+
+        // A copy kept for Back: its "Try again" does nothing any more
+        if (this.rowsOf !== this.chip) {
+            this.notLoadedWords()?.remove();
+            this.loadMissingList();
+        }
     }
 
     disconnect() {
@@ -110,6 +130,9 @@ export default class extends Controller {
         this.chipsResize?.disconnect();
         this.sendSeen();
         window.clearTimeout(this.seenTimer);
+        // Who left is told nothing
+        this.reloadAbort?.abort();
+        this.reloadAbort = null;
         this.observer.disconnect();
         window.clearInterval(this.timer);
         ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((name) => window.removeEventListener(name, this.onInteraction));
@@ -133,6 +156,8 @@ export default class extends Controller {
         this.top = held?.dataset.hfTop ?? this.topValue;
         this.chip = held?.dataset.hfChip ?? this.chipValue;
         this.seen = held?.dataset.hfSeen ?? this.seenValue;
+        // The chip the rows on the page belong to; '' while the words stand in their place
+        this.rowsOf = held?.dataset.hfRowsOf ?? this.chip;
         this.writeState();
     }
 
@@ -143,6 +168,7 @@ export default class extends Controller {
             held.dataset.hfTop = this.top;
             held.dataset.hfChip = this.chip;
             held.dataset.hfSeen = this.seen;
+            held.dataset.hfRowsOf = this.rowsOf;
         }
     }
 
@@ -259,7 +285,6 @@ export default class extends Controller {
         event.preventDefault();
         this.selectChip(chip);
         this.rememberChip(chip);
-        await this.reloadList();
 
         if (this.webValue) {
             // A reload keeps the chip; Back leaves the page (the events page's filters precedent)
@@ -273,6 +298,8 @@ export default class extends Controller {
 
             window.history.replaceState(window.history.state, '', url.toString());
         }
+
+        await this.reloadList();
     }
 
     // Home opens on the chip the player last picked (Jan, 2026-12-09) - saved per account, a moment after the last tap
@@ -348,36 +375,42 @@ export default class extends Controller {
             const url = new URL(this.pageUrlValue, window.location.origin);
             url.searchParams.set('chip', this.chip);
             url.searchParams.set('seen', this.seen);
-            const response = await fetch(url.toString(), { headers: { Accept: 'text/html' }, credentials: 'same-origin', signal: abort.signal });
-
-            if (!response.ok) {
-                throw new Error(String(response.status));
-            }
-
-            const html = await response.text();
+            const { response, html } = await this.ask(url, abort.signal);
 
             if (this.reloadAbort !== abort) {
                 return;
             }
 
+            const wasAskedAgain = this.notLoadedWords()?.contains(document.activeElement) === true;
             list.innerHTML = html;
             // The old list's next page is not wanted any more, and the new list's must not wait for it
             this.nextAbort?.abort();
             this.top = response.headers.get('X-Feed-Top') ?? '';
+            this.rowsOf = this.chip;
             this.writeState();
             this.numberArticles();
             this.observeNext();
+            this.showListFromItsTop();
 
-            // The list's top just under the sticky chips, without animation
-            const chips = this.element.querySelector('.hf-chips-bar');
-            const offset = chips ? chips.getBoundingClientRect().height : 0;
-            const top = list.getBoundingClientRect().top + window.scrollY - offset - this.headerHeight();
-
-            if (window.scrollY > top) {
-                window.scrollTo({ top, behavior: 'instant' });
+            if (wasAskedAgain) {
+                // The pressed "Try again" is gone
+                list.setAttribute('tabindex', '-1');
+                giveFocus(list);
             }
         } catch (error) {
-            if (error?.name !== 'AbortError') {
+            // A later tap has the word, or the page was left
+            if (this.reloadAbort !== abort) {
+                return;
+            }
+
+            if (!(error instanceof NotLoaded)) {
+                throw error;
+            }
+
+            this.tellNotLoaded();
+
+            // A refusal is no lost connection: the address is wrong, or who asks
+            if (error.status >= 400 && error.status < 500) {
                 throw error;
             }
         } finally {
@@ -388,6 +421,78 @@ export default class extends Controller {
                 list.classList.remove('is-dimmed');
                 list.setAttribute('aria-busy', 'false');
             }
+        }
+    }
+
+    // An AbortError goes through as it is; whatever fails on the way is a NotLoaded
+    async ask(url, signal) {
+        let response = null;
+        let html = '';
+
+        try {
+            response = await fetch(url.toString(), { headers: { Accept: 'text/html' }, credentials: 'same-origin', signal });
+            html = await response.text();
+        } catch (error) {
+            throw error?.name === 'AbortError' ? error : new NotLoaded(0);
+        }
+
+        if (!response.ok) {
+            throw new NotLoaded(response.status);
+        }
+
+        return { response, html };
+    }
+
+    // Rows that are right stay, and a message says it. Rows of another chip give way to the words
+    tellNotLoaded() {
+        if (this.rowsOf === this.chip) {
+            this.sayNotLoaded();
+
+            return;
+        }
+
+        const text = this.lostWords();
+
+        // Asked again in vain: the line stays as it is, with the focus on its button
+        if (this.notLoadedWords() === null) {
+            this.nextAbort?.abort();
+            this.listTarget.replaceChildren(wordsWithAgain(document, text, () => this.reloadList()));
+            this.rowsOf = '';
+            this.writeState();
+            this.observeNext();
+            this.showListFromItsTop();
+        }
+
+        announce(text);
+    }
+
+    sayNotLoaded() {
+        say(this.lostWords(), 'error');
+    }
+
+    lostWords() {
+        return document.getElementById('toast-container')?.dataset.lostView ?? '';
+    }
+
+    notLoadedWords() {
+        return this.listTarget.querySelector(':scope > .ls-words');
+    }
+
+    // Also when the page was left between the tap on a chip and its rows
+    loadMissingList() {
+        if (this.rowsOf !== this.chip && !this.reloadAbort && !document.documentElement.hasAttribute('data-turbo-preview')) {
+            this.reloadList();
+        }
+    }
+
+    // The list's top just under the sticky chips, without animation
+    showListFromItsTop() {
+        const chips = this.element.querySelector('.hf-chips-bar');
+        const offset = chips ? chips.getBoundingClientRect().height : 0;
+        const top = this.listTarget.getBoundingClientRect().top + window.scrollY - offset - this.headerHeight();
+
+        if (window.scrollY > top) {
+            window.scrollTo({ top, behavior: 'instant' });
         }
     }
 
@@ -451,7 +556,8 @@ export default class extends Controller {
     // --- "↑ N new" -------------------------------------------------------------------------------------------------
 
     async poll() {
-        if (document.visibilityState !== 'visible' || !this.top || Date.now() - this.lastInteraction > IDLE_STOP_MS) {
+        // Nothing goes on top of a list that is not there
+        if (document.visibilityState !== 'visible' || !this.top || this.rowsOf !== this.chip || Date.now() - this.lastInteraction > IDLE_STOP_MS) {
             return;
         }
 
@@ -527,40 +633,48 @@ export default class extends Controller {
             return;
         }
 
+        // The player asked for the new cards: they go on the very top, above everything on screen, whatever their
+        // score or lift (Jan 2026-12-09: a followed card above them hid them) - planned on their own server-side
+        // (docs/features/home-feed/ranking.md). The list below never reorders; a session on screen that grew is
+        // replaced by its merged card on top (X-Feed-Replaces), never shown twice. A reload ranks everything again.
+        const url = new URL(this.newUrlValue, window.location.origin);
+        const chip = this.chip;
+        url.searchParams.set('after', this.top);
+        url.searchParams.set('chip', chip);
+        let answer = null;
+
         try {
-            // The player asked for the new cards: they go on the very top, above everything on screen, whatever their
-            // score or lift (Jan 2026-12-09: a followed card above them hid them) - planned on their own server-side
-            // (docs/features/home-feed/ranking.md). The list below never reorders; a session on screen that grew is
-            // replaced by its merged card on top (X-Feed-Replaces), never shown twice. A reload ranks everything again.
-            const url = new URL(this.newUrlValue, window.location.origin);
-            const chip = this.chip;
-            url.searchParams.set('after', this.top);
-            url.searchParams.set('chip', chip);
-            const response = await fetch(url.toString(), { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
-
-            if (response.ok && chip === this.chip) {
-                const html = await response.text();
-                const top = response.headers.get('X-Feed-Top');
-
-                if (html.trim() !== '') {
-                    this.putOnTop(html, (response.headers.get('X-Feed-Replaces') ?? '').split(' ').filter((id) => id !== ''));
-                }
-
-                if (top) {
-                    this.top = top;
-                    this.writeState();
-                }
+            answer = await this.ask(url);
+        } catch {
+            // Offline or a deploy: the rows stay where they are and the pill too, a tap on it asks again
+            if (chip === this.chip) {
+                this.sayNotLoaded();
             }
 
-            // The new top is in view now: mark it seen once it has been for 2 s
-            this.armSeen();
-        } catch {
-            // Offline or a deploy: the pill comes back with the next poll
-        } finally {
-            this.hidePill();
-            const top = this.element.getBoundingClientRect().top + window.scrollY - this.headerHeight();
-            window.scrollTo({ top: Math.max(0, top), behavior: this.reducedMotion() ? 'instant' : 'smooth' });
+            return;
         }
+
+        if (chip !== this.chip) {
+            return;
+        }
+
+        const { response, html } = answer;
+        const top = response.headers.get('X-Feed-Top');
+
+        if (html.trim() !== '') {
+            this.putOnTop(html, (response.headers.get('X-Feed-Replaces') ?? '').split(' ').filter((id) => id !== ''));
+        }
+
+        if (top) {
+            this.top = top;
+            this.writeState();
+        }
+
+        // The new top is in view now: mark it seen once it has been for 2 s
+        this.armSeen();
+        this.hidePill();
+        const pageTop = this.element.getBoundingClientRect().top + window.scrollY - this.headerHeight();
+        window.scrollTo({ top: Math.max(0, pageTop), behavior: this.reducedMotion() ? 'instant' : 'smooth' });
     }
 
     // The new cards above everything, each briefly tinted (a 1.5 s fade of the primary tint, _home-feed.scss)

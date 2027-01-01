@@ -16,7 +16,8 @@ use Symfony\Component\Process\Process;
  *   list below keeps its order, a card a merged session replaces leaves;
  * - infinite scroll (Jan 2026-12-09: "going to the end does not load more" - the controller called a fetchText() that
  *   did not exist): the sentinel near the viewport loads the next page, then the one after; a failed page shows its
- *   "Show more" for a retry.
+ *   "Show more" for a retry;
+ * - a chip whose list does not come: the rows of the chip before never stand under it.
  */
 final class HomeFeedNewItemsScriptTest extends TestCase
 {
@@ -131,6 +132,52 @@ final class HomeFeedNewItemsScriptTest extends TestCase
         self::assertCount($come ? 5 : 3, $tapped['end']['ids']);
         self::assertSame($come ? 0 : 1, $tapped['end']['words']);
         self::assertSame(!$come, $tapped['end']['room'], 'The place keeps its height until the cards come.');
+    }
+
+    public function testAListThatDoesNotComeNeverLeavesTheRowsOfAnotherChip(): void
+    {
+        /**
+         * @var array<string, array{
+         *     rows: list<string>, words: null|string, chip: string, said: list<string>, errors: list<string>, busy: bool,
+         *     address?: string, watched?: int, polled?: int, sameLine?: bool, focus?: null|string, pill?: bool, asked?: list<string>,
+         * }> $states
+         */
+        $states = $this->harness(['lostList' => true]);
+        $words = 'This did not load.Try again';
+        $seen = static fn (string $state): array => array_intersect_key($states[$state], ['rows' => 1, 'words' => 1, 'chip' => 1, 'said' => 1, 'errors' => 1, 'busy' => 1]);
+        $is = static fn (string $chip, array $rows, null|string $words = null, array $said = [], array $errors = []): array => [
+            'rows' => $rows, 'words' => $words, 'chip' => $chip, 'said' => $said, 'errors' => $errors, 'busy' => false,
+        ];
+
+        self::assertSame($is('photos', [], $words), $seen('lost'), 'No connection: the words, and nothing for Sentry.');
+        self::assertSame('?chip=photos', $states['lost']['address'] ?? null, 'The chosen chip stays chosen.');
+        self::assertSame(0, $states['lost']['watched'] ?? null, 'The end of the list before is gone.');
+        self::assertSame(0, $states['lost']['polled'] ?? null, 'No "N new" above the words.');
+
+        self::assertSame($is('photos', [], $words) + ['asked' => ['photos']], $states['askedAgain']);
+        self::assertSame($is('photos', [], $words), $seen('again503'));
+        self::assertTrue($states['again503']['sameLine'] ?? null, 'Failed again: the line does not blink.');
+        self::assertSame('ls-again', $states['again503']['focus'] ?? null);
+        self::assertSame($is('photos', ['photo-1']), $seen('comes'));
+        self::assertSame('feed', $states['comes']['focus'] ?? null, 'The focus is not lost with the pressed button.');
+
+        self::assertSame($is('photos', ['photo-1']), $seen('olderFails'), 'The latest tap wins.');
+        self::assertSame($is('photos', ['photo-1']), $seen('olderRefused'));
+
+        self::assertSame($is('photos', ['photo-1'], said: ['This did not load.']), $seen('sameChip'), 'Rows that are right stay.');
+        self::assertSame($is('photos', ['photo-1'], said: ['This did not load.']), $seen('pill'));
+        self::assertTrue($states['pill']['pill'] ?? null, 'The pill stays for another tap.');
+
+        self::assertSame($is('all', [], $words, errors: ['The feed did not load (404)']), $seen('notFound'), 'A wrong address is still reported.');
+        self::assertCount(1, $states['scriptError']['errors'], 'An error of the script is still reported.');
+        self::assertNull($states['scriptError']['words']);
+
+        self::assertSame($is('photos', ['photo-1']) + ['asked' => []], $states['backToAGoodList']);
+        self::assertSame($is('all', []) + ['asked' => []], $states['preview']);
+        self::assertSame($is('all', []) + ['asked' => ['all']], $states['backToTheWords'], 'A kept copy asks again, its old words are gone.');
+        self::assertSame($is('all', ['all-1']), $states['backAndThere']);
+        self::assertSame(['photos'], $states['backInBetween']['asked'] ?? null, 'Left before the rows came: asked again.');
+        self::assertSame($is('photos', ['photo-1']), $states['backInBetweenThere']);
     }
 
     /**

@@ -378,8 +378,8 @@ SQL;
     /**
      * The viewer's "Estimates for" line-up (docs/features/pair-team-predictions/README.md D4) for their own profile row:
      * the team, its results together and its other members with what the lists' control shows. Masking happens in
-     * PlayerProfile against the revealed ids of this same row; `blocked` (a member blocked either way) and `is_member`
-     * make the reader fall back to Solo - whatever was stored.
+     * PlayerProfile against the revealed ids of this same row; `blocked` (a member blocked either way), `is_member` and
+     * no result yet (`last_together_at`) with a masked member make the reader fall back to Solo - whatever was stored.
      */
     private static function sqlEstimatesLineUpOf(string $viewerAlias): string
     {

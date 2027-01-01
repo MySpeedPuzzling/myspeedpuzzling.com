@@ -18,7 +18,7 @@ everywhere a solo prediction shows today, built in public: no feature flag, smal
 | D4 | Lists (collections, wishlist, unsolved, marketplace, Picker) | **One "Estimates for" setting** (the Display menu, stored on the player) **and** a tap on a list line opens the sheet listing Solo and each line-up with its own ≈ time to choose from (choosing switches "Estimates for"). The line stays one line at 320 px, +1 statement per page. The Picker gets "Who's solving?". |
 | D5 | Teams and new line-ups | **Always shown**, clearly labelled a rough, low-confidence estimate ("not enough data together yet"), with windows widened until they really hold 50 / 80 %; improve the formula as far as the data allows. |
 | D6 | Result page (recap after adding a pair/team result) | **The frozen prediction + "Your next try together"** for the same line-up, no chooser. Every member of the line-up sees the full card; anyone else the window + neutral headline; private / ranking-opted-out: nothing. "Why?" facts only from what the line-up shares. |
-| D7 | A private partner | Existing line-ups always (their results are already shared); in "Choose people…" only where `PrivateProfileAccess` lets the viewer see them; blocked either way: never. |
+| D7 | A private partner | Existing line-ups always (their results are already shared - so one put together ahead, without a result, is not one of them: it follows the rule of "Choose people…"); in "Choose people…" only where `PrivateProfileAccess` lets the viewer see them; blocked either way: never. |
 | D8 | A partner who switched predictions off | The viewer still sees the line-up's number (the switch is about what that partner sees). No fact about one partner alone is ever shown. |
 
 Also settled by the research: only line-ups the viewer belongs to, or builds from visible co-puzzlers (a pair number
@@ -254,7 +254,10 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   `GetViewerLineUps`): the viewer's pairs and teams from `puzzling_team_member`, D2 order (latest of the last 30 days
   first, then how often, then latest), D3 default tab, a team with a member who blocked the viewer or whom the viewer
   blocked left out, a private member shown as `#CODE` without a player id (friends on the allow list see the name -
-  the `GetCoPuzzlers` precedent), guests counted. Asked only when `PlayerProfile::$hasLineUps` (a column of the
+  the `GetCoPuzzlers` precedent), guests counted. A pair/team **without any result and with a member private to the viewer is
+  no line-up** (2027-01-01, D7): a time for it would tell a stranger roughly how fast that person is. The same rule reads the
+  stored "Estimates for" (`PlayerProfile::estimatesLineUpFromJson()`, Solo then); a tab left without a line-up asks "Who are you
+  puzzling with?" as after a block. Asked only when `PlayerProfile::$hasLineUps` (a column of the
   profile's own row) - a player without line-ups pays nothing.
 - **"Estimates for"**: `player.estimates_line_up_team_id` (FK `ON DELETE SET NULL`, `Version20261211195023`), message
   `ChangeEstimatesLineUp` (null = Solo, else a team the viewer is in - `NotAMemberOfPuzzlingTeam` /

@@ -948,6 +948,75 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * A pair put together ahead ("Pairs & teams → New"), nothing solved yet: a time for it would tell a stranger roughly how
+     * fast she is, without her ever having puzzled with them (docs/features/pair-team-predictions/README.md D7). No surface
+     * gives one, also with the pair stored as "Estimates for". A friend on her allow list gets it, and so does anybody
+     * with a result together - that one she shares already.
+     */
+    public function testAPairWithHerWithoutAResultGetsNoTimeForAllButFriends(): void
+    {
+        $viewer = PlayerFixture::PLAYER_WITH_STRIPE;
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $teamId = Uuid::uuid7()->toString();
+        $database->executeStatement('INSERT INTO puzzling_team (id, composition_key, size, created_at, prepared_by_id) VALUES (:id, :key, 2, ' . TestClock::SQL_NOW . ', :viewer)', ['id' => $teamId, 'key' => sha1($teamId), 'viewer' => $viewer]);
+
+        foreach ([$viewer, self::OWNER] as $position => $playerId) {
+            $database->executeStatement(
+                'INSERT INTO puzzling_team_member (id, team_id, member_key, player_id, guest_name, position) VALUES (:id, :team, :key, :player, NULL, :position)',
+                ['id' => Uuid::uuid7()->toString(), 'team' => $teamId, 'key' => $playerId, 'player' => $playerId, 'position' => $position],
+                ['position' => ParameterType::INTEGER],
+            );
+        }
+
+        $database->executeStatement('UPDATE player SET estimates_line_up_team_id = :team WHERE id = :id', ['team' => $teamId, 'id' => $viewer]);
+        TestingLogin::asPlayer($browser, $viewer);
+
+        // [url, server, what carries the pair or its time there]
+        $puzzle = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02;
+        $pages = [
+            'card' => [$puzzle . '?estimates=pair', [], '[data-testid="estimate-card-line-up"]'],
+            'card, asked for by its id' => [$puzzle . '?estimates=pair&estimates_team=' . $teamId, [], '[data-testid="estimate-card-line-up"]'],
+            'chooser' => [$puzzle . '/line-ups?kind=pair', ['HTTP_TURBO_FRAME' => 'line-up-chooser'], '[data-testid="line-up-row"]'],
+            'chooser in the apps' => [$puzzle . '/line-ups?kind=pair', ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []'], '[data-testid="line-up-row"]'],
+            'estimates for' => ['/en/estimates-for?puzzle=' . PuzzleFixture::PUZZLE_500_02, ['HTTP_TURBO_FRAME' => 'estimates-for'], 'input[name="team"][value="' . $teamId . '"]'],
+            'list with the pair stored' => ['/en/wish-list/' . $viewer, [], '[data-testid="estimate-line"][data-basis="line-up"]'],
+            'picker' => ['/en/what-to-solve-next?seed=6c6c6c6c&pieces=500', [], '[data-testid="estimate-line"][data-basis="line-up"], [data-testid="picker-solving"] a[href*="' . $teamId . '"]'],
+        ];
+        $shown = static function () use ($browser, $pages): array {
+            $found = [];
+
+            foreach ($pages as $name => [$url, $server, $selector]) {
+                $page = $browser->request('GET', $url, server: $server);
+                self::assertResponseIsSuccessful($name);
+
+                if ($page->filter($selector)->count() > 0) {
+                    $found[] = $name;
+                }
+            }
+
+            return $found;
+        };
+
+        self::assertSame([], $shown(), 'a stranger gets no time for a pair with her');
+
+        // The friend on her allow list
+        $database->executeStatement(
+            'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'viewer' => $viewer],
+        );
+        self::assertSame(array_keys($pages), $shown(), 'the friend does');
+        $database->executeStatement('DELETE FROM private_profile_viewer WHERE owner_id = :owner AND viewer_id = :viewer', ['owner' => self::OWNER, 'viewer' => $viewer]);
+
+        // A stranger to her profile, with a result together
+        $database->executeStatement(
+            "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, team, puzzling_team_id, puzzling_type, puzzlers_count) VALUES (:id, :player, :puzzle, 2400, " . TestClock::SQL_NOW . " - INTERVAL '1 day', " . TestClock::SQL_NOW . " - INTERVAL '1 day', true, false, NULL, :team, 'duo', 2)",
+            ['id' => Uuid::uuid7()->toString(), 'player' => $viewer, 'puzzle' => PuzzleFixture::PUZZLE_500_03, 'team' => $teamId],
+        );
+        self::assertSame(array_keys($pages), $shown(), 'a result together: the pair keeps its time');
+    }
+
+    /**
      * The Level board's "This month" list (XpBoardPeriod) reads the XP ledger in a branch of its own: a global ranking,
      * so a private player is on it for nobody - not a guest, not a stranger, not a friend on her allow list
      */

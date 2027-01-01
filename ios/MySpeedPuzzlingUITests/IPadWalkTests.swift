@@ -282,7 +282,7 @@ final class IPadWalkTests: XCTestCase {
 
     /// The phone's letters are set from outside (`xcrun simctl ui <udid> content_size …`)
     @MainActor func test14LargeLetters() {
-        for (name, path) in [("times", Self.puzzle), ("records", "/en/records")] {
+        for (name, path) in [("times", Self.puzzle), ("records", "/en/records"), ("notifications", "/en/notifications"), ("followed", "/en/notifications/times")] {
             open(path)
             shot("14-\(name)-top")
             for part in 1...2 {

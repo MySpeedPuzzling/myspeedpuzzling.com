@@ -65,7 +65,20 @@ export function installShowMoreLate(doc = document) {
  * @returns {HTMLElement} the line; whoever asked for it takes it away
  */
 export function wordsUnder(button, text, onAgain) {
-    const doc = button.ownerDocument;
+    const words = wordsWithAgain(button.ownerDocument, text, onAgain);
+    button.after(words);
+    announce(text);
+
+    // At the end of a window or of the screen the line would stand under the edge. Who scrolled on meanwhile is left where they are
+    if (isSeen(button)) {
+        words.scrollIntoView({ block: 'nearest' });
+    }
+
+    return words;
+}
+
+/** The same line, for who puts it in place of a list */
+export function wordsWithAgain(doc, text, onAgain) {
     const words = doc.createElement('p');
     words.className = 'ls-words show-more-late';
     words.append(text);
@@ -76,13 +89,6 @@ export function wordsUnder(button, text, onAgain) {
     tryAgain.textContent = doc.getElementById('toast-container')?.dataset.againText ?? '';
     tryAgain.addEventListener('click', onAgain);
     words.append(tryAgain);
-    button.after(words);
-    announce(text);
-
-    // At the end of a window or of the screen the line would stand under the edge. Who scrolled on meanwhile is left where they are
-    if (isSeen(button)) {
-        words.scrollIntoView({ block: 'nearest' });
-    }
 
     return words;
 }

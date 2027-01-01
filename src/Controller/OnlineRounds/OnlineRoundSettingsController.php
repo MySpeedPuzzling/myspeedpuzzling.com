@@ -187,7 +187,7 @@ final class OnlineRoundSettingsController extends AbstractController
                 'has_venue' => $this->onlineRoundSetUp->hasVenue($competition->organization ?? $competition->series?->organization),
                 // "Extra time after the limit" (extra-time.md) - a round's own page only, the season page has none
                 'extra_time' => true,
-                'calls_while_puzzling' => $this->callsWhilePuzzlingSettings->isOffered() ? $onlineRound->callsWhilePuzzling : null,
+                'calls_while_puzzling' => $this->callsWhilePuzzlingSettings->isOffered() ? $onlineRound->callsWhilePuzzling->asShown() : null,
             ];
             $form = $this->createForm(OnlineRoundSettingsFormType::class, OnlineRoundSettingsFormData::fromOnlineRound($onlineRound), $options);
             $form->handleRequest($request);

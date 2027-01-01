@@ -429,22 +429,35 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
             self::ensureKernelShutdown();
             $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
             $connection = $this->connection($browser);
-            self::assertSame(['nobody', 'second_screen', 'everywhere'], $choices($browser->request('GET', self::url(self::ROUND))));
-            $browser->submitForm('Save settings', [$field => 'everywhere']);
-            self::assertResponseRedirects(self::url(self::ROUND), 303);
-            self::assertSame('everywhere', $stored($connection));
+            // A round that holds what no page shows yet reads as the second screen, and the next save stores that
+            $connection->executeStatement("UPDATE online_round SET calls_while_puzzling = 'everywhere' WHERE round_id = :id", ['id' => self::ROUND]);
+            $crawler = $browser->request('GET', self::url(self::ROUND));
+            self::assertSame(['nobody', 'second_screen'], $choices($crawler));
+            self::assertSame('second_screen', $crawler->filter('input[name="' . $field . '"][checked]')->attr('value'));
+            $form = $crawler->selectButton('Save settings')->form();
+            $browser->submit($form->disableValidation(), [$field => 'everywhere']);
+            self::assertResponseStatusCodeSame(422);
             $browser->request('GET', self::url(self::ROUND));
             $browser->submitForm('Save settings', [$field => 'second_screen']);
+            self::assertResponseRedirects(self::url(self::ROUND), 303);
+            self::assertSame('second_screen', $stored($connection));
+
+            $browser->request('GET', self::url(self::ROUND));
+            $browser->submitForm('Save settings', [$field => 'nobody']);
+            self::assertSame('nobody', $stored($connection));
 
             // A page from before the start asks for more: refused, nothing stored
             $form = $browser->request('GET', self::url(self::ROUND))->selectButton('Save settings')->form();
             self::setStopwatch($connection, 'running', '2026-10-14 11:50:00');
-            $form->setValues([$field => 'everywhere']);
+            $form->setValues([$field => 'second_screen']);
             $crawler = $browser->submit($form);
             self::assertResponseStatusCodeSame(422);
             self::assertStringContainsString('the puzzlers were asked before it', $crawler->filter('#setting-video .invalid-feedback')->text());
-            self::assertSame('second_screen', $stored($connection));
+            self::assertSame('nobody', $stored($connection));
+            self::assertSame(['nobody'], $choices($browser->request('GET', self::url(self::ROUND))));
 
+            // ... and less at any time
+            $connection->executeStatement("UPDATE online_round SET calls_while_puzzling = 'second_screen', calls_while_puzzling_since = '2026-10-14 11:00:00' WHERE round_id = :id", ['id' => self::ROUND]);
             self::assertSame(['nobody', 'second_screen'], $choices($browser->request('GET', self::url(self::ROUND))));
             $browser->submitForm('Save settings', [$field => 'nobody']);
             self::assertResponseRedirects(self::url(self::ROUND), 303);

@@ -172,7 +172,7 @@ final class OnlineRoundSettingsFormType extends AbstractType
                 $builder->add('callsWhilePuzzling', EnumType::class, [
                     'class' => OnlineCallsWhilePuzzling::class,
                     'choices' => array_values(array_filter(
-                        OnlineCallsWhilePuzzling::cases(),
+                        OnlineCallsWhilePuzzling::offered(),
                         static fn (OnlineCallsWhilePuzzling $calls): bool => !$locked || !$calls->isMoreThan($now),
                     )),
                     'expanded' => true,

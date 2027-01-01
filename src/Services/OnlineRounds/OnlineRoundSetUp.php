@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Entity\OnlineStageSettings;
 use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\OnlineCallsWhilePuzzlingLocked;
+use SpeedPuzzling\Web\Exceptions\OnlineCallsWhilePuzzlingNotOffered;
 use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineExtraTimeLocked;
@@ -131,6 +132,10 @@ readonly final class OnlineRoundSetUp
 
         if ($settings->extraMinutes !== null && $extraMinutes !== $onlineRound->extraMinutes && $onlineRound->extraTimeLockedAt($now)) {
             throw new OnlineExtraTimeLocked();
+        }
+
+        if ($settings->callsWhilePuzzling !== null && !in_array($settings->callsWhilePuzzling, OnlineCallsWhilePuzzling::offered(), true)) {
+            throw new OnlineCallsWhilePuzzlingNotOffered();
         }
 
         if ($settings->callsWhilePuzzling !== null && $onlineRound->mayChangeCallsWhilePuzzlingTo($settings->callsWhilePuzzling, $now) === false) {

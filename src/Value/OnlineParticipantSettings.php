@@ -63,7 +63,7 @@ final readonly class OnlineParticipantSettings
             asksReady: $onlineRound->asksReady,
             extraMinutes: $onlineRound->extraMinutes,
             hall: $onlineRound->hostsCanBeHeard(),
-            callsWhilePuzzling: $onlineRound->callsWhilePuzzling,
+            callsWhilePuzzling: $onlineRound->callsWhilePuzzling->asShown(),
             callsSinceMs: $onlineRound->callsWhilePuzzlingSince === null ? null : RoundClock::milliseconds($onlineRound->callsWhilePuzzlingSince),
         );
     }
@@ -105,7 +105,7 @@ final readonly class OnlineParticipantSettings
             $settings['hall'] = true;
         }
 
-        // The others' cameras while people puzzle (call-while-puzzling.md) - only when on: `second_screen` or `everywhere`,
+        // The others' cameras while people puzzle (call-while-puzzling.md) - only when on (`second_screen`),
         // and since when: what a participant answered before that moment is asked again (`consent.given` names it)
         if ($this->callsWhilePuzzling !== OnlineCallsWhilePuzzling::Nobody) {
             $settings['callsWhilePuzzling'] = $this->callsWhilePuzzling->value;

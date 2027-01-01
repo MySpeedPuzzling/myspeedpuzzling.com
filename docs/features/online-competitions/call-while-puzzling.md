@@ -6,7 +6,8 @@
 ## Who is shown (the server decides)
 
 **The setting** `online_round.calls_while_puzzling`: `nobody` (every older round), `second_screen`, `everywhere`
-(`OnlineCallsWhilePuzzling`; feature_flags.md "ONLINE_CALLS_WHILE_PUZZLING"). Only with the camera, live video and "Participants
+(`OnlineCallsWhilePuzzling`; feature_flags.md "ONLINE_CALLS_WHILE_PUZZLING"). `everywhere` is not built: refused by form and
+server (`offered()`), and a round that holds it is read as `second_screen` (`asShown()`). Only with the camera, live video and "Participants
 see each other", else it falls back to nobody. From the round's start until a Reset it only goes down
 (`OnlineCallsWhilePuzzlingLocked`), because people are asked before the start. The phones read it as
 `round.settings.callsWhilePuzzling` and `callsSinceMs`, both only when it is on, so other rounds keep their settings hash.

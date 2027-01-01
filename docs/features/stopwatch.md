@@ -175,7 +175,8 @@ A stopwatch for several people is there for admins (switch `STOPWATCH_TOGETHER`)
   never ran, with the same puzzle, name and people. A new id, so a tap of the old one still in the outbox changes nothing.
 - **Two windows** (`StopwatchPeopleWindow`, `templates/stopwatch_people/`): "Who is solving with you?" with the teams and people the
   add form's picker offers (`StopwatchPeopleSuggestions`; a pair is its one person, nothing archived) and the players' search
-  (`stopwatch_people_controller.js`), and "Who is solving" with a × for everybody but the player.
+  (`stopwatch_people_controller.js`), and "Who is solving" with a × for everybody but the player. On a phone the found rows stand over the
+  keyboard (`docs/design-system/windows.md` "A list over the keyboard"), and "… is not added yet" comes only for a press of the button.
 - **Who sees what:** only the owner sees the list, who joins sees how many they are. A private player is their code, hat and glasses; a blocked one is not offered. Who
   was on the list before a block stays there: the owner put them there, and a result being edited keeps them too.
 

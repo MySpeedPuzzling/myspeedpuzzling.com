@@ -199,7 +199,8 @@
 
 // Somebody types into a list to choose from and the keyboard leaves little: the buttons step aside until something is chosen, so
 // what exists is seen above "Add as new" (docs/design-system/windows.md "A list over the keyboard")
-$window-list-typed-in: '.modal-body .ts-wrapper.focus.dropdown-active';
+// A search whose rows stand in the window itself has `window-list-search` around its field, its script says when it is typed in
+$window-list-typed-in: '.modal-body .ts-wrapper.focus.dropdown-active, .modal-body .window-list-search.is-typed-in';
 
 // A phone on its side has a low window without the keyboard too: there only while the keyboard is up (under 300px)
 @media (pointer: coarse) and (max-width: 575.98px), (pointer: coarse) and (min-height: 430.02px), (pointer: coarse) and (max-height: 299.98px) {

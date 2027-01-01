@@ -380,6 +380,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Not in the add and edit form:** ours. There the search picks one date of a series. After the choice the page stayed up, and
   the line that says what was chosen stood under the head.
 
+### Names over the keyboard in "Who is solving with you?" (1 January)
+
+- **What:** while you type, the window's button steps aside and the field goes up, so that three found people are seen over the keyboard.
+  Choosing one closes the keyboard, and the button is there again.
+- **The problem:** the field stood directly above the button and everybody found was behind it. They were seen only after the keyboard had
+  been closed, together with the red "… is not added yet".
+- **Why this one:** the lists of our forms do it already, and before somebody is chosen there is nothing to press the button for.
+- **The red words wait for a press of the button:** a keyboard that closes on the way to a name is no mistake.
+
 ### The page goes back at once, then one pixel for Safari (31 December, ours)
 
 - **What:** the page goes back in one move with the keyboard, as everywhere. Safari on an iPhone gets one pixel and back once the keyboard has gone.

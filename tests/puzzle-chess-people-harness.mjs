@@ -17,7 +17,12 @@ registerHooks({
 
 const { page, me } = JSON.parse(readFileSync(0, 'utf8'));
 const { window } = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/puzzle-chess', pretendToBeVisual: true });
-window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+let hasFinger = false;
+window.matchMedia = (query) => ({ matches: hasFinger && query.includes('coarse'), addEventListener() {}, removeEventListener() {} });
+// jsdom has neither a keyboard over the page nor anything to scroll
+window.visualViewport = Object.assign(new window.EventTarget(), { offsetTop: 0, height: 300 });
+const lifted = [];
+window.Element.prototype.scrollIntoView = function scrollIntoView() { lifted.push(this.querySelector('input').id); };
 
 for (const name of ['document', 'DOMParser', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'requestAnimationFrame', 'cancelAnimationFrame']) {
     globalThis[name] = window[name];
@@ -106,6 +111,37 @@ const scenarios = {
         await type(1, 'Tom B.');
         await play();
         assert.deepEqual(people(), [[me], [null]]);
+    },
+    'a name longer than the field takes is cut, the account stays': async () => {
+        answer = () => new Response(`<ul class="swp-list">${row('x'.repeat(50), TOM)}</ul>`);
+        await touch(1);
+        await pick(1, 'x'.repeat(50));
+        assert.equal(field(1).value, 'x'.repeat(40));
+        await play();
+        assert.deepEqual(people(), [[me], [TOM]]);
+    },
+    'on a phone: the keyboard may come before the list, then the name goes up; after a tap it goes away': async () => {
+        hasFinger = true;
+        let come = null;
+        answer = () => new Promise((resolve) => { come = resolve; });
+        await touch(1);
+        window.visualViewport.dispatchEvent(new window.Event('resize'));
+        await moment();
+        assert.deepEqual(lifted, []);
+        const rect = window.Element.prototype.getBoundingClientRect;
+        window.Element.prototype.getBoundingClientRect = () => ({ top: 200, bottom: 500 });
+        come(new Response(PEOPLE));
+        await moment();
+        window.Element.prototype.getBoundingClientRect = rect;
+        assert.deepEqual(lifted, ['puzzle-chess-name-1']);
+        await pick(1, 'Tom');
+        assert.notEqual(window.document.activeElement, field(1));
+        hasFinger = false;
+    },
+    'the page Turbo keeps has no open list': async () => {
+        await touch(1);
+        window.document.dispatchEvent(new window.Event('turbo:before-cache'));
+        assert.equal(window.document.querySelector('ul.swp-list'), null);
     },
     'a guest is a name': async () => {
         await touch(1);

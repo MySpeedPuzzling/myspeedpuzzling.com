@@ -20,10 +20,14 @@ export default class extends Controller {
         // The keyboard comes after the list
         this.onKeyboard = () => this.lift();
         window.visualViewport?.addEventListener('resize', this.onKeyboard);
+        // A page that comes back has no list yet, nor does it know whose it was
+        this.onBeforeCache = () => this.list?.remove();
+        document.addEventListener('turbo:before-cache', this.onBeforeCache);
     }
 
     disconnect() {
         window.visualViewport?.removeEventListener('resize', this.onKeyboard);
+        document.removeEventListener('turbo:before-cache', this.onBeforeCache);
         this.asking?.abort();
         this.list?.remove();
         this.list = null;
@@ -94,7 +98,12 @@ export default class extends Controller {
     lift() {
         const seen = window.visualViewport;
 
-        if (seen && !this.list?.hidden && this.field && this.hasFinger() && document.activeElement === this.field && this.list.getBoundingClientRect().bottom > seen.offsetTop + seen.height) {
+        // The keyboard is often up before the list has come
+        if (!seen || !this.list || this.list.hidden) {
+            return;
+        }
+
+        if (this.hasFinger() && document.activeElement === this.field && this.list.getBoundingClientRect().bottom > seen.offsetTop + seen.height) {
             this.field.closest('.field').scrollIntoView({ block: 'start' });
         }
     }
@@ -109,7 +118,8 @@ export default class extends Controller {
     pick({ currentTarget }) {
         const { name, playerId } = currentTarget.dataset;
         const { field } = this;
-        field.value = name;
+        // No longer than anybody can type it there
+        field.value = [...name].slice(0, field.maxLength).join('').trim();
         // The names stand in the time limit, too
         field.dispatchEvent(new Event('input', { bubbles: true }));
         field.dataset.picked = '';

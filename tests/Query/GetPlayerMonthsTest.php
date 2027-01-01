@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests\Query;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -19,6 +21,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TestingViewer;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Twig\Environment;
@@ -206,6 +209,24 @@ final class GetPlayerMonthsTest extends WebTestCase
         self::assertSame('All months', $block->filter('[data-testid="my-months-all"]')->text());
     }
 
+    /**
+     * 20:00 UTC on 31 October: the 1st of November in Auckland, not yet in Los Angeles. A day is never converted
+     */
+    #[TestWith(['Pacific/Auckland', 2])]
+    #[TestWith(['America/Los_Angeles', 1])]
+    public function testTheRunningMonthIsThePlayersOwn(string $zone, int $months): void
+    {
+        $clock = $this->clock();
+        self::assertInstanceOf(MockClock::class, $clock);
+        $clock->modify('2026-10-31 20:00:00');
+        $this->database->executeStatement('UPDATE player SET timezone = :zone WHERE id = :id', ['zone' => $zone, 'id' => $this->player]);
+        $this->solve('2026-11-01', PuzzleFixture::PUZZLE_500_01);
+        $this->solve('2026-10-31', PuzzleFixture::PUZZLE_500_02);
+        $this->solve('2026-10-30', PuzzleFixture::PUZZLE_500_02);
+
+        self::assertCount($months, $this->months());
+    }
+
     public function testAnInvalidPlayer(): void
     {
         $this->expectException(PlayerNotFound::class);
@@ -273,5 +294,10 @@ final class GetPlayerMonthsTest extends WebTestCase
         ]);
 
         return $id;
+    }
+
+    private function clock(): ClockInterface
+    {
+        return self::getContainer()->get(ClockInterface::class);
     }
 }

@@ -1,6 +1,8 @@
 {% if message.isSystemMessage %}
     {{ include('messaging/_system_message_bubble.html.twig') }}
 {% else %}
+{# reader_zone: of whoever reads it. A message that arrives live is rendered where they are not signed in: MercureNotifier says whose it is #}
+{% set reader_zone = reader_zone ?? readers_zone() %}
 {# joins_previous / joins_next: the same person within 5 minutes on the same day (messaging/_message_list.html.twig,
    kept right after live updates by messaging_controller.js layout()) - one avatar, one time, close together #}
 <div class="chat-row d-flex mb-3 {{ message.isOwnMessage ? 'justify-content-end' : 'justify-content-start' }}{{ joins_previous|default(false) ? ' chat-row--joined-prev' }}{{ joins_next|default(false) ? ' chat-row--joined-next' }}"
@@ -8,7 +10,7 @@
      data-sender="{{ message.senderId }}"
      data-own="{{ message.isOwnMessage ? '1' : '0' }}"
      data-ts="{{ message.sentAt|date('U') }}"
-     data-day="{{ message.sentAt|date('Y-m-d') }}">
+     data-day="{{ message.sentAt|date('Y-m-d', reader_zone) }}">
     {% if not message.isOwnMessage %}
         {{ include('messaging/_avatar.html.twig', {player_id: message.senderId, name: player_display_name(message.senderName, message.senderCode), avatar: message.senderAvatar, country: message.senderCountry, size: 32, class: 'chat-avatar me-2 align-self-end'}, with_context = false) }}
     {% endif %}
@@ -18,7 +20,7 @@
             <div style="white-space: pre-wrap; word-break: break-word;">{{ message.content|chat_links }}</div>
         </div>
         <div class="chat-meta text-muted mt-1" style="font-size: 0.7rem;">
-            {{ message.sentAt|date('H:i') }}
+            {{ message.sentAt|date('H:i', reader_zone) }}
             {% if message.isOwnMessage and message.readAt %}
                 <i class="bi bi-check2-all message-status-icon ms-1 text-success" title="{{ 'messaging.read_status'|trans }}"></i>
             {% elseif message.isOwnMessage %}

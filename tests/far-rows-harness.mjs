@@ -211,7 +211,7 @@ async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage =
         <div class="filter-place"${remember === null ? '' : ' data-collection-filter-target="place"'}><div class="filter-row"></div><div class="filter-bar"><button id="filter-all"><span class="filter-pill-count"></span><span data-filters-on ${words('%count% on')}></span></button></div><input id="list-search" data-collection-filter-target="search" data-action="input->collection-filter#typed">
             <span data-collection-filter-target="visibleCount" ${words('%count% puzzle|%count% puzzles')} data-filter-words-of="%found% of %count%[ puzzles]">${puzzles.length} puzzles</span></div>
         ${remember === null ? '' : `<p hidden data-collection-filter-target="rememberedNote"></p><input type="checkbox" data-remembers='${JSON.stringify(remember)}' data-collection-filter-target="remember">`}
-        <select data-collection-filter-target="manufacturer" data-action="change->collection-filter#filter"><option value="">Any</option></select>
+        <select data-collection-filter-target="manufacturer" data-logos='{"Trefl":"/trefl.png","A brand of others":"/others.png"}' data-action="change->collection-filter#filter"><option value="">Any</option></select>
         ${['', '1', '0'].map((value) => `<input type="radio" name="solved" value="${value}" ${value === '' ? 'checked' : ''} data-collection-filter-target="solvedChip" data-filter-of="solved" data-url-param="solved" data-action="change->collection-filter#filter">`).join('')}
         ${['', 'name', 'easiest'].map((value, index) => `<button type="button" data-collection-filter-target="sortChoice" data-sort="${value}" data-action="collection-filter#sort"${index === 0 ? ' aria-current="true"' : ''}><span class="action-list-icon"></span>${value}</button>`).join('')}
         <div id="collection-list-container"><div class="row puzzle-rows" data-collection-filter-target="rows">${first}</div>
@@ -388,7 +388,7 @@ const scenarios = {
         const kept = location.search;
         await settle();
 
-        return { before, kept, after: { ...state(), brand: $('select').value, brands: [...$('select').options].map(({ textContent }) => textContent), address: location.search } };
+        return { before, kept, after: { ...state(), brand: $('select').value, brands: [...$('select').options].map(({ textContent }) => textContent), logos: [...$('select').options].map(({ dataset }) => JSON.parse(dataset.data).logo ?? null), address: location.search } };
     },
 
     async noList() {

@@ -69,7 +69,7 @@ final readonly class OnlineTokenRedactor
      * the routes' own loose shape (`[0-9a-zA-Z]{1,128}`, so a wrapped or truncated link still reaches them) from 16
      * characters on - a token cut short or with junk appended is still most of a secret; shorter paths (`sent`) are not.
      */
-    private const array ACCOUNT_LINK_ROUTES = ['confirm_account_deletion', 'password_reset', 'undo_email_change', 'stopwatch_join'];
+    private const array ACCOUNT_LINK_ROUTES = ['confirm_account_deletion', 'password_reset', 'undo_email_change', 'stopwatch_join', 'stopwatch_join_by_code'];
     private const string ACCOUNT_TOKEN_SHAPE = '[0-9a-zA-Z]{16,}';
     private const string ACCOUNT_TOKEN = '/^' . self::ACCOUNT_TOKEN_SHAPE . '$/';
 

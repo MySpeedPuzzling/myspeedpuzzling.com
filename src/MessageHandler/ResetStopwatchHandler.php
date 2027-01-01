@@ -8,7 +8,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Message\ResetStopwatch;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
+use SpeedPuzzling\Web\Services\StopwatchNews;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -18,6 +20,8 @@ readonly final class ResetStopwatchHandler
         private EntityManagerInterface $entityManager,
         private PlayerRepository $playerRepository,
         private StopwatchRepository $stopwatchRepository,
+        private StopwatchPersonRepository $stopwatchPersonRepository,
+        private StopwatchNews $stopwatchNews,
     ) {
     }
 
@@ -32,6 +36,10 @@ readonly final class ResetStopwatchHandler
         // Somebody else's stopwatch is not there for this player
         if ($stopwatch->isOwnedBy($player) === false) {
             throw new StopwatchNotFound();
+        }
+
+        if ($stopwatch->isShared()) {
+            $this->stopwatchNews->tell($stopwatch, $this->stopwatchPersonRepository->withThoseGone($stopwatch), except: $player);
         }
 
         $this->entityManager->remove($stopwatch);

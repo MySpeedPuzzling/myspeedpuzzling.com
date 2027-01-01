@@ -235,7 +235,7 @@ could end one asks through it; the card's "Cancel registration" says that it is 
 ### Rules (`RoundRegistrations`, under the event's lock)
 
 - **Places are people**, in a pair or team round too - the settings say so. Partners each register; the organiser puts them
-  together in the sheet as today.
+  together in the sheet as today. Only a round with "One person registers the whole pair or team" counts teams (below).
 - **The event's limit counts people, a round's limit counts places in it.** Both apply. Somebody new at a full event waits in
   every round they ticked; somebody already going only needs a place in the round. Here the event is full for somebody new
   when `going + waiting >= limit`, as a round is - nobody registers, or joins by the online link, past the people waiting
@@ -323,6 +323,61 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   round, and a person's number in its queue stands in the round's own cell. Without one only "Mark paid" for all rounds and "Take
   back "paid"" of all of them are offered, and the menu and the question before several people say that it counts for every round; the person's editor says how many payments no round uses and takes back only those.
 - Which rounds somebody asked for is never public: the public lists show the entries only, and a wait is not an entry.
+
+## One person registers the whole pair or team
+
+A setting of a pair or team round (`competition_round.registers_whole_teams`, **off by default**; with it off nothing differs
+from "Everybody registers for themselves"). **Built so far: the data, the rules and the counts. No page offers the setting yet**
+(docs/TODO.md).
+
+### Rules
+
+1. **The captain registers the pair or team and gets all its places at once**, or it waits as a whole. A team may come with fewer
+   people than its size: it takes all its places all the same (`places`), so somebody can join later without asking.
+2. **The round's limit counts pairs and teams, the event's limit counts people.** A team needs one place in the round and all its
+   seats at the event; seats nobody sits on yet are taken too (`CompetitionRegistrationCounts::placesTaken()`). Somebody in the
+   round without a pair or team - put there by hand - counts as one team, as nobody else can have that place
+   (`TeamPlaces::sqlTakenIn()`). Whoever leaves a team leaves their seat to it, so somebody who sat in two teams, or stays on the
+   organiser's list without a round, can put the event over its limit by one; nobody new comes in meanwhile.
+3. **A waiting team keeps the order of registering**, and nobody passes it, a smaller one neither. "Give a spot" gives it to the
+   whole team.
+4. **Everybody written down is a person of the event** once the team has its places: a row of the list, source
+   `team_registration`, in the team. **A typed name is never taken for somebody who is on the list already**, whatever it is: a
+   second person is made and the organisers see "Same name twice". The one exception is a name the same captain wrote down for
+   their pair and their team at this event, as long as nobody took the first of the two places: a row with an account is a
+   person's own. While the team waits the names are only written on its registration, no person is made and
+   no public page, list or API shows them. They go with the turn: given back, the registration cancelled, the account
+   deleted, or 60 days after the event with the other private data (`EraseParticipantEmailsHandler`; without a date by the rule
+   for those events).
+5. **One payment pays for the whole team** (`paid_at` of its registration). It never disappears without a word: a team that goes on
+   keeps it, and with the last person or a dissolved team it becomes a payment of the captain's own, of the round it was noted
+   for - or of whoever is first of those still on the list, when the captain is not. That person then reads "Paid" for a place the
+   captain may have paid for: it is the organisers' record of the money, not of whose it was. It ends only by the yes that names
+   it, or by the organiser taking it back.
+6. **The captain can be anybody of the team.** When they leave, are removed or delete their account, whoever took their place first
+   looks after the team; with nobody like that the organisers do (`captain_id` NULL). Whoever waits with a team of their own in
+   that round is passed over.
+7. **A captain who waits and is put into the round by hand gets a place of their own only.** The team's turn and its names rest
+   under it, as a person's wait does: nobody else is put on the list because of a click that named one person.
+8. **A team nobody is in any more only rests** when its last person was removed from the list, as "Restore" brings them back: it takes no
+   place meanwhile, and the payment stays with it.
+9. **The setting, the kind of round and the size of its teams change only while nobody has a place in the round or waits for one**
+   (`WholeTeamRounds`). It needs a known size and an event in person that lets people choose their rounds; the choice cannot be switched off
+   while such a round has people.
+10. A copy of the event takes the setting, never a team. A round with teams, waits or payments cannot move to another event; an
+    empty one takes the setting along, except to an online event.
+
+### Data: `competition_team_registration`
+
+`round_id` and `captain_id` (unique together), `team_id` (NULL = the team waits), `places` (0 = the organisers put the team together,
+it holds no seats beyond its people), `registered_at`, `team_name` and `teammates` (only while it waits), `paid_at`. The people of
+a team with places are the entries of its `competition_team`, as for every other team: results, displays and public lists need to
+know nothing of this.
+
+The row goes with its team in the database, so **whoever deletes a pair or team tells `RoundRegistrations` first**
+(`teamIsDissolved()`, `entriesRemoved()`, `roundIsGoing()`; `WholeTeamDeletersTest`). `TeamRegistrations` writes these rows and is
+called by `RoundRegistrations` alone. `WholeTeamSequencesTest` plays random orders of the real messages with such teams and checks
+"What always holds" for them, `WholeTeamRegistrationTest` the rules above one by one.
 
 ## Without an account: "Allow registration without an account"
 

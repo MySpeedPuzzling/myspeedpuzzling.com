@@ -19,6 +19,7 @@ readonly final class ApprovalRows
      * @param array<string, Row> $registrations their rounds and payments
      * @param array<string, Row> $requests the link requests for the name and of the player
      * @param array<string, Row> $spots round id (or the event's) => how many are going, and how many may
+     * @param array<string, Row> $teams whole pairs and teams one person registered, theirs or with them in it
      */
     public function __construct(
         public array $people,
@@ -26,11 +27,12 @@ readonly final class ApprovalRows
         public array $registrations,
         public array $requests,
         public array $spots,
+        public array $teams = [],
     ) {
     }
 
     /**
-     * @return array{people: array<string, Row>, entries: array<string, Row>, registrations: array<string, Row>, requests: array<string, Row>, spots: array<string, Row>}
+     * @return array{people: array<string, Row>, entries: array<string, Row>, registrations: array<string, Row>, requests: array<string, Row>, spots: array<string, Row>, teams?: array<string, Row>}
      */
     public function toArray(): array
     {
@@ -40,6 +42,7 @@ readonly final class ApprovalRows
             'registrations' => $this->registrations,
             'requests' => $this->requests,
             'spots' => $this->spots,
+            ...($this->teams !== [] ? ['teams' => $this->teams] : []),
         ];
     }
 
@@ -54,6 +57,7 @@ readonly final class ApprovalRows
             self::rows($kept['registrations'] ?? null),
             self::rows($kept['requests'] ?? null),
             self::rows($kept['spots'] ?? null),
+            self::rows($kept['teams'] ?? null),
         );
     }
 

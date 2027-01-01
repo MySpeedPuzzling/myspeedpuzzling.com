@@ -89,6 +89,7 @@ paths:
   - "assets/online/paced_reader.js"
   - "assets/online/live_*.js"
   - "assets/online/realtimekit_*.js"
+  - "assets/online/call_plan.js"
   - "assets/online/compete_video*.js"
   - "assets/online/compete_detection*.js"
   - "assets/online/detector*.js"
@@ -111,6 +112,7 @@ paths:
   - ".docker/online-detector/**"
   - "bin/fetch-online-detector.mjs"
   - "docs/features/online-competitions/venue*.md"
+  - "docs/features/online-competitions/call-while-puzzling.md"
   - "docs/features/online-competitions/live-video-operations.md"
   - "tools/online-cv/**"
   - "tests/**/LiveVideo/**"
@@ -388,3 +390,6 @@ changing behaviour; update both when behaviour changes.
   running solve (`AdvanceRunGoing`); another try counts from its code on. A released result carries `result_solved_offline_at`
   (label "Solved offline", never ranked by, set only by the release); giveaways leave people who only solved offline out
   unless ticked (§6).
+- **The puzzlers' call** (`call_plan.js`, pure, `call-while-puzzling.md`; no page of a round uses it yet): who is big, who is
+  small, the steps down. Who asks for `keep` (a large picture the video service never lowers) must feed a `StepLadder`, with
+  signs of wanted pictures only.

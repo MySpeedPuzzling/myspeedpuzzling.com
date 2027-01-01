@@ -353,7 +353,7 @@ export async function joinRoom({
     // Voices playing in the page's AudioContext: `${identity}|audio` → {sdkTrack, source, gain}
     const voiceNodes = new Map();
     const facades = new Map();
-    // The size a page said for a camera: identity → small? - and the peers told to realtimekit_layers.js
+    // The size a page said for a camera: identity → small | large | keep - and the peers told to realtimekit_layers.js
     const sizes = new Map();
     const sizedPeers = new Set();
     let lastSignature = null;
@@ -641,10 +641,13 @@ export async function joinRoom({
                 scheduleApply();
             },
             // A tile (SMALL_TILE_PX high at most): the small layer, always; larger: the large one, smaller only when the
-            // viewer's line is too thin (realtimekit_layers.js)
+            // viewer's line is too thin (realtimekit_layers.js). `keep`: never smaller by itself - for a page that steps
+            // down on its own
             setVideoDimensions(dimensions) {
                 if (kind === 'video') {
-                    sizes.set(identity, Math.min(Number(dimensions?.width) || 0, Number(dimensions?.height) || 0) <= SMALL_TILE_PX);
+                    const small = Math.min(Number(dimensions?.width) || 0, Number(dimensions?.height) || 0) <= SMALL_TILE_PX;
+                    const large = dimensions?.keep === true ? 'keep' : 'large';
+                    sizes.set(identity, small ? 'small' : large);
                     followSizes();
                 }
             },
@@ -781,13 +784,13 @@ export async function joinRoom({
 
     // The layer of every camera whose size a page said sits with whichever peer of the person carries the camera now
     const followSizes = () => {
-        for (const [identity, small] of sizes) {
+        for (const [identity, size] of sizes) {
             const group = lookAt(identity);
             const peer = isWanted(identity, 'video') ? peerOf(identity, group, 'video') : null;
 
             if (peer !== null) {
                 sizedPeers.add(peer.id);
-                wantLayer(peer.id, small);
+                wantLayer(peer.id, size);
             }
         }
     };

@@ -28,6 +28,7 @@ readonly final class GetRoundRegistrations
 {
     public function __construct(
         private Connection $database,
+        private GetRegisteredTeams $getRegisteredTeams,
     ) {
     }
 
@@ -112,6 +113,7 @@ SQL,
         $isWaiting = RoundRegistrationState::sqlIsWaiting('crr', 'cp');
         $waitlisted = RegistrationStatus::Waitlisted->value;
         $holdsOfficialData = OfficialResultsGuard::sqlEntryHoldsOfficialData('cpr');
+        $teamHoldsOfficialData = OfficialResultsGuard::sqlEntryHoldsOfficialData('ct');
         $selfJoined = ParticipantSource::SelfJoined->value;
         $parameters = ['competitionId' => $competitionId];
         $person = '';
@@ -145,7 +147,7 @@ SQL;
             $parameters['participantId'] = $participantId;
         }
 
-        /** @var list<array{participant_id: string, round_id: string, name: string, country: null|string, entry_id: null|string, registered_at: null|string, checked_in_at: null|string, waitlist_position: null|int, division: null|string, team_name: null|string, is_own_choice: bool, is_fixed: bool, is_self_joined: bool, has_no_spot: bool}> $rows */
+        /** @var list<array{participant_id: string, round_id: string, name: string, country: null|string, entry_id: null|string, registered_at: null|string, checked_in_at: null|string, waitlist_position: null|int, division: null|string, team_name: null|string, registers_whole_teams: bool, team_id: null|string, is_own_choice: bool, is_fixed: bool, is_self_joined: bool, has_no_spot: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT registrant.*
@@ -163,12 +165,19 @@ FROM (
         CASE WHEN cpr.id IS NULL THEN {$position} END AS waitlist_position,
         COALESCE(team_division.name, entry_division.name, asked_division.name) AS division,
         ct.name AS team_name,
+        cr.registers_whole_teams,
+        cpr.team_id,
         (cp.source = '{$selfJoined}' OR crr.registered_at IS NOT NULL) AS is_own_choice,
         cp.source = '{$selfJoined}' AS is_self_joined,
         COALESCE(cp.registration_status = '{$waitlisted}', false) AS has_no_spot,
-        -- In a pair or team, with a recorded result or an online record: the organiser's to change
+        -- In a pair or team, with a recorded result or an online record: the organiser's to change. A whole pair or team is
+        -- its captain's
         (cpr.id IS NOT NULL AND (
-            cpr.team_id IS NOT NULL
+            (cpr.team_id IS NOT NULL AND (
+                NOT cr.registers_whole_teams
+                OR {$teamHoldsOfficialData}
+                OR NOT EXISTS (SELECT 1 FROM competition_team_registration led WHERE led.team_id = cpr.team_id AND led.captain_id = cp.id)
+            ))
             OR {$holdsOfficialData}
             OR EXISTS (SELECT 1 FROM online_entry oe WHERE oe.entry_id = cpr.id)
         )) AS is_fixed
@@ -190,10 +199,14 @@ SQL,
         );
 
         $payments = $this->payments($person, $parameters);
+        $teams = $this->getRegisteredTeams->ofRounds(array_values(array_unique(array_column(array_filter($rows, static fn (array $row): bool => $row['registers_whole_teams']), 'round_id'))));
         $places = [];
+        $inWholeTeams = [];
 
         foreach ($rows as $row) {
-            if ($row['entry_id'] !== null) {
+            if ($row['registers_whole_teams'] && $row['team_id'] !== null) {
+                $inWholeTeams[strtolower($row['participant_id'])][] = strtolower($row['round_id']);
+            } elseif ($row['entry_id'] !== null) {
                 $places[strtolower($row['participant_id'])][strtolower($row['round_id'])] = $row['entry_id'];
             }
         }
@@ -204,7 +217,7 @@ SQL,
             $entries = $places[$personId] ?? [];
             // Time-ordered ids: the place they got first first
             asort($entries);
-            $paid[$personId] = RoundPayments::of(array_keys($entries), $theirs);
+            $paid[$personId] = RoundPayments::of(array_keys($entries), $theirs, $inWholeTeams[$personId] ?? []);
         }
 
         $rounds = array_fill_keys(array_keys($payments), []);
@@ -227,6 +240,7 @@ SQL,
                 isFixed: $row['is_fixed'],
                 isOnlyWaiting: $row['is_self_joined'] && $row['has_no_spot'],
                 hasNoSpot: $row['has_no_spot'],
+                team: $row['registers_whole_teams'] ? $teams[$row['entry_id'] !== null ? strtolower($row['team_id'] ?? '') : $round . '|' . $personId] ?? null : null,
             );
         }
 

@@ -1,0 +1,17 @@
+{# A good code, opened by nobody signed in: it names nobody and no puzzle. return: the code's address, to come back to #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'stopwatch_people.join.signed_out_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_one_thing.html.twig', {
+        icon: 'time',
+        title: 'stopwatch_people.join.signed_out_title'|trans,
+        text: 'stopwatch_people.join.signed_out_text'|trans,
+        note: 'stopwatch_people.join.signed_out_note'|trans,
+        button: {url: path('login', {return: return}), label: 'auth.login.submit'|trans},
+        quiet: {url: path('register', {return: return}), label: 'auth.register.title'|trans},
+        test_id: 'stopwatch-join-signed-out',
+    }) }}
+{% endblock %}

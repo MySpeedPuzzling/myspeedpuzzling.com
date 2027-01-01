@@ -1,7 +1,8 @@
 {#- The ask / tip / edit form (docs/features/home-feed/phase-5-puzzle-qa.md "Asking and tipping"): the textarea first
     (autofocus), the language ("Written in"), the counter, the button right under them (in view with the keyboard up),
     then the muted lines and, after them, "Already asked" (so nothing pushes the field under the keyboard). Words not
-    sent yet are kept per puzzle and kind (kept_words_controller.js), over a saved text never. In the apps the page is a native modal:
+    sent yet are kept per puzzle and kind (kept_words_controller.js), over a saved text never:
+    there leaving asks (_leave_question.html.twig, on the page and the window). In the apps the page is a native modal:
     `native_modal` makes the POST answer /refresh_historical_location. -#}
 {#- What is wrong with the words stands under them, everything else (a question still open, too many in a short time) above -#}
 {%- set text_wrong = error in ['puzzle_qa.error.empty', 'puzzle_qa.error.too_long'] -%}

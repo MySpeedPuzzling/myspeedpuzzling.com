@@ -63,7 +63,8 @@ Tests: `ResultRowNumbersTest`.
 - **Puzzle**: a name takes at most three lines, then "…"; the whole one is in `title`.
 - **Labels**: the pills, the camera with the number of photos, "Personal best", the event on a line of its own.
 - **Applause and comments**: a column of their own after the labels (`.social-fixed`), the hands and the bubble at the same x in every
-  row. It is left out where no row has them.
+  row. It is left out where no row has them. With large letters in the apps their places grow as far as "25" and "4" need; a
+  longer number moves the hands of its own row to the left, so a number never lies on the next sign.
 - **Personal best**: faster than every other counted time of the same people on the puzzle, one of them earlier
   (`Services\PersonalBests`, the rule of the result page). Among all their attempts, whatever the filters keep. Never beside
   "1st try", on a time that needs verification, a relax, unfinished or relay result; hidden results are not in this list at all. No query: the
@@ -95,7 +96,10 @@ What keeps it short:
 - "Finished later in …" is in the result's window.
 - A row gets more lines with a two-line name, many pills or a narrow phone. No fact is left out for want of room.
 - Under a prediction sort "4 % faster" takes the place of the rank.
-- Large letters (`native-chrome.md`): two storeys as in the lists of puzzles. On top the picture and the time with PPM - in a feed under
+- Large letters, first step (the limit is Home's, 21.25rem): no word of a puzzle's name breaks for the time beside it and no name is
+  cut. The time goes under the name, PPM at the end of its line. The people of a pair stand under each other where one line is too short
+  for both names whole, at every width under 992 px.
+- Larger letters (`native-chrome.md`): two storeys as in the lists of puzzles. On top the picture and the time with PPM - in a feed under
   who it was -, then the name, the facts, the day, people and pills over the full width, whole.
 
 ⋯ is there for whoever may change the result, in a 44 px target (48 in the Android app) at the end of the row.

@@ -462,7 +462,8 @@ readonly final class ApplyEventResultsTabHandler
 
         $teamSize = self::teamSize($parsed);
 
-        if ($round->teamSize !== $teamSize && $round->category === RoundCategory::Team) {
+        // Where one person registers the whole team its size is what they registered, not what the results have
+        if ($round->teamSize !== $teamSize && $round->category === RoundCategory::Team && $round->registersWholeTeams === false) {
             $round->changeTeamSize($teamSize);
         }
     }

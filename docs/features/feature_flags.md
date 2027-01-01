@@ -522,7 +522,7 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Default: `admins`.** For everybody else `/stopwatch-people/new` and `/stopwatch-people/{id}/add` answer 404, and the page is as
   before, except for a stopwatch that has people already: it keeps its row, "Back to 0:00" and the people in the save form
 - **Kill switch:** `nobody`. Nobody is added any more; a list that exists is still shown, people can be taken off it, and "Back to 0:00"
-  keeps it
+  keeps it. No join code opens anything (`isOnForSomebody()`), who has joined stays in
 - **Remove when:** a few weeks after on for everybody
 
 ## The website's bar on a phone (`PHONE_BAR_WEB`)

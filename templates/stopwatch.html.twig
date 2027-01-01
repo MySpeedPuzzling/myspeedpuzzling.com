@@ -476,7 +476,7 @@
                 <span class="rounded-2 stopwatch-puzzle-thumb stopwatch-puzzle-thumb-empty" aria-hidden="true">{{ include('_puzzle_icon.html.twig') }}</span>
             {% endif %}
             <span class="min-width-0 flex-grow-1">
-                <span class="stopwatch-shelf-title">{{ asks }}</span>
+                <span class="stopwatch-shelf-title is-sentence">{{ asks }}</span>
                 {% if invitation.puzzleName is not null %}<span class="stopwatch-shelf-status">{{ invitation.puzzleName }}</span>{% endif %}
                 {% if state is not null %}<span class="stopwatch-shelf-status{{ invitation.isRunning ? ' is-running' }}">{{ state }}</span>{% endif %}
             </span>

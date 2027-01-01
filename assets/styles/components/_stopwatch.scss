@@ -481,6 +481,12 @@
     overflow: hidden;
     font-weight: 600;
     line-height: 1.3;
+
+    // A whole sentence ("Eva wants to puzzle with you"): a long name takes a third line, the sentence is never cut
+    &.is-sentence {
+        -webkit-line-clamp: none;
+        overflow-wrap: anywhere;
+    }
 }
 
 .stopwatch-other-time {

@@ -295,6 +295,8 @@ final readonly class NativePathConfiguration
         'same_puzzle_window',
         'puzzle_box_suggest_change',
         'unlisted_puzzle_add_to_catalogue',
+        'unlisted_puzzle_add_solve',
+        'unlisted_puzzle_edit_solve',
         // "Only a puzzle", a new one: typed, with a photo
         'only_a_puzzle_new',
         'artist_claim',

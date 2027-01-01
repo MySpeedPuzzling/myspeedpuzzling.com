@@ -295,7 +295,7 @@ final class UnlistedPuzzlesPagesTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, $owner->id->toString());
 
         foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
-            foreach (['/unlisted-puzzles', '/unlisted-puzzles/' . $unlistedId, '/unlisted-puzzles/' . $unlistedId . '/remove'] as $path) {
+            foreach (['/unlisted-puzzles', '/unlisted-puzzles/' . $unlistedId, '/unlisted-puzzles/' . $unlistedId . '/remove', '/unlisted-puzzles/' . $unlistedId . '/solves/new'] as $path) {
                 $this->browser->request('GET', '/' . $locale . $path);
                 self::assertResponseIsSuccessful($locale . $path);
                 // No text falls back to its key
@@ -357,6 +357,11 @@ final class UnlistedPuzzlesPagesTest extends WebTestCase
             ['GET', '/en/unlisted-puzzles/' . $unlistedId . '/remove'],
             ['POST', '/en/unlisted-puzzles/' . $unlistedId . '/remove'],
             ['POST', '/en/unlisted-puzzles/' . $unlistedId . '/not-this-one'],
+            ['GET', '/en/unlisted-puzzles/' . $unlistedId . '/solves/new'],
+            ['POST', '/en/unlisted-puzzles/' . $unlistedId . '/solves/new'],
+            ['GET', '/en/unlisted-puzzles/' . $unlistedId . '/solves/0193f000-0000-7000-8000-000000000004/edit'],
+            ['POST', '/en/unlisted-puzzles/' . $unlistedId . '/solves/0193f000-0000-7000-8000-000000000004/edit'],
+            ['POST', '/en/unlisted-puzzles/' . $unlistedId . '/solves/0193f000-0000-7000-8000-000000000004/delete'],
             ['POST', '/en/unlisted-puzzles/' . $unlistedId . '/pairings/0193f000-0000-7000-8000-000000000003/undo'],
         ];
     }

@@ -164,6 +164,17 @@ readonly final class ImportNeverTwice
     }
 
     /**
+     * @param list<array{id: string, day: string, precision: DatePrecision, seconds: null|int, type: PuzzlingType}> $results
+     * @param list<string> $ids
+     *
+     * @return list<array{id: string, day: string, precision: DatePrecision, seconds: null|int, type: PuzzlingType}>
+     */
+    public static function without(array $results, array $ids): array
+    {
+        return array_values(array_filter($results, static fn (array $result): bool => in_array($result['id'], $ids, true) === false));
+    }
+
+    /**
      * A free result that may be this row written differently (README step 4) - the player is asked, nothing is added
      * by itself. Two exact days: the same time on another day, the same day with another time - or both the same but
      * solo against pair or team (a pair's result once read as solo). A month or a year
@@ -204,9 +215,11 @@ readonly final class ImportNeverTwice
      * Rows of this import that name the puzzle alike are ImportEqualRows' part (a log of attempts may well have two
      * equal ones); without a time no row of this import counts at all.
      *
+     * Without a row (a result typed by hand on an unlisted puzzle) every row of the player's imports is another one.
+     *
      * @param list<array{id: string, day: string, precision: DatePrecision, seconds: null|int, type: PuzzlingType}> $results resultsOnProfile()
      */
-    public function anotherRowHasIt(Player $player, array $results, DataImportRow $row, string $day, null|int $seconds, DatePrecision $precision = DatePrecision::Day): bool
+    public function anotherRowHasIt(Player $player, array $results, null|DataImportRow $row, string $day, null|int $seconds, DatePrecision $precision = DatePrecision::Day): bool
     {
         $date = new DateTimeImmutable($day);
         $same = [];
@@ -233,6 +246,11 @@ readonly final class ImportNeverTwice
         }
 
         $playerId = $player->id->toString();
+
+        if ($row === null) {
+            return $this->rowRepository->solvingTimeIdsSpokenFor($playerId, $elsewhere) !== [];
+        }
+
         $importId = $row->import->id->toString();
 
         return ($elsewhere !== [] && $this->rowRepository->isSpokenForElsewhere($playerId, $elsewhere, $importId, null))

@@ -83,6 +83,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Scan barcode" beside the search: who offers a puzzle often holds its box.
 - [ ] A puzzle that is offered already shows only "Remove from Sell/Swap List" there: a link to change the offer.
 
+## A solve on a private puzzle (`docs/features/data-import/unlisted-puzzles.md` "A solve by hand", January 2027)
+
+- [ ] "Only me" in Speed and Relax of the add form: both save the solve on the private puzzle; the fields an unlisted result has no room for go pale.
+- [ ] Tell the player who was promised it by e-mail once it is live.
+- [ ] The stopwatch on a private puzzle: finishing it needs a puzzle of the database today (`Stopwatch::finish()`), so its notice stays.
+
 ## Data export: what is still missing (`docs/features/data-import/unlisted-puzzles.md`, 2026-12-30)
 
 - [ ] The data export holds neither the puzzles outside the puzzle database (with their own picture) nor the photos of a copy (only

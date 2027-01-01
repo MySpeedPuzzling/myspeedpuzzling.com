@@ -18265,6 +18265,16 @@ unlisted_puzzles:
         question: "¿Quitar este puzzle? No se puede deshacer."
         hint: "Se quita junto con sus resultados fuera de la base de datos y con si lo tienes o lo deseas. No se toca nada de tu perfil. Volver a leer el mismo archivo no lo recupera."
         button: "Quitar"
+    solve:
+        edit_title: "Editar la resolución"
+        only_you: "Solo tú ves esta resolución. No cuenta en estadísticas ni clasificaciones hasta que emparejes el puzzle con uno de la base de datos."
+        time_help: "Déjalo vacío si lo hiciste con calma, sin tiempo."
+        date_help: "Déjalo vacío si no la sabes. Sin fecha, la resolución se queda solo aquí cuando emparejes el puzzle."
+        people_help: "Nombres separados por comas. No reciben ninguna notificación."
+        comment_help: "Solo tú lo ves. Cuando emparejes el puzzle, será público como cualquier comentario de un resultado."
+        already_there: "Esta resolución ya está aquí, con el mismo día y el mismo tiempo."
+        too_many_people: "Aquí caben como máximo %max% personas."
+        name_too_long: "Uno de los nombres es demasiado largo, como máximo %max% caracteres."
     flash:
         removed: "El puzzle se ha quitado."
         paused: "MySpeedPuzzling ha pausado el añadido por un momento. No se pierde nada: inténtalo más tarde."
@@ -18275,7 +18285,11 @@ unlisted_puzzles:
         nothing: "No queda nada fuera de la base de datos en este puzzle."
         undo_already_running: "Este puzzle se está procesando ahora mismo. Inténtalo en un momento."
         undo_nothing: "Este emparejamiento ya no se puede deshacer."
+        solve_saved: "Guardado. Solo tú ves esta resolución."
+        solve_deleted: "La resolución se ha eliminado."
+        solve_matched: "Este puzzle está emparejado. Añade la resolución al puzzle de la base de datos."
     reason:
+        add_date: "No tiene fecha, así que sigue fuera de la base de datos. Añade la fecha e intenta añadirla de nuevo."
         needs_exact_day: "El resultado no tiene fecha, así que sigue fuera de la base de datos. Sin fecha no se puede añadir a tu perfil."
         similar_result_exists: "Tu perfil ya tiene un resultado de ese puzzle que se parece a este: el mismo tiempo otro día, o el mismo día con otro tiempo. Sigue fuera de la base de datos para que nada se añada dos veces."
         somebody_elses_result: "Otra persona ya registró un resultado en pareja o equipo de ese puzzle con este día y tiempo. Sigue fuera de la base de datos: si lo resolvieron juntos, pídele que te vincule."

@@ -129,7 +129,9 @@
         {% else %}
             <ul class="list-unstyled mb-0">
                 {% for result in puzzle.results %}
-                    <li class="py-2 {{ loop.last ? '' : 'border-bottom' }}" data-testid="unlisted-result" data-unlisted="{{ result.unlisted ? 'true' : 'false' }}" data-kept-reason="{{ result.keptReason }}">
+                    {% set can_change = result.byHand and result.unlisted and working is null %}
+                    <li class="py-2 {{ loop.last ? '' : 'border-bottom' }}{{ can_change ? ' d-flex align-items-start gap-2' }}" data-testid="unlisted-result" data-by-hand="{{ result.byHand ? 'true' : 'false' }}" data-unlisted="{{ result.unlisted ? 'true' : 'false' }}" data-kept-reason="{{ result.keptReason }}">
+                        {% if can_change %}<div class="flex-grow-1" style="min-width: 0;">{% endif %}
                         <span class="d-flex justify-content-between align-items-baseline gap-2">
                             <strong>{% if result.seconds is not null %}{{ result.seconds|puzzlingTime }}{% else %}{{ 'unlisted_puzzles.detail.no_time'|trans }}{% endif %}</strong>
                             <span class="fs-sm text-muted text-end">{{ result.solvedOn ?? 'unlisted_puzzles.detail.no_date'|trans }}</span>
@@ -145,11 +147,20 @@
                             <span class="d-block fs-sm text-success" data-testid="unlisted-result-real"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.detail.real_result'|trans }}</span>
                         {% endif %}
                         {% if result.keptReason is not null %}
-                            <span class="d-block fs-sm mt-1 text-warning-ink" data-testid="unlisted-result-reason">{{ _self.reason(result.keptReason) }}</span>
+                            <span class="d-block fs-sm mt-1 text-warning-ink" data-testid="unlisted-result-reason">{{ result.byHand and result.keptReason == 'needs_exact_day' ? 'unlisted_puzzles.reason.add_date'|trans : _self.reason(result.keptReason) }}</span>
+                        {% endif %}
+                        {% if can_change %}
+                            </div>
+                            {{ include('unlisted_puzzles/_solve_menu.html.twig', {puzzle: puzzle, result: result, csrf: csrf}, with_context = false) }}
                         {% endif %}
                     </li>
                 {% endfor %}
             </ul>
+        {% endif %}
+        {% if can_add_solve %}
+            <a href="{{ path('unlisted_puzzle_add_solve', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-outline-primary w-100 lone-button text-wrap d-inline-flex align-items-center justify-content-center mt-3" style="min-height: 44px;" rel="nofollow" data-testid="unlisted-add-solve">
+                {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'add_solving'|trans }}
+            </a>
         {% endif %}
     </div>
 

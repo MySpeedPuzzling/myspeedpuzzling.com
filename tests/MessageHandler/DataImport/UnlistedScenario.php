@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler\DataImport;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\DataImport;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
+use SpeedPuzzling\Web\Message\AddUnlistedSolve;
 use SpeedPuzzling\Web\Message\DecideImportPuzzles;
 use SpeedPuzzling\Web\Message\PairUnlistedPuzzle;
 use SpeedPuzzling\Web\Message\ProcessUnlistedPairing;
@@ -16,6 +18,8 @@ use SpeedPuzzling\Web\MessageHandler\ProcessUnlistedPairingHandler;
 use SpeedPuzzling\Web\Value\DataImport\ImportPuzzleDecisionChange;
 use SpeedPuzzling\Web\Value\ImportPuzzleChoice;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedPairingOutcome;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedSolve;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedSolveOutcome;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
@@ -45,6 +49,35 @@ trait UnlistedScenario
             is_string($player) ? $player : $player->id->toString(),
             $changes,
         ));
+    }
+
+    /**
+     * A puzzle the player keeps for themselves by hand, without any file.
+     */
+    private function keepByHand(Player|string $player, string $name, int $pieces = 1000, null|string $brand = null): string
+    {
+        $id = Uuid::uuid7();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddUnlistedPuzzle($id, is_string($player) ? $player : $player->id->toString(), $name, $pieces, $brand));
+        $this->pairingEntityManager()->clear();
+
+        return $id->toString();
+    }
+
+    /**
+     * "Add a solve" on it, as the page sends it.
+     */
+    private function typeSolve(Player|string $player, string $unlistedPuzzleId, UnlistedSolve $solve, null|string $resultId = null): UnlistedSolveOutcome
+    {
+        $outcome = self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddUnlistedSolve(
+            $resultId === null ? Uuid::uuid7() : Uuid::fromString($resultId),
+            $unlistedPuzzleId,
+            is_string($player) ? $player : $player->id->toString(),
+            $solve,
+        ))->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(UnlistedSolveOutcome::class, $outcome);
+        $this->pairingEntityManager()->clear();
+
+        return $outcome;
     }
 
     /**

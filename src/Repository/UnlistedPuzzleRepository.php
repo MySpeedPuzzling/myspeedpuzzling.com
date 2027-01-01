@@ -101,6 +101,23 @@ readonly final class UnlistedPuzzleRepository
         return Uuid::isValid($resultId) ? $this->entityManager->find(UnlistedResult::class, $resultId) : null;
     }
 
+    /**
+     * A solve the player typed by hand on this puzzle that is still unlisted - the only kind that is changed or deleted by
+     * itself. Anything else is "not found": another puzzle's, one a file said, one that is a real result by now.
+     *
+     * @throws UnlistedPuzzleNotFound
+     */
+    public function getTypedByHand(UnlistedPuzzle $puzzle, string $resultId): UnlistedResult
+    {
+        $result = $this->findResult($resultId);
+
+        if ($result === null || $result->unlistedPuzzle->id->equals($puzzle->id) === false || $result->isByHand() === false || $result->isUnlisted() === false) {
+            throw new UnlistedPuzzleNotFound();
+        }
+
+        return $result;
+    }
+
     public function findOwnership(string $ownershipId): null|UnlistedOwnership
     {
         return Uuid::isValid($ownershipId) ? $this->entityManager->find(UnlistedOwnership::class, $ownershipId) : null;
@@ -109,7 +126,7 @@ readonly final class UnlistedPuzzleRepository
     public function resultOfRow(UuidInterface $importRowId): null|UnlistedResult
     {
         foreach ($this->entityManager->getUnitOfWork()->getScheduledEntityInsertions() as $entity) {
-            if ($entity instanceof UnlistedResult && $entity->importRowId->equals($importRowId)) {
+            if ($entity instanceof UnlistedResult && $entity->importRowId?->equals($importRowId) === true) {
                 return $entity;
             }
         }
@@ -133,8 +150,10 @@ readonly final class UnlistedPuzzleRepository
 
     /**
      * A result the unlisted puzzle already has that says the same: day (at its precision), time and solo/pair/team.
+     *
+     * @param null|UnlistedResult $except the one that is being changed
      */
-    public function equalResultOf(UnlistedPuzzle $puzzle, null|string $solvedOn, null|int $seconds, PuzzlingType $type): null|UnlistedResult
+    public function equalResultOf(UnlistedPuzzle $puzzle, null|string $solvedOn, null|int $seconds, PuzzlingType $type, null|UnlistedResult $except = null): null|UnlistedResult
     {
         foreach ($this->entityManager->getUnitOfWork()->getScheduledEntityInsertions() as $entity) {
             if (
@@ -143,17 +162,26 @@ readonly final class UnlistedPuzzleRepository
                 && $entity->solvedOn === $solvedOn
                 && $entity->secondsToSolve === $seconds
                 && $entity->puzzlingType === $type
+                && $entity !== $except
             ) {
                 return $entity;
             }
         }
 
-        return $this->entityManager->getRepository(UnlistedResult::class)->findOneBy([
+        $equal = $this->entityManager->getRepository(UnlistedResult::class)->findBy([
             'unlistedPuzzle' => $puzzle,
             'solvedOn' => $solvedOn,
             'secondsToSolve' => $seconds,
             'puzzlingType' => $type,
-        ], ['id' => 'ASC']);
+        ], ['id' => 'ASC'], 2);
+
+        foreach ($equal as $result) {
+            if ($result !== $except) {
+                return $result;
+            }
+        }
+
+        return null;
     }
 
     public function ownershipOf(UnlistedPuzzle $puzzle, UnlistedOwnershipKind $kind): null|UnlistedOwnership

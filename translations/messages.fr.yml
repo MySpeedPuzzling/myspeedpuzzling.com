@@ -18260,6 +18260,16 @@ unlisted_puzzles:
         question: "Retirer ce puzzle ? C'est définitif."
         hint: "Il est retiré avec ses résultats hors base de données et le fait que vous le possédiez ou le souhaitiez. Rien n'est modifié sur votre profil. Relire le même fichier ne le fait pas revenir."
         button: "Retirer"
+    solve:
+        edit_title: "Modifier la résolution"
+        only_you: "Vous seul voyez cette résolution. Elle ne compte dans aucune statistique ni aucun classement tant que vous n'avez pas associé le puzzle à un puzzle de la base de données."
+        time_help: "Laissez vide si vous l'avez fait tranquillement, sans temps."
+        date_help: "Laissez vide si vous ne la connaissez pas. Sans date, la résolution reste seulement ici quand vous associez le puzzle."
+        people_help: "Des noms séparés par des virgules. Ils ne reçoivent aucune notification."
+        comment_help: "Vous seul le voyez. Une fois le puzzle associé, il est public comme tout commentaire d'un résultat."
+        already_there: "Cette résolution est déjà ici, avec le même jour et le même temps."
+        too_many_people: "Il y a de la place pour %max% personnes au plus."
+        name_too_long: "Un des noms est trop long, %max% caractères au plus."
     flash:
         removed: "Le puzzle a été retiré."
         paused: "L'ajout est momentanément suspendu par MySpeedPuzzling. Rien n'est perdu - réessayez plus tard."
@@ -18270,7 +18280,11 @@ unlisted_puzzles:
         nothing: "Il ne reste rien hors base de données pour ce puzzle."
         undo_already_running: "Ce puzzle est en cours de traitement. Réessayez dans un instant."
         undo_nothing: "Ce puzzle ne peut plus être dissocié."
+        solve_saved: "Enregistré. Vous seul voyez cette résolution."
+        solve_deleted: "La résolution est supprimée."
+        solve_matched: "Ce puzzle est associé. Ajoutez la résolution au puzzle de la base de données."
     reason:
+        add_date: "Elle n'a pas de date et reste donc hors base de données. Ajoutez la date, puis réessayez de l'ajouter."
         needs_exact_day: "Le résultat n'a pas de date, il reste donc hors base de données. Sans date, il ne peut pas être ajouté à votre profil."
         similar_result_exists: "Votre profil a déjà un résultat de ce puzzle qui ressemble à celui-ci - le même temps un autre jour, ou le même jour avec un autre temps. Il reste hors base de données pour que rien ne soit ajouté deux fois."
         somebody_elses_result: "Quelqu'un d'autre a déjà enregistré un résultat en duo ou en équipe de ce puzzle avec ce jour et ce temps. Il reste hors base de données - si vous l'avez résolu ensemble, demandez-lui de vous lier."

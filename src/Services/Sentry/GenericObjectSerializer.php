@@ -55,6 +55,7 @@ use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\SheetChange;
 use SpeedPuzzling\Web\Value\TeammateToRegister;
 use SpeedPuzzling\Web\Value\TeamToRegister;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedSolve;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Envelope;
 use UnitEnum;
@@ -97,6 +98,8 @@ final class GenericObjectSerializer
         CopyPhoto::class => ['caption'],
         // The name of a puzzle only its player sees (docs/features/data-import/unlisted-puzzles.md "Added by hand")
         AddUnlistedPuzzle::class => ['name', 'brandText', 'picture', 'eans', 'brandCodes', 'place'],
+        // ... and a solve on it, in the messages that carry it
+        UnlistedSolve::class => ['seconds', 'day', 'people', 'firstTry', 'comment'],
         // A phone's push token (docs/features/mobile-apps/push-notifications.md) - never in Sentry
         RegisterPushDevice::class => ['token'],
         RemovePushDevice::class => ['token'],

@@ -84,6 +84,14 @@ a.xp-avatar-ring:focus-visible {
     max-height: calc(100dvh - 7rem);
     overflow-y: auto;
     overscroll-behavior: contain;
+
+    // It hangs from the avatar's left edge, 215px before the end of a phone's screen. A wider one (German) moves to the left by what
+    // would stand out, 100% is its own width
+    @media (max-width: 575.98px) {
+        :where(body:not(.links-as-before)) & {
+            transform: translateX(min(0px, calc(209px - 100%)));
+        }
+    }
 }
 
 // Phones and tablets (no "My profile" text): the caret is a small white chevron badge on the avatar's bottom-right

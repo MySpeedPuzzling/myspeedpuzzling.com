@@ -392,4 +392,5 @@ changing behaviour; update both when behaviour changes.
   unless ticked (§6).
 - **The puzzlers' call** (`call_plan.js`, pure, `call-while-puzzling.md`; no page of a round uses it yet): who is big, who is
   small, the steps down. Who asks for `keep` (a large picture the video service never lowers) must feed a `StepLadder`, with
-  signs of wanted pictures only.
+  signs of wanted pictures only. Heavy loss lets go of every picture, the voices come first; the large one is asked for after 10 clean
+  seconds (`second()`, fed only by the measuring page so far).

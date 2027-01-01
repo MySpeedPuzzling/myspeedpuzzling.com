@@ -6,8 +6,9 @@
  *
  * follow([{key, track}]) - the voices to watch now (a MediaStreamTrack each; `key` = whose tile it marks, e.g. a host's
  * stage id - a host heard by stage and call is one key); speaking() - the keys heard within SPEAKING_FOR_MS (words have
- * gaps); onChange() when that set changes. It measures every LEVEL_EVERY_MS only while it follows somebody, and lets go of
- * a voice that left. No DOM at import; the analysers (lounge_sound.js streamAnalysers()), the stream maker and the timers
+ * gaps); onChange() when that set changes; stretches() - from when until when each was last heard, gaps between words within
+ * it (call_plan.js: who has talked for a second, not who coughed). It measures every LEVEL_EVERY_MS only while it follows
+ * somebody, and lets go of a voice that left. No DOM at import; the analysers (lounge_sound.js streamAnalysers()), the stream maker and the timers
  * are injected (tests/online-stage-harness.mjs).
  */
 
@@ -38,6 +39,7 @@ export class VoiceActivity {
         // key → {track, stream}
         this.voices = new Map();
         this.loudAt = new Map();
+        this.loudFrom = new Map();
         this.heard = new Set();
         this.timer = null;
         this.stopped = false;
@@ -86,6 +88,11 @@ export class VoiceActivity {
         return new Set(this.heard);
     }
 
+    /** @returns {Map<string, {fromMs: number, untilMs: number}>} the last time each was heard, gaps between words within it */
+    stretches() {
+        return new Map([...this.loudAt].map(([key, untilMs]) => [key, { fromMs: this.loudFrom.get(key), untilMs }]));
+    }
+
     stop() {
         this.stopped = true;
         this.timers.clear(this.timer);
@@ -106,6 +113,7 @@ export class VoiceActivity {
         const voice = this.voices.get(key);
         this.voices.delete(key);
         this.loudAt.delete(key);
+        this.loudFrom.delete(key);
 
         if (voice?.stream) {
             try {
@@ -149,6 +157,10 @@ export class VoiceActivity {
             }
 
             if (levelHeard(level)) {
+                if (!(now - this.loudAt.get(key) <= SPEAKING_FOR_MS)) {
+                    this.loudFrom.set(key, now);
+                }
+
                 this.loudAt.set(key, now);
             }
         }

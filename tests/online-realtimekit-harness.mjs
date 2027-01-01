@@ -1598,6 +1598,37 @@ const scenarios = {
         assert.deepEqual(simulcastOf({ ...camera, producingPeerId: 'layer-2' }), asTheSdkAsks, 'nothing kept of a room left');
     },
 
+    async 'layers: "keep" asks for the large layer and the server never steps down by itself; without it the request is what it was, and a small tile stays small'() {
+        const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false } });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        const room = fakeRoom(meeting);
+        meeting.add(new FakePeer('keep-1', OTHER).produce('video'));
+        await settle();
+        const kept = { preferredRid: 'h', priorityOrdering: 'none', ridNotAvailable: 'asciibetical' };
+        const camera = { producingPeerId: 'keep-1', kind: 'video', screenShare: false };
+        const lastAsked = () => simulcastLayer(room.switched.at(-1)[1]);
+
+        list[0].camera.setSubscribed(true);
+        list[0].camera.setVideoDimensions({ width: 1280, height: 720, keep: true });
+        await settle();
+        assert.deepEqual(simulcastOf(camera), kept, 'with the first request');
+        room.videoPeerConsumerMap.set('keep-1', 'consumer-1');
+        list[0].camera.setVideoDimensions({ width: 1280, height: 720, keep: true });
+        assert.deepEqual(room.switched, [], 'the same again: nothing sent');
+
+        list[0].camera.setVideoDimensions({ width: 1280, height: 720 });
+        assert.deepEqual(lastAsked(), { preferredRid: 'h', priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' });
+        list[0].camera.setVideoDimensions({ width: 1280, height: 720, keep: true });
+        assert.deepEqual(lastAsked(), kept, 'the same size, but kept: asked for at once');
+        list[0].camera.setVideoDimensions({ width: 320, height: 180, keep: true });
+        assert.deepEqual(lastAsked(), { preferredRid: 'q', priorityOrdering: 'none', ridNotAvailable: 'asciibetical' });
+        assert.equal(room.switched.length, 3);
+        await session.leave();
+    },
+
     async 'resubscribe(): the subscription is closed for good and made anew - off and on gives the same one back for 10-15 s'() {
         const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false } });
         let list = [];

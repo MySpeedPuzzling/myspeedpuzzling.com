@@ -24,6 +24,9 @@ readonly final class NamePlace
         public null|string $leagueId = null,
         // Of a pair or team with other people's results
         public null|int $count = null,
+        // A participant's row only: hidden from the public already, and removed from the event
+        public bool $isHidden = false,
+        public bool $isRemoved = false,
     ) {
     }
 

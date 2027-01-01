@@ -11,6 +11,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\EventResultsSheet;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\ImportRankingPoints;
+use SpeedPuzzling\Web\Tests\Controller\InternalApi\InternalApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture as Cup;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -29,6 +30,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class DeletePersonNameEverywhereTest extends WebTestCase
 {
+    use InternalApiRequests;
     use ResultsImportScenario;
     use WithRankingData;
 
@@ -245,6 +247,106 @@ SQL);
 
             self::assertSame($isOneWord, $found['oneWord'], $name);
             self::assertSame([true, false], array_column($found['places'], 'theirs'), $name);
+        }
+    }
+
+    /**
+     * The internal API deletes by the name alone (docs/features/internal-api.md "A person's name"): the same places, the same result
+     */
+    public function testTheInternalApiDeletesTheNameEverywhereToo(): void
+    {
+        $this->seedEverywhere();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $onTheSheet = array_column($this->places()['places'], 'ref');
+
+        // Written in another order, as a formal request may
+        $found = $this->findByApi('QUIXOTINE, Zelda');
+        self::assertEqualsCanonicalizing($onTheSheet, array_column($found['places'], 'ref'));
+        self::assertFalse($found['oneWord']);
+        self::assertSame([], $found['deletedBefore']);
+
+        $answer = self::callInternalApi($this->browser, 'POST', '/internal-api/person-names/delete', ['name' => self::NAME, 'places' => array_column($found['places'], 'ref'), 'fingerprint' => $found['fingerprint']]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $answer['left']);
+        self::assertSame([], $this->columnsWith('quixotine'));
+        self::assertSame([], $this->columnsWith('zelda'));
+        self::assertMatchesRegularExpression('/^Hidden Puzzler [0-9A-F]{4}$/', $this->nameOf(Cup::PARTICIPANT_IVAN));
+
+        // The next request for the same person is told that it is done
+        $again = $this->findByApi(self::NAME);
+        self::assertSame([], $again['places']);
+        self::assertContains(Cup::PARTICIPANT_IVAN, array_column($again['deletedBefore'], 'participantId'));
+    }
+
+    public function testTheInternalApiDeletesOnlyWhatWasAgreedTo(): void
+    {
+        $this->seedEverywhere();
+        $found = $this->findByApi(self::NAME);
+        $partner = array_values(array_filter(array_column($found['places'], 'ref'), static fn (string $ref): bool => str_starts_with($ref, 'partner:')));
+        self::assertNotSame([], $partner);
+        $delete = fn (array $places, string $fingerprint): array => self::callInternalApi($this->browser, 'POST', '/internal-api/person-names/delete', ['name' => self::NAME, 'places' => $places, 'fingerprint' => $fingerprint]);
+
+        // Another list than the one somebody said yes to, or a place that is not on it: nothing is deleted
+        $before = $this->columnsWith('quixotine');
+        self::assertSame('changed_meanwhile', $delete($partner, 'older')['code']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('changed_meanwhile', $delete([...$partner, 'participant:' . Uuid::uuid7()->toString()], $found['fingerprint'])['code']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame($before, $this->columnsWith('quixotine'));
+
+        // One place without an event: the participant and everything else keeps the name
+        $delete($partner, $found['fingerprint']);
+        self::assertResponseIsSuccessful();
+        $guestName = $this->database->fetchOne('SELECT guest_name FROM puzzling_team_member WHERE guest_name IS NOT NULL');
+        self::assertIsString($guestName);
+        self::assertStringStartsWith('Hidden Puzzler', $guestName);
+        self::assertSame(self::NAME, $this->nameOf(Cup::PARTICIPANT_IVAN));
+    }
+
+    /**
+     * The public does not read the name, the organiser does - and the answer says where hiding does not reach
+     */
+    public function testTheInternalApiHidesTheNameAndTheOrganiserKeepsIt(): void
+    {
+        $this->seedEverywhere();
+        $found = $this->findByApi(self::NAME);
+        $canBeHidden = array_values(array_filter($found['places'], static fn (array $place): bool => $place['canBeHidden']));
+        self::assertContains('participant:' . Cup::PARTICIPANT_IVAN, array_column($canBeHidden, 'ref'));
+        $refs = array_column($canBeHidden, 'ref');
+        $hide = fn (array $places): array => self::callInternalApi($this->browser, 'POST', '/internal-api/person-names/hide', ['name' => self::NAME, 'places' => $places]);
+
+        // Nothing of a list that cannot be hidden as a whole
+        $hide(array_column($found['places'], 'ref'));
+        self::assertResponseStatusCodeSame(400);
+        self::assertNull($this->hiddenAt());
+
+        $answer = $hide($refs);
+        self::assertResponseIsSuccessful();
+        self::assertSame($refs, $answer['hidden']);
+        self::assertIsArray($answer['notHidden']);
+        $left = array_column($answer['notHidden'], 'kind');
+        self::assertNotContains('participant', $left);
+        self::assertContains('partner', $left);
+        self::assertSame(self::NAME, $this->nameOf(Cup::PARTICIPANT_IVAN));
+        $hiddenAt = $this->hiddenAt();
+        self::assertNotNull($hiddenAt);
+
+        // Sent again, nothing changes
+        $hide($refs);
+        self::assertResponseIsSuccessful();
+        self::assertSame($hiddenAt, $this->hiddenAt());
+    }
+
+    public function testTheInternalApiRefusesAnIncompleteRequest(): void
+    {
+        foreach (['find' => ['name'], 'hide' => ['name', 'places'], 'delete' => ['name', 'places', 'fingerprint']] as $action => $fields) {
+            $answer = self::callInternalApi($this->browser, 'POST', '/internal-api/person-names/' . $action);
+            self::assertResponseStatusCodeSame(400);
+            self::assertIsArray($answer['errors']);
+            self::assertEqualsCanonicalizing($fields, array_keys($answer['errors']), $action);
+
+            self::callInternalApi($this->browser, 'POST', '/internal-api/person-names/' . $action, ['name' => self::NAME], token: null);
+            self::assertResponseStatusCodeSame(401);
         }
     }
 
@@ -553,6 +655,24 @@ SQL);
         }
 
         return $found;
+    }
+
+    /**
+     * @return array{places: list<array{ref: string, kind: string, where: string, canBeHidden: bool}>, fingerprint: string, oneWord: bool, deletedBefore: list<array{participantId: string}>}
+     */
+    private function findByApi(string $name): array
+    {
+        $found = self::callInternalApi($this->browser, 'POST', '/internal-api/person-names/find', ['name' => $name]);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('participants_sheet_delete_name', (string) $this->browser->getResponse()->getContent());
+
+        /** @var array{places: list<array{ref: string, kind: string, where: string, canBeHidden: bool}>, fingerprint: string, oneWord: bool, deletedBefore: list<array{participantId: string}>} $found */
+        return $found;
+    }
+
+    private function hiddenAt(): mixed
+    {
+        return $this->database->fetchAssociative('SELECT name_hidden_at FROM competition_participant WHERE id = :id', ['id' => Cup::PARTICIPANT_IVAN])['name_hidden_at'] ?? null;
     }
 
     /**

@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 /**
- * Barcodes on several puzzles of one brand where a name ("2 of 4", "Day 7", "4-in-1") or the text on the photo of the box
+ * Barcodes on several puzzles of one brand where a name ("2 of 4", "Day 7", "Bag C", "4-in-1") or the text on the photo of the box
  * ("4 x 500", the image pipeline's box_text) says that there are several inside - or where every one of them has another
  * barcode of its own too: sold alone and in the box ("Happy Days No6"). The shared barcode alone says too little: most of
  * the ~980 on production are separate boxes, one of them 44 of them.
@@ -23,7 +23,7 @@ use SpeedPuzzling\Web\Value\PuzzleSecrecy;
  */
 readonly final class GetPuzzleBoxCandidates
 {
-    public const string NAME_SAYS_SO = 'advent|calendar|countdown|kalend|\d\s?[x×]\s?\d{2,4}|multi ?(pack|box)|box image|\d ?/ ?\d|\d of \d|\d+[- ]in[- ]\d';
+    public const string NAME_SAYS_SO = 'advent|calendar|countdown|kalend|\d\s?[x×]\s?\d{2,4}|multi ?(pack|box)|box image|\d ?/ ?\d|\d of \d|\d+[- ]in[- ]\d|\m(bag|beutel|sachet|section|abschnitt|part|teil|partie|parte) [a-j]\M|\m(bag|beutel|sachet) ?\d{1,2}\M';
 
     public function __construct(
         private Connection $database,

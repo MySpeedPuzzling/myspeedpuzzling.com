@@ -12,7 +12,8 @@ see each other", else it falls back to nobody. From the round's start until a Re
 `round.settings.callsWhilePuzzling` and `callsSinceMs`, both only when it is on, so other rounds keep their settings hash.
 
 **The answer** is a mark in `consent.given`: `{"puzzlers": true|false, "since": callsSinceMs}`, read by `OnlineCallsAnswers`
-into the people directory.
+into the people directory. Read every 3 s, so they have an index of their own
+(`online_entry_event_consent`, only the `consent.given` rows): without it every event of every entry is read.
 - No answer = no. A yes counts only if it is newer than every no on the phone's clock and did not reach the server before one.
 - `calls_while_puzzling_since` is the moment it was turned on without a break since. A Reset keeps the answers; off and on
   again asks everybody anew (another `since`); second screen to everywhere asks nobody, the same people are shown.
@@ -29,6 +30,23 @@ camera stays off (solved in advance, a round without the box picture).
 setting they are missing from the strip (also of those who have finished), the Lounge's wall, the hosts' preview of it, the
 Broadcast's Live scene and its count of cameras, even if they agreed to the Broadcast. Before the start and after their Done they
 are seen as in every round.
+
+### The question on the page (`calls_consent.js`)
+
+- **Asked once, in Get ready** ("May other puzzlers see your camera while you puzzle?", the row `calls`; in the lobby where there is no
+  "I'm ready" step). It holds "I'm ready" back no more than the other rows. Both answers look the same and are equally wide, nothing is
+  chosen in advance, and "I understand - continue" of the welcome card is never a yes.
+- **Afterwards one line with one button** (`_calls_line.html.twig`): in Get ready without the row, in the lobby, while puzzling and on
+  a second screen. It stands under Finished, so nothing above Finished moves. Not after Done: then they are seen as in every round.
+- **Less is one tap** ("Show it only to the hosts"), **more opens the question** with its full words, also in the middle of a
+  round: "Hosts and other puzzlers see your camera, also while you puzzle. They see whoever is next to you too. Hosts can show
+  it big to everybody." The page itself never asks there.
+- **Said only once the server has it**: the answer is sent at once, not through the outbox. Offline: "That did not save"
+  beside what was tapped, and the old answer stays.
+- **The server's word counts** (`callsAnswered`, `callsShown`): a second device, or the phone of the other one of a pair, may have
+  answered. Who joins a pair or team after its yes reads the same line and can take it back.
+- A yes that changes nothing (somebody of the pair or team withdrew): the button goes, and nobody is told why.
+- At a broadcast event a no also says that the Broadcast does not show the camera then.
 
 ## Which pictures (`assets/online/call_plan.js`)
 

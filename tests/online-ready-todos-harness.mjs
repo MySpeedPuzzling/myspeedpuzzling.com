@@ -25,6 +25,7 @@ Object.defineProperty(window.HTMLDialogElement.prototype, 'open', { get() { retu
 const { openQuestion, ReadyTodos, todoPlan } = await import('../assets/online/ready_todos.js');
 const { hearingHelp, TEST_NOTES, TEST_SOUND_MS, TestSound } = await import('../assets/online/sound_check.js');
 const { NO_KEY, TimelapseConsent } = await import('../assets/online/timelapse_consent.js');
+const { CallsConsent, CallsLine } = await import('../assets/online/calls_consent.js');
 const { HearHelp, LINGER_MS } = await import('../assets/online/hear_help.js');
 const { keepHostsAwake } = await import('../assets/online/hosts_awake.js');
 
@@ -105,8 +106,8 @@ function page({ api = { timelapse: async ({ consent }) => ({ kind: 'ok', data: {
     // The first copy is enough: every copy of a row is painted the same
     it.row = (name) => all.find((row) => row.dataset.competeTodo === name);
     it.tap = (name, act) => it.row(name).querySelector(`[data-todo-act="${act}"]`).click();
-    it.open = () => all.slice(0, 4).filter((row) => !row.hidden && row.querySelector('[data-todo-part="body"]')?.hidden === false).map((row) => row.dataset.competeTodo);
-    it.shown = () => all.slice(0, 4).filter((row) => !row.hidden).map((row) => row.dataset.competeTodo);
+    it.open = () => all.slice(0, 5).filter((row) => !row.hidden && row.querySelector('[data-todo-part="body"]')?.hidden === false).map((row) => row.dataset.competeTodo);
+    it.shown = () => all.slice(0, 5).filter((row) => !row.hidden).map((row) => row.dataset.competeTodo);
     it.step = () => [...it.row('sound').querySelectorAll('[data-sound-step]')].filter((step) => !step.hidden).map((step) => step.dataset.soundStep);
     // What a person reads in the row
     it.reads = (name) => {
@@ -120,6 +121,81 @@ function page({ api = { timelapse: async ({ consent }) => ({ kind: 'ok', data: {
 }
 
 const ALL = { camera: true, sound: true, emptyMat: true, timelapse: true };
+
+// ---------- who sees the camera while puzzling (calls_consent.js)
+
+const SINCE = 1_791_979_200_000;
+const CALLS_STATE = ({ calls = 'second_screen', team = null, since = SINCE, entry = { id: 'e1' }, settings = {} } = {}) => ({
+    participant: { timelapse: false, timelapseOffered: false },
+    entry,
+    team,
+    round: { id: 'r1', settings: { camera: 'required', video: true, seeEachOther: true, ...(calls === null ? {} : { callsWhilePuzzling: calls, callsSinceMs: since }), ...settings } },
+});
+
+/** The page with the question and the line under the screen: `server` is what the people answer says */
+function callsPage({ state = CALLS_STATE(), storage = memoryStorage(), fails = () => false } = {}) {
+    const clock = { now: 1_000_000 };
+    const sent = [];
+    const timers = [];
+    const it = { clock, sent, timers, state, fails, changes: 0, screen: 'checklist' };
+    it.server = { callsAnswered: null, callsShown: null, currentAsOfMs: null, listeners: 0, onChange: () => { it.server.listeners += 1; return () => { it.server.listeners -= 1; }; }, changed: () => { it.changes += 1; } };
+    document.body.innerHTML = `<div class="compete"><ol>${html.rows}</ol>${html.line}</div>`;
+    const root = document.querySelector('.compete');
+    it.calls = new CallsConsent({
+        api: { events: async (body) => { sent.push(body); return it.fails() ? { kind: 'offline' } : { kind: 'ok', data: { acks: body.events.map(({ id }) => id), refused: [] } }; } },
+        storage,
+        participantId: 'p1',
+        deviceId: 'd1',
+        people: () => it.server,
+        stamp: () => ({ clientMs: clock.now, perfMs: 1, offsetMs: 0, rttMs: 1 }),
+        changed: () => it.see(),
+        now: () => clock.now,
+        timers: { set: (task, ms) => timers.push({ task, ms }), clear: () => {} },
+    });
+    it.todos = new ReadyTodos({ root, sound: { play() {}, stop() {} }, timelapse: new TimelapseConsent({ api: {}, participantId: 'p1' }), calls: it.calls, saveHeard: () => {}, takePhoto: () => false, changed: () => it.see() });
+    it.line = new CallsLine({ root, calls: it.calls, changed: () => it.see() });
+    it.see = (screen = it.screen) => {
+        it.screen = screen;
+        it.calls.update(it.state);
+        it.todos.update({ screen, plan: { ...NOBODY, calls: screen === 'checklist' && it.calls.offered() }, heard: null, emptyMat: false, mayPhoto: false });
+        it.line.update({ screen, team: (it.state.team ?? null) !== null, asked: it.todos.shows('calls') });
+    };
+    /** The server's answer about the people, read now */
+    it.read = (answered, shown) => {
+        Object.assign(it.server, { callsAnswered: answered, callsShown: shown, currentAsOfMs: clock.now });
+        it.see();
+    };
+    it.reads = (selector) => {
+        const node = root.querySelector(selector);
+
+        if (node.hidden) {
+            return null;
+        }
+
+        const copy = node.cloneNode(true);
+        copy.querySelectorAll('[hidden]').forEach((one) => one.remove());
+
+        return copy.textContent.replace(/\s+/g, ' ').trim();
+    };
+    it.row = () => it.reads('[data-compete-todo="calls"]');
+    it.says = () => it.reads('[data-compete-calls]');
+    it.tap = async (words) => {
+        const button = [...root.querySelectorAll('button')].find((one) => one.closest('[hidden]') === null && it.textOf(one) === words);
+        assert.ok(button, `no button "${words}"`);
+        button.click();
+        await settle();
+    };
+    it.textOf = (node) => [...node.childNodes].filter((one) => one.hidden !== true).map((one) => one.textContent).join('').trim();
+
+    return it;
+}
+
+const QUESTION = 'May other puzzlers see your camera while you puzzle?';
+const EXPLAINED = 'Hosts and other puzzlers see your camera, also while you puzzle. They see whoever is next to you too. Hosts can show it big to everybody.';
+const HOSTS_ONLY = 'Only the hosts see your camera while you puzzle';
+const SHOWN = 'Hosts and other puzzlers see your camera';
+const HIDE = 'Show it only to the hosts';
+const answersOf = (sent) => sent.map(({ deviceId, events: [event] }) => [deviceId, event.type, event.roundId, event.data]);
 
 // ---------- scenarios
 
@@ -137,6 +213,9 @@ const scenarios = {
         assert.equal(rows({ camera: false, screen: 'waiting' }), 'sound');
         assert.equal(rows({ hearsHosts: false }), 'camera emptyMat timelapse', 'nobody to hear, nothing to ask');
         assert.equal(rows({ timelapse: false }), 'camera sound emptyMat');
+        assert.equal(rows({ calls: true }), 'camera calls sound emptyMat timelapse', 'who sees the camera, right after the camera');
+        assert.equal(rows({ calls: true, screen: 'waiting' }), 'sound', 'asked once: then only the line says it');
+        assert.equal(rows({ calls: true, screen: 'waiting', asksReady: false }), 'camera calls sound emptyMat timelapse', 'a round without the step asks there');
 
         for (const screen of ['countdown', 'running', 'finished', 'practice', 'welcome']) {
             assert.equal(rows({ screen, asksReady: false }), '', screen);
@@ -474,6 +553,154 @@ function helpPage() {
 
     return it;
 }
+
+Object.assign(scenarios, {
+    'the question about other puzzlers: only in a round that shows cameras while people puzzle, only to who takes part': async () => {
+        // Live video off: the phone only listens to the hosts (compete_video_basics.js onlyListens()) and shows no camera
+        const listens = CALLS_STATE({ settings: { video: false, hall: true } });
+
+        for (const state of [CALLS_STATE({ calls: null }), CALLS_STATE({ entry: null }), listens]) {
+            const it = callsPage({ state });
+            it.see();
+            assert.deepEqual([it.row(), it.says()], [null, null]);
+            assert.equal(it.server.listeners, 0, 'nothing is read for it');
+        }
+
+        const it = callsPage();
+        it.see();
+        assert.ok(it.row().startsWith(`${QUESTION} ${EXPLAINED} Yes, show it Only the hosts You can change your answer at any time.`), it.row());
+        assert.equal(it.says(), null, 'never both');
+        it.see('waiting');
+        assert.equal(it.says(), `${HOSTS_ONLY} Show it to other puzzlers`, 'not answered is a no: asked once, then only the line');
+        it.see('running');
+        assert.equal(it.says(), `${HOSTS_ONLY} Show it to other puzzlers`);
+        it.see('finished');
+        assert.equal(it.says(), null, 'seen as in every round');
+        it.state = CALLS_STATE({ calls: null });
+        it.see('running');
+        assert.deepEqual([it.says(), it.server.listeners], [null, 0], 'turned off in the middle of the round');
+    },
+
+    'a yes and taking it back: said only when the server has it, one tap to less': async () => {
+        const it = callsPage();
+        it.see();
+        it.fails = () => true;
+        await it.tap('Yes, show it');
+        assert.ok(it.row().includes('That did not save.'), it.row());
+        assert.ok(it.row().startsWith(QUESTION), 'still asked');
+        it.see('running');
+        assert.ok(it.says().startsWith(HOSTS_ONLY), it.says());
+        it.see('checklist');
+
+        it.fails = () => false;
+        it.sent.length = 0;
+        await it.tap('Yes, show it');
+        assert.deepEqual(answersOf(it.sent), [['d1', 'consent.given', 'r1', { puzzlers: true, since: SINCE }]]);
+        assert.equal(it.row(), `${SHOWN} ${HIDE}`);
+        it.see('running');
+        assert.equal(it.says(), `${SHOWN} ${HIDE}`);
+
+        // The server's shared answer may still be from before it
+        it.clock.now += 1000;
+        it.read(false, false);
+        assert.equal(it.says(), `${SHOWN} ${HIDE}`);
+        it.timers.at(-1).task();
+        assert.equal(it.changes, 1, 'asked again once it can know');
+        it.clock.now += 4000;
+        it.read(true, true);
+        assert.equal(it.says(), `${SHOWN} ${HIDE}`);
+
+        it.fails = () => true;
+        await it.tap(HIDE);
+        assert.ok(it.says().startsWith(SHOWN) && it.says().includes('That did not save.'), 'never "only the hosts" before it is so');
+        it.fails = () => false;
+        await it.tap(HIDE);
+        assert.equal(it.says(), `${HOSTS_ONLY} Show it to other puzzlers`);
+        assert.equal(answersOf(it.sent).at(-1)[3].puzzlers, false);
+    },
+
+    'a no after a yes that does not reach the server: both places go on saying that others see the camera': async () => {
+        const it = callsPage();
+        it.read(true, true);
+        it.fails = () => true;
+
+        for (const [screen, says] of [['checklist', it.row], ['waiting', it.says], ['running', it.says], ['second_screen', it.says]]) {
+            it.see(screen);
+            await it.tap(HIDE);
+            assert.equal(says(), `${SHOWN} ${HIDE} That did not save. Check your connection and try again.`, screen);
+        }
+
+        it.see('checklist');
+        it.fails = () => false;
+        await it.tap(HIDE);
+        assert.equal(it.row(), `${HOSTS_ONLY} The Broadcast doesn't show it either Show it to other puzzlers`);
+    },
+
+    'a no becomes a yes only after its words were read': async () => {
+        const it = callsPage();
+        it.see();
+        await it.tap('Only the hosts');
+        assert.equal(it.row(), `${HOSTS_ONLY} The Broadcast doesn't show it either Show it to other puzzlers`, 'the event is broadcast here');
+        it.sent.length = 0;
+        await it.tap('Show it to other puzzlers');
+        assert.ok(it.row().includes(EXPLAINED), it.row());
+
+        it.see('running');
+        await it.tap('Show it to other puzzlers');
+        assert.ok(it.says().startsWith(`${HOSTS_ONLY} ${QUESTION} ${EXPLAINED}`), it.says());
+        assert.equal(it.sent.length, 0, 'nothing sent yet');
+        await it.tap('Only the hosts');
+        assert.equal(it.says(), `${HOSTS_ONLY} Show it to other puzzlers`, 'closed again');
+        await it.tap('Show it to other puzzlers');
+        it.fails = () => true;
+        await it.tap('Yes, show it');
+        assert.equal(it.says().split('That did not save.').length, 2, 'said once, under the answers');
+        assert.ok(it.says().endsWith('try again. You can change your answer at any time.'), it.says());
+        it.fails = () => false;
+        await it.tap('Yes, show it');
+        assert.equal(it.says(), `${SHOWN} ${HIDE}`);
+    },
+
+    'another device, another evening, another pair: the server says it, and what was kept never counts for another question': async () => {
+        const storage = memoryStorage();
+        const it = callsPage({ storage });
+        it.see();
+        await it.tap('Yes, show it');
+
+        const again = callsPage({ storage });
+        again.see();
+        assert.equal(again.row(), `${SHOWN} ${HIDE}`, 'a reload does not ask again while the names load');
+        again.read(true, false);
+        assert.ok(again.row().startsWith(HOSTS_ONLY), 'taken back on the second screen');
+
+        for (const state of [CALLS_STATE({ since: SINCE + 60_000 }), CALLS_STATE({ team: { id: 't1' } })]) {
+            const other = callsPage({ storage, state });
+            other.see();
+            assert.ok(other.row().startsWith(QUESTION), other.row());
+        }
+    },
+
+    'a pair or team: the own people see it either way, and a yes that changes nothing says only who sees it': async () => {
+        const it = callsPage({ state: CALLS_STATE({ team: { id: 't1' } }) });
+        it.see();
+        assert.ok(it.row().includes('Yes, show it Only the hosts and my team You can change your answer at any time.'), it.row());
+        await it.tap('Yes, show it');
+        it.see('running');
+        it.clock.now += 5000;
+        it.read(true, false);
+        assert.equal(it.says(), 'Only the hosts and your team see your camera while you puzzle', 'no button that does nothing, and not why');
+        it.see('checklist');
+        assert.ok(!it.row().includes('Show it to other puzzlers'), it.row());
+    },
+
+    'who joins a pair after it said yes reads before the start that others see them, with the way out': async () => {
+        const it = callsPage({ state: CALLS_STATE({ team: { id: 't1' } }) });
+        it.read(true, true);
+        assert.equal(it.row(), `${SHOWN} ${HIDE} and my team`);
+        it.see('waiting');
+        assert.equal(it.says(), `${SHOWN} ${HIDE} and my team`);
+    },
+});
 
 const results = {};
 

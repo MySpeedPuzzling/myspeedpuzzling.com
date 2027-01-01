@@ -162,6 +162,14 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
         self::change($onlineRound, ['participantsSeeEachOther' => true]);
         self::assertSame($before, $this->hash($onlineRound));
         self::assertNull($onlineRound->callsWhilePuzzlingSince);
+
+        // Live video off: the phone only listens to the hosts, so nobody is asked about a camera it never shows
+        $onlineRound->changeCallsWhilePuzzling(OnlineCallsWhilePuzzling::SecondScreen, $now);
+        self::change($onlineRound, ['videoEnabled' => false]);
+        $listens = OnlineParticipantSettings::of($onlineRound)->toArray();
+        self::assertTrue($onlineRound->puzzlersOnlyListen());
+        self::assertSame([false, true], [$listens['video'], $listens['hall'] ?? null]);
+        self::assertArrayNotHasKey('callsWhilePuzzling', $listens);
     }
 
     public function testWhatNoPhoneUsesNeverChangesTheHash(): void

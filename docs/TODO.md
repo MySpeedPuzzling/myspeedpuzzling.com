@@ -148,9 +148,9 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
 
-- [ ] The round that shows cameras while people puzzle (`settings.callsWhilePuzzling`): ask again whoever agreed before it was on, before the
-  start and never in the middle of a run. Whoever has not agreed to the wide sentence keeps the old agreement, and their camera is
-  not shown to other puzzlers (decided 2026-12-29)
+- [ ] Letters at 200 % on a phone: in German "Ausblenden" of the live results leaves the screen on the right
+- [ ] Letters at 200 % on a phone: the words of Get ready stand in a very narrow column beside the tick - under it they would have
+  the card's whole width
 - [ ] The hosts see who said "I hear it" and who said "I hear nothing" (today the answer stays on the device)
 - [ ] On a computer the dashed frame of Get ready stands around the whole camera column, not around the picture in it
 - [ ] A phone held sideways while puzzling: the own camera's picture stands in the middle of the whole page's height (`.compete-camera` stretches beside the panels under Finished), so most of what is on the screen is black - keep it as high as the screen (seen in the walk of #2104)

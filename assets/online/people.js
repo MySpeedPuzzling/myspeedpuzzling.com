@@ -153,6 +153,10 @@ export class PeopleDirectory {
         this.cameraHostsOnly = null;
         // The round is without the box picture and not over: nobody's table is shown yet - the page says why
         this.camerasAfterRound = false;
+        // A round that shows cameras while people puzzle: this person (or their pair or team) answered whether they are seen
+        // then, and whether they are - null: no such round, or not read yet (calls_consent.js)
+        this.callsAnswered = null;
+        this.callsShown = null;
         // Since when a newer answer is wanted (null: the one held is current), when one was asked for during the read under
         // way, the timer that tells the listeners that it is too old for the strip, and whether they were told
         this.wantedSinceMs = null;
@@ -598,8 +602,8 @@ export class PeopleDirectory {
         this.notBefore = this.now() + Math.max(wait, asked);
     }
 
-    take({ people, hosts, self = null, cameraHostsOnly = null, camerasAfterRound = false }, wasOld = false) {
-        const answer = JSON.stringify([people, hosts, self, cameraHostsOnly, camerasAfterRound]);
+    take({ people, hosts, self = null, cameraHostsOnly = null, camerasAfterRound = false, callsAnswered = null, callsShown = null }, wasOld = false) {
+        const answer = JSON.stringify([people, hosts, self, cameraHostsOnly, camerasAfterRound, callsAnswered, callsShown]);
         // Back after failing reads: the page may say the names again, the strip is whole again
         const changed = answer !== this.answer || this.wasFailing === true || wasOld;
         this.wasFailing = false;
@@ -607,6 +611,8 @@ export class PeopleDirectory {
         this.self = typeof self === 'string' ? self.toLowerCase() : null;
         this.cameraHostsOnly = typeof cameraHostsOnly === 'string' && cameraHostsOnly !== '' ? cameraHostsOnly : null;
         this.camerasAfterRound = camerasAfterRound === true;
+        this.callsAnswered = typeof callsAnswered === 'boolean' ? callsAnswered : null;
+        this.callsShown = typeof callsShown === 'boolean' ? callsShown : null;
 
         if (changed) {
             const valid = people.filter((person) => typeof person?.id === 'string' && typeof person.name === 'string');

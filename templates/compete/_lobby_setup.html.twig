@@ -16,8 +16,8 @@
     <h2 class="compete-lobby-setup__title" id="compete-lobby-setup-title">{{ 'compete.lobby.setup_title'|trans }}</h2>
     <div class="compete-get-ready">
         <ol class="compete-todos">
-            {% for name in ['camera', 'sound', 'emptyMat', 'timelapse'] %}
-                {{ include('compete/_todo_row.html.twig', {name: name, place: 'lobby'}, with_context = false) }}
+            {% for name in video is defined and video is not null ? ['camera', 'calls', 'sound', 'emptyMat', 'timelapse'] : ['camera', 'sound', 'emptyMat', 'timelapse'] %}
+                {{ include('compete/_todo_row.html.twig', {name: name, place: 'lobby', broadcast_line: broadcast_line ?? false}, with_context = false) }}
             {% endfor %}
         </ol>
         <div data-compete-show="lobbyChecks" hidden>

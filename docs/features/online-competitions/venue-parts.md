@@ -384,6 +384,7 @@ with an answer folds and the next one opens; a tapped line opens itself. **None 
 | Line | Answers | Kept |
 |---|---|---|
 | Camera | works by itself (frame, switch camera) | - |
+| "May other puzzlers see your camera while you puzzle?", only in a round with `settings.callsWhilePuzzling` | "Yes, show it" / "Only the hosts" (a pair or team: "Only the hosts and my team") | server (`calls_consent.js`, call-while-puzzling.md "The question on the page") |
 | "Can you hear us?" | a test sound, then "I hear it" / "I hear nothing" (what to try on this device, "Try again") | `progress.heard` on the device: true, false, null = not asked |
 | Photo of the empty mat, optional | "Take the photo" | as before |
 | "A time-lapse of your puzzle?" | "Yes, make one" / "No thanks", nothing chosen in advance | yes: server; no: on the device, by participant (`timelapse_consent.js`) |
@@ -402,9 +403,9 @@ with an answer folds and the next one opens; a tapped line opens itself. **None 
   After "I hear nothing" nobody is told, so nothing is promised: the same tips and "Try again".
 - **Who can watch the camera** stands above the list and says only what is true for the round shown (`compete_flow.js`
   `cameraWatchers()`, texts `compete.checklist.watched_*`): the hosts; with "Participants see each other" also the others,
-  before the start (the strip) and once they have finished (the wall). A third sentence, "also while they puzzle", is only
-  for a round whose state says `settings.callsWhilePuzzling` - no round does yet. The change that brings that setting must
-  ask again whoever agreed before it was on (before the start, never in the middle of a run: the photos are the evidence).
+  before the start (the strip) and once they have finished (the wall). A round with `settings.callsWhilePuzzling` says
+  "also while you puzzle" and asks everybody, also whoever agreed before it was on: before the start, never in the middle of a
+  run (the photos are the evidence).
 - The tip names the charger and Do Not Disturb.
 - The hosts' pages (control room, Stage) keep their screen on (`hosts_awake.js`).
 - Tests: `OnlineReadyTodosScriptTest` + `online-ready-todos-harness.mjs`.

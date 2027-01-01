@@ -402,7 +402,8 @@ changing behaviour; update both when behaviour changes.
   running solve (`AdvanceRunGoing`); another try counts from its code on. A released result carries `result_solved_offline_at`
   (label "Solved offline", never ranked by, set only by the release); giveaways leave people who only solved offline out
   unless ticked (§6).
-- **The puzzlers' call** (`call_plan.js`, pure, `call-while-puzzling.md`; no page of a round uses it yet): who is big, who is
+- **The puzzlers' call** (`call_plan.js`, pure, `call-while-puzzling.md`; no page of a round draws it yet; the setting, the
+  question in Get ready and who is shown do: `OnlineCallsAnswers`, `calls_consent.js`; no answer = no): who is big, who is
   small, the steps down. Who asks for `keep` (a large picture the video service never lowers) must feed a `StepLadder`, with
   signs of wanted pictures only. Heavy loss lets go of every picture, the voices come first; the large one is asked for after 10 clean
   seconds (`second()`, fed only by the measuring page so far).

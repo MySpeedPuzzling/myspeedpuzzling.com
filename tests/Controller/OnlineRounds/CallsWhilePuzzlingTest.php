@@ -180,6 +180,32 @@ final class CallsWhilePuzzlingTest extends WebTestCase
     }
 
     /**
+     * Who comes to a pair after it said yes is filmed by the same phone and was never asked: their page is told that others see
+     * them, so it shows them that line and the button that takes it back - and theirs counts for the pair
+     */
+    public function testWhoJoinsThePairAfterItsYesIsToldAndCanTakeItBack(): void
+    {
+        $this->pair([self::NORA]);
+        $this->answer(self::NORA, true, '11:40:00');
+        $own = $this->people(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        self::assertSame([false, false], [$own['callsAnswered'] ?? null, $own['callsShown'] ?? null], 'still alone');
+
+        $team = $this->database->fetchOne('SELECT team_id FROM competition_participant_round WHERE participant_id = :id AND round_id = :round', ['id' => self::NORA, 'round' => self::ROUND]);
+        $this->database->executeStatement('UPDATE competition_participant_round SET team_id = :team WHERE participant_id = :id AND round_id = :round', ['team' => $team, 'id' => self::ARTHUR, 'round' => self::ROUND]);
+        $own = $this->people(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        self::assertSame([true, true], [$own['callsAnswered'] ?? null, $own['callsShown'] ?? null]);
+
+        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_ANONYMOUS, 'events'), ['deviceId' => 'arthurs-phone', 'events' => [[
+            'id' => Uuid::uuid7()->toString(),
+            'type' => 'consent.given',
+            'clientMs' => self::ms('2026-10-14 11:59:00'),
+            'data' => ['puzzlers' => false, 'since' => self::ms(self::SINCE)],
+        ]]]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $this->seenByOlivia());
+    }
+
+    /**
      * A no takes the camera off every page at once; a yes and a no nobody notices wait for the pages' own next read -
      * 150 answers before the start would make 150 pages read 150 times
      */

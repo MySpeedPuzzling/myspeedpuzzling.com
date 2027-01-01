@@ -16,6 +16,9 @@ export default class extends Controller {
 
     static AT_ONCE = 5;
 
+    // What was typed since the name got the focus. Null: somebody was chosen, the list is closed
+    wanted = null;
+
     connect() {
         // The keyboard comes after the list
         this.onKeyboard = () => this.lift();
@@ -37,15 +40,24 @@ export default class extends Controller {
 
     async open({ currentTarget }) {
         this.field = currentTarget;
+        // A name that stands there already hides nobody: a tap on a person takes its place
+        this.wanted = '';
         this.show();
         this.loading ??= this.load();
         await this.loading;
         this.show();
     }
 
+    /** One more tap into the name that has the focus */
+    openAgain(event) {
+        if (this.field !== event.currentTarget || this.list?.hidden) {
+            this.open(event);
+        }
+    }
+
     typed({ currentTarget }) {
         this.field = currentTarget;
-        delete currentTarget.dataset.picked;
+        this.wanted = plain(currentTarget.value);
         this.show();
     }
 
@@ -73,11 +85,9 @@ export default class extends Controller {
             return;
         }
 
-        const wanted = plain(this.field.value);
-        const other = this.fieldTargets.find((field) => field !== this.field);
-        const isOnOtherSide = ({ name, playerId }) => (playerId ? playerId === other?.dataset.playerId : other?.value === name);
-        const offered = 'picked' in this.field.dataset ? [] : this.people
-            .filter((line) => plain(line.dataset.text).includes(wanted) && !isOnOtherSide(line.querySelector('button').dataset))
+        const stands = ({ name, playerId }) => this.fieldTargets.some((field) => (playerId ? field.dataset.playerId === playerId : field !== this.field && field.value === name));
+        const offered = this.wanted === null ? [] : this.people
+            .filter((line) => plain(line.dataset.text).includes(this.wanted) && !stands(line.querySelector('button').dataset))
             .slice(0, this.constructor.AT_ONCE);
         // Only they stand in the list: the lines between them are drawn from one to the next
         this.list.replaceChildren(...offered);
@@ -119,19 +129,20 @@ export default class extends Controller {
         field.value = [...name].slice(0, field.maxLength).join('').trim();
         // The names stand in the time limit, too
         field.dispatchEvent(new Event('input', { bubbles: true }));
-        field.dataset.picked = '';
 
         if (playerId !== undefined) {
             field.dataset.playerId = playerId;
         }
-
-        this.show();
 
         if (this.hasFinger()) {
             field.blur();
         } else {
             giveFocus(field);
         }
+
+        // After the focus, which opens the list
+        this.wanted = null;
+        this.show();
     }
 
     hasFinger() {

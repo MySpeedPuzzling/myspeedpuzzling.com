@@ -74,7 +74,7 @@ Side 0 is the lower or left half, blue; side 1 the upper or right one, amber. `b
 Two names, both may stay empty. Whoever is signed in stands on the blue side by name, and that name is their account.
 
 **The people one puzzles with** open under a name at the first touch of it, for whoever is signed in: face, name, "3× together", five at a time, less
-with every letter. A tap puts that account on that side, and only so does "Our games" have a score "3 : 2" and the other one the game, too.
+with every letter. A name that stands there already hides nobody: whoever is tapped takes its place. A tap puts that account on that side, and only so does "Our games" have a score "3 : 2" and the other one the game, too.
 
 - **Who is offered** is the stopwatch's "Who is solving with you?" (`StopwatchPeopleSuggestions`), so a block, an archived pair and the order are the
   same. Without teams (a side is one field here) and without the search. A player whose profile is hidden from the reader is left out: the game
@@ -110,7 +110,7 @@ pictures): the first one. Slept or hidden: the longer of the two. Loaded again: 
   the finger has to come down after it was there).
 - **The one button stops both clocks from the moment it is touched.** The window turns to whoever is on turn.
 - Side by side the window lies under both times, 24 px above the halves' lower edge; where it would cover them, in the middle.
-- Words shrink until they fit, never under 14 px; then the pieces and seconds go. They are never cut (a name has two lines).
+- Words shrink until they fit, never under 14 px (pixels, a `rem` grows with the letters of a browser); then the pieces and seconds go. They are never cut (a name has two lines).
 - Whose turn it is: the filled half, thick numbers, the words. The colour is never alone; blue has a circle, amber a triangle.
 - Blue carries white words, amber always the dark ones: `$chess-blue…`, `$chess-amber…` (`_variables.scss`), for this page only.
 - Above and below with the upper half turned round; wider than high: left and right. "Side by side" turns nothing round.

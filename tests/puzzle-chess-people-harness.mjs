@@ -144,6 +144,19 @@ const scenarios = {
         window.document.dispatchEvent(new window.Event('turbo:before-cache'));
         assert.equal(window.document.querySelector('ul.swp-list'), null);
     },
+    'a name that stands there hides nobody, and the one who is tapped takes its place': async () => {
+        await touch(0);
+        assert.equal(names(0).length, 5);
+        await pick(0, 'Tom');
+        assert.deepEqual([field(0).value, names(0)], ['Tom', []]);
+        field(0).click();
+        await moment();
+        assert.deepEqual(names(0), ['Éva', 'Grandma', 'Player 1', 'Player 2', 'Player 3']);
+        await pick(0, 'Éva');
+        assert.deepEqual([field(0).value, names(0)], ['Éva', []]);
+        await type(0, 'Év');
+        assert.deepEqual([names(0), field(0).dataset.playerId], [['Éva'], undefined]);
+    },
     'a guest is a name': async () => {
         await touch(1);
         await pick(1, 'Grandma');

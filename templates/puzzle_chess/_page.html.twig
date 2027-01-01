@@ -62,7 +62,7 @@
                         <span class="puzzle-chess-sign puzzle-chess-sign--{{ loop.first ? 'blue' : 'amber' }}" aria-hidden="true"></span>
                         <input type="text" class="form-control" id="puzzle-chess-name-{{ loop.index0 }}" maxlength="40" enterkeyhint="{{ loop.first ? 'next' : 'done' }}"
                                placeholder="{{ colour }}" value="{{ loop.first ? me.name|default('') }}"
-                               data-puzzle-chess-target="name" data-action="input->puzzle-chess#nameTyped{{ offers_people ? ' focus->puzzle-chess-people#open input->puzzle-chess-people#typed' }}"{{ offers_people ? ' data-puzzle-chess-people-target="field"' }}>
+                               data-puzzle-chess-target="name" data-action="input->puzzle-chess#nameTyped{{ offers_people ? ' focus->puzzle-chess-people#open click->puzzle-chess-people#openAgain input->puzzle-chess-people#typed' }}"{{ offers_people ? ' data-puzzle-chess-people-target="field"' }}>
                     </div>
                 </div>
             {% endfor %}

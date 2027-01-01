@@ -40,6 +40,23 @@
 .puzzle-chess-player {
     margin-bottom: 1rem;
     scroll-margin-top: calc(var(--header-height, 101px) + .5rem);
+
+    // Large letters on a phone (a `rem` is as large as they are): the sign beside the label, the name has the whole line
+    @media (max-width: 15rem) {
+        position: relative;
+
+        > .field-label {
+            padding-left: 2.25rem;
+        }
+
+        .puzzle-chess-sign {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1.75rem;
+            height: 1.75rem;
+        }
+    }
 }
 
 .puzzle-chess-player-line {
@@ -199,7 +216,7 @@
 
 .puzzle-chess-half {
     --side-word: #{$ink};
-    --smallest: calc(.875rem / var(--letters-seen, 1)); // no line is ever smaller to the eye
+    --smallest: calc(14px / var(--letters-seen, 1)); // no line is ever smaller to the eye. In pixels: a `rem` grows with the letters
 
     position: relative;
     display: grid;
@@ -402,10 +419,10 @@
 [data-halves="rows"]:is([data-stage="finished"], [data-stage="out"]) > .puzzle-chess-middle {
     flex-wrap: wrap;
     gap: .5rem;
-    padding-inline: 3.25rem .75rem;
+    padding-inline: 52px 12px; // large letters need the room themselves
 
     > .btn {
-        padding-inline: .875rem; // German on the narrowest phone
+        padding: min(.625rem, 10px) 14px; // German on the narrowest phone
     }
 
     // In the middle of what is left, "Save" at the end
@@ -416,11 +433,11 @@
 
 .puzzle-chess-close {
     position: absolute;
-    left: .375rem;
-    top: calc(50% - 1.5rem);
+    left: 6px;
+    top: calc(50% - 24px);
     display: grid;
-    width: 3rem;
-    height: 3rem;
+    width: 48px;
+    height: 48px;
     place-items: center;
     border: 0;
     border-radius: 50%;
@@ -617,6 +634,10 @@
 .chess-kept {
     max-width: 34rem;
     margin: 0 auto 2rem;
+}
+
+.chess-kept .nothing-here-text {
+    text-wrap: balance;
 }
 
 .chess-kept-done {

@@ -373,7 +373,7 @@ final class PairsAndTeamsControllerTest extends WebTestCase
 
         $this->assertResponseRedirects();
         $browser->followRedirect();
-        $this->assertSelectorTextContains('body', "You can't put this pair or team together ahead. Add a time with them and it shows up here by itself.");
+        $this->assertSelectorTextContains('body', "You can't put this pair or team together ahead. Add a solve with them and it shows up here by itself.");
         $this->assertSelectorTextNotContains('body', '#PLAYER2');
     }
 

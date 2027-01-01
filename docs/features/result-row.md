@@ -144,5 +144,6 @@ A few results in a narrow place are the row of the puzzle lists at every width, 
 - The solves of the calendar's month and of its chosen day (`activity_calendar/_solve.html.twig`, `my-months.md`): in the month also the date, Solo / Pair / Team with the dot of the month's legend,
   the pills, the pencil beside the row. A tap opens the result.
 - "Hidden for now" (`hidden_results/_profile_block.html.twig`): its actions under the row, nothing is a link.
+- Large letters, first step (21.25rem, as in a player's results): the time goes under the puzzle's name, so no word breaks for it.
 
 Tests: `ResultTableWidthTest`, `ResultRowTest`, `RecentActivityTest`, and the profile's own (`PlayerSolvedPuzzles*Test`, `ProfileSocialTest`, `PlayerProfileRenderCharacterizationTest`).

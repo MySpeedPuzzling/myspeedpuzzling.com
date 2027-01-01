@@ -59,7 +59,7 @@ final class AssetFailureScriptTest extends WebTestCase
             'rendered' => self::RENDERED_AT,
             'webdriver' => false,
         ], $broken['beacons'][0]['payload']);
-        self::assertSame([['url' => self::CSS, 'cache' => 'reload']], $broken['refetches']);
+        self::assertSame(array_fill(0, 2, ['url' => self::CSS, 'cache' => 'reload']), $broken['refetches'], 'Asked twice before a reload');
         self::assertSame(
             ['static-v7 https://myspeedpuzzling.com/build/app.css', 'images-v7 https://myspeedpuzzling.com/build/app.css'],
             $broken['cacheDeletes'],
@@ -163,6 +163,24 @@ final class AssetFailureScriptTest extends WebTestCase
         self::assertFalse($laterBroken['beacons'][0]['payload']['retry']);
     }
 
+    /**
+     * The app's web view thinks for a moment before the next page may start. The old page's files are stopped by then, a fetch
+     * still goes through and no event says that the page is being left: a reload after the first answer showed the old page
+     * where the next one was asked for.
+     */
+    public function testOneAnswerBeforeTheNextPageStartsIsNoReasonToReload(): void
+    {
+        [$left, $laterBroken] = $this->loadsOf('answered once, then the next page starts');
+
+        self::assertSame(0, $left['reloads']);
+        self::assertSame([], $left['beacons']);
+        self::assertFalse($left['historyMarked']);
+        self::assertSame(['static-v7 ' . self::CSS, 'images-v7 ' . self::CSS], $left['cacheDeletes']);
+
+        self::assertSame(1, $laterBroken['reloads']);
+        self::assertFalse($laterBroken['beacons'][0]['payload']['retry']);
+    }
+
     public function testAnAnswerThatComesAfterThePageWasLeftChangesNothing(): void
     {
         [$load] = $this->loadsOf('left while the file is on its way');
@@ -191,7 +209,7 @@ final class AssetFailureScriptTest extends WebTestCase
     {
         [$load] = $this->loadsOf('line gone for a moment');
 
-        self::assertCount(2, $load['refetches']);
+        self::assertCount(3, $load['refetches']);
         self::assertSame(1, $load['reloads']);
         self::assertCount(1, $load['beacons']);
         self::assertSame('intact', $load['beacons'][0]['payload']['refetch']);
@@ -303,17 +321,21 @@ final class AssetFailureScriptTest extends WebTestCase
                 ['name' => 'network down', ...$scenario, 'network' => [], 'loads' => [$broken, $broken]],
                 ['name' => 'line gone for a moment', ...$scenario, 'network' => [self::CSS => [$unreachable, self::NETWORK[self::CSS]]], 'loads' => [$broken]],
                 ['name' => 'left for the next page', ...$scenario, 'cached' => [self::CSS], 'network' => [...self::NETWORK, self::CSS => [$unreachable, self::NETWORK[self::CSS]]], 'loads' => [
-                    [...$broken, 'events' => [['type' => 'pagehide', 'after' => 0]]],
+                    [...$broken, 'events' => [['type' => 'pagehide', 'afterRefetches' => 1]]],
+                    [...$broken, 'failing' => [['url' => self::JS, 'via' => 'error']]],
+                ]],
+                ['name' => 'answered once, then the next page starts', ...$scenario, 'cached' => [self::CSS], 'network' => [...self::NETWORK, self::CSS => [self::NETWORK[self::CSS], $unreachable]], 'loads' => [
+                    [...$broken, 'events' => [['type' => 'pagehide', 'afterRefetches' => 2]]],
                     [...$broken, 'failing' => [['url' => self::JS, 'via' => 'error']]],
                 ]],
                 ['name' => 'left while the file is on its way', ...$scenario, 'network' => [self::CSS => [[...self::NETWORK[self::CSS], 'after' => 40]]], 'loads' => [
-                    [...$broken, 'events' => [['type' => 'pagehide', 'after' => 0]]],
+                    [...$broken, 'events' => [['type' => 'pagehide', 'afterRefetches' => 1]]],
                 ]],
                 ['name' => 'back from the back/forward cache', ...$scenario, 'network' => [self::CSS => [$unreachable, self::NETWORK[self::CSS]]], 'loads' => [
-                    [...$broken, 'events' => [['type' => 'pagehide', 'after' => 0], ['type' => 'pageshow', 'persisted' => true, 'after' => 30]]],
+                    [...$broken, 'events' => [['type' => 'pagehide', 'afterRefetches' => 1], ['type' => 'pageshow', 'persisted' => true, 'after' => 30]]],
                 ]],
-                ['name' => 'a download, the page stays', ...$scenario, 'network' => [self::CSS => [[...self::NETWORK[self::CSS], 'after' => 15], self::NETWORK[self::CSS]]], 'loads' => [
-                    [...$broken, 'events' => [['type' => 'beforeunload', 'after' => 0]]],
+                ['name' => 'a download, the page stays', ...$scenario, 'network' => [self::CSS => [[...self::NETWORK[self::CSS], 'after' => 40], self::NETWORK[self::CSS]]], 'loads' => [
+                    [...$broken, 'events' => [['type' => 'beforeunload', 'afterRefetches' => 1]]],
                 ]],
                 ['name' => 'stalled network', ...$scenario, 'network' => [self::CSS => ['status' => 'stalled']], 'loads' => [$broken]],
                 ['name' => 'lazy chunk without SRI hash', ...$scenario, 'loads' => [['via' => 'navigate', 'failing' => [['url' => self::CHUNK, 'via' => 'error']]]]],

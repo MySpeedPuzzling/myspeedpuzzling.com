@@ -31,7 +31,7 @@
            is there. A reload then cancels the page the visitor has just opened
            (the app showed "The page could not be loaded"). So `unreachable` costs
            no attempt and is asked again a few times; the reload comes only after
-           an answer, which also proves no other page is on its way. A page that is
+           two answers 1.5 s apart, which also prove no other page is on its way. A page that is
            left stops asking, and asks again when it comes back from the
            back/forward cache.
 
@@ -50,6 +50,7 @@
             var MAX_HEALS = 2;
             var MAX_REPORTS = 3;
             var ASK_AGAIN_AFTER = [3000, 12000, 30000];
+            var SECOND_LOOK_AFTER = 1500;
 
             function read(key) {
                 try { return window.sessionStorage.getItem(key); } catch (e) { return undefined; }
@@ -214,6 +215,11 @@
                     return Promise.all(batch.map(refetch));
                 }).then(function (answers) {
                     results = answers;
+
+                    return mine === round && results.indexOf('unreachable') === -1 ? secondLook(batch[0]) : null;
+                }).then(function (again) {
+                    if (again === 'unreachable') results[0] = again;
+
                     return mine === round && results.indexOf('unreachable') === -1 ? purge(false) : null;
                 }).then(function () {
                     if (mine !== round || leaving) return;
@@ -233,6 +239,17 @@
                     write('msp-asset-refetch', JSON.stringify(stored));
                     for (var j = 0; j < failures.length; j++) send(failures[j], true, '');
                     reload();
+                });
+            }
+
+            {# The web view thinks for a moment (240 ms were measured) before the next page may start: the old page's files
+               are stopped by then, yet a fetch still goes through and no event tells the page that it is being left. So
+               one answer does not prove that nobody is leaving; the same question a moment later does. #}
+            function secondLook(failure) {
+                return new Promise(function (resolve) {
+                    window.setTimeout(resolve, SECOND_LOOK_AFTER);
+                }).then(function () {
+                    return leaving ? null : refetch(failure);
                 });
             }
 

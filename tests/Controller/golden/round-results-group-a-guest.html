@@ -18,6 +18,7 @@
             var MAX_HEALS = 2;
             var MAX_REPORTS = 3;
             var ASK_AGAIN_AFTER = [3000, 12000, 30000];
+            var SECOND_LOOK_AFTER = 1500;
 
             function read(key) {
                 try { return window.sessionStorage.getItem(key); } catch (e) { return undefined; }
@@ -163,6 +164,11 @@
                     return Promise.all(batch.map(refetch));
                 }).then(function (answers) {
                     results = answers;
+
+                    return mine === round && results.indexOf('unreachable') === -1 ? secondLook(batch[0]) : null;
+                }).then(function (again) {
+                    if (again === 'unreachable') results[0] = again;
+
                     return mine === round && results.indexOf('unreachable') === -1 ? purge(false) : null;
                 }).then(function () {
                     if (mine !== round || leaving) return;
@@ -182,6 +188,14 @@
                     write('msp-asset-refetch', JSON.stringify(stored));
                     for (var j = 0; j < failures.length; j++) send(failures[j], true, '');
                     reload();
+                });
+            }
+
+                        function secondLook(failure) {
+                return new Promise(function (resolve) {
+                    window.setTimeout(resolve, SECOND_LOOK_AFTER);
+                }).then(function () {
+                    return leaving ? null : refetch(failure);
                 });
             }
 

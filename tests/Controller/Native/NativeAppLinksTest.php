@@ -124,6 +124,11 @@ final class NativeAppLinksTest extends WebTestCase
                 $attributeRoutes[] = $canonical;
             }
 
+            // A link only ever opens a page: what a form sends may share its address (joining a stopwatch by its code)
+            if ($route->getMethods() !== [] && in_array('GET', $route->getMethods(), true) === false) {
+                continue;
+            }
+
             // Every parameter filled with an id, with a token, with a player's code: any shape may be what a link pattern takes
             foreach ([self::SAMPLE_ID, self::SAMPLE_TOKEN, self::SAMPLE_STOPWATCH_CODE, self::SAMPLE_CODE] as $value) {
                 $sample = (string) preg_replace('/\{[^}]+\}/', $value, $route->getPath());

@@ -1756,11 +1756,6 @@ final class BlocklistCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', $url);
         self::assertResponseStatusCodeSame(404);
-
-        // Nor the moderators' "Needs verification" opened from it (suspicious-time-review.md "On the result itself")
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new GrantModeratorRole(self::BLOCKER));
-        $browser->request('GET', '/admin/time-verification/result/' . PuzzleSolvingTimeFixture::TIME_45_UNBOXED);
-        self::assertResponseStatusCodeSame(404);
     }
 
     /**

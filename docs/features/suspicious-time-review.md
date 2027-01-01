@@ -416,7 +416,7 @@ player; then the result again, now with its label. It says when a moderator alre
 the scan the player will read when the time waits in the queue as well.
 
 It is `MarkSolvingTimeSuspiciousDirectly` with `viaInternalApi: false`, so the queue's rules hold, on top of the result window's
-own (only a result the moderator can open themselves - not a blocked player's): a private player's time is for admins only, a case passed to the team too, an entry changed since it was opened is refused
+own (no private profile, no relay result; a moderator's own block does not count, as in the whole admin area): a private player's time is for admins only, a case passed to the team too, an entry changed since it was opened is refused
 (`seenFingerprint`), and it earns karma like a card of the queue.
 
 ## Telling the player

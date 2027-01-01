@@ -58,7 +58,8 @@ final class MarkResultTimeController extends AbstractController
         $profile = $this->retrieveLoggedUserProfile->getProfile();
         assert($profile !== null);
 
-        // Only a result this moderator can open: the window's own rules (a blocked player, a private one, a relay) - 404
+        // Only a result there is a window for (not a private player's, not a relay) - 404. The moderator's own block does not
+        // count here, as in the whole admin area (HiddenPlayers)
         $this->getPuzzleResultDetail->byTimeId($timeId, $profile->playerId);
         $time = $this->puzzleSolvingTimeRepository->get($timeId);
         TimeVerificationPrivacy::assertShownTo($this->playerRepository->get($profile->playerId), $time);

@@ -480,7 +480,7 @@
                 {% if invitation.puzzleName is not null %}<span class="stopwatch-shelf-status">{{ invitation.puzzleName }}</span>{% endif %}
                 {% if state is not null %}<span class="stopwatch-shelf-status{{ invitation.isRunning ? ' is-running' }}">{{ state }}</span>{% endif %}
             </span>
-            <span class="stopwatch-shelf-open" aria-hidden="true">{{ 'stopwatch.people.open'|trans }}<i class="bi bi-chevron-right"></i></span>
+            <span class="stopwatch-shelf-open" aria-hidden="true"><span class="stopwatch-shelf-open-word">{{ 'stopwatch.people.open'|trans }}</span><i class="bi bi-chevron-right"></i></span>
         </a>
     </li>
 {% endmacro %}

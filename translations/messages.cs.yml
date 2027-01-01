@@ -26179,8 +26179,8 @@ settings:
             'off': "Jen lidé, se kterými už si píšeš, zájemci o tvé nabídky a odpovědi na žádosti, které pošleš"
         stopwatch:
             label: "Ostatní se mnou mohou spustit stopky"
-            'on': "Když tě někdo přidá ke svým stopkám, dostaneš upozornění"
-            'off': "Upozornění nedostaneš. Na svůj seznam tě přidat mohou"
+            'on': "Když tě někdo přidá ke svým stopkám, dostaneš notifikaci"
+            'off': "Notifikaci nedostaneš. Na svůj seznam tě přidat mohou"
         photos_help: "Výchozí volba. U každého výsledku to můžeš změnit"
         partners_photos:
             label: "Ukazovat fotky od parťáků na mém profilu"

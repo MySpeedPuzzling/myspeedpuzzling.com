@@ -597,6 +597,7 @@
     font-size: .875rem;
     font-weight: 600;
     text-decoration: none;
+    white-space: nowrap; // Japanese breaks between any two characters
 
     &:hover {
         color: $ink;
@@ -606,6 +607,13 @@
     .bi {
         color: $text-soft;
         font-size: .75rem;
+    }
+}
+
+// Beside a whole sentence on a 320 px phone: the arrow alone, or German stands in five lines. The row is the link
+.stopwatch-shelf-open-word {
+    @media (max-width: 359.98px) {
+        display: none;
     }
 }
 

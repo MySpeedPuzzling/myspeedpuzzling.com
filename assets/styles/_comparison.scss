@@ -522,16 +522,10 @@ $cmp-bleed: 1rem;
     }
 }
 
-// Somebody here has a word of nine letters or more ("Wolfensberger"), and a phone's numbers would break it in the middle: the numbers
-// stand closer, and up to 375 px they go under the names at normal letters too. Everybody else's table stays one line a person
+// A word in a name too long for what the numbers leave it (_league.html.twig counts): they go under the names at normal letters too, on a
+// phone and in the side column. Everybody else's table stays one line a person
 .cmp-league--long-name {
-    @container cmp-league (max-width: 25rem) {
-        .small-table {
-            --small-table-gap: .375rem;
-        }
-    }
-
-    @include large-letters(21.5rem, cmp-league) {
+    @include large-letters(25rem, cmp-league) {
         @include cmp-league-two-storeys;
     }
 }

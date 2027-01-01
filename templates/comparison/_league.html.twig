@@ -1,12 +1,19 @@
 {# 3+ subjects: the league table - wins (fastest of the line-up on a puzzle), solved, gap (median % behind the fastest).
    With large letters its rows are two storeys (_comparison.scss) and no table rows any more, so the roles stand in the markup #}
-{# A word of nine letters or more breaks in the middle beside the numbers on a phone: then the numbers stand closer or under the names #}
-{% set long_name = false %}
+{# A long word in a name would break in the middle beside the numbers, sooner where their column names are long (Spanish). In letters, from
+   what the columns leave a name on a 360 px phone: 11 in German, 7 in Spanish. Then the numbers stand under the names #}
+{% set heads = {
+    wins: 'comparison.league.wins'|trans,
+    solved: ('comparison.league.' ~ (this.criteria.times.value == 'best' ? 'solved' : 'puzzles'))|trans,
+    gap: 'comparison.league.gap'|trans,
+} %}
+{% set longest_word = 0 %}
 {% for row in this.result.league %}
     {% for word in this.labelOf(row.subject)|replace({'-': ' '})|split(' ') %}
-        {% set long_name = long_name or word|length >= 9 %}
+        {% set longest_word = max(longest_word, word|length) %}
     {% endfor %}
 {% endfor %}
+{% set long_name = 2 * longest_word + heads|join|length >= 43 %}
 <section class="card cmp-card cmp-league{{ long_name ? ' cmp-league--long-name' }}" aria-labelledby="comparison-league-title" data-testid="comparison-league">
     <div class="cmp-card__head">
         <h2 class="part-title" id="comparison-league-title">{{ 'comparison.league.title'|trans }}</h2>
@@ -18,10 +25,10 @@
             <tr role="row">
                 <th role="columnheader" scope="col" class="cmp-league__pos">#</th>
                 <th role="columnheader" scope="col" class="cmp-league__subject">{{ ('comparison.league.subject_' ~ this.activeKind.value)|trans }}</th>
-                <th role="columnheader" scope="col">{{ 'comparison.league.wins'|trans }}</th>
+                <th role="columnheader" scope="col">{{ heads.wins }}</th>
                 {# With a try picked it counts the puzzles that have that try, not every solved one #}
-                <th role="columnheader" scope="col">{{ ('comparison.league.' ~ (this.criteria.times.value == 'best' ? 'solved' : 'puzzles'))|trans }}</th>
-                <th role="columnheader" scope="col">{{ 'comparison.league.gap'|trans }}</th>
+                <th role="columnheader" scope="col">{{ heads.solved }}</th>
+                <th role="columnheader" scope="col">{{ heads.gap }}</th>
             </tr>
         </thead>
         <tbody role="rowgroup">

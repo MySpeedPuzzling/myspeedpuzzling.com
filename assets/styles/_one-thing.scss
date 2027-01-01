@@ -18,7 +18,7 @@ $one-thing-danger: $danger-ink;
 .one-thing-icon {
     display: grid;
     place-items: center;
-    height: 72px;
+    height: calc(72px * var(--letters, 1)); // in the apps the icon grows with the letters, it lay on the title. Not in `em`: on Android that stays
     margin-bottom: .875rem;
     color: $ink;
     font-size: 68px;

@@ -429,7 +429,7 @@ html.native-keyboard-up .rr-bar-ground::before {
 // what it counts. "Spots", "pairs" and "teams" take the same room, so that the numbers stand under each other.
 // The whole card is the container, never the list itself: Chromium loses the list when "Same number" above it goes away
 .rr-choice--roomy {
-    container: rr-rounds / inline-size;
+    @include container-with-menus(rr-rounds);
 }
 
 .rr-setting--roomy {
@@ -438,7 +438,7 @@ html.native-keyboard-up .rr-bar-ground::before {
         min-width: 2.75rem;
     }
 
-    @container rr-rounds (max-width: 18.3rem) {
+    @include large-letters(18.3rem, rr-rounds, $screen: 22.4rem) {
         > .rr-setting-offered {
             grid-column: 1 / -1;
         }
@@ -502,7 +502,7 @@ html.native-keyboard-up .rr-bar-ground::before {
 // than the card has on a phone of 320 px at normal letters
 .rr-choice--roomy {
     .rr-setting-months > .fold > .fold-line {
-        @include large-letters(15.7rem, rr-rounds) {
+        @include large-letters(15.7rem, rr-rounds, $screen: 19.8rem) {
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto;
             row-gap: 0;
@@ -515,20 +515,20 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 
     .rr-setting > * {
-        @include large-letters(10rem, rr-rounds) {
+        @include large-letters(10rem, rr-rounds, $screen: 14.1rem) {
             grid-row: auto;
             grid-column: 1 / -1;
         }
     }
 
     .rr-setting > .mng-day {
-        @include large-letters(10rem, rr-rounds) {
+        @include large-letters(10rem, rr-rounds, $screen: 14.1rem) {
             justify-self: start;
         }
     }
 
     .rr-same {
-        @include large-letters(15.7rem, rr-rounds) {
+        @include large-letters(15.7rem, rr-rounds, $screen: 19.8rem) {
             > .field {
                 width: 100%;
             }

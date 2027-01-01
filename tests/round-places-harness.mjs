@@ -1,4 +1,4 @@
-// assets/controllers/round_places_controller.js in jsdom with the real Stimulus (tests/RoundPlacesScriptTest.php): the page's HTML
+// assets/controllers/round_places_controller.js in jsdom with the real Stimulus (tests/Controller/WholeTeamOrganiserControllerTest.php): the page's HTML
 // comes on stdin, printed is what each step left behind
 
 import { readFileSync } from 'node:fs';

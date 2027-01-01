@@ -6908,7 +6908,7 @@ whole_team:
         waits_alone:
             duo: "%name% hat ein Paar angemeldet, die zweite Person steht noch nicht fest."
             team: "%name% hat ein Team angemeldet, die anderen stehen noch nicht fest."
-        waits_number: "Auf der Warteliste ist das Nummer %position%."
+        waits_number: "Es steht auf Platz %position% der Warteliste."
         waits_full:
             duo: "Die Runde ist voll: Es wären %taken% von %capacity% Paaren."
             team: "Die Runde ist voll: Es wären %taken% von %capacity% Teams."

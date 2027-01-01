@@ -100,6 +100,11 @@ final class StopwatchController extends AbstractController
                 // Asked only now: the page of one's own stopwatch does not wait for it
                 $toJoin = $this->getStopwatchToJoin->byId($stopwatchId, $player->playerId);
 
+                // It runs and everybody has their own clock: the address the code led to leads on to theirs
+                if ($toJoin?->ownStopwatchId !== null) {
+                    return $this->redirectToRoute('stopwatch', ['stopwatchId' => $toJoin->ownStopwatchId]);
+                }
+
                 return $toJoin !== null ? $this->stopwatchJoinPage->show($toJoin) : $this->redirectToRoute('stopwatch');
             }
         }
@@ -112,6 +117,7 @@ final class StopwatchController extends AbstractController
             ...array_map(static fn (StopwatchDetail $stopwatch): string => $stopwatch->stopwatchId, $stopwatches),
         ]))));
         $isAlone = $activeStopwatch === null || isset($people[$activeStopwatch->stopwatchId]) === false;
+        $isSoloTime = $activeStopwatch === null || $activeStopwatch->isSoloTime(hasPeople: $isAlone === false);
 
         $secretPuzzleNotice = null;
 
@@ -126,8 +132,8 @@ final class StopwatchController extends AbstractController
             $activePuzzle = $this->getPuzzleOverview->byId($puzzleId);
 
             // The rank and the names to catch up with are for members: nobody else gets them, not even in the page's source.
-            // They are solo times, so a stopwatch for several people has none
-            if ($player->activeMembership && $isAlone) {
+            // They are solo times, so a stopwatch with one result for several people has none
+            if ($player->activeMembership && $isSoloTime) {
                 $milestones = $this->getStopwatchMilestones->forPuzzleAndPlayer($puzzleId, $player->playerId);
                 $soloTimes = $this->getStopwatchMilestones->allSoloTimesForPuzzle($puzzleId);
             }
@@ -160,9 +166,10 @@ final class StopwatchController extends AbstractController
             'hidden_puzzle_ids' => $hiddenPuzzleIds,
             'people' => $people,
             'is_alone' => $isAlone,
+            'is_solo_time' => $isSoloTime,
             'together' => $this->stopwatchTogether->isOn(),
             'live_card' => $this->platformDetector->hasBridgeComponent(PlatformDetector::LIVE_CARD_COMPONENT)
-                ? $this->stopwatchCards->forPage($player->playerId, $activeStopwatch !== null ? [...$stopwatches, $activeStopwatch] : $stopwatches, $activePuzzle, $isAlone)
+                ? $this->stopwatchCards->forPage($player->playerId, $activeStopwatch !== null ? [...$stopwatches, $activeStopwatch] : $stopwatches, $activePuzzle, $isSoloTime)
                 : null,
         ]);
     }

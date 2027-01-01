@@ -42,6 +42,7 @@ SELECT
   puzzle.pieces_count AS puzzle_pieces_count,
   manufacturer.name AS manufacturer_name,
   stopwatch.name AS stopwatch_name,
+  stopwatch.kind,
   SUM(
     (EXTRACT(EPOCH FROM (lap->>'end')::timestamp - (lap->>'start')::timestamp))
   ) AS total_seconds,
@@ -80,6 +81,7 @@ SQL;
          *     lap_count: int,
          *     stopwatch_name: null|string,
          *     prepared_at: null|string,
+         *     kind: string,
          * } $row
          */
         $row = $this->database
@@ -110,6 +112,7 @@ SELECT
   puzzle.pieces_count AS puzzle_pieces_count,
   manufacturer.name AS manufacturer_name,
   stopwatch.name AS stopwatch_name,
+  stopwatch.kind,
   SUM(
     (EXTRACT(EPOCH FROM (lap->>'end')::timestamp - (lap->>'start')::timestamp))
   ) AS total_seconds,
@@ -168,6 +171,7 @@ SQL;
              *     lap_count: int,
              *     stopwatch_name: null|string,
              *     prepared_at: null|string,
+         *     kind: string,
              * } $row
              */
 

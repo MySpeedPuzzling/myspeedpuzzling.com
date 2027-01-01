@@ -26,6 +26,10 @@ readonly final class StopwatchToJoin
         public bool $isJoined,
         public bool $isFull,
         public bool $hasSomebodyTheyBlocked,
+        // Their place on the list, null: they are not on it
+        public null|string $personId,
+        // Their own clock in it, once it has started and they have joined
+        public null|string $ownStopwatchId,
     ) {
     }
 }

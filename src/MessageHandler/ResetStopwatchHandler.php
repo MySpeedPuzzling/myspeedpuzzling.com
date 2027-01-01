@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\ResetStopwatch;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
+use SpeedPuzzling\Web\Services\StopwatchCommonStart;
 use SpeedPuzzling\Web\Services\StopwatchNews;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -22,6 +23,7 @@ readonly final class ResetStopwatchHandler
         private StopwatchRepository $stopwatchRepository,
         private StopwatchPersonRepository $stopwatchPersonRepository,
         private StopwatchNews $stopwatchNews,
+        private StopwatchCommonStart $stopwatchCommonStart,
     ) {
     }
 
@@ -40,6 +42,8 @@ readonly final class ResetStopwatchHandler
 
         if ($stopwatch->isShared()) {
             $this->stopwatchNews->tell($stopwatch, $this->stopwatchPersonRepository->withThoseGone($stopwatch), except: $player);
+        } elseif ($stopwatch->hasCommonStart()) {
+            $this->stopwatchCommonStart->withoutClock($stopwatch);
         }
 
         $this->entityManager->remove($stopwatch);

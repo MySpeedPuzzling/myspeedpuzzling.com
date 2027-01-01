@@ -1466,8 +1466,8 @@ an Android build that advertises `top-bar-lift`.
   the area under the glass (the iOS 26 scroll pocket, as in Safari 26): the compact bar of the player and puzzle pages
   and the events page's toolbar (back on a scroll up) read as one white block with the bar. Pages without a strip (the
   Hub, lists, ladders) show their content blurred under the glass.
-- **Beside tabs at the top of an iPad's window the edge is Apple's firm one** (apps 1.6.0, `GlassTopBar.settleEdge`): nothing of the page
-  shows through between the buttons and the tabs. Everywhere else, and on every iPhone, the soft one stays - [ipad.md](ipad.md)
+- **Beside tabs at the top of an iPad's window the edge is Apple's firm one** (apps 1.6.0, `GlassTopBar.settleEdge`): the page is
+  only a pale, blurred trace between the buttons and the tabs. Everywhere else, and on every iPhone, the soft one stays - [ipad.md](ipad.md)
 - **A modal's or sheet's backdrop never turns the bar's area black** (2026-12-06): the same extension took Bootstrap's
   `.modal-backdrop` / `.offcanvas-backdrop` (a fixed box docked at the top edge, opaque black dimmed by `opacity`) and
   filled the area under the glass with black at full strength - also with a translucent `rgba` colour (walked). In the

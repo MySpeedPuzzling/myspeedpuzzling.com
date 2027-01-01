@@ -30,7 +30,7 @@ version with the iPad is **released**. A TestFlight build is not that: builds up
 | **Search** | The phone's full screen with the field in the bar, and a ✕ of our own | `showsCancelButton` is ignored on an iPad ([Apple](https://developer.apple.com/documentation/uikit/uisearchbar/showscancelbutton)): without the ✕ nobody would get out | A field in the bar of every page: another navigation than the phone's |
 | **Keyboard on search** | Comes up at once | Whoever taps Search wants to type | Apple's advice to wait on an iPad without a keyboard: it is about search areas one passes through |
 | **Turning, resizing** | Every orientation, every size, live. The page stays and only gets another width: no reload, a form keeps its words | [TN3192](https://developer.apple.com/documentation/technotes/tn3192-migrating-your-app-from-the-deprecated-uirequiresfullscreen-key): `UIRequiresFullScreen` no longer opts out with the iOS 27 SDK; all orientations are asked for | `UIRequiresFullScreen` and `UIRequiresFullScreenIgnoredStartingWithVersion`: the second only matters beside the first, we have neither |
-| **The edge under the top bar** | Apple's firm one where the tabs stand at the top: nothing of the page shows through, and a thin line ends the bar (Jan, 2027-01-01) | The page's words ("Puzzle", "When") stood between our buttons and the tabs, readable, like more tabs | The system's soft one, as on the phone. It stays wherever the tabs are at the bottom: nothing but our round buttons stands in the bar there |
+| **The edge under the top bar** | Apple's firm one where the tabs stand at the top: the page is a pale, blurred trace behind it (a word right above the line can still be made out), and a thin line ends the bar (Jan, 2027-01-01) | The page's words ("Puzzle", "When") stood between our buttons and the tabs, readable, like more tabs | The system's soft one, as on the phone. It stays wherever the tabs are at the bottom: nothing but our round buttons stands in the bar there |
 | **The list behind ⋯** | Apple's own menu at the button, at every width, as on the iPhone (Jan, 2027-01-01) | The page's list is longer than the room below its button: upright its last lines lay under the tabs, on the side below the edge. Apple's finds its place | The page's list beside the button. An Android tablet and 1.5.0 on an iPad keep it in a wide window |
 | **Words for the device** | "This device" in every text of the app, in six languages | One text, right on both | The iPad's name put in by the app: a word changed in a finished sentence. A second text for the iPad: twelve more to keep |
 | **Several windows** | One for now | The menu, the look, pushes, purchases and the lock screen card each know one window (`SideMenu.shared`, `Appearance.shared`, ...). Not free, and nobody asked | Two windows: a version of its own |
@@ -96,9 +96,17 @@ signed out both ways up. With letters at 165 and 200 % the mini and the Air upri
 - **Back after turning**: no flash of the old page; the page is empty for 0.3 to 0.4 s, because the picture of the other width is taken away.
 - Notifications open where they were left, as on the phone. In a second walk of the same page the picture "top" is not its top.
 
-Built after that and not walked yet: the firm edge, Apple's menu for ⋯, both together with the dim (`TopStrip`). Unit tests only.
+A second walk the same day, with the firm edge, Apple's menu for ⋯ and the website's repairs, on the mini, in English, both ways up: the tabs, pages and scrolled
+pages, the menu, the filters and the ⋯ list (also in the bar that stays and closed by a turn) in the light and the dark look; in the light one also
+Share, Search, a half-filled form turned, the strips under the dim, opened by a finger, and ⋯ and the stopwatch at 165 and 200 %, the stopwatch in German too.
 
-Still open: everything marked **by hand** below, iPadOS 26 and 17, German, VoiceOver.
+- **The puzzle page's own small bar** (`.compact-bar`) on an upright mini: the page shows sharply between the clock and that bar, where the iPhone has a plain
+  strip. The same cause as under "The strips and the dim": the bar comes after the first touch, and WebKit looks no more. Tried with a script: told the bar's
+  colour (solid, `rgb(…)`), the app closes the strip. The website has to say it (#2626); the app needs no change.
+- **The simulator can stay light** although `simctl ui … appearance` says dark: look at Apple's Settings on it first, a restart of the simulator helps.
+
+Still open: everything marked **by hand** below, the 13" with the firm edge and Apple's menu, the other pages in German, the strip of #2626 in the app, iPadOS 26
+and 17, VoiceOver.
 
 ## To walk
 
@@ -121,7 +129,8 @@ On an iPad with iPadOS 26 and with 27, in the light and the dark look, English a
 7. The strips above and below while a window is open, opened **by a finger**. The membership page, the purchase window (sandbox), Manage subscription. The filters, a question, the ⋯ list, a photo full size
    The firm edge: scrolled pages, its line under the dim of a window, the tabs moving between top and bottom
    Apple's menu for ⋯: in a row, in a page's title and in the bar that stays; at the lower edge; at 165 and 200 %; the iPad turned while it is
-   open; with a keyboard (Enter on ⋯, arrows, Return, Escape, and the focus is at ⋯ again)
+   open. **By hand:** with a keyboard (Enter on ⋯, arrows, Return, Escape, and the focus is at ⋯ again) - a menu of Apple's own apps does not take the
+   test tool's keys on a simulator either
 8. Back after the window got another width: no flash of the old page
 9. **By hand.** A push and its tap, a quick action on the icon, a link from Mail, the widgets on the home and the lock screen, the running stopwatch's card
 10. A page of an online event (personal link, camera): only looked at, those pages stay as they are until 28 February 2027

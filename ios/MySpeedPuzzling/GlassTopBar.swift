@@ -64,7 +64,7 @@ enum GlassTopBar {
     }
 
     /// Beside the tabs at the top of an iPad's window the page's words stood between our buttons and the tabs, readable through the
-    /// system's soft edge. There the edge is Apple's firm one: nothing shows through, and a thin line ends the bar (ipad.md).
+    /// system's soft edge. There the edge is Apple's firm one: the page is a pale, blurred trace, and a thin line ends the bar (ipad.md).
     /// The tabs at the bottom, a sheet and every iPhone keep the system's own. One web view serves a whole stack and the tabs move
     /// with the window, so every screen says it again; written only when it changes
     @available(iOS 26.0, *)

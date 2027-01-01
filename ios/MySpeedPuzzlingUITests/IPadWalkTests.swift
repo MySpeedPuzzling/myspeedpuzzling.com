@@ -111,7 +111,7 @@ final class IPadWalkTests: XCTestCase {
         XCTAssertTrue(app.webViews.links.firstMatch.waitForExistence(timeout: 30), "something was found")
         sleep(2)
         bothWays("05-search-results")
-        let close = app.navigationBars.buttons.matching(NSPredicate(format: "label IN[c] {'Close', 'Cancel', 'Schließen', 'Abbrechen'}")).firstMatch
+        let close = app.navigationBars.buttons.matching(NSPredicate(format: "label ==[c] 'Close' OR label ==[c] 'Cancel' OR label ==[c] 'Schließen' OR label ==[c] 'Abbrechen'")).firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 10), "a way out, only \(app.navigationBars.allElementsBoundByIndex.map { $0.buttons.allElementsBoundByIndex.map(\.label) })")
         close.tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 5), "closed")
@@ -321,6 +321,30 @@ final class IPadWalkTests: XCTestCase {
         XCTAssertTrue(button(["Start"]).waitForExistence(timeout: 15), "fresh again")
     }
 
+    /// "Each their own time": the code for the others stands under the clock. Ends with a fresh stopwatch
+    @MainActor func test17EachTheirOwnTime() {
+        open("/en/stopwatch")
+        let named = { (words: [String]) in self.app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", words)).firstMatch }
+        guard named(["Add people"]).waitForExistence(timeout: 15) else { return XCTFail("no way to add people") }
+        named(["Add people"]).tap()
+        let each = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Each their own time'")).firstMatch
+        guard each.waitForExistence(timeout: 15) else { return XCTFail("the kinds") }
+        each.tap()
+        sleep(1)
+        shot("17-each-1-window")
+        let show = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'code'")).firstMatch
+        guard show.waitForExistence(timeout: 5) else { return XCTFail("no button for the code") }
+        show.tap()
+        sleep(6)
+        bothWays("17-each-2-code")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(3)
+        app.webViews.firstMatch.swipeUp(velocity: .slow)
+        sleep(1)
+        shot("17-each-3-code-side-below")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     /// The phone's letters are set from outside (`xcrun simctl ui <udid> content_size …`)
     @MainActor func test14LargeLetters() {
         open(Self.puzzle)
@@ -339,6 +363,31 @@ final class IPadWalkTests: XCTestCase {
                 sleep(2)
                 shot("14-\(name)-\(part)")
             }
+            app.terminate()
+        }
+    }
+
+    /// A page's own bar comes once its buttons are scrolled away, by a finger: what stands between it and the top of the screen?
+    /// At usual letters a puzzle of the test data is too short for it on the side: larger ones
+    @MainActor func test18ThePagesOwnBar() {
+        for (name, path) in [("puzzle", Self.puzzle), ("events", "/en/events")] where wanted(name) {
+            open(path)
+            for _ in 1...2 { app.webViews.firstMatch.swipeUp(velocity: .slow) }
+            sleep(2)
+            // The events page's comes back on the way up
+            if name == "events" { app.webViews.firstMatch.swipeDown(velocity: .slow); sleep(2) }
+            bothWays("18-own-bar-\(name)")
+            app.webViews.firstMatch.swipeDown(velocity: .slow)
+            app.webViews.firstMatch.swipeUp(velocity: .slow)
+            sleep(2)
+            shot("18-own-bar-\(name)-moved")
+            // Turned, a page that is now shorter stands at its top again
+            XCUIDevice.shared.orientation = .landscapeLeft
+            sleep(3)
+            for _ in 1...2 { app.webViews.firstMatch.swipeUp(velocity: .slow) }
+            sleep(2)
+            shot("18-own-bar-\(name)-side-moved")
+            XCUIDevice.shared.orientation = .portrait
             app.terminate()
         }
     }

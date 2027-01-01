@@ -126,6 +126,15 @@ Tests: `ServiceWorkerPuzzleChessCopyTest`, `PuzzleChessCopyTest`.
 
 ## The apps' whole screen
 
-A separate step: `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` and the lists bundled in `ios/` and `android/`. Without it the page is an
-ordinary screen of the app, with its bars. Tried on a phone: not yet. With it the Android app needs the room over the phone's own three buttons
-(`is-over-bar`, as the picture editor: a WebView before 144 does not say how high they are).
+**Android: yes** (`NativePathConfiguration::ANDROID_FULL_SCREEN_ROUTES`), in every installed app: they all read the server's list. The bar has only
+the way out, and that and the system's Back ask the page first (`leave-guard`). The page ends above the phone's own buttons (`is-whole-screen`;
+`is-over-bar` for a WebView before 144, which does not say how high they are, as in the picture editor). Tried on a phone: not yet.
+
+**iPhone: not yet**, there it is an ordinary screen of the app, with its bars. A page over the whole screen is alone in its stack:
+`LeaveGuardComponent.swift` holds Back only with a screen below, and the ✕ (`ModalClose.swift`) leaves without asking. The clocks would run on.
+So it waits for a ✕ that asks, and then only apps that have it may get the entry, because an older one cannot be repaired:
+
+- The list cannot tell them apart: the apps fetch it without our user agent, and the answer is one per platform, built once per release and
+  cached for everybody (`NativeConfigurationCache`).
+- The pages can. Links to the game carry a mark in the address from that version on, and the iPhone's list opens only the marked address over the
+  whole screen (as `NativePathConfiguration::AFTER_FORM`). The other way is a second list, `ios_v2.json`, that the new app asks for.

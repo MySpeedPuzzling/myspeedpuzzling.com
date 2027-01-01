@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { isPlayable, isShownTo, limitsOf, newGame, standingOf, withEntry } from '../assets/puzzle_chess/game.js';
 import { forgetGame, keepGame, KEY, readGame } from '../assets/puzzle_chess/kept_game.js';
 import { askForCopy } from '../assets/puzzle_chess/offline_copy.js';
+import { isTooOld, sendGame } from '../assets/puzzle_chess/send_game.js';
 import { Stretch } from '../assets/puzzle_chess/stretch.js';
 import { clockText, faces, limitText } from '../assets/puzzle_chess/words.js';
 
@@ -181,6 +182,28 @@ const scenarios = {
         const mine = newGame('x', [side(''), side('')], 'me');
         assert.deepEqual([isShownTo(mine, 'me'), isShownTo(mine, 'other')], [true, false]);
         assert.equal(isShownTo(newGame('x', [side(''), side('')]), 'other'), true, 'started by nobody');
+    },
+    'a finished game on its way: only ok: true lets it go': async () => {
+        const game = { ...newGame('x', [side('Anna'), side('Tom')], 'me'), startedAtMs: 5, isWaiting: true };
+        const sent = [];
+        const answered = (answer) => sendGame(async (address, request) => { sent.push([address, request]); return answer(); }, '/there', game);
+        const json = (status, body) => () => new Response(JSON.stringify(body), { status });
+
+        assert.deepEqual(await answered(json(200, { ok: true, puzzleLeftOut: false })), { state: 'kept', puzzleLeftOut: false });
+        assert.deepEqual(await answered(json(200, { ok: true, puzzleLeftOut: true })), { state: 'kept', puzzleLeftOut: true });
+        assert.equal((await answered(() => new Response('<html>Sign in', { status: 200 }))).state, 'later', 'a page is no yes');
+        assert.equal((await answered(() => ({ type: 'opaqueredirect', status: 0 }))).state, 'signIn');
+        for (const status of [409, 422]) assert.equal((await answered(json(status, { ok: false }))).state, 'refused', String(status));
+        for (const status of [404, 429, 500, 503]) assert.equal((await answered(json(status, { ok: false }))).state, 'later', String(status));
+        assert.equal((await answered(() => { throw new TypeError('offline'); })).state, 'later');
+
+        const [address, { method, body, redirect }] = sent[0];
+        assert.deepEqual([address, method, redirect], ['/there', 'POST', 'manual']);
+        assert.deepEqual(Object.keys(JSON.parse(body)), ['v', 'id', 'startedAtMs', 'puzzleId', 'sides', 'entries'], 'nothing that is only for the phone');
+    },
+    'thirty days on the phone, not more': () => {
+        const day = 24 * 60 * 60 * 1000;
+        assert.deepEqual([isTooOld({ startedAtMs: 0 }, 30 * day), isTooOld({ startedAtMs: 0 }, 30 * day + 1), isTooOld({ startedAtMs: null }, 99 * day)], [false, true, false]);
     },
     'the service worker is asked to keep the page, where there is one': async () => {
         const asked = [];

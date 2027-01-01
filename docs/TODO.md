@@ -492,6 +492,8 @@ On both phones with an app 1.4.0:
 - [ ] After 28 February: check-in gets `checkin` in `event_manage/more`, `event_manage/overview` and `events/_manage_items`, a team in
   `standing/_public_table` and `_stages_table` (the embeds print them) gets `team`, the participants in
   `official_results/_round_tool_links` and `seating/round_seating` get `participants`; the places leave `OwnIconMeaningsTest`
+- [ ] After 28 February: the page a competitor opens at an event says "device" as every other page does: `competitor_page.proposal.offline`,
+  `.sign_in_again`, `.reload` and `time_proposal.reason.clock_ahead`, 6 languages (translations.md)
 - [ ] After 28 February: no grey 0 on the letter of the phone's header on those pages either: `#messages-number` under `links-as-before`
   in `app.scss` goes
 - [ ] After 28 February: the pages of online events get the ring in the button too: `body.links-as-before` in `assets/sending.js`, `inMiddle` in

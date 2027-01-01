@@ -100,7 +100,8 @@ private struct IslandSide: View {
     var body: some View {
         VStack(alignment: alignment == .trailing ? .trailing : .leading, spacing: 0) {
             Text(verbatim: side.label ?? "").font(.system(size: 13)).opacity(0.85).lineLimit(1).minimumScaleFactor(0.7)
-            LiveCardValue(side: side, alignment: alignment)
+            // Beside the camera a long table's name has no room in one line
+            LiveCardValue(side: side, alignment: alignment, lines: 2)
                 .font(.system(size: size, weight: .semibold, design: .rounded))
                 .minimumScaleFactor(0.6)
         }

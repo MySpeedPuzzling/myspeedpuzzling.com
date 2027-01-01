@@ -267,6 +267,9 @@ Apps 1.6.0. A Live Activity in the widget extension; no capability in Apple's de
 - **One look, navy with light words, on every phone.** iOS keeps the ground (`activityBackgroundTint`) of the look a card was made in and draws
   its words in the lock screen's: on a light phone a new card was white on white until its first change (iOS 27.2). So the colours are fixed,
   the ground is drawn with the words, and nothing in the card asks for the look (`testACardIsTheSameInBothLooks`).
+- **Table, time and button are never cut** (`WholeValue`, `LiveCardSides`). "Grande salle B14" pushed the time to the round off the card: where both
+  sides do not fit, the small side's label shrinks a little, then the big letters, then the label is shortened. Beside the button it is the title.
+  In the Dynamic Island a long table takes two lines. Where everything fits nothing changes (`testShortNamesAreDrawnAsTheyWere`).
 - **Clocks** are the system's timer text. It takes all the width it is offered, so a hidden widest time holds its place.
 - **The smallest places** (Dynamic Island, Apple Watch, StandBy) show the side with a clock, wherever it stands on the card.
 - **Swiped away** is only seen by the card not being there: `LiveCardMemory` keeps which cards were up, for the 8 hours iOS keeps one.

@@ -14,9 +14,6 @@ request moves its item from here to the version's lines below when it merges; a 
 
 - **1.6.0 (the next one; Jan, 2026-12-30):** the running stopwatch and the competition one is in on the lock screen and in the Dynamic
   Island, start by voice or button, a switch for each *(both)* - [lock-screen.md](lock-screen.md)
-  - On iPhone *(iOS, built, waits for 1.5.0 to be out)*: the card on the lock screen, in the Dynamic Island, in StandBy, on a paired Apple
-    Watch and in CarPlay; its clock runs by itself, a tap opens the page, "Continue" goes on from that moment
-  - "Start stopwatch" for Siri, Spotlight, the Action button and Shortcuts, from iOS 18 also in Control Center *(iOS, built)*
 - **To try, only if it is clean:** no bar with arrows and a tick over the keyboard for a search field alone *(iOS)*: it covers what stands
   there and takes its colour. `MspWebView` could leave it out (`inputAccessoryView`), but has to know the field before the keyboard comes,
   else the bar flashes; it stays in forms and for number pads, which close in no other way. Pictures to Jan first
@@ -31,6 +28,9 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
 - The app for the iPad: the whole screen, both ways up, a window of any size; the five tabs at the top where there is room for them,
   else at the bottom. The strip behind the top bar dims with the page under a sheet, and the share window opens at the finger and stays
   there. Once released it can never be taken back *(iOS)* - [ipad.md](ipad.md)
+- On iPhone *(iOS, built)*: the card on the lock screen, in the Dynamic Island, in StandBy, on a paired Apple
+  Watch and in CarPlay; its clock runs by itself, a tap opens the page, "Continue" goes on from that moment
+- "Start stopwatch" for Siri, Spotlight, the Action button and Shortcuts, from iOS 18 also in Control Center *(iOS, built)*
 - The bundled path configuration knows the file of "Add to my calendar": it opens in the phone's browser, which hands it to the
   calendar. A copy of the server's, which reaches every installed version *(both)* - [event-calendar.md](../event-calendar.md)
 - The QR code of a stopwatch for several people opens in the app, tab Add. Android needs this version (its list of links is part

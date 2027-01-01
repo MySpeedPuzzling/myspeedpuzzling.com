@@ -31,7 +31,7 @@ import { BACK_BY_ITSELF_MS } from './puzzler_away.js';
 import { isMobileDevice } from './mobile_device.js';
 import { streamAnalysers } from './lounge_sound.js';
 import { flagOf } from './people.js';
-import { ASKS_SPREAD_MS, pictureCounter, SLEPT_MS, StandingPicture } from './standing_picture.js';
+import { pictureCounter, SLEPT_MS, StandingPicture } from './standing_picture.js';
 import { VoiceActivity } from './voice_activity.js';
 import { lostBetween, VoicesFirst } from './voices_first.js';
 import { joinPublicRoom } from './stage_public_room.js';
@@ -1585,13 +1585,13 @@ export class ParticipantVideo {
 
     /**
      * A host's picture on a second screen: one that stands still is asked for again as the lounge's large tile is
-     * (checkLargePicture()), silently - the tile stays as it is. It stands still on all of them at once, so each waits a
-     * moment of its own before it asks
+     * (checkLargePicture()), silently - the tile stays as it is. The same picture on all of them (`onManyPages`): each asks
+     * at a moment of its own, and goes on asking now and then - nobody may be there to open it anew
      */
     watchHostPicture(tile, identity) {
         if (tile !== undefined && tile.picture === undefined) {
             tile.picture = this.countedPicture(identity, tile.video, tile.publication);
-            this.watchLargeTile(tile.picture, { identity, high: true }, { firstAskAfterMs: () => this.random() * ASKS_SPREAD_MS });
+            this.watchLargeTile(tile.picture, { identity, high: true }, { onManyPages: true, random: this.random });
         }
     }
 
@@ -1718,8 +1718,8 @@ export class ParticipantVideo {
         tile.movingSinceMs = null;
         tile.again = 0;
 
-        // Not by the name alone: one opened anew by a tap is asked for again
-        if (ask === 'again' && standsMs < LARGE_NO_PICTURE_MS) {
+        // Not by the name alone: one opened anew by a tap is asked for again. A host's has no tap
+        if (ask === 'again' && (tile.standing.onManyPages || standsMs < LARGE_NO_PICTURE_MS)) {
             this.askPictureAgain(tile);
         } else if (ask === 'small' || ask === 'large') {
             this.receivePicture(hall, tile.identity, tile.publication, ask === 'small' ? STRIP_LAYER : SPOTLIGHT_LAYER);

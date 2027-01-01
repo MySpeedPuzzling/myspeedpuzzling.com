@@ -36,10 +36,13 @@ import {
     LARGE_AFTER_MS,
     LARGE_AFTER_LOSS_MS,
     LARGE_LASTS_MS,
+    LARGE_SPREAD_MS,
     LOOK_EVERY_MS,
     LOSING,
     LossOfPicture,
     pictureCounter,
+    RARELY_AFTER_MS,
+    RARELY_EVERY_MS,
     SLEPT_MS,
     SMALL_BRINGS_MS,
     StandingPicture,
@@ -236,28 +239,56 @@ const scenarios = {
         assert.deepEqual(slow.asked.map(([ask]) => ask), ['again']);
     },
 
-    async 'one camera on many pages: each waits its own moment before the first ask, drawn anew each time; what moves again meanwhile asks nothing'() {
-        const drawn = [0, 0.5, 0.99, 0.5];
-        const picture = new StandingPicture([], { firstAskAfterMs: () => drawn.shift() * ASKS_SPREAD_MS });
-        const view = watched(picture);
+    async 'one camera on many pages: each asks at its own moment, drawn anew each time; what moves again meanwhile asks nothing'() {
+        let chance = 0;
+        const view = watched(new StandingPicture([], { onManyPages: true, random: () => chance }));
         // How long after the picture stopped it was asked for
-        const askedAfter = (stopsFor) => {
+        const askedAfter = (drawn, stopsFor = STANDS_AFTER_MS + ASKS_SPREAD_MS) => {
             view.run(LARGE_AFTER_AT_MOST_MS + LARGE_LASTS_MS, 20);
+            chance = drawn;
             const from = view.ms();
             view.asked.length = 0;
             view.run(stopsFor, 0);
 
             return view.asked.map(([ask, ms]) => [ask, ms - from]);
         };
-        const longest = STANDS_AFTER_MS + ASKS_SPREAD_MS;
-        const [[first, atOnce]] = askedAfter(longest);
-        const [[second, half]] = askedAfter(longest);
-        const [[third, late]] = askedAfter(longest);
+        const [[first, atOnce]] = askedAfter(0);
+        const [[second, half]] = askedAfter(0.5);
+        const [[third, late]] = askedAfter(0.99);
         assert.deepEqual([first, second, third], ['small', 'small', 'small']);
         assert.deepEqual([half - atOnce, late - atOnce], [ASKS_SPREAD_MS / 2, ASKS_SPREAD_MS]);
-        assert.deepEqual(askedAfter(STANDS_AFTER_MS + LOOK_EVERY_MS), []);
+        assert.deepEqual(askedAfter(0.5, STANDS_AFTER_MS + LOOK_EVERY_MS), []);
         view.run(5_000, 20);
-        assert.deepEqual([view.asked, drawn], [[], []]);
+        assert.deepEqual(view.asked, []);
+    },
+
+    async 'one camera on many pages moves again: the large size at its own moment, five seconds apart at most'() {
+        const largeAfter = (chance, onManyPages = true) => {
+            const view = watched(new StandingPicture([], { onManyPages, random: () => chance }));
+            view.run(5_000, 20);
+            view.run(STANDS_AFTER_MS + ASKS_SPREAD_MS, 0);
+            const from = view.ms();
+            view.run(LARGE_AFTER_MS + LARGE_SPREAD_MS + 1_000, 20);
+            const [ask, ms] = view.asked.at(-1);
+            assert.equal(ask, 'large');
+
+            return ms - from;
+        };
+        assert.equal(largeAfter(0.5) - largeAfter(0), LARGE_SPREAD_MS / 2);
+        assert.equal(largeAfter(0.99) - largeAfter(0), LARGE_SPREAD_MS);
+        assert.equal(largeAfter(0.99, false), largeAfter(0), 'a picture of this page alone waits for nobody');
+    },
+
+    async 'one camera on many pages stands still for hours: asked for once a minute, never more than three times in one'() {
+        const view = watched(new StandingPicture([], { onManyPages: true, random: () => 0.5 }));
+        view.run(5_000, 20);
+        const from = view.ms();
+        view.run(3 * 3600_000, 0);
+        const again = view.asked.filter(([ask]) => ask === 'again').map(([, ms]) => ms - from);
+        const late = again.filter((ms) => ms >= RARELY_AFTER_MS);
+        assert.ok(late.length > 170, 'it never gives up');
+        assert.deepEqual([...new Set(late.slice(1).map((ms, n) => ms - late[n]))], [RARELY_EVERY_MS + ASKS_SPREAD_MS / 2]);
+        assert.ok(again.every((ms) => again.filter((other) => other > ms - 60_000 && other <= ms).length <= SUBSCRIPTIONS_A_MINUTE));
     },
 
     async 'the opened picture loses packets: small although it moves, large again after a clean minute, then later and later'() {

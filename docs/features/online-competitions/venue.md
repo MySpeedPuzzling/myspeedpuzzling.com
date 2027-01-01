@@ -161,9 +161,10 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   a reload. The size always goes through `receivePicture()`, so the voices come first and the Stage's pictures are left
   alone. Only scenarios, not run on the service.
   **A host's picture on a second screen** has the same order, without a word and without the name instead of it
-  (`watchHostPicture()`); only in a browser that tells its new pictures. It stands still on all second screens at once, so
-  each waits a random 0 to 3 s before its first ask (`ASKS_SPREAD_MS`, drawn anew each time), and the pauses after it grow
-  as above; after 49 s nothing is asked for any more. A picture may also start small
+  (`watchHostPicture()`); only in a browser that tells its new pictures. It stands still, and
+  moves again, on all second screens at once (`onManyPages`), so each waits a random 0 to 3 s before its first ask and
+  0 to 5 s more before the large size, drawn anew each time. After 49 s it goes on asking once in 60 to 63 s while the page
+  is visible and the host's camera is on: a tablet left on the table needs no reload. A picture may also start small
   (`startsSmall`: large after 10 good seconds), for the one big picture of the call while puzzling. Only scenarios.
 - **Subscribing again**: `unsubscribe` keeps the subscription 10-15 s, so off and on gives the same (broken) one back.
   `publication.resubscribe()` closes it first: a new picture after 1.7 s. `setSubscribed(false, { atOnce: true })` closes it too

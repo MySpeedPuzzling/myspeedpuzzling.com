@@ -88,6 +88,9 @@ export function framesOf(element) {
     return frames > 0 || !(element?.videoWidth > 0) ? frames : element.currentTime ?? 0;
 }
 
+// A browser sends a video without a box (a part of the page that is not shown) no new picture: nothing says that it stands still
+const isDrawn = (element) => typeof element.getClientRects !== 'function' || element.getClientRects().length > 0;
+
 // The events this module listens to on the room itself
 const CONNECTION_QUALITY_CHANGED = 'connectionQualityChanged';
 const AUDIO_PLAYBACK_CHANGED = 'audioPlaybackChanged';
@@ -1110,10 +1113,15 @@ export class ParticipantVideo {
                 this.ensureTile(hall, key, moderator, moderator.camera, session, this.stageContainer);
             } else if (moderator.camera) {
                 if (this.plan.hostVideo) {
-                    this.receivePicture(hall, moderator.identity, moderator.camera, null);
                     const key = `${moderator.identity}:camera`;
+                    const tile = hall.tiles.get(key);
+                    const isMadeSmall = tile?.publication === moderator.camera && tile.picture?.standing?.size === 'small';
+                    // Said every time: the session remembers the size of a person, also the small one of a tile that is gone
+                    const layer = isMadeSmall ? STRIP_LAYER : SPOTLIGHT_LAYER;
+                    this.receivePicture(hall, moderator.identity, moderator.camera, loungeWanted.has(moderator.identity) ? null : layer);
                     wanted.add(key);
                     this.ensureTile(hall, key, moderator, moderator.camera, session, this.containers.host);
+                    this.watchHostPicture(hall.tiles.get(key), moderator.identity);
                 } else if (!loungeWanted.has(moderator.identity)) {
                     unsubscribe(moderator.camera);
                 }
@@ -1216,6 +1224,7 @@ export class ParticipantVideo {
         }
 
         this.watchLine(hall);
+        this.watchPictures(hall);
         this.followVoices(voices, guests, talkers);
         this.syncVolume(hall, true);
     }
@@ -1521,11 +1530,11 @@ export class ParticipantVideo {
     }
 
     /** The large tile's picture is watched apart - not the Stage's, and only where the browser tells every new picture */
-    watchLargeTile(attached, tile) {
+    watchLargeTile(attached, tile, options = {}) {
         if (!tile.high || this.isOnStage(tile.identity) || attached.drawn === null) {
             attached.standing = null;
         } else if (attached.standing === null) {
-            attached.standing = new StandingPicture(this.subscribedAgainAt);
+            attached.standing = new StandingPicture(this.subscribedAgainAt, options);
             // Opened just now: the page is drawn
             this.drawnAtMs = this.now();
         }
@@ -1552,15 +1561,21 @@ export class ParticipantVideo {
             // Attached again with the next change
         }
 
-        const attached = {
-            identity: tile.identity,
-            element: tile.element,
+        const attached = { ...this.countedPicture(tile.identity, tile.element, publication), detach };
+        this.watchLargeTile(attached, tile);
+        hall.loungeTiles.set(tile.key, attached);
+    }
+
+    /** A camera in its element, as watchPictures() looks at it */
+    countedPicture(identity, element, publication) {
+        return {
+            identity,
+            element,
             publication,
-            detach,
             // watchPictures(): the frames counted last, since when nothing moved, since when it moves, how often it was
             // subscribed to again, whether the page shows the name instead
-            frames: framesOf(tile.element),
-            drawn: pictureCounter(tile.element),
+            frames: framesOf(element),
+            drawn: pictureCounter(element),
             drawnBefore: 0,
             stillSinceMs: this.now(),
             movingSinceMs: null,
@@ -1569,21 +1584,34 @@ export class ParticipantVideo {
             // watchLargeTile(): the pictures counted for it, by either count
             standing: null,
             shown: 0,
-            counted: countedFrames(tile.element),
+            counted: countedFrames(element),
         };
-        this.watchLargeTile(attached, tile);
-        hall.loungeTiles.set(tile.key, attached);
+    }
+
+    /**
+     * A host's picture on a second screen: one that stands still is asked for again as the lounge's large tile is
+     * (checkLargePicture()), silently - the tile stays as it is. The same picture on all of them (`onManyPages`): each asks
+     * at a moment of its own, and goes on asking now and then - nobody may be there to open it anew
+     */
+    watchHostPicture(tile, identity) {
+        if (tile !== undefined && tile.picture === undefined) {
+            tile.picture = this.countedPicture(identity, tile.video, tile.publication);
+            this.watchLargeTile(tile.picture, { identity, high: true }, { onManyPages: true, random: this.random });
+        }
     }
 
     /**
      * A tile whose camera goes out but whose picture does not come (the walk of #1053: 6 of ~200 tiles stayed empty for
      * 36-261 s while others got the same person): subscribed to again after NO_PICTURE_MS without a frame, at most
      * NO_PICTURE_TRIES times with a growing wait, then the panel shows the name without a picture (loungeStatus()
-     * `withoutPicture`) - until a frame comes. Nothing is counted while nobody could see one: the page hidden, the hall
-     * reconnecting, the camera paused by its person.
+     * `withoutPicture`) - until a frame comes. Nothing is counted while nobody could see one: the page hidden, the tile in a
+     * part of the page that is not shown, the hall reconnecting, the camera paused by its person.
      */
     watchPictures(hall) {
-        if (hall.pictureTimer !== null || hall.loungeTiles.size === 0) {
+        // Of the hosts only where the browser tells every new picture: without that nothing says that it stands still
+        const hosts = () => [...hall.tiles.values()].map((tile) => tile.picture).filter((picture) => (picture?.standing ?? null) !== null);
+
+        if (hall.pictureTimer !== null || (hall.loungeTiles.size === 0 && hosts().length === 0)) {
             return;
         }
 
@@ -1598,10 +1626,12 @@ export class ParticipantVideo {
             let told = false;
 
             for (const tile of hall.loungeTiles.values()) {
-                told = this.checkPicture(hall, tile, watching) || told;
+                told = this.checkPicture(hall, tile, watching && isDrawn(tile.element)) || told;
             }
 
-            if ([...hall.loungeTiles.values()].some((tile) => tile.standing !== null)) {
+            hosts().forEach((picture) => this.checkPicture(hall, picture, watching && isDrawn(picture.element)));
+
+            if (hosts().length > 0 || [...hall.loungeTiles.values()].some((tile) => tile.standing !== null)) {
                 this.nextDraw(() => {
                     this.drawnAtMs = this.now();
                 });
@@ -1693,8 +1723,8 @@ export class ParticipantVideo {
         tile.movingSinceMs = null;
         tile.again = 0;
 
-        // Not by the name alone: one opened anew by a tap is asked for again
-        if (ask === 'again' && standsMs < LARGE_NO_PICTURE_MS) {
+        // Not by the name alone: one opened anew by a tap is asked for again. A host's has no tap
+        if (ask === 'again' && (tile.standing.onManyPages || standsMs < LARGE_NO_PICTURE_MS)) {
             this.askPictureAgain(tile);
         } else if (ask === 'small' || ask === 'large') {
             this.receivePicture(hall, tile.identity, tile.publication, ask === 'small' ? STRIP_LAYER : SPOTLIGHT_LAYER);
@@ -2653,7 +2683,7 @@ export class ParticipantVideo {
             // Shown empty - the next change attaches it again
         }
 
-        room.tiles.set(key, { element, name, publication, detach });
+        room.tiles.set(key, { element, video, name, publication, detach });
     }
 
     ensureAudio(room, key, publication, session) {
@@ -2695,6 +2725,8 @@ export class ParticipantVideo {
     }
 
     removeTile(tile) {
+        tile.picture?.drawn?.stop();
+
         try {
             tile.detach?.();
         } catch (e) {

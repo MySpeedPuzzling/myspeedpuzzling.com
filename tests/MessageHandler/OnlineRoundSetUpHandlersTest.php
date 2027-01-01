@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineCallsWhilePuzzlingLocked;
+use SpeedPuzzling\Web\Exceptions\OnlineCallsWhilePuzzlingNotOffered;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
@@ -187,19 +188,32 @@ final class OnlineRoundSetUpHandlersTest extends KernelTestCase
         ));
         $stored = fn (): mixed => $this->database->fetchNumeric('SELECT calls_while_puzzling, calls_while_puzzling_since IS NOT NULL, missing_piece_rule FROM online_round WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO]);
 
+        // On the filming phone too: not built, so refused although the form is not asked
+        try {
+            $change(OnlineCallsWhilePuzzling::Everywhere, OnlineMissingPieceRule::PenaltyFiveSeconds);
+            self::fail('No page shows it');
+        } catch (OnlineCallsWhilePuzzlingNotOffered) {
+            self::assertSame(['nobody', false, 'complete_required'], $stored());
+        }
+
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
         $change(OnlineCallsWhilePuzzling::SecondScreen, OnlineMissingPieceRule::CompleteRequired);
         self::assertSame(['second_screen', true, 'complete_required'], $stored());
 
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $change(OnlineCallsWhilePuzzling::Nobody, OnlineMissingPieceRule::CompleteRequired);
         $this->database->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         try {
-            $change(OnlineCallsWhilePuzzling::Everywhere, OnlineMissingPieceRule::PenaltyFiveSeconds);
+            $change(OnlineCallsWhilePuzzling::SecondScreen, OnlineMissingPieceRule::PenaltyFiveSeconds);
             self::fail('More than they were asked for');
         } catch (OnlineCallsWhilePuzzlingLocked) {
-            self::assertSame(['second_screen', true, 'complete_required'], $stored());
+            self::assertSame(['nobody', false, 'complete_required'], $stored());
         }
 
+        // Less at any time
+        $this->database->executeStatement("UPDATE online_round SET calls_while_puzzling = 'second_screen', calls_while_puzzling_since = '2026-10-14 11:00:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $change(OnlineCallsWhilePuzzling::Nobody, OnlineMissingPieceRule::CompleteRequired);
         self::assertSame(['nobody', false, 'complete_required'], $stored());

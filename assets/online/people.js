@@ -31,6 +31,7 @@
  * is on the strip, the answer is read again every CAMERAS_WITHOUT_STREAM_MS and trusted STALE_WITHOUT_STREAM_MS at most.
  * **A camera that came back** (camerasBack(), compete_video_runtime.js vouches()): the same person's camera may show
  * something else now - not on the strip until an answer read since then (vouchesForCamera()), except `stripStays`.
+ * **Who is shown while people puzzle** (isShownWhilePuzzling()) goes with an old answer altogether, `stripStays` or not.
  * **A page that was away** (away(): hidden, asleep, offline, its stream lost) for more than AWAY_MS does not trust what it
  * holds at all: the strip is down to `stripStays` at once, until an answer read since then.
  *
@@ -39,7 +40,7 @@
 
 import { retryAfterMs } from '../official_results_api.js';
 import { ConfirmingReads } from './confirming_reads.js';
-import { hostPerson } from './host_voices.js';
+import { withoutDevice } from './host_voices.js';
 import { awayGap, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, readDelayFor, trustedUntilMs } from './paced_reader.js';
 
 export const PEOPLE_MESSAGE = 'online.people';
@@ -78,9 +79,6 @@ export const CONFIRM_AFTER_MS = PEOPLE_AGE_MAX_MS + 500;
  * @param {number|null} retryAfterMs  the server's Retry-After
  */
 export const noAnswer = (retryAfterMs = null) => ({ retryAfterMs });
-
-// A participant's second screen (`…:screen`) is the same person, a host calling from the control room the same host
-const withoutDevice = (identity) => hostPerson(String(identity).toLowerCase().replace(/:screen$/, ''));
 
 /** A flag of a two-letter country code (regional indicators) - nothing for anything else */
 export function flagOf(country) {
@@ -186,6 +184,15 @@ export class PeopleDirectory {
         return person.strip === true && (person.stripStays === true || !this.isOld());
     }
 
+    /**
+     * May this person's camera be shown while the viewer puzzles (the answer's `whilePuzzling`, call-while-puzzling.md "Who is
+     * shown")? In doubt nobody: unlike on the strip, an answer too old to trust keeps not even the own team - whoever was
+     * marked may have taken their yes back since
+     */
+    isShownWhilePuzzling(person) {
+        return person.whilePuzzling === true && !this.isOld();
+    }
+
     isOld() {
         return this.now() >= this.trustedUntil();
     }
@@ -242,7 +249,7 @@ export class PeopleDirectory {
     }
 
     someMayLeaveTheStrip() {
-        return [...this.byId.values()].some((person) => person.strip === true && person.stripStays !== true);
+        return [...this.byId.values()].some((person) => person.whilePuzzling === true || (person.strip === true && person.stripStays !== true));
     }
 
     /**

@@ -153,9 +153,12 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
         $on = OnlineParticipantSettings::of($onlineRound)->toArray();
         self::assertSame(['second_screen', 1_791_979_200_000], [$on['callsWhilePuzzling'] ?? null, $on['callsSinceMs'] ?? null], 'whole seconds, as stored');
 
-        // The same people are shown: nobody is asked again
+        // A round that holds what no page does yet: read as what they show, the same people, nobody is asked again
+        $onlineRound->callsWhilePuzzling = OnlineCallsWhilePuzzling::Everywhere;
+        self::assertSame($on, OnlineParticipantSettings::of($onlineRound)->toArray());
         $onlineRound->changeCallsWhilePuzzling(OnlineCallsWhilePuzzling::Everywhere, $now->modify('+5 minutes'));
-        self::assertSame($on['callsSinceMs'] ?? null, OnlineParticipantSettings::of($onlineRound)->toArray()['callsSinceMs'] ?? null);
+        self::assertSame(OnlineCallsWhilePuzzling::SecondScreen, $onlineRound->callsWhilePuzzling, 'a copied round as well');
+        self::assertSame($on, OnlineParticipantSettings::of($onlineRound)->toArray());
 
         // Off with one of the switches, and not back with it: whoever turns it on again asks anew
         self::change($onlineRound, ['participantsSeeEachOther' => false]);

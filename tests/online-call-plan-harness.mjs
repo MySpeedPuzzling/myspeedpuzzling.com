@@ -320,8 +320,8 @@ await scenario('while every picture is let go nothing is judged by the pictures'
 await scenario('lost of a second: the voices and the pictures apart, too few packets say nothing', () => {
     const group = (id, kind, packetsLost, packetsReceived) => ({ id, kind, counters: { packetsLost, packetsReceived } });
     const before = [group('v', 'voice', 5, 100), group('p', 'received', 0, 0)];
-    assert.deepEqual(lostBetween(before, [group('v', 'voice', 30, 125), group('p', 'received', 10, 90), group('new', 'received', 900, 0)]), { voice: 50, pictures: 10, everyPicture: 10, picturesRead: 1 });
-    assert.deepEqual(lostBetween(before, [group('v', 'voice', 5, 104)]), { voice: null, pictures: null, everyPicture: null, picturesRead: 0 });
+    assert.deepEqual(lostBetween(before, [group('v', 'voice', 30, 125), group('p', 'received', 10, 90), group('new', 'received', 900, 0)]), { voice: 50, pictures: 10, everyPicture: 10, picturesRead: 1, othersComeWhole: null, isTheirLine: false });
+    assert.deepEqual(lostBetween(before, [group('v', 'voice', 5, 104)]), { voice: null, pictures: null, everyPicture: null, picturesRead: 0, othersComeWhole: null, isTheirLine: false });
 });
 
 // ---- readings of the connection

@@ -27,6 +27,11 @@ export function hostPerson(identity) {
     return typeof identity === 'string' ? identity.replace(CALL, '$1') : identity;
 }
 
+/** A participant's second screen (`…:screen`) is the same person, a host calling from the control room the same host */
+export function withoutDevice(identity) {
+    return hostPerson(String(identity).toLowerCase().replace(/:screen$/, ''));
+}
+
 /**
  * Whether the server's voices list a participant's identity (`*` or the identity itself) - hosts are played anyway
  */

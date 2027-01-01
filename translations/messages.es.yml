@@ -13518,6 +13518,7 @@ compete:
         "yes": "Sí, mostrarla"
         only_hosts: "Solo los anfitriones"
         only_hosts_team: "Solo los anfitriones y mi equipo"
+        either_way: "Respondas lo que respondas, en un segundo dispositivo ves a todos los que han dicho que sí."
         later: "Puedes cambiar tu respuesta en cualquier momento."
         is_shown: "Los anfitriones y los demás participantes ven tu cámara"
         is_hosts_only: "Solo los anfitriones ven tu cámara mientras haces tu puzzle"

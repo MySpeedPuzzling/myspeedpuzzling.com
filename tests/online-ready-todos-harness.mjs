@@ -222,6 +222,25 @@ const scenarios = {
         }
     },
 
+    'who says no sees the others too: said under both answers, only once it is known that somebody is seen in this round': async () => {
+        const EITHER_WAY = 'Either way you see everybody who said yes, on a second device.';
+        const it = callsPage();
+        it.see();
+        assert.ok(it.row().includes(QUESTION) && !it.row().includes(EITHER_WAY), 'not read yet');
+        it.read(false, false);
+        assert.ok(it.row().indexOf(EITHER_WAY) > it.row().indexOf('Only the hosts'));
+        // Without the box picture nobody is seen
+        it.server.camerasAfterRound = true;
+        it.see();
+        assert.ok(!it.row().includes(EITHER_WAY));
+        // ... the same where the line opens the question
+        it.server.camerasAfterRound = false;
+        it.read(true, false);
+        it.see('running');
+        await it.tap('Show it to other puzzlers');
+        assert.ok(it.says().includes(EITHER_WAY));
+    },
+
     'the open one: the first without an answer, the tapped one, none once folded': async () => {
         const answered = { sound: true, emptyMat: false, timelapse: false };
         assert.equal(openQuestion({ plan: ALL, answered, chosen: null }), 'emptyMat');

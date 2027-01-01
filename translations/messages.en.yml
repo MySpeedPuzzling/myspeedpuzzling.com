@@ -13771,6 +13771,7 @@ compete:
         "yes": "Yes, show it"
         only_hosts: "Only the hosts"
         only_hosts_team: "Only the hosts and my team"
+        either_way: "Either way you see everybody who said yes, on a second device."
         later: "You can change your answer at any time."
         is_shown: "Hosts and other puzzlers see your camera"
         is_hosts_only: "Only the hosts see your camera while you puzzle"

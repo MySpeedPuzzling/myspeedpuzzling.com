@@ -141,6 +141,13 @@ that would otherwise be forgotten. Newest section on top.
   cover comes only when there is no `result_photo` row, but those rows hold photos 2-5). To see it: a result with a cover and one
   more photo, both shown to others, then Home → Photos - only the second one is there
 
+## Voices first on a thin line (`docs/features/online-competitions/venue.md` §2.1 "Voices first", 2027-01-01)
+
+- [ ] Everything let go and one person talks without a pause on a bad line of their own: nothing says that this page's line is
+  good again. One small picture of somebody who is silent could be tried as the witness after 2 minutes, with growing pauses -
+  a state of its own in `VoicesFirst` (the steps start with two small ones or the large one, which may be the speaker's), and
+  on a line that really is thin every try costs about 4 s of holes in the voices (measured)
+
 ## Online rounds with a camera only for the photos (`docs/features/online-competitions/venue-parts.md` §3 "As built: hosts are heard in every round", 2026-12-31)
 
 - [ ] After 31 January 2027: an own camera and microphone in the Lounge, and coming on the stage, in a round with Live video off - only

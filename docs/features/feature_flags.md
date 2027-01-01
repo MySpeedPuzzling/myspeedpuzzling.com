@@ -863,8 +863,9 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## Participants see each other while they puzzle (`ONLINE_CALLS_WHILE_PUZZLING`)
 
 - **Owner:** Jan (online venue, the call while puzzling).
-- **Feature:** a round's "Cameras of the others while puzzling" (Nobody / Only on a second screen / On the filming phone too)
-  on its Online timing page. Participants are asked before the start; `docs/features/online-competitions/call-while-puzzling.md`
+- **Feature:** a round's "Cameras of the others while puzzling" (Nobody / Only on a second screen)
+  on its Online timing page. "On the filming phone too" is not built: no form offers it, the server refuses it, and a round that
+  holds it shows the second screen (`OnlineCallsWhilePuzzling::offered()`). Participants are asked before the start; `docs/features/online-competitions/call-while-puzzling.md`
   "Who is shown".
 - **Flag:** env var `ONLINE_CALLS_WHILE_PUZZLING` (`.env` `0`), read in one place: `CallsWhilePuzzlingSettings::isOffered()` =
   the switch **and** live video configured.

@@ -355,7 +355,8 @@ changing behaviour; update both when behaviour changes.
   - The control room's opened picture alone is asked for with `keep` (the service never makes it small by itself), so the page must step down:
     `LossOfPicture` (venue.md §2.1 "Layers"). Never `keep` without it.
   - **Voices first** (`voices_first.js`, `ONLINE_VOICES_FIRST`, venue.md §2.1): voices and pictures both losing packets = the strip, the
-    Lounge and a second screen let the other cameras go (cards with names, one line), back in parts. Never the Stage.
+    Lounge and a second screen let the other cameras go (cards with names, one line), back in parts. Never the Stage. A speaker's own bad line
+    breaks their voice and picture for everybody: another whole voice or other people's whole pictures = this line is good.
   - Spectators (S): (stub - S)
   - Broadcast (B) (§3 "As built: B"): director `online_broadcast` (+ `/state`, `/act`; off = one notice, acts 409
     `broadcast_off`; `online_studio` = 302 to it while on, else the Stage; the Stage's tab "Broadcast" only while on). Its hosts/guests = the Stage's minus `overlays.hidden`

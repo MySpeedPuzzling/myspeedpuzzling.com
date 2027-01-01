@@ -39,6 +39,13 @@ export const LARGE_AFTER_LOSS_AT_MOST_MS = 10 * 60_000;
 export const LOSING = 5;
 export const LOSING_SECONDS = 3;
 export const LOOK_EVERY_MS = 500;
+// One host's camera stands still on every second screen at once, and moves again on all of them at once: each waits up to so
+// long of its own before it asks, and before it takes the large size again
+export const ASKS_SPREAD_MS = 3000;
+export const LARGE_SPREAD_MS = 5000;
+// A page that stays open for hours without anybody at it: once it stood still for so long it goes on asking, now and then
+export const RARELY_AFTER_MS = 49_000;
+export const RARELY_EVERY_MS = 60_000;
 // No look, or no drawing by the browser, for longer than this: the page slept or another window covers it, and the counting
 // stopped with it. Shorter than STANDS_AFTER_MS, so a covered page claims nothing; a busy one may miss a drawing
 export const SLEPT_MS = 2000;
@@ -56,13 +63,27 @@ export class StandingPicture {
     #largeSinceMs = null;
     #largeAfterMs = LARGE_AFTER_MS;
     #subscribedAtMs;
+    #awaitsFirst;
+    #random;
+    #mayAskFromMs = 0;
+    #largeSpreadMs = 0;
+    #rareWaitMs = RARELY_EVERY_MS;
 
     /**
      * @param {number[]} [subscribedAtMs]  when the page subscribed again: one list for every picture it opens, so that opening
      *                                     and closing does not get around the limit
+     * @param {object} [options]
+     * @param {boolean} [options.startsSmall]  the page asked for the small size first: large once it moved for LARGE_AFTER_MS,
+     *                                     so a line too thin for it is known by what the small one did
+     * @param {boolean} [options.onManyPages]  a host's picture, the same one on every second screen: what it asks for waits
+     *                                     a random moment longer, drawn anew each time, and it never gives up
+     * @param {function(): number} [options.random]
      */
-    constructor(subscribedAtMs = []) {
-        this.size = 'large';
+    constructor(subscribedAtMs = [], { startsSmall = false, onManyPages = false, random = Math.random } = {}) {
+        this.size = startsSmall ? 'small' : 'large';
+        this.#awaitsFirst = startsSmall;
+        this.onManyPages = onManyPages;
+        this.#random = random;
         this.#subscribedAtMs = subscribedAtMs;
     }
 
@@ -103,6 +124,7 @@ export class StandingPicture {
         if (this.#standsSinceMs === null) {
             if (lately < STANDS_BELOW && nowMs - this.#watchingSinceMs >= STANDS_AFTER_MS) {
                 this.#standsSinceMs = this.#lastPictureMs ?? this.#watchingSinceMs;
+                this.#mayAskFromMs = nowMs + this.#ownMoment(ASKS_SPREAD_MS);
                 this.#goodSinceMs = null;
             }
         } else if (lately >= MOVES_FROM) {
@@ -113,6 +135,7 @@ export class StandingPicture {
 
         if (added > 0) {
             this.#lastPictureMs = nowMs;
+            this.#awaitsFirst = false;
         }
 
         return this.#standsSinceMs === null
@@ -146,9 +169,12 @@ export class StandingPicture {
             return null;
         }
 
-        this.#goodSinceMs ??= nowMs;
+        if (this.#goodSinceMs === null) {
+            this.#goodSinceMs = nowMs;
+            this.#largeSpreadMs = this.#ownMoment(LARGE_SPREAD_MS);
+        }
 
-        if (nowMs - this.#goodSinceMs < this.#largeAfterMs) {
+        if (nowMs - this.#goodSinceMs < this.#largeAfterMs + this.#largeSpreadMs) {
             return null;
         }
 
@@ -159,6 +185,10 @@ export class StandingPicture {
     }
 
     #whileStanding(nowMs) {
+        if (nowMs < this.#mayAskFromMs) {
+            return null;
+        }
+
         if (this.size === 'large') {
             this.#largeFailed(LARGE_AFTER_MS, LARGE_AFTER_AT_MOST_MS);
             this.#askedAtMs = nowMs;
@@ -167,7 +197,14 @@ export class StandingPicture {
             return 'small';
         }
 
-        if (this.#askedAtMs !== null && nowMs - this.#askedAtMs < this.#waitMs) {
+        // The very first picture gets the time a large one gets before it is asked for again
+        if (this.#awaitsFirst && nowMs - this.#standsSinceMs < STANDS_AFTER_MS + SMALL_BRINGS_MS) {
+            return null;
+        }
+
+        const isRare = this.onManyPages && nowMs - this.#standsSinceMs >= RARELY_AFTER_MS;
+
+        if (this.#askedAtMs !== null && nowMs - this.#askedAtMs < (isRare ? this.#rareWaitMs : this.#waitMs)) {
             return null;
         }
 
@@ -177,11 +214,16 @@ export class StandingPicture {
 
         const first = this.#askedAtMs === null || this.#waitMs === SMALL_BRINGS_MS;
         this.#waitMs = first ? AGAIN_BRINGS_MS : Math.min(AGAIN_BRINGS_AT_MOST_MS, this.#waitMs * AGAIN_GROWTH);
+        this.#rareWaitMs = RARELY_EVERY_MS + this.#ownMoment(ASKS_SPREAD_MS);
         this.#askedAtMs = nowMs;
         this.#subscribedAtMs.push(nowMs);
         this.#subscribedAtMs.splice(0, this.#subscribedAtMs.length - SUBSCRIPTIONS_A_MINUTE);
 
         return 'again';
+    }
+
+    #ownMoment(atMostMs) {
+        return this.onManyPages ? this.#random() * atMostMs : 0;
     }
 
     /** Small from now on; a large one that was asked for again and did not last doubles the wait for the next */

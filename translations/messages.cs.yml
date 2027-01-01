@@ -13517,6 +13517,7 @@ compete:
         "yes": "Ano, ukázat"
         only_hosts: "Jen pořadatelé"
         only_hosts_team: "Jen pořadatelé a můj tým"
+        either_way: "Ať odpovíš jakkoli, na druhém zařízení vidíš všechny, kdo řekli ano."
         later: "Odpověď můžeš kdykoli změnit."
         is_shown: "Tvoji kameru vidí pořadatelé i ostatní puzzleři"
         is_hosts_only: "Při skládání vidí tvoji kameru jen pořadatelé"

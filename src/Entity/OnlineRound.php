@@ -420,7 +420,7 @@ class OnlineRound
      */
     public function changeCallsWhilePuzzling(OnlineCallsWhilePuzzling $calls, DateTimeImmutable $now): void
     {
-        $this->callsWhilePuzzling = $this->participantsMeetInVideo() ? $calls : OnlineCallsWhilePuzzling::Nobody;
+        $this->callsWhilePuzzling = $this->participantsMeetInVideo() ? $calls->asShown() : OnlineCallsWhilePuzzling::Nobody;
         $this->callsWhilePuzzlingSince = $this->callsWhilePuzzling === OnlineCallsWhilePuzzling::Nobody
             ? null
             // Whole seconds, as the column keeps it: participants answer for this very moment

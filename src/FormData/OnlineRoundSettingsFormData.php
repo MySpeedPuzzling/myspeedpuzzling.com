@@ -121,7 +121,7 @@ final class OnlineRoundSettingsFormData
         $data->missingPieceRule = $onlineRound->missingPieceRule;
         $data->videoEnabled = $onlineRound->videoEnabled;
         $data->participantsSeeEachOther = $onlineRound->participantsSeeEachOther;
-        $data->callsWhilePuzzling = $onlineRound->callsWhilePuzzling;
+        $data->callsWhilePuzzling = $onlineRound->callsWhilePuzzling->asShown();
         $data->publishesItself = $onlineRound->publishesItself;
         $data->asksReady = $onlineRound->asksReady;
         $data->allowsLateTimes = $onlineRound->unofficialDays > 0;

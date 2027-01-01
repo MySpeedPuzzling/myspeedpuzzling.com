@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import { MIN_BETWEEN_READS_MS, NET_MS, noAnswer, PeopleDirectory, readPeople, SPREAD_MS, UNKNOWN_TRIES, UNSEEN_DELAY_MS, UNSEEN_SPREAD_MS, VOICE_CLOSED_MS } from '../assets/online/people.js';
-import { STALE_WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
+import { STALE_ANSWER_MS, STALE_WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
 
 const ANN = { id: 'AAAA-1', name: 'Ann', country: 'gb', avatar: null, video: 'p:aaaa' };
 const BOB = { id: 'bbbb-2', name: 'Bob', country: null, avatar: null, video: null };
@@ -86,6 +86,55 @@ const scenarios = {
         await world.pass(STALE_WITHOUT_STREAM_MS);
         assert.equal(world.people.onStrip(zoe), false);
         assert.equal(world.people.onStrip({ ...zoe, stripStays: true }), true);
+    },
+
+    async 'who is shown while people puzzle: only whom the answer marks, and nobody once it is too old - the own team neither'() {
+        const mate = { ...ANN, strip: true, stripStays: true, whilePuzzling: true };
+        const shown = (world) => world.people.isShownWhilePuzzling(world.people.personById('aaaa-1'));
+        const fresh = async (options = {}) => {
+            const world = directory({ answer: { people: [mate, BOB], hosts: [] }, ...options });
+            world.listen();
+            await world.pass(0);
+            assert.equal(shown(world), true);
+
+            return world;
+        };
+
+        // A quiet page keeps them, somebody unmarked is never one of them
+        let world = await fresh();
+        await world.pass(NET_MS * 3);
+        assert.deepEqual([shown(world), world.people.isShownWhilePuzzling(world.people.personById('bbbb-2')), world.people.isShownWhilePuzzling({ ...mate, whilePuzzling: 'true' })], [true, false, false]);
+
+        // Something changed and no answer comes: gone, the listeners hear it, the strip keeps the team
+        world.answer = new Error('offline');
+        world.people.changed();
+        const { changes } = world;
+        await world.pass(STALE_ANSWER_MS + 1);
+        assert.deepEqual([shown(world), world.people.onStrip(mate), world.changes > changes], [false, true, true]);
+        world.answer = { people: [mate, BOB], hosts: [] };
+        await world.pass(NET_MS);
+        assert.equal(shown(world), true, 'back with the next answer');
+
+        // Taken back: the next answer has no mark
+        world.answer = { people: [{ ...mate, whilePuzzling: undefined }, BOB], hosts: [] };
+        world.people.changed();
+        await world.pass(MIN_BETWEEN_READS_MS);
+        assert.equal(shown(world), false);
+
+        // The page was away: nobody until it has read again
+        world = await fresh();
+        world.answer = new Error('offline');
+        world.people.away(world.now - 60_000);
+        assert.equal(shown(world), false);
+
+        // No live stream: nothing would tell of somebody who took it back, so it is read again and again
+        world = await fresh({ live: false });
+        await world.pass(NET_MS / 2);
+        assert.ok(world.reads.length > 2);
+        assert.equal(shown(world), true);
+        world.answer = new Error('offline');
+        await world.pass(STALE_WITHOUT_STREAM_MS + 1000);
+        assert.equal(shown(world), false);
     },
 
     async 'without a live stream nothing is read for a strip nobody may leave'() {

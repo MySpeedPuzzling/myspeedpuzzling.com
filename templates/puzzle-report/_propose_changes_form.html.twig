@@ -11,6 +11,10 @@
 {% set something_waits = suggestions is not null and (suggestions.others is not empty or suggestions.own is not empty) %}
 
 {% form_theme propose_form 'form/fields.html.twig' %}
+{# Around this form alone: a report sent from the tab beside it, and a suggestion taken back, say nothing about what is typed here #}
+{% import '_leave_question.html.twig' as leave_question %}
+<div {{ leave_question.guard(not in_modal, propose_form.vars.submitted) }}>
+{{ include('puzzle-report/_change_leave_question.html.twig', with_context = false) }}
 {{ form_start(propose_form, {
     'action': path('puzzle_suggest_change', {puzzleId: puzzle_id}),
     'attr': {
@@ -264,6 +268,7 @@
     }, with_context: false) }}
 
 {{ form_end(propose_form) }}
+</div>
 
 {# Outside of the form above: a form in a form is none. The buttons under the fields name theirs #}
 {{ include('puzzle-report/_take_back_forms.html.twig', {puzzle_id: puzzle_id, suggestions: suggestions}, with_context = false) }}

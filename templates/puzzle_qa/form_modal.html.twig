@@ -1,7 +1,9 @@
 {#- The ask / tip / edit form in the site modal on the web (explicit action - CLAUDE.md Turbo gotcha 1); success closes
     the modal and refreshes the section underneath (PuzzleQaResponder) -#}
+{% import '_leave_question.html.twig' as leave_question %}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="modal-lg">
+    <div data-modal-size="modal-lg"{% if is_edit %} {{ leave_question.guard() }}{% endif %}>
+        {% if is_edit %}{{ leave_question.window() }}{% endif %}
         <div class="modal-header">
             <h5 class="modal-title">{{ (is_edit ? 'puzzle_qa.page_title.edit' : 'puzzle_qa.page_title.form_' ~ kind)|trans }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>

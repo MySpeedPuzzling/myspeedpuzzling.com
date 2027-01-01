@@ -193,8 +193,9 @@ system's box. Whether to ask at all or to offer Undo: [undo.md](../features/undo
 A form that starts empty keeps its words quietly (`assets/kept_words.js`) and asks nothing. A form that changes something already
 saved asks "Leave without saving?" (`_leave_question.html.twig`, `leave_question_controller.js`): editing a result, a hidden result,
 an offer, the offers' settings, an artist's page, the rounds of a registration (with and without an account; the first choice asks
-nothing), the answers to an organiser's own questions. Edit profile asks the same with its own script. A form that sends instead of saving gives the window its own words,
-`window({title, text, stay, leave})`: "Leave without sending?" in "Suggest a change" of a box.
+nothing), the answers to an organiser's own questions, a question, answer or tip about a puzzle, a feature request, the sheet of one
+result in My data. Edit profile asks the same with its own script. A form that sends instead of saving gives the window its own words,
+`window({title, text, stay, leave})`: "Leave without sending?" in "Suggest a change" of a puzzle and of a box.
 
 - "Keep editing" is the coral one, "Discard" white with red words. Back and a tap beside it keep editing. The same window in the
   apps, not the system's box. One exception, on purpose: leaving while an event's photos upload keeps the phone's own box there, a short
@@ -207,5 +208,7 @@ nothing), the answers to an organiser's own questions. Edit profile asks the sam
 - **A page whose parts have a Save each** (the personal link of a guest: rounds, answers, name; "Choose your rounds": rounds, phone number): the Save of one part loads the page
   anew, so it asks "Another part is not saved yet" before it loses what is typed in another (`data-saves-part` on the forms,
   `window(part: …)`). The way out of a registration has a question of its own and does not ask that. Leaving asks once for all parts.
+- **The guard goes around its own form alone** where other forms stand beside it: one of them sent in place ("Take it back", the report
+  in the next tab) says nothing about what is typed in this one.
 - It stands over the form's window, which stays as it is under it. Closing the tab and a reload ask in the browser's own words.
 - What it does not catch: a second tap on the same tab of the apps, a push message, the app closed by the phone.

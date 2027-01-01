@@ -38,6 +38,9 @@ The rules: "The One Button Rule", "The Focus Rule". Why: [decisions](decisions/c
 - **Alone over the whole width** (`w-100`, `.d-grid`) is for a phone. From 576 px such a button takes `.lone-button`: at most 28rem, about
   as wide as on the sign-in pages, and it grows with the letters. It begins where the text begins; on a page whose text stands in the middle it
   gets `mx-auto`. Two that belong together: the class on the box around them. In a window it fills the window.
+- **The same in the apps only: `.lone-button-in-apps`**, from 744 px (the smallest iPad held upright; an Android tablet too): "Add a solve" on a
+  puzzle's page and "Competition result" in the form of a result. On the website those two keep their width. For a new button take `.lone-button`.
+  Small print over the whole page has `.small-print-in-apps` beside it (the line under the MSP Rating, about 75 letters a line).
 - **Two answers to one question** ("It is this one", "Not this one"): `.two-answers` around them. A phone has one under the other, from 576 px
   they stand beside each other, as wide as their words, from where the text begins; in a window they stay as on a phone, both as wide as the window; in a card whose text stands in the middle they do too
   (`justify-content-center`). The buttons are its direct children, else they are not as wide as the phone: one form around both, or

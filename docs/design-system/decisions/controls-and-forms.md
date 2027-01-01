@@ -19,6 +19,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   where the text begins.
 - **The problem:** the phone's button over the whole width became a bar of 700 px on a tablet and 1,040 px on a computer.
 - **Why 28rem:** the buttons of the two-step sign-in pages have it already, and it grows with the letters.
+- **In the apps only (1 January 2027):** "Add a solve" on a puzzle's page and "Competition result" in the form of a result are at most as wide from
+  744 px, where the apps came to the iPad. The website was not to change with it, so they have a class of their own (`.lone-button-in-apps`).
 
 ### A field on a wide screen (30 December)
 

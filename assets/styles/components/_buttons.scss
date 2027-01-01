@@ -472,6 +472,19 @@ button:where(:focus-visible:not(#{$focus-kept})) {
   }
 }
 
+// The same in the apps only, from the smallest iPad held upright on: a button or a line of small print that is as wide as the page on
+// the website as well, where that stays (buttons.md "Size and place")
+@media (min-width: $puzzle-rows-two) {
+  html.native-app .lone-button-in-apps {
+    max-width: $lone-button-width;
+  }
+
+  // About 75 letters a line
+  html.native-app .small-print-in-apps {
+    max-width: 38rem;
+  }
+}
+
 .btn-icon-md-until-xxl {
   @include media-breakpoint-between(md, xxl) {
     @include btn-circle;

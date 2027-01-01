@@ -191,6 +191,8 @@ that would otherwise be forgotten. Newest section on top.
   event wizard's `?draft=` (`creation-wizard.md` "Back after the first step") fits it, its form carries a `draftId` already
 - [ ] Android, Add tab: "Add puzzle" on a collection's page opens the plain first form and forgets the collection - Android's rule for the
   add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
+- [ ] The whole site: who signed in on the way to a page and goes Back comes to `/login`, which sends a signed-in person on to their profile
+  instead of the page before it
 
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 

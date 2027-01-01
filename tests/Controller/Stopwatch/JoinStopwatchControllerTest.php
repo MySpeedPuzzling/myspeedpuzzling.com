@@ -117,14 +117,11 @@ final class JoinStopwatchControllerTest extends WebTestCase
         self::assertSaysOneThing($already, 'stopwatch-joined-already', 'You are in already', '/en/stopwatch/' . $id);
         self::assertStringNotContainsString('John Doe', $already->filter('.one-thing')->text());
 
-        // The same code scanned again, and by the owner: the stopwatch itself
-        $browser->request('GET', '/s/' . $code);
-        self::assertResponseRedirects('/en/stopwatch/' . $id);
-
         $this->send($browser, (string) $waiting->filter('form')->attr('action'));
         self::assertResponseRedirects('/en/stopwatch', 303);
         self::assertSame(1, $this->onTheList($id));
 
+        // The owner's own code: their stopwatch
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $browser->request('GET', '/s/' . $code);
         self::assertResponseRedirects('/en/stopwatch/' . $id);
@@ -220,7 +217,8 @@ final class JoinStopwatchControllerTest extends WebTestCase
             ] as $userAgent => $isSaid
         ) {
             $page = $browser->request('GET', '/s/' . $code, server: ['HTTP_USER_AGENT' => $userAgent])->filter('[data-testid="stopwatch-join-signed-out"]');
-            self::assertSame($isSaid, str_contains($page->text(), 'Signed in in the app already?'), $userAgent);
+            self::assertSame($isSaid, str_contains($page->text(), 'Using our app already?'), $userAgent);
+            self::assertTrue($browser->getResponse()->headers->hasCacheControlDirective('no-store'), 'no cache gives it to another browser');
         }
     }
 

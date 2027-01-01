@@ -29226,7 +29226,7 @@ stopwatch_people:
         signed_out_title: "Faites vos puzzles en même temps"
         signed_out_text: "Connectez-vous ou créez un compte, et votre propre chronomètre partira en même temps que les autres."
         signed_out_note: "Ou faites simplement votre puzzle : la personne qui vous montre le code peut ajouter votre nom et arrêter votre temps."
-        signed_out_app: "Vous avez déjà ouvert une session dans notre application ? Le navigateur ne le sait pas : connectez-vous aussi ici."
+        signed_out_app: "Vous utilisez déjà notre application ? Le navigateur ne le sait pas : connectez-vous aussi ici."
         puzzling: "{0}%name% fait son puzzle|{1}%name% et 1 autre personne font leur puzzle|]1,Inf[%name% et %count% autres personnes font leur puzzle"
         same_start: "Votre chrono compte depuis le même départ."
         signed_out: "Vous êtes déconnecté(e)."

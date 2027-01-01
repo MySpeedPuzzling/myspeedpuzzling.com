@@ -22,7 +22,7 @@ import {
     publishedBy,
     voiceAllowed,
 } from '../assets/online/realtimekit_session.js';
-import { addSender, keepRoom, simulcastLayer, simulcastOf } from '../assets/online/realtimekit_layers.js';
+import { addSender, keepRoom, simulcastLayer, simulcastOf, STATS_WAIT_MS } from '../assets/online/realtimekit_layers.js';
 import { joinRoom as joinAnyRoom, keyOptions, SESSION_METHODS, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE, withPeople } from '../assets/online/live_session.js';
 import { noAnswer, PeopleDirectory } from '../assets/online/people.js';
 import { STALE_ANSWER_MS } from '../assets/online/paced_reader.js';
@@ -1720,6 +1720,67 @@ const scenarios = {
         const received = await session.received();
         assert.deepEqual(asked, ['v1', 'p1', 'p2', 'p3', 'p4']);
         assert.deepEqual(received.map(({ id, kind }) => [id, kind]), [['v1', 'voice'], ['p1', 'received'], ['p2', 'received'], ['p3', 'received'], ['p4', 'received']]);
+        await session.leave();
+    },
+
+    async 'a camera\'s received(): the counts of that one picture - nothing where it is not wanted, not received or closed'() {
+        const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false } });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        const room = fakeRoom(meeting);
+        meeting.add(new FakePeer('one-1', OTHER).produce('video'));
+        await settle();
+        const picture = (id, more = {}) => [id, { kind: 'video', closed: false, getStats: async () => new Map([[id, { id, type: 'inbound-rtp', kind: 'video', packetsLost: 1, packetsReceived: 9 }]]), ...more }];
+        const consumers = new Map([picture('consumer-0'), picture('consumer-1')]);
+        room.roomNodeClient.getConsumers = () => consumers;
+        const { camera } = list[0];
+        assert.equal(await camera.received(), null, 'not wanted');
+        camera.setSubscribed(true);
+        await settle();
+        assert.equal(await camera.received(), null, 'none made yet');
+        room.videoPeerConsumerMap.set('one-1', 'consumer-1');
+        assert.deepEqual(await camera.received(), [{ id: 'consumer-1', kind: 'received', counters: { packetsLost: 1, packetsReceived: 9 } }]);
+        consumers.get('consumer-1').closed = true;
+        assert.equal(await camera.received(), null);
+        await session.leave();
+    },
+
+    async 'a stream that never answers what it counted: left out after five seconds - the looks every second go on'() {
+        const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false } });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        const room = fakeRoom(meeting);
+        meeting.add(new FakePeer('mute-1', OTHER).produce('video'));
+        await settle();
+        list[0].camera.setSubscribed(true);
+        await settle();
+        room.videoPeerConsumerMap.set('mute-1', 'dead');
+        const voice = new Map([['v1', { id: 'v1', type: 'inbound-rtp', kind: 'audio', packetsLost: 1, packetsReceived: 9 }]]);
+        const consumers = new Map([
+            ['dead', { kind: 'video', closed: false, getStats: () => new Promise(() => {}) }],
+            ['v1', { kind: 'audio', closed: false, getStats: async () => voice }],
+        ]);
+        room.roomNodeClient.getConsumers = () => consumers;
+        const waits = [];
+        const was = globalThis.setTimeout;
+        globalThis.setTimeout = (task, ms, ...rest) => (ms === STATS_WAIT_MS ? waits.push(task) : was(task, ms, ...rest));
+        let answers = null;
+
+        try {
+            answers = Promise.all([list[0].camera.received(), session.received()]);
+            await settle();
+            waits.forEach((task) => task());
+        } finally {
+            globalThis.setTimeout = was;
+        }
+
+        const [picture, all] = await answers;
+        assert.equal(picture, null);
+        assert.deepEqual(all.map(({ id }) => id), ['v1']);
         await session.leave();
     },
 

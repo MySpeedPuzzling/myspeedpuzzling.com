@@ -10,7 +10,11 @@
  * 1. the small size: the same subscription, nothing blinks and the phone has no work with it;
  * 2. that brings nothing either: subscribed to again, with a growing wait and SUBSCRIPTIONS_A_MINUTE at most;
  * 3. it moved for a while: the large size again - after every large one that stood still the wait for it doubles.
+ * A picture that moves but loses packets (`isLosing`, LossOfPicture): the small size as well, for a minute at least. Who asks
+ * for the large size with `keep` needs it: then the video service never steps down by itself.
  */
+
+import { lostBetween } from './voices_first.js';
 
 // So long with (nearly) no new picture = it stands still. Measured while the large size was stopped: one in five seconds;
 // the slowest phone that still sent had three a second
@@ -28,6 +32,12 @@ export const LARGE_AFTER_MS = 10_000;
 export const LARGE_AFTER_AT_MOST_MS = 160_000;
 // A large one that moved for this long was no failed try
 export const LARGE_LASTS_MS = 60_000;
+// The same wait after the large one lost packets: a line too thin for it breaks for some seconds at every try
+export const LARGE_AFTER_LOSS_MS = 60_000;
+export const LARGE_AFTER_LOSS_AT_MOST_MS = 10 * 60_000;
+// So much of it lost in each of so many seconds in a row
+export const LOSING = 5;
+export const LOSING_SECONDS = 3;
 export const LOOK_EVERY_MS = 500;
 // No look, or no drawing by the browser, for longer than this: the page slept or another window covers it, and the counting
 // stopped with it. Shorter than STANDS_AFTER_MS, so a covered page claims nothing; a busy one may miss a drawing
@@ -62,9 +72,10 @@ export class StandingPicture {
      * @param {number} now.nowMs
      * @param {boolean} now.watching  a picture is to be expected: the camera is on, the room connected, the page visible and
      *                                drawn by the browser (another window may cover it)
+     * @param {boolean} [now.isLosing]  LossOfPicture
      * @returns {{standsMs: number|null, ask: 'small'|'again'|'large'|null}}
      */
-    look({ count, nowMs, watching }) {
+    look({ count, nowMs, watching, isLosing = false }) {
         const added = this.#count === null ? 0 : count < this.#count ? count : count - this.#count;
         this.#count = count;
         const slept = this.#lookedAtMs !== null && nowMs - this.#lookedAtMs > SLEPT_MS;
@@ -105,11 +116,23 @@ export class StandingPicture {
         }
 
         return this.#standsSinceMs === null
-            ? { standsMs: null, ask: this.#whileMoving(nowMs) }
+            ? { standsMs: null, ask: this.#whileMoving(nowMs, isLosing) }
             : { standsMs: nowMs - this.#standsSinceMs, ask: this.#whileStanding(nowMs) };
     }
 
-    #whileMoving(nowMs) {
+    #whileMoving(nowMs, isLosing) {
+        if (isLosing) {
+            this.#goodSinceMs = null;
+
+            if (this.size === 'small') {
+                return null;
+            }
+
+            this.#largeFailed(LARGE_AFTER_LOSS_MS, LARGE_AFTER_LOSS_AT_MOST_MS);
+
+            return 'small';
+        }
+
         if (this.size === 'large') {
             if (this.#largeSinceMs !== null && nowMs - this.#largeSinceMs >= LARGE_LASTS_MS) {
                 this.#largeSinceMs = null;
@@ -137,12 +160,7 @@ export class StandingPicture {
 
     #whileStanding(nowMs) {
         if (this.size === 'large') {
-            if (this.#largeSinceMs !== null) {
-                this.#largeAfterMs = Math.min(LARGE_AFTER_AT_MOST_MS, this.#largeAfterMs * 2);
-                this.#largeSinceMs = null;
-            }
-
-            this.size = 'small';
+            this.#largeFailed(LARGE_AFTER_MS, LARGE_AFTER_AT_MOST_MS);
             this.#askedAtMs = nowMs;
             this.#waitMs = SMALL_BRINGS_MS;
 
@@ -166,6 +184,14 @@ export class StandingPicture {
         return 'again';
     }
 
+    /** Small from now on; a large one that was asked for again and did not last doubles the wait for the next */
+    #largeFailed(firstMs, atMostMs) {
+        const doubled = this.#largeSinceMs === null ? firstMs : Math.max(firstMs, this.#largeAfterMs * 2);
+        this.#largeAfterMs = Math.max(this.#largeAfterMs, Math.min(atMostMs, doubled));
+        this.#largeSinceMs = null;
+        this.size = 'small';
+    }
+
     /** The camera off, the page hidden, the room gone: nothing seen before counts when it goes on. The size stays */
     #forget() {
         this.#pictures = [];
@@ -175,6 +201,39 @@ export class StandingPicture {
         this.#askedAtMs = null;
         this.#waitMs = SMALL_BRINGS_MS;
         this.#goodSinceMs = null;
+    }
+}
+
+/**
+ * Does one picture lose packets, second after second? Read once a second (the camera's `received()`)
+ */
+export class LossOfPicture {
+    #before = null;
+    #seconds = 0;
+    #readAtMs = null;
+    #isReading = false;
+
+    get isLosing() {
+        return this.#seconds >= LOSING_SECONDS;
+    }
+
+    /**
+     * @param {{received?: function(): Promise<?Array>}|null} camera
+     */
+    async read(camera, nowMs) {
+        if (this.#isReading || (this.#readAtMs !== null && nowMs - this.#readAtMs < 1000)) {
+            return;
+        }
+
+        const slept = this.#readAtMs !== null && nowMs - this.#readAtMs > SLEPT_MS;
+        this.#readAtMs = nowMs;
+        this.#isReading = true;
+        const now = await Promise.resolve(camera?.received?.()).catch(() => null) ?? null;
+        this.#isReading = false;
+        const lost = slept || now === null || this.#before === null ? null : lostBetween(this.#before, now).pictures;
+        this.#before = now;
+        // Too little came to say: as good as nothing lost
+        this.#seconds = lost !== null && lost > LOSING ? this.#seconds + 1 : 0;
     }
 }
 

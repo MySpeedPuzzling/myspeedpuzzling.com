@@ -169,6 +169,7 @@ $ns-android-outline: #79747e !default;
 }
 
 .ns-switch {
+    position: relative; // the tick after a save stands before it (_settings.scss)
     flex: 0 0 auto;
     min-height: 0;
     margin: 0;

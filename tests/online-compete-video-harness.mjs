@@ -53,6 +53,7 @@ import {
     LEAVE_WAIT_MS,
     LINE_CHECK_MS,
     LOUNGE_CAMERA_SIZE,
+    LARGE_NO_PICTURE_MS,
     NO_PICTURE_GROWTH,
     NO_PICTURE_MS,
     NO_PICTURE_TRIES,
@@ -62,6 +63,7 @@ import {
     RoomLink,
 } from '../assets/online/compete_video_runtime.js';
 import { CLEAN_SECONDS, HEAVY_SECONDS, STEP_AFTER_MS } from '../assets/online/voices_first.js';
+import { LARGE_AFTER_MS, SUBSCRIPTIONS_A_MINUTE } from '../assets/online/standing_picture.js';
 import { UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 import { REJOIN_NEEDED } from '../assets/online/realtimekit_session.js';
 import { CompeteVideoPage, TALKING_RELEASE_MS } from '../assets/online/compete_video_page.js';
@@ -416,7 +418,51 @@ async function thinLine(video, rooms, timers, plan = { ...HALL_CAMERA, camera: n
     };
 }
 
-function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, failFirst = 0, microphone = null, audioContext = null, createVoiceActivity = undefined, voicesFirst = false } = {}) {
+/** One other person's camera, large in the lounge; seconds(n, pictures): n seconds with so many new pictures each */
+async function largeTile({ tells = true, ...options } = {}) {
+    const { video, rooms, timers } = runtime(options);
+    const { session, line } = await thinLine(video, rooms, timers);
+    const person = participantCamera(OTHER, 'P');
+    const again = Object.assign([], { now: timers.now });
+    person.camera.resubscribe = async () => { again.push(timers.now()); };
+    let drawn = () => {};
+    const element = Object.assign(new FakeElement('video'), { frames: 0, getVideoPlaybackQuality() { return { totalVideoFrames: this.frames }; } });
+
+    if (tells) {
+        element.requestVideoFrameCallback = (fn) => { drawn = fn; return 1; };
+    }
+
+    const sync = async () => { session.setList([moderator(), person]); await settle(); };
+    const tile = async (high) => {
+        video.lounge({ cameras: ['h:*', `p:${OTHER}`], tiles: [{ key: 'one', identity: `p:${OTHER}`, element, high }] });
+        await settle();
+    };
+    const pictures = (count) => {
+        element.frames += count;
+        Array.from({ length: count }).forEach(() => drawn());
+    };
+    await sync();
+    await tile(true);
+
+    return {
+        video, person, again, tile, sync,
+        seconds: async (count, each) => {
+            for (let second = 0; second < count; second++) {
+                pictures(each);
+                await timers.advance(PICTURE_CHECK_MS);
+                await settle();
+            }
+        },
+        line: async (count, voice, lost, each) => {
+            for (let second = 0; second < count; second++) {
+                pictures(each);
+                await line(1, voice, lost);
+            }
+        },
+    };
+}
+
+function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, failFirst = 0, microphone = null, audioContext = null, createVoiceActivity = undefined, voicesFirst = false, nextDraw = (fn) => fn() } = {}) {
     const rooms = fakeRooms({ failFirst });
     const server = tokenServer(answers);
     const timers = fakeTimers();
@@ -446,6 +492,7 @@ function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, f
         random: () => 0.5,
         isVisible,
         isPhone,
+        nextDraw,
         onChange: () => {
             events.changes += 1;
         },
@@ -3375,6 +3422,102 @@ const scenarios = {
         }
 
         assert.deepEqual([again, video.loungeStatus().withoutPicture], [0, []]);
+    },
+
+    async 'the large tile stands still: small first, nothing subscribed to again; large again after it moved for a while'() {
+        const { tile, person, again, seconds, sync } = await largeTile();
+        await seconds(10, 20);
+        assert.deepEqual([person.camera.dimensions, again.length], [SPOTLIGHT_LAYER, 0]);
+        await seconds(4, 0);
+        assert.deepEqual([person.camera.dimensions, again.length], [STRIP_LAYER, 0], 'small, the same subscription');
+        await sync();
+        assert.equal(person.camera.dimensions, STRIP_LAYER, 'the next change of the room does not make it large again');
+        await seconds(LARGE_AFTER_MS / 1000 - 1, 20);
+        assert.equal(person.camera.dimensions, STRIP_LAYER);
+        await seconds(3, 20);
+        assert.deepEqual([person.camera.dimensions, again.length], [SPOTLIGHT_LAYER, 0]);
+
+        // That one stood still as well: the wait for the next large one doubles
+        await seconds(4, 0);
+        await seconds(LARGE_AFTER_MS / 1000 + 5, 20);
+        assert.equal(person.camera.dimensions, STRIP_LAYER);
+        await seconds(LARGE_AFTER_MS / 1000, 20);
+        assert.equal(person.camera.dimensions, SPOTLIGHT_LAYER);
+
+        // Small again by a tap: watched as the others are
+        await seconds(4, 0);
+        await tile(false);
+        assert.equal(person.camera.dimensions, STRIP_LAYER);
+        await tile(true);
+        assert.equal(person.camera.dimensions, SPOTLIGHT_LAYER, 'opened anew');
+    },
+
+    async 'the large tile: small brings nothing - subscribed to again, three times a minute at most, then the name alone until it moves'() {
+        const { video, tile, again, seconds } = await largeTile();
+        await seconds(10, 20);
+        const stopped = again.now();
+        await seconds(6, 0);
+        assert.equal(again.length, 0, 'the small size has its time');
+        await seconds(3, 0);
+        assert.equal(again.length, 1);
+        await seconds(LARGE_NO_PICTURE_MS / 1000 - 12, 0);
+        assert.deepEqual(video.loungeStatus().withoutPicture, []);
+        await seconds(6, 0);
+        assert.deepEqual(video.loungeStatus().withoutPicture, [`p:${OTHER}`]);
+        assert.ok(again.filter((at) => at - stopped < 60_000).length <= SUBSCRIPTIONS_A_MINUTE);
+        const tried = again.length;
+        await seconds(180, 0);
+        assert.equal(again.length, tried, 'never more');
+
+        // Closed and opened by a tap: asked for once more, the name stays until a picture comes
+        await tile(false);
+        await seconds(60, 0);
+        assert.equal(again.length, tried);
+        await tile(true);
+        await seconds(10, 0);
+        assert.deepEqual([again.length, video.loungeStatus().withoutPicture], [tried + 1, [`p:${OTHER}`]]);
+        await seconds(3, 20);
+        assert.deepEqual(video.loungeStatus().withoutPicture, []);
+    },
+
+    async 'the large tile: nothing is asked for while nobody could see it, for the Stage, for a browser that does not tell its pictures, or while it is let go for the voices'() {
+        const shown = { drawn: true, visible: true };
+        const covered = await largeTile({ isVisible: () => shown.visible, nextDraw: (fn) => shown.drawn && fn() });
+        await covered.seconds(5, 20);
+        shown.drawn = false;
+        await covered.seconds(60, 0);
+        shown.drawn = true;
+        await covered.seconds(2, 20);
+        shown.visible = false;
+        await covered.seconds(60, 0);
+        shown.visible = true;
+        covered.person.camera.isMuted = true;
+        await covered.seconds(60, 0);
+        assert.deepEqual([covered.person.camera.dimensions, covered.again.length], [SPOTLIGHT_LAYER, 0]);
+
+        const silent = await largeTile({ tells: false });
+        await silent.seconds(5, 20);
+        await silent.seconds(5, 0);
+        assert.deepEqual([silent.person.camera.dimensions, silent.again.length], [SPOTLIGHT_LAYER, 0], 'as before');
+        await silent.seconds(3, 0);
+        assert.equal(silent.again.length, 1, 'as every other tile: after 6 s');
+
+        const onStage = await largeTile();
+        onStage.video.stage({ cameras: [`p:${OTHER}`], live: true, container: new FakeElement('div') });
+        await settle();
+        await onStage.seconds(5, 20);
+        await onStage.seconds(5, 0);
+        assert.equal(onStage.person.camera.dimensions, SPOTLIGHT_LAYER);
+
+        const thin = await largeTile({ voicesFirst: true });
+        await thin.line(5, 0, 0, 20);
+        await thin.line(HEAVY_SECONDS, 40, 30, 20);
+        assert.equal(thin.person.camera.isDesired, false);
+        await thin.line(4, 40, 0, 0);
+        assert.deepEqual([thin.person.camera.isDesired, thin.again.length], [false, 0]);
+        // Back small for the voices, and it moves: the large one waits for the line, not for the picture
+        await thin.line(CLEAN_SECONDS + 40, 0, 0, 20);
+        assert.deepEqual([thin.person.camera.isDesired, thin.person.camera.dimensions], [true, STRIP_LAYER]);
     },
 
     async 'a tile without a picture (the walk: 6 of ~200 empty for 36-261 s): subscribed to again after 6 s, 3 times with a growing wait, then the name alone - until a frame comes'() {

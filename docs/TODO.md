@@ -88,6 +88,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Only me" in Speed and Relax of the add form: both save the solve on the private puzzle; the fields an unlisted result has no room for go pale.
 - [ ] Tell the player who was promised it by e-mail once it is live.
 - [ ] The stopwatch on a private puzzle: finishing it needs a puzzle of the database today (`Stopwatch::finish()`), so its notice stays.
+- [ ] Moderators' import cards: a solve typed by hand and matched later has the source `spreadsheet_import`, so `results_imported` counts it and the "typed" pace (`GetSuspiciousTimeQueue::importPaces()`) leaves it out.
 
 ## Data export: what is still missing (`docs/features/data-import/unlisted-puzzles.md`, 2026-12-30)
 

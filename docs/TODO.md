@@ -610,6 +610,13 @@ On both phones with an app 1.4.0:
 - [ ] Real iPhone / Android walk of the bar's ▾: the web views' real camera labels and facings (no camera is marked when a phone does not report its `facingMode`), a Bluetooth headset plugged in and out mid-call
 
 ## The Stage (A) (`docs/features/online-competitions/venue-parts.md` §3 "As built: A - Stage", 2026-12-24)
+- [ ] "Video can't be reached. Slides and messages still work." stands on the Stage's card for the 3 to 6 s in which a camera round's
+      phone is still joining (seen 2027-01-01). Nothing is down then: `stageLayout()` gives the line to every device with a part in the
+      video that is not in the hall yet, which `online-stage-harness.mjs` pins on purpose. Wanted: the line only once the server is
+      `unreachable` or a try has failed, the logo until then. Changes published events.
+- [ ] "The stage is empty" for up to about 8 s after a host went live again (seen once, 2027-01-01, not measured). About 5 s are
+      explained by the phones' pacing: a signal is read within 2 s, and never closer than 3 s to the read before (`paced_reader.js`),
+      so an answer from just before the host's first beat stays that long. The rest is unknown - measure before changing anything.
 - [x] Control room: the camera tiles keep their order when somebody finishes (sandbox walk §12.6 - a click landed on the wrong tile) - held while the host is at the grid, a click on a tile that just moved does nothing (2026-12-25, venue-parts.md §3 "As built: the control room's tiles stand still")
 - [ ] Control room's held tiles with phones' cameras going out and an iPad's taps - walked 2026-12-25 in headless Chrome on the dev RealtimeKit app without cameras (finishes put into the page's answers): a mouse resting on a tile held the order through a finish, leaving brought it 3.4 s later, a click on a tile that had just moved did nothing and the same click a second later opened the spotlight
 - [x] The Stage's results: the "Extra time" tag and the four groups' order

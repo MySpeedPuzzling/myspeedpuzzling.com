@@ -314,6 +314,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(PUZZLE_CHESS)', 'admins');
     $parameters->set('puzzleChess', '%env(string:PUZZLE_CHESS)%');
 
+    // "What did you solve?" on a puzzle that comes in bags (docs/features/feature_flags.md "BAG_QUESTION"): nobody | admins |
+    // everybody, any other word = nobody
+    $parameters->set('env(BAG_QUESTION)', 'admins');
+    $parameters->set('bagQuestion', '%env(string:BAG_QUESTION)%');
+
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
 
@@ -381,6 +386,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$stopwatchTogetherAudience', '%stopwatchTogether%')
         ->bind('$listsToKeyboardAudience', '%listsToKeyboard%')
         ->bind('$puzzleChessAudience', '%puzzleChess%')
+        ->bind('$bagQuestionAudience', '%bagQuestion%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

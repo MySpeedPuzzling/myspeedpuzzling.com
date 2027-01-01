@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Services\AddFormSameBox;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\BagQuestions;
 use SpeedPuzzling\Web\Services\Recap\RecapBarcodeHint;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\RecapProgress;
@@ -31,6 +32,7 @@ final class AddedTrackingRecapController extends AbstractController
         readonly private ClockInterface $clock,
         readonly private AddFormSameBox $addFormSameBox,
         readonly private RecapBarcodeHint $recapBarcodeHint,
+        readonly private BagQuestions $bagQuestions,
     ) {
     }
 
@@ -56,8 +58,11 @@ final class AddedTrackingRecapController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        // One bag of a big puzzle: how far the player is, and the next bag (docs/features/bag-question.md)
+        $bags = $viewer->playerId === $trackedPuzzle->playerId ? $this->bagQuestions->afterResultOn($trackedPuzzle->puzzleId, $viewer->playerId) : null;
+
         // The browser that added it (docs/features/multi-box/README.md)
-        $boxAsksForNext = $this->addFormSameBox->asksForNext($request, $trackedPuzzle->puzzleId);
+        $boxAsksForNext = $bags === null && $this->addFormSameBox->asksForNext($request, $trackedPuzzle->puzzleId);
 
         return $this->render('added_tracking_recap.html.twig', [
             'tracked_puzzle' => $trackedPuzzle,
@@ -65,6 +70,7 @@ final class AddedTrackingRecapController extends AbstractController
             'saved_by' => $viewer->playerId === $trackedPuzzle->playerId ? null : $this->getPlayerProfile->byId($trackedPuzzle->playerId),
             'viewer_player_id' => $viewer->playerId,
             'box_asks_for_next' => $boxAsksForNext,
+            'bags' => $bags,
             'barcode_hint' => $this->recapBarcodeHint->forResult($trackedPuzzle, $viewer->playerId, $boxAsksForNext),
             'celebrate' => $trackedPuzzle->trackedAt !== null && RecapProgress::isFresh($trackedPuzzle->trackedAt, $this->clock->now()),
         ]);

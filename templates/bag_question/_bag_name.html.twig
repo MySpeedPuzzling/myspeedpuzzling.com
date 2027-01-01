@@ -1,6 +1,2 @@
-{# "Bag C" in the reader's language; a label with words of its own ("Left corner") stays as the box says it. bag: PuzzleInBox #}
-{%- if bag.label is null or bag.label matches '/(^|\\s)([A-J]|\\d+)$/' -%}
-    {{ 'puzzle_box.bags.name'|trans({'%bag%': bag.tileText}) }}
-{%- else -%}
-    {{ bag.label }}
-{%- endif -%}
+{# "Bag C" in the reader's language. bag: PuzzleBag #}
+{{- 'puzzle_box.bags.name'|trans({'%bag%': bag.mark}) -}}

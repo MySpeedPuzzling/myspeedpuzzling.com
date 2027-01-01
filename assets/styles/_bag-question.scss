@@ -41,21 +41,48 @@
   height: 3rem;
 }
 
-// The one way to add something new looks like it does in every list: a dashed card with the plus
-.bag-new {
-  display: flex;
-  align-items: center;
-  gap: .625rem;
-  min-height: 2.75rem;
-  margin: 0 0 .75rem;
-  padding: .5rem .75rem;
-  border: 1px dashed rgba($primary-ink, .55);
-  border-radius: $border-radius;
-  color: $field-ink;
-  cursor: pointer;
+// Nothing printed on the bag: one word for its picture is wider than a letter
+.bag-tiles .is-word {
+  grid-column: span 2;
 
-  > .bi {
-    color: $primary-ink;
+  .puzzle-box-tile {
+    padding-inline: .375rem;
+  }
+
+  .puzzle-box-tile > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.bag-question__bag > .field {
+  margin-top: .5rem;
+}
+
+.bag-tiles + .invalid-feedback {
+  margin: -.25rem 0 .75rem;
+}
+
+.bag-chosen {
+  margin-bottom: .5rem;
+}
+
+.bag-here {
+  margin: 0 0 .5rem;
+}
+
+// A quiet way out of the tiles, one line also on the smallest phone
+.bag-not-here {
+  label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: .25rem;
+    min-height: 2.75rem;
+    color: $text-soft;
+    font-size: $font-size-sm;
+    cursor: pointer;
   }
 
   b {
@@ -63,23 +90,18 @@
     font-weight: 500;
   }
 
-  input:checked + & {
-    border-style: solid;
-    border-color: $field-ink;
+  input:checked + label b {
+    color: $field-ink;
   }
 
-  input:focus-visible + & {
+  input:focus-visible + label {
     outline: 2px solid $field-ink;
     outline-offset: 2px;
   }
 }
 
-.platform-android .bag-new {
+.platform-android .bag-not-here label {
   min-height: 3rem;
-}
-
-.bag-chosen {
-  margin-bottom: .75rem;
 }
 
 .bag-new-fields__words {
@@ -91,10 +113,28 @@
   max-width: 10rem;
 }
 
+.bag-new-fields__pair {
+  @include media-breakpoint-up(md) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+}
+
+// A puzzle in a collection was not solved yet
+.result-form:has([data-puzzle-add-form-target='collectionSection']:not(.d-none)) .bag-question {
+  display: none;
+}
+
 .bags-after {
   @include white-card;
   margin: 1rem 0;
   padding: 1rem;
+}
+
+.bags-after__name {
+  color: $ink;
+  font-weight: 500;
 }
 
 .bags-after__time {

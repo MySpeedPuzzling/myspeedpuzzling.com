@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { piecesOfPickedBag } from '../picked_bag.js';
 import { Modal } from 'bootstrap';
 
 /**
@@ -129,6 +130,13 @@ export default class extends Controller {
     }
 
     getPiecesCount() {
+        // One bag of the puzzle was solved
+        const ofBag = piecesOfPickedBag(this.element);
+
+        if (ofBag !== null) {
+            return ofBag;
+        }
+
         // Priority 1: New puzzle pieces count input (when creating new puzzle)
         // Check this first because if user is creating a new puzzle, this is the source of truth
         if (this.hasPuzzlePiecesCountTarget && this.puzzlePiecesCountTarget.value) {

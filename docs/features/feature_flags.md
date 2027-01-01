@@ -488,6 +488,15 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
+## "What did you solve?" on puzzles that come in bags (`BAG_QUESTION`)
+
+- **Flag:** env var → parameter `bagQuestion` (`config/services.php`, no `.env` line) → `BagQuestionFeature`. Values `nobody` |
+  `admins` (default) | `everybody` (`SideMenuAudience`).
+- **Gates:** the question in the add and edit form and the card after a saved bag (`docs/features/bag-question.md`). An answer
+  that was sent is honoured whatever the switch says: one bag is never saved as the whole.
+- **Kill switch:** `nobody`. Bags added before stay ordinary puzzles.
+- **Remove when:** everybody has had it for a few weeks.
+
 ## Puzzle chess (`PUZZLE_CHESS`)
 
 - **Feature:** two people, one puzzle, one phone between them, each half with its own clock (`docs/features/puzzle-chess.md`)

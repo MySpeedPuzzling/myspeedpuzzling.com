@@ -1,0 +1,38 @@
+# "What did you solve?" - a result on one bag of a big puzzle
+
+A puzzle of many thousand pieces often comes in bags, each a picture of its own. People solve one bag in an evening and used to
+save it on the whole puzzle. The result form asks: the whole puzzle, or one bag. **A bag is an ordinary puzzle** in the box of
+the whole (`docs/features/multi-box/`), so its times, XP, statistics and pages work like those of any other.
+
+Behind the switch `BAG_QUESTION` (`feature_flags.md`), admins first.
+
+## Who is asked
+
+- Only for a puzzle from 6,000 pieces (`BagQuestions::MIN_PIECES_OF_WHOLE`) that stands for the whole in its box, or has no box
+  yet. A box whose puzzles are no bags (a calendar) is not asked about. Every other puzzle sees no change in the form.
+- On the add form, on the add form once a puzzle is picked from the list (`/bag-question/{puzzleId}`, 204 = nothing to ask), in
+  Edit time.
+- Nothing is chosen beforehand, except for somebody who solved some of the bags and not all, or comes from "Add the next bag":
+  "One bag". In Edit time never: an edited result stays what it is.
+
+## Rules
+
+- **No answer = the whole**, as it always was. **"One bag" is never saved as the whole**: without a letter the form comes back
+  with "Tap your bag.", also when the switch went off in the meantime.
+- A new bag needs what is printed on it (or one word for its picture), its pieces and a photo. The photo becomes its picture.
+- A mark that exists already picks that bag, in the browser and on the server: no second C.
+- **How many bags there are is known only when the pieces of the known ones add up to the whole** (`BagQuestion::inside()`).
+  Until then: "3 bags solved", no bar, no "All bags solved!", and "Not here? Add this bag" is offered.
+
+## How it works
+
+- `AddFormBags` changes the request before the Symfony form reads it: the puzzle in it becomes the bag. Every check, message and
+  handler after that sees a result on an ordinary puzzle; the form's handlers know nothing of bags.
+- Edit time takes existing puzzles only, so the controller dispatches the same `AddPuzzle` first and then the edit. The form
+  carries the id of the new bag (`bag_puzzle_id`): sent twice, it is added once and the result only moves.
+- A refused form shows the whole again with the answer under it (`PuzzleAddFormType::showWholeOfBag()`).
+- `assets/picked_bag.js` tells the other scripts of the form which puzzle and how many pieces they judge (pace, first try).
+- The name of a bag in the catalogue is "Whole, Bag C" (`PuzzleBagName`).
+- After a saved bag the result page has one card with the next step (`_after_bag.html.twig`) in place of "Add another solve".
+
+Tests: `BagQuestionTest`, `BagQuestionScriptTest`, `PuzzleBagNameTest`.

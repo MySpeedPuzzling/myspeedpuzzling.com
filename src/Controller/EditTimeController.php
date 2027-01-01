@@ -23,6 +23,11 @@ use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetXpEntriesForSolve;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
+use SpeedPuzzling\Web\Services\AddFormBags;
+use SpeedPuzzling\Web\Services\AddFormSameBox;
+use SpeedPuzzling\Web\Services\BagQuestionFeature;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\BagQuestions;
+use SpeedPuzzling\Web\Services\ResultPhotos\PhotoForNewBag;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultBoxPhoto;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosForm;
 use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
@@ -84,6 +89,11 @@ final class EditTimeController extends AbstractController
         readonly private ClockInterface $clock,
         readonly private UnfinishedResultForm $unfinishedResultForm,
         readonly private MoveResultToPuzzle $moveResultToPuzzle,
+        readonly private AddFormBags $addFormBags,
+        readonly private AddFormSameBox $addFormSameBox,
+        readonly private PhotoForNewBag $photoForNewBag,
+        readonly private BagQuestions $bagQuestions,
+        readonly private BagQuestionFeature $bagQuestionFeature,
     ) {
     }
 
@@ -203,12 +213,21 @@ final class EditTimeController extends AbstractController
             $data->brand = $addedPuzzle->manufacturerId;
         }
 
+        // "What did you solve?" answered with one bag (docs/features/bag-question.md): the result moves to it. A bag nobody
+        // added yet gets its puzzle right before the save, under an id of the form - sent twice, it is added once
+        $bagAnswer = $canChangePuzzle ? $this->addFormBags->applyToEditForm($request, 'edit_puzzle_solving_time_form', $player->playerId) : null;
+        $newBagId = $request->request->getString(AddFormBags::NEW_ID);
+        $newBagId = Uuid::isValid($newBagId) ? Uuid::fromString($newBagId) : Uuid::uuid7();
+        // Nothing is known about it yet, and the whole is not what was solved
+        $isOtherBag = $bagAnswer?->newBag !== null || $bagAnswer?->isRefused() === true;
+
         $editTimeForm = $this->createForm(EditPuzzleSolvingTimeFormType::class, $data, [
             // Server-derived from the access-checked row, never from the request: the picker must
             // keep offering the linked competition, series or edition even when it is not publicly selectable
             'current_competition_pick' => $currentCompetitionPick,
             'submitted_competition_pick' => $this->submittedCompetitionPick($request),
             'can_change_puzzle' => $canChangePuzzle,
+            'bag_answer' => $bagAnswer,
         ]);
         // A photo part without a single byte counts as no photo at all - never throws (EmptyPhotoParts)
         $this->emptyPhotoParts->leaveOut($request, $editTimeForm);
@@ -244,7 +263,7 @@ final class EditTimeController extends AbstractController
         $unfinishedState = $this->unfinishedResultForm->state(
             $data->mode,
             $data->competition,
-            $activePuzzle->puzzleId,
+            $isOtherBag ? null : $activePuzzle->puzzleId,
             $groupPlayers,
             $data->finishedAt,
             $data->isUnfinished(),
@@ -273,7 +292,7 @@ final class EditTimeController extends AbstractController
         $check = ResultEntryCheck::nothing();
 
         // Also when the form opens with the tag: an old duplicate gets its pointer to the conflicts page right away
-        if ($editTimeForm->isSubmitted() || $data->firstAttempt) {
+        if ($isOtherBag === false && ($editTimeForm->isSubmitted() || $data->firstAttempt)) {
             $check = $this->firstTryFormCheck->forEditedResult(
                 $player->playerId,
                 $solvedPuzzle,
@@ -310,7 +329,7 @@ final class EditTimeController extends AbstractController
         $paceConfirmed = false;
         $paceCheck = null;
 
-        if ($editTimeForm->isSubmitted() && $data->mode === PuzzleAddMode::SpeedPuzzling && $data->isUnfinished() === false) {
+        if ($isOtherBag === false && $editTimeForm->isSubmitted() && $data->mode === PuzzleAddMode::SpeedPuzzling && $data->isUnfinished() === false) {
             $paceCheck = $this->suspiciousTimeFormCheck->forEditedResult(
                 $player->playerId,
                 $player->code,
@@ -329,6 +348,17 @@ final class EditTimeController extends AbstractController
         }
 
         $firstTry = $check->firstTry;
+        $newBagPhoto = null;
+
+        if ($editTimeForm->isSubmitted() && $bagAnswer?->isRefused() === true) {
+            $editTimeForm->addError(new FormError($this->translator->trans('puzzle_box.bags.tap')));
+        } elseif ($editTimeForm->isSubmitted() && $bagAnswer?->newBag !== null) {
+            $newBagPhoto = $this->photoForNewBag->of($request, $data->finishedPuzzlesPhoto, $solvedPuzzle, $player->playerId);
+
+            if ($newBagPhoto === null) {
+                $editTimeForm->get('finishedPuzzlesPhoto')->addError(new FormError($this->translator->trans('puzzle_box.bags.photo_missing')));
+            }
+        }
 
         if ($editTimeForm->isSubmitted() && $editTimeForm->isValid()) {
             if ($data->mode === PuzzleAddMode::Relax && $request->request->has('no_remember_date')) {
@@ -339,6 +369,17 @@ final class EditTimeController extends AbstractController
             $coverBefore = $this->resultPhotosForm->coverBeforeEdit($request, $timeId);
 
             try {
+                if ($bagAnswer?->newBag !== null && $newBagPhoto !== null) {
+                    try {
+                        $this->addFormBags->addNewBag($bagAnswer->newBag, $newBagId, $user->getUserIdentifier(), $newBagPhoto, $data->finishedPuzzlesPhotoBrowserMetadata);
+                    } finally {
+                        // A file of its own, which a worker process would keep for good
+                        unlink($newBagPhoto->getPathname());
+                    }
+
+                    $data->puzzle = $newBagId->toString();
+                }
+
                 // Didn't finish within the time limit: saved (or turned) unfinished through its own message; an
                 // unfinished result switched off becomes a finished (or relax) one - the stored row says which, never
                 // the request (docs/features/competitions-management/unfinished-results-plan.md, step 3 transitions)
@@ -377,7 +418,10 @@ final class EditTimeController extends AbstractController
                 );
 
                 // The photo of the box, for the moderators - the last step, one that never throws either
-                $this->resultBoxPhoto->saveSubmitted($request, $activePuzzle->puzzleId, $player->playerId);
+                $this->resultBoxPhoto->saveSubmitted($request, $bagAnswer?->whole->puzzleId ?? $activePuzzle->puzzleId, $player->playerId);
+
+                // A new bag and the whole are one box: a suggestion for the moderators, it never throws
+                $this->addFormSameBox->saveSubmitted($request, $bagAnswer?->newBag !== null ? $newBagId->toString() : null, []);
 
                 if ($isModalRequest && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                     $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
@@ -406,10 +450,19 @@ final class EditTimeController extends AbstractController
             }
         }
 
+        // Refused before it was used
+        if ($newBagPhoto !== null && is_file($newBagPhoto->getPathname())) {
+            unlink($newBagPhoto->getPathname());
+        }
+
         $keptPhotos = $this->formPhotoStash->keep($editTimeForm, $restoredPhotos, $player->playerId, $browserPhotoMetadata);
 
         $templateParams = [
-            'active_puzzle' => $activePuzzle,
+            'active_puzzle' => $bagAnswer->whole ?? $activePuzzle,
+            // "What did you solve?" of a puzzle that comes in bags - null for every other one, and for who cannot move the result
+            'bag_question' => $bagAnswer->question ?? ($canChangePuzzle ? $this->bagQuestions->forForm($activePuzzle, $player->playerId, editing: true) : null),
+            'asks_for_bags' => $canChangePuzzle && $this->bagQuestionFeature->isOn(),
+            'new_bag_id' => $newBagId->toString(),
             'can_change_puzzle' => $canChangePuzzle,
             'added_puzzle' => $addedPuzzle,
             'open_puzzle_picker' => $addedPuzzle === null && $this->moveResultToPuzzle->opensPicker($request),
@@ -459,7 +512,7 @@ final class EditTimeController extends AbstractController
                     : null,
             ),
             // "The box" beside it - null while switched off: the photo row as it is without
-            'box_photo' => $this->resultBoxPhoto->forForm($request, $player->playerId, $activePuzzle->puzzleId),
+            'box_photo' => $this->resultBoxPhoto->forForm($request, $player->playerId, $bagAnswer?->whole->puzzleId ?? $activePuzzle->puzzleId),
             // Delete dialog warning: how much XP disappears with this solve (0 = hide line). Only the tracker gets the
             // dialog (docs/features/group-time-editing.md), so a group member editing the time costs no query
             'xp_delete_warning' => $solvedPuzzle->playerId === $player->playerId && $this->xpFeatureGate->isVisibleFor($player)

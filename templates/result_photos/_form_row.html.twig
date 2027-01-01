@@ -11,6 +11,8 @@
     the two then need are here, shown by the styles and the script while the pair has the class `has-box`.
 #}
 {% set beside = beside ?? false %}
+{# A new bag needs a photo (bag_question_controller.js picks the mark) #}
+{% set photo_marks = asks_for_bags|default(false) ? {field_mark: 'changes'} : {} %}
 {% set photo_name = solved_puzzle is defined ? solved_puzzle.manufacturerName ~ ' ' ~ solved_puzzle.puzzleName : '' %}
 {#
     "Take photo" beside "Add photo" where the picker has no camera (docs/features/result-photos.md "Camera on Android"):
@@ -50,10 +52,10 @@
      }|json_encode }}"
 >
     {% if beside %}
-        <div class="photo-pair-alone">{{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans) }}</div>
-        <div class="photo-pair-both">{{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.box.both'|trans) }}</div>
+        <div class="photo-pair-alone">{{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans, photo_marks) }}</div>
+        <div class="photo-pair-both">{{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.box.both'|trans, photo_marks) }}</div>
     {% else %}
-    {{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans) }}
+    {{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans, photo_marks) }}
     {% endif %}
 
     <div class="photo-part">

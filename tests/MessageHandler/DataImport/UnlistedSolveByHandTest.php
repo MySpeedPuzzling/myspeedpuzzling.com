@@ -10,7 +10,12 @@ use SpeedPuzzling\Web\Exceptions\UnlistedPuzzleNotFound;
 use SpeedPuzzling\Web\Message\DeleteUnlistedSolve;
 use SpeedPuzzling\Web\Message\EditUnlistedSolve;
 use SpeedPuzzling\Web\Message\RemoveUnlistedPuzzle;
+use SpeedPuzzling\Web\Query\GetMyDataResultContext;
+use SpeedPuzzling\Web\Query\GetMyDataResults;
+use SpeedPuzzling\Web\Results\MyData\MyDataResultRow;
 use SpeedPuzzling\Web\Value\DataImportUndoScope;
+use SpeedPuzzling\Web\Value\MyDataCriteria;
+use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedSolve;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedSolveOutcome;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -87,6 +92,13 @@ final class UnlistedSolveByHandTest extends KernelTestCase
             [['2024-03-01 00:00:00', 3400, 'solo', 'Zq second round'], ['2024-03-01 00:00:00', 3600, 'solo', null], ['2024-04-01 00:00:00', null, 'duo', null]],
             array_map(static fn (array $result): array => [$result['finished_at'], $result['seconds_to_solve'], $result['puzzling_type'], $result['comment']], $results),
         );
+        // "My data" knows that no file said them
+        $myData = self::getContainer()->get(GetMyDataResults::class);
+        $rows = $myData->page($player->id->toString(), MyDataCriteria::fromUserInput([]))->rows;
+        self::assertSame([SolvingTimeSource::Form], array_values(array_unique(array_map(static fn (MyDataResultRow $row): null|SolvingTimeSource => $row->source, $rows), SORT_REGULAR)));
+        self::assertFalse($myData->facts($player->id->toString())->hasImported);
+        self::assertSame(SolvingTimeSource::Form, self::getContainer()->get(GetMyDataResultContext::class)->ofResult($rows[0]->timeId, $player->id->toString())['source']);
+
         // The partner's code is a guest's name: not their result, and they hear nothing
         self::assertIsString($results[2]['team']);
         self::assertStringNotContainsString($partner->id->toString(), $results[2]['team']);

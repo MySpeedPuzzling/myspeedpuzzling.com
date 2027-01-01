@@ -42,6 +42,9 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
 - The bundled path configuration no longer takes an add form opened for an event, a team, a box or a collection for the blank one: in the
   tab Add it opened empty. A copy of the server's, which reaches every installed version *(Android)* -
   [native-chrome.md](native-chrome.md) "The add flow"
+- The bundled path configuration knows the form of a solve on a puzzle only the player sees: pulling down does not load it again, so
+  nothing typed is lost. A copy of the server's, which reaches every installed version *(both)* -
+  [unlisted-puzzles.md](../data-import/unlisted-puzzles.md) "A solve by hand"
 - Back, or a tap on Me, after the app was away for long: the page below loads at once. When iOS had ended the tab's page meanwhile, it
   stood as a picture for a second and a half first *(iOS)* - [native-chrome.md](native-chrome.md) "Back after a deploy"
 

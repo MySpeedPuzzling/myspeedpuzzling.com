@@ -1738,6 +1738,14 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The people you follow under the empty search field end with "See all" (`site_search.favorites.see_all`); every other
       list says "Show all" - the same word here, in all six languages
 
+## Events page - past events in the index (`docs/features/events-page/README.md` "Performance and privacy", 2026-12-31)
+
+- [ ] The page's index (`EventsIndexFactory`, `data-events-index`) carries every past event, though only the search, the archive
+      and past months of the calendar read them, and it grows with every year. Fetch them when one of these needs them
+- Tried and left out: the browser lays the far months out only after the page is ready (`content-visibility`, then month by month).
+  It works, but it pays only once the list is several times longer than today - then the saving is worth a second look.
+  Branch `events-far-rows` (2026-12-31, local, not pushed)
+
 ## Events page - organizers (`docs/features/events-page/README.md` "Organizers", 2026-12-05)
 - [ ] "by {organization}" on past lines of one-time events (archive, the search's Past) - `event_parts/_archive_line.html.twig` and the browser's `fillArchiveLine()` were owned by a parallel change
 - [ ] Browser walk: the "Organizers (N)" chip at the end of the phone's scrolling chip row and next to Online on desktop; the organizer card's look (jsdom covers only the behaviour)
@@ -3747,6 +3755,8 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
 
 ## Marketplace card (`docs/features/marketplace/01-marketplace.md` "Listing Card Content")
 
+- [ ] `MarketplaceListing::loadMore()` and `showAllRows()` are only for tabs opened before "Show more" brought the next offers alone
+      (2026-12-31): remove them after January 2027
 - [ ] Country names in the "Seller country" picker and in the chosen filter's pill are English in every language.
 - [ ] A seller who once typed a currency of their own and later chose one from the list still has the typed text (saving the
       settings does not clear it). The marketplace and the list show the typed one first, the home feed and the export the

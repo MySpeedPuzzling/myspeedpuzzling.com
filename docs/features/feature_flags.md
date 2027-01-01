@@ -860,6 +860,19 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Off means:** the page receives every picture as before and measures nothing.
 - **Remove when:** a few real rounds ran with it and nobody lost pictures on a good line.
 
+## Participants see each other while they puzzle (`ONLINE_CALLS_WHILE_PUZZLING`)
+
+- **Owner:** Jan (online venue, the call while puzzling).
+- **Feature:** a round's "Cameras of the others while puzzling" (Nobody / Only on a second screen / On the filming phone too)
+  on its Online timing page. Participants are asked before the start; `docs/features/online-competitions/call-while-puzzling.md`
+  "Who is shown".
+- **Flag:** env var `ONLINE_CALLS_WHILE_PUZZLING` (`.env` `0`), read in one place: `CallsWhilePuzzlingSettings::isOffered()` =
+  the switch **and** live video configured.
+- **Default:** **OFF**. Meant for the sandbox until the pages that show the pictures are out.
+- **Off means:** the choice is shown nowhere and a save keeps what the round has. It does not stop a round that has it on:
+  for that choose "Nobody" there, which works in the middle of a round.
+- **Remove when:** the pages are live and one event ran with it.
+
 ## The measuring page of the puzzlers' call (`ONLINE_CALL_MEASUREMENT`)
 
 - **Owner:** Jan (online venue, the call while puzzling).

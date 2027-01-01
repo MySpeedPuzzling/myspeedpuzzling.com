@@ -18,6 +18,7 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
+use SpeedPuzzling\Web\Value\OnlineCallsWhilePuzzling;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
@@ -32,7 +33,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * their phones through personal links, the round's stopwatch is the one clock (RoundClock). One row per such round, its
  * settings; a round without a row is untouched by everything online. Changed only through changeSettings(),
  * changeTimingMode(), changeJoining(), changePublishing(), changeUnofficialDays(), changeExtraTime(), changeYoutubeUrl() and
- * changeReferenceImage().
+ * changeReferenceImage(), changeCallsWhilePuzzling().
  *
  * A new column decides what a duplicated event does with it: copyTo() and the list in DuplicatedOnlineRoundTest.
  */
@@ -148,6 +149,22 @@ class OnlineRound
     #[Column(options: ['default' => false])]
     public bool $advanceEverAllowed = false;
 
+    /**
+     * The other participants' cameras while people puzzle (docs/features/online-competitions/call-while-puzzling.md) - every
+     * older round keeps the database default: nobody. Only changeCallsWhilePuzzling() sets it
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, enumType: OnlineCallsWhilePuzzling::class, options: ['default' => 'nobody'])]
+    public OnlineCallsWhilePuzzling $callsWhilePuzzling = OnlineCallsWhilePuzzling::Nobody;
+
+    /**
+     * Since when it is on without a break, null = nobody: who agreed to be shown before that moment is asked again. A Reset
+     * of the round leaves it
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $callsWhilePuzzlingSince = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -218,7 +235,7 @@ class OnlineRound
         );
         $copy->changeTimingMode($this->cameraMode, $this->confirmation);
         // Not offered by a join link: the copy has none of its own yet (EnableOnlineJoin)
-        $copy->takeSettingsOf($this, $shift);
+        $copy->takeSettingsOf($this, $shift, $now);
 
         return $copy;
     }
@@ -228,7 +245,7 @@ class OnlineRound
      * stay this round's. What only a camera round has (live video, finish detection…) and how the taps become results come
      * from a round with the same camera mode - another one says nothing about them.
      */
-    public function takeSettingsOf(self $other, DuplicateDateShift $shift): void
+    public function takeSettingsOf(self $other, DuplicateDateShift $shift, DateTimeImmutable $now): void
     {
         $camera = $other->cameraMode === $this->cameraMode ? $other : $this;
         $this->changeSettings(
@@ -241,6 +258,7 @@ class OnlineRound
             missingPieceRule: $other->missingPieceRule,
             confirmation: $camera->confirmation,
         );
+        $this->changeCallsWhilePuzzling($camera->callsWhilePuzzling, $now);
         $this->changeJoining($this->joinOpen, $other->joinCloses);
         $this->changePublishing($other->publishesItself);
         $this->changeReadyStep($other->asksReady);
@@ -388,6 +406,38 @@ class OnlineRound
         $this->recordingEnabled = $withCamera && $recordingEnabled;
         $this->unfinishedMeasure = $unfinishedMeasure;
         $this->missingPieceRule = $missingPieceRule;
+
+        if ($this->participantsMeetInVideo() === false) {
+            $this->callsWhilePuzzling = OnlineCallsWhilePuzzling::Nobody;
+            $this->callsWhilePuzzlingSince = null;
+        }
+    }
+
+    /**
+     * The other participants' cameras while people puzzle. Only where they see each other at all: with the camera, live video
+     * and "Participants see each other" - else it stays nobody. Turned on, `callsWhilePuzzlingSince` is the moment; going
+     * from one of the two values to the other leaves it (the same people are shown, nobody is asked again).
+     */
+    public function changeCallsWhilePuzzling(OnlineCallsWhilePuzzling $calls, DateTimeImmutable $now): void
+    {
+        $this->callsWhilePuzzling = $this->participantsMeetInVideo() ? $calls : OnlineCallsWhilePuzzling::Nobody;
+        $this->callsWhilePuzzlingSince = $this->callsWhilePuzzling === OnlineCallsWhilePuzzling::Nobody
+            ? null
+            // Whole seconds, as the column keeps it: participants answer for this very moment
+            : $this->callsWhilePuzzlingSince ?? $now->setMicrosecond(0);
+    }
+
+    /**
+     * Each participant is asked before the start: from then until a Reset it only goes down - to nobody at any time
+     */
+    public function mayChangeCallsWhilePuzzlingTo(OnlineCallsWhilePuzzling $calls, DateTimeImmutable $now): bool
+    {
+        return $calls->isMoreThan($this->callsWhilePuzzling) === false || $this->cameraModeLockedAt($now) === false;
+    }
+
+    private function participantsMeetInVideo(): bool
+    {
+        return $this->videoEnabled && $this->participantsSeeEachOther;
     }
 
     public function usesCamera(): bool

@@ -210,8 +210,9 @@ final readonly class BroadcastHostView
         $cameras = null;
 
         if ($settings?->broadcastEnabledAt !== null && $board !== null) {
+            $mayBeShown = $this->wallConsents->ofRound($round->id->toString(), $settings->broadcastEnabledAt, $now);
             $cameras = [
-                'count' => count($this->wallConsents->ofRound($round->id->toString(), $settings->broadcastEnabledAt, $now)),
+                'count' => count($this->loungeWall->withoutThoseForTheHostsOnly($mayBeShown, $round, $this->onlineRoundRepository->ofRound($round->id->toString()))),
                 'total' => $board['counts']['total'],
             ];
         }

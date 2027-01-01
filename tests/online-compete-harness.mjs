@@ -1730,9 +1730,10 @@ Object.assign(scenarios, {
         const settings = (values) => state({ round: { settings: { video: true, seeEachOther: true, ...values } } });
         assert.equal(cameraWatchers(settings({})), 'not_puzzling', 'no camera key = a camera round');
         assert.equal(cameraWatchers(settings({ camera: 'required', autoConfirm: true })), 'not_puzzling');
-        assert.equal(cameraWatchers(settings({ callsWhilePuzzling: true })), 'always');
+        assert.equal(cameraWatchers(settings({ callsWhilePuzzling: 'second_screen' })), 'always');
+        assert.equal(cameraWatchers(settings({ callsWhilePuzzling: 'everywhere' })), 'always');
         assert.equal(cameraWatchers(settings({ seeEachOther: false })), 'hosts');
-        assert.equal(cameraWatchers(settings({ seeEachOther: false, callsWhilePuzzling: true })), 'hosts');
+        assert.equal(cameraWatchers(settings({ seeEachOther: false, callsWhilePuzzling: 'second_screen' })), 'hosts');
         assert.equal(cameraWatchers(settings({ video: false })), null);
         assert.equal(cameraWatchers(settings({ camera: 'none' })), null, 'the simple timer films nothing');
         assert.equal(cameraWatchers({ round: null }), null);

@@ -1,0 +1,19 @@
+{#
+    Who sees the camera while this person puzzles, after their answer (call-while-puzzling.md "Who is shown").
+    Two sentences in a running line (`line`) end with a full stop each; in the to-do's row the first one is its bold name.
+    Variables: shown (bool), broadcast (the event is broadcast: a no keeps the camera out of it too), line (bool)
+#}
+{%- if shown -%}
+    {{ 'compete.calls.is_shown'|trans }}
+{%- else -%}
+    {%- set alone = 'compete.calls.is_hosts_only'|trans -%}
+    {%- set team = 'compete.calls.is_hosts_only_team'|trans -%}
+    {%- set more = 'compete.calls.not_broadcast'|trans -%}
+    {%- if broadcast and (line ?? false) -%}
+        {%- set alone = 'compete.calls.sentence'|trans({'%words%': alone}) -%}
+        {%- set team = 'compete.calls.sentence'|trans({'%words%': team}) -%}
+        {%- set more = 'compete.calls.sentence'|trans({'%words%': more}) -%}
+    {%- endif -%}
+    <span data-calls-team="0">{{ alone }}</span><span data-calls-team="1" hidden>{{ team }}</span>
+    {%- if broadcast %} <span class="compete-calls-more">{{ more }}</span>{% endif -%}
+{%- endif -%}

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Value;
 
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Value\OnlineCallsWhilePuzzling;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
@@ -129,6 +131,45 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
         self::assertTrue($simple['hall'] ?? null);
         self::assertSame('none', $simple['camera'] ?? null);
         self::assertFalse($onlineRound->puzzlersOnlyListen(), 'its Lounge has microphones and cameras');
+    }
+
+    /**
+     * The others' cameras while people puzzle (call-while-puzzling.md): no key while nobody sees them, so no phone fetches
+     * anything at the deploy. Turned on, the value and since when - and it follows the switches it needs
+     */
+    public function testTheCamerasWhilePuzzlingAreToldOnlyWhenOn(): void
+    {
+        $onlineRound = $this->onlineRound();
+        $now = new DateTimeImmutable('2026-10-14 12:00:00.5 UTC');
+
+        $onlineRound->changeCallsWhilePuzzling(OnlineCallsWhilePuzzling::SecondScreen, $now);
+        self::assertSame(OnlineCallsWhilePuzzling::Nobody, $onlineRound->callsWhilePuzzling, 'nobody sees anybody in this round');
+
+        self::change($onlineRound, ['videoEnabled' => true, 'participantsSeeEachOther' => true]);
+        $before = $this->hash($onlineRound);
+        self::assertArrayNotHasKey('callsWhilePuzzling', OnlineParticipantSettings::of($onlineRound)->toArray());
+
+        $onlineRound->changeCallsWhilePuzzling(OnlineCallsWhilePuzzling::SecondScreen, $now);
+        $on = OnlineParticipantSettings::of($onlineRound)->toArray();
+        self::assertSame(['second_screen', 1_791_979_200_000], [$on['callsWhilePuzzling'] ?? null, $on['callsSinceMs'] ?? null], 'whole seconds, as stored');
+
+        // The same people are shown: nobody is asked again
+        $onlineRound->changeCallsWhilePuzzling(OnlineCallsWhilePuzzling::Everywhere, $now->modify('+5 minutes'));
+        self::assertSame($on['callsSinceMs'] ?? null, OnlineParticipantSettings::of($onlineRound)->toArray()['callsSinceMs'] ?? null);
+
+        // Off with one of the switches, and not back with it: whoever turns it on again asks anew
+        self::change($onlineRound, ['participantsSeeEachOther' => false]);
+        self::change($onlineRound, ['participantsSeeEachOther' => true]);
+        self::assertSame($before, $this->hash($onlineRound));
+        self::assertNull($onlineRound->callsWhilePuzzlingSince);
+
+        // Live video off: the phone only listens to the hosts, so nobody is asked about a camera it never shows
+        $onlineRound->changeCallsWhilePuzzling(OnlineCallsWhilePuzzling::SecondScreen, $now);
+        self::change($onlineRound, ['videoEnabled' => false]);
+        $listens = OnlineParticipantSettings::of($onlineRound)->toArray();
+        self::assertTrue($onlineRound->puzzlersOnlyListen());
+        self::assertSame([false, true], [$listens['video'], $listens['hall'] ?? null]);
+        self::assertArrayNotHasKey('callsWhilePuzzling', $listens);
     }
 
     public function testWhatNoPhoneUsesNeverChangesTheHash(): void

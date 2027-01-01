@@ -39,6 +39,8 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
   (`/en/registration/…/team/…`): their address carries the secret of the personal link, so a long press offers no sharing. A copy of
   the server's, which reaches every installed version *(both)* -
   [registration.md](../competitions-management/registration.md) "One person registers the whole pair or team"
+- Back, or a tap on Me, after the app was away for long: the page below loads at once. When iOS had ended the tab's page meanwhile, it
+  stood as a picture for a second and a half first *(iOS)* - [native-chrome.md](native-chrome.md) "Back after a deploy"
 
 ## 1.5.0 - public 2026-12-31 on Google Play (build 2310), 2027-01-01 on the App Store (build 1936)
 

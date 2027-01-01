@@ -784,6 +784,27 @@ at 01:51:00; the same again with the profile at 02:09:44 after the deploy of 02:
    (at most 3 times) and sends the Sentry warning `Screen lost its page` - such a report means a cause layer 1 does not
    know. It asks only after a screen appeared or lost the web view.
 
+**A page under the one iOS ended** (from 1.6.0; 12 of 18 such reports of 1.4.0): iOS ends a tab's web process while the
+app is away, and on the return Hotwire makes a new session for the tab (`Navigator.recreateWebView`) but gives it only the top
+page. The pages below kept the old session: shown by Back, or by Me going back to its menu, they started no visit and stood
+as a picture until layer 2 loaded them 1.5 s later. Now such a page gets its tab's (or sheet's) live session before Hotwire hears that it
+appears (`RevealedPage.reattach`), and Hotwire loads it as for any Back. Two cases need a word more:
+- the top page was loaded again in a hidden tab and went before anybody saw it (a tap on Me from another tab): the new session
+  has shown no page yet and Hotwire starts no visit, so the app starts it;
+- a pop to the first page leaves Hotwire's "shown by its tab" on it (`appearReason`), with which it tells the session nothing:
+  such a page now counts as shown by Back.
+
+Only a page that lost its session and has no web view: one that is there is never loaded over, it may hold typed words. Words typed on a
+page below before iOS ended the process are gone with it, as before, unless the page keeps a draft. The page loaded anew says itself whether
+Back has to ask (`leave-guard`). Tested through Hotwire's own session (`RevealedPageTests`) and walked on a
+simulator (2027-01-01): Back, the swipe (also let go half way), two pages deep, Me hidden and in front, a sheet, typed words. Android was
+not looked at for this.
+
+**To see the fault on a simulator** (two walks before had not): a page that ends while the app is suspended is not enough, WebKit tells it just
+before the return and Hotwire only reloads. The session is replaced when the page of a *hidden* tab ends while the app is in use
+(`WebProcessWatch` `whenShown` tells Hotwire nothing) and the app then leaves and comes back - likely the everyday case - or when the page ends
+just as the app comes back. Log category `LostPage`, no Xcode and no UI test attached.
+
 The stuck-screen watchdog now also counts a page's later loads (crash-reporting.md). **Upgrading Hotwire**: with #270
 released, layer 1 can go (`RevealedPageTests` fails when the messages are renamed); #278's `dismiss` change needs its own
 pop-to-root fix, in the same PR.

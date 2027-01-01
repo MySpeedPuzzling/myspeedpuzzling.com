@@ -446,7 +446,7 @@
             {# What people come here to do, in one row: the stopwatch is only its icon on a phone, and beside a
                label that leaves no room for its word on a computer (Japanese characters are twice as wide as ours) #}
             {% set add_label = 'add_solving'|trans %}
-            <div class="puzzle-head-actions justify-content-center{{ is_android() ? ' puzzle-head-actions-android' }}{{ add_label|length > 16 or app.locale == 'ja' ? ' puzzle-head-actions-long' }}" data-nosnippet data-compact-bar-target="head">
+            <div class="puzzle-head-actions{{ is_android() ? ' puzzle-head-actions-android' }}{{ add_label|length > 16 or app.locale == 'ja' ? ' puzzle-head-actions-long' }}" data-nosnippet data-compact-bar-target="head">
                 <a class="btn btn-primary puzzle-head-add lone-button-in-apps" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: puzzle.puzzleId}) }}">
                     <span>{{ own_icon('plus', 'line', 'bi me-1') }}{{ add_label }}</span>
                 </a>

@@ -479,6 +479,11 @@ button:where(:focus-visible:not(#{$focus-kept})) {
     max-width: $lone-button-width;
   }
 
+  // "Add a solve", Stopwatch and ⋯ on a puzzle's page: the row stays in the middle
+  html.native-app .puzzle-head-actions {
+    justify-content: center;
+  }
+
   // About 75 letters a line
   html.native-app .small-print-in-apps {
     max-width: 38rem;

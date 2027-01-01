@@ -12,6 +12,10 @@ Redesigned on 2026-10-02. Before, it was one wrap of 26 links on the same pale g
   normal letters) the links and the popular searches stand in two columns, the newsletter and the bottom bar as on a phone;
   under 62rem the brand block is below the columns, as on a tablet. The limits are in rem beside the breakpoints in px, so
   normal letters never come there.
+- **Only the words enlarged, and every row wraps by itself.** Safari's `aA` and Android's own setting make words larger without
+  telling any query, so four columns stayed four and the page got wider than the window. The columns, the popular searches
+  and the bottom bar are flex rows now, and no column is narrower than its longest word ("MySpeedPuzzling"): what has no room
+  starts the next row. At normal letters every box is where the grid put it (`footer-by-its-words` in `_footer.scss`).
 - **Players get the same columns as guests.** Option C, a slim strip for players, was not chosen.
 
 ## Structure

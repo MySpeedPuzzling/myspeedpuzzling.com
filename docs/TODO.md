@@ -228,7 +228,14 @@ that would otherwise be forgotten. Newest section on top.
   missing (4.)") and on a line of its own. Once is enough, in the line of rounds
 - [ ] A public standing by stages: "Qualified for …" starts a few pixels further right than "Stage 1: …"
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `footer-large-letters` (`_footer.scss`) goes: until then the footer
-  of an online event's page is wider than a tablet's window with large letters
+  of an online event's page is wider than a tablet's window with large letters. The same for `footer-by-its-words` beside it, for the phone's
+  strip in `app.scss` (`min-width: 18.76rem`) and for the face in the bar (`.desk-word--me` in `_desk-bar.scss`), there also without
+  `.desk-as-before`: until then a page of an online event is too wide where only the words are enlarged
+- [ ] The footer where only the words are enlarged to twice their size: the logo before "MySpeedPuzzling" shrinks to a dot at 320 px and is gone
+  at 1024 and 1440 px (a whole one of 24 px or more, or none); the signs of Instagram and GitHub nearly touch and start left of the text
+- [ ] The newsletter's field shows only "Your e-m" there: with large letters its button could stand under it, both as wide as the column
+- [ ] The phone's strip there in German is three lines high (390 px): while the page scrolls it could go and only the logo's row stay. Not worth
+  much work, the strip goes once the bar at the bottom is there for everybody
 - [ ] After 28 February 2027: `body:not(.links-as-before)` around `.btn-xs` in `assets/styles/app.scss` goes: small buttons grow with the
   reader's letters on the pages of online events too
 - [ ] After 28 February 2027: `:not(.links-as-before, .desk-as-before)` and `:where(:not(.competitor-list-search *))` in `_search-field.scss` go:

@@ -24,6 +24,22 @@ $footer-rule-color:    rgba($white, .12);
   }
 }
 
+// Only the words enlarged (the `aA` of Safari, Android's own setting): nothing in CSS sees it, a window of 1024 px stays one of 1024 px
+// and 62 rem. So the rows wrap by themselves, by the width of their longest word. At normal letters every box stands where the grid puts
+// it: the .1px keep a rounding from wrapping the last column. Not on the pages of online events, the Results desk and the participants
+// sheet until March 2027 (docs/TODO.md)
+@mixin footer-by-its-words($query) {
+  @media #{$query} {
+    :where(body:not(.links-as-before, .desk-as-before)) & {
+      @content;
+    }
+  }
+}
+
+$footer-phone: '(min-width: 19.99rem) and (max-width: 767.98px)';
+$footer-from-md: '(min-width: 768px) and (min-width: 48rem)';
+$footer-from-lg: '(min-width: 992px) and (min-width: 62rem)';
+
 $footer-under-md: 47.98rem; // no room for four columns
 $footer-under-lg: 61.98rem; // no room for the brand beside them
 
@@ -106,6 +122,15 @@ $footer-under-lg: 61.98rem; // no room for the brand beside them
     gap: 2rem;
   }
 
+  @include footer-by-its-words('(max-width: 767.98px)') {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // The title does not run into the form
+  @include footer-by-its-words($footer-from-md) {
+    grid-template-columns: minmax(min-content, 1fr) minmax(18rem, 26rem);
+  }
+
   @include footer-large-letters(md, $footer-under-md) {
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
@@ -125,6 +150,13 @@ $footer-under-lg: 61.98rem; // no room for the brand beside them
   font-size: $font-size-lg;
   font-weight: $font-weight-medium;
   color: $footer-heading-color;
+
+  :where(body:not(.links-as-before, .desk-as-before)) & {
+    // Our name stays whole on a small phone with the browser's own letters at twice the size: it is 8.52 times as wide as its letters. Only
+    // words enlarged (`text-size-adjust`) enlarge this size too, there it breaks at 320 px
+    font-size: min(#{$font-size-lg}, (100vw - 2rem) / 8.7);
+    overflow-wrap: break-word;
+  }
 }
 
 .footer-newsletter-consent {
@@ -152,6 +184,11 @@ $footer-under-lg: 61.98rem; // no room for the brand beside them
 
     .footer-brand { grid-column: 1; grid-row: 1; }
     .footer-columns { grid-column: 2; grid-row: 1; }
+  }
+
+  // 15rem as before, more only for a name that is wider
+  @include footer-by-its-words($footer-from-lg) {
+    grid-template-columns: minmax(min-content, 15rem) minmax(0, 1fr);
   }
 
   @include footer-large-letters(md, $footer-under-md) {
@@ -184,6 +221,26 @@ $footer-under-lg: 61.98rem; // no room for the brand beside them
 
   @include footer-large-letters(md, $footer-under-md) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include footer-by-its-words($footer-phone) {
+    display: flex;
+    flex-wrap: wrap;
+
+    > * {
+      flex: 1 1 calc((100% - 1.25rem) / 2 - .1px);
+      min-width: min-content;
+    }
+  }
+
+  @include footer-by-its-words($footer-from-md) {
+    display: flex;
+    flex-wrap: wrap;
+
+    > * {
+      flex: 1 1 calc((100% - 3.75rem) / 4 - .1px);
+      min-width: min-content;
+    }
   }
 }
 
@@ -297,6 +354,17 @@ $footer-under-lg: 61.98rem; // no room for the brand beside them
       grid-template-columns: repeat(2, minmax(0, 1fr));
       row-gap: 1rem;
     }
+
+    @include footer-by-its-words($footer-from-md) {
+      display: flex;
+      flex-wrap: wrap;
+      row-gap: 1rem;
+
+      > * {
+        flex: 1 1 calc((100% - 3.75rem) / 4 - .1px);
+        min-width: min-content;
+      }
+    }
   }
 
   .footer-popular-group {
@@ -347,6 +415,28 @@ $footer-under-lg: 61.98rem; // no room for the brand beside them
     grid-template-areas:
       "copy language"
       "legal legal";
+  }
+
+  // The language goes into a line of its own before it would lie on the links
+  @include footer-by-its-words($footer-from-md) {
+    display: flex;
+    flex-wrap: wrap;
+
+    > .footer-copy,
+    > .footer-language {
+      flex: none;
+      max-width: 100%;
+    }
+
+    > .footer-legal {
+      flex: 1 1 0;
+      min-width: min-content;
+
+      > li { white-space: nowrap; }
+    }
+
+    > .footer-credit,
+    > .footer-newsletter-off { flex: 0 0 100%; }
   }
 }
 

@@ -18,7 +18,7 @@ enum AssetLoadFailureVerdict: string
     /** The page references a build older than the carried-asset retention: the HTML itself is stale. */
     case StalePage = 'stale_page';
 
-    /** First failure of the session - the self-heal is already purging, refetching and reloading. */
+    /** The self-heal is purging, refetching and reloading - or it asked several times, got no answer (no line) and left the page as it is. */
     case HealPending = 'heal_pending';
 
     /** The forced refetch proved the server delivers intact bytes, no service worker sits in between, and the browser still refuses them. */

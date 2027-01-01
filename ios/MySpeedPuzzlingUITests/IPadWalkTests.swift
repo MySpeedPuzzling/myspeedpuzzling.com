@@ -64,7 +64,7 @@ final class IPadWalkTests: XCTestCase {
     }
 
     @MainActor func test02Pages() {
-        for (index, page) in Self.pages.enumerated() {
+        for (index, page) in Self.pages.enumerated() where wanted(page.name) {
             open(page.path)
             bothWays("02-page-\(String(format: "%02d", index))-\(page.name)")
             app.terminate()
@@ -161,7 +161,7 @@ final class IPadWalkTests: XCTestCase {
 
     /// Scrolled by a finger: what stands at the upper edge, and what passes under the bar above it
     @MainActor func test10Scrolled() {
-        for page in Self.pages where ["puzzle", "profile", "library", "events", "ladder", "marketplace", "players", "faq"].contains(page.name) {
+        for page in Self.pages where ["puzzle", "profile", "library", "events", "ladder", "marketplace", "players", "faq"].contains(page.name) && wanted(page.name) {
             open(page.path)
             app.webViews.firstMatch.swipeUp(velocity: .slow)
             sleep(2)
@@ -223,6 +223,12 @@ final class IPadWalkTests: XCTestCase {
         ("settings", "/en/settings"), ("edit-profile", "/en/edit-profile"), ("membership", "/en/membership"),
         ("sign-in", "/login"), ("faq", "/en/faq"),
     ]
+
+    /// MSP_WALK_PAGES="statistics,settings" walks only these; all without it
+    private func wanted(_ page: String) -> Bool {
+        let only = (environment["MSP_WALK_PAGES"] ?? "").split(separator: ",")
+        return only.isEmpty || only.contains(Substring(page))
+    }
 
     /// StoreShots: a tab after 5 s, the page once that one fetches nothing more
     @MainActor private func open(_ path: String) {

@@ -7,9 +7,11 @@ namespace SpeedPuzzling\Web\Tests;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\ChooseStopwatchKind;
 use SpeedPuzzling\Web\Message\PrepareStopwatch;
 use SpeedPuzzling\Web\Message\ShowStopwatchJoinCode;
 use SpeedPuzzling\Web\Services\StopwatchJoinCode;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -30,7 +32,7 @@ trait StopwatchesToJoin
         $id = Uuid::uuid7();
 
         $bus->dispatch(new PrepareStopwatch($id, $owner, $puzzleId, $people));
-        $database->executeStatement("UPDATE stopwatch SET kind = 'each' WHERE id = ?", [$id->toString()]);
+        $bus->dispatch(new ChooseStopwatchKind($id, $owner, StopwatchKind::Each));
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $bus->dispatch(new ShowStopwatchJoinCode($id, $owner));
 

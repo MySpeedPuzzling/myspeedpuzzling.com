@@ -23,6 +23,9 @@ use SpeedPuzzling\Web\Value\StopwatchStatus;
  */
 readonly final class GetStopwatchToJoin
 {
+    // The same as StopwatchKind::canBeJoined()
+    private const string CAN_BE_JOINED = "(stopwatch.kind = :each AND (stopwatch.status = :notStarted OR (stopwatch.laps->0->>'start')::timestamp > :startedAfter))";
+
     public function __construct(
         private Connection $database,
         private PrivateProfileAccess $privateProfileAccess,
@@ -33,14 +36,14 @@ readonly final class GetStopwatchToJoin
     public function byCode(string $codeHash, string $viewerId): null|StopwatchToJoin
     {
         return $this->find(
-            'stopwatch.join_token_hash = :codeHash AND stopwatch.join_token_expires_at > :now AND viewer.removed_by_owner IS NOT TRUE',
+            'stopwatch.join_token_hash = :codeHash AND stopwatch.join_token_expires_at > :now AND viewer.removed_by_owner IS NOT TRUE AND ' . self::CAN_BE_JOINED,
             ['codeHash' => $codeHash, 'now' => $this->now()],
             $viewerId,
         );
     }
 
     /**
-     * Only for who is on its list
+     * Only for who is on its list. Who has their own clock in it finds that one for as long as the stopwatch is there
      */
     public function byId(string $stopwatchId, string $viewerId): null|StopwatchToJoin
     {
@@ -48,7 +51,11 @@ readonly final class GetStopwatchToJoin
             return null;
         }
 
-        return $this->find('stopwatch.id = :stopwatchId AND viewer.id IS NOT NULL AND viewer.gone_at IS NULL', ['stopwatchId' => $stopwatchId], $viewerId);
+        return $this->find(
+            'stopwatch.id = :stopwatchId AND viewer.id IS NOT NULL AND viewer.gone_at IS NULL AND (' . self::CAN_BE_JOINED . ' OR (viewer.joined_at IS NOT NULL AND viewer.own_stopwatch_id IS NOT NULL))',
+            ['stopwatchId' => $stopwatchId],
+            $viewerId,
+        );
     }
 
     /**
@@ -57,8 +64,8 @@ readonly final class GetStopwatchToJoin
     public function isCodeValid(string $codeHash): bool
     {
         return $this->database->fetchOne(
-            'SELECT 1 FROM stopwatch WHERE join_token_hash = :codeHash AND join_token_expires_at > :now AND kind = :kind AND status = :status',
-            ['codeHash' => $codeHash, 'now' => $this->now(), 'kind' => StopwatchKind::Each->value, 'status' => StopwatchStatus::NotStarted->value],
+            'SELECT 1 FROM stopwatch WHERE join_token_hash = :codeHash AND join_token_expires_at > :now AND ' . self::CAN_BE_JOINED,
+            ['codeHash' => $codeHash, 'now' => $this->now(), ...$this->canBeJoined()],
         ) !== false;
     }
 
@@ -83,6 +90,8 @@ SELECT
     COALESCE({$isPrivate}, false) AS owner_private,
     viewer.id IS NOT NULL AND viewer.gone_at IS NULL AS is_on_list,
     viewer.joined_at IS NOT NULL AND viewer.gone_at IS NULL AS is_joined,
+    CASE WHEN viewer.gone_at IS NULL THEN viewer.id END AS person_id,
+    CASE WHEN viewer.joined_at IS NOT NULL AND viewer.gone_at IS NULL THEN viewer.own_stopwatch_id END AS own_stopwatch_id,
     (SELECT COUNT(*) FROM stopwatch_person person WHERE person.stopwatch_id = stopwatch.id AND person.gone_at IS NULL) AS on_list,
     EXISTS (
         SELECT 1
@@ -94,8 +103,6 @@ FROM stopwatch
 INNER JOIN player owner ON owner.id = stopwatch.player_id
 LEFT JOIN stopwatch_person viewer ON viewer.stopwatch_id = stopwatch.id AND viewer.player_id = :viewerId
 WHERE {$condition}
-    AND stopwatch.kind = :kind
-    AND stopwatch.status = :status
     AND NOT EXISTS (
         SELECT 1
         FROM user_block
@@ -103,14 +110,14 @@ WHERE {$condition}
             OR (user_block.blocked_id = :viewerId AND user_block.blocker_id = stopwatch.player_id)
     )
 SQL,
-            [...$parameters, 'viewerId' => $viewerId, 'kind' => StopwatchKind::Each->value, 'status' => StopwatchStatus::NotStarted->value],
+            [...$parameters, 'viewerId' => $viewerId, ...$this->canBeJoined()],
         );
 
         if ($row === false) {
             return null;
         }
 
-        /** @var array{stopwatch_id: string, puzzle_id: null|string, owner_id: string, owner_name: null|string, owner_code: string, owner_country: null|string, owner_avatar: null|string, owner_private: bool, is_on_list: bool, is_joined: bool, on_list: int, has_blocked: bool} $row */
+        /** @var array{stopwatch_id: string, puzzle_id: null|string, owner_id: string, owner_name: null|string, owner_code: string, owner_country: null|string, owner_avatar: null|string, owner_private: bool, is_on_list: bool, is_joined: bool, on_list: int, has_blocked: bool, person_id: null|string, own_stopwatch_id: null|string} $row */
         return new StopwatchToJoin(
             stopwatchId: $row['stopwatch_id'],
             isOwner: $row['owner_id'] === strtolower($viewerId),
@@ -125,7 +132,21 @@ SQL,
             isJoined: $row['is_joined'],
             isFull: $row['is_on_list'] === false && $row['on_list'] >= PuzzlersGrouping::MOST_CO_PUZZLERS,
             hasSomebodyTheyBlocked: $row['has_blocked'],
+            personId: $row['person_id'],
+            ownStopwatchId: $row['own_stopwatch_id'],
         );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function canBeJoined(): array
+    {
+        return [
+            'each' => StopwatchKind::Each->value,
+            'notStarted' => StopwatchStatus::NotStarted->value,
+            'startedAfter' => $this->clock->now()->modify('-' . StopwatchKind::HOURS_TO_JOIN . ' hours')->format('Y-m-d H:i:s.v'),
+        ];
     }
 
     private function now(): string

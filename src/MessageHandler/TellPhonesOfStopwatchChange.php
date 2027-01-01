@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Events\StopwatchChanged;
 use SpeedPuzzling\Web\Events\StopwatchDeleted;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
@@ -15,6 +16,7 @@ use SpeedPuzzling\Web\Value\PushInstallationCookie;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
@@ -28,6 +30,7 @@ readonly final class TellPhonesOfStopwatchChange
         private StopwatchRepository $stopwatchRepository,
         private RequestStack $requestStack,
         private MessageBusInterface $messageBus,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -42,7 +45,8 @@ readonly final class TellPhonesOfStopwatchChange
                 return;
             }
 
-            $this->send($stopwatch->id->toString(), $stopwatch->player->id->toString(), null);
+            // A card counts from the moment it is told: of a common start at 0, not at the tap some seconds before
+            $this->send($stopwatch->id->toString(), $stopwatch->player->id->toString(), null, $stopwatch->beginsInMilliseconds($this->clock->now()));
         }
     }
 
@@ -54,14 +58,14 @@ readonly final class TellPhonesOfStopwatchChange
         }
     }
 
-    private function send(string $stopwatchId, string $playerId, null|int $lastRevision): void
+    private function send(string $stopwatchId, string $playerId, null|int $lastRevision, int $waitMilliseconds = 0): void
     {
         $request = $this->requestStack->getMainRequest();
 
         $this->messageBus->dispatch(
             new SendStopwatchCards($stopwatchId, $playerId, $request !== null ? PushInstallationCookie::read($request) : null, $lastRevision),
             // Not before the change is committed
-            [new DispatchAfterCurrentBusStamp()],
+            [new DispatchAfterCurrentBusStamp(), ...($waitMilliseconds > 0 ? [new DelayStamp($waitMilliseconds)] : [])],
         );
     }
 }

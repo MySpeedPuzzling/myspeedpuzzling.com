@@ -31,6 +31,15 @@ readonly final class StopwatchPersonRepository
         return $this->entityManager->getRepository(StopwatchPerson::class)->findBy(['stopwatch' => $stopwatch], ['position' => 'ASC']);
     }
 
+    /**
+     * Whose clock this is in a stopwatch where everybody has their own, also of somebody who is gone. Ask
+     * Stopwatch::hasCommonStart() first: any other stopwatch is nobody's
+     */
+    public function withClock(Stopwatch $own): null|StopwatchPerson
+    {
+        return $this->entityManager->getRepository(StopwatchPerson::class)->findOneBy(['ownStopwatch' => $own]);
+    }
+
     public function save(StopwatchPerson $person): void
     {
         $this->entityManager->persist($person);

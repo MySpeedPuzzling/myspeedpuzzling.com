@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\AssignStopwatchPuzzle;
 use SpeedPuzzling\Web\Message\DeliverLiveCard;
 use SpeedPuzzling\Web\Message\EditLockScreenSettings;
 use SpeedPuzzling\Web\Message\EndStoppedStopwatchCard;
+use SpeedPuzzling\Web\Message\JoinStopwatch;
 use SpeedPuzzling\Web\Message\RegisterLiveCardToken;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
 use SpeedPuzzling\Web\Message\RemoveOwnPushDevice;
@@ -32,6 +33,7 @@ use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\MessengerMiddleware\HandledOutsideTransaction;
 use SpeedPuzzling\Web\Services\Push\ApnsClient;
 use SpeedPuzzling\Web\Services\Push\PushDeviceRevocation;
+use SpeedPuzzling\Web\Services\StopwatchJoinCode;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -40,6 +42,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\StopwatchFixture;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultScenario;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\ReadsRoundAutomaticReveal;
+use SpeedPuzzling\Web\Tests\StopwatchesToJoin;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\PushHttpMock;
 use SpeedPuzzling\Web\Value\BrandCodeList;
@@ -56,8 +59,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * A stopwatch changed on one phone reaches the lock screens of the others (docs/features/mobile-apps/push-notifications.md "Lock
@@ -68,6 +73,7 @@ final class LiveCardPushesTest extends KernelTestCase
     use HiddenResultScenario;
     use OverridesFeatureFlagEnv;
     use ReadsRoundAutomaticReveal;
+    use StopwatchesToJoin;
 
     private const string RUNNING = StopwatchFixture::STOPWATCH_RUNNING;
     private const string STOPPED = StopwatchFixture::STOPWATCH_PAUSED;
@@ -132,6 +138,35 @@ final class LiveCardPushesTest extends KernelTestCase
             'data' => ['live_card' => json_encode(['event' => 'update', 'card' => $card], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)],
             'android' => ['priority' => 'high', 'ttl' => '28800s', 'collapse_key' => 'stopwatch-' . self::RUNNING],
         ]], json_decode($requests[1]['body'], true));
+    }
+
+    /**
+     * The clock of a common start begins some seconds after the tap: a card told at the tap would count from a moment still to come
+     */
+    public function testACommonStartIsToldWhenItComes(): void
+    {
+        [$id, $code] = $this->stopwatchToJoin(PlayerFixture::PLAYER_REGULAR);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new JoinStopwatch(Uuid::fromString($id), PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, StopwatchJoinCode::hashOf($code)));
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+        $transport->reset();
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new StartStopwatch(Uuid::fromString($id), PlayerFixture::PLAYER_REGULAR_USER_ID, null, 1000));
+
+        $waits = [];
+
+        foreach ($transport->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+
+            if ($message instanceof SendStopwatchCards) {
+                $waits[$message->playerId] = $envelope->last(DelayStamp::class)?->getDelay();
+            }
+        }
+
+        ksort($waits);
+        $expected = [PlayerFixture::PLAYER_REGULAR => 3000, PlayerFixture::PLAYER_WITH_STRIPE => 3000];
+        ksort($expected);
+        self::assertSame($expected, $waits);
     }
 
     public function testTheOtherChangesAreToldToo(): void

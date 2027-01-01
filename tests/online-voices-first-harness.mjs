@@ -249,8 +249,8 @@ scenario('what was lost is counted per kind, of the streams of both readings; si
     const stat = (id, kind, packetsLost, packetsReceived, type = 'inbound-rtp') => [id, { id, type, kind, packetsLost, packetsReceived }];
     const before = receivedOf(new Map([stat('v', 'audio', 0, 100), stat('p', 'video', 10, 100), stat('x', 'audio', 5, 5, 'outbound-rtp')]));
     const now = receivedOf(new Map([stat('v', 'audio', 10, 130), stat('p', 'video', 10, 190), stat('new', 'video', 900, 900)]));
-    assert.deepEqual(lostBetween(before, now), { voice: 25, pictures: 0, everyPicture: 0, picturesRead: 1, otherPictures: null, isTheirLine: false });
-    assert.deepEqual(lostBetween(now, now), { voice: null, pictures: null, everyPicture: null, picturesRead: 0, otherPictures: null, isTheirLine: false });
+    assert.deepEqual(lostBetween(before, now), { voice: 25, pictures: 0, everyPicture: 0, picturesRead: 1, othersComeWhole: null, isTheirLine: false });
+    assert.deepEqual(lostBetween(now, now), { voice: null, pictures: null, everyPicture: null, picturesRead: 0, othersComeWhole: null, isTheirLine: false });
     const pictures = receivedOf(new Map([stat('v', 'audio', 0, 100), stat('p', 'video', 40, 130), stat('q', 'video', 5, 95)]));
     const pictures0 = receivedOf(new Map([stat('v', 'audio', 0, 100), stat('p', 'video', 10, 100), stat('q', 'video', 0, 0)]));
     assert.equal(lostBetween(pictures0, pictures).everyPicture, 5);
@@ -306,7 +306,68 @@ scenario('one bad speaker among clean pictures takes nobody\'s picture away, the
     const lost = page.run(60, [30, 16, 0, 0, 0]);
     assert.ok(lost.pictures > 5, 'all pictures together would look like this line');
     assert.deepEqual(page.shows(), EVERYTHING);
-    assert.deepEqual([lost.otherPictures, lost.isTheirLine], [0, true]);
+    assert.deepEqual([lost.othersComeWhole, lost.isTheirLine], [true, true]);
+});
+
+scenario('one bad speaker and one more weak phone among the others: half of their pictures whole is enough, everything stays', () => {
+    const three = room([['audio', IDA, 50], ['video', IDA, 100], ...OTHERS]);
+    assert.equal(three.run(60, [30, 16, 0, 0, 32]).isTheirLine, true);
+    assert.deepEqual(three.shows(), EVERYTHING);
+
+    const two = room([['audio', IDA, 50], ['video', IDA, 100], ...OTHERS.slice(0, 2)], { large: true, small: 2 });
+    assert.equal(two.run(60, [30, 16, 0, 32]).isTheirLine, true);
+    assert.deepEqual(two.shows(), ['large', 2]);
+});
+
+scenario('... all of them broken, or two of three: this line, they go', () => {
+    for (const lost of [[30, 16, 32, 28, 32], [30, 16, 0, 28, 32]]) {
+        const page = room([['audio', IDA, 50], ['video', IDA, 100], ...OTHERS]);
+        page.run(HEAVY_SECONDS, lost);
+        assert.deepEqual(page.shows(), ['none', 0]);
+    }
+});
+
+scenario('a line of 350 kbit/s as it was measured: recognised in three seconds, whoever the large picture belongs to', () => {
+    // [lost, got] of two voices, the large picture and three small ones, from the second the voices broke (1 January 2027)
+    const seconds = [
+        [[24, 21], [27, 15], [13, 12], [11, 13], [19, 6], [7, 19]],
+        [[41, 13], [42, 12], [22, 7], [20, 12], [16, 17], [14, 11]],
+        [[40, 10], [40, 8], [17, 24], [15, 10], [16, 9], [8, 5]],
+    ];
+    const kinds = ['audio', 'audio', 'video', 'video', 'video', 'video'];
+
+    for (const owners of [[IDA, 'p:1', IDA, 'p:1', 'p:2', 'p:3'], [IDA, 'p:1', 'p:2', 'p:3', 'p:4', 'p:5']]) {
+        const page = line({ large: true, small: 3 });
+        const counts = kinds.map(() => [0, 0]);
+        const read = () => receivedOf(new Map(kinds.map((kind, n) => [`s${n}`, { id: `s${n}`, type: 'inbound-rtp', kind, from: owners[n], packetsLost: counts[n][0], packetsReceived: counts[n][1] }])));
+        let before = read();
+        const shown = seconds.map((streams) => {
+            streams.forEach(([lost, got], n) => {
+                counts[n][0] += lost;
+                counts[n][1] += got;
+            });
+            const now = read();
+            page.run(1, lostBetween(before, now));
+            before = now;
+
+            return page.shows()[0];
+        });
+        assert.deepEqual(shown, ['large', 'large', 'none']);
+    }
+});
+
+scenario('everything let go and the only one who talks has a bad line: a pause of five seconds brings two small ones, and they are the witness', () => {
+    const streams = [['audio', IDA, 50], ['video', IDA, 100], ...OTHERS];
+    const page = room(streams, { large: false, small: 3 });
+    page.run(HEAVY_SECONDS, [40, 30, 28, 32, 28]);
+    assert.deepEqual(page.shows(), ['large', 0]);
+    // No picture comes now. As long as nothing but this voice is heard nobody can tell (docs/TODO.md)
+    page.page.run(300, { voice: 30, pictures: null, everyPicture: null, picturesRead: 0, othersComeWhole: null, isTheirLine: false });
+    assert.deepEqual(page.shows(), ['large', 0]);
+    page.page.run(CLEAN_SECONDS, QUIET);
+    assert.deepEqual(page.shows(), ['large', 2]);
+    page.run(STEP, [30, 16, 0, 0, 0]);
+    assert.deepEqual(page.shows(), ['large', 3]);
 });
 
 scenario('one small picture of somebody else is witness enough: some 20 packets a second', () => {

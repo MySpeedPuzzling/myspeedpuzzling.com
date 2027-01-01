@@ -520,6 +520,38 @@ function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, f
 
 const HALL_CAMERA = { hall: 'camera', publish: true, strip: false, hostVideo: false, studio: false, voiceVolume: 1 };
 
+// A second screen with one host's camera, in a browser that tells every picture; seconds(count, each) draws so many
+async function hostOnASecondScreen(videoExtras = {}) {
+    const page = runtime({ random: () => 0 });
+    const { video, rooms, timers } = page;
+    let drawn = () => {};
+    const create = video.createElement;
+    video.createElement = (tag) => (tag === 'video'
+        ? Object.assign(create(tag), { requestVideoFrameCallback: (fn) => { drawn = fn; return 1; }, cancelVideoFrameCallback: () => {}, ...videoExtras })
+        : create(tag));
+    video.apply({ ...HALL_CAMERA, hall: 'screen', camera: null, publish: false, hostVideo: true });
+    await settle();
+    const host = moderator({ camera: remotePublication('cam-host') });
+    let asked = 0;
+    host.camera.resubscribe = async () => { asked++; };
+    const sync = async () => { rooms.sessions[0].setList([host]); await settle(); };
+    await sync();
+
+    return {
+        page,
+        host,
+        sync,
+        again: () => asked,
+        seconds: async (count, each) => {
+            for (let second = 0; second < count; second++) {
+                Array.from({ length: each }).forEach(() => drawn());
+                await timers.advance(PICTURE_CHECK_MS);
+                await settle();
+            }
+        },
+    };
+}
+
 const scenarios = {
     'retries wait longer each time, spread, up to half a minute'() {
         assert.equal(retryDelayMs(1, () => 0.5), RETRY_MS[0]);
@@ -3494,7 +3526,7 @@ const scenarios = {
         session.setList([host]);
         await settle();
         await line(5, 0, 0);
-        assert.deepEqual([host.camera.isDesired, host.camera.dimensions], [true, null], 'on a good line no size is said, as before');
+        assert.deepEqual([host.camera.isDesired, host.camera.dimensions], [true, SPOTLIGHT_LAYER], 'large on a good line');
         await line(HEAVY_SECONDS, 40, 30);
         assert.deepEqual([host.camera.isDesired, containers.host.children.length, containers.host.children[0].classList.contains('is-without-picture')], [false, 1, true]);
         await line(CLEAN_SECONDS, 0, 0);
@@ -3642,7 +3674,7 @@ const scenarios = {
         const page = await hosted(true);
         const [tile] = page.containers.host.children;
         await page.seconds(10, 20);
-        assert.deepEqual([page.host.camera.dimensions, page.again()], [null, 0], 'moving: no size is said, as before');
+        assert.deepEqual([page.host.camera.dimensions, page.again()], [SPOTLIGHT_LAYER, 0], 'moving: large');
         await page.seconds(4, 0);
         assert.deepEqual([page.host.camera.dimensions, page.again()], [STRIP_LAYER, 0]);
         await page.sync();
@@ -3666,7 +3698,7 @@ const scenarios = {
         const late = await hosted(true, { random: () => 0.99 });
         await late.seconds(10, 20);
         await late.seconds(5, 0);
-        assert.equal(late.host.camera.dimensions, null, 'the other one asked two seconds ago');
+        assert.equal(late.host.camera.dimensions, SPOTLIGHT_LAYER, 'the other one asked two seconds ago');
         await late.seconds(2, 0);
         assert.deepEqual([late.host.camera.dimensions, late.again()], [STRIP_LAYER, 0]);
         await late.seconds(5, 0);
@@ -3679,7 +3711,41 @@ const scenarios = {
 
         const silent = await hosted(false);
         await silent.seconds(60, 0);
-        assert.deepEqual([silent.host.camera.dimensions, silent.again()], [null, 0], 'a browser that does not tell its pictures: nothing is claimed');
+        assert.deepEqual([silent.host.camera.dimensions, silent.again()], [SPOTLIGHT_LAYER, 0], 'a browser that does not tell its pictures: nothing is claimed');
+    },
+
+    async 'a host\'s picture made small: large again with the host\'s next tile, the session remembers a person\'s size'() {
+        const { page, host, sync, seconds } = await hostOnASecondScreen();
+        await seconds(10, 20);
+        await seconds(5, 0);
+        assert.equal(host.camera.dimensions, STRIP_LAYER);
+
+        // Gone and back: the same session, the same camera to it
+        const { camera } = host;
+        host.camera = null;
+        await sync();
+        assert.equal(page.containers.host.children.length, 0);
+        host.camera = camera;
+        await sync();
+        assert.equal(camera.dimensions, SPOTLIGHT_LAYER);
+        await seconds(10, 20);
+        await sync();
+        assert.equal(camera.dimensions, SPOTLIGHT_LAYER);
+    },
+
+    async 'a host\'s tile in a part of the page that is not shown is not judged, and its time starts anew when it is'() {
+        let isShown = false;
+        const { page, host, again, seconds } = await hostOnASecondScreen({ getClientRects: () => (isShown ? [{}] : []) });
+        await seconds(10 * 60, 0);
+        assert.deepEqual([host.camera.dimensions, again()], [SPOTLIGHT_LAYER, 0], 'no picture is drawn there, none is missing');
+        isShown = true;
+        await seconds(2, 0);
+        assert.equal(host.camera.dimensions, SPOTLIGHT_LAYER, 'two seconds since it is shown');
+        await seconds(3, 0);
+        assert.deepEqual([host.camera.dimensions, again()], [STRIP_LAYER, 0]);
+        isShown = false;
+        await seconds(10 * 60, 0);
+        assert.deepEqual([again(), page.containers.host.children.length], [0, 1]);
     },
 
     async 'a host\'s picture that stands still for long is asked for once a minute, only while the page is visible and the host is there'() {

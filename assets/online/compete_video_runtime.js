@@ -88,6 +88,9 @@ export function framesOf(element) {
     return frames > 0 || !(element?.videoWidth > 0) ? frames : element.currentTime ?? 0;
 }
 
+// A browser sends a video without a box (a part of the page that is not shown) no new picture: nothing says that it stands still
+const isDrawn = (element) => typeof element.getClientRects !== 'function' || element.getClientRects().length > 0;
+
 // The events this module listens to on the room itself
 const CONNECTION_QUALITY_CHANGED = 'connectionQualityChanged';
 const AUDIO_PLAYBACK_CHANGED = 'audioPlaybackChanged';
@@ -1113,7 +1116,9 @@ export class ParticipantVideo {
                     const key = `${moderator.identity}:camera`;
                     const tile = hall.tiles.get(key);
                     const isMadeSmall = tile?.publication === moderator.camera && tile.picture?.standing?.size === 'small';
-                    this.receivePicture(hall, moderator.identity, moderator.camera, isMadeSmall ? STRIP_LAYER : null);
+                    // Said every time: the session remembers the size of a person, also the small one of a tile that is gone
+                    const layer = isMadeSmall ? STRIP_LAYER : SPOTLIGHT_LAYER;
+                    this.receivePicture(hall, moderator.identity, moderator.camera, loungeWanted.has(moderator.identity) ? null : layer);
                     wanted.add(key);
                     this.ensureTile(hall, key, moderator, moderator.camera, session, this.containers.host);
                     this.watchHostPicture(hall.tiles.get(key), moderator.identity);
@@ -1599,8 +1604,8 @@ export class ParticipantVideo {
      * A tile whose camera goes out but whose picture does not come (the walk of #1053: 6 of ~200 tiles stayed empty for
      * 36-261 s while others got the same person): subscribed to again after NO_PICTURE_MS without a frame, at most
      * NO_PICTURE_TRIES times with a growing wait, then the panel shows the name without a picture (loungeStatus()
-     * `withoutPicture`) - until a frame comes. Nothing is counted while nobody could see one: the page hidden, the hall
-     * reconnecting, the camera paused by its person.
+     * `withoutPicture`) - until a frame comes. Nothing is counted while nobody could see one: the page hidden, the tile in a
+     * part of the page that is not shown, the hall reconnecting, the camera paused by its person.
      */
     watchPictures(hall) {
         // Of the hosts only where the browser tells every new picture: without that nothing says that it stands still
@@ -1621,10 +1626,10 @@ export class ParticipantVideo {
             let told = false;
 
             for (const tile of hall.loungeTiles.values()) {
-                told = this.checkPicture(hall, tile, watching) || told;
+                told = this.checkPicture(hall, tile, watching && isDrawn(tile.element)) || told;
             }
 
-            hosts().forEach((picture) => this.checkPicture(hall, picture, watching));
+            hosts().forEach((picture) => this.checkPicture(hall, picture, watching && isDrawn(picture.element)));
 
             if (hosts().length > 0 || [...hall.loungeTiles.values()].some((tile) => tile.standing !== null)) {
                 this.nextDraw(() => {

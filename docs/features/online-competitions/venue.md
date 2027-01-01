@@ -166,6 +166,9 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   0 to 5 s more before the large size, drawn anew each time. After 49 s it goes on asking once in 60 to 63 s while the page
   is visible and the host's camera is on: a tablet left on the table needs no reload. A picture may also start small
   (`startsSmall`: large after 10 good seconds), for the one big picture of the call while puzzling. Only scenarios.
+  The session remembers a person's size, so the page says the host's large one with every change of the room: after a
+  reconnect, or a small tile of theirs in the Lounge, it would stay small until a reload. A tile without a box (its part of the
+  page is hidden: the second screen that has moved to Finished) is not judged and never asked for.
 - **Subscribing again**: `unsubscribe` keeps the subscription 10-15 s, so off and on gives the same (broken) one back.
   `publication.resubscribe()` closes it first: a new picture after 1.7 s. `setSubscribed(false, { atOnce: true })` closes it too
   (the measuring page, and the pictures let go below; repaired after the measured runs, where it did nothing:
@@ -179,8 +182,13 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   their picture, and hides nothing (measured 1 January 2027, three pages on one computer, made-up sound, one run: 30 % lost at the sender = 30 % in
   that voice and 16 % in that picture, the other voice and picture 0 %; the same at 15 %). So another voice that comes whole in
   the same second, or whole pictures of people whose voice does not break, say that this page's line is good: nothing goes,
-  and what was let go before comes back. No such witness (one host alone talks and is the only picture, the other pictures
-  brought nothing in that second, nobody knows whose stream it is): the rule as above, the voice comes before the picture. While nobody talks, every picture read losing over 20 % counts as the line, too (a single one only
+  and what was let go before comes back. Picture by picture, half of them is enough: one more weak phone among them breaks
+  its own picture only, while a thin line here broke every picture (27-76 % of each at 350 kbit/s). No such witness (one host alone talks and is the only picture, the other pictures
+  brought nothing in that second, nobody knows whose stream it is): the rule as above, the voice comes before the picture.
+  **Not covered:** once every picture is let go, only another voice can be the witness. With one person talking on a bad line
+  of their own the pictures stay away until that person pauses for 5 s (then two small ones come and are the witness) or
+  somebody else talks; the tries after 10, 20, 40 minutes do not help, they count from the last heavy second (`docs/TODO.md`).
+  While nobody talks, every picture read losing over 20 % counts as the line, too (a single one only
   after a fall: it may come broken from its own phone): pictures kept through a silence broke
   the first 4 s of the next speaker (measured). After 5 clean seconds (or nobody talks) the large one comes back small, then 2, 8 and all small ones with a clean
   minute between, the large size after 10 clean minutes. The second fall from the same pictures keeps them away for

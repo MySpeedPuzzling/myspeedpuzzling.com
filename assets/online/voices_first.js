@@ -5,8 +5,10 @@
  *
  * Whose line is it? The service hands the holes of a speaker's own bad line on to everybody, in that voice and in that
  * person's picture (measured 1 January 2027: 30 % lost at the sender = 30 % lost here, the other voice 0 %). So another voice
- * that comes whole, or the pictures of other people that do, say that this line is good (`isTheirLine`). Without such a
- * witness nothing tells the two apart, and the voice counts more than the picture.
+ * that comes whole, or the pictures of other people that do, say that this line is good (`isTheirLine`). Picture by picture,
+ * and half of them is enough: one more weak phone among them breaks its own picture, a thin line here breaks every one
+ * (measured: at least 27 % of each). Without such a witness nothing tells the two apart, and the voice counts more than the
+ * picture.
  *
  * Pure - no DOM, no clock of its own; tests/online-voices-first-harness.mjs.
  */
@@ -66,9 +68,10 @@ export function receivedOf(report) {
 /**
  * What was lost between two readings, of 100: of the voices and of the pictures. null = too little came to say
  *
- * @returns {{voice: ?number, pictures: ?number, everyPicture: ?number, picturesRead: number, otherPictures: ?number, isTheirLine: boolean}}
- *   everyPicture: of the one that lost the least of the `picturesRead`; otherPictures: of everybody whose voice comes whole or
- *   who is silent; isTheirLine: what the voices lose is lost on the way from those who talk, not on the way to this page
+ * @returns {{voice: ?number, pictures: ?number, everyPicture: ?number, picturesRead: number, othersComeWhole: ?boolean, isTheirLine: boolean}}
+ *   everyPicture: of the one that lost the least of the `picturesRead`; othersComeWhole: at least half of the pictures of
+ *   everybody whose voice comes whole or who is silent - null: no such picture to judge by; isTheirLine: what the voices lose
+ *   is lost on the way from those who talk, not on the way to this page
  */
 export function lostBetween(before, now) {
     const earlier = new Map(before.map((group) => [group.id, group]));
@@ -93,16 +96,18 @@ export function lostBetween(before, now) {
     const whole = voices.filter(({ share, packets }) => share <= CLEAN_LOSS && packets >= PACKETS_OF_A_WITNESS);
     const brokenOf = new Set(broken.map(({ from }) => from));
     // Whoever nobody can be named for may be the one who talks: no witness
-    const otherPictures = broken.length === 0 || brokenOf.has(null) ? null : counted(pictures.filter(({ from }) => (from ?? null) !== null && !brokenOf.has(from))).share;
+    const others = broken.length === 0 || brokenOf.has(null) ? [] : pictures.filter(({ from }) => (from ?? null) !== null && !brokenOf.has(from))
+        .map((group) => counted([group]).share).filter((share) => share !== null);
+    const othersComeWhole = others.length === 0 ? null : others.filter((share) => share <= CLEAN_LOSS).length * 2 >= others.length;
 
     return {
         voice: counted(of('voice')).share,
         pictures: counted(pictures).share,
         everyPicture: each.length === 0 ? null : Math.min(...each),
         picturesRead: each.length,
-        otherPictures,
+        othersComeWhole,
         // Half of the voices, not one of many: among 24 a few come whole by chance on a bad line, too
-        isTheirLine: broken.length > 0 && (whole.length * 2 >= voices.length || (otherPictures !== null && otherPictures <= CLEAN_LOSS)),
+        isTheirLine: broken.length > 0 && (whole.length * 2 >= voices.length || othersComeWhole === true),
     };
 }
 
@@ -120,7 +125,7 @@ export class VoicesFirst {
     /**
      * Every second while pictures are wanted.
      *
-     * @param {{voice: ?number, pictures: ?number, everyPicture: ?number, picturesRead: number, otherPictures: ?number, isTheirLine: boolean}|null} lost  lostBetween(); null = not read
+     * @param {{voice: ?number, pictures: ?number, everyPicture: ?number, picturesRead: number, othersComeWhole: ?boolean, isTheirLine: boolean}|null} lost  lostBetween(); null = not read
      * @param {{large: boolean, small: number}} wanted  the pictures the page would show
      * @returns {boolean} what is received changes
      */
@@ -140,7 +145,7 @@ export class VoicesFirst {
         // Only together with the pictures is it this line. A voice alone may come broken from its own phone: then everybody
         // hears the holes, and letting pictures go helps nobody. Of whoever talks the picture comes broken, too, so the
         // others' count; where there are none the voice comes first
-        const breaksVoices = isHeavy && (lost.otherPictures ?? lost.pictures ?? 0) > CLEAN_LOSS;
+        const breaksVoices = isHeavy && (lost.othersComeWhole === false || (lost.pictures ?? 0) > CLEAN_LOSS);
         // Nobody talks: every picture breaking is this line, too. Kept, they would break the first words of whoever speaks
         // next (measured: 4 s). A single one may come broken from its own phone: it counts only once this line fell before
         const isThisLine = lost.picturesRead >= 2 || this.#step < STEPS.length - 1;

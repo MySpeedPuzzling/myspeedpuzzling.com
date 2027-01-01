@@ -809,6 +809,12 @@ final class SerializedByLockMessagesTest extends TestCase
         $both = new DeletePersonName($second, 'participant', 'player', [], [$first], [$ranking, $league]);
         self::assertSame([LeagueLock::key($league), LeagueLock::key($ranking), ...$events], $taken($both));
 
+        // By the name alone, which may be in no event at all: two deletions of the same name take turns
+        $name = static fn (array $events, array $leagues): DeletePersonName => DeletePersonName::ofName('hash', 'fingerprint', 'player', [], $events, $leagues);
+        self::assertSame(['deleted-name:hash', LeagueLock::key($league), ...$events], $taken($name([$second, $first], [$league])));
+        self::assertSame(['deleted-name:hash'], $taken($name([], [])));
+        self::assertFalse($name([$first], [])->locks($second, null));
+
         // A place found since in an event or a ranking that is not locked is not written
         self::assertTrue($both->locks($first, $ranking));
         self::assertTrue($both->locks(null, null));

@@ -855,6 +855,47 @@ curl -s -X PATCH -H "Authorization: Bearer $SANDBOX_INTERNAL_API_TOKEN" -H 'Cont
   https://sandbox.myspeedpuzzling.com/internal-api/rounds/<roundId> | jq '{puzzleFormat, puzzlesToSolve}'
 ```
 
+### A person's name
+
+For a person (or a service that writes for them) who asks us to take their name off: find it, then **hide** it or
+**delete** it. What each of the two means and which one to choose: `competitions-management/hidden-names.md`
+("Answering a request"). All three are a `POST`, so the name is in no address and no access log; it is never in an
+error message, the audit log or a Sentry event either.
+
+| Method | Path | Purpose | Body |
+|---|---|---|---|
+| `POST` | `/internal-api/person-names/find` | Where the name stands. Changes nothing | `name` |
+| `POST` | `/internal-api/person-names/hide` | The public reads "Hidden Puzzler", the organiser keeps the name and can show it again | `name`, `places` (the `ref`s) |
+| `POST` | `/internal-api/person-names/delete` | The name is gone for good, for the organiser too. **Cannot be undone** | `name`, `places`, `fingerprint` (of the list that was agreed to) |
+
+- **`find`** answers `places` (`ref`, `kind`, `name` as written there, `where`, `competitionId`, `leagueId`, `tiedById`,
+  `canBeHidden`, `hidden`, `removed`), `accounts` (players of that name: never touched, their owner changes them),
+  `inPageText` (an event's own text has the name, for a person to rewrite), `deletedBefore` (events where it was deleted
+  already - their rows are not among the places), `oneWord` ("Anna": many people's name - look at every place) and the
+  `fingerprint` of the list. The name is compared folded and in any order of its words.
+- **Nobody knows from a name who it is.** Two people can share it: look at the places (events, dates, partners) before choosing.
+- **`hide`** works where `canBeHidden` is true: a participant of an event. Any other place among `places` = `400`, nothing
+  hidden. It is the sheet's own change (`ApplyParticipantSheetChanges`, one per event, so the organiser can undo it
+  there), event by event - after a `409` send it again. Answers `hidden` and `notHidden`: the places that still have
+  the name. A pair or team called after the person is among them although the public does not read it
+  ("The rule" in `hidden-names.md`).
+- **`delete`** deletes exactly `places`, all or nothing (`DeletePersonName::ofName()`). `409 changed_meanwhile` when any place of the name
+  was added, changed or is gone since `find`: show the new list. Answers `deleted` and `left`.
+- Both writes need `INTERNAL_API_REVIEWER_PLAYER_ID`.
+
+```bash
+# 1. Where is it? (show the list to Jan, production is never changed without his yes)
+curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "Jane Doe"}' https://myspeedpuzzling.com/internal-api/person-names/find | jq
+# 2a. Hide it
+curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "Jane Doe", "places": ["participant:<id>"]}' https://myspeedpuzzling.com/internal-api/person-names/hide | jq
+# 2b. Or delete it for good
+curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "Jane Doe", "places": ["participant:<id>", "partner:<id>"], "fingerprint": "<from find>"}' \
+  https://myspeedpuzzling.com/internal-api/person-names/delete | jq
+```
+
 ### E-mail blocks and messages to players
 
 For a player whose e-mail does not arrive (a mistyped domain like `googlemail.mail.com`): stop every e-mail to the

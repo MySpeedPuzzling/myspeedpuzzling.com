@@ -237,7 +237,7 @@ private struct SmallView: View {
                 Spacer(minLength: 6)
                 StatLine(symbol: "person.2.fill", value: WidgetFormat.number(snapshot.last24h.puzzlers), label: "widget.puzzlers")
                 if let fastest = snapshot.fastest, let seconds = fastest.seconds {
-                    StatLine(symbol: "bolt.fill", value: WidgetFormat.duration(seconds), label: "widget.fastest_pieces \(fastest.pieces)")
+                    StatLine(symbol: "bolt.fill", value: WidgetFormat.duration(seconds), label: "widget.fastest_pieces \(WidgetFormat.number(fastest.pieces))")
                 } else {
                     StatLine(symbol: "puzzlepiece.fill", value: WidgetFormat.compact(snapshot.last24h.pieces), label: "widget.pieces")
                 }

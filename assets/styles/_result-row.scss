@@ -73,8 +73,13 @@ $you-edge-in-row: $primary !default;
 .result-rows {
     @include white-card;
     @include row-ground;
-    // Asked by the two storeys at the end of this file
+    // Asked by the rules for large letters at the end of this file
     @include large-letters-container(puzzle-list);
+
+    // A browser's letters just above normal on a wider phone: rem in a media query is the reader's own letter size
+    @media (min-width: 360px) and (max-width: 22.48rem) {
+        @include container-with-menus(puzzle-list);
+    }
 
     @media (min-width: $result-row-wide) {
         &:not(.result-rows-small) {
@@ -323,7 +328,7 @@ $you-edge-in-row: $primary !default;
         }
 
         .diff-corner-host {
-            grid-row: 1 / span 6;
+            grid-row: 1 / span var(--row-last, 6);
             grid-column: 1;
             align-self: center;
         }
@@ -458,7 +463,7 @@ $you-edge-in-row: $primary !default;
 
         // --- Pills and facts: what waits for a check first, then the pills, the place, the event, PPM
         .ps-tags {
-            grid-row: 6;
+            grid-row: var(--row-last, 6);
             grid-column: 2 / -1;
             display: flex;
             gap: .25rem .375rem;
@@ -508,7 +513,7 @@ $you-edge-in-row: $primary !default;
 
         // Applause and comments at the end of the last line, in every row at the same place: the facts leave them the room
         .social-fixed {
-            grid-row: 6;
+            grid-row: var(--row-last, 6);
             grid-column: 2 / -1;
             place-self: end;
             margin-right: var(--result-menu, 0px);
@@ -559,8 +564,8 @@ $you-edge-in-row: $primary !default;
             }
 
             .ps-puzzle-meta {
-                grid-row: 2;
-                padding-right: 4.25rem;
+                grid-row: var(--row-details, 2);
+                padding-right: var(--pace-beside, 4.25rem);
             }
 
             // Pills and a line of facts: PPM at the end of the pills' line, the details have their whole line
@@ -597,7 +602,7 @@ $you-edge-in-row: $primary !default;
                 }
 
                 .ps-puzzle-meta {
-                    padding-right: 4.25rem;
+                    padding-right: var(--pace-beside, 4.25rem);
                 }
             }
         }
@@ -697,14 +702,14 @@ $you-edge-in-row: $primary !default;
 
             // No pill and no fact: they stand beside the details, under PPM where the day may have gone to the second line
             &.result-row-paced:not(.result-row-own, :has(.ps-tags > *, .result-row-fact, .result-row-later)) .ps-puzzle-meta {
-                grid-row: 2 / span 5;
+                grid-row: var(--row-details, 2) / span 5;
                 padding-right: var(--signs-room);
             }
 
             &:not(.result-row-paced, :has(.ps-tags > *, .result-row-fact, .result-row-later)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
                 --day-last-room: var(--last-room);
 
-                grid-row: 6;
+                grid-row: var(--row-last, 6);
 
                 &:not(:has(.result-row-date)) {
                     padding-right: var(--last-room);
@@ -1234,7 +1239,78 @@ $you-edge-in-row: $primary !default;
     }
 }
 
-// Large letters: two storeys, as the rows of puzzles (_puzzle-row.scss). On top the picture and the time - in a feed under who it
+// Large letters, the first step: no word of a name breaks for the time beside it, and no name is cut. The time goes under the puzzle's
+// name, with PPM at the end of its line, and the people of a pair stand under each other where one line is too short for both.
+// The same limit as on Home (_home-feed.scss)
+@mixin result-people-whole {
+    .ps-members {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .25rem .625rem;
+    }
+
+    .lb-player {
+        height: auto;
+        min-height: 24px;
+    }
+
+    .lb-name {
+        overflow: visible;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: $result-row-phone) {
+    .result-rows .result-table .result-row.result-row {
+        // Two long names need more than the puzzle's: on every width
+        @include any-large-letters {
+            @include result-people-whole;
+        }
+
+        @include large-letters(21.25rem, puzzle-list, $screen: 19.98rem) {
+            --row-time: 2;
+            --row-details: 3;
+            --row-last: 7;
+            --pills-room: 0px;
+            --pace-beside: 0px;
+
+            &.result-row-people {
+                --row-time: 3;
+            }
+
+            .ps-puzzle-name {
+                grid-column: 2 / -1;
+                -webkit-line-clamp: none;
+            }
+
+            .ps-time-value {
+                grid-row: var(--row-time);
+                grid-column: 2;
+                justify-self: start;
+                // As large and strong as the name above it: not one name of two lines
+                margin-top: .25rem;
+                text-align: left;
+            }
+
+            &.result-row-paced .result-row-pace {
+                grid-row: 2;
+                grid-column: 3;
+                margin-top: .5rem;
+            }
+
+            @include result-people-whole;
+
+            .ps-tags {
+                --pace-room: 0px;
+
+                min-height: 0;
+            }
+        }
+    }
+}
+
+// Larger ones: two storeys, as the rows of puzzles (_puzzle-row.scss). On top the picture and the time - in a feed under who it
 // was - then the name and all other words over the full width, whole. Below 992 px only: a table keeps its columns.
 @media (max-width: $result-row-phone) {
     .result-rows .result-table .result-row.result-row {
@@ -1266,6 +1342,8 @@ $you-edge-in-row: $primary !default;
                 grid-column: 2;
                 align-self: center;
                 justify-self: end;
+                margin-top: 0;
+                text-align: right;
             }
 
             &.result-row-people {
@@ -1318,6 +1396,7 @@ $you-edge-in-row: $primary !default;
 
             // One under the other, their names whole
             .ps-members {
+                display: grid;
                 grid-auto-flow: row;
                 grid-template-columns: minmax(0, 1fr);
                 gap: .25rem;

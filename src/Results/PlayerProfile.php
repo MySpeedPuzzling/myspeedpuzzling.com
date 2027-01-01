@@ -796,7 +796,14 @@ readonly final class PlayerProfile
 
             $playerIds[] = $memberId;
             $code = is_string($member['code'] ?? null) ? $member['code'] : '';
-            $members[] = ($member['is_private'] ?? true) !== false && in_array($memberId, $revealedPrivatePlayerIds, true) === false
+            $masked = ($member['is_private'] ?? true) !== false && in_array($memberId, $revealedPrivatePlayerIds, true) === false;
+
+            // Put together ahead with somebody private to the viewer, nothing solved yet: no line-up, as in GetViewerLineUps (D7)
+            if ($masked && is_string($decoded['last_together_at'] ?? null) === false) {
+                return null;
+            }
+
+            $members[] = $masked
                 ? LineUpMember::masked($code)
                 : LineUpMember::player($memberId, $code, is_string($member['name'] ?? null) ? $member['name'] : null, is_string($member['avatar'] ?? null) ? $member['avatar'] : null, CountryCode::fromCode(is_string($member['country'] ?? null) ? $member['country'] : null));
         }

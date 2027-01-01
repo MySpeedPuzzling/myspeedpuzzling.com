@@ -9798,6 +9798,7 @@ favorite_puzzlers:
     "put_back": "Ha vuelto."
     "prepared": "Guardado. Ahora lo tienes a un toque cuando añadas una resolución."
     "nobody_picked": "Elige al menos una persona con la que armas puzzles."
+    "not_ahead": "No puedes preparar esta pareja o equipo con antelación. Añade una resolución en común y aparecerá aquí automáticamente."
     "archived": "Archivado. Ya no aparece entre tus atajos."
     "unarchived": "Vuelve a estar entre tus atajos."
   "tab_guests": "Invitados"

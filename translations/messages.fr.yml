@@ -9869,6 +9869,7 @@ favorite_puzzlers:
     "put_back": "C'est de retour."
     "prepared": "Enregistré. Il est maintenant à portée de main lorsque vous ajoutez une résolution."
     "nobody_picked": "Choisissez au moins une personne avec qui vous faites des puzzles."
+    "not_ahead": "Vous ne pouvez pas composer ce duo ou cette équipe à l'avance. Ajoutez une résolution ensemble et le groupe apparaîtra ici de lui-même."
     "archived": "Archivé. Il n'apparaît plus parmi vos raccourcis."
     "unarchived": "Il est de retour parmi vos raccourcis."
   "tab_guests": "Invités"

@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Events\PuzzlingTeamRenamed;
 use SpeedPuzzling\Web\Exceptions\CanNotDeletePuzzlingTeamWithResults;
+use SpeedPuzzling\Web\Exceptions\CanNotPreparePuzzlingTeam;
 use SpeedPuzzling\Web\Exceptions\NotAMemberOfPuzzlingTeam;
 use SpeedPuzzling\Web\Message\DeletePuzzlingTeam;
 use SpeedPuzzling\Web\Message\PreparePuzzlingTeam;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Message\RenamePuzzlingTeam;
 use SpeedPuzzling\Web\MessageHandler\NotifyWhenPuzzlingTeamRenamed;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -176,6 +178,67 @@ final class PuzzlingTeamManagementTest extends KernelTestCase
         // …and it names, never renames
         $this->messageBus->dispatch(new PreparePuzzlingTeam(PlayerFixture::PLAYER_PRIVATE, ['#player1'], 'Something else'));
         self::assertSame('Speedsters', $this->database->fetchOne('SELECT name FROM puzzling_team WHERE id = :id', ['id' => $this->fixturePairId]));
+    }
+
+    /**
+     * Put together ahead only with people the player may see - and with results together never a question
+     * (testPreparingAnExistingTeamFindsItInsteadOfDuplicatingIt() is the pair of a private player that has some)
+     */
+    public function testAPrivatePlayerIsPutInAheadOnlyByWhoMaySeeThem(): void
+    {
+        $this->assertNotPrepared(['#player2']);
+        $this->assertNotPrepared(['#admin', '#player2', 'Grandma']);
+
+        $this->database->executeStatement(
+            'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => PlayerFixture::PLAYER_PRIVATE, 'viewer' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+        $this->messageBus->dispatch(new PreparePuzzlingTeam(PlayerFixture::PLAYER_WITH_STRIPE, ['#player2'], 'Friends'));
+        self::assertSame(2, $this->database->fetchOne("SELECT size FROM puzzling_team WHERE name = 'Friends'"));
+
+        // A block outranks the allow list, whoever made it
+        $this->block(PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_STRIPE, 'self');
+        $this->assertNotPrepared(['#player2', 'Grandma']);
+    }
+
+    /**
+     * Refused for the player's own block. A block by the other one, or one an admin made, is never given away by an error:
+     * the pair is saved, and no reader gives it a time (BlocklistCanaryTest::testAPairWithAPlayerWhoBlockedTheViewerIsNoLineUp())
+     */
+    public function testOnlyThePlayersOwnBlockRefusesAPairAhead(): void
+    {
+        $this->block(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_REGULAR, 'self');
+        $this->assertNotPrepared(['#player1']);
+
+        $this->block(PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE, 'self');
+        $this->block(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN, 'admin');
+        $this->messageBus->dispatch(new PreparePuzzlingTeam(PlayerFixture::PLAYER_WITH_STRIPE, ['#admin'], 'Quiet'));
+        self::assertSame(2, $this->database->fetchOne("SELECT size FROM puzzling_team WHERE name = 'Quiet'"));
+    }
+
+    /**
+     * @param list<string> $groupPlayers
+     */
+    private function assertNotPrepared(array $groupPlayers): void
+    {
+        $before = $this->database->fetchOne('SELECT COUNT(*) FROM puzzling_team');
+
+        try {
+            $this->messageBus->dispatch(new PreparePuzzlingTeam(PlayerFixture::PLAYER_WITH_STRIPE, $groupPlayers, null));
+            self::fail('Put together ahead: ' . implode(', ', $groupPlayers));
+        } catch (HandlerFailedException $exception) {
+            self::assertInstanceOf(CanNotPreparePuzzlingTeam::class, $exception->getPrevious());
+        }
+
+        self::assertSame($before, $this->database->fetchOne('SELECT COUNT(*) FROM puzzling_team'));
+    }
+
+    private function block(string $blockerId, string $blockedId, string $source): void
+    {
+        $this->database->executeStatement(
+            'INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, ' . TestClock::SQL_NOW . ', :source)',
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => $blockerId, 'blocked' => $blockedId, 'source' => $source],
+        );
     }
 
     private function notify(PuzzlingTeamRenamed $event): void

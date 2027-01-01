@@ -1043,17 +1043,24 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString(self::BLOCKER_NAME, (string) $browser->getResponse()->getContent(), 'No canary: the chooser does not list the pair.');
 
         $this->block();
+        $withoutThePair = static function (string $case) use ($browser, $pages, $teamId): void {
+            foreach ($pages as [$url, $server, $part]) {
+                $crawler = $browser->request('GET', $url, server: $server);
+                self::assertResponseIsSuccessful("{$case}: {$url}");
+                $content = $part === null
+                    ? (string) $browser->getResponse()->getContent()
+                    : implode('', $crawler->filter($part)->each(static fn (Crawler $node): string => $node->outerHtml()));
+                self::assertStringNotContainsString(self::BLOCKER_NAME, $content, "{$case}: {$url}");
+                self::assertStringNotContainsString(self::BLOCKER, $content, "{$case}: {$url}");
+                self::assertStringNotContainsString($teamId, $content, "{$case}: {$url}");
+            }
+        };
+        $withoutThePair('solved together before');
 
-        foreach ($pages as [$url, $server, $part]) {
-            $crawler = $browser->request('GET', $url, server: $server);
-            self::assertResponseIsSuccessful($url);
-            $content = $part === null
-                ? (string) $browser->getResponse()->getContent()
-                : implode('', $crawler->filter($part)->each(static fn (Crawler $node): string => $node->outerHtml()));
-            self::assertStringNotContainsString(self::BLOCKER_NAME, $content, $url);
-            self::assertStringNotContainsString(self::BLOCKER, $content, $url);
-            self::assertStringNotContainsString($teamId, $content, $url);
-        }
+        // The same pair put together ahead, nothing solved yet
+        $database->executeStatement('DELETE FROM puzzle_solving_time WHERE puzzling_team_id = :team', ['team' => $teamId]);
+        $database->executeStatement('UPDATE puzzling_team SET prepared_by_id = :viewer WHERE id = :team', ['viewer' => self::BLOCKED, 'team' => $teamId]);
+        $withoutThePair('put together ahead');
     }
 
     /**

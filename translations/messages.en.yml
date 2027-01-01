@@ -11865,6 +11865,7 @@ participants_sheet_delete_name:
         guest_registration: "Unconfirmed registration, %where%"
         named_at_registration: "Named by a partner who registered, %where%"
         asked_for_in_team: "Wanted in a pair or team, %where%"
+        waiting_team: "Pair or team waiting for a place, %where%"
         check_in: "Check-in at the venue, %where%"
         advance_request: "Asked to join a round, %where%"
         table_spot: "Seat at a table, %where%"

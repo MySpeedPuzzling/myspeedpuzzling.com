@@ -40,6 +40,7 @@ readonly final class GetPlacesOfName
         $places = [
             ...$this->participants($participantId, $name),
             ...$this->teams($participantId, $name),
+            ...$this->waitingTeams($participantId, $name),
             ...$this->importedResults($name),
             ...$this->partnersOnResults($name),
             ...$this->unofficialResults($participantId, $name),
@@ -120,6 +121,37 @@ SQL, ['participantId' => $participantId]);
         foreach ($rows as $row) {
             if ($name->isIn($row['name'])) {
                 $places[] = new NamePlace(NamePlaceKind::Team, strtolower($row['id']), $row['name'], $row['event'], $row['has_them'], strtolower($row['competition_id']));
+            }
+        }
+
+        return $places;
+    }
+
+    /**
+     * What one person wrote down of a pair or team that waits for its places: nobody of it is on the event's list yet
+     *
+     * @return list<NamePlace>
+     */
+    private function waitingTeams(string $participantId, NameInText $name): array
+    {
+        /** @var list<array{id: string, team_name: null|string, teammates: string, captain_id: null|string, competition_id: string, event: string}> $rows */
+        $rows = $this->database->fetchAllAssociative(<<<SQL
+SELECT ctr.id, ctr.team_name, ctr.teammates, ctr.captain_id, cr.competition_id, c.name || ', ' || cr.name AS event
+FROM competition_team_registration ctr
+INNER JOIN competition_round cr ON cr.id = ctr.round_id
+INNER JOIN competition c ON c.id = cr.competition_id
+WHERE ctr.team_name IS NOT NULL OR ctr.teammates <> '[]'
+ORDER BY ctr.id
+SQL);
+
+        $places = [];
+        foreach ($rows as $row) {
+            /** @var list<string> $teammates */
+            $teammates = Json::decode($row['teammates'], forceArrays: true);
+            $found = array_find([...$teammates, $row['team_name']], $name->isIn(...));
+
+            if ($found !== null) {
+                $places[] = new NamePlace(NamePlaceKind::WaitingTeam, strtolower($row['id']), $found, $row['event'], $row['captain_id'] !== null && strtolower($row['captain_id']) === $participantId, strtolower($row['competition_id']));
             }
         }
 

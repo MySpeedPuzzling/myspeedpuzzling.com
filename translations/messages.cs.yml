@@ -11335,6 +11335,7 @@ participants_sheet_delete_name:
         guest_registration: "Nepotvrzená registrace, %where%"
         named_at_registration: "Uvedeno parťákem při registraci, %where%"
         asked_for_in_team: "Hledá se do dvojice nebo týmu, %where%"
+        waiting_team: "Dvojice nebo tým, který čeká na místo, %where%"
         check_in: "Prezence na místě, %where%"
         advance_request: "Žádost o vstup do kola, %where%"
         table_spot: "Místo u stolu, %where%"

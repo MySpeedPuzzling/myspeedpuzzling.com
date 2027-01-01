@@ -10,6 +10,7 @@ use LogicException;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationNamedPuzzler;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
+use SpeedPuzzling\Web\Entity\CompetitionTeamRegistration;
 use SpeedPuzzling\Web\Entity\CompetitionTeamWish;
 use SpeedPuzzling\Web\Entity\EventImportedResult;
 use SpeedPuzzling\Web\Entity\EventResultsSheetTab;
@@ -122,6 +123,10 @@ readonly final class StoredNames
 
                 case NamePlaceKind::AskedForInTeam:
                     $this->find(CompetitionTeamWish::class, $place)->deleteName($deletedName);
+                    break;
+
+                case NamePlaceKind::WaitingTeam:
+                    $this->find(CompetitionTeamRegistration::class, $place)->deleteName($withoutName);
                     break;
 
                 case NamePlaceKind::CheckIn:

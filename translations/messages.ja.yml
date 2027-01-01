@@ -11234,6 +11234,7 @@ participants_sheet_delete_name:
     guest_registration: "未確認の参加登録（%where%）"
     named_at_registration: "登録時にパートナーとして記入（%where%）"
     asked_for_in_team: "ペア・チームへの希望（%where%）"
+    waiting_team: "空きを待っているペア・チーム（%where%）"
     check_in: "会場でのチェックイン（%where%）"
     advance_request: "ラウンド参加の依頼（%where%）"
     table_spot: "テーブルの席（%where%）"

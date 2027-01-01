@@ -11243,6 +11243,7 @@ participants_sheet_delete_name:
     guest_registration: "Unbestätigte Anmeldung, %where%"
     named_at_registration: "Bei der Anmeldung als Partner genannt, %where%"
     asked_for_in_team: "Für ein Paar oder Team gewünscht, %where%"
+    waiting_team: "Paar oder Team, das auf einen Platz wartet, %where%"
     check_in: "Check-in vor Ort, %where%"
     advance_request: "Bitte um Teilnahme an einer Runde, %where%"
     table_spot: "Platz am Tisch, %where%"

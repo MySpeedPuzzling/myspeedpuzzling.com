@@ -38,8 +38,8 @@ final class WholeTeamDeletersTest extends TestCase
             }
         }
 
-        // The sheet's version is a hash of them
-        self::assertEqualsCanonicalizing(['GetParticipantsSheetVersion.php', 'GetRegisteredTeams.php'], $readers['names'] ?? []);
+        // The sheet's version is a hash of them; an admin who deletes a person's name looks for it there too (hidden-names.md)
+        self::assertEqualsCanonicalizing(['GetParticipantsSheetVersion.php', 'GetPlacesOfName.php', 'GetRegisteredTeams.php'], $readers['names'] ?? []);
         self::assertSame(['GetRoundRegistrations.php'], $readers['asks'] ?? []);
     }
 

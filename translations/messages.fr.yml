@@ -11327,6 +11327,7 @@ participants_sheet_delete_name:
     guest_registration: "Inscription non confirmée, %where%"
     named_at_registration: "Nommé par un partenaire à l'inscription, %where%"
     asked_for_in_team: "Recherché pour un duo ou une équipe, %where%"
+    waiting_team: "Duo ou équipe en attente d'une place, %where%"
     check_in: "Arrivée sur place, %where%"
     advance_request: "Demande pour rejoindre une manche, %where%"
     table_spot: "Place à une table, %where%"

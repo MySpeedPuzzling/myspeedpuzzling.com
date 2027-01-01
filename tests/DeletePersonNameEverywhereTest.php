@@ -65,7 +65,7 @@ final class DeletePersonNameEverywhereTest extends WebTestCase
 
     private const array DELETED = [
         'competition_participant.name', 'competition_participant.deleted_name_key', 'competition_registration_named_puzzler.name', 'competition_team.name',
-        'competition_team_wish.name', 'event_imported_result.name', 'guest_link_request.guest_name', 'guest_registration.name', 'league_entrant.name',
+        'competition_team_registration.team_name', 'competition_team_wish.name', 'event_imported_result.name', 'guest_link_request.guest_name', 'guest_registration.name', 'league_entrant.name',
         'league_ranking_person.name', 'league_ranking_person.shown_name', 'league_ranking_point.name', 'league_ranking_point.name_key',
         'league_ranking_shared_name.name_key', 'league_ranking_taken_out.name', 'league_ranking_taken_out.name_key', 'online_advance_request.typed_name',
         'online_check_in_request.instead_of_name', 'online_check_in_request.typed_name', 'participant_link_log.participant_name', 'puzzling_team.name',
@@ -74,7 +74,7 @@ final class DeletePersonNameEverywhereTest extends WebTestCase
 
     /** JSON says nothing by the name of its column, so every one of them is here or below: these hold typed names */
     private const array JSON_DELETED = [
-        'event_results_sheet_tab.problems', 'hidden_result.payload', 'online_check_in_request.teams', 'participant_sheet_change_receipt.changes',
+        'competition_team_registration.teammates', 'event_results_sheet_tab.problems', 'hidden_result.payload', 'online_check_in_request.teams', 'participant_sheet_change_receipt.changes',
         'participant_sheet_change_receipt.outcomes', 'puzzle_solving_time.team', 'result_auto_removal.snapshot', 'results_import_check.snapshot',
         'round_unofficial_result.names', 'solving_time_graveyard.snapshot',
     ];
@@ -166,7 +166,7 @@ SQL);
         $this->seedEverywhere();
         $before = $this->columnsWith('quixotine');
         // Every place the test knows about was really written
-        self::assertGreaterThanOrEqual(28, count($before), implode(', ', $before));
+        self::assertGreaterThanOrEqual(30, count($before), implode(', ', $before));
         self::assertSame([], array_values(array_diff(self::JSON_DELETED, $before)), 'Not seeded');
         $results = $this->database->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time');
         $entries = $this->database->fetchAllAssociative('SELECT id, result_seconds, table_number FROM competition_participant_round ORDER BY id');
@@ -195,6 +195,11 @@ SQL);
         // A pair keeps the one who was not deleted
         self::assertSame($person['name'] . ' & Ben Steady', $this->database->fetchOne('SELECT name FROM competition_team WHERE id = :id', ['id' => Cup::TEAM_SHARKS]));
         self::assertSame($person['name'], $this->database->fetchOne('SELECT guest_name FROM puzzling_team_member WHERE guest_name IS NOT NULL'));
+        // So does a team that waits for its places
+        /** @var array{team_name: string, teammates: string} $waiting */
+        $waiting = $this->database->fetchAssociative('SELECT team_name, teammates FROM competition_team_registration WHERE round_id = :id', ['id' => Cup::ROUND_PAIRS_FINAL]);
+        self::assertSame('Team ' . $person['name'], $waiting['team_name']);
+        self::assertSame(['Cara Tied', $person['name']], json_decode($waiting['teammates'], true, flags: JSON_THROW_ON_ERROR));
     }
 
     public function testOnlyTheTickedPlacesAreTouched(): void
@@ -342,6 +347,7 @@ SQL);
         $this->database->insert('participant_link_log', ['id' => $id(), 'competition_id' => $cup, 'participant_id' => Cup::PARTICIPANT_IVAN, 'participant_name' => self::NAME, 'player_name' => 'John Doe', 'action' => 'linked', 'at' => $now]);
         $this->database->insert('guest_registration', ['id' => $id(), 'name' => self::NAME, 'email' => 'zelda@example.com', 'locale' => 'en', 'round_ids' => '[]', 'requested_at' => $now, 'competition_id' => $cup]);
         $this->database->insert('competition_team_wish', ['id' => $id(), 'name' => self::NAME, 'asked_at' => $now, 'team_id' => Cup::TEAM_SHARKS, 'asked_by_id' => Cup::PARTICIPANT_ANNA]);
+        $this->database->insert('competition_team_registration', ['id' => $id(), 'team_name' => 'Team ' . self::NAME, 'teammates' => json_encode(['Cara Tied', self::NAME], JSON_THROW_ON_ERROR), 'places' => 3, 'registered_at' => $now, 'round_id' => Cup::ROUND_PAIRS_FINAL, 'captain_id' => Cup::PARTICIPANT_ANNA]);
         $this->database->insert('round_unofficial_result', ['id' => $id(), 'names' => json_encode([self::NAME, 'Ben Steady'], JSON_THROW_ON_ERROR), 'source' => 'host', 'status' => 'waiting', 'on_the_list' => 'false', 'created_at' => $now, 'updated_at' => $now, 'competition_id' => $cup, 'round_id' => Cup::ROUND_GROUP_A]);
         $this->database->insert('online_advance_request', ['id' => $id(), 'status' => 'pending', 'typed_name' => self::NAME, 'wait_token' => bin2hex(random_bytes(16)), 'created_at' => $now, 'round_id' => Cup::ROUND_FINAL]);
         [$row, $table] = [$id(), $id()];

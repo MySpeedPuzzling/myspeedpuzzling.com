@@ -21,6 +21,7 @@ enum NamePlaceKind: string
     case GuestRegistration = 'guest_registration';
     case NamedAtRegistration = 'named_at_registration';
     case AskedForInTeam = 'asked_for_in_team';
+    case WaitingTeam = 'waiting_team';
     case CheckIn = 'check_in';
     case AdvanceRequest = 'advance_request';
     case TableSpot = 'table_spot';

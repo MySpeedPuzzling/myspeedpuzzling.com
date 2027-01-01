@@ -2,7 +2,7 @@
 
 {# "Your registration" (MyRegistrationController): somebody registered with their account - where they stand, their rounds, their
    answers to the organiser's own questions. Variables: competition, competition_url, attendance, own_calendar (null|OwnEventCalendar), registration (EventRegistration),
-   is_registered (false: only named as a teammate so far), named_by (list of NamedTeammate), change (RegistrationChangeWindow), first_round (null|RegistrationRound), teams (round id => PersonsTeam), answers
+   is_registered (false: only named as a teammate so far), named_by (list of NamedTeammate), change (RegistrationChangeWindow), first_round (null|RegistrationRound), teams (round id => PersonsTeam), whole_teams (round id => OwnWholeTeam), whole_team_page (WholeTeamPage), answers
    (null|OwnRegistrationAnswers), contact_url (OrganisersContactUrl), errors (field => translation key), csrf_id #}
 
 {% set hide_comparison_launcher = true %}
@@ -36,7 +36,7 @@
         <div class="card mb-3" data-my-registration-status>
             <div class="card-body">
                 {% if registration.choice %}
-                    {{ include('_registration_rounds_status.html.twig', {choice: registration.choice, registration: registration, paid_ahead: registration.isPaidAhead, teams: teams, on_page: true}, with_context: false) }}
+                    {{ include('_registration_rounds_status.html.twig', {choice: registration.choice, registration: registration, paid_ahead: registration.isPaidAhead, teams: teams, whole_teams: whole_teams, on_page: true}, with_context: false) }}
                 {% else %}
                     {{ include('_registration_whole_event.html.twig', {competition: competition, registration: registration, first_round: first_round, is_past: not change.isOpen}, with_context: false) }}
                     {% for team in teams %}
@@ -44,6 +44,14 @@
                     {% endfor %}
                 {% endif %}
                 {% set choice = registration.choice %}
+                {# The pair or team between where they stand and what can be done with all of it #}
+                {% if whole_teams %}
+            </div>
+        </div>
+        {% for own_team in whole_teams %}{{ include('whole_team/_card.html.twig', {team: own_team, page: whole_team_page, is_only_round: choice.onlyWholeTeamRoundId == own_team.roundId}, with_context: false) }}{% endfor %}
+        <div class="card mb-3">
+            <div class="card-body">
+                {% endif %}
                 {% set began = choice and choice.hasRoundsOver %}
                 {% if change.isOpen %}
                     {{ include('_registration_actions.html.twig', {competition_id: competition.id, attendance: attendance, registration: registration}, with_context: false) }}

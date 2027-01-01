@@ -16,6 +16,8 @@ use SpeedPuzzling\Web\Services\GuestRegistrationAddress;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Services\TeammateLeftNotifications;
+use SpeedPuzzling\Web\Services\WholeTeamNotifications;
+use SpeedPuzzling\Web\Services\WholeTeams;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -37,6 +39,8 @@ readonly final class CancelGuestRegistrationHandler
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private TeammateLeftNotifications $teammateLeft,
+        private WholeTeams $wholeTeams,
+        private WholeTeamNotifications $wholeTeamNotifications,
     ) {
     }
 
@@ -74,6 +78,13 @@ readonly final class CancelGuestRegistrationHandler
         }
 
         $now = $this->clock->now();
+
+        // Before anything else of theirs ends, or the teams would go on with somebody who is told nothing
+        foreach ($this->wholeTeams->nextCaptainsWithout($participant) as [$team, $next]) {
+            $this->roundRegistrations->handTeamOver($team, $next);
+            $this->wholeTeamNotifications->handedOver($team, $participant, $next);
+        }
+
         $this->roundRegistrations->endPayments($participant);
         $this->teammateLeft->leavesTheEvent($participant);
         $participant->softDelete($now);

@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\EventSpots;
 use SpeedPuzzling\Web\Services\RegistrationOwnQuestions;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
+use SpeedPuzzling\Web\Services\WholeTeams;
 use SpeedPuzzling\Web\Value\GuestRegistrationRefusal;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantSource;
@@ -54,6 +55,7 @@ readonly final class ConfirmGuestRegistrationHandler
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private RegistrationOwnQuestions $ownQuestions,
+        private WholeTeams $wholeTeams,
     ) {
     }
 
@@ -144,6 +146,9 @@ readonly final class ConfirmGuestRegistrationHandler
             throw new RoundRegistrationRefused(RoundRegistrationRefusal::RoundNotOffered);
         }
 
-        return $this->roundRegistrations->plan($registration->competition, null, $offered, [], $registration->divisionId?->toString(), $now);
+        // More names than places since then, or a setting that has changed: they get their places all the same, the names are theirs to write again
+        $teams = $this->wholeTeams->readAll($registration->competition, $offered, $registration->answers()->teams, null)->teams;
+
+        return $this->roundRegistrations->plan($registration->competition, null, $offered, [], $registration->divisionId?->toString(), $now, teams: $teams);
     }
 }

@@ -37,6 +37,8 @@ readonly final class GuestRegistrationView
         public null|string $phone = null,
         // To the organiser's own questions: they wait here for the confirmation
         public RegistrationOwnAnswers $ownAnswers = new RegistrationOwnAnswers(),
+        // The pairs and teams they wrote down, too (RegistrationAnswers::$teams)
+        public RegistrationOwnAnswers $teams = new RegistrationOwnAnswers(),
     ) {
     }
 

@@ -9,19 +9,24 @@ use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
+use SpeedPuzzling\Web\Exceptions\WholeTeamRefused;
 use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
+use SpeedPuzzling\Web\Query\GetOwnWholeTeams;
 use SpeedPuzzling\Web\Query\GetRegistrationPhones;
 use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\RegistrationQuestionForm;
+use SpeedPuzzling\Web\Results\WholeTeamForm;
 use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\WholeTeamPages;
+use SpeedPuzzling\Web\Services\WholeTeamsGivenBack;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -57,6 +62,9 @@ final class ChooseRegistrationRoundsController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
         private readonly GetRegistrationQuestions $getRegistrationQuestions,
+        private readonly GetOwnWholeTeams $getOwnWholeTeams,
+        private readonly WholeTeamPages $wholeTeamPages,
+        private readonly WholeTeamsGivenBack $wholeTeamsGivenBack,
     ) {
     }
 
@@ -152,6 +160,8 @@ final class ChooseRegistrationRoundsController extends AbstractController
                 $ticked,
                 choosesRounds: true,
             ) : null,
+            'whole_teams' => $registration->choice->leadsAWholeTeam() ? $this->getOwnWholeTeams->ofPlayer($competitionId, $profile->playerId) : [],
+            'own_teams' => $registration->isOpen() ? WholeTeamForm::of($registration->choice, $answers->teams, $missing, $ticked) : null,
             'division_id' => $request->request->getString('division'),
             'csrf_id' => self::CSRF_PREFIX . $competitionId,
         ], $refusal !== null || $missing !== [] || $phoneError !== null ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
@@ -166,18 +176,23 @@ final class ChooseRegistrationRoundsController extends AbstractController
     private function choose(string $competitionId, string $playerId, Request $request, RegistrationAnswers $answers, array &$missing): null|string
     {
         $ticked = self::ids($request, 'rounds');
+        $page = $this->wholeTeamPages->ofAccount($competitionId, $playerId);
 
         try {
+            $endings = $this->wholeTeamsGivenBack->read($request, $page, array_values(array_diff(self::ids($request, 'had'), $ticked)));
             $plan = $this->messageBus->dispatch(new ChooseRegistrationRounds(
                 competitionId: $competitionId,
                 playerId: $playerId,
                 addRoundIds: $ticked,
-                cancelRoundIds: array_values(array_diff(self::ids($request, 'had'), $ticked)),
+                cancelRoundIds: $endings->cancelRoundIds,
                 divisionId: $request->request->getString('division'),
                 releasedPayments: $request->request->getBoolean('release_paid') ? self::ids($request, 'paid') : [],
                 notOnTheList: $request->request->getBoolean('not_on_list'),
                 answers: $answers,
             ))->last(HandledStamp::class)?->getResult();
+            $isHandedOver = $this->wholeTeamsGivenBack->handOver($page, $endings);
+        } catch (WholeTeamRefused $refused) {
+            return $refused->refusal->message();
         } catch (RoundRegistrationRefused $refused) {
             return $refused->refusal === RoundRegistrationRefusal::NotByRound
                 ? 'competition_registration.flash.form_expired'
@@ -197,7 +212,14 @@ final class ChooseRegistrationRoundsController extends AbstractController
         assert($plan instanceof RoundChoicePlan);
         $this->sheetLiveUpdates->changedAfterResponse($competitionId);
 
-        $this->addFlash('success', $this->result($plan));
+        if ($isHandedOver === false) {
+            $this->addFlash('warning', $this->translator->trans('whole_team.end.stayed'));
+
+            return null;
+        }
+
+        // Counted before they left the pair or team they handed over
+        $this->addFlash('success', $endings->handedOver !== [] ? $this->translator->trans('round_registration.flash.saved') : $this->result($plan));
 
         return null;
     }

@@ -115,9 +115,14 @@ readonly final class RoundChoice
             if ($registrant->payment !== null) {
                 $payments[] = $registrant->payment;
             }
+
+            // Whoever looks after a pair or team gives all of it back
+            if ($registrant->team?->isLedBy($registrant->participantId) === true) {
+                array_push($payments, ...$registrant->team->ownPayments);
+            }
         }
 
-        return array_map(static fn (RoundPayment $payment): string => $payment->id, $payments);
+        return array_values(array_unique(array_map(static fn (RoundPayment $payment): string => $payment->id, $payments)));
     }
 
     public function hasPaid(): bool
@@ -147,6 +152,18 @@ readonly final class RoundChoice
     }
 
     /**
+     * @return list<RegistrationRound> what they can still change until it begins: what they can give back, and their place in a
+     *                                 pair or team somebody registered as a whole
+     */
+    public function changeableRounds(): array
+    {
+        $theirs = array_filter($this->mine, fn (RoundRegistrant $registrant): bool => $this->rounds[$registrant->roundId]->isAhead
+            && ($registrant->isCancellable() || ($registrant->team !== null && $registrant->team->places > 0 && $registrant->isWaiting() === false)));
+
+        return array_values(array_map(fn (RoundRegistrant $registrant): RegistrationRound => $this->rounds[$registrant->roundId], $theirs));
+    }
+
+    /**
      * @return list<RegistrationRound> still ahead, theirs by the organiser's hand (a pair or team put together, the organiser's list)
      */
     public function organisersRounds(): array
@@ -156,6 +173,44 @@ readonly final class RoundChoice
         return array_values(array_map(fn (RoundRegistrant $registrant): RegistrationRound => $this->rounds[$registrant->roundId], $theirs));
     }
 
+    /**
+     * Their only round is one where they have a place in a pair or team somebody registered as a whole: cancelling asks what becomes of it
+     */
+    public function onlyWholeTeamRoundId(): null|string
+    {
+        $only = count($this->mine) === 1 ? array_first($this->mine) : null;
+
+        return $only !== null && $only->team?->teamId !== null && $only->team->places > 0 && $only->isWaiting() === false && $this->rounds[$only->roundId]->isAhead
+            ? $only->roundId
+            : null;
+    }
+
+    /** One of their rounds has a pair or team that one person registers - what it looks like, GetOwnWholeTeams reads */
+    public function hasWholeTeams(): bool
+    {
+        return array_any($this->mine, static fn (RoundRegistrant $registrant): bool => $registrant->team !== null);
+    }
+
+    /** They look after a pair or team in a round that is ahead: without them somebody else does */
+    public function leadsAWholeTeam(): bool
+    {
+        return array_any($this->mine, fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false
+            && $registrant->team?->isLedBy($registrant->participantId) === true
+            && $this->rounds[$registrant->roundId]->isAhead);
+    }
+
+    /**
+     * @return list<string> of owedRoundNames(), where one payment is for everybody in their pair or team
+     */
+    public function owedForEverybody(): array
+    {
+        return array_values(array_map(
+            fn (RoundRegistrant $registrant): string => $this->rounds[$registrant->roundId]->name,
+            array_filter($this->mine, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false && $registrant->isPaid() === false
+                && $registrant->team?->isLedBy($registrant->participantId) === true),
+        ));
+    }
+
     /** A round of theirs is over: giving back the others does not end the registration */
     public function hasRoundsOver(): bool
     {
@@ -163,13 +218,14 @@ readonly final class RoundChoice
     }
 
     /**
-     * @return list<string> the rounds with a place of theirs that is not paid
+     * @return list<string> the rounds with a place of theirs that is not paid - a pair or team is paid by whoever looks after it
      */
     public function owedRoundNames(): array
     {
         return array_values(array_map(
             fn (RoundRegistrant $registrant): string => $this->rounds[$registrant->roundId]->name,
-            array_filter($this->mine, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false && $registrant->isPaid() === false),
+            array_filter($this->mine, static fn (RoundRegistrant $registrant): bool => $registrant->isWaiting() === false && $registrant->isPaid() === false
+                && ($registrant->team === null || $registrant->team->isLedBy($registrant->participantId))),
         ));
     }
 

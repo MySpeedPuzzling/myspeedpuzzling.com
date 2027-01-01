@@ -6820,6 +6820,202 @@ registration_teammate:
             wish_team_full: "%team% est maintenant au complet : quelqu’un a reçu la dernière place entre-temps."
 
 # "Put 4 pairs together" in the participants sheet: the pairs and teams people wished for at the registration, confirmed by the organisers
+
+# One person registers the whole pair or team (docs/features/competitions-management/registration.md)
+whole_team:
+    your:
+        pair: "Votre duo"
+        team: "Votre équipe"
+    not_any_more: "Ce n'est plus possible"
+    form:
+        one_registers:
+            duo: "Duos - une personne inscrit les deux"
+            team: "Équipes - une personne inscrit tout le monde"
+        left:
+            pair: "{1}Encore 1 duo|[0,Inf[Encore %count% duos"
+            team: "{1}Encore 1 équipe|[0,Inf[Encore %count% équipes"
+        bar:
+            pair: "1 duo avec %count% places"
+            team: "1 équipe avec %count% places"
+        bar_waits:
+            pair: "1 duo sur la liste d'attente"
+            team: "1 équipe sur la liste d'attente"
+        added:
+            pair: "Sous les manches, vous pouvez maintenant indiquer votre duo : %round%."
+            team: "Sous les manches, vous pouvez maintenant indiquer votre équipe : %round%."
+        takes_all:
+            pair: "Votre duo prend les deux places. Si vous ne connaissez pas encore votre partenaire, vous pourrez l'ajouter plus tard."
+            team: "Votre équipe prend les %count% places. Les personnes encore inconnues pourront être ajoutées plus tard."
+        somebody_else:
+            pair: "Votre partenaire vous inscrit tous les deux ? Demandez-lui votre lien."
+            team: "Quelqu'un d'autre inscrit votre équipe ? Demandez-lui votre lien."
+        who: "Qui joue avec vous"
+        only_who_knows: "N'indiquez que des personnes qui sont au courant. Leurs noms figurent sur la liste publique de l'événement."
+        place_of_team: "Vous pouvez la rendre sur « Votre inscription »"
+    card:
+        you: "Vous"
+        name_it:
+            pair: "Donner un nom au duo"
+            team: "Donner un nom à l'équipe"
+        change_name:
+            pair: "Changer le nom du duo"
+            team: "Changer le nom de l'équipe"
+        waits:
+            pair: "Votre duo est sur la liste d'attente. Il recevra les deux places en même temps. D'ici là, personne d'autre ne figure sur la liste de l'événement."
+            team: "Votre équipe est sur la liste d'attente. Elle recevra les %count% places en même temps. D'ici là, personne d'autre ne figure sur la liste de l'événement."
+        link_of: "Lien pour %name%"
+        send_link: "Envoyer le lien"
+        free:
+            pair: "La place de votre partenaire est libre"
+            team: "La place %number% est libre"
+        organisers:
+            pair: "Les organisateurs s'occupent de votre duo."
+            team: "Les organisateurs s'occupent de votre équipe."
+        pays:
+            pair: "%name% s'occupe du paiement pour vous deux."
+            team: "%name% s'occupe du paiement pour toute l'équipe."
+        change_people:
+            pair: "Modifier le duo"
+            team: "Modifier l'équipe"
+        hand_over:
+            pair: "Confier le duo"
+            team: "Confier l'équipe"
+        cancel:
+            pair: "Annuler le duo"
+            team: "Annuler l'équipe"
+        leave:
+            pair: "Quitter le duo"
+            team: "Quitter l'équipe"
+        to_pay: "À payer pour tout le monde : %rounds%"
+        to_pay_for_all: "Ici, vous payez pour tout le monde : %rounds%"
+    state:
+        captain_pair: "S'occupe du duo"
+        captain_team: "S'occupe de l'équipe"
+        taken: "Place acceptée"
+        not_used: "Lien pas encore utilisé"
+        asked: "Demande envoyée dans ses notifications"
+    end:
+        question:
+            pair: "Vous vous occupez du duo. Que devient-il ?"
+            team: "Vous vous occupez de toute l'équipe. Que devient-elle ?"
+        next:
+            pair: "%name% s'occupe du duo"
+            team: "%name% s'occupe de l'équipe"
+        next_help:
+            pair: "Vous partez, et le duo garde ses deux places et son paiement."
+            team: "Vous partez, et l'équipe garde ses %count% places et son paiement."
+        all:
+            pair: "Annuler tout le duo"
+            team: "Annuler toute l'équipe"
+        all_help:
+            pair: "Vous et %names% perdez votre place."
+            team: "Tout le monde perd sa place, y compris : %names%."
+        all_alone:
+            pair: "Le duo rend ses deux places."
+            team: "L'équipe rend toutes ses places."
+        paid:
+            pair: "Le duo a payé : demandez un remboursement aux organisateurs."
+            team: "L'équipe a payé : demandez un remboursement aux organisateurs."
+        go_on: "Continuer"
+        stay:
+            pair: "Rester dans le duo"
+            team: "Rester dans l'équipe"
+        leave_yes:
+            pair: "Oui, quitter le duo"
+            team: "Oui, quitter l'équipe"
+        all_yes:
+            pair: "Oui, annuler tout le duo"
+            team: "Oui, annuler toute l'équipe"
+        leave_text:
+            pair: "Votre place se libère, et %name% peut la donner à quelqu'un d'autre. Le duo reste inscrit."
+            team: "Votre place dans l'équipe se libère, et %name% peut la donner à quelqu'un d'autre. L'équipe reste inscrite."
+        leave_text_organisers:
+            pair: "Votre place se libère. Le duo reste inscrit."
+            team: "Votre place dans l'équipe se libère. L'équipe reste inscrite."
+        with_everything: "Le duo ou l'équipe dont vous vous occupez reste inscrit. Une personne qui a accepté sa place s'en occupera, sinon les organisateurs."
+        stayed: "Vos autres modifications sont enregistrées. Votre duo ou votre équipe est resté tel quel, car quelque chose y a changé entre-temps. Veuillez le vérifier à nouveau."
+    person:
+        text: "Envoyez-le à %name%. Il permet d'accepter la place."
+        text_questions: "Envoyez-le à %name%. Il permet d'accepter la place et de répondre soi-même aux questions des organisateurs."
+        only_for: "Seulement pour %name% : la personne qui l'ouvre peut accepter la place."
+        in_their_bell: "La demande est aussi dans ses notifications."
+        no_link: "Il n'y a plus de lien pour %name%."
+        answer: "Répondre pour %name%"
+        answer_text: "Vous pouvez répondre jusqu'à ce que %name% accepte la place. Ensuite, %name% voit les réponses et peut les changer, et vous ne les voyez plus."
+        person_name: "Changer le nom"
+        link_stays: "Le lien reste le même."
+        name_corrected: "Les organisateurs ont corrigé ce nom. Contactez-les s'il faut le changer."
+        take_off:
+            pair: "Retirer %name% du duo"
+            team: "Retirer %name% de l'équipe"
+        take_off_text:
+            pair: "Le nom disparaît de la liste de l'événement, le lien ne fonctionne plus et la place dans votre duo est libre."
+            team: "Le nom disparaît de la liste de l'événement, le lien ne fonctionne plus et la place dans votre équipe est libre."
+        take_off_yes: "Oui, retirer"
+    hand_over:
+        question:
+            pair: "Qui s'occupe du duo désormais ?"
+            team: "Qui s'occupe de l'équipe désormais ?"
+        stay:
+            pair: "Vous restez dans le duo."
+            team: "Vous restez dans l'équipe."
+    done:
+        added: "C'est ajouté. Envoyez maintenant le lien."
+        added_picked: "C'est ajouté. La demande est dans ses notifications, et vous pouvez aussi envoyer le lien."
+        saved: "Enregistré."
+        taken_off: "%name% n'est plus sur la liste. La place est libre."
+        handed_over: "C'est confié."
+        left_pair: "Vous avez quitté le duo."
+        left_team: "Vous avez quitté l'équipe."
+        cancelled_pair: "Tout le duo est annulé."
+        cancelled_team: "Toute l'équipe est annulée."
+        not_playing: "C'est fait. Votre nom n'est plus sur la liste et la place est libre."
+    link:
+        registered_you:
+            pair: "%name% vous a inscrit dans un duo."
+            team: "%name% vous a inscrit dans une équipe."
+        registered:
+            pair: "Vous avez une place dans un duo."
+            team: "Vous avez une place dans une équipe."
+        a_pair: "Duo encore sans nom"
+        a_team: "Équipe encore sans nom"
+        in_it:
+            pair: "Dans le duo : %names%"
+            team: "Dans l'équipe : %names%"
+        take: "Accepter ma place"
+        take_with_account: "Pour accepter votre place, connectez-vous ou créez un compte."
+        public_name: "Votre nom figure sur la liste publique de l'événement. Une fois votre place acceptée, vous vous en occupez vous-même."
+        not_playing: "Je ne joue pas"
+        not_playing_question:
+            pair: "%name% ne joue pas : %event% ? Le nom disparaît de la liste et la place dans le duo est libre."
+            team: "%name% ne joue pas : %event% ? Le nom disparaît de la liste et la place dans l'équipe est libre."
+        not_playing_back:
+            captain: "%name% le verra. Si vous changez d'avis, demandez-lui un nouveau lien."
+            organisers: "Si vous changez d'avis, écrivez aux organisateurs."
+        not_playing_yes: "Oui, je ne joue pas"
+        not_me: "Ce n'est pas moi"
+    bell:
+        registered_pair: "%name% vous a inscrit dans son duo"
+        registered_team: "%name% vous a inscrit dans son équipe"
+        cancelled_pair: "%name% a annulé votre duo : %round%, %event%. Vous n'y avez plus de place."
+        cancelled_team: "%name% a annulé votre équipe : %round%, %event%. Vous n'y avez plus de place."
+        handed_over_pair: "Vous vous occupez maintenant de votre duo : %round%, %event%. %name% vous l'a confié."
+        handed_over_team: "Vous vous occupez maintenant de votre équipe : %round%, %event%. %name% vous l'a confiée."
+    refusal:
+        not_in_team: "Vous n'êtes plus dans ce duo ou cette équipe."
+        not_captain: "Quelqu'un d'autre s'en occupe maintenant. Seule cette personne peut changer cela."
+        closed: "Cela ne peut plus être changé. Écrivez aux organisateurs."
+        name_missing: "Écrivez un nom."
+        name_invalid: "L'un des noms contient des caractères que nous ne pouvons pas enregistrer. Veuillez l'écrire à nouveau."
+        name_too_long: "L'un des noms est trop long."
+        no_free_place: "Il y a plus de personnes que de places."
+        already_in: "Ce nom en fait déjà partie."
+        not_yours: "La personne elle-même ou les organisateurs s'occupent de cette place."
+        taken: "Quelqu'un a déjà accepté cette place avec son compte. Il est possible de la quitter sur « Votre inscription »."
+        in_another_team: "Cette personne est déjà dans un autre duo ou une autre équipe de cette manche."
+        nobody_to_hand_to: "Cette personne n'a pas accepté sa place ou l'a quittée. Choisissez quelqu'un d'autre."
+        unanswered: "Quelqu'un a accepté sa place entre-temps. Dites ce que devient votre duo ou votre équipe."
+
 registration_together:
     put_pair: "[0,1]Former %count% duo|]1,Inf[Former %count% duos"
     put_team: "[0,1]Former %count% équipe|]1,Inf[Former %count% équipes"
@@ -6961,6 +7157,9 @@ round_registration:
         team: "%name% n'est plus dans votre équipe : %round%, %event%"
         event: "%name% n'est plus dans votre duo ou votre équipe pour plusieurs manches : %event%"
         somebody: "Quelqu'un"
+        # Of a pair or team they registered as a whole
+        whole_pair: "%name% ne joue pas. La place dans votre duo est libre : %round%, %event%"
+        whole_team: "%name% ne joue pas. La place dans votre équipe est libre : %round%, %event%"
     # Somebody named the reader as a teammate: the bell and the notice on "Your registration"
     named:
         told: "%name% a donné votre nom pour son duo ou son équipe"
@@ -7032,6 +7231,7 @@ round_registration:
         change: "Modifier vos manches"
         add_or_change: "Ajouter ou modifier des manches"
         change_name: "Changer de nom"
+        change_my_name: "Changer mon nom"
         on_offer: "{1}1 manche au choix.|[0,Inf[%count% manches au choix."
         with_places: "{0}Toutes sont complètes : vous pouvez rejoindre les listes d'attente.|{1}Il reste des places dans 1 d'entre elles.|[2,Inf[Il reste des places dans %count% d'entre elles."
         none_on_offer: "Il n'y a aucune manche ouverte à l'inscription pour le moment."
@@ -11325,6 +11525,7 @@ participants_sheet_delete_name:
     ranking: "Classement %where%"
     league_entrant: "Ligue %where%"
     guest_registration: "Inscription non confirmée, %where%"
+    named_in_guest_registration: "Noté dans une inscription non confirmée, %where%"
     named_at_registration: "Nommé par un partenaire à l'inscription, %where%"
     asked_for_in_team: "Recherché pour un duo ou une équipe, %where%"
     waiting_team: "Duo ou équipe en attente d'une place, %where%"
@@ -20359,7 +20560,7 @@ participant_claim_link:
     page:
         title: "Reliez votre profil MySpeedPuzzling"
         not_valid: "Ce lien ne fonctionne plus"
-        not_valid_help: "Demandez-en un nouveau à l'organisateur."
+        not_valid_help: "Demandez-en un nouveau à la personne qui vous l'a donné."
         too_many: "Trop de tentatives en peu de temps"
         too_many_help: "Patientez une minute puis rouvrez le lien."
         draft_team: "Ce lien fonctionnera dès que l'événement sera publié."

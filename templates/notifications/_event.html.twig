@@ -228,6 +228,30 @@
     {%- endif -%}
     {%- set sentence -%}{{ ('round_registration.spot_given.' ~ (n.roundName is null ? 'event' : 'round'))|trans({'%round%': n.roundName is null ? '' : round_name(n.roundName, n.roundGeneratedName)|e, '%event%': '<b>' ~ n.participantLinkCompetitionName|e ~ '</b>'})|raw }}{%- endset -%}
     {%- set text = m.sentence(event_url, sentence) -%}
+{%- elseif n.isWholeTeamNotification -%}
+    {#- Whoever registered the reader's pair or team cancelled it, or left it to them (registration.md "One person registers the whole
+        pair or team"); leads to the reader's own registration -#}
+    {%- set testid = 'whole-team-notification' -%}
+    {%- set who = {name: null, icon: 'team'} -%}
+    {%- set they = n.participantLinkParticipantName is null ? 'round_registration.teammate_left.somebody'|trans : 'round_registration.teammate_left.who'|trans({'%name%': n.participantLinkParticipantName}) -%}
+    {%- set sentence -%}{{ ('whole_team.bell.' ~ n.wholeTeamWords)|trans({'%name%': '<b>' ~ they|e ~ '</b>', '%round%': n.roundName is null ? '' : round_name(n.roundName, n.roundGeneratedName)|e, '%event%': '<b>' ~ n.participantLinkCompetitionName|e ~ '</b>'})|raw }}{%- endset -%}
+    {%- set text = m.sentence(path('my_registration', {competitionId: n.participantLinkCompetitionId}), sentence) -%}
+{%- elseif n.isNamedAsTeammateNotification and n.isAboutWholeTeam -%}
+    {#- Somebody registered the reader for their pair or team: the page the two answers lead to asks for the yes, the bell changes
+        nothing by itself -#}
+    {%- set testid = 'registered-for-team-notification' -%}
+    {%- set who = {name: null, icon: 'team'} -%}
+    {%- set place = {competitionId: n.participantLinkCompetitionId, roundId: n.roundId} -%}
+    {%- set they = n.participantLinkParticipantName ?? 'round_registration.teammate_left.somebody'|trans -%}
+    {%- set sentence -%}{{ ('whole_team.bell.registered_' ~ (n.partnerRequestKind.value ?? 'team'))|trans({'%name%': '<b>' ~ they|e ~ '</b>'})|raw }}{%- endset -%}
+    {%- set text -%}
+        {{ m.sentence(path('team_place_asked', place), sentence) }}
+        <span class="ntf-about ntf-muted">{{ [n.participantLinkCompetitionName, round_name(n.roundName, n.roundGeneratedName)]|filter(part => part)|join(', ') }}</span>
+    {%- endset -%}
+    {%- set actions -%}
+        <a class="btn btn-sm btn-outline-primary btn-hit" href="{{ path('team_place_asked', place) }}" data-row-link-target="link" data-testid="team-place-take">{{ 'whole_team.link.take'|trans }}</a>
+        <a class="btn btn-sm btn-quiet btn-hit" href="{{ path('team_place_asked', place|merge({not_playing: 1})) }}" data-testid="team-place-not-playing">{{ 'whole_team.link.not_playing'|trans }}</a>
+    {%- endset -%}
 {%- elseif n.isNamedAsTeammateNotification -%}
     {#- Somebody named the reader as their teammate (registration.md "Named as a teammate"); "This is not me" stands on the page it
         leads to -#}

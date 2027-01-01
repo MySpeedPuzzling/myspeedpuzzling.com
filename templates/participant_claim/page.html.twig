@@ -3,7 +3,8 @@
     ParticipantClaimController): one state per visit - not_valid / too_many (nothing named), draft_team, no_profile, guest, unlinked,
     already_yours, belongs_to_other, other_participant. The buttons post to participant_claim_confirm (stateless CSRF).
     Variables: state, page (ParticipantClaimPage, null for not_valid / too_many), token, event_url, return_path,
-    csrf_token_id.
+    csrf_token_id, team_places (list of TeamPlaceToTake: a captain wrote them down for a pair or team), asks_not_playing ("I'm not playing" was
+    chosen: asked once, only its button changes something).
 #}
 {% extends 'base.html.twig' %}
 
@@ -35,22 +36,36 @@
                 facts: [event_name, page.dateFrom ? event_dates(page.dateFrom, page.dateTo), page.location],
             }, with_context = false) }}
 
-            {% if state == 'draft_team' %}
+            {% set team_place = team_places[0] ?? null %}
+            {% if team_place %}
+                <p data-claim-team>{{ ('whole_team.link.' ~ (team_place.captainName ? 'registered_you' : 'registered') ~ '.' ~ team_place.kind)|trans({'%name%': team_place.captainName}) }}</p>
+                {{ include('participant_claim/_team_place.html.twig', {places: team_places, name: page.participantName}, with_context: false) }}
+            {% endif %}
+
+            {% if asks_not_playing %}
+                <p data-claim-message>{{ ('whole_team.link.not_playing_question.' ~ team_place.kind)|trans({'%name%': page.participantName, '%event%': page.competitionName}) }}</p>
+                {# A captain who is not named above is not named here either #}
+                <p class="text-muted small" data-claim-way-back>{{ ('whole_team.link.not_playing_back.' ~ (team_place.captainName ? 'captain' : 'organisers'))|trans({'%name%': team_place.captainName}) }}</p>
+                <form method="post" action="{{ path('participant_claim_not_playing', {token: token}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                    {{ include('form/_end.html.twig', {main: 'whole_team.link.not_playing_yes'|trans, main_attributes: {class: ['btn-delete'], 'data-claim-not-playing': ''}, cancel: {href: path('participant_claim', {token: token}), stays: true}}, with_context: false) }}
+                </form>
+            {% elseif state == 'draft_team' %}
                 <p class="mb-0" data-claim-message>{{ 'participant_claim_link.page.draft_team'|trans }}</p>
             {% elseif state == 'no_profile' %}
                 <p class="mb-0" data-claim-message>{{ 'participant_claim_link.page.no_profile'|trans }}</p>
             {% elseif state == 'guest' %}
-                <p data-claim-message>{{ 'participant_claim_link.page.is_this_you'|trans }}</p>
-                <p class="text-muted small">{{ 'participant_claim_link.page.guest_help'|trans }}</p>
+                <p data-claim-message>{{ (team_place ? 'whole_team.link.take_with_account' : 'participant_claim_link.page.is_this_you')|trans }}</p>
+                <p class="text-muted small">{{ (team_place ? 'whole_team.link.public_name' : 'participant_claim_link.page.guest_help')|trans }}</p>
                 <div class="d-flex flex-wrap gap-2">
                     <a href="{{ path('login', {return: return_path}) }}" class="btn btn-primary" data-claim-sign-in>{{ 'participant_claim_link.page.sign_in'|trans }}</a>
                     <a href="{{ path('register', {return: return_path}) }}" class="btn btn-outline-primary" data-claim-register>{{ 'participant_claim_link.page.create_account'|trans }}</a>
                 </div>
             {% elseif state == 'unlinked' %}
-                <p data-claim-message>{{ 'participant_claim_link.page.is_this_you'|trans }}</p>
+                <p data-claim-message>{{ (team_place ? 'whole_team.link.public_name' : 'participant_claim_link.page.is_this_you')|trans }}</p>
                 <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                    <button type="submit" class="btn btn-primary" data-claim-confirm>{{ 'participant_claim_link.page.confirm'|trans }}</button>
+                    <button type="submit" class="btn btn-primary" data-claim-confirm>{{ (team_place ? 'whole_team.link.take' : 'participant_claim_link.page.confirm')|trans }}</button>
                 </form>
             {% elseif state == 'already_yours' %}
                 <p data-claim-message><i class="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>{{ 'participant_claim_link.page.already_yours'|trans }}</p>
@@ -91,6 +106,11 @@
                         <a href="{{ event_url }}" class="btn btn-quiet" data-claim-stay>{{ 'participant_claim_link.page.stay'|trans({'%name%': page.viewerOtherName}) }}</a>
                     {% endif %}
                 </form>
+            {% endif %}
+            {% if team_place and not asks_not_playing %}
+                <p class="mt-3 mb-2"><a href="{{ path('participant_claim', {token: token, not_playing: 1}) }}" class="btn btn-outline-secondary" data-claim-ask-not-playing>{{ 'whole_team.link.not_playing'|trans }}</a></p>
+                {# Somebody else's link: nothing happens to it #}
+                <div class="whole-team-more mt-0"><a href="{{ event_url }}" class="link-button link-button--quiet" data-claim-not-me>{{ 'whole_team.link.not_me'|trans }}</a></div>
             {% endif %}
         </div>
     {% endif %}

@@ -18,22 +18,25 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationAnswer;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationQuestion;
+use SpeedPuzzling\Web\Message\AddTeamPlaceName;
+use SpeedPuzzling\Web\Message\AnswerForTeammate;
+use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
+use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\ChangeGuestRegistration;
 use SpeedPuzzling\Web\Message\ChangeGuestRegistrationAnswers;
 use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
+use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
+use SpeedPuzzling\Web\Message\ChangeTeamPlaceName;
+use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
+use SpeedPuzzling\Web\Message\DeclineTeamPlace;
+use SpeedPuzzling\Web\Message\JoinCompetition;
+use SpeedPuzzling\Web\Message\NameWholeTeam;
+use SpeedPuzzling\Web\Message\RenameGuestRegistration;
+use SpeedPuzzling\Web\Message\RequestGuestRegistration;
+use SpeedPuzzling\Web\Message\RewriteWaitingTeam;
 use SpeedPuzzling\Web\Results\PersonsRegistrationQuestions;
 use SpeedPuzzling\Web\Results\RegistrationQuestionAsked;
 use SpeedPuzzling\Web\Results\RegistrationQuestionField;
-use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
-use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
-use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
-use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
-use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
-use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
-use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
-use SpeedPuzzling\Web\Message\JoinCompetition;
-use SpeedPuzzling\Web\Message\RenameGuestRegistration;
-use SpeedPuzzling\Web\Message\RequestGuestRegistration;
 use SpeedPuzzling\Web\Services\Sentry\GenericObjectSerializer;
 use SpeedPuzzling\Web\Services\Sentry\RegistrationSentryScrubber;
 use SpeedPuzzling\Web\Services\Sentry\SentryBeforeSend;
@@ -43,6 +46,9 @@ use SpeedPuzzling\Web\Tests\TestDouble\TracedSentry;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
+use SpeedPuzzling\Web\Value\RegistrationNamedPerson;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
+use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use SpeedPuzzling\Web\Value\RegistrationPhoneQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestion;
 use SpeedPuzzling\Web\Value\RegistrationQuestionKind;
@@ -50,6 +56,8 @@ use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\SheetChange;
 use SpeedPuzzling\Web\Value\SheetChangeField;
 use SpeedPuzzling\Web\Value\SheetChangeGroup;
+use SpeedPuzzling\Web\Value\TeamToRegister;
+use SpeedPuzzling\Web\Value\WholeTeamActor;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -70,7 +78,7 @@ final class RegistrationSentryScrubberTest extends WebTestCase
     private const string EMAIL = 'typed-here@example.com';
     private const string PHONE = '012 345 678';
 
-    private const array ROUTES = ['guest_registration', 'guest_registration_link', 'join_competition', 'choose_registration_rounds', 'my_registration', 'participants_sheet_changes'];
+    private const array ROUTES = ['guest_registration', 'guest_registration_link', 'join_competition', 'choose_registration_rounds', 'my_registration', 'my_whole_team', 'guest_registration_link_team', 'participants_sheet_changes'];
 
     public function testEveryRegistrationFormInEveryLanguageWithholdsWhatWasTyped(): void
     {
@@ -99,7 +107,7 @@ final class RegistrationSentryScrubberTest extends WebTestCase
             $checked++;
         }
 
-        self::assertSame(31, $checked, 'Five forms in six languages, and what the organisers type into their sheet');
+        self::assertSame(43, $checked, 'Seven forms in six languages, and what the organisers type into their sheet');
     }
 
     public function testOtherPagesKeepTheirBody(): void
@@ -119,6 +127,7 @@ final class RegistrationSentryScrubberTest extends WebTestCase
         $participant = new CompetitionParticipant(Uuid::uuid7(), 'Kim', null, self::createStub(Competition::class));
         $answered = new CompetitionRegistrationAnswer(Uuid::uuid7(), self::createStub(CompetitionRegistrationQuestion::class), $participant, $own->to(self::EVENT), new \DateTimeImmutable('2026-10-14 12:00:00'));
         $participant->ownRegistrationAnswers->add($answered);
+        $actor = new WholeTeamActor(self::EVENT, self::EVENT, PlayerFixture::PLAYER_ADMIN);
         $sent = (string) json_encode([
             $serializer(new RequestGuestRegistration(competitionId: self::EVENT, name: self::TYPED, email: self::EMAIL, country: null, locale: 'en', answers: new RegistrationAnswers(phone: self::PHONE))),
             $serializer(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN, answers: new RegistrationAnswers(phone: self::PHONE))),
@@ -135,6 +144,14 @@ final class RegistrationSentryScrubberTest extends WebTestCase
             $serializer($answered),
             $serializer($participant),
             $serializer(new RenameGuestRegistration(self::EVENT, Uuid::uuid7()->toString(), self::TYPED, null, self::TYPED, null, self::PHONE, self::PHONE)),
+            $serializer(new ChooseRegistrationRounds(self::EVENT, PlayerFixture::PLAYER_ADMIN, [], teams: [self::EVENT => new TeamToRegister(self::TYPED, [self::TYPED])])),
+            $serializer(new RewriteWaitingTeam($actor, new TeamToRegister(self::TYPED, [self::TYPED]))),
+            $serializer(new AddTeamPlaceName($actor, self::TYPED)),
+            $serializer(new ChangeTeamPlaceName($actor, self::EVENT, self::TYPED)),
+            $serializer(new NameWholeTeam($actor, self::TYPED)),
+            $serializer(new AnswerForTeammate($actor, self::EVENT, $own, $own)),
+            $serializer(new DeclineTeamPlace(self::EVENT, self::TYPED)),
+            $serializer(new JoinCompetition(self::EVENT, PlayerFixture::PLAYER_ADMIN, answers: new RegistrationAnswers(teams: $own))),
         ]);
 
         self::assertStringNotContainsString(self::TYPED, $sent);

@@ -19,6 +19,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
+use SpeedPuzzling\Web\Value\RegistrationQuestion;
 
 /**
  * A registration without an account (docs/features/competitions-management/registration.md "Without an account"): the
@@ -64,6 +65,11 @@ class GuestRegistration
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
     public null|array $ownAnswers = null;
+
+    /** @var null|array<string, array{text: string, options: list<string>, people: list<string>, unknown?: true}> round id => the name of the pair or team and who else is in it (RegistrationAnswers::$teams), until the confirmation: before it none of them is anybody at the event */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    public null|array $teams = null;
 
     public function __construct(
         #[Id]
@@ -122,11 +128,30 @@ class GuestRegistration
         $this->privacyTickedAt = $answers->privacyTicked ? $now : null;
         $this->phone = $answers->phoneNumber();
         $this->ownAnswers = $answers->ownAnswers->toStored();
+        $this->teams = $answers->teams->toStored();
     }
 
     public function answers(): RegistrationAnswers
     {
-        return new RegistrationAnswers($this->privacyTickedAt !== null, $this->phone ?? '', RegistrationOwnAnswers::fromStored($this->ownAnswers));
+        return new RegistrationAnswers($this->privacyTickedAt !== null, $this->phone ?? '', RegistrationOwnAnswers::fromStored($this->ownAnswers), RegistrationOwnAnswers::fromStored($this->teams));
+    }
+
+    /**
+     * The name of somebody written down here was deleted for good (hidden-names.md "Deleting a name"): the confirmation would take it
+     * along, to the pair or team and to the answers
+     *
+     * @param \Closure(string): string $withoutName the text with the name replaced
+     */
+    public function deleteNameOfSomebodyElse(\Closure $withoutName): void
+    {
+        $this->teams = $this->teams === null ? null : array_map(
+            static fn (array $team): array => [...$team, 'text' => mb_substr($withoutName($team['text']), 0, RegistrationQuestion::TEAM_NAME_MAX_LENGTH), 'people' => array_map($withoutName, $team['people'])],
+            $this->teams,
+        );
+        $this->ownAnswers = $this->ownAnswers === null ? null : array_map(
+            static fn (array $answer): array => [...$answer, 'people' => array_map($withoutName, $answer['people'])],
+            $this->ownAnswers,
+        );
     }
 
     public function openWith(string $tokenHash): void
@@ -143,6 +168,7 @@ class GuestRegistration
         $this->privacyTickedAt = null;
         $this->phone = null;
         $this->ownAnswers = null;
+        $this->teams = null;
     }
 
     public function rename(string $name, null|string $country): void

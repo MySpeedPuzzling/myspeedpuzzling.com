@@ -49,12 +49,12 @@ const line = (target, value, label, hidden = false) => `<li data-stopwatch-peopl
     <span class="swp-row__words"><span data-swp="name">${label}</span><span data-swp="meta" hidden></span></span>
     <input type="checkbox" name="people[]" value="${value}" data-action="stopwatch-people#ticked"></label></li>`;
 
-async function open({ teams = [], people = [], room = 15, kinds = false } = {}) {
+async function open({ teams = [], people = [], room = 15, kinds = false, each = false } = {}) {
     found = [];
     answers = true;
     document.body.innerHTML = `<form id="stopwatch-people" action="/en/stopwatch-people/new" data-controller="stopwatch-people" data-action="submit->stopwatch-people#sending"
-        data-stopwatch-people-search-url-value="/search" data-stopwatch-people-room-value="${room}" data-stopwatch-people-me-value="#ME"
-        data-stopwatch-people-texts-value="${attribute({ addGuest: 'as a guest', guestNote: 'in the result', guestNoteEach: 'you stop', notAdded: '%text% is not added', add: 'Add', showCode: 'Show the code' })}">
+        data-stopwatch-people-search-url-value="/search" data-stopwatch-people-room-value="${room}" data-stopwatch-people-me-value="#ME"${each ? ' data-stopwatch-people-each-value="true"' : ''}
+        data-stopwatch-people-texts-value="${attribute({ addGuest: 'as a guest', guestNote: 'in the result', guestNoteEach: 'you stop', notAdded: '%text% is not added', add: 'Add', showCode: 'Show the code', invite: 'Add and invite' })}">
         ${kinds ? ['own', 'each'].map((kind) => `<input type="radio" name="kind" value="${kind}"${kind === 'own' ? ' checked' : ''} data-stopwatch-people-target="kind" data-action="stopwatch-people#count">`).join('') : ''}
         <input data-stopwatch-people-target="query" data-action="input->stopwatch-people#typed keydown.enter->stopwatch-people#enter">
         <div data-stopwatch-people-target="problem" hidden><p></p></div>
@@ -118,6 +118,18 @@ const note = () => $('li[data-guest] [data-swp="meta"]').textContent;
 facts.kind.guest = [note()];
 $('[value="each"]').click();
 facts.kind.guest.push(note());
+// Only who has an account gets a message: #EVA is chosen, then Zoe alone
+facts.invite = { account: button() };
+tap('#EVA');
+facts.invite.guestOnly = button();
+
+// Once it runs there is no kind to choose any more: who comes late is told too
+await open({ people: ['#EVA', 'Tom'], each: true });
+facts.invite.late = [button()];
+tap('Tom');
+facts.invite.late.push(button());
+tap('#EVA');
+facts.invite.late.push(button());
 
 // Room for two: a team of three is not to be had, and with two nobody else
 await open({ teams: ['A,B,C', 'A,B'], people: ['A', 'B', 'C'], room: 2 });

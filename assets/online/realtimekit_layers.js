@@ -121,6 +121,18 @@ export function forgetPeer(peerId) {
 }
 
 /**
+ * The peer's camera no longer comes, at once: after unsubscribe() alone it takes room on the line for another 10-15 s
+ */
+export async function closeSubscription(peerId) {
+    const room = roomOf(peerId);
+    const consumer = room?.videoPeerConsumerMap?.get(peerId);
+
+    if (consumer !== undefined) {
+        await room.roomNodeClient.closeConsumersById([consumer]);
+    }
+}
+
+/**
  * The peer's camera subscribed to again from nothing
  */
 export async function newSubscription(peerId) {
@@ -130,12 +142,7 @@ export async function newSubscription(peerId) {
         return false;
     }
 
-    const consumer = room.videoPeerConsumerMap?.get(peerId);
-
-    if (consumer !== undefined) {
-        await room.roomNodeClient.closeConsumersById([consumer]);
-    }
-
+    await closeSubscription(peerId);
     room.scheduleSyncConsumers({ source: 'NEW_SUBSCRIPTION' });
 
     return true;

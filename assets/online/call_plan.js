@@ -25,6 +25,15 @@ export const FEWER = 2;
 // Pictures a second of the big one: 24 on a good line, 0-1 on a thin one that drops, 11 on one that only delays (measured)
 export const SLOW_BELOW = 12;
 
+// Heavy loss: the voices of the hosts come before every picture. Looked at every second: after HEAVY_SECONDS of it ALL pictures
+// are let go, and they come back small once the line was clean for CLEAN_SECONDS
+export const HEAVY_LOSS = 20;
+export const CLEAN_LOSS = 5;
+export const HEAVY_SECONDS = 3;
+export const CLEAN_SECONDS = 5;
+// A round starts with the big picture small; the large one is asked for after so many clean seconds
+export const STARTS_LARGE_AFTER_SECONDS = 10;
+
 // A camera that is gone for a moment finds its place again
 export const PLACE_KEPT_MS = 10_000;
 
@@ -108,15 +117,63 @@ export class StepLadder {
         this.givenBack = new Map();
         this.quietSinceMs = null;
         this.lookedMs = null;
+        this.secondMs = null;
+        this.heavySeconds = 0;
+        this.cleanSeconds = 0;
+        this.started = false;
+        this.cut = false;
+    }
+
+    /**
+     * Every second.
+     *
+     * @param {?number} lostShare  packets lost in this second, of 100: of the voices, else of the pictures; null = nobody talks
+     *   and no picture comes, nothing is lost then
+     * @returns {{step: string, down: boolean, sign: string|null}|null} what changed
+     */
+    second(lostShare, atMs) {
+        const away = this.secondMs !== null && atMs - this.secondMs > 3000;
+        this.secondMs = atMs;
+        this.heavySeconds = !away && lostShare > HEAVY_LOSS ? this.heavySeconds + 1 : 0;
+        this.cleanSeconds = !away && (lostShare ?? 0) <= CLEAN_LOSS ? this.cleanSeconds + 1 : 0;
+
+        if (this.cut) {
+            if (this.cleanSeconds < CLEAN_SECONDS) {
+                return null;
+            }
+
+            this.cut = false;
+            this.quietSinceMs = atMs;
+
+            return { step: 'cut', down: false, sign: null };
+        }
+
+        if (this.heavySeconds >= HEAVY_SECONDS && !this.taken.includes('paused')) {
+            // Small when they come back, and after every further time one step less
+            this.down('line', 'heavyLoss');
+            this.cut = true;
+
+            return { step: 'cut', down: true, sign: 'heavyLoss' };
+        }
+
+        if (!this.started && this.cleanSeconds >= STARTS_LARGE_AFTER_SECONDS) {
+            this.started = true;
+
+            return { step: 'start', down: false, sign: null };
+        }
+
+        return null;
     }
 
     /**
      * Every LOOK_EVERY_MS.
      *
-     * @param {object|null} signs  by the names of SIGNS; null = nothing to judge (hidden, joining, the connection is lost)
+     * @param {object|null} told  by the names of SIGNS; null = nothing to judge (hidden, joining, the connection is lost)
      * @returns {{step: string, down: boolean, sign: string|null}|null} what changed
      */
-    look(signs, atMs) {
+    look(told, atMs) {
+        // Nothing to judge while every picture is let go
+        const signs = this.cut ? null : told;
         const away = this.lookedMs !== null && atMs - this.lookedMs > 3 * LOOK_EVERY_MS;
         this.lookedMs = atMs;
 
@@ -180,14 +237,15 @@ export class StepLadder {
         this.quietSinceMs = atMs;
     }
 
-    /** @returns {{small: number, big: 'keep'|'small', paused: boolean}} */
+    /** @returns {{small: number, big: 'keep'|'small', paused: boolean, cut: boolean}} */
     view() {
         const paused = this.taken.includes('paused');
 
         return {
-            small: paused || this.taken.includes('alone') ? 0 : (this.taken.includes('fewer') ? FEWER : Infinity),
-            big: this.taken.includes('small') ? 'small' : 'keep',
+            small: paused || this.cut || this.taken.includes('alone') ? 0 : (this.taken.includes('fewer') ? FEWER : Infinity),
+            big: this.taken.includes('small') || !this.started ? 'small' : 'keep',
             paused,
+            cut: this.cut,
         };
     }
 }
@@ -213,7 +271,7 @@ export class CallPictures {
      * @param {{key: string, since: number}|null} [state.shown]  whom the hosts show to everybody
      * @param {string|null} [state.pinned]  whom the viewer keeps big
      * @param {Map} [state.stretches]  VoiceActivity.stretches()
-     * @param {{small: number, big: string, paused: boolean}} state.steps  StepLadder.view()
+     * @param {{small: number, big: string, paused: boolean, cut: boolean}} state.steps  StepLadder.view()
      * @param {number} state.room  how many small pictures have room
      * @param {boolean} [state.still]  around the start: nobody changes place
      * @returns {{big: {key: string, why: string}|null, coming: string|null, small: Array<string>, receive: Map<string, 'small'|'keep'>, screen: string|null}}
@@ -239,12 +297,13 @@ export class CallPictures {
 
         const before = still && this.big !== null ? candidates.find((one) => one.key === this.big.key && one.why === this.big.why) : undefined;
         const wanted = before ?? candidates[0] ?? null;
-        const big = steps.paused ? null : (wanted?.frame ? wanted : candidates.find((one) => one.frame) ?? null);
-        const coming = steps.paused || big === wanted ? null : wanted;
+        const nothing = steps.paused || steps.cut;
+        const big = nothing ? null : (wanted?.frame ? wanted : candidates.find((one) => one.frame) ?? null);
+        const coming = nothing || big === wanted ? null : wanted;
         this.big = big;
 
         const bigPerson = big === null || big.why === 'screen' ? null : big.key;
-        const atMost = steps.paused ? 0 : Math.min(room, steps.small);
+        const atMost = nothing ? 0 : Math.min(room, steps.small);
         const fromStage = stage.filter((key) => key !== bigPerson).slice(0, atMost);
         const small = [
             ...fromStage,

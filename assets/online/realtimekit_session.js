@@ -62,7 +62,7 @@
 import { hostPerson } from './host_voices.js';
 import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from './live_sources.js';
 import { unnamedTrack } from './realtimekit_navigator.js';
-import { forgetPeer, newSubscription, sendLayers, wantLayer } from './realtimekit_layers.js';
+import { closeSubscription, forgetPeer, newSubscription, sendLayers, wantLayer } from './realtimekit_layers.js';
 import { onTrackRelease } from './track_copies.js';
 import { ConnectionQuality, RECOVER_MS } from './connection_quality.js';
 
@@ -346,6 +346,8 @@ export async function joinRoom({
     const wanted = new Set();
     // What is asked of RealtimeKit now: `${peerId}|${kind}`
     const subscribed = new Set();
+    // Whose camera must free the line at once when it is let go
+    const droppedAtOnce = new Set();
     // Elements a publication's track plays in: `${identity}|${kind}` → Set<element>
     const attached = new Map();
     const volumes = new Map();
@@ -630,11 +632,18 @@ export async function joinRoom({
 
                 return sdkTrack === null ? undefined : trackFacade(identity, kind, sdkTrack);
             },
-            setSubscribed(on) {
+            // `atOnce`: a camera let go stops coming now, not 10-15 s later - for a line that has no room
+            setSubscribed(on, { atOnce = false } = {}) {
                 if (on) {
                     wanted.add(key);
+                    droppedAtOnce.delete(identity);
                 } else {
                     wanted.delete(key);
+
+                    if (atOnce && kind === 'video') {
+                        droppedAtOnce.add(identity);
+                    }
+
                     silence(identity, kind);
                 }
 
@@ -851,8 +860,11 @@ export async function joinRoom({
         const desired = new Map();
         const peers = peersNow();
         const joined = new Set(peers.map((peer) => peer.id));
+        const identities = new Map();
 
         for (const [identity, group] of peersByIdentity(peers)) {
+            group.forEach(({ id }) => identities.set(id, identity));
+
             for (const kind of KINDS) {
                 if (!isWanted(identity, kind)) {
                     continue;
@@ -878,6 +890,10 @@ export async function joinRoom({
 
                 try {
                     await meeting.participants.unsubscribe([peerId], keepScreen ? ['video'] : SDK_UNSUBSCRIBE_KINDS[kind]);
+
+                    if (kind === 'video' && droppedAtOnce.has(identities.get(peerId))) {
+                        await closeSubscription(peerId);
+                    }
                 } catch (e) {
                     // Gone meanwhile
                 }

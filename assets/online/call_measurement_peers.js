@@ -100,6 +100,8 @@ export function groupsOf(report, prefix) {
                 }),
                 values: { size: sizeOf(stat), decoder: madeBy(stat, report, stat.decoderImplementation, stat.powerEfficientDecoder) },
             });
+        } else if (stat.type === 'inbound-rtp' && stat.kind === 'audio') {
+            groups.push({ id: id(stat), kind: 'voice', counters: told({ packetsLost: stat.packetsLost, packetsReceived: stat.packetsReceived }) });
         }
     }
 
@@ -182,6 +184,31 @@ export class SignReader {
 
         return signs;
     }
+}
+
+// Fewer packets in a second say nothing: nobody talks
+const PACKETS_TO_JUDGE = 10;
+
+/**
+ * What was lost between two readings, of 100: of the voices and of the pictures. null = too little came to say
+ *
+ * @returns {{voice: ?number, pictures: ?number}}
+ */
+export function lostBetween(before, now) {
+    const earlier = new Map(before.map((group) => [group.id, group.counters]));
+    const shareOf = (kind) => {
+        let lost = 0;
+        let received = 0;
+
+        for (const { id, counters } of now.filter((group) => group.kind === kind && earlier.has(group.id))) {
+            lost += Math.max(0, counters.packetsLost - earlier.get(id).packetsLost) || 0;
+            received += Math.max(0, counters.packetsReceived - earlier.get(id).packetsReceived) || 0;
+        }
+
+        return lost + received < PACKETS_TO_JUDGE ? null : (lost / (lost + received)) * 100;
+    };
+
+    return { voice: shareOf('voice'), pictures: shareOf('received') };
 }
 
 export function rttOf(report) {

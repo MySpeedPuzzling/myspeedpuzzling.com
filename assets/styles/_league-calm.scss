@@ -69,6 +69,13 @@
     }
 }
 
+// Under 992 px the gap slides with the weeks of pairs and teams (_league.scss): with a `right` its numbers stood over the last week
+.lg-board--calm .lg-grid-wrap--people > .lg-grid .lg-col-behind {
+    @media (max-width: 991.98px) {
+        right: auto;
+    }
+}
+
 // A flag never stands at the end of a line without its name (templates/league/_people.html.twig)
 .lg-person {
     display: inline-block;

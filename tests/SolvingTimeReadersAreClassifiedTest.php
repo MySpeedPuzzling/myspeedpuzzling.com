@@ -54,6 +54,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'MessageHandler/QueueFeedEventWhenPuzzleSolved.php' => self::NEUTRAL . ' Queues the feed row by the result id; RecordResultInFeedHandler skips an unfinished result.',
         'MessageHandler/RecordRoundResultsInFeedWhenPublished.php' => self::HISTORY . ' Counts a round\'s finished results (`pieces_placed IS NULL`) for the feed card.',
         'Query/GetBeatYourTime.php' => self::PERFORMANCE,
+        'Query/GetPlacesOfName.php' => self::ADMIN,
         'Query/GetPlayerUsualChange.php' => 'result: v13\'s changes between two times of a puzzle need seconds (OwnRecordSql::countsAsResult()).',
         'Query/GetPlayerOwnRecord.php' => 'activity: the misses need seconds (OwnRecordSql::countsAsResult()); the days of a break from puzzling count an unfinished result too - the player did puzzle that day.',
         'Query/GetPredictionTrackRecord.php' => self::PERFORMANCE,

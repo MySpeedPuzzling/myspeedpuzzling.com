@@ -130,6 +130,9 @@ final class ShortenedNamesTest extends TestCase
             self::assertSame('Mad Max', $names->teamName('Mad Max', $pair));
             self::assertNotNull($names->teamName('Team of Anna Smith', $pair));
             self::assertSame('Mad Max', $names->teamName('Mad Max', [self::member('Max', isHidden: true)]));
+            // The deleted name of somebody who is no member any more, without the characters organisers tell people apart by
+            self::assertSame('Hidden Puzzler & Anna Smith', $names->teamName('Hidden Puzzler 4F2A & Anna Smith', [self::member('Anna Smith')]));
+            self::assertSame('Team of Hidden Puzzler', $names->teamName('Team of Hidden Puzzler 4F2A', [self::member('Anna Smith')]));
         }
     }
 

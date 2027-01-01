@@ -69,8 +69,11 @@ readonly final class PublicNames
             return null;
         }
 
-        if ($madeUpFrom === null || $this->shortened === null) {
-            return $teamName;
+        // The deleted name of somebody who is not among the members (any more)
+        $withoutTags = DeletedName::withoutTags($teamName, $this->hiddenName);
+
+        if ($madeUpFrom === null || $this->shortened === null || $withoutTags !== $teamName) {
+            return $withoutTags;
         }
 
         return self::GENERATED_TEAM_PREFIX . $this->shortened->shorten($madeUpFrom);

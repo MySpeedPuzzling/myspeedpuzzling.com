@@ -69,7 +69,7 @@ use SpeedPuzzling\Web\Value\SheetChangeStatus;
  * The working state is plain arrays on purpose: saving and restoring it around a group is an assignment (copy on
  * write), whatever the group did.
  *
- * @phpstan-type Person array{name: string, country: null|string, externalId: null|string, playerId: null|string, note: null|string, email: null|string, phone: null|string, nameHidden: null|string, answers: array<string, null|string>, deleted: bool, selfJoined: bool, markAsImported: bool, waitlisted: bool, new: bool}
+ * @phpstan-type Person array{name: string, country: null|string, externalId: null|string, playerId: null|string, note: null|string, email: null|string, phone: null|string, nameHidden: null|string, nameDeleted: bool, answers: array<string, null|string>, deleted: bool, selfJoined: bool, markAsImported: bool, waitlisted: bool, new: bool}
  * @phpstan-type Entry array{id: null|string, present: bool, team: null|string, ownData: bool, division: null|string}
  * @phpstan-type Team array{roundId: string, name: null|string, new: bool, deleted: bool, division: null|string}
  * @phpstan-type Round array{name: string, category: RoundCategory, teamSize: null|int}
@@ -198,6 +198,7 @@ final class SheetPlanRun
                 'email' => $participant['email'] ?? null,
                 'phone' => $participant['phone'] ?? null,
                 'nameHidden' => ($participant['nameHidden'] ?? false) ? SheetChangeField::NAME_IS_HIDDEN : null,
+                'nameDeleted' => $participant['nameDeleted'] ?? false,
                 // Only those these changes wrote
                 'answers' => [],
                 'deleted' => $participant['deletedAt'] !== null,
@@ -438,6 +439,7 @@ final class SheetPlanRun
             'email' => null,
             'phone' => null,
             'nameHidden' => null,
+            'nameDeleted' => false,
             'answers' => [],
             'deleted' => false,
             'selfJoined' => false,
@@ -476,6 +478,11 @@ final class SheetPlanRun
 
         if ($person['deleted']) {
             return $this->refused($change, $index, 'participant_removed', ['name' => $person['name']]);
+        }
+
+        // Deleted for good on the person's request (hidden-names.md): nothing that says who it is comes back
+        if ($person['nameDeleted'] && $field->saysWhoItIs()) {
+            return $this->refused($change, $index, 'name_deleted');
         }
 
         $to = is_string($change->to) ? $change->to : null;
@@ -706,6 +713,10 @@ final class SheetPlanRun
 
         if ($person['playerId'] === $to) {
             return $this->outcome($change, $index, SheetChangeStatus::Unchanged);
+        }
+
+        if ($person['nameDeleted']) {
+            return $this->refused($change, $index, 'name_deleted');
         }
 
         if ($person['playerId'] !== $change->from) {

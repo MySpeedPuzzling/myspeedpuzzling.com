@@ -64,6 +64,16 @@ class LeagueRankingPerson
         $this->name = self::cut($name);
     }
 
+    /**
+     * The person's name was deleted for good (hidden-names.md "Deleting a name") - also the one the organiser chose to show
+     */
+    public function deleteName(string $deletedName): void
+    {
+        $this->name = $deletedName;
+        $this->shownName = null;
+        $this->unlinkAccount();
+    }
+
     public function linkAccount(Player $player, bool $byOrganiser = false): void
     {
         $this->player = $player;

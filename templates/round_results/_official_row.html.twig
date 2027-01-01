@@ -67,6 +67,7 @@
     place: include('round_results/_place.html.twig', {place: place, cup: true}, with_context = false),
     own: entry.isViewers,
     people: entry.entrants,
+    nobody: entry.isTeam and entry.entrants is empty and entry.teamName is null,
     show_tier: false,
     facts: facts,
     puzzles: full and entry.puzzleChips is not empty ? include('round_results/_entry_puzzles.html.twig') : '',

@@ -203,6 +203,17 @@ class RoundUnofficialResult
     }
 
     /**
+     * A person's name was deleted for good (hidden-names.md "Deleting a name") - the result stays
+     *
+     * @param \Closure(string): string $withoutName the text with the name replaced
+     */
+    public function deleteName(\Closure $withoutName): void
+    {
+        $this->names = array_map($withoutName, $this->names);
+        $this->note = null;
+    }
+
+    /**
      * An accepted row past its 90 days (venue-parts.md §5 "Retention", Jan 2026-12-20): it stays like an official result
      * with what the public results show - names, result, the account it links to - and loses what only the hosts or the
      * sending browser ever had: the note, the photo, the hash of the browser's key. Answers the photo's object key, which

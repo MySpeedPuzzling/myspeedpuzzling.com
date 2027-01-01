@@ -101,6 +101,7 @@ import {
     waitlistPositions,
 } from '../registration_actions.js';
 import { COPY, COPY_ONLINE, QR, RENEW, claimLinkActions, copyText, openClaimLinkDialog, requestClaimLink } from '../claim_links.js';
+import { askDeleteName, canDeleteName, requestDeleteName, requestPlacesOfName } from '../delete_name.js';
 import {
     JOINED_THEMSELVES,
     LINKED_BEFORE,
@@ -3068,10 +3069,19 @@ export class PeopleView {
             });
         }
 
-        items.push(isNameHidden(person)
-            ? { label: this.say('row_show_name'), icon: 'bi-eye', run: () => this.hideName(personId, false) }
-            : { label: this.say('row_hide_name'), description: this.say('row_hide_name_help'), icon: 'bi-eye-slash', run: () => this.hideName(personId, true) });
+        // A deleted name stays hidden (hidden-names.md): there is nothing to show again
+        if (person.nameDeleted !== true) {
+            items.push(isNameHidden(person)
+                ? { label: this.say('row_show_name'), icon: 'bi-eye', run: () => this.hideName(personId, false) }
+                : { label: this.say('row_hide_name'), description: this.say('row_hide_name_help'), icon: 'bi-eye-slash', run: () => this.hideName(personId, true) });
+        }
+
         items.push({ label: this.say('row_remove'), icon: 'bi-person-x', danger: true, run: () => this.removeWithCheck([personId]) });
+
+        if (canDeleteName(this.context.urls)) {
+            items.push({ label: this.say('row_delete_name'), description: this.say('row_delete_name_help'), icon: 'bi-eraser', danger: true, run: () => deleteName(this, personId, { anchor: cell }) });
+        }
+
         this.openMenu(cell, items, this.say('row_actions_label', { name: person.name }));
     }
 
@@ -4498,6 +4508,52 @@ export function runInDialog({ host, title, lines, confirmLabel, cancelLabel, clo
 /** A typed number as digits: full-width digits (a Japanese keyboard: "１２") and spaces read like "12". */
 export function typedNumber(value) {
     return String(value ?? '').normalize('NFKC').replace(/\s+/gu, '');
+}
+
+/**
+ * "Delete name…" (hidden-names.md "Deleting a name", admins only) - for the grid and the person editor (`view` = the one that
+ * asks): the places first, then what stays ticked. It is never one of the sheet's own changes, so nothing of it can be undone.
+ *
+ * @returns {Promise<boolean>} whether the name is gone
+ */
+export async function deleteName(view, personId, { anchor = null, host = view.context.root } = {}) {
+    const { context } = view;
+    const say = (key) => view.say(key);
+    const refuse = (message) => {
+        context.notify(message ?? say('delete_name_failed'), { kind: 'error', anchor });
+
+        return false;
+    };
+
+    // What is still on its way holds the name too
+    if (view.model.hasPending()) {
+        return refuse(say('delete_name_unsaved'));
+    }
+
+    const found = await requestPlacesOfName({ url: context.urls.placesOfName }, personId);
+
+    if (!found.ok) {
+        return refuse(found.message);
+    }
+
+    const refs = await askDeleteName(host, { found, say, cancelLabel: view.t('preview_cancel'), closeLabel: view.t('preview_close') });
+
+    if (refs === null) {
+        return false;
+    }
+
+    const deleted = await requestDeleteName({ url: context.urls.deleteName, csrfToken: context.csrfToken }, personId, refs);
+
+    if (!deleted.ok) {
+        return refuse(deleted.message);
+    }
+
+    // The steps to take back hold the name as well
+    context.undo?.clear();
+    await context.queue.refetch();
+    context.notify(say('delete_name_done'), { kind: 'info' });
+
+    return true;
 }
 
 /**

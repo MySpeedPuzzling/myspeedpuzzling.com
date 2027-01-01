@@ -87,6 +87,17 @@ class CompetitionTeamRegistration
         return new TeamToRegister($this->teamName, $this->teammates);
     }
 
+    /**
+     * Somebody's name was deleted for good (hidden-names.md "Deleting a name")
+     *
+     * @param \Closure(string): string $withoutName the text with the name replaced
+     */
+    public function deleteName(\Closure $withoutName): void
+    {
+        $this->teamName = $this->teamName !== null ? mb_substr($withoutName($this->teamName), 0, CompetitionTeam::NAME_MAX_LENGTH) : null;
+        $this->teammates = array_map($withoutName, $this->teammates);
+    }
+
     /** It has its places: from now on the team carries its name, and the people are people of the event */
     public function takesPlacesAs(CompetitionTeam $team): void
     {

@@ -417,6 +417,13 @@ $cmp-bleed: 1rem;
         min-width: 0;
     }
 
+    // "Victorias" stands over the empty end of the names' head: its column is as wide as its numbers, and the names have the rest. So a word
+    // of 12 letters stands whole in all six languages on a 390 px phone and beside the list
+    &__over {
+        display: inline-block;
+        margin-left: -6rem;
+    }
+
     &__name {
         min-width: 0;
         line-height: 1.25;
@@ -474,6 +481,10 @@ $cmp-bleed: 1rem;
         @include visually-hidden;
     }
 
+    .cmp-league__over {
+        margin-left: 0;
+    }
+
     // As large as the longest of the three has room for ("Diferencia", "Rückstand")
     .small-table > thead th {
         font-size: min(.75rem, 5.6cqi / var(--letters, 1));
@@ -522,10 +533,9 @@ $cmp-bleed: 1rem;
     }
 }
 
-// A word in a name too long for what the numbers leave it (_league.html.twig counts): they go under the names at normal letters too, on a
-// phone and in the side column. Everybody else's table stays one line a person
+// One word of 13 letters or more (_league.html.twig): the numbers go under the names at normal letters too, on phones up to 375 px
 .cmp-league--long-name {
-    @include large-letters(25rem, cmp-league) {
+    @include large-letters(21.5rem, cmp-league) {
         @include cmp-league-two-storeys;
     }
 }

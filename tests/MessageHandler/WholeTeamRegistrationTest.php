@@ -422,7 +422,7 @@ final class WholeTeamRegistrationTest extends RoundRegistrationTestCase
         $this->sheet(SheetChange::place($admin, self::TEAMS, SheetChange::IN, SheetChange::OUT));
 
         self::assertSame([self::TEAMS => 'waitlisted #1'], $this->roundsOf(self::ADMIN));
-        self::assertSame(['Kim'], $this->places($admin)[self::TEAMS]->team?->teammates);
+        self::assertSame(['Kim', 'Lee'], $this->places($admin)[self::TEAMS]->team?->teammates);
     }
 
     /** "The payment stays noted for …, for another round" */

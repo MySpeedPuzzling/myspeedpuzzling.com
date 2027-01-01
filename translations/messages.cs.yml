@@ -6832,6 +6832,173 @@ registration_teammate:
 
 # One person registers the whole pair or team (docs/features/competitions-management/registration.md)
 whole_team:
+    count:
+        people: "{1}1 člověk|[2,4]%count% lidé|[0,Inf[%count% lidí"
+        pair: "{1}1 dvojice|[2,4]%count% dvojice|[0,Inf[%count% dvojic"
+        team: "{1}1 tým|[2,4]%count% týmy|[0,Inf[%count% týmů"
+    settings:
+        one_registers:
+            duo: "Jeden registruje oba"
+            team: "Jeden registruje celý tým"
+        help:
+            duo: "Napíše, kdo s ním hraje, a ten dostane svůj vlastní odkaz. Dvojice čeká i platí jako jeden celek."
+            team: "Napíše, kdo s ním hraje, a každý dostane svůj vlastní odkaz. Tým čeká i platí jako jeden celek."
+        locked: "Někdo je tu registrovaný nebo čeká, proto to zůstává, jak to je."
+        needs_size: "Nejdřív řekni, kolik lidí má tým:"
+        open_round: "Otevřít kolo"
+        places_help: "Místo je jeden člověk. Kde jeden registruje celou dvojici nebo tým, je to dvojice nebo tým. Prázdné = bez limitu kromě limitu události. Plné kolo začne čekací listinu."
+        places_of:
+            duo: "Dvojice v kole %round%"
+            team: "Týmy v kole %round%"
+        unit:
+            duo: "dvojic"
+            team: "týmů"
+        taken:
+            duo: "{0}Zatím nikdo|{1}1 dvojice|[2,4]%count% dvojice|[5,Inf[%count% dvojic"
+            team: "{0}Zatím nikdo|{1}1 tým|[2,4]%count% týmy|[5,Inf[%count% týmů"
+        now_teams: "[0,Inf[Místo počtu lidí je tu teď počet týmů nebo dvojic: %people% → %teams%. Můžeš ho změnit."
+        now_people: "[0,Inf[Počítají se zase lidé: %teams% → %people%."
+        same_button: "[0,Inf[Nastavit kolům, kde se počítají lidé (%count%)"
+        question_replaced: "Neptáme se: v tom kole jeden registruje celou dvojici nebo tým"
+        wizard: "Dvojice nebo týmy? Později nech v Registraci lidi vybírat si kola. Pak může jeden registrovat celou dvojici nebo tým."
+        ended_online: "%round% je teď v online události. Tam se každý registruje sám."
+        registered:
+            round: "Celé dvojice nebo týmy jsou registrované tady: %rounds%. Dokud je nevyřadíš, druh kola a počet lidí v týmu se nemění."
+            not_by_round: "Celé dvojice nebo týmy jsou registrované tady: %rounds%. Dokud je nevyřadíš, lidé si tu dál vybírají kola."
+            event_online: "Celé dvojice nebo týmy jsou registrované tady: %rounds%. Jde to jen u události naživo, proto je nejdřív vyřaď."
+    manage:
+        of:
+            duo: "Dvojice: %name%"
+            team: "Tým: %name%"
+        without:
+            duo: "Bez dvojice, počítá se jako jedna dvojice"
+            team: "Bez týmu, počítá se jako jeden tým"
+        looks_after: "Stará se: %name%"
+        organisers: "Staráš se ty"
+        free: "{1}1\u00a0volné\u00a0místo|[2,4]%count%\u00a0volná\u00a0místa|[0,Inf[%count%\u00a0volných\u00a0míst"
+        taken_of:
+            duo: "%taken% / %capacity% dvojic"
+            team: "%taken% / %capacity% týmů"
+        waiting:
+            duo: "{1}1 dvojice čeká|[2,4]%count% dvojice čekají|[0,Inf[%count% dvojic čeká"
+            team: "{1}1 tým čeká|[2,4]%count% týmy čekají|[0,Inf[%count% týmů čeká"
+        placed:
+            duo: "Registrované dvojice (%count%)"
+            team: "Registrované týmy (%count%)"
+        paid_count:
+            duo: "{1}1 dvojice zaplatila|[2,4]%count% dvojice zaplatily|[0,Inf[%count% dvojic zaplatilo"
+            team: "{1}1 tým zaplatil|[2,4]%count% týmy zaplatily|[0,Inf[%count% týmů zaplatilo"
+        give_help:
+            duo: "„%button%“ dá dvojici obě místa najednou."
+            team: "„%button%“ dá týmu všechna místa najednou."
+        give_question:
+            duo: "Dát místa dvojici (%name%)?"
+            team: "Dát místa týmu (%name%)?"
+        mark_paid_email:
+            duo: "„%button%“ platí pro celou dvojici. Kdo se o ni stará, dostane potvrzovací e-mail, pokud někdo takový je."
+            team: "„%button%“ platí pro celý tým. Kdo se o něj stará, dostane potvrzovací e-mail, pokud někdo takový je."
+        put_into:
+            duo: "Zařadit do dvojice"
+            team: "Zařadit do týmu"
+        put:
+            title:
+                duo: "Zařadit do dvojice: %name%"
+                team: "Zařadit do týmu: %name%"
+            which:
+                duo: "Do které dvojice?"
+                team: "Do kterého týmu?"
+            new:
+                duo: "Nová dvojice"
+                team: "Nový tým"
+            only_new:
+                duo: "Žádná dvojice nemá volné místo, takže tím začne nová."
+                team: "Žádný tým nemá volné místo, takže tím začne nový."
+            start:
+                duo: "Začít novou dvojici"
+                team: "Začít nový tým"
+            done:
+                duo: "%name% je teď ve dvojici."
+                team: "%name% je teď v týmu."
+        everybody_here: "Všichni jsou tady"
+        place_free: "Místo %number% je volné"
+        write_name: "Napsat jméno"
+        name_of_place: "Kdo má místo %number%?"
+        add_name: "Přidat"
+    sheet:
+        column: "Kdo se stará"
+        you: "Ty"
+        free: "{1}1\u00a0volné\u00a0místo|[2,4]%count%\u00a0volná\u00a0místa|[0,Inf[%count%\u00a0volných\u00a0míst"
+        free_cell: "volné"
+        paid: "Zaplaceno"
+        size_stays: "Někdo je tu registrovaný, proto to zůstává, jak to je."
+        counter_capacity:
+            duo: "%round%: %taken% / %capacity% dvojic"
+            team: "%round%: %taken% / %capacity% týmů"
+        counter:
+            duo: "{1}%round%: 1 dvojice|[2,4]%round%: %count% dvojice|[0,Inf[%round%: %count% dvojic"
+            team: "{1}%round%: 1 tým|[2,4]%round%: %count% týmy|[0,Inf[%round%: %count% týmů"
+        changed_name: "Jméno"
+        changed_title: "Změny od tvé poslední návštěvy"
+        changed_help: "Odpovědi a jména, které lidé po registraci změnili. Uchovává se jen to, co platí teď."
+        changed_count: "{1}1 změna|[2,4]%count% změny|[0,Inf[%count% změn"
+        take_out_title: "%name%: vyřadit z kola %round%?"
+        take_out_yes: "Ano, %name% vyřadit"
+        remove_title: "%name%: odebrat z události?"
+        remove_yes: "Ano, %name% odebrat"
+        end_title: "Ukončit registraci: %team%?"
+        end_yes: "Ano, ukončit"
+        last:
+            duo: "%name% je tu poslední (%team%), takže dvojice končí a její místa budou volná."
+            team: "%name% je tu poslední (%team%), takže tým končí a jeho místa budou volná."
+        all_go:
+            duo: "Nikdo už nezbývá (%team%), takže dvojice končí a její místa budou volná."
+            team: "Nikdo už nezbývá (%team%), takže tým končí a jeho místa budou volná."
+        has_paid:
+            duo: "Dvojice má zaplaceno."
+            team: "Tým má zaplaceno."
+        payment_another_round: "Platba zůstane zapsaná pro jiné kolo: %name%."
+        payment_stays: "Platba zůstane zapsaná: %name%."
+        rests:
+            duo: "Když je vrátíš na seznam, vrátí se i dvojice a její platba."
+            team: "Když je vrátíš na seznam, vrátí se i tým a jeho platba."
+        captain: "O registraci (%team%) se stará %name%."
+        next: "Odteď se postará %next%."
+        next_organisers: "Nikdo další svoje místo zatím nepřevzal, takže se odteď postaráš ty."
+        keeps:
+            duo: "Dvojici zůstanou obě místa."
+            team: "Týmu zůstanou jeho místa (%places%)."
+        keeps_paid:
+            duo: "Dvojici zůstanou obě místa i platba."
+            team: "Týmu zůstanou jeho místa (%places%) i platba."
+        waits_title:
+            duo: "%name% čeká s dvojicí"
+            team: "%name% čeká s týmem"
+        waits:
+            duo: "%name% má registrovanou dvojici: %others%."
+            team: "%name% má registrovaný tým: %others%."
+        waits_alone:
+            duo: "%name% má registrovanou dvojici a partner zatím není známý."
+            team: "%name% má registrovaný tým a ostatní zatím nejsou známí."
+        waits_number: "Na čekací listině jsou na %position%. místě."
+        waits_full:
+            duo: "Kolo je plné: bylo by to %taken% z %capacity% dvojic."
+            team: "Kolo je plné: bylo by to %taken% z %capacity% týmů."
+        waits_give:
+            duo: "Dát místa celé dvojici"
+            team: "Dát místa celému týmu"
+        waits_only: "Jen %name%"
+        waits_only_text:
+            duo: "Jen %name%: %others% na seznam nepřijde a dvojice přestane čekat. Když %name% z kola zase vyřadíš, čeká jako předtím."
+            team: "Jen %name%: ostatní na seznam nepřijdou a tým přestane čekat. Když %name% z kola zase vyřadíš, čeká jako předtím."
+        waits_only_alone:
+            duo: "Jen %name%: dvojice přestane čekat. Když %name% z kola zase vyřadíš, čeká jako předtím."
+            team: "Jen %name%: tým přestane čekat. Když %name% z kola zase vyřadíš, čeká jako předtím."
+        waits_stops:
+            duo: "%name% dostane místo jen pro sebe a dvojice, se kterou čeká, čekat přestane."
+            team: "%name% dostane místo jen pro sebe a tým, se kterým čeká, čekat přestane."
+        many_title: "Změní se registrované dvojice nebo týmy: %count%"
+        many_more: "A ještě další: %count%."
+        many_yes: "Pokračovat"
     your:
         pair: "Tvoje dvojice"
         team: "Tvůj tým"

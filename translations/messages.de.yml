@@ -6752,6 +6752,173 @@ registration_teammate:
 
 # One person registers the whole pair or team (docs/features/competitions-management/registration.md)
 whole_team:
+    count:
+        people: "{1}1 Person|[0,Inf[%count% Personen"
+        pair: "{1}1 Paar|[0,Inf[%count% Paare"
+        team: "{1}1 Team|[0,Inf[%count% Teams"
+    settings:
+        one_registers:
+            duo: "Eine Person meldet beide an"
+            team: "Eine Person meldet das ganze Team an"
+        help:
+            duo: "Sie trägt ein, wer mitspielt, und diese Person bekommt einen eigenen Link. Das Paar wartet und zahlt gemeinsam."
+            team: "Sie trägt ein, wer mitspielt, und alle bekommen einen eigenen Link. Das Team wartet und zahlt gemeinsam."
+        locked: "Hier ist jemand angemeldet oder wartet, deshalb bleibt das so."
+        needs_size: "Sag zuerst, wie viele Personen ein Team hat:"
+        open_round: "Runde öffnen"
+        places_help: "Ein Platz ist eine Person. Wo eine Person das ganze Paar oder Team anmeldet, ist er ein Paar oder ein Team. Leer = kein Limit außer dem der Veranstaltung. Eine volle Runde beginnt eine Warteliste."
+        places_of:
+            duo: "Paare in %round%"
+            team: "Teams in %round%"
+        unit:
+            duo: "Paare"
+            team: "Teams"
+        taken:
+            duo: "{0}Noch niemand|{1}1 Paar|[2,Inf[%count% Paare"
+            team: "{0}Noch niemand|{1}1 Team|[2,Inf[%count% Teams"
+        now_teams: "[0,Inf[Aus %people% wurden jetzt %teams%. Ändere die Zahl, wenn du möchtest."
+        now_people: "[0,Inf[Aus %teams% wurden jetzt %people%."
+        same_button: "{1}Für 1 Runde setzen|[0,Inf[Für %count% Runden setzen"
+        question_replaced: "Wird nicht gefragt: In dieser Runde meldet eine Person das ganze Paar oder Team an"
+        wizard: "Paare oder Teams? Lass die Leute später unter Anmeldung ihre Runden wählen. Dann kann eine Person das ganze Paar oder Team anmelden."
+        ended_online: "%round% gehört jetzt zu einem Online-Event. Dort melden sich alle selbst an."
+        registered:
+            round: "Ganze Paare oder Teams sind angemeldet in: %rounds%. Bis du sie herausnimmst, bleiben die Art der Runde und die Personenzahl im Team, wie sie sind."
+            not_by_round: "Ganze Paare oder Teams sind angemeldet in: %rounds%. Bis du sie herausnimmst, wählen die Leute hier weiter ihre Runden."
+            event_online: "Ganze Paare oder Teams sind angemeldet in: %rounds%. Das geht nur bei einem Event vor Ort, nimm sie also zuerst heraus."
+    manage:
+        of:
+            duo: "Paar von %name%"
+            team: "Team von %name%"
+        without:
+            duo: "Ohne Paar, zählt als ein Paar"
+            team: "Ohne Team, zählt als ein Team"
+        looks_after: "%name% kümmert sich darum"
+        organisers: "Du kümmerst dich darum"
+        free: "{1}1\u00a0Platz\u00a0frei|[0,Inf[%count%\u00a0Plätze\u00a0frei"
+        taken_of:
+            duo: "%taken% von %capacity% Paaren"
+            team: "%taken% von %capacity% Teams"
+        waiting:
+            duo: "{1}1 Paar wartet|[0,Inf[%count% Paare warten"
+            team: "{1}1 Team wartet|[0,Inf[%count% Teams warten"
+        placed:
+            duo: "Angemeldete Paare (%count%)"
+            team: "Angemeldete Teams (%count%)"
+        paid_count:
+            duo: "{1}1 Paar hat bezahlt|[0,Inf[%count% Paare haben bezahlt"
+            team: "{1}1 Team hat bezahlt|[0,Inf[%count% Teams haben bezahlt"
+        give_help:
+            duo: "„%button%“ gibt dem Paar beide Plätze auf einmal."
+            team: "„%button%“ gibt dem Team alle Plätze auf einmal."
+        give_question:
+            duo: "Dem Paar von %name% die Plätze geben?"
+            team: "Dem Team von %name% die Plätze geben?"
+        mark_paid_email:
+            duo: "„%button%“ gilt für das ganze Paar. Wer sich darum kümmert, bekommt eine Bestätigung per E-Mail, falls es jemanden gibt."
+            team: "„%button%“ gilt für das ganze Team. Wer sich darum kümmert, bekommt eine Bestätigung per E-Mail, falls es jemanden gibt."
+        put_into:
+            duo: "In ein Paar setzen"
+            team: "In ein Team setzen"
+        put:
+            title:
+                duo: "%name% in ein Paar setzen"
+                team: "%name% in ein Team setzen"
+            which:
+                duo: "In welches Paar?"
+                team: "In welches Team?"
+            new:
+                duo: "Neues Paar"
+                team: "Neues Team"
+            only_new:
+                duo: "Kein Paar hat einen freien Platz, also beginnt damit ein neues."
+                team: "Kein Team hat einen freien Platz, also beginnt damit ein neues."
+            start:
+                duo: "Neues Paar beginnen"
+                team: "Neues Team beginnen"
+            done:
+                duo: "%name% ist jetzt im Paar."
+                team: "%name% ist jetzt im Team."
+        everybody_here: "Alle sind da"
+        place_free: "Platz %number% ist frei"
+        write_name: "Namen eintragen"
+        name_of_place: "Wer hat Platz %number%?"
+        add_name: "Hinzufügen"
+    sheet:
+        column: "Kümmert sich"
+        you: "Du"
+        free: "{1}1\u00a0Platz\u00a0frei|[0,Inf[%count%\u00a0Plätze\u00a0frei"
+        free_cell: "frei"
+        paid: "Bezahlt"
+        size_stays: "Hier ist jemand angemeldet, deshalb bleibt das so."
+        counter_capacity:
+            duo: "%round%: %taken% / %capacity% Paare"
+            team: "%round%: %taken% / %capacity% Teams"
+        counter:
+            duo: "{1}%round%: 1 Paar|[0,Inf[%round%: %count% Paare"
+            team: "{1}%round%: 1 Team|[0,Inf[%round%: %count% Teams"
+        changed_name: "Name"
+        changed_title: "Geändert, seit du zuletzt nachgesehen hast"
+        changed_help: "Antworten und Namen, die nach der Anmeldung geändert wurden. Nur der jetzige Stand bleibt erhalten."
+        changed_count: "{1}1 Änderung|[0,Inf[%count% Änderungen"
+        take_out_title: "%name% aus %round% herausnehmen?"
+        take_out_yes: "Ja, %name% herausnehmen"
+        remove_title: "%name% aus dem Event entfernen?"
+        remove_yes: "Ja, %name% entfernen"
+        end_title: "Anmeldung von %team% beenden?"
+        end_yes: "Ja, beenden"
+        last:
+            duo: "%name% ist als Letztes in %team%. Das Paar endet damit, und seine Plätze werden frei."
+            team: "%name% ist als Letztes in %team%. Das Team endet damit, und seine Plätze werden frei."
+        all_go:
+            duo: "In %team% bleibt niemand. Das Paar endet damit, und seine Plätze werden frei."
+            team: "In %team% bleibt niemand. Das Team endet damit, und seine Plätze werden frei."
+        has_paid:
+            duo: "Das Paar hat bezahlt."
+            team: "Das Team hat bezahlt."
+        payment_another_round: "Die Zahlung bleibt für %name% vermerkt, für eine andere Runde."
+        payment_stays: "Die Zahlung bleibt für %name% vermerkt."
+        rests:
+            duo: "Setzt du sie wieder auf die Liste, sind auch das Paar und seine Zahlung wieder da."
+            team: "Setzt du sie wieder auf die Liste, sind auch das Team und seine Zahlung wieder da."
+        captain: "%name% kümmert sich um %team%."
+        next: "%next% kümmert sich ab jetzt darum."
+        next_organisers: "Sonst hat noch niemand den eigenen Platz übernommen, also kümmerst du dich ab jetzt darum."
+        keeps:
+            duo: "Das Paar behält beide Plätze."
+            team: "Das Team behält seine %places% Plätze."
+        keeps_paid:
+            duo: "Das Paar behält beide Plätze und seine Zahlung."
+            team: "Das Team behält seine %places% Plätze und seine Zahlung."
+        waits_title:
+            duo: "%name% wartet mit einem Paar"
+            team: "%name% wartet mit einem Team"
+        waits:
+            duo: "%name% hat ein Paar angemeldet, mit %others%."
+            team: "%name% hat ein Team angemeldet, mit %others%."
+        waits_alone:
+            duo: "%name% hat ein Paar angemeldet, die zweite Person steht noch nicht fest."
+            team: "%name% hat ein Team angemeldet, die anderen stehen noch nicht fest."
+        waits_number: "Auf der Warteliste ist das Nummer %position%."
+        waits_full:
+            duo: "Die Runde ist voll: Es wären %taken% von %capacity% Paaren."
+            team: "Die Runde ist voll: Es wären %taken% von %capacity% Teams."
+        waits_give:
+            duo: "Dem ganzen Paar die Plätze geben"
+            team: "Dem ganzen Team die Plätze geben"
+        waits_only: "Nur %name%"
+        waits_only_text:
+            duo: "Nur %name%: %others% kommt nicht auf die Liste, und das Paar wartet nicht mehr. Nimmst du %name% wieder aus der Runde, wartet es wie zuvor."
+            team: "Nur %name%: Die anderen kommen nicht auf die Liste, und das Team wartet nicht mehr. Nimmst du %name% wieder aus der Runde, wartet es wie zuvor."
+        waits_only_alone:
+            duo: "Nur %name%: Das Paar wartet nicht mehr. Nimmst du %name% wieder aus der Runde, wartet es wie zuvor."
+            team: "Nur %name%: Das Team wartet nicht mehr. Nimmst du %name% wieder aus der Runde, wartet es wie zuvor."
+        waits_stops:
+            duo: "%name% bekommt allein einen Platz, und das wartende Paar wartet nicht mehr."
+            team: "%name% bekommt allein einen Platz, und das wartende Team wartet nicht mehr."
+        many_title: "Das ändert %count% angemeldete Paare oder Teams"
+        many_more: "Und %count% weitere."
+        many_yes: "Weiter"
     your:
         pair: "Dein Paar"
         team: "Dein Team"

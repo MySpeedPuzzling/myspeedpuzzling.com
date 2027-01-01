@@ -7346,6 +7346,8 @@ whole_team:
         now_people: "{1}%teams% is now %people%.|[0,Inf[%teams% are now %people%."
         same_button: "{1}Set for 1 round|[0,Inf[Set for %count% rounds"
         question_replaced: "Not asked: in that round one person registers the whole pair or team"
+        # In the wizard, where registration is switched on
+        wizard: "Pairs or teams? Later, under Registration, let people choose their rounds. Then one person can register the whole pair or team."
         ended_online: "%round% is at an online event now. There everybody registers for themselves."
         registered:
             round: "Whole pairs or teams are registered in %rounds%. Until they are taken out, the kind of round and the number of people in a team stay as they are."

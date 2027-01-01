@@ -39,6 +39,7 @@
                             {% endfor %}
                         </div>
                         <p class="form-text mb-0">{{ 'event_wizard.extras.registration_zone'|trans({'%zone%': timezone_name(extras.registrationTimezone, false)}) }}</p>
+                        {% if extras.mayRegisterWholeTeams %}<p class="form-text mb-0" data-wizard-whole-teams>{{ 'whole_team.settings.wizard'|trans }}</p>{% endif %}
                     {% endblock %}
                 {% endembed %}
         {% endset %}

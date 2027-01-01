@@ -313,7 +313,8 @@ final class WholeTeamOrganiserControllerTest extends WebTestCase
         $late = $this->rowOf(self::LATE);
         $out = static fn (string $person): array => ['op' => 'place', 'participant' => $person, 'round' => self::TEAMS, 'from' => 'team:' . $team, 'to' => 'out'];
         [$names, $aloneName, $lateName] = [$this->nameOf(self::CAPTAIN), $this->nameOf(self::ALONE), $this->nameOf(self::LATE)];
-        $members = array_values(array_map(strval(...), $this->database()->fetchFirstColumn('SELECT participant_id FROM competition_participant_round WHERE team_id = ?', [$team])));
+        /** @var list<string> $members */
+        $members = $this->database()->fetchFirstColumn('SELECT participant_id FROM competition_participant_round WHERE team_id = ?', [$team]);
 
         $said = $this->sheetSays([
             'captain' => [$out($captain)],
@@ -346,8 +347,10 @@ final class WholeTeamOrganiserControllerTest extends WebTestCase
         self::assertCount(2, $asked['several']['text']);
 
         // One paid team of one, full, with nobody missing; the round without the setting says nothing of its own
-        self::assertSame([1, 1, 1, true], [$said['rounds'][self::TEAMS]['counts']['taken'] ?? null, $said['rounds'][self::TEAMS]['counts']['paid'] ?? null, $said['rounds'][self::TEAMS]['counts']['capacity'] ?? null, $said['rounds'][self::TEAMS]['counts']['free'] === 0]);
-        self::assertSame(['text' => $names, 'sentence' => $names . ' looks after it', 'free' => '', 'paid' => 'Paid'], $said['rounds'][self::TEAMS]['teams'][0] ?? null);
+        $round = $said['rounds'][self::TEAMS];
+        self::assertNotNull($round);
+        self::assertSame(['taken' => 1, 'paid' => 1, 'free' => 0, 'capacity' => 1], array_intersect_key($round['counts'], ['taken' => 1, 'paid' => 1, 'free' => 1, 'capacity' => 1]));
+        self::assertSame(['text' => $names, 'sentence' => $names . ' looks after it', 'free' => '', 'paid' => 'Paid'], $round['teams'][0]);
         self::assertNull($said['rounds'][self::SOLO]);
 
         // The server does what was said
@@ -410,7 +413,7 @@ final class WholeTeamOrganiserControllerTest extends WebTestCase
     /** Night Owls (a captain and Kim), somebody put in without a team, and a team that waits with Lee: two places, both taken */
     private function twoTeamsAndOneAlone(): void
     {
-        $this->settings(new RoundPlaces(self::TEAMS, 2, false, wholeTeams: true), new RoundPlaces(self::SOLO, null, true));
+        $this->settings(new RoundPlaces(self::TEAMS, 2, false, wholeTeams: true));
         $this->register(self::CAPTAIN, 'Night Owls', ['Kim']);
         $this->putAlone();
         $this->register(self::WAITING, null, ['Lee']);

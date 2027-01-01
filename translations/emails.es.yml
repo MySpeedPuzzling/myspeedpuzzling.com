@@ -564,7 +564,7 @@ activity_digest:
         title: "Echamos de menos tus tiempos, %name%"
         line_secret: "Han pasado unas semanas desde tu último tiempo por aquí. Quizá te tomaste un merecido descanso… ¿o has estado armando a escondidas y los tiempos nunca nos llegaron? 🧩"
         line_add: "Si es así, todavía puedes añadirlos: elige el día en que lo terminaste y cuentan igual que los demás."
-        button: "Añadir un tiempo"
+        button: "Añadir resolución"
         line_back: "Y si buscas una excusa para abrir una caja nueva:"
         link_picker: "Deja que elijamos tu próximo puzzle"
         link_hub: "Mira qué está armando la comunidad"

@@ -126,6 +126,52 @@ final class ActivityCalendarControllerTest extends WebTestCase
         self::assertSame($today, $calendar->render()->crawler()->filter('[aria-current="date"]')->attr('data-live-date-param'), 'No month after the viewer\'s own');
     }
 
+    /**
+     * @return iterable<string, array{null|string, null|string, null|int}> zone, country, the hour there
+     */
+    public static function clocksOfThePlayer(): iterable
+    {
+        yield 'their zone' => ['Pacific/Auckland', 'us', 11];
+        yield 'no zone stored: their country\'s main one' => [null, 'us', 17];
+        yield 'neither: no chart' => [null, null, null];
+    }
+
+    /**
+     * The hours and the streak are of the player the page is about, not of the member from London who looks. Their zone is private:
+     * it is nowhere on the page
+     */
+    #[DataProvider('clocksOfThePlayer')]
+    public function testTheHoursAreOfThePlayersClock(null|string $timezone, null|string $country, null|int $hour): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE player SET timezone = :zone, country = :country WHERE id = :player', ['zone' => $timezone, 'country' => $country, 'player' => PlayerFixture::PLAYER_REGULAR]);
+        $database->executeStatement(
+            'INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, unboxed, suspicious, puzzlers_count, puzzling_type)'
+                . " VALUES (:id, :player, :puzzle, 3600, '2016-01-10 22:15', '2016-01-10', true, false, false, false, 1, 'solo')",
+            ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => PuzzleFixture::PUZZLE_500_01],
+        );
+
+        $page = $browser->request('GET', '/en/activity-calendar/' . PlayerFixture::PLAYER_REGULAR . '?year=2016&month=1');
+        self::assertResponseIsSuccessful();
+        self::assertCount(7, $page->filter('.activity-calendar-heat-cell'), 'The weekdays need no clock');
+        self::assertStringNotContainsString('Pacific/Auckland', (string) $browser->getResponse()->getContent());
+
+        $charts = $page->filter('canvas[data-symfony--ux-chartjs--chart-view-value]');
+        self::assertSame($hour !== null, str_contains($page->text(), 'Tracking rhythm'));
+
+        if ($hour === null) {
+            self::assertCount(0, $charts);
+
+            return;
+        }
+
+        /** @var array{data: array{datasets: list<array{data: list<int>}>}} $chart */
+        $chart = json_decode((string) $charts->attr('data-symfony--ux-chartjs--chart-view-value'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame([$hour => 1], array_filter($chart['data']['datasets'][0]['data']));
+    }
+
     public function testOwnerCanAccessTheirOwnPrivateCalendar(): void
     {
         $browser = self::createClient();

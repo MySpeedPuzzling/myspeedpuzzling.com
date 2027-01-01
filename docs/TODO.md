@@ -221,6 +221,8 @@ that would otherwise be forgotten. Newest section on top.
   parameter from `_unfinished_result_ppm.html.twig`
 - [ ] After 28 February 2027: a narrow list of an online event's round shows the PPM of an unfinished result too, also of somebody who
   kept going - `is-not-narrow` goes from the same two templates and its rule from `assets/styles/_times.scss`
+- [ ] After 28 February 2027: "Add a solve" has the plus on the pages of online events (`event_parts/_taking_part.html.twig`) and beside a
+  round's puzzle (`round_results/_puzzle_card.html.twig`, with its golden file) too; then the list in `AddASolveWordTest` is empty.
 - [ ] After 28 February 2027: "You" goes under one's own name in the standings of an online event too - `you_goes_under` goes from
   `standing.html.twig`, `standing/table_fragment.html.twig` and the two tables, which ask `calm` alone then
 - [ ] After 28 February 2027: the standings of an online event name the rounds not published yet on a phone too - `names_waiting`
@@ -573,7 +575,9 @@ On both phones with an app 1.4.0:
 
 ## A country's main time zone (`docs/features/player-timezone.md`, 2026-12-26)
 - [ ] `ImportedResult::zoneOf()` and `SantaClausAchievement` ask `CountryCode::defaultTimezone()`, which answers Prague for a country it does not name (Greenland): use `TimezoneIdentifier::mainOf()` as Home does.
-- [ ] The streak reads UTC's day (`ActivityCalendarStreakCalculator`), the calendar's marked day is the viewer's: on an American evening that day can hold a result while the flame still says "not today".
+- [ ] The week of the activity digest is Prague's and it goes out on Monday at 07:01: a result of a late Sunday evening in Los Angeles, logged after it, and one of a Monday morning in New Zealand, logged before the week began in Prague, are in no digest (`PlayerPeriodActivityReader`).
+- [ ] A result without a day counts on UTC's day of its logging (`COALESCE(finished_at, tracked_at)`): weekend, quarters and streak of the achievements, XP, the pace chart, the year of "Puzzled". Around midnight that is another day than the player's. Nothing already given or frozen changes with it.
+- [ ] API v1 answers a result's day as midnight in UTC (`2026-12-31T00:00:00+00:00`): a program in America that turns it into local time shows the day before. Say in the API's documentation that it is a day.
 
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
 - [ ] Letters at 200 % on a phone: the tier sign of a name on two lines stands at the right edge, far from it. Right after the name's last word, for every player
@@ -1026,6 +1030,9 @@ On both phones with an app 1.4.0:
 - [ ] Jan decides: a notification "Your month is ready" (and an e-mail) - nothing is built
 - [ ] A result without a finish date (2 % in November 2026) counts by its saved day here and in Puzzled, but not in Statistics
 - [ ] Walk it on a real iPhone and a real Android phone: Instagram with several pictures from the share window
+- [ ] Statistics on a computer: "Share your December" at the right end of the period's row - a row less above the numbers, and nothing moves when the month changes
+- [ ] Activity calendar at 320 px: the second row of a day's small signs is cut off - let the cells grow with it (at 390 px a day with four signs is tight already)
+- [ ] The editor in the dark look: the grey dots under the pages are almost invisible beside the purple one
 
 ## Friendly prediction zones (`docs/features/insights/prediction-feel.md`, 2026-12-14)
 
@@ -1284,6 +1291,7 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 
 ## Pair and team estimates - UI (`docs/features/pair-team-predictions/README.md` "As built: steps 4-5", PR #760, 2026-12-11)
 
+- [ ] "Choose people…" in the lists' "Estimates for" as well (a player asked, 2027-01-01) - not now: still one statement for 50 rows, but the setting stores a team, so a group that never solved together needs a field of its own (migration, block and privacy checks on every read), and most rows would only be a rough guess
 - [ ] Walk the chooser and "Estimates for" in the real apps (iOS medium-detent sheet, Android modal sheet, the
       `replace` visit from a sheet row and the 303 to `/refresh_historical_location`) - only emulated user agents so far
 - [ ] Look at the card and the chooser with real estimates (a v2 fit + its forward state) - walked only with the

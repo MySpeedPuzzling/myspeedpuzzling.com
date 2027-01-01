@@ -71,7 +71,7 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
 - **Look**: the site's page title (DESIGN.md "The Page Title Rule"): sizes from `.page-title`, dots between the facts from
   `.facts-line--auto`, the site's own buttons (`btn btn-outline-secondary`, the main one `btn-primary`). They wrap instead of
   going behind ⋯, which is the team's menu here. The organization page uses the same header.
-- **One main button, in the header** ("I'm going!", "Registration", once it is over "Add my time"): "I'm going!" in Taking
+- **One main button, in the header** ("I'm going!", "Registration", once it is over "Add a solve"): "I'm going!" in Taking
   part, the partner card, the marketplace card, "Add puzzles" of the event's collection and "Competition account connection"
   are white. Somebody who is going has no main button in the header.
 - **Breadcrumb**: series page "Events"; edition page "Events › {series}"; event page "Events". An item under an
@@ -90,7 +90,7 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
   (`DraftNotVisible`) - with "Draft: only you and your team can see this page." and **Publish**; an edition of a draft
   series says "This series is a draft: only you and your team can see this page." with **Publish series** (both lines
   when both apply). A draft page is `noindex, nofollow` and shows nothing that needs a public page (follow bell, I'm
-  going, Add my time, Results links, page sections). Design: [../organizations/README.md](../organizations/README.md#drafts).
+  going, Add a solve, Results links, page sections). Design: [../organizations/README.md](../organizations/README.md#drafts).
 - **Logo**: the event's own logo, else (edition) the series logo; series page: the series logo. 56 px (64 px from
   992 px), contained, decorative (`alt=""`, the H1 follows). No logo, no tile - nothing is invented.
 - **Facts line**: `Online` tag or the place (`event_parts/_place.html.twig`); the dates (one day, a range, "Date not
@@ -101,7 +101,7 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
 - **Actions** (wrap on phones, 44 px targets, in this order):
   1. **I'm going** - not past, registration not managed: "I'm going!" (`join_competition`), or "✓ You're going!"
      linking down to "Taking part". Managed registration: **Registration** links down to the registration card
-     (`#registration`). Past: **Add my time** when `can_add_time`.
+     (`#registration`). Past: **Add a solve** when `can_add_time`.
   2. **Follow** - the labelled bell: an edition follows its series ("Follow series" / "Following series"), a one-time
      event itself ("Follow" / "Following", not when past), a series itself. Only on publicly visible pages. Guests get
      the sign-in note, as on the events page.
@@ -179,7 +179,7 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
   events page), the select scrolls to (and opens) that month. Rows and lines carry `data-categories`,
   `data-search`, `data-month`; while filtering every year shows and the shared empty place with "Show all" appears
   when nothing is left. The Next card is not filtered.
-- **"Add my time"** in the header for signed-in visitors of a publicly visible series unless every dated edition is
+- **"Add a solve"** in the header for signed-in visitors of a publicly visible series unless every dated edition is
   still to come (a series without editions, or with undated ones only, offers it too):
   `puzzle_add?series=<id>` - a series pick, MySpeedPuzzling finds the edition.
 - **A series without editions**: header, "No editions yet.", sections. Organisers find "Add edition" in ⋯.
@@ -197,13 +197,13 @@ Rounds · 6
   [ Show 4 earlier rounds ]                         (<details>; opens itself when a #round-<id> link points inside)
   [WED 16 SEP] Sprint 4  ·Solo· 60 min · 18:45 New York Time (+ 00:45 next day, … (yours))
                [thumb] Puzzle name · 500 pieces · Brand
-               Results · Add my time
+               Results · Add a solve
 ▶ [WED 21 OCT] Sprint 5  ·Solo· 60 min · 18:45 New York Time       In 13 days     (the next round)
                Puzzles not announced yet
                Registration ↗
   [WED 18 NOV] Sprint 6 …
 More puzzles of this event            (puzzles not in any round: tagged extras, or - no rounds - logged ones)
-Taking part (#taking-part)            ("I'm going" with Change/Leave, or the registration card #registration; Add my time)
+Taking part (#taking-part)            ("I'm going" with Change/Leave, or the registration card #registration; Add a solve)
 marketplace card                      (unchanged)
 page sections                         (the edition's own, then its series'; unchanged content)
 participants                          (the CompetitionParticipants component, unchanged)
@@ -258,7 +258,7 @@ participants                          (the CompetitionParticipants component, un
 - **Links per round**:
   - **Results** (or **Official results** when the organiser published them) - the round results page, only on a
     publicly visible page, for a round with a slug and something to show (`CountCompetitionResults::perRound()`).
-  - **Add my time** - signed in, the page is publicly visible and the round has started: `puzzle_add` with
+  - **Add a solve** - signed in, the page is publicly visible and the round has started: `puzzle_add` with
     `?competition=<id>`, and the puzzle pre-selected when the round has exactly one visible puzzle with its picture
     shown.
   - **Organiser tools** (Results desk · Live entry) for organisers, the existing
@@ -273,7 +273,7 @@ participants                          (the CompetitionParticipants component, un
   the add/stopwatch/collection dropdown) for puzzles **not** shown in a round. With no rounds this is the only puzzle
   list ("Competition puzzles", or the "no puzzles yet" text on the event page).
 - **Taking part** (`#taking-part`): `_event_attendance.html.twig` (I'm going / You're going + Change + Leave, once it
-  is over "You were on the list." + Change + a quiet "Not me", or the registration card with `id="registration"`), plus "Add my time" on the event page as today. "Open my
+  is over "You were on the list." + Change + a quiet "Not me", or the registration card with `id="registration"`), plus "Add a solve" on the event page as today. "Open my
   competition page" and "Your competitor page" are white; only while the header has no solid button ("✓ You're going!",
   before and during the event) the first one there is stays solid. While an online round of the competitor is open -
   check-in, countdown, running, extra time, the lounge after it (`CompetitorsOpenRound`) - "Open my competition page" is
@@ -307,7 +307,7 @@ participants                          (the CompetitionParticipants component, un
 
 | | |
 |---|---|
-| **Kept** | Titles, meta descriptions, robots rules, H1 = the organiser's name; description; Website/Registration/Results/Add my time; "I'm going" and the registration card; the marketplace card; page sections; participants; round badge colours and category pills; secret puzzle rules; `#round-<id>` anchors; the puzzle cards for puzzles outside rounds; legacy `/en/edition/{id}` redirects; the `?return=` back button. |
+| **Kept** | Titles, meta descriptions, robots rules, H1 = the organiser's name; description; Website/Registration/Results/Add a solve; "I'm going" and the registration card; the marketplace card; page sections; participants; round badge colours and category pills; secret puzzle rules; `#round-<id>` anchors; the puzzle cards for puzzles outside rounds; legacy `/en/edition/{id}` redirects; the `?return=` back button. |
 | **Moved** | Page sections: from right after the description to after the agenda (series) / after the marketplace card (event, edition). Round puzzles: from big cards to compact items in their round. "Date not set" editions: from the upcoming cards to their own group at the end of Upcoming. |
 | **Removed** | `_series_edition_card.html.twig` and the series page's card grid; the event page's "Results by round" button row (each round has its Results link); the round pills inside the event page's puzzle cards (`puzzle_rounds` in `_puzzle_item.html.twig`) - the puzzle sits in its round now; `GetCompetitionPuzzles::roundPuzzleOverviews()` if nothing else uses it; the dd.mm. dates of `_event_date_range.html.twig` on these pages (the manage page keeps it); the Bootstrap "Online"/"Recurring" badges here. |
 | **Fixed on the way** | The edition page linked round results pages of non-public editions (they answer 404) and of rounds without results - now only public pages and rounds with something to show, like the event page. |
@@ -367,8 +367,8 @@ participants                          (the CompetitionParticipants component, un
 | Managed registration | Next card / rows: Open, Opens 12 Oct, Closed, Full · waitlist | Header "Registration" → the card `#registration` |
 | External registration link | "Registration" tag, Next card "Registration ↗" | Header and next round "Registration ↗" |
 | Official results published | Past line "Results" | Round link "Official results"; the title says Results (unchanged rule) |
-| Secret puzzles | - | Dropped or picture hidden by the read model; "Puzzles not announced yet"; no per-puzzle "Add my time" while hidden |
-| Not public (pending/rejected) | `noindex`; no bell; organisers' ⋯ (admins: Approve/Reject) | `noindex`; no bell, no Results links, no Add my time (as today) |
+| Secret puzzles | - | Dropped or picture hidden by the read model; "Puzzles not announced yet"; no per-puzzle "Add a solve" while hidden |
+| Not public (pending/rejected) | `noindex`; no bell; organisers' ⋯ (admins: Approve/Reject) | `noindex`; no bell, no Results links, no Add a solve (as today) |
 | Draft | 404 except for its team: draft banner + Publish, `noindex` | 404 except for its team: banner + Publish (an edition of a draft series: "This series is a draft" + Publish series), `noindex`, nothing that needs a public page |
 | Draft editions of a public series | Team only: rows and past lines tagged Draft | - |
 | Under an organization | Byline "Organized by …", crumb "Events › {organization}", JSON-LD `organizer` (public organizations; team: shown, "Not public") | The same ("Events › {organization} › {series}" on an edition) |
@@ -429,7 +429,7 @@ once the round has results.** Leagues are unchanged.
   the one-row timeline is replaced by a "Results" section (`id="event-results"`, the row's `id="round-<id>"` kept on
   the round block): the round's name, category, limit and time; its puzzle card (80 px picture, name, pieces · brand,
   no link on either, a small "Puzzle page" link - none while the picture is hidden); the round's links (watch live,
-  Analytics studio, Add my time, the organiser's own results ↗) and, for organisers, Results desk · Live entry; then
+  Analytics studio, Add a solve, the organiser's own results ↗) and, for organisers, Results desk · Live entry; then
   **the round results page's own table**: `RoundResultsPageBuilder::forLoadedRound()` (the round page's `build()` now
   delegates to it, so both read exactly the same) rendered by the `round_results/` partials - published official
   results (`_official.html.twig`), a relay round (`_relay.html.twig`) or the times per puzzle (`_player_times.html.twig`
@@ -492,7 +492,7 @@ Resolved here (flag to Jan in the PR):
    participants (the participants list is long and live; it stays last as today). The "zero statements without
    sections" rule is unchanged; `public-page.md` and the test are updated.
 2. **"Keep everything" vs compact round puzzles.** A puzzle inside its round loses the big card's solved count and its
-   dropdown (stopwatch, collection, wishlist) - one tap away on the puzzle page; "Add my time" is per round. Puzzles
+   dropdown (stopwatch, collection, wishlist) - one tap away on the puzzle page; "Add a solve" is per round. Puzzles
    outside rounds keep the full card. If Jan wants the dropdown back on round puzzles, it is one include.
 3. **The event page's "Results by round" row** duplicates the per-round Results links of the timeline - removed.
 4. **Edition page round results links** pointed to 404 pages on non-public editions - fixed (public only, rounds with

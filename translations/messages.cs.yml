@@ -139,7 +139,7 @@ sending:
 "puzzle_solved": "poskládáno"
 "puzzle_available": "k zapůjčení"
 "puzzle_not_available": "nejsou k dispozici"
-"add_solving": "Přidat čas"
+"add_solving": "Přidat složení"
 "start_solving": "Stopky"
 "show_times": "Zobrazit časy"
 "fastest_time_short": "Top: %time%"
@@ -209,7 +209,7 @@ live_refresh:
   "time_limit": "limit %minutes% min"
   "all_rounds": "Všechna kola"
   "official_results": "Oficiální výsledky"
-  "add_my_time": "Přidat čas"
+  "add_my_time": "Přidat složení"
   "not_started": "Toto kolo začíná %when%. Výsledky se zde objeví, jakmile puzzleři přidají své časy."
   "not_started_week": "Toto kolo se hraje v týdnu od %date%. Výsledky se tu objeví, jakmile puzzleři přidají své časy."
   "no_results": "Zatím žádné výsledky"
@@ -1157,7 +1157,7 @@ comparison:
   "past_editions": "Minulé edice"
   "edition_date": "Datum"
   "no_editions_yet": "Zatím žádné edice"
-  "add_my_time": "Přidat čas"
+  "add_my_time": "Přidat složení"
   "no_participants_message": "Seznam účastníků zatím není k dispozici"
   no_participants_text: "Organizátor ho může přidat a ty se pak můžeš porovnat s ostatními."
 "for_developers":
@@ -1345,16 +1345,16 @@ competition_referees:
     \ také mazat. Při opakovaném podvádění bude hráči přístup na platformu omezen.</small></p>\n"
   "question_qr": "Dostaly se ke mě puzzle s QR kódem a logem myspeedpuzzling.com, co s tím?"
   "answer_qr": "<p>Abychom ti skládání a zadávání časů co nejvíce zpříjemnili, na všechny puzzle které nám projdou pod rukou přidáváme QR kód - po naskenování se dostaneš na stránku s danými puzzlemi, kde můžeš pomocí tlačítek rovnou začít stopovat a nebo zadat svůj čas.</p>\n<p class=\"mb-0\">Pokud nám chceš pomoci šířit osvětu ohledně speedpuzzlingu a do svých puzzlí přidat letáček s QR kódem, prosím napiš nám - pošleme ti PDF, které si můžeš vytisknout, případně pošleme poštou přímo vytištěné letáčky.</p>\n"
-  "question_add_time_for_missing_puzzle": "Můžu přidat čas i k puzzlím, které na platformě nejsou?"
-  "answer_add_time_for_missing_puzzle": "<p>Rozhodně! Pokud skládáš puzzle, které u nás na platformě ještě nejsou, při přidávání času překlikni na možnost:</p>\n<div class=\"form-check form-switch mb-3\">\n    <input type=\"checkbox\" class=\"form-check-input\" id=\"switch-add-puzzle\">\n    <label class=\"form-check-label\" for=\"switch-add-puzzle\">Zadat puzzle ručně - neznám výrobce nebo nejsou v seznamu</label>\n</div>\n<p class=\"mb-0\">Následně máš možnost vybrat ze seznamu výrobců. Pokud ani výrobce není v databázi, můžeš ho opět zadat ručně.</p>\n"
+  "question_add_time_for_missing_puzzle": "Můžu přidat i složení puzzle, které na platformě není?"
+  "answer_add_time_for_missing_puzzle": "<p>Rozhodně! Pokud skládáš puzzle, které u nás na platformě ještě nejsou, při přidávání složení překlikni na možnost:</p>\n<div class=\"form-check form-switch mb-3\">\n    <input type=\"checkbox\" class=\"form-check-input\" id=\"switch-add-puzzle\">\n    <label class=\"form-check-label\" for=\"switch-add-puzzle\">Zadat puzzle ručně - neznám výrobce nebo nejsou v seznamu</label>\n</div>\n<p class=\"mb-0\">Následně máš možnost vybrat ze seznamu výrobců. Pokud ani výrobce není v databázi, můžeš ho opět zadat ručně.</p>\n"
   "question_edit_or_delete_time": "Jak upravím nebo smažu zadaný čas?"
   "answer_edit_or_delete_time": "<p>V sekci <a href=\"%link%\">Můj profil</a> pod záložkou %results% u každého zadaného času najdeš odkaz na editaci (odkaz má podobu ikonky tužky <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>Na stránce s editací je úplně dole <a class=\"btn btn-sm btn-outline-danger mx-2\">kouzelné tlačítko</a> jenž záznam jednou a provždy smaže z celého internetu.</p>\n<p class=\"mb-0 mt-3\">Časy dvojic a týmů může upravit každý registrovaný puzzler ze skupiny, nejen ten, kdo čas zadal. Smazání zůstává na puzzlerovi, který čas zadal.</p>\n"
   "question_physical_puzzles": "Skládá se na webu online?"
   "answer_physical_puzzles": "<p>Ne, MySpeedPuzzling není online hra. Skládáš svoje vlastní, skutečné puzzle doma (nebo kdekoliv jinde) a u nás si jen zaznamenáváš, jak dlouho ti to trvalo.</p>\n<p>Čas si můžeš změřit našimi stopkami přímo na webu, nebo vlastními stopkami a čas pak zadat ručně - i zpětně za puzzle z minulosti.</p>\n<p class=\"mb-0\">Stopky i zadávání časů jsou zdarma, stačí se přihlásit. Členství není potřeba, odemyká jen doplňkové funkce, jako jsou podrobné statistiky.</p>\n"
   "question_button_start_solving": "Co dělá tlačítko „Stopky“?"
   "answer_button_start_solving": "<p class=\"mb-0\">Otevře stopky pro vybrané puzzle. Spusť je ve chvíli, kdy začneš skládat své skutečné puzzle doma, a po doskládání čas ulož do profilu. Samotné skládání neprobíhá na webu.</p>\n"
-  "question_button_add_my_time": "Co dělá tlačítko „Přidat čas“?"
-  "answer_button_add_my_time": "<p class=\"mb-0\">Otevře přidání tvého času k vybraným puzzlím - vhodné pokud používáš vlastní stopky a máš právě doskládáno. Pokud chceš zaznamenat čas z minulosti, máš možnost uvést i datum skládání.</p>\n"
+  "question_button_add_my_time": "Co dělá tlačítko „Přidat složení“?"
+  "answer_button_add_my_time": "<p class=\"mb-0\">Otevře formulář pro puzzle, které máš složené - s časem z vlastních stopek, nebo bez něj: zvol Relax. Vybrat můžeš i den, takže přidáš i puzzle složené v minulosti.</p>\n"
   "question_import_spreadsheet": "Vedu si časy nebo sbírku v tabulce. Můžu si je sem přenést?"
   "answer_import_spreadsheet": "<p>Ano, a zdarma. Importuj soubor Excel nebo CSV nebo Google tabulku: MySpeedPuzzling ji přečte, ty zkontroluješ, jak jí porozuměl, a pak vše přidáš na svůj profil. Nic se nikdy nepřidá dvakrát a dá se to vrátit zpět. <a href=\"%import_guide_link%\">Jak import funguje</a></p>"
   "question_helping": "Můžu přiložit ruku k dílu?"
@@ -1811,7 +1811,7 @@ competition_referees:
     "note_minimum": "Země s alespoň %minimum% aktivními puzzlery."
     "note_your_country": "Každé puzzle, které zaznamenáš, připíše své dílky tvojí zemi."
     "note_no_country": "Přidej svou zemi a tvoje dílky se jí budou počítat."
-    "note_guest": "Přihlas se a přidej čas – dílky se připíšou tvé zemi."
+    "note_guest": "Přihlas se a přidej složení – dílky se připíšou tvé zemi."
   "directory":
     "title": "Všichni puzzleři"
     "title_country": "Všichni puzzleři: %country%"
@@ -2349,7 +2349,7 @@ xp:
                 subtitle: "Seřazeno podle celkových XP: kolik toho kdo naskládal, za celou dobu."
                 column: "XP"
                 value: "%value% XP"
-                empty: "Zatím tu nic není — přidej čas a otevři žebříček!"
+                empty: "Zatím tu nic není — přidej složení a otevři žebříček!"
                 heading: "Úroveň"
             achievement-points:
                 tab: "Úspěchy"
@@ -2357,7 +2357,7 @@ xp:
                 subtitle: "Členové seřazení podle bodů za úspěchy, za celou dobu."
                 column: "AP"
                 value: "%value% AP"
-                empty: "Zatím tu nic není — přidej čas a otevři žebříček!"
+                empty: "Zatím tu nic není — přidej složení a otevři žebříček!"
                 login_required: "Přihlas se a uvidíš žebříček bodů za úspěchy."
                 heading: "Body za úspěchy"
             karma:
@@ -2374,7 +2374,7 @@ xp:
           all: "Celkově"
           month: "Tento měsíc"
         month_since: "XP získané od %date%"
-        month_empty: "Tento měsíc zatím nikdo nezískal XP. Přidej čas a buď první."
+        month_empty: "Tento měsíc zatím nikdo nezískal XP. Přidej složení a buď první."
         rarest: "Nejvzácnější úspěch: %achievement% · %tier% · %rarity%"
     history:
         meta_title: "Moje XP historie"
@@ -2525,7 +2525,7 @@ badges:
     browse_all: "Procházet všechny úspěchy"
     reveal: "Odhal svůj nový úspěch"
     waiting_teaser: "{1}Čeká na tebe 1 úspěch — staň se členem a odhal ho!|{2,3,4}Čekají na tebe %count% úspěchy — staň se členem a odhal je!|[0,Inf[Čeká na tebe %count% úspěchů — staň se členem a odhal je!"
-    waiting_teaser_zero: "Tvůj první úspěch je blíž, než si myslíš — přidej čas a uvidíš, co se stane."
+    waiting_teaser_zero: "Tvůj první úspěch je blíž, než si myslíš — přidej složení a uvidíš, co se stane."
     unlock_with_membership: "Odemkni členstvím"
     ap_total: "%points% AP"
     ap_total_tooltip: "Tvoje body za úspěchy — každý získaný stupeň se počítá, navždy"
@@ -2788,7 +2788,7 @@ badges:
             earned: "Získané"
             all: "Vše"
         empty:
-            next: "Zatím nic rozpracovaného. Přidej čas a tvoje další cíle se objeví tady."
+            next: "Zatím nic rozpracovaného. Přidej složení a tvoje další cíle se objeví tady."
             earned: "Zatím žádné úspěchy. Ten první je blíž, než si myslíš."
             all: "Zatím žádné úspěchy."
         rarity: "%percent% puzzlerů"
@@ -3177,7 +3177,7 @@ recap_progress:
       "wishlist": "Mít seznam přání a žádat o půjčení puzzle"
       "marketplace": "Procházet tržiště a psát prodejcům"
       "compare": "Porovnat se s jedním dalším skládačem"
-      "scanner": "Naskenovat čárový kód při přidávání času"
+      "scanner": "Naskenovat čárový kód při přidávání složení"
       "photo_sharing": "Sdílet své fotky odkazem"
   "closing":
     "title_trial": "Ještě váháš? Vyzkoušej to na %days% dní."
@@ -4411,7 +4411,7 @@ recap_progress:
       "title": "Upravit seznam přání"
   "form":
     "remove_on_add": "Automaticky odebrat ze seznamu přání"
-    "remove_on_add_help": "Pokud je zaškrtnuto, puzzle se automaticky odebere z tvého seznamu přání, když ho přidáš do jakékoli sbírky, přidáš čas skládání nebo si ho vypůjčíš."
+    "remove_on_add_help": "Pokud je zaškrtnuto, puzzle se automaticky odebere z tvého seznamu přání, když ho přidáš do jakékoli sbírky, přidáš složení nebo si ho vypůjčíš."
   "flash":
     "added": "Puzzle bylo přidáno na tvůj seznam přání."
     "removed": "Puzzle bylo odebráno z tvého seznamu přání."
@@ -5838,7 +5838,7 @@ qr_code:
     "form":
       "hide_until_round_starts": "Držet puzzle v tajnosti až do odhalení"
       "hide_help": "Na stránce tvojí události se odhalí automaticky %date% – %after_start%. Jinde na MySpeedPuzzling může vyjít později, pokud ho jiné kolo drží v tajnosti déle. Čas odhalení můžeš změnit nebo puzzle odhalit ručně na stránce puzzlí kola."
-      "hide_new_puzzle": "U nového puzzle to platí na celém MySpeedPuzzling – ve vyhledávání, na stránkách značek i na jeho vlastní stránce – a až do odhalení k němu nikdo, ani ty, nemůže přidat čas, dát ho do sbírky nebo seznamu přání, nabídnout ho ani půjčit."
+      "hide_new_puzzle": "U nového puzzle to platí na celém MySpeedPuzzling – ve vyhledávání, na stránkách značek i na jeho vlastní stránce – a až do odhalení k němu nikdo, ani ty, nemůže přidat složení, dát ho do sbírky nebo seznamu přání, nabídnout ho ani půjčit."
       "hide_existing_puzzle": "Puzzle, které už v naší databázi je a je veřejné, zůstane jinde na MySpeedPuzzling veřejné – skryje se jen na stránkách tvojí události. Puzzle, které je ještě tajné – v jiném kole, nebo přidané dříve tebou – zůstane tajné všude, dokud ho neodhalí poslední kolo, které ho drží v tajnosti."
       "hide_mode_image_only": "Skrýt pouze obrázek"
       "hide_mode_entirely": "Skrýt puzzle úplně"
@@ -9680,7 +9680,7 @@ puzzle_picker:
                 text: "Vypadne jedno puzzle – s tvými časy, průměrem komunity a počtem lidí, kteří ho složili. Není to ono? Zatoč znovu nebo si zobraz dalších pět."
             solve:
                 title: "Skládej"
-                text: "Rovnou z karty spustíš stopky nebo přidáš hotový čas. Konec rozhodování, hurá skládat."
+                text: "Rovnou z karty spustíš stopky nebo přidáš složení. Konec rozhodování, hurá skládat."
         filters_title: "Podle čeho vybírat"
         filters_text: "Všechno vychází z tvojí vlastní sbírky a tvých vlastních časů."
         filters:
@@ -9859,7 +9859,7 @@ favorite_puzzlers:
   "times_together": "%count%× spolu"
   "not_used_yet": "Zatím žádný společný čas"
   "one_offs": "%count%, se kterými jste skládali jen jednou"
-  "add_time": "Přidat čas"
+  "add_time": "Přidat složení"
   "results": "Výsledky"
   "delete": "Smazat"
   "name_it": "Pojmenovat"
@@ -9868,19 +9868,19 @@ favorite_puzzlers:
   "name_placeholder": "např. Rodina"
   "name_help": "Název je viditelný pro všechny u vašich výsledků. Změnit ho může kterýkoli člen; ostatní se dozvědí, kdo to udělal. Pro odstranění názvu nech pole prázdné."
   "new_title": "Nová dvojice nebo tým"
-  "new_help": "Sestav si skupinu předem, ať ji máš při přidávání času na jedno klepnutí. Výsledky se s ní nikdy smazat nedají - dvojici nebo tým, které mají výsledky, lze pouze pojmenovat."
+  "new_help": "Sestav si skupinu předem, ať ji máš při přidávání složení na jedno klepnutí. Výsledky se s ní nikdy smazat nedají - dvojici nebo tým, které mají výsledky, lze pouze pojmenovat."
   "new_submit": "Uložit"
   "flash":
     "renamed": "Uloženo."
     "deleted": "Smazáno."
     "put_back": "Je to zpátky."
-    "prepared": "Uloženo. Při přidávání času ji teď máš na jedno klepnutí."
+    "prepared": "Uloženo. Při přidávání složení ji teď máš na jedno klepnutí."
     "nobody_picked": "Vyber alespoň jednoho člověka, se kterým skládáš."
     "archived": "Archivováno. Mezi tvými zkratkami se už nezobrazuje."
     "unarchived": "Je zpět mezi tvými zkratkami."
   "tab_guests": "Hosté"
   "guests":
-    "intro": "Lidé, kteří skládali s tebou a nemají tu účet. Jejich jména jsou taková, jak byla napsána při přidání času - oprav tu překlep a výsledky rozdělené mezi dva zápisy se spojí."
+    "intro": "Lidé, kteří skládali s tebou a nemají tu účet. Jejich jména jsou taková, jak byla napsána při přidání složení - oprav tu překlep a výsledky rozdělené mezi dva zápisy se spojí."
     "rename": "Opravit jméno"
     "rename_help": "Změní jméno ve všech tvých výsledcích s tímto člověkem. Pokud existuje jiný zápis stejného jména, spojí se v jeden."
     "flash":
@@ -9959,7 +9959,7 @@ favorite_puzzlers:
   "archive": "Archivovat"
   "unarchive": "Vrátit zpět"
   "archived": "Archivováno (%count%)"
-  "archived_help": "Nezobrazuje se mezi zkratkami při přidávání času. Platí jen pro tebe - výsledky, stránka týmu ani ostatní členové tím nejsou dotčeni, a když budeš se stejnými lidmi skládat znovu, vrátí se samo."
+  "archived_help": "Nezobrazuje se mezi zkratkami při přidávání složení. Platí jen pro tebe - výsledky, stránka týmu ani ostatní členové tím nejsou dotčeni, a když budeš se stejnými lidmi skládat znovu, vrátí se samo."
 
 "puzzling_team":
   "pair": "Dvojice"
@@ -9986,7 +9986,7 @@ onboarding:
     welcome:
         title_named: "Vítej, %name%!"
         question: "Čím chceš začít?"
-        log_puzzle: "Přidat čas"
+        log_puzzle: "Přidat složení"
         start_stopwatch: "Spustit stopky"
         finish_profile: "Dokončit můj profil"
         finish_profile_hint: "Jméno · fotka · země"
@@ -10005,7 +10005,7 @@ onboarding:
         guide_link: "Jak to celé funguje"
         step:
             create_account: "Vytvořit účet"
-            log_puzzle: "Přidat první čas"
+            log_puzzle: "Přidat první složení"
             finish_profile: "Dokončit profil"
             add_to_library: "Přidat puzzle, které mám"
             add_favorite: "Sledovat jiného puzzlera"
@@ -10034,7 +10034,7 @@ onboarding:
             button_stopwatch: "Právě začínám skládat"
             more_relax: "Čas se neměřil? Zvol <strong>Relax</strong>. Ani datum si nemusíš pamatovat."
             more_groups: "Skládání s někým dalším? Přidej ho a čas se počítá jako čas dvojice nebo týmu."
-            more_missing: "Puzzle v databázi chybí? Napiš jeho název a přidej ho spolu se svým časem."
+            more_missing: "Puzzle v databázi chybí? Napiš jeho název a přidej ho spolu se svým složením."
             more_edit: "Překlep? Každý svůj čas můžeš upravit nebo smazat."
         profile:
             title: "Udělej si to po svém"
@@ -12264,7 +12264,7 @@ participants_sheet_people:
   "picture_hidden": "Obrázek se odhalí na začátku kola"
   "picture_after_results": "Obrázek se ukáže po zveřejnění výsledků"
   "official_results": "Oficiální výsledky"
-  "add_my_time": "Přidat čas"
+  "add_my_time": "Přidat složení"
   "more_puzzles": "Další puzzle této události"
   "taking_part": "Účast"
   competitors_link: "Soutěžící"
@@ -13033,7 +13033,7 @@ my_activity:
     empty: "V tomto období nejsou žádné záznamy"
     empty_in_progress: "Zatím tu nic není"
     empty_in_progress_text: "Ještě je čas."
-    add_time: "Přidat čas"
+    add_time: "Přidat složení"
     pick_puzzle: "Vyber mi další puzzle"
     level: "Úroveň %level%"
     level_up: "Úroveň %from% → %to%"
@@ -13125,7 +13125,7 @@ leaderboards:
         experience_opted_out: "Úrovně a úspěchy máš vypnuté, proto tu nejsi. Znovu je zapneš v nastavení."
         karma_opted_out: "Karmu máš skrytou, proto tu nejsi. Znovu ji zobrazíš v nastavení."
         achievements_opted_out: "Svoje úspěchy máš skryté, proto tu nejsi. Znovu je zobrazíš v nastavení."
-        xp: "Přidej svůj první čas a dostaneš se do tohoto žebříčku."
+        xp: "Přidej své první složení a dostaneš se do tohoto žebříčku."
         achievement-points: "Získej svůj první úspěch a dostaneš se do tohoto žebříčku."
         karma: "Tvůj první přijatý příspěvek do databáze puzzlí tě dostane do tohoto žebříčku."
         karma_filtered: "V tomto výběru se ti zatím nic nepočítá."
@@ -13134,7 +13134,7 @@ leaderboards:
         settings: "Změnit v nastavení"
         membership: "Členství"
         sign_in: "Přihlásit se"
-        xp_month: "Přidej tento měsíc čas a objevíš se v tomto seznamu."
+        xp_month: "Přidej tento měsíc složení a objevíš se v tomto seznamu."
     gap:
         hidden: "⋯ další %number%|⋯ další %number%|⋯ dalších %number%"
         reveal: "Zobrazit místa %from%–%to% z %total%"
@@ -15072,7 +15072,7 @@ insights:
     empty:
         title: "Postřehy začínají od %count% výsledků"
         text: "{0}Zatím nemáš žádný sólo výsledek s časem. Postřehy porovnávají tvoje výsledky s ostatními, kdo dané puzzle skládali, a s tvým obvyklým tempem, takže potřebují pár výsledků: zapiš jich %needed% a stránka se naplní.|{1}Máš 1 sólo výsledek s časem. Postřehy porovnávají tvoje výsledky s ostatními, kdo dané puzzle skládali, a s tvým obvyklým tempem, takže potřebují pár výsledků: zapiš jich %needed% a stránka se naplní.|[2,4]Máš %count% sólo výsledky s časem. Postřehy porovnávají tvoje výsledky s ostatními, kdo dané puzzle skládali, a s tvým obvyklým tempem, takže potřebují pár výsledků: zapiš jich %needed% a stránka se naplní.|[5,Inf[Máš %count% sólo výsledků s časem. Postřehy porovnávají tvoje výsledky s ostatními, kdo dané puzzle skládali, a s tvým obvyklým tempem, takže potřebují pár výsledků: zapiš jich %needed% a stránka se naplní."
-        add: "Přidat čas"
+        add: "Přidat složení"
     ask:
         label: "Otázky, na které stránka odpovídá"
         members_only: "jen pro členy"
@@ -15418,7 +15418,7 @@ insights:
         question: "Jak můžou být mé postřehy přesnější?"
         title: "Zpřesni své postřehy"
         action:
-            add: "Přidat čas"
+            add: "Přidat složení"
             results: "Tvoje výsledky"
             settings: "Nastavení"
         more_results:
@@ -16391,7 +16391,7 @@ sandbox_gate:
     tag: "Testovací prostor"
     title: "Vítej v sandboxu MySpeedPuzzling"
     lead: "Hřiště na zkoušení: smyšlení hráči, smyšlené výsledky a členství má každý."
-    point_try: "Zapisuj časy, zakládej akce a kola, registruj API aplikace – rozbij si, co chceš."
+    point_try: "Přidávej složení, zakládej akce a kola, registruj API aplikace – rozbij si, co chceš."
     point_safe: "Nic, co tady uděláš, se nedostane na skutečný MySpeedPuzzling ani k jeho hráčům."
     point_mail: "E-maily jsou skutečné, takže přihlašovací odkazy dorazí – jejich předmět začíná [Sandbox]."
     enter: "Vstoupit do sandboxu"
@@ -20484,7 +20484,7 @@ event_wizard_backfill:
         help_series: "Tvoje výsledky ze dnů kolem data – MySpeedPuzzling ke každému najde datum série."
         waits: "Událost čeká na schválení administrátorem. Zaškrtnuté výsledky se propojí, jakmile ji administrátor schválí (obvykle do jednoho dne)."
         none: "K této události zatím nepasuje žádný z tvých výsledků."
-        add_result: "Přidat čas"
+        add_result: "Přidat složení"
         linked_here: "Propojeno s touto událostí"
         linked_elsewhere: "Teď propojeno s %event% – zaškrtnutím ho přesuneš sem"
         waiting_for: "Propojí se s %event%, jakmile ji administrátor schválí (obvykle do jednoho dne)"
@@ -21336,7 +21336,7 @@ native_app:
         manage_events: "Správa událostí"
     gate:
         add:
-            title: "Přidávej své časy"
+            title: "Přidávej svá složení"
             text: "Přihlas se a ukládej své časy skládání, sleduj svůj pokrok a podívej se, kde se v pořadí nacházíš."
         profile:
             title: "Tvůj puzzlový profil"
@@ -21405,7 +21405,7 @@ native_app:
         someone: "Skládač"
         suggestions_approved: "%count% tvůj návrh byl schválen|%count% tvoje návrhy byly schváleny|%count% tvých návrhů bylo schváleno"
         suggestions_decided: "%count% tvůj návrh byl posouzen|%count% tvoje návrhy byly posouzeny|%count% tvých návrhů bylo posouzeno"
-        followed_time: "%player% přidal/a čas: %puzzle%"
+        followed_time: "%player% přidal/a složení: %puzzle%"
         rate_transaction: "Ohodnoť transakci s %player% za %puzzle%"
         title:
             messages: "Zprávy"
@@ -21511,8 +21511,8 @@ native_app:
                 title: "Ať ti neuteče žádná zpráva"
                 text: "Povol upozornění a nové zprávy uvidíš přímo v telefonu."
             result_saved:
-                title: "Dáme ti vědět, až kamarád přidá čas"
-                text: "Povol upozornění a dozvíš se, když skládač, kterého sleduješ, přidá čas. Změnit to můžeš kdykoli v Nastavení notifikací."
+                title: "Dáme ti vědět, až kamarád přidá složení"
+                text: "Povol upozornění a dozvíš se, když skládač, kterého sleduješ, přidá složení. Změnit to můžeš kdykoli v Nastavení notifikací."
         faster_body: "%name% – čas %time%, před tvým rekordem %yours%"
         faster_body_no_best: "%name% – čas %time%"
         comment_body: "%name%: %text%"
@@ -25626,7 +25626,7 @@ result_page:
         short: "%ppm% PPM"
     next:
         label: "Co dál"
-        add: "Přidat další čas"
+        add: "Přidat další složení"
         again: "Složeno znovu"
         all: "Všechny výsledky"
         edit: "Upravit výsledek"
@@ -25917,8 +25917,8 @@ month_recap:
         mine: "Moje fotky"
         covers: "Obrázky puzzle"
         use: "Použít %count% obrázek|Použít %count% obrázky|Použít %count% obrázků"
-    share: "Sdílet %count% stránku|Sdílet %count% stránky|Sdílet %count% stránek"
-    save: "Uložit %count% stránku|Uložit %count% stránky|Uložit %count% stránek"
+    share: "Sdílet %count% stránku|Sdílet %count% stránky|Sdílet %count% stránek"
+    save: "Uložit %count% stránku|Uložit %count% stránky|Uložit %count% stránek"
     saved: "%count% obrázek uložen do fotek|%count% obrázky uloženy do fotek|%count% obrázků uloženo do fotek"
     save_this: "Tuhle stránku"
     loading: "Načítám obrázky…"
@@ -25928,7 +25928,11 @@ month_recap:
         title: "Tvůj měsíc je hotový: %month%"
         hide: "Skrýt tuhle kartu"
         hidden: "Skryto. Měsíc najdeš kdykoli ve statistikách."
-    from_statistics: "Udělej si z měsíce obrázky ke sdílení"
+    share_month: "Sdílet svůj měsíc: %month%"
+    # The card leaves Home once the month was shared: where the month stays
+    after:
+        stays: "Měsíc najdeš kdykoli ve statistikách."
+        done: "%done%. Měsíc najdeš kdykoli ve statistikách."
     off:
         text: "Karta o hotovém měsíci se už neukazuje, protože byla třikrát po sobě skrytá."
         again: "Zase ji ukazovat"
@@ -28829,10 +28833,10 @@ nothing_here:
     offer_received: "Když někdo požádá o puzzle z tvé nabídky, bude to tady"
     pairs:
         title: "Tady budou tvoje dvojice"
-        text: "Přidej čas s jedním spolupuzzlerem."
+        text: "Přidej složení s jedním spolupuzzlerem."
     teams:
         title: "Tady budou tvoje týmy"
-        text: "Přidej čas se dvěma nebo více spolupuzzlery."
+        text: "Přidej složení se dvěma nebo více spolupuzzlery."
     gallery: "Tady budou tvoje fotky"
     comments:
         title: "Tady budou tvoje komentáře"

@@ -35,6 +35,14 @@
                         </button>
                     </div>
 
+                    {# The owner's finished month as pictures to share, as in Statistics #}
+                    {% if this.playerId == (logged_user.profile.playerId ?? null) %}
+                        {% set recap = month_recap_link(monthFirstDay) %}
+                        {% if recap is not null %}
+                            <div class="text-center mb-3">{{ include('month_recap/_share_button.html.twig', {recap: recap}, with_context = false) }}</div>
+                        {% endif %}
+                    {% endif %}
+
                     {% if month_empty %}
                         {{ include('_status_line.html.twig', {icon: 'cal', text: 'activity_calendar.no_activity_this_month'|trans, testid: 'calendar-month-empty', class: 'mb-0'}, with_context = false) }}
                     {% else %}
@@ -195,14 +203,17 @@
                     </div>
                 </div>
 
-                {{ include('_part_head.html.twig', {title: 'activity_calendar.hour_of_day_chart'|trans, note: 'activity_calendar.hour_of_day_hint'|trans, level: 3, class: 'mt-4'}, with_context = false) }}
-                <div class="card">
-                    <div class="card-body">
-                        <div style="position: relative; height: 280px;">
-                            {{ render_chart(this.hourOfDayChart) }}
+                {# The hours of the player's own clock: no chart while it is not known #}
+                {% if this.hourOfDayChart is not null %}
+                    {{ include('_part_head.html.twig', {title: 'activity_calendar.hour_of_day_chart'|trans, note: 'activity_calendar.hour_of_day_hint'|trans, level: 3, class: 'mt-4'}, with_context = false) }}
+                    <div class="card">
+                        <div class="card-body">
+                            <div style="position: relative; height: 280px;">
+                                {{ render_chart(this.hourOfDayChart) }}
+                            </div>
                         </div>
                     </div>
-                </div>
+                {% endif %}
             {% else %}
                 {{ include('members_only/_glass.html.twig', {feature: 'activity_statistics', size: 'tall', testid: 'activity-statistics-locked'}, with_context = false) }}
             {% endif %}

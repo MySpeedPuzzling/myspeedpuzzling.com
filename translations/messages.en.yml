@@ -143,7 +143,7 @@ page_head:
 puzzle_solved: "completed"
 puzzle_available: "available for loan"
 puzzle_not_available: "not available"
-add_solving: "Add a time"
+add_solving: "Add a solve"
 start_solving: "Stopwatch"
 show_times: "Show times"
 fastest_time_short: "Top: %time%"
@@ -212,7 +212,7 @@ round_results:
     time_limit: "%minutes% min limit"
     all_rounds: "All rounds"
     official_results: "Official results"
-    add_my_time: "Add a time"
+    add_my_time: "Add a solve"
     not_started: "This round starts %when%. Results appear here as soon as puzzlers add their times."
     not_started_week: "This round is played in the week of %date%. Results appear here as soon as puzzlers add their times."
     no_results: "No results yet"
@@ -1175,7 +1175,7 @@ events:
     past_editions: "Past editions"
     edition_date: "Date"
     no_editions_yet: "No editions yet"
-    add_my_time: "Add a time"
+    add_my_time: "Add a solve"
     no_participants_message: "No participants list available yet"
     no_participants_text: "The organiser can add it, then you can compare yourself with the others."
 
@@ -1462,7 +1462,7 @@ event_rounds:
     picture_hidden: "Picture revealed when the round starts"
     picture_after_results: "Picture shown once the results are published"
     official_results: "Official results"
-    add_my_time: "Add a time"
+    add_my_time: "Add a solve"
     more_puzzles: "More puzzles of this event"
     taking_part: "Taking part"
     competitors_link: "Competitors"
@@ -1757,9 +1757,9 @@ faq:
         <p>To make assembling and entering times as pleasant as possible for you, we add a QR code to all puzzles that pass through our hands - scanning it takes you to the page with the given puzzles, where you can directly start timing or enter your time.</p>
         <p class="mb-0">If you'd like to help spread the word about speedpuzzling and add a flyer with a QR code to your puzzles, please write to us - we'll send you a PDF that you can print out, or we can mail you printed flyers directly.</p>
 
-    question_add_time_for_missing_puzzle: Can I add time for puzzles not on the platform?
+    question_add_time_for_missing_puzzle: Can I add a solve of a puzzle that is not on the platform?
     answer_add_time_for_missing_puzzle: |
-        <p>Definitely! If you've assembled a puzzle that isn't yet on our platform, when adding time, switch to the option:</p>
+        <p>Definitely! If you've assembled a puzzle that isn't yet on our platform, when adding your solve, switch to the option:</p>
         <div class="form-check form-switch mb-3">
             <input type="checkbox" class="form-check-input" id="switch-add-puzzle">
             <label class="form-check-label" for="switch-add-puzzle">Enter puzzle manually - unknown manufacturer or not in the list</label>
@@ -1782,9 +1782,9 @@ faq:
     answer_button_start_solving: |
         <p class="mb-0">Opens the stopwatch for the selected puzzles. Start it when you begin solving your real puzzle at home, and save the time to your profile once you finish. The puzzle itself is not solved on the website.</p>
 
-    question_button_add_my_time: What does the “Add a time” button do?
+    question_button_add_my_time: What does the “Add a solve” button do?
     answer_button_add_my_time: |
-        <p class="mb-0">Opens adding your time to selected puzzles - suitable if you use your own stopwatch and have just finished assembling. If you assembled in the past and want to record the time, you have the option to also specify the date you assembled.</p>
+        <p class="mb-0">Opens the form for a puzzle you have finished - with the time from your own stopwatch, or without one: choose Relax. You can pick the day too, so puzzles you solved in the past are welcome.</p>
 
     question_import_spreadsheet: "I keep my times or my collection in a spreadsheet. Can I bring it in?"
     answer_import_spreadsheet: "<p>Yes, and it is free. Import an Excel or CSV file or a Google sheet: MySpeedPuzzling reads it, you check what it understood, and then you add it to your profile. Nothing is ever added twice, and you can undo it. <a href=\"%import_guide_link%\">How the import works</a></p>"
@@ -2266,7 +2266,7 @@ players:
         note_minimum: "Countries with at least %minimum% active puzzlers."
         note_your_country: "Every puzzle you log adds its pieces to your country."
         note_no_country: "Add your country and your pieces count for it."
-        note_guest: "Sign in and add a time to count your pieces for your country."
+        note_guest: "Sign in and add a solve to count your pieces for your country."
 
     directory:
         title: "All puzzlers"
@@ -2813,7 +2813,7 @@ xp:
                 subtitle: "Ranked by total XP: how much each puzzler has puzzled, all time."
                 column: "XP"
                 value: "%value% XP"
-                empty: "Nothing here yet — add a time and open the board!"
+                empty: "Nothing here yet — add a solve and open the board!"
                 heading: "Level"
             achievement-points:
                 tab: "Achievements"
@@ -2821,7 +2821,7 @@ xp:
                 subtitle: "Members ranked by their Achievement Points, all time."
                 column: "AP"
                 value: "%value% AP"
-                empty: "Nothing here yet — add a time and open the board!"
+                empty: "Nothing here yet — add a solve and open the board!"
                 login_required: "Sign in to see the Achievement Points leaderboard."
                 heading: "Achievement Points"
             karma:
@@ -2840,7 +2840,7 @@ xp:
           all: "All time"
           month: "This month"
         month_since: "XP earned since %date%"
-        month_empty: "Nobody has earned XP this month yet. Add a time and be the first."
+        month_empty: "Nobody has earned XP this month yet. Add a solve and be the first."
         rarest: "Rarest achievement: %achievement% · %tier% · %rarity%"
     history:
         deleted_solve_title: "Deleted solve"
@@ -2991,7 +2991,7 @@ badges:
     browse_all: "Browse all achievements"
     reveal: "Reveal your new achievement"
     waiting_teaser: "{1}1 achievement is waiting for you — become a member to reveal it!|[0,Inf[%count% achievements are waiting for you — become a member to reveal them!"
-    waiting_teaser_zero: "Your first achievement is closer than you think — add a time and see what happens."
+    waiting_teaser_zero: "Your first achievement is closer than you think — add a solve and see what happens."
     unlock_with_membership: "Unlock with membership"
     ap_total: "%points% AP"
     ap_total_tooltip: "Your Achievement Points — every earned tier counts, forever"
@@ -3009,7 +3009,7 @@ badges:
             earned: "Earned"
             all: "All"
         empty:
-            next: "Nothing in progress yet. Add a time and your next goals show up here."
+            next: "Nothing in progress yet. Add a solve and your next goals show up here."
             earned: "No achievements yet. Your first one is closer than you think."
             all: "No achievements yet."
         rarity: "%percent% of puzzlers"
@@ -3648,7 +3648,7 @@ membership:
             wishlist: "Keep a wishlist and ask to borrow puzzles"
             marketplace: "Browse the marketplace and message sellers"
             compare: "Compare yourself with one other puzzler"
-            scanner: "Scan a barcode when adding a time"
+            scanner: "Scan a barcode when adding a solve"
             photo_sharing: "Share your photos by link"
     closing:
         title_trial: "Not sure yet? Try it for %days% days."
@@ -4844,7 +4844,7 @@ wish_list:
         submit: "Save Changes"
     form:
         remove_on_add: "Automatically remove from wish list"
-        remove_on_add_help: "When checked, this puzzle will be automatically removed from your wish list when you add it to any collection, add a solving time, or borrow it."
+        remove_on_add_help: "When checked, this puzzle will be automatically removed from your wish list when you add it to any collection, add a solve, or borrow it."
     flash:
         updated: "Wish list was successfully updated."
         added: "Puzzle was added to your wish list."
@@ -6321,7 +6321,7 @@ competition:
         form:
             hide_until_round_starts: "Keep this puzzle secret until it is revealed"
             hide_help: "On your event page it is revealed automatically on %date% – %after_start%. Elsewhere on MySpeedPuzzling it can come out later, if another round keeps it secret longer. You can change the reveal time or reveal it yourself on the round's puzzles page."
-            hide_new_puzzle: "For a new puzzle this holds on the whole of MySpeedPuzzling – search, brand pages and its own page included – and until the reveal nobody, you included, can add a time, put it in a collection or wishlist, offer or lend it."
+            hide_new_puzzle: "For a new puzzle this holds on the whole of MySpeedPuzzling – search, brand pages and its own page included – and until the reveal nobody, you included, can add a solve, put it in a collection or wishlist, offer or lend it."
             hide_existing_puzzle: "A puzzle already in our database that is public stays public elsewhere on MySpeedPuzzling – it is hidden only on your event pages. One that is still secret – in another round, or one you added earlier – stays secret everywhere until the last round that keeps it secret reveals it."
             hide_mode_image_only: "Hide image only"
             hide_mode_entirely: "Hide the puzzle entirely"
@@ -10118,7 +10118,7 @@ puzzle_picker:
                 text: "One puzzle comes up – with your times, the community average and how many people solved it. Not the one? Spin again or show five more."
             solve:
                 title: "Start solving"
-                text: "Start the stopwatch or add a finished time straight from the card. Done deciding, start puzzling."
+                text: "Start the stopwatch or add a solve straight from the card. Done deciding, start puzzling."
         filters_title: "What you can filter"
         filters_text: "Everything is built from your own collection and your own solving times."
         filters:
@@ -10298,7 +10298,7 @@ pairs_and_teams:
     times_together: "%count%× together"
     not_used_yet: "No time together yet"
     one_offs: "%count% you puzzled with only once"
-    add_time: "Add a time"
+    add_time: "Add a solve"
     results: "Results"
     delete: "Delete"
     name_it: "Name it"
@@ -10307,19 +10307,19 @@ pairs_and_teams:
     name_placeholder: "e.g. Family"
     name_help: "The name is visible to everyone next to your results. Any member can change it; the others are told who did. Leave empty to remove the name."
     new_title: "New pair or team"
-    new_help: "Put a group together ahead, so it is one tap away when you add a time. Results can never be deleted with it - a pair or team that has results can only be named."
+    new_help: "Put a group together ahead, so it is one tap away when you add a solve. Results can never be deleted with it - a pair or team that has results can only be named."
     new_submit: "Save"
     flash:
         renamed: "Saved."
         deleted: "Deleted."
         put_back: "It is back."
-        prepared: "Saved. It is now one tap away when you add a time."
+        prepared: "Saved. It is now one tap away when you add a solve."
         nobody_picked: "Pick at least one person you puzzle with."
         archived: "Archived. It no longer shows among your shortcuts."
         unarchived: "It is back among your shortcuts."
     tab_guests: "Guests"
     guests:
-        intro: "People you puzzled with who have no account here. Their names are whatever was typed when the time was added - fix a typo here and results split between two spellings come together."
+        intro: "People you puzzled with who have no account here. Their names are whatever was typed when the solve was added - fix a typo here and results split between two spellings come together."
         rename: "Fix the name"
         rename_help: "Changes the name in all your results with this person. If another spelling of the same name exists, the two become one."
         flash:
@@ -10398,7 +10398,7 @@ pairs_and_teams:
     archive: "Archive"
     unarchive: "Bring back"
     archived: "Archived (%count%)"
-    archived_help: "Kept out of your shortcuts when you add a time. Only for you - results, the team page and the other members are not affected, and puzzling with the same people again brings it back on its own."
+    archived_help: "Kept out of your shortcuts when you add a solve. Only for you - results, the team page and the other members are not affected, and puzzling with the same people again brings it back on its own."
 
 puzzling_team:
     pair: "Pair"
@@ -10425,7 +10425,7 @@ onboarding:
     welcome:
         title_named: "Welcome, %name%!"
         question: "What would you like to do first?"
-        log_puzzle: "Add a time"
+        log_puzzle: "Add a solve"
         start_stopwatch: "Start the stopwatch"
         finish_profile: "Finish my profile"
         finish_profile_hint: "Name · photo · country"
@@ -10444,7 +10444,7 @@ onboarding:
         guide_link: "How it all works"
         step:
             create_account: "Create your account"
-            log_puzzle: "Add your first time"
+            log_puzzle: "Add your first solve"
             finish_profile: "Finish your profile"
             add_to_library: "Add a puzzle you own"
             add_favorite: "Follow a puzzler"
@@ -10473,7 +10473,7 @@ onboarding:
             button_stopwatch: "I am about to start one"
             more_relax: "No time measured? Choose <strong>Relax</strong>. You do not need to remember the date either."
             more_groups: "Solved it with others? Add them, and it counts as a pair or team time."
-            more_missing: "Puzzle not in our database? Type its name and add it together with your time."
+            more_missing: "Puzzle not in our database? Type its name and add it together with your solve."
             more_edit: "Made a mistake? You can edit or delete any of your times."
         profile:
             title: "Make it yours"
@@ -13287,7 +13287,7 @@ my_activity:
     empty: "Nothing logged in this period"
     empty_in_progress: "Nothing logged yet"
     empty_in_progress_text: "There is still time."
-    add_time: "Add a time"
+    add_time: "Add a solve"
     pick_puzzle: "Pick my next puzzle"
     level: "Level %level%"
     level_up: "Level %from% → %to%"
@@ -13379,7 +13379,7 @@ leaderboards:
         experience_opted_out: "You turned off levels and achievements, so you are not listed here. You can turn them back on in your settings."
         karma_opted_out: "You chose to hide your karma, so you are not listed here. You can show it again in your settings."
         achievements_opted_out: "You chose to hide your achievements, so you are not listed here. You can show them again in your settings."
-        xp: "Add your first time to get on this board."
+        xp: "Add your first solve to get on this board."
         achievement-points: "Earn your first achievement to get on this board."
         karma: "Your first accepted contribution to the puzzle database puts you on this board."
         karma_filtered: "Nothing of yours counts in this list yet."
@@ -13388,7 +13388,7 @@ leaderboards:
         settings: "Change in settings"
         membership: "Membership"
         sign_in: "Sign in"
-        xp_month: "Add a time this month to get on this list."
+        xp_month: "Add a solve this month to get on this list."
     gap:
         hidden: "⋯ 1 more|⋯ %number% more"
         reveal: "Show ranks %from%–%to% of %total%"
@@ -15327,7 +15327,7 @@ insights:
     empty:
         title: "Insights start at %count% results"
         text: "{0}You have no solo results with a time yet. Insights compare your results with each puzzle's other solvers and with your own usual pace, so they need a few to work with: add %needed% and this page fills in.|{1}You have 1 solo result with a time. Insights compare your results with each puzzle's other solvers and with your own usual pace, so they need a few to work with: add %needed% and this page fills in.|]1,Inf[You have %count% solo results with a time. Insights compare your results with each puzzle's other solvers and with your own usual pace, so they need a few to work with: add %needed% and this page fills in."
-        add: "Add a time"
+        add: "Add a solve"
     ask:
         label: "Questions this page answers"
         members_only: "members only"
@@ -15673,7 +15673,7 @@ insights:
         question: "How can my insights get sharper?"
         title: "Make your insights sharper"
         action:
-            add: "Add a time"
+            add: "Add a solve"
             results: "Your results"
             settings: "Settings"
         more_results:
@@ -16646,7 +16646,7 @@ sandbox_gate:
     tag: "Test area"
     title: "Welcome to the MySpeedPuzzling sandbox"
     lead: "A playground for trying things out: made-up players, made-up results, and everybody is a member."
-    point_try: "Add times, set up events and rounds, register API apps - break whatever you like."
+    point_try: "Add solves, set up events and rounds, register API apps - break whatever you like."
     point_safe: "Nothing you do here reaches the real MySpeedPuzzling or its players."
     point_mail: "E-mails are real, so sign-in links arrive - their subject starts with [Sandbox]."
     enter: "Enter the sandbox"
@@ -20746,7 +20746,7 @@ event_wizard_backfill:
         help_series: "Your results of the days around the date - MySpeedPuzzling finds the series' date for each one."
         waits: "The event is waiting for an admin's approval. The results you tick are linked once an admin approves the event (usually within a day)."
         none: "None of your results fit this event yet."
-        add_result: "Add a time"
+        add_result: "Add a solve"
         linked_here: "Linked to this event"
         linked_elsewhere: "Linked to %event% now - ticking it moves it here"
         waiting_for: "Linked to %event% once an admin approves it (usually within a day)"
@@ -21601,7 +21601,7 @@ native_app:
         manage_events: "Manage events"
     gate:
         add:
-            title: "Add your puzzle times"
+            title: "Add your solves"
             text: "Sign in to save your solve times, follow your progress and see where you rank."
         profile:
             title: "Your puzzling profile"
@@ -21670,7 +21670,7 @@ native_app:
         someone: "A puzzler"
         suggestions_approved: "%count% of your suggestions were approved"
         suggestions_decided: "%count% of your suggestions were reviewed"
-        followed_time: "%player% added a time: %puzzle%"
+        followed_time: "%player% added a solve: %puzzle%"
         rate_transaction: "Rate your transaction with %player% for %puzzle%"
         title:
             messages: "Messages"
@@ -21776,8 +21776,8 @@ native_app:
                 title: "Never miss a message"
                 text: "Allow notifications and new messages show up right on your phone."
             result_saved:
-                title: "We'll tell you when a friend posts a time"
-                text: "Allow notifications to hear when a puzzler you follow adds a time. You can change it anytime in Notification settings."
+                title: "We'll tell you when a friend adds a solve"
+                text: "Allow notifications to hear when a puzzler you follow adds a solve. You can change it anytime in Notification settings."
         faster_body: "%name% finished in %time% - ahead of your best %yours%"
         faster_body_no_best: "%name% finished in %time%"
         comment_body: "%name%: %text%"
@@ -25895,7 +25895,7 @@ result_page:
         short: "%ppm% PPM"
     next:
         label: "What next"
-        add: "Add another time"
+        add: "Add another solve"
         again: "Solved it again"
         all: "All results"
         edit: "Edit this result"
@@ -26188,8 +26188,8 @@ month_recap:
         mine: "My photos"
         covers: "Pictures of the puzzles"
         use: "Use %count% picture|Use %count% pictures"
-    share: "Share %count% page|Share %count% pages"
-    save: "Save %count% page|Save %count% pages"
+    share: "Share %count% page|Share %count% pages"
+    save: "Save %count% page|Save %count% pages"
     saved: "%count% picture saved to your photos|%count% pictures saved to your photos"
     save_this: "This page"
     loading: "Loading pictures…"
@@ -26199,7 +26199,11 @@ month_recap:
         title: "Your %month% is ready"
         hide: "Hide this card"
         hidden: "Hidden. You can find the month in Statistics any time."
-    from_statistics: "Make pictures of this month to share"
+    share_month: "Share your %month%"
+    # The card leaves Home once the month was shared: where the month stays
+    after:
+        stays: "You can find the month in Statistics any time."
+        done: "%done%. You can find the month in Statistics any time."
     off:
         text: "The card about your finished month stays away, because you hid it three times in a row."
         again: "Show it again"
@@ -29101,10 +29105,10 @@ nothing_here:
     offer_received: "When somebody asks for a puzzle you offer, it's here"
     pairs:
         title: "Your pairs will be here"
-        text: "Add a time with one co-puzzler."
+        text: "Add a solve with one co-puzzler."
     teams:
         title: "Your teams will be here"
-        text: "Add a time with two or more co-puzzlers."
+        text: "Add a solve with two or more co-puzzlers."
     gallery: "Your photos will be here"
     comments:
         title: "Your comments will be here"

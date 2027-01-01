@@ -37,8 +37,9 @@ Words and texts the features fixed on purpose (the reason is in the feature's en
 - **Never "rival"** for the compare feature or "Someone at your speed" (players.md, Compare).
 - **"Someone was faster than you"** in Home's feed and its notification (`home_feed.card.beat_your_time*`, `home_feed.settings.kind.beat_your_time`, `notifications.faster.*`, `native_app.push.title.faster`, `native_app.push.categories.faster.*`, `native_app.push.faster_body*`, `edit_profile.notify_faster`, home-feed.md): neutral, "was
   faster than you on …" - never "defeated" / "beat you" (cs never "porazil": "byl/a rychlejší než ty").
-- **"Add a time"** is the one name of the button that opens the add form (Jan 2026-12-26: Přidat čas, Zeit hinzufügen, Añadir un
-  tiempo, Ajouter un temps, タイムを追加) - never "Add solving", "Add my time"; "Add another time" after a saved one.
+- **"Add a solve"** is the one name of the button that opens the add form, because a relaxed solve has no time (Jan 2027-01-01: Přidat
+  složení, Ergebnis eintragen, Añadir resolución, Ajouter une résolution, 記録を追加); "Add another solve" after a saved one. "Add a
+  time" only where a clock has just stopped (`stopwatch.finish`) or the sentence needs a time (`AddASolveWordTest`).
 - **"Follow"**, never "favorite", for people (Jan 2026-12-26): the button Follow / Following, the filter Following, the page and
   menu "People you follow". One list as before: code, addresses and the API keep `favorite`. Pages of online events never had it.
 - **"Everybody / Only people I choose / Only me"** say who sees a player's own collections and lists (Jan 2026-12-27; de Alle /

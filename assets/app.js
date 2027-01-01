@@ -50,6 +50,7 @@ import { installKeptWords } from './kept_words.js';
 import { installSending } from './sending.js';
 import { installFormSetAside } from './form_set_aside.js';
 import { installActionLists } from './action_list.js';
+import { installDropdownAfterRedraw } from './dropdown_after_redraw.js';
 import { installClearedFilters } from './cleared_filters.js';
 import { installCreateOptionLabels } from './tom_select_create_option.js';
 import { installDefaultOptionBadges } from './tom_select_default_option.js';
@@ -135,6 +136,8 @@ installListSwipe();
 installPhoneMenu();
 // The lists behind ⋯: from the bottom on a phone (action_list.js)
 installActionLists(Dropdown);
+// A button that stayed while its list was redrawn opens the new one (dropdown_after_redraw.js)
+installDropdownAfterRedraw(Dropdown);
 // "Clear all" in an empty place: the focus goes to the list (cleared_filters.js)
 installClearedFilters();
 // Comments and messages not sent yet: what was kept for a day, a signed-out or another account goes (kept_words.js)

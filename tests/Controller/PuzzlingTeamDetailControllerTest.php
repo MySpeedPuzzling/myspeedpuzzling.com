@@ -269,6 +269,6 @@ final class PuzzlingTeamDetailControllerTest extends WebTestCase
      */
     private static function addATime(Crawler $page): Crawler
     {
-        return $page->filterXPath('//a[contains(., "Add a time")][not(ancestor::template)]');
+        return $page->filterXPath('//a[contains(., "Add a solve")][not(ancestor::template)]');
     }
 }

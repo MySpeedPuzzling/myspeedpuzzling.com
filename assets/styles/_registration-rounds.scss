@@ -427,8 +427,9 @@ html.native-keyboard-up .rr-bar-ground::before {
 }
 
 // An event in person: where there is little room (the narrowest phones, large letters) the number has a line of its own, with
-// what it counts. "Spots", "pairs" and "teams" take the same room, so that the numbers stand under each other
-.rr-setting-months--roomy {
+// what it counts. "Spots", "pairs" and "teams" take the same room, so that the numbers stand under each other.
+// The whole card is the container, never the list itself: Chromium loses the list when "Same number" above it goes away
+.rr-choice--roomy {
     container: rr-rounds / inline-size;
 }
 
@@ -687,10 +688,19 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
+.gr-team {
+    margin-top: 1rem;
+}
+
 // The same in the form without an account, where the rounds have a box of their own
 @media (max-width: 767.98px) {
     .gr-rounds .rr-months:last-child {
         margin-bottom: calc(-1.25rem - 1px);
+    }
+
+    // The card of the pair or team stands below the list's line, not over it
+    .gr-team {
+        margin-top: calc(2.25rem + 1px);
     }
 }
 

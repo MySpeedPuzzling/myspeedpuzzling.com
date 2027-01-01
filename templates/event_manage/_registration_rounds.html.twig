@@ -11,7 +11,7 @@
 {% set ahead = rounds|filter(round => round.isAhead) %}
 <section class="mng-form-section">
     {{ include('organizer/_section_head.html.twig', {title: 'round_registration.settings.title'|trans, help: 'round_registration.settings.help'|trans}, with_context: false) }}
-    <div class="mng-card mng-form-card rr-choice{{ refused ? ' is-open' }}" id="registration-rounds">
+    <div class="mng-card mng-form-card rr-choice{{ competition.isOnline ? '' : ' rr-choice--roomy' }}{{ refused ? ' is-open' }}" id="registration-rounds">
         <label class="mng-switch-line">
             {#- A wrong number of places is said under its own round, the switch is not what is wrong -#}
             {{ form_widget(form.registrationByRound, {valid: form.registrationByRound.vars.valid or places_error is not null, label: false, attr: {class: 'rr-choice-input', role: 'switch', 'aria-describedby': 'registration-by-round-help'}}) }}
@@ -68,7 +68,7 @@
                     {% endif %}
                     {% set months = {} %}
                     {% for round in ahead %}{% set months = months|merge({(round.month): months[round.month]|default([])|merge([round])}) %}{% endfor %}
-                    <div class="rr-setting-months{{ competition.isOnline ? '' : ' rr-setting-months--roomy' }}">
+                    <div class="rr-setting-months">
                     {% for month, of_month in months %}
                     {# A long season shows its next two months; the numbers of a folded one are sent like the others #}
                     {% embed '_fold.html.twig' with {fold: {

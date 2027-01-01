@@ -144,10 +144,11 @@
 
             {% if 'brand' in pill_keys %}
                 {% set field %}
+                    {% set logos = brand_logos() %}
                     {% set lines %}
                         <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
                         {% for name, count in this.availableManufacturers %}
-                            <option value="{{ name }}"{{ this.manufacturer == name ? ' selected' }} data-data="{{ {name: name, count: count}|json_encode|e('html_attr') }}">{{ name }} ({{ count }})</option>
+                            <option value="{{ name }}"{{ this.manufacturer == name ? ' selected' }} data-data="{{ {name: name, count: count, logo: logos[name]|default(null)}|json_encode|e('html_attr') }}">{{ name }} ({{ count }})</option>
                         {% endfor %}
                     {% endset %}
                     {{ include('filters/_select.html.twig', {

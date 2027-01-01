@@ -312,8 +312,9 @@ final class CollectionOfATypeTest extends WebTestCase
             ['list' => self::LIST, 'owner' => self::OWNER],
         );
 
+        // + 1: enough puzzles for the filters, so the logos of the brand filter are read, one statement for all brands (GetBrandLogos)
         foreach (array_keys($costs) as $type) {
-            self::assertLessThanOrEqual($few[$type], $this->statementsOfThePage($browser, $type), $type . ' with more puzzles');
+            self::assertLessThanOrEqual($few[$type] + 1, $this->statementsOfThePage($browser, $type), $type . ' with more puzzles');
         }
     }
 

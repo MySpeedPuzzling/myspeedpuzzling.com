@@ -806,6 +806,9 @@ export default class extends Controller {
     populateManufacturers(manufacturerCounts) {
         if (!this.hasManufacturerTarget) return;
 
+        // By the brand's name, of the brands that have one: the rows of the list know no logo
+        const logos = JSON.parse(this.manufacturerTarget.dataset.logos ?? '{}');
+
         // Sort manufacturers by count descending, then alphabetically
         const sorted = Array.from(manufacturerCounts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 
@@ -813,7 +816,7 @@ export default class extends Controller {
             const option = document.createElement('option');
             option.value = manufacturer;
             option.textContent = `${manufacturer} (${count})`;
-            option.dataset.data = JSON.stringify({ name: manufacturer, count });
+            option.dataset.data = JSON.stringify({ name: manufacturer, count, logo: logos[manufacturer] });
             this.manufacturerTarget.appendChild(option);
         });
 
@@ -838,7 +841,7 @@ export default class extends Controller {
         });
     }
 
-    // The shared rows (filter_option_row.js). The page's rows know no logo, so a brand has the sign
+    // The shared rows (filter_option_row.js)
     rowsOf(kind, select) {
         const words = JSON.parse(select.dataset.countWords ?? '{}');
 

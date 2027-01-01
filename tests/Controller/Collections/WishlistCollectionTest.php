@@ -248,11 +248,12 @@ final class WishlistCollectionTest extends WebTestCase
             $this->seedOwned($this->friend, $puzzle);
         }
 
-        self::assertSame($few, $this->statements());
+        // + 1: enough puzzles for the filters, so the logos of the brand filter are read, one statement for all brands (GetBrandLogos)
+        self::assertSame($few + 1, $this->statements());
 
         // Offers, who could lend, the open asks, organizations they follow: four - and none of them on any other list
         $this->database()->update('collection', ['type' => 'ordered'], ['id' => $this->wishes]);
-        self::assertSame($few - 4, $this->statements());
+        self::assertSame($few + 1 - 4, $this->statements());
     }
 
     private function statements(): int

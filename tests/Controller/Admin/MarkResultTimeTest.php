@@ -32,10 +32,12 @@ final class MarkResultTimeTest extends WebTestCase
         $result = $this->resultWindow($browser, SuspiciousTimesFixture::TIME_GROUP_SOLO);
         $link = $result->filter('[data-testid="result-needs-verification"]');
         self::assertSame('modal-frame', $link->attr('data-turbo-frame'));
+        self::assertSame('Needs verification', $link->text());
 
         $window = $browser->request('GET', (string) $link->attr('href'), server: self::FRAME);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('25:00', $window->text());
+        self::assertSame('by Gina Group', $window->filter('[data-testid="whose-time"]')->text());
         $browser->submit($window->selectButton('Needs verification')->form(['mark_result_time_form[note]' => ' Is an hour missing? ']), serverParameters: self::FRAME);
 
         // Back on the result, which says it
@@ -71,6 +73,22 @@ final class MarkResultTimeTest extends WebTestCase
 
         self::assertStringContainsString('The scan raised this time too. The player also reads:', $window->text());
         self::assertGreaterThan(0, $window->filter('.modal-body ul li')->count());
+    }
+
+    /**
+     * Named like on the queue's card: a private member of somebody else's pair is for admins only
+     */
+    public function testAPairIsNamedLikeOnTheQueuesCard(): void
+    {
+        $browser = $this->signedInModerator();
+        $this->connection()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => SuspiciousTimesFixture::PLAYER_FLAGGED]);
+
+        $window = $browser->request('GET', $this->path(SuspiciousTimesFixture::TIME_PARTNERS_PAIR), server: self::FRAME);
+        self::assertSame('Pair: Pat Partner, Private player', $window->filter('[data-testid="whose-time"]')->text());
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $window = $browser->request('GET', $this->path(SuspiciousTimesFixture::TIME_PARTNERS_PAIR), server: self::FRAME);
+        self::assertSame('Pair: Pat Partner, Fay Flagged', $window->filter('[data-testid="whose-time"]')->text());
     }
 
     public function testOnlyWhoDecidesAboutTimesSeesItAndNotOnATimeOfTheirOwn(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Admin\SuspiciousTimes;
 
+use SpeedPuzzling\Web\Entity\SuspiciousTimeCase;
 use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeAlreadyMarkedSuspicious;
@@ -12,6 +13,8 @@ use SpeedPuzzling\Web\FormData\MarkResultTimeFormData;
 use SpeedPuzzling\Web\FormType\MarkResultTimeFormType;
 use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspiciousDirectly;
 use SpeedPuzzling\Web\Query\GetPuzzleResultDetail;
+use SpeedPuzzling\Web\Query\GetSuspiciousTimeCaseDetail;
+use SpeedPuzzling\Web\Query\GetSuspiciousTimeEvidence;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
@@ -39,6 +42,8 @@ final class MarkResultTimeController extends AbstractController
 {
     public function __construct(
         private readonly GetPuzzleResultDetail $getPuzzleResultDetail,
+        private readonly GetSuspiciousTimeCaseDetail $getSuspiciousTimeCaseDetail,
+        private readonly GetSuspiciousTimeEvidence $getSuspiciousTimeEvidence,
         private readonly PuzzleSolvingTimeRepository $puzzleSolvingTimeRepository,
         private readonly SuspiciousTimeCaseRepository $suspiciousTimeCaseRepository,
         private readonly PlayerRepository $playerRepository,
@@ -60,7 +65,7 @@ final class MarkResultTimeController extends AbstractController
 
         // Only a result there is a window for (not a private player's, not a relay) - 404. The moderator's own block does not
         // count here, as in the whole admin area (HiddenPlayers)
-        $this->getPuzzleResultDetail->byTimeId($timeId, $profile->playerId);
+        $result = $this->getPuzzleResultDetail->byTimeId($timeId, $profile->playerId);
         $time = $this->puzzleSolvingTimeRepository->get($timeId);
         TimeVerificationPrivacy::assertShownTo($this->playerRepository->get($profile->playerId), $time);
 
@@ -88,7 +93,7 @@ final class MarkResultTimeController extends AbstractController
             if ($error === null) {
                 // In the window the result says it itself - a flash would wait for the next page
                 if ($inModal === false) {
-                    $this->addFlash('success', 'Marked as needing verification. The time no longer counts; the player is told with the next run.');
+                    $this->addFlash('success', 'Marked as needing verification. The time no longer counts. The player sees a notice about it within 12 hours.');
                 }
 
                 return $backToResult;
@@ -101,13 +106,27 @@ final class MarkResultTimeController extends AbstractController
 
         return $this->render($inModal ? 'admin/suspicious_times/_mark_result_modal.html.twig' : 'admin/suspicious_times/mark_result.html.twig', [
             'mark_form' => $form,
+            'result' => $result,
+            'members' => $this->getSuspiciousTimeCaseDetail->membersOf($timeId, $profile->isAdmin),
             'time' => $time,
             'case' => $case,
             // The reasons of a case the scan raised about this very entry go to the player with the mark
             'reasons_shown' => $case !== null && $case->isPending() && $case->fingerprint === $fingerprint
-                ? array_values(array_filter($case->reasons(), static fn (SuspiciousTimeReason $reason): bool => $reason->code->isShownToPlayer()))
+                ? $this->reasonsShown($case)
                 : [],
         ]);
+    }
+
+    /**
+     * As on the queue's card: without a puzzle that became secret after the reason was found
+     *
+     * @return list<SuspiciousTimeReason>
+     */
+    private function reasonsShown(SuspiciousTimeCase $case): array
+    {
+        $reasons = $this->getSuspiciousTimeEvidence->withoutUnnameable(['shown' => $case->reasons()])['shown'] ?? [];
+
+        return array_values(array_filter($reasons, static fn (SuspiciousTimeReason $reason): bool => $reason->code->isShownToPlayer()));
     }
 
     /**

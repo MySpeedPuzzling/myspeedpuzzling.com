@@ -11,7 +11,8 @@
       - edit (bool): the edit form
       - gallery (bool): "Add to gallery"
       - report (bool): somebody else's words
-      - verify (bool): "Needs verification", for whoever decides about times (suspicious-time-review.md "On the result itself")
+      - verify (bool): "Needs verification", for whoever decides about times, in English like their queue
+        (suspicious-time-review.md "On the result itself")
 #}
 {% if link|default(false) or share|default(false) or edit|default(false) or gallery|default(false) or report|default(false) or verify|default(false) %}
 <div class="dropdown pr-menu">
@@ -36,7 +37,7 @@
         {% if verify|default(false) %}
             {% if link|default(false) or share|default(false) or edit|default(false) or gallery|default(false) or report|default(false) %}<li><hr class="dropdown-divider"></li>{% endif %}
             <li><h6 class="dropdown-header">{{ 'puzzle_detail.moderation.heading'|trans }}</h6></li>
-            <li><a class="dropdown-item" href="{{ path('admin_time_verification_mark_result', {timeId: attempt.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="result-needs-verification">{{ include('action_list/_line.html.twig', {icon: 'wait', label: 'badge.suspicious'|trans}, with_context = false) }}</a></li>
+            <li><a class="dropdown-item" href="{{ path('admin_time_verification_mark_result', {timeId: attempt.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="result-needs-verification">{{ include('action_list/_line.html.twig', {icon: 'wait', label: 'Needs verification'}, with_context = false) }}</a></li>
         {% endif %}
     </ul>
 </div>

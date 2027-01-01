@@ -558,7 +558,7 @@ explains how a flag got there. The whole schema is one migration.
 04:19 runs after the 01:34 prediction backfill and `detect-duplicate-results` (04:14), and before
 `plan-result-review-emails` (04:29), so the morning run's notices go into that day's e-mail. 16:19 runs after the 13:34
 backfill; its notices reach players by the banner straight away and by e-mail the next morning. The command
-dispatches messages only; one failing case never rolls back the run (the duplicate detection's pattern). Measured on
+dispatches messages only ("within 12 hours" in the moderators' texts is this interval); one failing case never rolls back the run (the duplicate detection's pattern). Measured on
 the production copy: first run 14 s, an immediate second run 2 s (it re-checks only the recent `no_data` times), a
 version bump 19 s; peak memory 76 MB.
 

@@ -1,9 +1,8 @@
 # The iPad app (apps 1.6.0) - plan
 
 Until 1.5.0 the iPhone app was iPhone only on purpose; an iPad shows it in a phone-sized window. From 1.6.0 it is an iPad app: every window
-size, both ways up. Same shell, same website, same five places. Seen so far: the bars and the start on GitHub's iPad simulators, without the
-site. No page of ours was seen on an iPad yet: that stands under "To walk", and until then a sentence marked **(walk)** is what Apple's
-documentation says, not what we saw.
+size, both ways up. Same shell, same website, same five places. Walked on simulators on 2027-01-01 ("Walked" below); nobody held one with the
+app in the hand yet. A sentence marked **(walk)** is what Apple's documentation says, not what we saw.
 
 **One-way door.** Apple takes no update that runs on fewer devices than the version in the store
 ([QA1623](https://developer.apple.com/library/archive/qa/qa1623/_index.html), an old note, but the only source). So the door closes when the first
@@ -40,7 +39,7 @@ version with the iPad is **released**. A TestFlight build is not that: builds up
 
 - **Never a popover without a source.** `SharePopover` is the only place that makes a share sheet and it cannot be made without a place;
   `ios/check-popovers.sh` fails the build when another file makes one, an action sheet or a popover. The rest is safe by kind: alerts, page sheets
-  (Hotwire, the Verify page, Safari), the menu behind ⋯ (it grows from its button), WebKit's own file and photo picker, the system's sign-in,
+  (Hotwire, the Verify page, Safari), the list behind ⋯ (on an iPad it is the page's own), WebKit's own file and photo picker, the system's sign-in,
   purchase, "manage subscription" and rating windows (each gets our window or scene).
 - **The bars' room** (`GlassTabBar`, `TabBarContrast`): nothing is kept free at the bottom while the tabs stand at the top (`TabsPlace`).
 - **The strip at the top**: ☰ and the logo left, the five tabs in the middle (about 415 points in English, 465 in German), Search, Messages
@@ -75,6 +74,18 @@ Changes of the look, **not made, for Jan**:
 - Sign in and Create an account at 744 points: the form stands at the left with an empty third beside it. Better in the middle.
 - Two wide buttons: "Add a time" on a puzzle's page at 744 (515 points), "Competition result" in the form of a result (712 at 744, 663 at 1180).
 - The small print under the MSP Rating runs over the whole page (about 165 letters a line at 1180). The website has the same.
+
+## Walked
+
+On 2027-01-01 with iPadOS 27.2 on simulators, in English, test data: mini and 13" both ways up, light and dark, signed in and as a guest; the 11" Air
+signed out both ways up. With letters at 165 and 200 % the mini and the Air upright: a puzzle's times and forecast, Records, Notifications.
+
+- Repaired on the website: a page left while it was still loading could come up as another page (#2549), and with large letters medals, lines and the forecast's bubble were cut, because **an iPad enlarges only line heights
+  without a unit** (native-chrome.md "Large letters"): look at an iPad, Chrome and the iPhone do not show it.
+- **Back after turning**: no flash of the old page; the page is empty for 0.3 to 0.4 s, because the picture of the other width is taken away.
+- Notifications open where they were left, as on the phone. In a second walk of the same page the picture "top" is not its top.
+
+Still open: everything marked **by hand** below, iPadOS 26 and 17, German, VoiceOver.
 
 ## To walk
 

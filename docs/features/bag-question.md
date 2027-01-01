@@ -19,7 +19,8 @@ Behind the switch `BAG_QUESTION` (`feature_flags.md`), admins first.
 
 - **No answer = the whole**, as it always was. **"One bag" is never saved as the whole**: without a letter the form comes back
   with "Tap your bag.", also when the switch went off in the meantime.
-- A new bag needs what is printed on it (or one word for its picture), its pieces and a photo. The photo becomes its picture.
+- A new bag needs what is printed on it (or one word for its picture), its pieces and a photo. The photo becomes its picture, which
+  everybody sees: one line under the photo says so, only while a new bag is chosen (`data-bag-photo`), the same on both forms.
 - A mark that exists already picks that bag, in the browser and on the server: no second C.
 - **How many bags there are is known only when the pieces of the known ones add up to the whole** (`BagQuestion::inside()`).
   Until then: "3 bags solved", no bar, no "All bags solved!", and "Not here? Add this bag" is offered.

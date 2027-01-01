@@ -31,6 +31,21 @@ paths:
   - "templates/puzzle/_box_card.html.twig"
   - "tests/Component/PuzzleSearchBoxesTest.php"
   - "tests/**/WholeBoxTest.php"
+  - "src/Services/AddFormBags.php"
+  - "src/Services/BagQuestionFeature.php"
+  - "src/Controller/BagQuestionController.php"
+  - "src/Results/*Bag*.php"
+  - "src/Value/PuzzleBagName.php"
+  - "src/Services/ResultPhotos/PhotoForNewBag.php"
+  - "src/Query/GetWholeOfBag.php"
+  - "templates/bag_question/**"
+  - "assets/controllers/bag_question_controller.js"
+  - "assets/picked_bag.js"
+  - "assets/styles/_bag-question.scss"
+  - "tests/**/*BagQuestion*"
+  - "tests/**/PuzzleBagNameTest.php"
+  - "tests/bag-question-harness.mjs"
+  - "docs/features/bag-question.md"
 ---
 
 # Multi-box: one box, several puzzles
@@ -105,3 +120,18 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 - **The picture of a box** (`puzzle_box.image`) is its own file and changes only through `ChangePuzzleBoxPicture`; a puzzle's
   picture is never touched by it. It shows every puzzle inside, so with one of them hidden the box has no picture and no
   "We know 3 of the 4" - both come from `GetPuzzleBoxes`, never from the row. Say `inside` only together with `missing`.
+
+## "What did you solve?" - a puzzle that comes in bags
+
+The result form (add and edit) asks it from 6,000 pieces; design of record `docs/features/bag-question.md`, switch `BAG_QUESTION`.
+
+- **A bag is an ordinary puzzle** in the box of the whole. `AddFormBags` puts it into the request before the Symfony form is built, so
+  `PuzzleAddFormType`, the checks and the handlers know nothing of bags. Never add a bag case to a handler.
+- **"One bag" is never saved as the whole**, also with the switch off; no answer = the whole, as it always was.
+- **The server decides again whether a puzzle is asked about** (`BagQuestions`): without it a sent form could add a "bag" to any puzzle.
+- **How many bags there are is said only when their pieces add up to the whole** (`BagQuestion::inside()` is null until then).
+- A secret bag, or one with a hidden picture, is not among the tiles and is refused by its id too.
+- Edit time sends the id of the new bag (`bag_puzzle_id`): sent twice, it is added once.
+- A new bag needs a photo. The star on the photo's label and the line that everybody sees it (`data-bag-photo`) come and go together in
+  `markPhoto()`. The form has two places for the question, and the empty one must not touch them.
+- A script of the form that judges pieces or the puzzle asks `picked_bag.js`, not the form's puzzle field.

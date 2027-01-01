@@ -53,6 +53,7 @@ document.body.innerHTML = `
         <input data-time-form-autocomplete-target="puzzle" value="${WHOLE}">
         <div id="picker" data-controller="bag-question" data-bag-question-url-value="/en/bag-question/__PUZZLE__" data-bag-question-min-pieces-value="6000"></div>
         <label for="form_finishedPuzzlesPhoto"><span class="field-label-text">Photo</span> <span class="field-optional">optional</span></label>
+        <p data-bag-photo hidden>Your photo becomes the bag's picture for everybody.</p>
     </form>`;
 
 const asked = [];
@@ -79,6 +80,7 @@ const state = () => ({
     here: target('here').hidden ? null : target('here').textContent,
     newFields: !target('newFields').classList.contains('d-none'),
     photoNeeded: find('label[for$="_finishedPuzzlesPhoto"]').classList.contains('required'),
+    photoWords: !find('[data-bag-photo]').hidden,
     mistake: find('.invalid-feedback') !== null,
 });
 const pick = (name, value) => { find(`[name="${name}"][value="${value}"]`).click(); return state(); };

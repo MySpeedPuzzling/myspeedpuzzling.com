@@ -1124,3 +1124,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Names are typed, not picked** (ours): a list of players would promise that the other person gets the result too, and nobody is told.
 - **The quiet button:** on this page matching the puzzle stays the main thing to do, so "Add a solve" has an outline.
 - **Turned down:** Edit and Delete at solves from a spreadsheet (the next reading of the file would bring the old ones back).
+
+## "What did you solve?" for a puzzle in bags (1 January 2027, for admins first)
+
+- **What:** under a puzzle from 6,000 pieces the form asks "The whole puzzle" or "One bag". The known bags are tiles with what is printed
+  on them, the picked one shows its picture and pieces, and "Not here? Add this bag" stands below. How it works:
+  [bag-question.md](../../features/bag-question.md).
+- **The problem:** an evening with one bag was saved as a time for the whole puzzle, because the form had no place for it.
+- **Asked only where it can matter:** a smaller puzzle hardly ever comes in bags, and everybody else's form stays as it was.
+- **Nothing is chosen beforehand, and no answer means the whole:** whoever does not care saves as before. Somebody in the middle of their bags
+  gets "One bag", since that is what they came for. In Edit time never: a saved result stays what it is.
+- **"One bag" without a letter is refused:** saved as the whole, it would be the very mistake the question is there for.
+- **Tiles, not a list:** the letter is on the bag in the player's hand. They are the tiles of the boxes, with the same check for solved ones.
+- **A solved bag is no warning:** one quiet line says it, and where to tap if it was another one. Solving a bag again is normal.
+- **"3 of 10 bags" only when it is true:** until the known bags add up to the whole, it says "3 bags solved", without a bar or "All bags solved!".
+- **A new bag asks for two things and a photo:** without a picture nobody could tell it from the others. Under the photo stands that everybody
+  will see it, because "Show to others" beside it is about the result's photos only. The same words on the add form and in Edit time.
+- **After saving, the next bag is the one button:** it takes the place of "Add another solve", which would mean the same.
+- **Turned down:** two buttons under a solved bag ("Again" / "Another one"), since the tiles above do it already; a grey box for the missing
+  photo, where every other field has a red line.

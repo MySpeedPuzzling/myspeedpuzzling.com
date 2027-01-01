@@ -46,7 +46,7 @@ final class BagQuestionTest extends WebTestCase
         $browser = $this->browser(null);
         $this->bags();
         $page = $browser->request('GET', self::ADD);
-        self::assertCount(0, $page->filter('[data-testid="bag-question"], [data-controller="bag-question"], label[for$="_finishedPuzzlesPhoto"] .field-star'));
+        self::assertCount(0, $page->filter('[data-testid="bag-question"], [data-controller="bag-question"], label[for$="_finishedPuzzlesPhoto"] .field-star, [data-bag-photo]'));
         $browser->request('GET', '/en/bag-question/' . self::WHOLE);
         self::assertResponseStatusCodeSame(204);
 
@@ -54,6 +54,7 @@ final class BagQuestionTest extends WebTestCase
         $asked = $browser->request('GET', self::ADD);
         self::assertCount(1, $asked->filter('[data-testid="bag-question"]'));
         self::assertGreaterThan(0, $asked->filter('label[for$="_finishedPuzzlesPhoto"] .field-star')->count(), 'the star a new bag needs');
+        self::assertNotNull($asked->filter('[data-bag-photo]')->attr('hidden'), 'who sees the photo is said with a new bag only');
     }
 
     public function testOnlyABigPuzzleWithoutABoxOfOtherPuzzlesIsAskedAbout(): void
@@ -253,6 +254,7 @@ final class BagQuestionTest extends WebTestCase
         $page = $browser->request('GET', '/en/edit-time/' . $timeId);
         self::assertCount(1, $page->filter('[data-testid="bag-question"]'));
         self::assertCount(0, $page->filter('input[name="bag_answer"][checked], .bag-question__hint'), 'an edited result stays what it is');
+        self::assertCount(1, $page->filter('[data-bag-photo][hidden]'));
 
         // A new bag needs a picture, the result has none
         $results = $this->results();

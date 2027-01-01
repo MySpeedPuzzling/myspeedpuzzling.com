@@ -210,6 +210,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] A player without a membership who came by an event's link (`?event_collection=`) can lose the box to tick on the one row an action
   answers with: the answer does not know the page's address
 
+## "What did you solve?" on a puzzle in bags (`docs/features/bag-question.md`, 2027-01-01)
+
+- [ ] Walk it in both apps, then `BAG_QUESTION=everybody` and its row in `feature_flags.md`.
+- [ ] Results saved on a whole puzzle that were one bag: their players can move them in Edit time; nobody has told them yet.
+
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
 
 - [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words

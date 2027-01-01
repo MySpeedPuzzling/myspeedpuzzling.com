@@ -14,7 +14,7 @@ use Symfony\Component\Process\Process;
  */
 final class BagQuestionScriptTest extends TestCase
 {
-    private const array START = ['bag' => null, 'pieces' => null, 'row' => null, 'again' => null, 'here' => null, 'newFields' => false, 'photoNeeded' => false, 'mistake' => true];
+    private const array START = ['bag' => null, 'pieces' => null, 'row' => null, 'again' => null, 'here' => null, 'newFields' => false, 'photoNeeded' => false, 'photoWords' => false, 'mistake' => true];
 
     public function testTheFormFollowsTheAnswer(): void
     {
@@ -30,7 +30,7 @@ final class BagQuestionScriptTest extends TestCase
         self::assertSame([...self::START, 'bag' => 'new', 'pieces' => 3000], $facts['oneBag'], 'not said which: never judged as the whole');
         $solved = [...self::START, 'bag' => 'id-a', 'pieces' => 3000, 'row' => ['Bag A', '3000 pieces', 'a.jpg'], 'again' => 'You solved Bag A already.', 'mistake' => false];
         self::assertSame($solved, $facts['solvedBag']);
-        self::assertSame([...self::START, 'bag' => 'new', 'pieces' => 3000, 'newFields' => true, 'photoNeeded' => true, 'mistake' => false], $facts['newBag']);
+        self::assertSame([...self::START, 'bag' => 'new', 'pieces' => 3000, 'newFields' => true, 'photoNeeded' => true, 'photoWords' => true, 'mistake' => false], $facts['newBag']);
         self::assertSame($facts['newBag'], $facts['newBagWithTheOtherPlace']);
         self::assertSame([...self::START, 'bag' => 'id-c', 'pieces' => 2500, 'row' => ['Bag C', '2500 pieces', null], 'here' => 'Bag C is here already.', 'mistake' => false], $facts['typedKnown']);
         self::assertSame([...self::START, 'newFields' => true, 'mistake' => false], $facts['whole'], 'the whole needs no photo');

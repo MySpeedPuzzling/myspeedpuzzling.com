@@ -113,7 +113,7 @@ export default class extends Controller {
         }
     }
 
-    /** Only a new bag needs a picture: its label has both marks, the class picks the star (form/_label.html.twig) */
+    /** Only a new bag needs a picture, which everybody sees: the label has both marks, the class picks the star (form/_label.html.twig) */
     markPhoto(needed) {
         // The form has two places for the question, the empty one has no say
         if (this.askedFor() === '') {
@@ -121,6 +121,7 @@ export default class extends Controller {
         }
 
         this.form?.querySelectorAll('label[for$="_finishedPuzzlesPhoto"]').forEach((label) => label.classList.toggle('required', needed));
+        this.form?.querySelectorAll('[data-bag-photo]').forEach((words) => { words.hidden = !needed; });
     }
 
     askedFor() {

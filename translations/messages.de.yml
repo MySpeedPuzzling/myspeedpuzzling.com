@@ -13950,6 +13950,13 @@ online_rounds:
             help: "Wie die Prüfung ein fertiges Puzzle mit einer Lücke behandelt."
             complete_required: "Ein vollständiges Puzzle ist Pflicht"
             penalty_5s: "5 Sekunden Zuschlag für jedes fehlende Teil"
+        calls:
+            label: "Kameras der anderen beim Puzzeln"
+            help: "Gilt, wenn Live-Video und „Teilnehmer sehen sich gegenseitig“ an sind. Alle werden vor dem Start gefragt. Wer Nein sagt, ist beim Puzzeln nur für die Moderatoren zu sehen."
+            locked: "Die Runde hat begonnen: Du kannst nur noch wählen, was gleich viel oder weniger zeigt."
+            nobody: "Niemand sieht sie"
+            second_screen: "Nur auf einem zweiten Bildschirm"
+            everywhere: "Auch auf dem filmenden Handy"
         video:
             title: "Live-Video"
             is_off: "Aus"

@@ -13950,6 +13950,13 @@ online_rounds:
             help: "Qué hace la revisión con un puzzle terminado que tiene algún hueco."
             complete_required: "Se exige el puzzle completo"
             penalty_5s: "Se suman 5 segundos por cada pieza que falta"
+        calls:
+            label: "Las cámaras de los demás durante el puzzle"
+            help: "Cuenta si el vídeo en directo y «Los participantes se ven entre sí» están activados. Preguntamos a cada participante antes de la salida. A quien diga que no, solo lo ven los moderadores mientras hace el puzzle."
+            locked: "La ronda ya ha empezado: solo puedes elegir lo que muestre lo mismo o menos."
+            nobody: "Nadie las ve"
+            second_screen: "Solo en una segunda pantalla"
+            everywhere: "También en el móvil que graba"
         video:
             title: "Vídeo en directo"
             is_off: "Desactivado"

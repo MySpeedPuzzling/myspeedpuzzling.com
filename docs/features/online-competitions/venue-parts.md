@@ -4518,6 +4518,8 @@ is decided; `DuplicatedOnlineRoundTest` fails for a new column until it is in `c
 | `publishes_itself`, `unofficial_days` | same | settings of the round |
 | `asks_ready` | same | the "I'm ready" step on or off (`ready-step.md`) |
 | `extra_minutes` | same | extra time after the limit (`extra-time.md`) |
+| `calls_while_puzzling` | same | the others' cameras while people puzzle (`call-while-puzzling.md`) |
+| `calls_while_puzzling_since` | its own | the moment of the copy: everybody is asked anew |
 | `detection_mode`, `unfinished_measure`, `missing_piece_rule` | same | settings of the round |
 | `video_enabled`, `participants_see_each_other`, `studio_enabled`, `recording_enabled` | same | who sees whom |
 | `join_closes` | same | a preference; it counts once the copy has a join link |

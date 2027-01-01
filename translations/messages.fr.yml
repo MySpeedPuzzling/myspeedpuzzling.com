@@ -13945,6 +13945,13 @@ online_rounds:
             help: "Comment la vérification traite un puzzle terminé auquel il manque des pièces."
             complete_required: "Un puzzle complet est exigé"
             penalty_5s: "5 secondes ajoutées par pièce manquante"
+        calls:
+            label: "Les caméras des autres pendant le puzzle"
+            help: "Compte si la vidéo en direct et « Les participants se voient entre eux » sont activés. Chaque participant est interrogé avant le départ. Si quelqu'un dit non, seuls les modérateurs le voient pendant qu'il fait son puzzle."
+            locked: "La manche a commencé : vous pouvez seulement choisir ce qui montre autant ou moins."
+            nobody: "Personne ne les voit"
+            second_screen: "Seulement sur un deuxième écran"
+            everywhere: "Aussi sur le téléphone qui filme"
         video:
             title: "Vidéo en direct"
             is_off: "Désactivée"

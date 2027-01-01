@@ -1,8 +1,34 @@
 # The puzzlers' call: pictures of others while puzzling
 
-**State: the rules exist, no page of a round uses them yet.** They run on our measuring page only (`/admin/call`,
-`docs/features/feature_flags.md`), step "Our own rules on a thin line". Later parts add who may see whom, the consent and
-the pages.
+**State: the rules exist and the server knows who may be shown, no page of a round shows it yet.** The rules run on our measuring page only (`/admin/call`,
+`docs/features/feature_flags.md`), step "Our own rules on a thin line". Later parts add the pages.
+
+## Who is shown (the server decides)
+
+**The setting** `online_round.calls_while_puzzling`: `nobody` (every older round), `second_screen`, `everywhere`
+(`OnlineCallsWhilePuzzling`; feature_flags.md "ONLINE_CALLS_WHILE_PUZZLING"). Only with the camera, live video and "Participants
+see each other", else it falls back to nobody. From the round's start until a Reset it only goes down
+(`OnlineCallsWhilePuzzlingLocked`), because people are asked before the start. The phones read it as
+`round.settings.callsWhilePuzzling` and `callsSinceMs`, both only when it is on, so other rounds keep their settings hash.
+
+**The answer** is a mark in `consent.given`: `{"puzzlers": true|false, "since": callsSinceMs}`, read by `OnlineCallsAnswers`
+into the people directory.
+- No answer = no. A yes counts only if it is newer than every no on the phone's clock and did not reach the server before one.
+- `calls_while_puzzling_since` is the moment it was turned on without a break since. A Reset keeps the answers; off and on
+  again asks everybody anew (another `since`); second screen to everywhere asks nobody, the same people are shown.
+- A pair or team has one answer. Somebody of it withdrew their media consent or is banned: the camera is not shown, and nobody
+  is told who (`callsShown: false`, never a reason).
+- Taking it back is signalled at once (`online.people`) and never refused for a full entry. A yes sends nothing: the pages
+  learn it at their next read, else 150 answers would make 150 pages read 150 times.
+
+**The people answer** marks with `whilePuzzling` whose camera a page may show while people puzzle: the own pair or team, and who
+said yes **and** is on the strip by its own rules (this round only, no block either way, not solving another round). Never whose
+camera stays off (solved in advance, a round without the box picture).
+
+**Without a yes only the hosts see somebody while they puzzle** - the page promises exactly that. So in a round with the
+setting they are missing from the strip (also of those who have finished), the Lounge's wall, the hosts' preview of it, the
+Broadcast's Live scene and its count of cameras, even if they agreed to the Broadcast. Before the start and after their Done they
+are seen as in every round.
 
 ## Which pictures (`assets/online/call_plan.js`)
 

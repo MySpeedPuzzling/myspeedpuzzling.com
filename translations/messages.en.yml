@@ -14203,6 +14203,13 @@ online_rounds:
             help: "What the review does with a finished puzzle that has a gap."
             complete_required: "A complete puzzle is required"
             penalty_5s: "5 seconds added for every missing piece"
+        calls:
+            label: "Cameras of the others while puzzling"
+            help: "Counts when live video and “Participants see each other” are on. Every puzzler is asked before the start. Whoever says no is seen by the hosts only while they puzzle."
+            locked: "The round has started: you can only choose what shows the same or less."
+            nobody: "Nobody sees them"
+            second_screen: "Only on a second screen"
+            everywhere: "On the filming phone too"
         video:
             title: "Live video"
             is_off: "Off"

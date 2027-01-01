@@ -33,14 +33,14 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
     private const array COPIED = [
         'camera_mode', 'confirmation', 'publishes_itself', 'asks_ready', 'unofficial_days', 'join_closes', 'detection_mode',
         'video_enabled', 'participants_see_each_other', 'studio_enabled', 'recording_enabled', 'unfinished_measure',
-        'missing_piece_rule', 'advance_access', 'advance_limit', 'advance_after_days', 'extra_minutes',
+        'missing_piece_rule', 'advance_access', 'advance_limit', 'advance_after_days', 'extra_minutes', 'calls_while_puzzling',
     ];
 
     /** Follows from what is copied: true when the copy allows it, whatever the first event once did */
     private const array WORKED_OUT = ['advance_ever_allowed'];
 
     /** The copy has its own */
-    private const array ITS_OWN = ['id', 'round_id', 'enabled_at', 'enabled_by_id', 'advance_token', 'advance_from'];
+    private const array ITS_OWN = ['id', 'round_id', 'enabled_at', 'enabled_by_id', 'advance_token', 'advance_from', 'calls_while_puzzling_since'];
 
     /** It belongs to the one event: back to nothing */
     private const array LEFT_BEHIND = ['join_open' => false, 'youtube_url' => null, 'reference_image' => null];
@@ -84,7 +84,7 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
         // Every column away from its default, so a forgotten one shows
         $this->database->executeStatement(
             "UPDATE online_round SET camera_mode = 'required', confirmation = 'automatic', publishes_itself = true, asks_ready = false, unofficial_days = 21, extra_minutes = 15,
-                join_open = true, join_closes = 'round_end', detection_mode = 'shadow', video_enabled = true, participants_see_each_other = true,
+                join_open = true, join_closes = 'round_end', detection_mode = 'shadow', video_enabled = true, participants_see_each_other = true, calls_while_puzzling = 'second_screen', calls_while_puzzling_since = '2026-01-01 10:00:00',
                 studio_enabled = true, recording_enabled = true, unfinished_measure = 'placed', missing_piece_rule = 'penalty_5s',
                 advance_access = 'link', advance_limit = 12, advance_after_days = 7, advance_ever_allowed = true, advance_token = 'TheAddressOfTheFirst', advance_from = '2031-04-28',
                 youtube_url = 'https://www.youtube.com/watch?v=first', reference_image = 'private/reference/first.jpg'

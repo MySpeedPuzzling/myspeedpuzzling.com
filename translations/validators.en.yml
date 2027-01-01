@@ -8,6 +8,7 @@ registration_privacy_tick_without_text: "Add your text or a link first. There is
 competition_duration_too_long: "The event cannot be longer than %limit% days. Please enter the actual event dates."
 competition_round_badge_color_invalid: "Enter a colour like #1e88e5, or leave it empty for an automatic one."
 competition_round_reveal_delay_range: "Enter whole minutes from {{ min }} to {{ max }}."
+online_round_calls_locked: "The round has started and the puzzlers were asked before it. You can only choose what shows the same or less. Nothing was saved."
 finished_at_required_for_speed: "Date completed is required for speed puzzling."
 duplicate_puzzle_or_url_required: "Please select a duplicate puzzle or enter a puzzle URL."
 ean_invalid: "\"%code%\" is not a valid EAN or UPC code. Copy the digits under the barcode on the box - one code per field."

@@ -13949,6 +13949,13 @@ online_rounds:
             help: "Co kontrola udělá s dokončeným puzzle, ve kterém chybí dílek."
             complete_required: "Puzzle musí být kompletní"
             penalty_5s: "Za každý chybějící dílek se přičte 5 sekund"
+        calls:
+            label: "Kamery ostatních při puzzlení"
+            help: "Platí, když je zapnuté živé video a „Účastníci se vidí navzájem“. Každého se před startem zeptáme. Kdo řekne ne, toho při puzzlení vidí jen moderátoři."
+            locked: "Kolo už začalo: vybrat jde jen to, co ukazuje stejně nebo méně."
+            nobody: "Nikdo je nevidí"
+            second_screen: "Jen na druhé obrazovce"
+            everywhere: "I na telefonu, který natáčí"
         video:
             title: "Živé video"
             is_off: "Vypnuto"

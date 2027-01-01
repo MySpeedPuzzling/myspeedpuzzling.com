@@ -40,6 +40,8 @@ final readonly class OnlineParticipantSettings
         public bool $asksReady = true,
         public null|int $extraMinutes = null,
         public bool $hall = false,
+        public OnlineCallsWhilePuzzling $callsWhilePuzzling = OnlineCallsWhilePuzzling::Nobody,
+        public null|int $callsSinceMs = null,
     ) {
     }
 
@@ -61,6 +63,8 @@ final readonly class OnlineParticipantSettings
             asksReady: $onlineRound->asksReady,
             extraMinutes: $onlineRound->extraMinutes,
             hall: $onlineRound->hostsCanBeHeard(),
+            callsWhilePuzzling: $onlineRound->callsWhilePuzzling,
+            callsSinceMs: $onlineRound->callsWhilePuzzlingSince === null ? null : RoundClock::milliseconds($onlineRound->callsWhilePuzzlingSince),
         );
     }
 
@@ -69,7 +73,7 @@ final readonly class OnlineParticipantSettings
      * + review, `asksReady` only when it is off (ready-step.md: every round of before keeps its array and hash, a phone
      * reads a missing key as on)
      *
-     * @return array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false, extraMinutes?: int, hall?: true}
+     * @return array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool, asksReady?: false, extraMinutes?: int, hall?: true, callsWhilePuzzling?: string, callsSinceMs?: null|int}
      */
     public function toArray(): array
     {
@@ -99,6 +103,13 @@ final readonly class OnlineParticipantSettings
         // the hall is `video`, that array and hash stay
         if ($this->hall && !$this->video) {
             $settings['hall'] = true;
+        }
+
+        // The others' cameras while people puzzle (call-while-puzzling.md) - only when on: `second_screen` or `everywhere`,
+        // and since when: what a participant answered before that moment is asked again (`consent.given` names it)
+        if ($this->callsWhilePuzzling !== OnlineCallsWhilePuzzling::Nobody) {
+            $settings['callsWhilePuzzling'] = $this->callsWhilePuzzling->value;
+            $settings['callsSinceMs'] = $this->callsSinceMs;
         }
 
         return $settings;

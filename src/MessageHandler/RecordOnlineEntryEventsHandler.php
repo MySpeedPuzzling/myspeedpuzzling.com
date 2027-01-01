@@ -21,9 +21,11 @@ use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\PlanOnlineTimelapseRender;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Query\GetLatestOnlineEntryEventMoment;
 use SpeedPuzzling\Web\Query\GetOnlineEntryUsage;
+use SpeedPuzzling\Web\Query\OnlineCallsAnswers;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
@@ -34,6 +36,7 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryLiveSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineAutoReadyRule;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
@@ -73,7 +76,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   `media.uploaded` → the media's upload moment and manifest, then VerifyOnlineMedia after the commit;
  *   `finish.button` / `timeup.pieces` in a round that confirms automatically (join-link.md §3.2) → AutoConfirmOnlineFinish
  *   after the commit, delayed past the tap's undo window (OnlineAutoConfirmTiming::DELAY_MS) - once per entry and batch;
- *   its handler decides everything again under the participants lock.
+ *   its handler decides everything again under the participants lock;
+ *   `consent.given` that takes back being seen while puzzling (call-while-puzzling.md) → the event's pages read the people again.
  *
  * - every device of a pairing is marked seen with its batch; an entry with such devices, or of a pair/team, whose finish,
  *   pieces at time-up or roles changed is named in the answer (`signalEntries`) - the controller tells its other devices after the commit; a round whose live
@@ -102,6 +106,7 @@ readonly final class RecordOnlineEntryEventsHandler
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private OnlineTimelapseSettings $onlineTimelapseSettings,
+        private OnlinePeopleDirectory $onlinePeopleDirectory,
     ) {
     }
 
@@ -176,6 +181,7 @@ readonly final class RecordOnlineEntryEventsHandler
         /** @var array<string, true> $unpaired online entry id => its devices were told apart in this batch */
         $unpaired = [];
         $now = $this->clock->now();
+        $takenOffThePages = false;
 
         /** @var array<string, true> $readyRounds round id => a `device.ready` of this batch is for it */
         $readyRounds = [];
@@ -211,7 +217,7 @@ readonly final class RecordOnlineEntryEventsHandler
             $entryId = $onlineEntry->id->toString();
             $eventCounts[$entryId] ??= $this->getOnlineEntryUsage->eventCount($entryId);
 
-            if ($eventCounts[$entryId] >= OnlineEntryQuota::MAX_EVENTS_PER_ENTRY) {
+            if ($eventCounts[$entryId] >= OnlineEntryQuota::MAX_EVENTS_PER_ENTRY + ($input->type === OnlineEventType::ConsentGiven ? OnlineEntryQuota::MORE_CONSENTS : 0)) {
                 $refused[] = ['id' => $input->id, 'reason' => 'too_many_events'];
 
                 continue;
@@ -404,6 +410,16 @@ readonly final class RecordOnlineEntryEventsHandler
                 }
             }
 
+            // "Only the hosts" after a yes: every page that shows this camera while people puzzle drops it now. A yes, and a no of
+            // somebody nobody was shown, wait for the pages' own next read - 150 answers would make 150 pages read 150 times
+            if ($input->seenWhilePuzzling() === false && $takenOffThePages === false && $this->isSeenWhilePuzzling($participant, $input->roundId)) {
+                $takenOffThePages = true;
+                $this->messageBus->dispatch(
+                    new SignalOnlineEventPeopleChanged($participant->competition->id->toString(), camerasToo: false),
+                    [new DispatchAfterCurrentBusStamp()],
+                );
+            }
+
             if ($media !== null) {
                 $media->markUploaded($input->clientMs, $input->manifest());
                 // After the commit: the HEAD must find the row as stored
@@ -427,6 +443,17 @@ readonly final class RecordOnlineEntryEventsHandler
             signalEntries: array_values(array_unique($signalEntries)),
             boardRounds: array_map(strval(...), array_keys($boardRounds)),
         );
+    }
+
+    /**
+     * As the pages were told last (the shared answer of the event's people)
+     */
+    private function isSeenWhilePuzzling(CompetitionParticipant $participant, string $roundId): bool
+    {
+        $id = strtolower($participant->id->toString());
+        $people = $this->onlinePeopleDirectory->of($participant->competition->id->toString())['people'];
+
+        return array_any($people, static fn (array $row): bool => $row['id'] === $id && OnlineCallsAnswers::isShown($row, $roundId));
     }
 
     /**

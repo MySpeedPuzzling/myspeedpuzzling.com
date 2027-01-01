@@ -70,8 +70,8 @@ final class StopwatchQueryBudgetTest extends WebTestCase
             $statements[$name] = $this->queryCount($browser);
         }
 
-        // Together is there: one statement for the row that leads back to the others who still puzzle
-        self::assertSame(['empty page' => self::STATEMENTS['empty page'] + ($switch === 'everybody' ? 1 : 0)] + self::STATEMENTS, $statements);
+        // Together is there: one statement for the row that leads back to the others who still puzzle, one for who invited the player
+        self::assertSame(['empty page' => self::STATEMENTS['empty page'] + ($switch === 'everybody' ? 2 : 0)] + self::STATEMENTS, $statements);
     }
 
     /**

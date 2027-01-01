@@ -10,7 +10,7 @@ import { playerFace } from '../player_face.js';
  */
 export default class extends Controller {
     static targets = ['kind', 'query', 'team', 'person', 'section', 'people', 'found', 'more', 'full', 'problem', 'line'];
-    static values = { searchUrl: String, room: Number, me: String, texts: Object };
+    static values = { searchUrl: String, room: Number, me: String, each: Boolean, texts: Object };
 
     static WAIT = 250;
     static FOUND_AT_ONCE = 8;
@@ -64,14 +64,23 @@ export default class extends Controller {
         this.sendButtons().forEach(button => {
             button.disabled = chosen.size === 0 && !isEach;
 
-            if (this.hasKindTarget) {
-                button.textContent = isEach ? this.textsValue.showCode : this.textsValue.add;
+            if (this.hasKindTarget || this.eachValue) {
+                button.textContent = this.sendWords(isEach || this.eachValue, chosen);
             }
         });
         // What it means to have no account: a name in the common result, or a clock somebody else stops
         this.personTargets.filter(person => 'guest' in person.dataset).forEach(person => {
             person.querySelector('[data-swp="meta"]').textContent = isEach ? this.textsValue.guestNoteEach : this.textsValue.guestNote;
         });
+    }
+
+    // Only who has an account gets a message. Whether one really goes out is told to nobody
+    sendWords(isEach, chosen) {
+        if (isEach && [...chosen].some(value => value.startsWith('#'))) {
+            return this.textsValue.invite;
+        }
+
+        return isEach && this.hasKindTarget ? this.textsValue.showCode : this.textsValue.add;
     }
 
     chosen() {

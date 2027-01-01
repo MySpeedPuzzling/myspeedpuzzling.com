@@ -1,7 +1,7 @@
 {#
     Teams and people to tick, and a search for anybody else (stopwatch_people_controller.js). Everything offered is in the page: the
     script ticks a team's people, looks through the names and adds who was found or written.
-    kind (null|string: what it is now, null once it has started), choice (PeopleToChoose), stopwatch_id, error (null|string), url, own_code, in_window
+    kind (null|string: what it is now, null once it has started), is_each (it has started, and everybody has their own clock), choice (PeopleToChoose), stopwatch_id, error (null|string), url, own_code, in_window
 #}
 {%- import _self as swp -%}
 {%- macro meta(together) -%}{{ together > 0 ? 'copuzzler_picker.times_together'|trans({'%count%': together}) }}{%- endmacro -%}
@@ -11,6 +11,11 @@
       data-stopwatch-people-search-url-value="{{ path('player_search_autocomplete', {format: 'co-puzzler'}) }}"
       data-stopwatch-people-room-value="{{ choice.room }}"
       data-stopwatch-people-me-value="{{ own_code }}"
+      {%- if is_each %}
+
+      data-stopwatch-people-each-value="true"
+      {%- endif %}
+
       data-stopwatch-people-texts-value="{{ {
           addGuest: 'copuzzler_picker.add_guest'|trans,
           guestNote: 'stopwatch_people.guest_note'|trans,
@@ -18,6 +23,7 @@
           notAdded: 'stopwatch_people.not_added'|trans,
           add: 'stopwatch_people.add'|trans,
           showCode: 'stopwatch_people.code.show'|trans,
+          invite: 'stopwatch_people.add_and_invite'|trans,
       }|json_encode }}">
     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\StopwatchPeopleWindow::CSRF_TOKEN_ID')) }}">
     <input type="hidden" name="stopwatch" value="{{ stopwatch_id }}">

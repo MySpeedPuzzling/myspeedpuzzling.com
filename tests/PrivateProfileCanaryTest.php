@@ -5656,4 +5656,40 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $this->restoreFeatureFlagEnv();
         }
     }
+
+    /**
+     * "Eva wants to puzzle with you" (docs/features/stopwatch.md "The invitation"): she asks herself, so it says who - with hat and
+     * glasses, without her id. On the shelf nobody has a face
+     */
+    public function testHerInvitationNamesHerWithoutAFace(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $database = self::getContainer()->get(Connection::class);
+            $database->executeStatement("UPDATE player SET avatar = 'avatars/her-face.jpg' WHERE id = :id", ['id' => self::OWNER]);
+
+            foreach ([...self::STRANGERS, 'friend' => self::FRIEND] as $who => $viewer) {
+                $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => $viewer]);
+                self::assertIsString($code);
+                $this->stopwatchToJoin(self::OWNER, ['#' . $code]);
+                $this->sendInvitations();
+                TestingLogin::asPlayer($browser, $viewer);
+
+                $row = $browser->request('GET', '/en/notifications')->filter('[data-testid="stopwatch-invitation-notification"]')->html();
+                self::assertStringContainsString(self::OWNER_NAME . ' wants to puzzle with you', $row, (string) $who);
+                self::assertSame($who === 'friend', str_contains($row, 'her-face'), (string) $who);
+                self::assertSame($who === 'friend', str_contains($row, self::OWNER), (string) $who);
+
+                $row = $browser->request('GET', '/en/stopwatch?new=1')->filter('[data-testid="stopwatch-invitation"]')->html();
+                self::assertStringContainsString(self::OWNER_NAME . ' wants to puzzle with you', $row, (string) $who);
+                self::assertStringNotContainsString('her-face', $row, (string) $who);
+                self::assertStringNotContainsString(self::OWNER, $row, (string) $who);
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
 }

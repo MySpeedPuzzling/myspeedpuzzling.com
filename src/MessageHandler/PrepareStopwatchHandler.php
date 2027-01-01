@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Services\StopwatchInvitations;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\Stopwatch;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
@@ -27,6 +28,7 @@ readonly final class PrepareStopwatchHandler
         private PuzzleRepository $puzzleRepository,
         private StopwatchRepository $stopwatchRepository,
         private StopwatchPeople $stopwatchPeople,
+        private StopwatchInvitations $stopwatchInvitations,
         private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
@@ -57,7 +59,8 @@ readonly final class PrepareStopwatchHandler
         }
 
         // First the people: with too many of them nothing is prepared
-        $this->stopwatchPeople->add($stopwatch, $player, $message->people);
+        $new = $this->stopwatchPeople->add($stopwatch, $player, $message->people);
         $this->entityManager->persist($stopwatch);
+        $this->stopwatchInvitations->send($stopwatch, $new);
     }
 }

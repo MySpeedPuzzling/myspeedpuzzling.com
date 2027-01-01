@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Services\StopwatchInvitations;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\StopwatchPerson;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
@@ -21,6 +22,7 @@ readonly final class LeaveStopwatchHandler
         private PlayerRepository $playerRepository,
         private StopwatchRepository $stopwatchRepository,
         private StopwatchPersonRepository $stopwatchPersonRepository,
+        private StopwatchInvitations $stopwatchInvitations,
         private StopwatchNews $stopwatchNews,
         private ClockInterface $clock,
     ) {
@@ -47,6 +49,7 @@ readonly final class LeaveStopwatchHandler
         }
 
         $person->leaves($this->clock->now());
+        $this->stopwatchInvitations->takeBack($person);
         $this->stopwatchNews->tell($stopwatch, $everybody, except: $player);
     }
 }

@@ -187,6 +187,8 @@ readonly final class PlayerNotification
         public null|EventOfPersonNow $eventNow = null,
         // StopwatchStillRunning
         public null|NotifiedStopwatch $stopwatch = null,
+        // StopwatchTogether
+        public null|StopwatchInvitation $stopwatchInvitation = null,
         // WishlistOffers
         public null|ToldWishlistOffers $wishlistOffers = null,
         // YearAgo
@@ -379,6 +381,7 @@ readonly final class PlayerNotification
             reminder: ($row['reminder'] ?? null) instanceof EventReminderFacts ? $row['reminder'] : null,
             eventNow: ($row['event_now'] ?? null) instanceof EventOfPersonNow ? $row['event_now'] : null,
             stopwatch: ($row['stopwatch'] ?? null) instanceof NotifiedStopwatch ? $row['stopwatch'] : null,
+            stopwatchInvitation: ($row['stopwatch_invitation'] ?? null) instanceof StopwatchInvitation ? $row['stopwatch_invitation'] : null,
             wishlistOffers: ($row['wishlist_offers'] ?? null) instanceof ToldWishlistOffers ? $row['wishlist_offers'] : null,
             yearAgo: ($row['year_ago'] ?? null) instanceof ToldYearAgo ? $row['year_ago'] : null,
             place: NotificationPlace::fromDatabaseRow($row),

@@ -63,8 +63,9 @@ readonly final class StopwatchPeopleWindow
      * @param string $backUrl the page it was opened on
      * @param Closure(list<string>, StopwatchKind): list<object> $messages what adds the people chosen
      * @param null|StopwatchKind $kind what it is now, null: it has started and stays that
+     * @param bool $isEach it has started, and everybody has their own clock
      */
-    public function choose(Request $request, PlayerProfile $player, string $stopwatchId, string $url, string $backUrl, Closure $messages, null|StopwatchKind $kind): Response
+    public function choose(Request $request, PlayerProfile $player, string $stopwatchId, string $url, string $backUrl, Closure $messages, null|StopwatchKind $kind, bool $isEach = false): Response
     {
         $chosen = [];
         $refusal = null;
@@ -101,6 +102,7 @@ readonly final class StopwatchPeopleWindow
             'back_url' => $backUrl,
             'own_code' => '#' . strtoupper($player->code),
             'kind' => $kind?->value,
+            'is_each' => $isEach,
         ], $refusal !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
     }
 

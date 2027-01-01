@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Envelope;
+use SpeedPuzzling\Web\Message\InviteToStopwatch;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
@@ -81,6 +85,26 @@ trait StopwatchesToJoin
         }
 
         return $content;
+    }
+
+    /**
+     * Runs the invitations that wait in the queue, as the worker does
+     *
+     * @return int how many were asked for, whether a message went out or not
+     */
+    private function sendInvitations(): int
+    {
+        $async = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $async);
+        $asked = array_filter(array_map(static fn (Envelope $envelope): object => $envelope->getMessage(), $async->getSent()), static fn (object $message): bool => $message instanceof InviteToStopwatch);
+        $async->reset();
+
+        foreach ($asked as $message) {
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+            self::getContainer()->get(MessageBusInterface::class)->dispatch($message, [new ReceivedStamp('async')]);
+        }
+
+        return count($asked);
     }
 
     private function joinCodeOf(string $stopwatchId): string

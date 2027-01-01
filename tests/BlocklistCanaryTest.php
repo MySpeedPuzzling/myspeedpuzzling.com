@@ -4911,4 +4911,40 @@ final class BlocklistCanaryTest extends WebTestCase
             $this->restoreFeatureFlagEnv();
         }
     }
+
+    /**
+     * "Eva wants to puzzle with you" (docs "The invitation"): a block after it went out takes the line in the bell and the row on the
+     * shelf away, whoever of the two made it
+     */
+    public function testAnInvitationOfABlockedPlayerIsGone(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $database = self::getContainer()->get(Connection::class);
+
+            foreach ([[self::BLOCKED, self::BLOCKER], [self::BLOCKER, self::BLOCKED]] as [$owner, $invited]) {
+                $database->executeStatement('DELETE FROM user_block');
+                $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => $invited]);
+                self::assertIsString($code);
+                $this->stopwatchToJoin($owner, ['#' . $code]);
+                $this->sendInvitations();
+                TestingLogin::asPlayer($browser, $invited);
+
+                foreach (['/en/notifications' => 'stopwatch-invitation-notification', '/en/stopwatch?new=1' => 'stopwatch-invitation'] as $address => $mark) {
+                    self::assertCount(1, $browser->request('GET', $address)->filter('[data-testid="' . $mark . '"]'), "{$address}: not there before the block - no canary.");
+                }
+
+                $this->block();
+
+                foreach (['/en/notifications' => 'stopwatch-invitation-notification', '/en/stopwatch?new=1' => 'stopwatch-invitation'] as $address => $mark) {
+                    self::assertCount(0, $browser->request('GET', $address)->filter('[data-testid="' . $mark . '"]'), $address);
+                }
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
 }

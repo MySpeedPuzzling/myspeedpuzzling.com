@@ -79,6 +79,13 @@
                     help_off: 'settings.privacy.messages.off'|trans,
                     row_id: 'messages',
                 }) }}
+                {% if messaging_form.allowStopwatchInvitations is defined %}
+                    {{ rows.field(messaging_form.allowStopwatchInvitations, 'settings.privacy.stopwatch.label'|trans, {
+                        help_on: 'settings.privacy.stopwatch.on'|trans,
+                        help_off: 'settings.privacy.stopwatch.off'|trans,
+                        row_id: 'stopwatch-invitations',
+                    }) }}
+                {% endif %}
                 {{ rows.noscript_save() }}
             {{ form_end(messaging_form) }}
             {{ rows.open(path('blocked_users', {return: path('settings_privacy'), return_title: 'settings.privacy.title'|trans}), 'blocklist.title'|trans, {value: blocked_count > 0 ? blocked_count : 'settings.privacy.nobody'|trans, row_id: 'blocked-players', testid: 'settings-blocked'}) }}

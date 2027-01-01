@@ -197,6 +197,11 @@ class Player
     #[Column(type: Types::BOOLEAN, options: ['default' => true])]
     public bool $allowDirectMessages = true;
 
+    // "Others can start a stopwatch with me" (docs/features/stopwatch.md "The invitation"): rules the message, not the list
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::BOOLEAN, options: ['default' => true])]
+    public bool $allowStopwatchInvitations = true;
+
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::INTEGER, options: ['default' => 0])]
     public int $ratingCount = 0;
@@ -715,6 +720,11 @@ class Player
     public function changeAllowDirectMessages(bool $allow): void
     {
         $this->allowDirectMessages = $allow;
+    }
+
+    public function changeAllowStopwatchInvitations(bool $allow): void
+    {
+        $this->allowStopwatchInvitations = $allow;
     }
 
     public function updateRatingStats(int $count, null|string $average): void

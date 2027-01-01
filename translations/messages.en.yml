@@ -26440,6 +26440,10 @@ settings:
             label: "Messages from others"
             'on': "Puzzlers can send you a message request"
             'off': "Only people you already chat with, buyers asking about your listings, and answers to requests you sent"
+        stopwatch:
+            label: "Others can start a stopwatch with me"
+            'on': "You get a message when a puzzler puts you on their stopwatch"
+            'off': "You get no message. They can still put you on their list"
         photos_help: "The starting choice. You still decide on every result"
         partners_photos:
             label: "Show my partners' photos on my profile"
@@ -29283,7 +29287,12 @@ stopwatch_people:
     with_you: "Who is solving with you?"
     who: "Who is solving"
     add: "Add"
+    add_and_invite: "Add and invite"
     add_somebody: "Add somebody"
+    # Somebody put the reader on their stopwatch: in the bell, on the phone, on the shelf
+    invitation:
+        asks: "%name% wants to puzzle with you"
+        asks_puzzle: "%name% wants to puzzle with you: %puzzle%"
     guest_note: "A guest is in the result like everybody else."
     guest_note_each: "No phone: you stop their time."
     not_added: "“%text%” is not added yet. Tap the name under the field, or clear the field."

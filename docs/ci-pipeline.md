@@ -293,6 +293,20 @@ before Docker#12 (its Caddyfile compresses a Live Component's answers too, `appl
 `sha256:2613772e06a3b259678c9880ff1ddc87a69a98f1c4799c331433f26bb3ee6148`; with Docker#12, 2026-12-30, it is
 `sha256:98dc033f9ed54370589cefa4241004d6d7c1e1f6255b038331998d3af5f078c8`.
 
+## Known holes in packages (`dependencies.yml`)
+
+Two things watch for them since 2026-12-30:
+
+- **GitHub's alerts** (Security tab of the repository) list every known hole in every lock file, `tools/` too. Only the
+  alerts are on: nothing opens pull requests by itself.
+- **`dependencies.yml`** runs on a pull request that changes the packages, every day, and by hand. PHP: any known hole
+  fails it, development packages too. JavaScript: high and critical ones in what reaches the browser, which is
+  `dependencies` in `package.json` - so a package the site's code imports belongs there, not in `devDependencies`
+  (tom-select moved). Symfony's own `@symfony/ux-*` come from Composer and are checked there.
+
+It is **not** part of `test.yml` on purpose: a hole is published at any hour (two for openspout, which only our tests use,
+came 90 minutes before the Debian 13 release), and that must not stop a deploy that has nothing to do with it.
+
 ## Carried build assets
 
 Each image carries recent builds' hashed `/build` files (see

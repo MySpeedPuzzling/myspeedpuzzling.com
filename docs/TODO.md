@@ -811,10 +811,9 @@ On both phones with an app 1.4.0:
 
 - [ ] After a few quiet weeks with `STOPWATCH_TOGETHER=everybody` (on since 2027-01-01): remove the switch, and with it the audience check of the
       invitation (`StopwatchTogether::isOnFor()` in `InviteToStopwatchHandler` and `PushOnNotificationCreated`). Until then one line goes back to `admins`.
-- [ ] The help text of the phone switch "Puzzling together" names the stopwatch too (six languages).
 - [ ] After 28 February 2027: the pages of online events name the stopwatches' live topic too (`mercure_subscribe_topics()` in `base.html.twig`).
-- [ ] Each at their own pace (docs "Its pages"): the code's page walked inside both apps, and a
-      countdown with the phone locked in its four seconds.
+- [x] Each at their own pace (docs "Its pages"): the code's page walked inside both apps (1.6.0 and 1.5.0, 2027-01-01: join, wait, start, leave).
+- [ ] Each at their own pace: a countdown with the phone locked in its four seconds.
 - [ ] After its first weeks of real use: measure the statements that read `stopwatch_person` once more (`GetStopwatch`,
       `GetStopwatchParty`, `GetStopwatchToJoin`). They were measured while the table was empty, so their joins are proven by shape only.
 - Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the

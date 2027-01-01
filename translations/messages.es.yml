@@ -21443,7 +21443,7 @@ native_app:
                 help: "Solicitudes de tus puzzles, respuestas a las tuyas, puzzles prestados y devueltos, valoraciones"
             together:
                 label: "Puzzles en compañía"
-                help: "Buscador de compañeros, parejas y equipos, cambios en los resultados que compartes"
+                help: "Buscador de compañeros, invitaciones a un cronómetro, parejas y equipos, cambios en los resultados que compartes"
             added_with_you:
                 label: "Resultados añadidos contigo"
                 help: "Cuando alguien añade un resultado de pareja o equipo en el que estás"

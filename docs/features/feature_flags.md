@@ -962,8 +962,9 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## One puzzle's times: a tap brings only its new rows (`PUZZLE_TIMES_IN_STEPS`)
 
 - **Feature:** "Show 100 more", "Show all" and the "⋯ N more" row of the times on a puzzle's page bring their new rows instead of drawing every row again; the "⋯ N more" row opens from both ends, 50 places a tap, as on the MSP Rating and Records (`docs/features/puzzle-leaderboard-chart.md` "Update 2026-12-30")
-- **Switch:** `PuzzleTimesInSteps::isOn()` - `PUZZLE_TIMES_IN_STEPS` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`
-- **Status: admins** (30 December 2026)
+- **Switch:** `PuzzleTimesInSteps::isOn()` - `PUZZLE_TIMES_IN_STEPS` (`config/services.php`, default `everybody`): `nobody`, `admins` or `everybody`; any other word means `nobody`
+- **Status: everybody**, guests too (1 January 2027; from 30 December for admins). Walked before in the Android app with a list of about 1,500 invented times: opened to its end tap by tap, no row twice and none moved, also with letters at 200 %; filter, a whole page and Back in Chrome and WebKit
+- **Known limits:** Back brings at most 200 opened rows (`KeptRows::UP_TO`), further down the place is lost, and pull to refresh in the apps opens the page without the chosen filter - both the same with the old buttons. In the apps the whole opened list now comes back as long as no tab, filter or chart was changed. The other chart starts the list from its top, with the old buttons the opened rows stayed. A tap takes longer the more rows are open
 - **Kill switch:** `PUZZLE_TIMES_IN_STEPS=nobody`; the next page has the old buttons again
 - **Not behind the switch:** the rows' address (`puzzle_times_rows`) answers whoever may see the puzzle, so a page opened before the switch was turned keeps working
 - **Remove when:** it has been open for everybody for a few weeks; then the Live actions `showMore`, `revealGap` and `showAll` of `PuzzleTimes` go too

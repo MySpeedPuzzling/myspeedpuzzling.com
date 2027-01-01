@@ -284,7 +284,7 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('visitorListsWindow', '%env(string:VISITOR_LISTS_WINDOW)%');
 
     // One puzzle's times: a tap brings only its new rows (docs/features/feature_flags.md "PUZZLE_TIMES_IN_STEPS")
-    $parameters->set('env(PUZZLE_TIMES_IN_STEPS)', 'admins');
+    $parameters->set('env(PUZZLE_TIMES_IN_STEPS)', 'everybody');
     $parameters->set('puzzleTimesInSteps', '%env(string:PUZZLE_TIMES_IN_STEPS)%');
 
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per

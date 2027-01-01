@@ -64,6 +64,7 @@ best" and the slim line of attempts left it, and one to four times have no strip
   change), then Insights / Details toggles. No breadcrumb below 576 px (the meta line links to the same pages).
 - Once those buttons scroll away a compact bar (thumbnail, name ≤ 2 lines, pcs · brand, ⋯ with the same menu) slides in
   under the site header (`compact_bar_controller.js`, shared with the player pages since #224; `inert` while hidden).
+  From 992 px the names of the columns stick under the site header until then and move down with the bar when it comes.
   The menu is on the page twice, so `puzzle/_dropdown_actions.html.twig` carries a class instead of an id and its
   stream replaces every copy (`targets`).
 

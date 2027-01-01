@@ -26,7 +26,8 @@ and My data.
   no room for it whole (a very small phone, a long name, "Clear all") and it has its own line under the count.
 - **A few pills only** (what an organization has lent out), **or a list beside a side column** (the comparison, where the pills stood one
   under another on an iPad lying down): `filter-place--short` on `_place`. On a computer the count and the order stand at the end of the
-  first line, after the search or the period, the pills under both over the whole width; on a phone nothing changes.
+  first line, after the search or the period, the pills under both over the whole width; on a phone nothing changes. `--short-lg` does it
+  from 992 to 1199 px only: the comparison of somebody who is no member, whose two pills have room for one line from 1200 px on.
 - "Filters" counts what is on. The search text is 16 px, or an iPhone zooms in.
 - One filter alone that opens its part (the country above an achievement's holders) stands without "Filters" (`only_pills`).
 - **The one pill with a field in it:** any other number of pieces, at the end of Records' piece counts (`.records-chip-form`). It is

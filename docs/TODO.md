@@ -301,7 +301,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] An iPad standing up at 200 %: in a player's results an applause of three digits ("120") touches the bubble beside it (`_result-social.scss`)
 - [ ] The iPad app standing up: a filter sheet in the middle of the screen ends above the glass bar with square corners, the strip under it is
       the dimmed page (`filter-sheet-from-the-bottom`, `.bottom-edge`). Round them or let the sheet go on behind the bar: a question of looks
-- [ ] The comparison's league table on an iPad lying down with normal letters cuts a long name ("Christopher Wolfensber…"), its card is 5 of 12 columns
 - [ ] A hidden result and a solve of the calendar at 320 px with normal letters: a long word of the puzzle's name breaks beside the time
       (`.result-rows-small`). With large letters the time stands under the name
 - [ ] A browser's own large letters (24 px) at 390 px: the applause of a long number touches the date in Recent activity

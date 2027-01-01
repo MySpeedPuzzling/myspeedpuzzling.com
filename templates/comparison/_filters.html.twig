@@ -129,8 +129,9 @@
         is_filtered: chosen is not empty,
     }, with_context = false) }}
 {% endset %}
+{# Beside the league table: two pills and "Filters" have room beside the period from 1200 px on, a member's five do not #}
 {{ include('filters/_place.html.twig', {
-    class: 'cmp-filters filter-place--short',
+    class: 'cmp-filters filter-place--short' ~ (pills|length > 2 ? '' : '-lg'),
     attributes: {'data-testid': 'comparison-filters'},
     before: filters_before,
     bar: include('filters/_bar.html.twig', {pills: pills, sheet: 'comparison-filters', remove: 'removeFilter', clear: clear}, with_context = false),

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Twig;
 use SpeedPuzzling\Web\Services\AppAnalytics\AppLaunch;
 use SpeedPuzzling\Web\Services\AppAnalytics\StoreLinks;
 use SpeedPuzzling\Web\Services\Native\CancelOnPages;
+use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
 use SpeedPuzzling\Web\Services\Native\StreakWidget;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Value\Platform;
@@ -39,6 +40,8 @@ final class PlatformTwigExtension extends AbstractExtension
             new TwigFunction('is_ios', $this->platformDetector->isIos(...)),
             new TwigFunction('is_android', $this->platformDetector->isAndroid(...)),
             new TwigFunction('native_bridge_component', $this->platformDetector->hasBridgeComponent(...)),
+            // Does the app that asks show this route as a sheet or over the whole screen?
+            new TwigFunction('native_modal_route', fn (string $route): bool => NativePathConfiguration::isModal($route, $this->platformDetector->detect())),
             // A Cancel that only leads away: the apps' pages have Back instead (form/_end.html.twig asks, no page does)
             new TwigFunction('page_shows_cancel', $this->cancelOnPages->areShown(...)),
             new TwigFunction('sells_membership', $this->platformDetector->sellsMembership(...)),

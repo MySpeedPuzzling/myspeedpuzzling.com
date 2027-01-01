@@ -1,5 +1,5 @@
 {#
-    First in the picture editors (result, month), before anything is drawn: the room over the phone's own bar in the Android app.
+    First in the picture editors (result, month) and in puzzle chess, before anything is drawn: the room over the phone's own bar in the Android app.
     A WebView before 144 does not tell a page that is lower than the screen how high that bar is (`env(safe-area-inset-bottom)` is 0),
     and the editor's script, which keeps the room free then, comes later: the lower row jumped up. The same question is asked here,
     in the first paint. A newer WebView says the height itself, only a moment later sometimes: it is left alone.

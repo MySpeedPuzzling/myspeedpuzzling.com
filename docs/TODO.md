@@ -17,8 +17,10 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] A whole game on a real iPhone and a real Android phone, in the browser and in both apps: two hands at once, the locked phone, Back in the app's
   bar, a pull to refresh, large letters
-- [ ] The whole screen in the apps: `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` and the bundled lists of `ios/` and `android/`, with the room
-  over Android's three buttons
+- [ ] Before `everybody`, the whole screen on the iPhone: first a ✕ that asks the page as Back does (Swift, app 1.6.0), then only for apps from that
+  version on. The server's list does not know the version: docs/features/puzzle-chess.md "The apps' whole screen"
+- [ ] Before `everybody`, the whole screen on a real Android phone, with the three buttons and with gestures: the lower half and "Play" end above
+  them, the arrow and Back stop the clocks first
 - [ ] Without a signal the apps show their own "no connection" screen instead of the page: they run no service worker
 - [ ] Before `everybody`, on the sandbox: the page without a signal on a real iPhone and Android phone (open, play, reload, play on)
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`

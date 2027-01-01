@@ -76,6 +76,8 @@ final class ResultRowNumbersTest extends WebTestCase
         self::assertIsArray($attempt);
         self::assertIsString($attempt['puzzle_id']);
 
+        // By the newest the last attempt leads the row, also when it is not the best
+        $results->call('changeSortBy', ['sort' => 'newest']);
         // Alone on its puzzle, one attempt: nothing better to say
         $connection->executeStatement('DELETE FROM puzzle_solving_time WHERE player_id = :player AND puzzle_id = :puzzle AND id <> :id', ['player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => $attempt['puzzle_id'], 'id' => $attempt['id']]);
         self::assertCount(0, $this->rowOf($results->render()->crawler(), $attempt['puzzle_id'])->filter('[data-testid="best-time"]'));

@@ -7,7 +7,9 @@ Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is
 
 - **Results** (`player_results`, `/en/player-results/{id}`, an address in each of the six languages): the list that stood on
   the profile, with everything it can do - search, filters, order, Solo / Pair / Team, 50 rows and more. It opens
-  **newest first**; an address that names an order keeps it.
+  **fastest first** (`PlayerSolvedPuzzles::DEFAULT_SORT`), all sizes together, results without a time at the end; an address that
+  names an order keeps it. "All results" on the profile opens it like the tab. The links after an import and after official times
+  were added ask for the newest (`sort` = `LATEST_FIRST`): there one wants to see what was just added.
 - **Tabs** (`docs/features/player-header.md`): Profile · Results · Statistics · Insights (own only) · Library.
 - **The profile** starts with the five latest results and "All results" beside their name. The rest of it, and the line that says for a
   while what left it: `docs/features/player-profile.md`.
@@ -36,10 +38,10 @@ Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is
   `takeFilters()` (`PlayerResultsRowsTest` names a missing one).
 - **My own best time** stands in grey in every solo row of somebody else's results (`getMyBestTimes()`, one statement for the
   rows shown, signed-in viewers only). Not beside a pair or a team: a time of one is not compared with a time of two.
-- **Two orders on purpose.** The own profile's five are the latest **saved** (`GetRecentActivity`, the feed's order), Results and
-  somebody else's profile the newest **solved**. They differ after an import of old results.
+- **Two kinds of latest on purpose.** The own profile's five are the latest **saved** (`GetRecentActivity`, the feed's order),
+  somebody else's profile and "Newest" on Results the newest **solved**. They differ after an import of old results.
 - **A place only beside the time that earned it** (`PlayerSolvedPuzzles::placeOf()`): the ranking's place belongs to the
-  fastest time. Newest first shows the latest attempt, which can be slower; then the row has no place in its column and says "best 01:02:11 · #204 of 1391" instead (`result-row.md`). No query of its own:
+  fastest time. "Newest" shows the latest attempt, which can be slower; then the row has no place in its column and says "best 01:02:11 · #204 of 1391" instead (`result-row.md`). No query of its own:
   the ranking read with the page carries its time.
 - **Old addresses.** A profile address with a parameter of the list (`Value\PlayerResultsAddress::PARAMETERS`) answers 302
   to Results with the whole query. A new `url` prop of `PlayerSolvedPuzzles` goes into that list

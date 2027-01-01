@@ -285,7 +285,7 @@ final class ImportAddScreensTest extends WebTestCase
             ['equal_row' => 'Rows that repeat another row of the file - one result: 2', 'profile' => 'Results that were on your profile already: 1'],
             $how,
         );
-        self::assertStringStartsWith('/en/player-results/', (string) $crawler->filter('[data-testid="import-batch-profile"]')->attr('href'));
+        self::assertMatchesRegularExpression('~^/en/player-results/[0-9a-f-]{36}\?sort=newest$~', (string) $crawler->filter('[data-testid="import-batch-profile"]')->attr('href'));
         self::assertSame('/en/import/' . $importId . '/added?batch=' . $batchId, $crawler->filter('[data-testid="import-batch-added-link"]')->attr('href'));
         self::assertSame('/en/import/' . $importId . '/undo?batch=' . $batchId, $crawler->filter('[data-testid="import-undo-batch"]')->attr('href'));
         self::assertSame('/en/import/' . $importId . '/undo', $crawler->filter('[data-testid="import-undo-import"]')->attr('href'));

@@ -49,17 +49,37 @@ final class PlayerResultsControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testWhatWasSolvedLastIsFirstAndAnOrderInTheAddressIsKept(): void
+    /**
+     * Free for everybody, on the own page and on somebody else's, alone and together
+     */
+    public function testTheBestTimesAreFirstAndAnOrderInTheAddressIsKept(): void
     {
         $browser = self::createClient();
+        $browser->disableReboot();
         $this->solveAgain(5000);
+        $this->solveAgain(null, PuzzleFixture::PUZZLE_9000);
+        $results = self::RESULTS . PlayerFixture::PLAYER_REGULAR;
 
-        self::assertStringContainsString('01:23:20', $this->firstTime($browser->request('GET', self::RESULTS . PlayerFixture::PLAYER_REGULAR)));
-        self::assertStringNotContainsString('01:23:20', $this->firstTime($browser->request('GET', self::RESULTS . PlayerFixture::PLAYER_REGULAR . '?sort=fastest')));
+        foreach ([null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+            $viewer === null ?: TestingLogin::asPlayer($browser, $viewer);
+
+            foreach (['solo', 'duo'] as $category) {
+                $times = $this->times($browser->request('GET', $results . '?category=' . $category));
+                $inOrder = $times;
+                sort($inOrder);
+                self::assertGreaterThan(1, count($times), $category);
+                self::assertSame($inOrder, $times, $category);
+            }
+
+            $page = $browser->request('GET', $results);
+            self::assertCount(1, $page->filter('.filter-sort [data-live-sort-param="newest"]'), 'One tap away');
+            self::assertSame('solved-solo-' . PuzzleFixture::PUZZLE_9000, $page->filter('tr[id^="solved-"]')->last()->attr('id'), 'Without a time: at the end');
+            self::assertStringContainsString('01:23:20', $browser->request('GET', $results . '?sort=newest')->filter('#solved-solo-' . PuzzleFixture::PUZZLE_500_01)->text());
+        }
     }
 
     /**
-     * Newest first shows the last attempt, the place belongs to the fastest one
+     * "Newest" shows the last attempt, the place belongs to the fastest one
      */
     public function testAPlaceStandsOnlyBesideTheTimeThatEarnedIt(): void
     {
@@ -70,10 +90,10 @@ final class PlayerResultsControllerTest extends WebTestCase
 
         $this->solveAgain(5000);
 
-        $newest = $browser->request('GET', self::RESULTS . PlayerFixture::PLAYER_REGULAR);
+        $newest = $browser->request('GET', self::RESULTS . PlayerFixture::PLAYER_REGULAR . '?sort=newest');
         self::assertStringContainsString('01:23:20', $newest->filter($row)->text());
         self::assertCount(0, $newest->filter($place));
-        self::assertGreaterThan(0, $browser->request('GET', self::RESULTS . PlayerFixture::PLAYER_REGULAR . '?sort=fastest')->filter($place)->count());
+        self::assertGreaterThan(0, $browser->request('GET', self::RESULTS . PlayerFixture::PLAYER_REGULAR)->filter($place)->count());
     }
 
     /**
@@ -272,14 +292,14 @@ final class PlayerResultsControllerTest extends WebTestCase
     }
 
     /**
-     * The regular player's latest solo time on a puzzle solved before
+     * The regular player's latest solo result, without a time a relaxed one
      */
-    private function solveAgain(int $seconds): void
+    private function solveAgain(null|int $seconds, string $puzzle = PuzzleFixture::PUZZLE_500_01): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO puzzle_solving_time (id, seconds_to_solve, player_id, puzzle_id, tracked_at, finished_at, verified, first_attempt, unboxed, puzzling_type, puzzlers_count, suspicious)
              VALUES (:id, :seconds, :player, :puzzle, :now, :now, false, false, false, 'solo', 1, false)",
-            ['id' => Uuid::uuid7()->toString(), 'seconds' => $seconds, 'player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'now' => TestClock::now()->format('Y-m-d H:i:s')],
+            ['id' => Uuid::uuid7()->toString(), 'seconds' => $seconds, 'player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => $puzzle, 'now' => TestClock::now()->format('Y-m-d H:i:s')],
         );
     }
 
@@ -294,9 +314,16 @@ final class PlayerResultsControllerTest extends WebTestCase
         return $id;
     }
 
-    private function firstTime(Crawler $page): string
+    /**
+     * The times of the rows from the top, as 01:23:20
+     *
+     * @return list<string>
+     */
+    private function times(Crawler $page): array
     {
-        return $page->filter('tr[id^="solved-"]')->first()->text();
+        $words = $page->filter('tr[id^="solved-"] .ps-time-value')->each(static fn (Crawler $time): string => trim($time->text()));
+
+        return array_values(array_filter($words, static fn (string $time): bool => preg_match('/^\d+:\d\d:\d\d$/', $time) === 1));
     }
 
     /**

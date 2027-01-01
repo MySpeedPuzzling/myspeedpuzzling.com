@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OfficialResults;
 
+use SpeedPuzzling\Web\Component\PlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
@@ -69,7 +70,7 @@ final class OwnOfficialTimesController extends AbstractController
         $response = $this->render('own_official_times/page.html.twig', [
             'times' => $times,
             'reference' => $reference,
-            'results_url' => $this->generateUrl('player_results', ['playerId' => $profile->playerId]),
+            'results_url' => $this->generateUrl('player_results', ['playerId' => $profile->playerId, 'sort' => PlayerSolvedPuzzles::LATEST_FIRST]),
             'event_url' => $this->generateUrl($reference->routeName() ?? 'events', $reference->routeParameters()),
         ]);
         $response->setPrivate();

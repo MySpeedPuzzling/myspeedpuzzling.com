@@ -516,7 +516,7 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## A stopwatch for several people (`STOPWATCH_TOGETHER`)
 
 - **Feature:** a stopwatch is prepared with the people it is for, and more can be added to it (`docs/features/stopwatch.md` "Together").
-  With it on, the stopwatch's page offers people and the puzzle before Start
+  With it on, the stopwatch's page offers people and the puzzle before Start, and a clock for each with one common start ("Own pace")
 - **Flag:** env var → parameter `stopwatchTogether` (`config/services.php`, **no `.env` line**) → `StopwatchTogether::isOn()`. Values
   `nobody` | `admins` | `everybody`; any other word = `nobody`
 - **Default: `admins`.** For everybody else `/stopwatch-people/new` and `/stopwatch-people/{id}/add` answer 404, and the page is as

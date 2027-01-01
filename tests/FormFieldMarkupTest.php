@@ -90,4 +90,20 @@ final class FormFieldMarkupTest extends TestCase
         self::assertContains('scoring.html.twig', $steps);
         self::assertSame([], $without);
     }
+
+    /**
+     * `flex: 1 1 8rem` of a low window is the main button's width in a row. Under each other it would be its height: a button of 128 px
+     * with the keyboard up, twice that with the largest letters.
+     */
+    public function testTheMainButtonOfAColumnKeepsItsHeightInALowWindow(): void
+    {
+        $styles = (string) file_get_contents(__DIR__ . '/../assets/styles/components/_field.scss');
+        $low = strpos($styles, '@container low-window');
+        $column = strpos($styles, "\n.form-end-column.form-end {");
+
+        self::assertIsInt($low);
+        self::assertIsInt($column);
+        self::assertGreaterThan($low, $column, 'the column comes after the row it corrects');
+        self::assertMatchesRegularExpression('/^\n\.form-end-column\.form-end \{(?:(?!\n\}).)*> \.form-end-main \{\s*flex: none;/s', substr($styles, $column));
+    }
 }

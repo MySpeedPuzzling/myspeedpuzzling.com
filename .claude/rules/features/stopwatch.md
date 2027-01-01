@@ -61,11 +61,12 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   update; the apps know the address from 1.6.0. Every refusal has the words of a code that never was; a new reason goes into
   `GetStopwatchToJoin` and `JoinStopwatchHandler` both. Every change of a clock is told to the others by `TellOthersOfStopwatchChange`;
   a change of the list, or a deletion, tells them itself through `StopwatchNews` (ids only) before it lets anybody go.
-- **Own pace** (`StopwatchKind::Each`, docs "Own pace"; no page makes one yet): everybody who joined has an ordinary stopwatch with the common start
+- **Own pace** (`StopwatchKind::Each`, docs "Own pace" and "Its pages"): everybody who joined has an ordinary stopwatch with the common start
   (`StopwatchCommonStart`). People are a group only when `StopwatchKind::isOneResult()` says so (`StopwatchPeopleAreAGroupCoverageTest`). The start
   lies 4 s ahead of the tap: whoever reads a lap copes with a moment still to come. A tap asks for the others only after `hasCommonStart()`.
   `/api/stopwatch/{id}/party` is asked every few seconds by every phone that waits: no name in it, no statement more. The list shows clocks,
-  never that somebody saved.
+  never that somebody saved, and no time to who still puzzles. Another phone's news never moves this clock or calls `_tell`, except "everybody is back at
+  0:00" (`StopwatchPartyScriptTest`). "Ida is done" has its own outbox. The code is only a picture: no link, no address in words.
 - **The card on the apps' lock screen** (1.6.0, docs/features/mobile-apps/lock-screen.md): after every change `_tell(cause, …)` once the tap is in the
   outbox - a new way to change a stopwatch calls it too. Never wait for the app; a noted tap goes through `_doNotedTap()`. Pinned by `LiveCardScriptTest`.
 - **Other phones' cards** (push-notifications.md "Lock screen cards"): every method of `Stopwatch` that changes it records `StopwatchChanged`, a new

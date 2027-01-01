@@ -4884,4 +4884,31 @@ final class BlocklistCanaryTest extends WebTestCase
             $this->restoreFeatureFlagEnv();
         }
     }
+
+    /**
+     * Everybody at their own pace (docs "Own pace"): somebody they blocked is another puzzler in the list, for them alone
+     */
+    public function testTheOthersAtTheirPaceNameNobodyBlocked(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $id = $this->stopwatchForEach(PlayerFixture::PLAYER_REGULAR, [self::BLOCKED, self::BLOCKER]);
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            self::assertStringContainsString(self::BLOCKED_NAME, $this->othersOnTheirPace($browser, $id), 'Not named before the block - no canary.');
+
+            $this->block();
+            $content = $this->othersOnTheirPace($browser, $id);
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+            self::assertStringNotContainsString(self::BLOCKED, $content);
+            self::assertStringContainsString('another puzzler', $content);
+
+            TestingLogin::asPlayer($browser, self::BLOCKED);
+            self::assertStringNotContainsString('another puzzler', $this->othersOnTheirPace($browser, $id));
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
 }

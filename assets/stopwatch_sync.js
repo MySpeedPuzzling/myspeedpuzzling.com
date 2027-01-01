@@ -17,11 +17,16 @@
  * What the phone showed is kept per stopwatch (anchors): a page loaded again goes on from exactly that when the server
  * has the same laps, instead of the server's moment moved by the network's delay (no jump); taps still in the outbox
  * are applied on top of the server's state (applyPending).
+ *
+ * A start everybody counts down to lies some seconds after its tap: the item's `lead` (ms) says how many. Only this phone needs it,
+ * the request stays that of every Start - the server adds its own.
  */
 
 export const OUTBOX_KEY = 'stopwatch-outbox';
 export const LEGACY_QUEUE_KEY = 'stopwatch-queue';
 export const ANCHORS_KEY = 'stopwatch-anchors';
+// "Ida is done", tapped by the owner for somebody without a clock of their own (docs/features/stopwatch.md "Own pace")
+export const DONE_OUTBOX_KEY = 'stopwatch-done-outbox';
 
 export const RETRY_DELAYS_MS = [1000, 2000, 5000, 10000, 30000, 60000];
 export const REQUEST_TIMEOUT_MS = 15000;
@@ -91,6 +96,8 @@ export function requestFor(item, nowMs) {
             return { url: `/api/stopwatch/${id}/reset`, body: {} };
         case 'back-to-zero':
             return { url: `/api/stopwatch/${id}/back-to-zero`, body: { newStopwatchId: body.newStopwatchId } };
+        case 'person-done':
+            return { url: body.url, body: { doneAfterMs: body.doneAfterMs } };
         default:
             return null;
     }
@@ -149,7 +156,7 @@ export function applyPending(state, items) {
         const body = item.body ?? {};
 
         if (item.action === 'start' && (current.status === '' || current.status === 'not_started')) {
-            current = { status: 'running', laps: 1, totalMs: 0, lastStartAt: item.at };
+            current = { status: 'running', laps: 1, totalMs: 0, lastStartAt: item.at + (item.lead ?? 0) };
         } else if (item.action === 'pause' && current.status === 'running' && (body.lap === null || body.lap === undefined || body.lap === current.laps)) {
             current = { ...current, status: 'paused', totalMs: body.shownTotalMs ?? elapsedAt(current, item.at), lastStartAt: null };
         } else if (item.action === 'resume' && current.status === 'paused' && (body.lap === null || body.lap === undefined || body.lap === current.laps)) {
@@ -269,7 +276,11 @@ export function migrateLegacyQueue(storage, makeKey) {
     }
 }
 
-export function createOutbox({ storage, fetchFn, now, setTimer, clearTimer, isOnline, makeKey }) {
+/**
+ * @param {string} [options.key]                       where it keeps its items
+ * @param {function(): Promise<boolean>} [options.mayGo] asked before anything is sent: false = later, with the next retry
+ */
+export function createOutbox({ storage, fetchFn, now, setTimer, clearTimer, isOnline, makeKey, key = OUTBOX_KEY, mayGo = null }) {
     const listeners = new Set();
     let draining = null;
     let attempt = 0;
@@ -278,7 +289,7 @@ export function createOutbox({ storage, fetchFn, now, setTimer, clearTimer, isOn
     let dropped = 0;
 
     const read = () => {
-        const items = readJson(storage, OUTBOX_KEY, []);
+        const items = readJson(storage, key, []);
 
         return Array.isArray(items) ? items.filter((item) => item && typeof item.key === 'string') : [];
     };
@@ -286,7 +297,7 @@ export function createOutbox({ storage, fetchFn, now, setTimer, clearTimer, isOn
     const write = (items) => {
         if (items.length === 0) {
             try {
-                storage.removeItem(OUTBOX_KEY);
+                storage.removeItem(key);
             } catch {
                 // Nothing more to do
             }
@@ -294,7 +305,7 @@ export function createOutbox({ storage, fetchFn, now, setTimer, clearTimer, isOn
             return;
         }
 
-        writeJson(storage, OUTBOX_KEY, items);
+        writeJson(storage, key, items);
     };
 
     const state = () => ({
@@ -373,7 +384,7 @@ export function createOutbox({ storage, fetchFn, now, setTimer, clearTimer, isOn
                 return;
             }
 
-            const outcome = await send(item);
+            const outcome = mayGo !== null && !await mayGo() ? 'retry' : await send(item);
 
             if (outcome === 'retry') {
                 scheduleRetry();
@@ -383,8 +394,11 @@ export function createOutbox({ storage, fetchFn, now, setTimer, clearTimer, isOn
 
             if (outcome === 'drop') {
                 dropped++;
-                // The server refused it: what this phone showed is no longer to be trusted - the next page goes by the server
-                saveAnchor(storage, item.stopwatchId, null, now());
+                // The server refused it: what this phone showed is no longer to be trusted - the next page goes by the server.
+                // What was said about somebody else is nothing about the clock
+                if (item.action !== 'person-done') {
+                    saveAnchor(storage, item.stopwatchId, null, now());
+                }
             }
 
             // Only this item: anything added meanwhile (this tab or another) stays, in its order
@@ -438,41 +452,65 @@ export function createOutbox({ storage, fetchFn, now, setTimer, clearTimer, isOn
     };
 }
 
-// --- The page's one outbox ---
+// --- The page's outboxes ---
 
 let browserOutbox = null;
+let browserDoneOutbox = null;
+
+function inBrowser(options = {}) {
+    const outbox = createOutbox({
+        storage: window.localStorage,
+        fetchFn: (url, request) => window.fetch(url, request),
+        now: () => Date.now(),
+        setTimer: (callback, ms) => window.setTimeout(callback, ms),
+        clearTimer: (timer) => window.clearTimeout(timer),
+        isOnline: () => navigator.onLine !== false,
+        makeKey: () => uuidv7(Date.now(), browserRandomBytes),
+        ...options,
+    });
+
+    window.addEventListener('online', () => outbox.tryNow());
+    window.addEventListener('offline', () => outbox.announce());
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && outbox.state().pending > 0) {
+            outbox.tryNow();
+        }
+    });
+
+    return outbox;
+}
 
 /**
  * The outbox of this browser tab: one for every stopwatch page the tab shows (it outlives Turbo visits - its retry goes
  * on after the page changed); back online sends at once
  */
 export function stopwatchOutbox() {
-    if (browserOutbox !== null) {
-        return browserOutbox;
+    if (browserOutbox === null) {
+        migrateLegacyQueue(window.localStorage, () => uuidv7(Date.now(), browserRandomBytes));
+        browserOutbox = inBrowser();
     }
 
-    const storage = window.localStorage;
-    const makeKey = () => uuidv7(Date.now(), browserRandomBytes);
-
-    migrateLegacyQueue(storage, makeKey);
-
-    browserOutbox = createOutbox({
-        storage,
-        fetchFn: (url, options) => window.fetch(url, options),
-        now: () => Date.now(),
-        setTimer: (callback, ms) => window.setTimeout(callback, ms),
-        clearTimer: (timer) => window.clearTimeout(timer),
-        isOnline: () => navigator.onLine !== false,
-        makeKey,
-    });
-
-    window.addEventListener('online', () => browserOutbox.tryNow());
-    window.addEventListener('offline', () => browserOutbox.announce());
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && browserOutbox.state().pending > 0) {
-            browserOutbox.tryNow();
-        }
-    });
-
     return browserOutbox;
+}
+
+/**
+ * "Ida is done" has one of its own: a tap about somebody else never stands in front of the player's own, and never ends its anchor.
+ * It waits for a Start that is still on its way, before that nobody can be done
+ */
+export function doneOutbox() {
+    if (browserDoneOutbox === null) {
+        const own = stopwatchOutbox();
+        browserDoneOutbox = inBrowser({
+            key: DONE_OUTBOX_KEY,
+            mayGo: async () => {
+                if (own.state().pending > 0) {
+                    await own.drain();
+                }
+
+                return own.state().pending === 0;
+            },
+        });
+    }
+
+    return browserDoneOutbox;
 }

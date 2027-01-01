@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use Closure;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Exceptions\StopwatchAlreadyStarted;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Exceptions\TooManyStopwatchPeople;
 use SpeedPuzzling\Web\Query\GetStopwatch;
 use SpeedPuzzling\Web\Query\GetStopwatchPeople;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Results\StopwatchDetail;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use SpeedPuzzling\Web\Value\TeamComposition;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -34,6 +38,12 @@ readonly final class StopwatchPeopleWindow
 
     private const string FRAME = 'modal-frame';
 
+    /** What can be chosen in the window */
+    private const array CHOICES = [
+        StopwatchKind::Own->value => StopwatchKind::Own,
+        StopwatchKind::Each->value => StopwatchKind::Each,
+    ];
+
     public function __construct(
         private GetStopwatch $getStopwatch,
         private GetStopwatchPeople $getStopwatchPeople,
@@ -44,34 +54,41 @@ readonly final class StopwatchPeopleWindow
         private UrlGeneratorInterface $urlGenerator,
         private TranslatorInterface $translator,
         private Environment $twig,
+        private ClockInterface $clock,
     ) {
     }
 
     /**
      * @param string $url of this window
      * @param string $backUrl the page it was opened on
-     * @param Closure(list<string>): object $message what adds the people chosen
+     * @param Closure(list<string>, StopwatchKind): list<object> $messages what adds the people chosen
+     * @param null|StopwatchKind $kind what it is now, null: it has started and stays that
      */
-    public function choose(Request $request, PlayerProfile $player, string $stopwatchId, string $url, string $backUrl, Closure $message): Response
+    public function choose(Request $request, PlayerProfile $player, string $stopwatchId, string $url, string $backUrl, Closure $messages, null|StopwatchKind $kind): Response
     {
         $chosen = [];
         $refusal = null;
 
         if ($request->isMethod('POST')) {
             $chosen = PuzzlersGrouping::splitInputs($request->request->all('people'));
-            $refusal = $this->refusal($request, $chosen);
+            $kind = $kind === null ? null : self::CHOICES[$request->request->getString('kind')] ?? $kind;
+            // With a clock for everybody they come by themselves, with the code
+            $refusal = $this->refusal($request, $chosen, mayBeNobody: $kind === StopwatchKind::Each);
 
             if ($refusal === null) {
                 try {
-                    $this->messageBus->dispatch($message($chosen));
+                    foreach ($messages($chosen, $kind ?? StopwatchKind::Own) as $message) {
+                        $this->messageBus->dispatch($message);
+                    }
 
                     return $this->toStopwatch($request, $stopwatchId);
                 } catch (HandlerFailedException $exception) {
-                    if ($exception->getPrevious() instanceof TooManyStopwatchPeople === false) {
-                        throw $exception;
-                    }
-
-                    $refusal = $this->translator->trans('copuzzler_picker.full');
+                    $refusal = $this->translator->trans(match (true) {
+                        $exception->getPrevious() instanceof TooManyStopwatchPeople => 'copuzzler_picker.full',
+                        // Started on another device while the window was open
+                        $exception->getPrevious() instanceof StopwatchAlreadyStarted => 'stopwatch_people.kind.started',
+                        default => throw $exception,
+                    });
                 }
             }
         }
@@ -83,6 +100,7 @@ readonly final class StopwatchPeopleWindow
             'url' => $url,
             'back_url' => $backUrl,
             'own_code' => '#' . strtoupper($player->code),
+            'kind' => $kind?->value,
         ], $refusal !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
     }
 
@@ -117,15 +135,20 @@ readonly final class StopwatchPeopleWindow
     }
 
     /**
-     * Only their own stopwatch, and only until its result is saved
+     * Only their own stopwatch, and only until its result is saved. Where everybody has their own time the others go on without the
+     * owner (the same as Stopwatch::takesPeople())
      *
      * @throws StopwatchNotFound
      */
-    public function assertCanChangePeople(string $stopwatchId, PlayerProfile $player): void
+    public function assertCanChangePeople(string $stopwatchId, PlayerProfile $player): StopwatchDetail
     {
-        if ($this->getStopwatch->byId($stopwatchId, $player->playerId)->status === StopwatchStatus::Finished) {
+        $stopwatch = $this->getStopwatch->byId($stopwatchId, $player->playerId);
+
+        if ($stopwatch->status === StopwatchStatus::Finished && $stopwatch->kind->canBeJoined($stopwatch->status, $stopwatch->firstStart, $this->clock->now()) === false) {
             throw new StopwatchNotFound();
         }
+
+        return $stopwatch;
     }
 
     public function isTokenValid(Request $request): bool
@@ -136,11 +159,11 @@ readonly final class StopwatchPeopleWindow
     /**
      * @param list<string> $chosen
      */
-    private function refusal(Request $request, array $chosen): null|string
+    private function refusal(Request $request, array $chosen, bool $mayBeNobody): null|string
     {
         return match (true) {
             $this->isTokenValid($request) === false => $this->translator->trans('stopwatch_people.expired'),
-            $chosen === [] => $this->translator->trans('stopwatch_people.nobody'),
+            $chosen === [] && $mayBeNobody === false => $this->translator->trans('stopwatch_people.nobody'),
             PuzzlersGrouping::hasTooLongName($chosen) => $this->translator->trans('forms.puzzler_name_too_long', ['%max%' => TeamComposition::LONGEST_GUEST_NAME]),
             default => null,
         };
@@ -176,12 +199,12 @@ readonly final class StopwatchPeopleWindow
         ));
     }
 
-    private static function isInWindow(Request $request): bool
+    public static function isInWindow(Request $request): bool
     {
         return $request->headers->get('Turbo-Frame') === self::FRAME;
     }
 
-    private static function privately(Response $response): Response
+    public static function privately(Response $response): Response
     {
         $response->headers->set('Cache-Control', 'no-store, private');
         $response->setVary('Turbo-Frame', false);

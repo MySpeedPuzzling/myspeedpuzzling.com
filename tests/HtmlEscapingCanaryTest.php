@@ -1822,4 +1822,27 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             $this->restoreFeatureFlagEnv();
         }
     }
+
+    /**
+     * Everybody at their own pace: the names in the row, in the window and on the button that stops a guest
+     */
+    public function testTheOthersAtTheirPace(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET name = ? WHERE id = ?', ['Zoe ' . self::PAYLOAD, PlayerFixture::PLAYER_WITH_STRIPE]);
+            $id = $this->stopwatchForEach(PlayerFixture::PLAYER_REGULAR, [PlayerFixture::PLAYER_WITH_STRIPE], ['Ida ' . self::PAYLOAD]);
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+            $content = $this->othersOnTheirPace($browser, $id);
+            $this->assertEscaped($content, 'the others at their pace');
+            self::assertStringContainsString('Zoe ' . self::ESCAPED, $content);
+            self::assertStringContainsString('Ida ' . self::ESCAPED . ' is done', $content);
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
 }

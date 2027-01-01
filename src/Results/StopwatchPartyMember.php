@@ -17,6 +17,10 @@ readonly final class StopwatchPartyMember
         public null|string $playerId,
         public null|string $countryCode,
         public null|string $avatar,
+        // A name without an account
+        public bool $isGuest,
+        // The face of somebody hidden
+        public bool $isHidden,
         public bool $isOwner,
         public bool $isViewer,
         // Follows it on their own phone

@@ -8,14 +8,17 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ChooseStopwatchKind;
+use SpeedPuzzling\Web\Message\JoinStopwatch;
 use SpeedPuzzling\Web\Message\PrepareStopwatch;
 use SpeedPuzzling\Web\Message\ShowStopwatchJoinCode;
+use SpeedPuzzling\Web\Message\StartStopwatch;
 use SpeedPuzzling\Web\Services\StopwatchJoinCode;
 use SpeedPuzzling\Web\Value\StopwatchKind;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * A stopwatch with one clock for each: no page makes one yet
+ * A stopwatch with one clock for each
  */
 trait StopwatchesToJoin
 {
@@ -37,6 +40,47 @@ trait StopwatchesToJoin
         $bus->dispatch(new ShowStopwatchJoinCode($id, $owner));
 
         return [$id->toString(), $this->joinCodeOf($id->toString())];
+    }
+
+    /**
+     * It runs, and everybody has their own clock
+     *
+     * @param list<string> $joining the players who came with the code
+     * @param list<string> $guests
+     */
+    private function stopwatchForEach(string $ownerId, array $joining, array $guests = []): string
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        [$id, $code] = $this->stopwatchToJoin($ownerId, $guests);
+
+        foreach ($joining as $playerId) {
+            $user = $database->fetchOne('SELECT user_id FROM player WHERE id = ?', [$playerId]);
+            self::assertIsString($user);
+            $bus->dispatch(new JoinStopwatch(Uuid::fromString($id), $user, StopwatchJoinCode::hashOf($code)));
+        }
+
+        $owner = $database->fetchOne('SELECT user_id FROM player WHERE id = ?', [$ownerId]);
+        self::assertIsString($owner);
+        $bus->dispatch(new StartStopwatch(Uuid::fromString($id), $owner, null, 60_000));
+
+        return $id;
+    }
+
+    /**
+     * What one of them reads about the others: the row under their clock, and the window behind it
+     */
+    private function othersOnTheirPace(KernelBrowser $browser, string $stopwatchId): string
+    {
+        $content = '';
+
+        foreach (['stopwatch-party', 'modal-frame'] as $frame) {
+            $browser->request('GET', '/en/stopwatch-party/' . $stopwatchId, server: ['HTTP_TURBO_FRAME' => $frame]);
+            self::assertSame(200, $browser->getResponse()->getStatusCode());
+            $content .= $browser->getResponse()->getContent();
+        }
+
+        return $content;
     }
 
     private function joinCodeOf(string $stopwatchId): string

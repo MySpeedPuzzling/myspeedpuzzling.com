@@ -756,8 +756,10 @@ On both phones with an app 1.4.0:
       desktop Chrome.
 
 - [ ] Together (docs "Together", `STOPWATCH_TOGETHER` = admins): a walk on real phones, then everybody.
-- [ ] Joining (docs "Joining"): choosing "each on their own", showing the code, the common start on every phone, the others' names.
-      Condition: no page shows a code before the waiting page of somebody without the live topic can ask by itself.
+- [ ] Each at their own pace (docs "Its pages"): the code's page walked inside both apps before the switch is for everybody, and a
+      countdown with the phone locked in its four seconds.
+- [ ] After its first weeks of real use: measure the statements that read `stopwatch_person` once more (`GetStopwatch`,
+      `GetStopwatchParty`, `GetStopwatchToJoin`). They were measured while the table was empty, so their joins are proven by shape only.
 - Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
   list of the other stopwatches shows it.
 

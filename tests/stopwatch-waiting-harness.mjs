@@ -133,7 +133,7 @@ async function mount(joined, runsFor = null) {
     document.body.innerHTML = `
         <div data-controller="stopwatch-waiting" data-stopwatch-waiting-id-value="one" data-stopwatch-waiting-joined-value="${joined}" data-stopwatch-waiting-url-value="/en/stopwatch/__STOPWATCH_ID__" data-stopwatch-waiting-ask-url-value="/ask"${runsFor === null ? '' : ` data-stopwatch-waiting-runs-for-value="${runsFor}"`}>
             <p>${'<b data-stopwatch-waiting-target="digits">00</b>'.repeat(3)}</p>
-            <span data-stopwatch-waiting-target="says"></span><span data-stopwatch-waiting-target="signedOut" hidden></span><form data-stopwatch-waiting-target="leave"></form>
+            <span data-stopwatch-waiting-target="says"></span><span data-stopwatch-waiting-target="signedOut" hidden></span><form data-stopwatch-waiting-target="leave" data-action="turbo:submit-start->stopwatch-waiting#leaves turbo:submit-end->stopwatch-waiting#stays"></form>
             <div data-stopwatch-waiting-target="wakeLock"><input type="checkbox" data-stopwatch-waiting-target="wakeLockCheckbox" data-action="stopwatch-waiting#toggleWakeLock"></div>
         </div>`;
     await clock.advance(0);
@@ -262,6 +262,48 @@ const scenarios = {
         await clock.advance(60000);
 
         return { visited, asked: asked.length };
+    },
+
+    // "Leave this stopwatch": the server says 404 from then on, to a question on its way too, and nobody must hear that it is gone
+    async leaves() {
+        const form = (type, detail) => document.querySelector('form').dispatchEvent(new CustomEvent(type, { bubbles: true, detail }));
+        const everyReason = async () => {
+            tell({ type: 'stopwatch', stopwatchId: 'one', goesOnAs: null });
+            document.dispatchEvent(new CustomEvent('msp:shown-again'));
+            refused();
+            await away(1000);
+            await clock.advance(60_000);
+        };
+        const facts = {};
+
+        // Tapped while a question is on its way, and between two of them
+        for (const [name, tappedAt] of Object.entries({ onItsWay: 3600, between: 5000 })) {
+            await mount(true);
+            refused();
+            await clock.advance(tappedAt);
+            const before = asked.length;
+            answer = 404;
+            form('turbo:submit-start', {});
+            await everyReason();
+            form('turbo:submit-end', { success: true });
+            await everyReason();
+            facts[name] = { before, after: asked.length - before, visited };
+        }
+
+        // It does not get through: still in, so the start is seen
+        await mount(true);
+        refused();
+        await clock.advance(5000);
+        form('turbo:submit-start', {});
+        await clock.advance(20_000);
+        const before = asked.length;
+        form('turbo:submit-end', { success: false });
+        await clock.advance(1000);
+        facts.failed = { atOnce: asked.length - before };
+        answer = { ownStopwatchId: 'mine', startsAtMs: Date.now() + AHEAD };
+        await clock.advance(4000);
+
+        return { ...facts, failed: { ...facts.failed, visited } };
     },
 
     // The session is over: the address answers with the sign-in page. It waits on, says so after a few times, and takes it back

@@ -111,6 +111,19 @@ export default class extends Controller {
         this.mark = state.mark;
     }
 
+    // "Leave this stopwatch" is on its way. Once it is through, the server says 404 to this page, also to a question asked before the
+    // tap: it would open the address they are leaving, which then says that the stopwatch is no longer there
+    leaves() {
+        this.asker.stop();
+    }
+
+    // It did not get through, so they are still in and must see the start. Through or cut off, another page comes
+    stays(event) {
+        if (event.detail.success === false && this.joinedValue) {
+            this.asker.start();
+        }
+    }
+
     open(stopwatchId) {
         this.asker.stop();
         visit(this.urlValue.replace('__STOPWATCH_ID__', stopwatchId), { action: 'replace' });

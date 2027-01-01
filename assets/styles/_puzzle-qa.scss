@@ -204,6 +204,10 @@ $qa-avatar: 28px;
     gap: .3rem;
     white-space: nowrap;
 
+    @include any-large-letters {
+        white-space: normal;
+    }
+
     .bi {
         color: $icon-quiet;
     }

@@ -635,7 +635,7 @@
         {% if logged_user.profile is not null %}
             <div data-controller="mercure-hub"
                  data-mercure-hub-mercure-url-value="{{ mercure_public_url }}"
-                 data-mercure-hub-topics-value="{{ mercure_subscribe_topics(logged_user.profile.playerId)|json_encode|e('html_attr') }}"
+                 data-mercure-hub-topics-value="{{ mercure_subscribe_topics(logged_user.profile.playerId, not links_as_before)|json_encode|e('html_attr') }}"
                  style="display: none;"></div>
         {% endif %}
         {%~ if is_native_app() %}

@@ -10315,6 +10315,7 @@ pairs_and_teams:
         put_back: "It is back."
         prepared: "Saved. It is now one tap away when you add a solve."
         nobody_picked: "Pick at least one person you puzzle with."
+        not_ahead: "You can't put this pair or team together ahead. Add a time with them and it shows up here by itself."
         archived: "Archived. It no longer shows among your shortcuts."
         unarchived: "It is back among your shortcuts."
     tab_guests: "Guests"

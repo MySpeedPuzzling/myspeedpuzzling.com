@@ -298,7 +298,11 @@ that would otherwise be forgotten. Newest section on top.
       alone without the pale button gives more room, but nothing may jump under the finger at the first tick
 - [ ] The wide table of results (from 992 px, `_result-row.scss`) needs a layout of its own for large letters, for example the phone's rows.
       Until then an iPad lying down at 200 %: the number of comments touches the date, a player's comments' sign lies on the place ("#10")
-      and long names of people and puzzles are cut there from 115 %. On an iPad standing up at 200 % PPM touches the day by 5 px
+      and long names of people and puzzles are cut there from 115 %. On an iPad standing up at 200 % PPM touches the day by 5 px.
+      Worst in a player's results (seen in the iPad app, 1 January 2027): the day lies under the time and the pills' words stand out of them
+- [ ] An iPad standing up at 200 %: in a player's results an applause of three digits ("120") touches the bubble beside it (`_result-social.scss`)
+- [ ] The iPad app standing up: a filter sheet in the middle of the screen ends above the glass bar with square corners, the strip under it is
+      the dimmed page (`filter-sheet-from-the-bottom`, `.bottom-edge`). Round them or let the sheet go on behind the bar: a question of looks
 - [ ] A hidden result and a solve of the calendar at 320 px with normal letters: a long word of the puzzle's name breaks beside the time
       (`.result-rows-small`). With large letters the time stands under the name
 - [ ] A browser's own large letters (24 px) at 390 px: the applause of a long number touches the date in Recent activity
@@ -807,10 +811,11 @@ On both phones with an app 1.4.0:
       full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
       desktop Chrome.
 
-- [ ] Together (docs "Together", `STOPWATCH_TOGETHER` = admins): a walk on real phones, then everybody.
-- [ ] When `STOPWATCH_TOGETHER` goes to everybody: the audience check of the invitation goes with it (`StopwatchTogether::isOnFor()` in
-      `InviteToStopwatchHandler` and `PushOnNotificationCreated`), and the help text of the phone switch "Puzzling together" names the stopwatch.
-- [ ] Each at their own pace (docs "Its pages"): the code's page walked inside both apps before the switch is for everybody, and a
+- [ ] After a few quiet weeks with `STOPWATCH_TOGETHER=everybody` (on since 2027-01-01): remove the switch, and with it the audience check of the
+      invitation (`StopwatchTogether::isOnFor()` in `InviteToStopwatchHandler` and `PushOnNotificationCreated`). Until then one line goes back to `admins`.
+- [ ] The help text of the phone switch "Puzzling together" names the stopwatch too (six languages).
+- [ ] After 28 February 2027: the pages of online events name the stopwatches' live topic too (`mercure_subscribe_topics()` in `base.html.twig`).
+- [ ] Each at their own pace (docs "Its pages"): the code's page walked inside both apps, and a
       countdown with the phone locked in its four seconds.
 - [ ] After its first weeks of real use: measure the statements that read `stopwatch_person` once more (`GetStopwatch`,
       `GetStopwatchParty`, `GetStopwatchToJoin`). They were measured while the table was empty, so their joins are proven by shape only.

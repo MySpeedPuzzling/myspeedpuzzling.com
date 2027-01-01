@@ -9876,6 +9876,7 @@ favorite_puzzlers:
     "put_back": "Je to zpátky."
     "prepared": "Uloženo. Při přidávání složení ji teď máš na jedno klepnutí."
     "nobody_picked": "Vyber alespoň jednoho člověka, se kterým skládáš."
+    "not_ahead": "Tuto dvojici nebo tým nemůžeš sestavit předem. Přidej společný čas a objeví se tu automaticky."
     "archived": "Archivováno. Mezi tvými zkratkami se už nezobrazuje."
     "unarchived": "Je zpět mezi tvými zkratkami."
   "tab_guests": "Hosté"

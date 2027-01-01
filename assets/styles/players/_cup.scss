@@ -56,7 +56,9 @@
         display: flex;
         align-items: center;
         gap: .4375rem;
-        max-width: 9.5rem;
+        // Whole, on one line while the bar can spare the room, else on two
+        width: max-content;
+        max-width: min(calc(16rem * var(--letters, 1)), 45vw);
         color: inherit;
         font-weight: $font-weight-normal;
     }
@@ -80,9 +82,10 @@
 
 .players-cup-country-name {
     min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    padding-block: .25rem; // between two lines and the next country's
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .players-cup-bar {
@@ -199,6 +202,7 @@ td.players-cup-value {
 
             a {
                 align-items: flex-start;
+                width: auto;
                 max-width: none;
                 min-height: 0;
             }
@@ -209,8 +213,8 @@ td.players-cup-value {
         }
 
         .players-cup-country-name {
-            overflow-wrap: anywhere;
-            white-space: normal;
+            padding-block: 0;
+            line-height: inherit;
         }
 
         .players-cup-bar {

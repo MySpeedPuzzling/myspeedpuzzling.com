@@ -200,7 +200,7 @@
             : {pills: [], locked: true}, with_context = false) }}
     </div>
     {% if is_member %}
-        {{ include('player_statistics/_filters.html.twig', {report: report, pills: pills, own_counts: this.ownCounts, from: this.from, to: this.to, today: this.now|date('Y-m-d')}, with_context = false) }}
+        {{ include('player_statistics/_filters.html.twig', {report: report, pills: pills, own_counts: this.ownCounts, from: this.from, to: this.to, today: this.now|date('Y-m-d', false)}, with_context = false) }}
     {% endif %}
     </div>
     {% endif %}

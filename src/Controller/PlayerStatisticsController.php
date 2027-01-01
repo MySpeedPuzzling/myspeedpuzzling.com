@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
-use Psr\Clock\ClockInterface;
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Component\PlayerStatistics;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\CountPlayerSolves;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Services\PlayersToday;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,7 +34,7 @@ final class PlayerStatisticsController extends AbstractController
         readonly private CountPlayerSolves $countPlayerSolves,
         readonly private TranslatorInterface $translator,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        readonly private ClockInterface $clock,
+        readonly private PlayersToday $playersToday,
     ) {
     }
 
@@ -79,13 +80,15 @@ final class PlayerStatisticsController extends AbstractController
             return $this->redirectToRoute('player_statistics', ['playerId' => $playerId]);
         }
 
+        // Their month, whoever looks
+        $today = $this->playersToday->of($playerId);
         $firstResultDate = $this->getPlayerSolvedPuzzles->getOldestResultDate($playerId);
 
         // Guard against nonsensical year/month values (e.g. ?year=783). Each distinct
         // bogus value would otherwise render a unique, uncacheable page that runs the
         // full statistics computation, which can be abused to spike server load.
         // Out-of-range periods redirect to the canonical URL before any of that work happens.
-        if ($activeShowAll === false && ($year !== 0 || $month !== 0) && !$this->isPeriodValid($month, $year)) {
+        if ($activeShowAll === false && ($year !== 0 || $month !== 0) && !$this->isPeriodValid($month, $year, $today)) {
             return $this->redirectToRoute('player_statistics', ['playerId' => $playerId]);
         }
 
@@ -94,7 +97,7 @@ final class PlayerStatisticsController extends AbstractController
         // switch shows which one. A month or year in the URL stays exactly what was asked for.
         if ($month === 0 && $year === 0 && $activeShowAll === false && $firstResultDate !== null) {
             $newestResultDate = $this->getPlayerSolvedPuzzles->getNewestResultDate($playerId);
-            $currentMonthStart = $this->clock->now()->modify('first day of this month')->setTime(0, 0);
+            $currentMonthStart = $today->modify('first day of this month')->setTime(0, 0);
 
             if ($newestResultDate !== null && $newestResultDate < $currentMonthStart && $newestResultDate >= $firstResultDate) {
                 $month = (int) $newestResultDate->format('m');
@@ -103,9 +106,8 @@ final class PlayerStatisticsController extends AbstractController
         }
 
         if ($month === 0 && $year === 0 && $activeShowAll === false) {
-            $now = $this->clock->now();
-            $month = (int) $now->format('m');
-            $year = (int) $now->format('Y');
+            $month = (int) $today->format('m');
+            $year = (int) $today->format('Y');
         }
 
         return $this->render('player_statistics.html.twig', [
@@ -156,13 +158,13 @@ final class PlayerStatisticsController extends AbstractController
      * [MINIMUM_YEAR, current year]. This prevents arbitrary values from producing
      * unique, expensive page renders.
      */
-    private function isPeriodValid(int $month, int $year): bool
+    private function isPeriodValid(int $month, int $year, DateTimeImmutable $today): bool
     {
         if ($month < 0 || $month > 12) {
             return false;
         }
 
-        $currentYear = (int) $this->clock->now()->format('Y');
+        $currentYear = (int) $today->format('Y');
 
         return $year >= self::MINIMUM_YEAR && $year <= $currentYear;
     }

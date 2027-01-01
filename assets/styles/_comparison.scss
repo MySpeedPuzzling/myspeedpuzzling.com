@@ -402,7 +402,7 @@ $cmp-bleed: 1rem;
         color: $cmp-muted;
     }
 
-    // The name takes what the numbers leave (max-width: 0 + width: 100%) and ends in "…" - the table never pushes the page
+    // The name takes what the numbers leave (max-width: 0 + width: 100%), whole, on two lines if it has to - the table never pushes the page
     // sideways, whatever the locale's column labels ("Victorias Resueltos Diferencia")
     .small-table .cmp-league__subject {
         width: 100%;
@@ -417,10 +417,18 @@ $cmp-bleed: 1rem;
         min-width: 0;
     }
 
+    // "Victorias" stands over the empty end of the names' head: its column is as wide as its numbers, and the names have the rest. So a word
+    // of 12 letters stands whole in all six languages on a 390 px phone and beside the list
+    &__over {
+        display: inline-block;
+        margin-left: -6rem;
+    }
+
     &__name {
         min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        line-height: 1.25;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     // The smallest phones: the names get the room of the pictures
@@ -437,86 +445,98 @@ $cmp-bleed: 1rem;
 
 // Large letters: the numbers leave a name "C..", in Spanish nothing. So it has the first line with the place and the flag, whole, and the
 // three numbers stand under it in columns, their names over them. From 130 % at 390 px on; 320 px have 18rem here at normal letters
-$cmp-league-two-storeys: 17.5rem;
+@mixin cmp-league-two-storeys {
+    .small-table {
+        --small-table-side: 14px; // the room between words stays while they grow
+    }
+
+    .small-table,
+    .small-table > thead,
+    .small-table > tbody {
+        display: block;
+    }
+
+    .small-table > * > tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr);
+        column-gap: 8px;
+        padding: var(--small-table-line) var(--small-table-side);
+        border-bottom: 1px solid $border-color;
+
+        // By number: over the rules for the first and the last cell
+        > :nth-child(n) {
+            grid-row: 2;
+            padding: 0;
+            border: 0;
+            background: none;
+            box-shadow: none; // the row has the bar of the dark look
+        }
+    }
+
+    .small-table > tbody > tr:last-child {
+        border-bottom: 0;
+    }
+
+    .small-table > thead :is(.cmp-league__pos, .cmp-league__subject) {
+        @include visually-hidden;
+    }
+
+    .cmp-league__over {
+        margin-left: 0;
+    }
+
+    // As large as the longest of the three has room for ("Diferencia", "Rückstand")
+    .small-table > thead th {
+        font-size: min(.75rem, 5.6cqi / var(--letters, 1));
+    }
+
+    // "+18 %" stays in its column on a 320 px phone in a browser too
+    .small-table > tbody > tr > :nth-child(n + 3) {
+        font-size: min(.9375rem, 10.5cqi / var(--letters, 1));
+    }
+
+    // In one line, the name after the room of two digits
+    .small-table > tbody > tr > :is(.cmp-league__pos, .cmp-league__subject):nth-child(-n + 2) {
+        --place: calc(1.125rem * var(--letters, 1));
+        grid-row: 1;
+        grid-column: 1 / -1;
+        width: auto;
+        max-width: none;
+    }
+
+    .small-table > tbody > tr > .cmp-league__subject:nth-child(2) {
+        padding-left: calc(var(--place) + 6px);
+    }
+
+    .cmp-league__who {
+        gap: 8px;
+        align-items: flex-start;
+    }
+
+    .cmp-avatar {
+        margin-top: max(0px, calc((1.40625rem * var(--letters, 1) - 22px) / 2)); // in the middle of the first line
+    }
+
+    .cmp-league__name {
+        line-height: inherit;
+    }
+
+    .small-table-lit {
+        background: var(--own-row, #{rgba($primary, .08)});
+        box-shadow: var(--own-row-bar, none);
+    }
+}
 
 .cmp-league {
-    @include large-letters($cmp-league-two-storeys, cmp-league) {
-        .small-table {
-            --small-table-side: 14px; // the room between words stays while they grow
-        }
+    @include large-letters(17.5rem, cmp-league) {
+        @include cmp-league-two-storeys;
+    }
+}
 
-        .small-table,
-        .small-table > thead,
-        .small-table > tbody {
-            display: block;
-        }
-
-        .small-table > * > tr {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr);
-            column-gap: 8px;
-            padding: var(--small-table-line) var(--small-table-side);
-            border-bottom: 1px solid $border-color;
-
-            // By number: over the rules for the first and the last cell
-            > :nth-child(n) {
-                grid-row: 2;
-                padding: 0;
-                border: 0;
-                background: none;
-                box-shadow: none; // the row has the bar of the dark look
-            }
-        }
-
-        .small-table > tbody > tr:last-child {
-            border-bottom: 0;
-        }
-
-        .small-table > thead :is(.cmp-league__pos, .cmp-league__subject) {
-            @include visually-hidden;
-        }
-
-        // As large as the longest of the three has room for ("Diferencia", "Rückstand")
-        .small-table > thead th {
-            font-size: min(.75rem, 5.6cqi / var(--letters, 1));
-        }
-
-        // "+18 %" stays in its column on a 320 px phone in a browser too
-        .small-table > tbody > tr > :nth-child(n + 3) {
-            font-size: min(.9375rem, 10.5cqi / var(--letters, 1));
-        }
-
-        // In one line, the name after the room of two digits
-        .small-table > tbody > tr > :is(.cmp-league__pos, .cmp-league__subject):nth-child(-n + 2) {
-            --place: calc(1.125rem * var(--letters, 1));
-            grid-row: 1;
-            grid-column: 1 / -1;
-            width: auto;
-            max-width: none;
-        }
-
-        .small-table > tbody > tr > .cmp-league__subject:nth-child(2) {
-            padding-left: calc(var(--place) + 6px);
-        }
-
-        .cmp-league__who {
-            gap: 8px;
-            align-items: flex-start;
-        }
-
-        .cmp-avatar {
-            margin-top: max(0px, calc((1.40625rem * var(--letters, 1) - 22px) / 2)); // in the middle of the first line
-        }
-
-        .cmp-league__name {
-            overflow-wrap: anywhere;
-            white-space: normal;
-        }
-
-        .small-table-lit {
-            background: var(--own-row, #{rgba($primary, .08)});
-            box-shadow: var(--own-row-bar, none);
-        }
+// One word of 12 letters or more (_league.html.twig): the numbers go under the names at normal letters too, on phones up to 375 px
+.cmp-league--long-name {
+    @include large-letters(21.5rem, cmp-league) {
+        @include cmp-league-two-storeys;
     }
 }
 

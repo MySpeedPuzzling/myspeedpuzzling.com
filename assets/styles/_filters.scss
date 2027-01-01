@@ -376,19 +376,38 @@
     --#{$prefix}gutter-x: 2rem;
 }
 
-// A few pills only: on a computer the count and the order stand at the end of the search's line, the pills under both
+// On a computer the count and the order stand at the end of the first line, after the search or the period, and the pills have the
+// whole width under it: a few pills only, or more than fit beside them where the list stands beside a side column (the comparison)
+@mixin filter-pills-under {
+    flex-flow: row wrap;
+    align-items: center;
+
+    > .filter-row {
+        display: contents;
+
+        > .filter-bar {
+            flex: 1 0 100%;
+            order: 1;
+        }
+    }
+}
+
 .filter-place--short {
     @include media-breakpoint-up(lg) {
-        flex-flow: row wrap;
-        align-items: center;
+        @include filter-pills-under;
+    }
+}
 
-        > .filter-row {
-            display: contents;
+// Only until the screen is wide enough for all of them in one line. That line takes some of the empty room before the count: in Czech,
+// German and Spanish the last pill missed up to 12px
+.filter-place--short-lg {
+    @include media-breakpoint-only(lg) {
+        @include filter-pills-under;
+    }
 
-            > .filter-bar {
-                flex: 1 0 100%;
-                order: 1;
-            }
+    @include media-breakpoint-up(xl) {
+        > .filter-row > .filter-bar {
+            margin-right: -.875rem;
         }
     }
 }

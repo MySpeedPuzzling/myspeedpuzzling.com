@@ -114,7 +114,7 @@
         </div>
 
         {% if stopwatch.isJoined %}
-            <form method="post" action="{{ leave_url }}" data-turbo-action="replace" data-stopwatch-waiting-target="leave">
+            <form method="post" action="{{ leave_url }}" data-turbo-action="replace" data-stopwatch-waiting-target="leave" data-action="turbo:submit-start->stopwatch-waiting#leaves turbo:submit-end->stopwatch-waiting#stays">
                 <input type="hidden" name="_token" value="{{ token }}">
                 <button type="submit" class="link-button link-button--quiet swj-leave">{{ 'stopwatch_people.join.leave'|trans }}</button>
             </form>

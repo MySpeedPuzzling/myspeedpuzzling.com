@@ -31,6 +31,7 @@ import { STUDIO_HINT_MS, StageReader, stageRefusal, StudioInvites } from '../ass
 import { ConsoleVideo } from '../assets/online/console_video.js';
 import {
     AGAIN_BRINGS_MS,
+    ASKS_SPREAD_MS,
     LARGE_AFTER_AT_MOST_MS,
     LARGE_AFTER_MS,
     LARGE_AFTER_LOSS_MS,
@@ -233,6 +234,30 @@ const scenarios = {
         assert.deepEqual(slow.asked, [], 'as long as a large one that never came');
         slow.run(2 * LOOK_EVERY_MS, 0);
         assert.deepEqual(slow.asked.map(([ask]) => ask), ['again']);
+    },
+
+    async 'one camera on many pages: each waits its own moment before the first ask, drawn anew each time; what moves again meanwhile asks nothing'() {
+        const drawn = [0, 0.5, 0.99, 0.5];
+        const picture = new StandingPicture([], { firstAskAfterMs: () => drawn.shift() * ASKS_SPREAD_MS });
+        const view = watched(picture);
+        // How long after the picture stopped it was asked for
+        const askedAfter = (stopsFor) => {
+            view.run(LARGE_AFTER_AT_MOST_MS + LARGE_LASTS_MS, 20);
+            const from = view.ms();
+            view.asked.length = 0;
+            view.run(stopsFor, 0);
+
+            return view.asked.map(([ask, ms]) => [ask, ms - from]);
+        };
+        const longest = STANDS_AFTER_MS + ASKS_SPREAD_MS;
+        const [[first, atOnce]] = askedAfter(longest);
+        const [[second, half]] = askedAfter(longest);
+        const [[third, late]] = askedAfter(longest);
+        assert.deepEqual([first, second, third], ['small', 'small', 'small']);
+        assert.deepEqual([half - atOnce, late - atOnce], [ASKS_SPREAD_MS / 2, ASKS_SPREAD_MS]);
+        assert.deepEqual(askedAfter(STANDS_AFTER_MS + LOOK_EVERY_MS), []);
+        view.run(5_000, 20);
+        assert.deepEqual([view.asked, drawn], [[], []]);
     },
 
     async 'the opened picture loses packets: small although it moves, large again after a clean minute, then later and later'() {

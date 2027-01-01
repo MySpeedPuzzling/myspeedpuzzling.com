@@ -31,7 +31,7 @@ import { BACK_BY_ITSELF_MS } from './puzzler_away.js';
 import { isMobileDevice } from './mobile_device.js';
 import { streamAnalysers } from './lounge_sound.js';
 import { flagOf } from './people.js';
-import { pictureCounter, SLEPT_MS, StandingPicture } from './standing_picture.js';
+import { ASKS_SPREAD_MS, pictureCounter, SLEPT_MS, StandingPicture } from './standing_picture.js';
 import { VoiceActivity } from './voice_activity.js';
 import { lostBetween, VoicesFirst } from './voices_first.js';
 import { joinPublicRoom } from './stage_public_room.js';
@@ -1525,11 +1525,11 @@ export class ParticipantVideo {
     }
 
     /** The large tile's picture is watched apart - not the Stage's, and only where the browser tells every new picture */
-    watchLargeTile(attached, tile) {
+    watchLargeTile(attached, tile, options = {}) {
         if (!tile.high || this.isOnStage(tile.identity) || attached.drawn === null) {
             attached.standing = null;
         } else if (attached.standing === null) {
-            attached.standing = new StandingPicture(this.subscribedAgainAt);
+            attached.standing = new StandingPicture(this.subscribedAgainAt, options);
             // Opened just now: the page is drawn
             this.drawnAtMs = this.now();
         }
@@ -1585,12 +1585,13 @@ export class ParticipantVideo {
 
     /**
      * A host's picture on a second screen: one that stands still is asked for again as the lounge's large tile is
-     * (checkLargePicture()), silently - the tile stays as it is
+     * (checkLargePicture()), silently - the tile stays as it is. It stands still on all of them at once, so each waits a
+     * moment of its own before it asks
      */
     watchHostPicture(tile, identity) {
         if (tile !== undefined && tile.picture === undefined) {
             tile.picture = this.countedPicture(identity, tile.video, tile.publication);
-            this.watchLargeTile(tile.picture, { identity, high: true });
+            this.watchLargeTile(tile.picture, { identity, high: true }, { firstAskAfterMs: () => this.random() * ASKS_SPREAD_MS });
         }
     }
 

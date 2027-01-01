@@ -474,7 +474,7 @@ async function largeTile({ tells = true, ...options } = {}) {
     };
 }
 
-function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, failFirst = 0, microphone = null, audioContext = null, createVoiceActivity = undefined, voicesFirst = false, nextDraw = (fn) => fn() } = {}) {
+function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, failFirst = 0, microphone = null, audioContext = null, createVoiceActivity = undefined, voicesFirst = false, nextDraw = (fn) => fn(), random = () => 0.5 } = {}) {
     const rooms = fakeRooms({ failFirst });
     const server = tokenServer(answers);
     const timers = fakeTimers();
@@ -501,7 +501,7 @@ function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, f
         createElement: (tag) => new FakeElement(tag),
         timers,
         now: timers.now,
-        random: () => 0.5,
+        random,
         isVisible,
         isPhone,
         nextDraw,
@@ -3612,8 +3612,8 @@ const scenarios = {
     },
 
     async 'a host\'s picture on a second screen stands still: small first, then subscribed to again, large after it moved - the tile stays as it is'() {
-        const hosted = async (tells) => {
-            const { video, rooms, timers, containers } = runtime();
+        const hosted = async (tells, random = () => 0) => {
+            const { video, rooms, timers, containers } = runtime({ random });
             let drawn = () => {};
             let stopped = 0;
             const create = video.createElement;
@@ -3661,6 +3661,16 @@ const scenarios = {
         await page.sync();
         await page.seconds(30, 0);
         assert.deepEqual([page.containers.host.children.length, page.stopped(), again()], [0, 1, before]);
+
+        // Every second screen sees it at once: each asks at a moment of its own, and the pauses after it stay apart
+        const late = await hosted(true, () => 0.99);
+        await late.seconds(10, 20);
+        await late.seconds(5, 0);
+        assert.equal(late.host.camera.dimensions, null, 'the other one asked two seconds ago');
+        await late.seconds(2, 0);
+        assert.deepEqual([late.host.camera.dimensions, late.again()], [STRIP_LAYER, 0]);
+        await late.seconds(5, 0);
+        assert.equal(late.again(), 1);
 
         const silent = await hosted(false);
         await silent.seconds(60, 0);

@@ -39,6 +39,8 @@ export const LARGE_AFTER_LOSS_AT_MOST_MS = 10 * 60_000;
 export const LOSING = 5;
 export const LOSING_SECONDS = 3;
 export const LOOK_EVERY_MS = 500;
+// One host's camera stands still on every second screen at once: each waits up to so long before its first ask
+export const ASKS_SPREAD_MS = 3000;
 // No look, or no drawing by the browser, for longer than this: the page slept or another window covers it, and the counting
 // stopped with it. Shorter than STANDS_AFTER_MS, so a covered page claims nothing; a busy one may miss a drawing
 export const SLEPT_MS = 2000;
@@ -57,16 +59,21 @@ export class StandingPicture {
     #largeAfterMs = LARGE_AFTER_MS;
     #subscribedAtMs;
     #awaitsFirst;
+    #firstAskAfterMs;
+    #mayAskFromMs = 0;
 
     /**
      * @param {number[]} [subscribedAtMs]  when the page subscribed again: one list for every picture it opens, so that opening
      *                                     and closing does not get around the limit
      * @param {{startsSmall?: boolean}} [options]  the page asked for the small size first: large once it moved for
      *                                     LARGE_AFTER_MS, so a line too thin for it is known by what the small one did
+     * @param {function(): number} [options.firstAskAfterMs]  how long it waits before the first ask, drawn anew each time it
+     *                                     stands still - for a picture that many pages show (ASKS_SPREAD_MS)
      */
-    constructor(subscribedAtMs = [], { startsSmall = false } = {}) {
+    constructor(subscribedAtMs = [], { startsSmall = false, firstAskAfterMs = () => 0 } = {}) {
         this.size = startsSmall ? 'small' : 'large';
         this.#awaitsFirst = startsSmall;
+        this.#firstAskAfterMs = firstAskAfterMs;
         this.#subscribedAtMs = subscribedAtMs;
     }
 
@@ -107,6 +114,7 @@ export class StandingPicture {
         if (this.#standsSinceMs === null) {
             if (lately < STANDS_BELOW && nowMs - this.#watchingSinceMs >= STANDS_AFTER_MS) {
                 this.#standsSinceMs = this.#lastPictureMs ?? this.#watchingSinceMs;
+                this.#mayAskFromMs = nowMs + this.#firstAskAfterMs();
                 this.#goodSinceMs = null;
             }
         } else if (lately >= MOVES_FROM) {
@@ -164,6 +172,10 @@ export class StandingPicture {
     }
 
     #whileStanding(nowMs) {
+        if (nowMs < this.#mayAskFromMs) {
+            return null;
+        }
+
         if (this.size === 'large') {
             this.#largeFailed(LARGE_AFTER_MS, LARGE_AFTER_AT_MOST_MS);
             this.#askedAtMs = nowMs;

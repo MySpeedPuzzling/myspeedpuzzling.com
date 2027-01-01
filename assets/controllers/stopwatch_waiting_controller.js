@@ -3,7 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { visit } from '@hotwired/turbo';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { beganAt, createPartyAsker } from '../stopwatch_party.js';
-import { readAnchor, saveAnchor } from '../stopwatch_sync.js';
+import { carryStart, readAnchor, saveAnchor } from '../stopwatch_sync.js';
 import { undoTextZoom } from '../stopwatch_text_zoom.js';
 import { isLive } from './mercure_hub_controller.js';
 
@@ -99,6 +99,8 @@ export default class extends Controller {
             // The start on this phone's clock, so its page goes on from it without the time the page needs to come
             if (state.startsAtMs !== null && readAnchor(window.localStorage, state.ownStopwatchId) === null) {
                 saveAnchor(window.localStorage, state.ownStopwatchId, { status: 'running', laps: 1, totalMs: 0, lastStartAt: Math.round(state.startsAtMs - state.offsetMs) }, Date.now());
+                // Only with the first look at the start: a kept copy of this page finds the moment above and says nothing again
+                carryStart(window.sessionStorage, state.ownStopwatchId);
             }
 
             this.open(state.ownStopwatchId);

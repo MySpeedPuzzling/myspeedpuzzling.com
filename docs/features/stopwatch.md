@@ -292,7 +292,8 @@ inside the first, with a save, a reminder and a card of its own.
   the squares have whole dots there (`_stopwatch-people.scss`). For who comes late it is in the window behind the row, also once the owner has saved.
 - **Get ready, 3, 2, 1** lies over the digits, which keep their place. There is nothing to stop until it is over, also not by a second tap or a
   key. The outbox item has `lead`, this phone's own knowledge of the four seconds; the request is that of every Start. The card on the
-  lock screen is told when the clock begins, not at the tap.
+  lock screen is told when the clock begins, not at the tap; with the phone locked then, at the first look at the page
+  (`docs/features/mobile-apps/lock-screen.md` "Rules for the cases nobody asks about").
 - **The row under the clock** (`_party.html.twig`) says who is in, who is done and who still puzzles. Who stops reads the list with everybody's
   time in its place; the window "Who is solving" behind the row says "done" without a time to somebody who still puzzles, or it
   would tell them what they have to beat. No place numbers: it is no competition, only the first one reads "fastest". "Undo" stands under the

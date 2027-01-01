@@ -149,6 +149,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetPlayerIdsForSitemap.php' => self::BACKGROUND,
         'Query/GetMyNumbers.php' => self::OWN,
         'Query/GetPlayerMonths.php' => self::OWN,
+        'Query/GetOtherLineUpsAsFast.php' => self::COUNTS,
         'Query/GetPlayerPaces.php' => self::SOLO,
         'Query/GetPlayerPrediction.php' => self::SOLO,
         'Query/GetPlayerPredictions.php' => self::SOLO,

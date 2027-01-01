@@ -10,7 +10,6 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeCandidates;
 use SpeedPuzzling\Web\Results\SuspicionCandidate;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
-use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 

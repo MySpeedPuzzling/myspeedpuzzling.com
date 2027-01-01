@@ -421,6 +421,12 @@ $cmp-bleed: 1rem;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+
+        // Wider than the two storeys below (an iPad standing up): whole, on two lines
+        @include any-large-letters {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
     }
 
     // The smallest phones: the names get the room of the pictures

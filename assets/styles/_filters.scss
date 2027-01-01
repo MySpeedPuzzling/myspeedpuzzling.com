@@ -376,7 +376,8 @@
     --#{$prefix}gutter-x: 2rem;
 }
 
-// A few pills only: on a computer the count and the order stand at the end of the search's line, the pills under both
+// A few pills only, or a list beside a side column (the comparison): on a computer the count and the order stand at the end of the
+// first line, after the search or the period, and the pills have the whole width under it
 .filter-place--short {
     @include media-breakpoint-up(lg) {
         flex-flow: row wrap;

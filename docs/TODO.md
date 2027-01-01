@@ -296,7 +296,12 @@ that would otherwise be forgotten. Newest section on top.
       alone without the pale button gives more room, but nothing may jump under the finger at the first tick
 - [ ] The wide table of results (from 992 px, `_result-row.scss`) needs a layout of its own for large letters, for example the phone's rows.
       Until then an iPad lying down at 200 %: the number of comments touches the date, a player's comments' sign lies on the place ("#10")
-      and long names of people and puzzles are cut there from 115 %. On an iPad standing up at 200 % PPM touches the day by 5 px
+      and long names of people and puzzles are cut there from 115 %. On an iPad standing up at 200 % PPM touches the day by 5 px.
+      Worst in a player's results (seen in the iPad app, 1 January 2027): the day lies under the time and the pills' words stand out of them
+- [ ] An iPad standing up at 200 %: in a player's results an applause of three digits ("120") touches the bubble beside it (`_result-social.scss`)
+- [ ] The iPad app standing up: a filter sheet in the middle of the screen ends above the glass bar with square corners, the strip under it is
+      the dimmed page (`filter-sheet-from-the-bottom`, `.bottom-edge`). Round them or let the sheet go on behind the bar: a question of looks
+- [ ] The comparison's league table on an iPad lying down with normal letters cuts a long name ("Christopher Wolfensber…"), its card is 5 of 12 columns
 - [ ] A hidden result and a solve of the calendar at 320 px with normal letters: a long word of the puzzle's name breaks beside the time
       (`.result-rows-small`). With large letters the time stands under the name
 - [ ] A browser's own large letters (24 px) at 390 px: the applause of a long number touches the date in Recent activity

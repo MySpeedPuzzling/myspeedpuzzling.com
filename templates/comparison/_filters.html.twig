@@ -130,7 +130,7 @@
     }, with_context = false) }}
 {% endset %}
 {{ include('filters/_place.html.twig', {
-    class: 'cmp-filters',
+    class: 'cmp-filters filter-place--short',
     attributes: {'data-testid': 'comparison-filters'},
     before: filters_before,
     bar: include('filters/_bar.html.twig', {pills: pills, sheet: 'comparison-filters', remove: 'removeFilter', clear: clear}, with_context = false),

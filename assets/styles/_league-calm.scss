@@ -213,6 +213,16 @@ $lg-two-storeys: 15rem;
     }
 }
 
+// The total too, or it lies over the gap, which is pinned beside it: the cell's padding stays, its number grows
+.lg-board--calm .lg-grid-wrap.custom-table-wrapper {
+    --lg-total-width: calc(2.25rem + 4.25rem * var(--letters, 1));
+
+    &.lg-grid-wrap--points,
+    &.lg-grid-wrap--count {
+        --lg-total-width: calc(1.25rem + 3.5rem * var(--letters, 1));
+    }
+}
+
 // The pinned place and name grow in the apps too, where a rem does not: the name by a quarter at most, the weeks need the rest
 .lg-board--calm .custom-table-wrapper > .lg-grid {
     @include any-large-letters {

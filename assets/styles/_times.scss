@@ -74,19 +74,20 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 // The lists of an event stay as they are (docs/TODO.md)
 .times-list:not(.times-list-event) {
     // The height of a line in a browser with large letters: 22 and 20 px at a normal root, which is 16, 17 and 18 px
-    --times-line-name: #{max($times-name, 1.375rem)};
-    --times-line-facts: #{max($times-facts, 1.25rem)};
+    // On the iPhone and the iPad a line height with a unit stays while its words grow: `--line-letters` (_letter_size.html.twig)
+    --times-line-name: calc(#{max($times-name, 1.375rem)} * var(--line-letters, 1));
+    --times-line-facts: calc(#{max($times-facts, 1.25rem)} * var(--line-letters, 1));
     // In the apps rem stays, so the columns are told how large the words are
     --times-letters: var(--letters, 1);
 
     @media (min-width: 768px) {
-        --times-line-name: #{max($times-name, calc(1.375rem / 1.0625))};
-        --times-line-facts: #{max($times-facts, calc(1.25rem / 1.0625))};
+        --times-line-name: calc(#{max($times-name, calc(1.375rem / 1.0625))} * var(--line-letters, 1));
+        --times-line-facts: calc(#{max($times-facts, calc(1.25rem / 1.0625))} * var(--line-letters, 1));
     }
 
     @media (min-width: 1200px) {
-        --times-line-name: #{max($times-name, calc(1.375rem / 1.125))};
-        --times-line-facts: #{max($times-facts, calc(1.25rem / 1.125))};
+        --times-line-name: calc(#{max($times-name, calc(1.375rem / 1.125))} * var(--line-letters, 1));
+        --times-line-facts: calc(#{max($times-facts, calc(1.25rem / 1.125))} * var(--line-letters, 1));
     }
 
     // No columns on an iPad either: a time and two gaps of that size leave no room for a name
@@ -113,6 +114,15 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
             }
         }
     }
+}
+
+// A medal as large as its number, which stands in the middle without a line height: the apps do not agree about one
+@mixin times-medal-grows {
+    display: grid;
+    width: calc(1.375rem * var(--letters, 1));
+    height: calc(1.375rem * var(--letters, 1));
+    line-height: 1;
+    place-items: center;
 }
 
 // A name longer than its line takes a second one instead of "…"
@@ -953,9 +963,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
         }
 
         .lb-rank-podium {
-            width: calc(1.375rem * var(--letters, 1));
-            height: calc(1.375rem * var(--letters, 1));
-            line-height: 1.375rem;
+            @include times-medal-grows;
         }
 
         .result-pill {
@@ -2541,9 +2549,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 
     // As round as at normal letters
     .lb-rank-podium {
-        width: calc(1.375rem * var(--letters, 1));
-        height: calc(1.375rem * var(--letters, 1));
-        line-height: 1.375rem;
+        @include times-medal-grows;
     }
 
     > .times-time {
@@ -2720,9 +2726,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
         }
 
         .lb-rank-podium {
-            width: calc(1.375rem * var(--letters, 1));
-            height: calc(1.375rem * var(--letters, 1));
-            line-height: 1.375rem;
+            @include times-medal-grows;
         }
 
         // A browser's large letters leave a line height in px as it is

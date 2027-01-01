@@ -1,6 +1,6 @@
 // Runs the script of templates/_letter_size.html.twig in jsdom for tests/LetterSizeScriptTest.php: what <html> says for a size of the
 // letters, after a change while the page is open, on the next page of Turbo and for a page that went. jsdom lays nothing out, the
-// height of the probe is given here. And whether the apps' menu marks its lines (native_menu_controller.js). Prints the observed
+// heights of the two probes are given here: a line height in px grows with the letters on Android only. And whether the apps' menu marks its lines (native_menu_controller.js). Prints the observed
 // facts as JSON.
 //
 // By hand: node tests/letter-size-harness.mjs
@@ -13,14 +13,17 @@ const { JSDOM } = require('jsdom');
 
 // The template has no Twig but its comment
 const part = readFileSync(new URL('../templates/_letter_size.html.twig', import.meta.url), 'utf8').replace(/\{#[\s\S]*?#\}/, '').trim();
-const [, probe, script] = part.match(/^(<span[^>]*>0<\/span>)\s*<script>([\s\S]*)<\/script>$/);
+const [, probe, script] = part.match(/^(<span[^>]*>0<\/span>\s*<span[^>]*>0<\/span>)\s*<script>([\s\S]*)<\/script>$/);
 
 const { window } = new JSDOM('<!doctype html><html class="native-app"><body></body></html>', { runScripts: 'outside-only' });
 const page = window.document.documentElement;
 let size = 100;
+let linesGrow = false;
 let watching = [];
 
-window.HTMLElement.prototype.getBoundingClientRect = function () { return { height: this.isConnected ? size : 0 }; };
+window.HTMLElement.prototype.getBoundingClientRect = function () {
+    return { height: !this.isConnected ? 0 : (this.style.lineHeight === '100px' && !linesGrow ? 100 : size) };
+};
 window.ResizeObserver = class {
     constructor(heard) { this.heard = heard; }
     observe(element) { watching.push({ element, observer: this }); }
@@ -28,6 +31,7 @@ window.ResizeObserver = class {
 };
 
 const says = () => [page.getAttribute('data-letters'), page.style.getPropertyValue('--letters')];
+const line = () => page.style.getPropertyValue('--line-letters');
 const open = (height) => {
     size = height;
     window.document.body.innerHTML = probe;
@@ -36,6 +40,11 @@ const open = (height) => {
     return says();
 };
 const facts = { sizes: Object.fromEntries([85, 100, 104, 112, 115, 124, 130, 135, 150, 165, 180, 200, 230].map((height) => [height, open(height)])) };
+
+facts.lines = { iphone: (open(165), line()), normal: (open(100), line()) };
+linesGrow = true;
+facts.lines.android = (open(165), line());
+linesGrow = false;
 
 open(100);
 size = 150;

@@ -442,7 +442,8 @@ Measured in both real apps at 200 % (iPhone, iOS 26; Pixel, Android's `font_scal
 
 | | iPhone app | Android app | Browser, larger basic size |
 |---|---|---|---|
-| words, and every line height (px, rem or without a unit) | grow | grow | grow (a line height in px stays) |
+| words, and a line height without a unit, in `%` or in `em` | grow | grow | grow |
+| a line height in px or rem, also through `var()`, `max()` or `calc()` | **stays** | grows | px stays, rem grows |
 | `rem`, media and container queries in rem | stay | stay | grow |
 | `em`, container queries in `em` | grow | stay | grow |
 | computed font size of a 16 px element | 32 px | 32 px | 32 px |
@@ -451,12 +452,16 @@ Measured in both real apps at 200 % (iPhone, iOS 26; Pixel, Android's `font_scal
 
 So in the apps no style can see large letters by itself. `templates/_letter_size.html.twig` (apps only, first in the `<body>`, before
 anything is drawn) measures such a letter and tells `<html>`: `data-letters` = the step that holds the size (`115`, `130`, `165`,
-`200`; nothing at normal letters) and `--letters` = the exact size (`1.24`). Turbo runs it for each new page, an observer hears a
+`200`; nothing at normal letters) and `--letters` = the exact size (`1.24`). `--line-letters` is what a line height with a unit has to be
+multiplied by: the size on the iPhone and the iPad, `1` on Android (corrected 2027-01-01, measured in an iPad's WebKit: this table said
+that every line height grows there; medals, lines of Records and the forecast's bubble were cut or off the middle). Turbo runs it for each new page, an observer hears a
 change. The styles ask with one mixin for both worlds, `large-letters($limit)` in `_mixins.scss`: the container query in rem for the
 browser, and the same limit that many times wider for each step. So a narrow phone changes earlier than a wide one, there as here.
 A height in rem that has to hold words is `calc(… * var(--letters, 1))`, never one in `em`: Android's words outgrow it (the line under a
-seller's name on an offer was cut). A letter that is only a drawing in a dot of fixed size divides by it, the line height too: the dot stays,
-so does the letter. `LetterSizeScriptTest`.
+seller's name on an offer was cut). A letter that is only a drawing in a dot of fixed size divides by it: the dot stays, so does the letter. Its
+line height has no unit, or is multiplied by `--line-letters` and divided by `--letters`.
+**Chrome is no stand-in for the iPhone here**: its own `text-size-adjust` enlarges line heights in px too, as Android does, and WebKit on
+a Mac ignores the percentage. Multiply the font sizes in px and rem in the styles and leave the line heights: that is the iPad's picture. `LetterSizeScriptTest`.
 A drawing beside words is sized and placed in `ex`, not `em`: Android's `em` stays while the line around it grows (`_own-icons.scss`).
 What it asks has to be a container: `large-letters-container($name)` makes it one only while letters are large, because in older
 browsers a container frames the fixed menus inside it.

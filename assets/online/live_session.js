@@ -111,6 +111,8 @@ export function withPeople(list, people, missed = () => {}, { showUnnamed = fals
                     // The strip of "other participants" shows only these (OnlinePeople::stripPeopleOf()) - fewer while the
                     // answer is too old to trust (people.js onStrip())
                     ...((people.onStrip?.(person) ?? person.strip === true) ? { strip: true } : {}),
+                    // Who agreed to be seen while others puzzle - only where the answer's age is watched
+                    ...(people.isShownWhilePuzzling?.(person) === true ? { whilePuzzling: true } : {}),
                 });
             }
         } else if (entry.kind === 'moderator') {

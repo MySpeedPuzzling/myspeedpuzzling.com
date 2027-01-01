@@ -1466,6 +1466,10 @@ const scenarios = {
         assert.equal(withPeople([camera], { ...known, self: 'other' })[0].strip, undefined);
         assert.equal(withPeople([camera], { ...known, person: () => ({ id: 'X-1', name: 'X', strip: true }), self: 'other' })[0].strip, true);
 
+        // ... and who may be seen while others puzzle only from a list that knows how old its answer is (people.js)
+        const agreed = { ...known, person: () => ({ id: 'X-1', name: 'X', whilePuzzling: true }), self: 'other' };
+        assert.deepEqual([undefined, () => false, () => true].map((isShownWhilePuzzling) => withPeople([camera], { ...agreed, isShownWhilePuzzling })[0].whilePuzzling), [undefined, undefined, true]);
+
         // A camera on the lounge's list (`listed`): shown without a person - no id, no name, nobody asked for - never on the strip
         const missed = [];
         const listed = withPeople([{ ...camera, identity: 'p:7731', listed: true }], unknown, (entry) => missed.push(entry));

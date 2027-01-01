@@ -61,12 +61,13 @@ async function sdkWith(codec) {
     };
 }
 
-export function joinMeasurement({ key, codec, puzzleCamera, audioContext }) {
+export function joinMeasurement({ key, codec, puzzleCamera, audioContext, middleSize = false }) {
     return joinRoom({
         ...keyOptions(key),
         people: EVERYBODY_KNOWN,
         showUnnamed: true,
         puzzleCamera,
+        middleSize,
         roomOptions: audioContext ? { webAudioMix: { audioContext } } : {},
         connectOptions: { autoSubscribe: false },
         loadClient: () => sdkWith(codec),

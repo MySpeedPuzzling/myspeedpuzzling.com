@@ -62,7 +62,7 @@
 import { hostPerson } from './host_voices.js';
 import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from './live_sources.js';
 import { unnamedTrack } from './realtimekit_navigator.js';
-import { closeSubscription, forgetPeer, newSubscription, sendLayers, wantLayer } from './realtimekit_layers.js';
+import { askForLargest, closeSubscription, forgetPeer, newSubscription, sendLayers, wantLayer } from './realtimekit_layers.js';
 import { onTrackRelease } from './track_copies.js';
 import { ConnectionQuality, RECOVER_MS } from './connection_quality.js';
 
@@ -95,14 +95,19 @@ export const SMALL_TILE_PX = 180;
 const SMALL_BITRATE = 150_000;
 const LOUNGE_BITRATE = 450_000;
 const PUZZLE_BITRATE = 900_000;
+// Between the two, only where a page asks for it (joinRoom()'s `middleSize`, the measuring page so far): a browser turns the
+// large size off completely when it thinks the line is too weak, and 180 px are nothing to judge a puzzle by
+const MIDDLE_PX = 480;
+const MIDDLE_BITRATE = 400_000;
 // A host's camera and the studio's (it may be broadcast): by the shorter side of the picture, the first that fits
 const HOST_BITRATES = [[1000, 2_500_000], [700, 1_500_000], [0, 900_000]];
 
 /**
  * What a camera of this size sends. `limit`: the size it is to be held to (limitCamera(): the lounge's) - where the
- * browser did not make the track smaller, the encoder does. `puzzleCamera`: a participant's in the hall (joinRoom())
+ * browser did not make the track smaller, the encoder does. `puzzleCamera`: a participant's in the hall (joinRoom()).
+ * With a middle size that one is `h` and the large one `f`: the video service prefers them by the alphabet
  */
-export function cameraLayers(size, limit = null, puzzleCamera = false) {
+export function cameraLayers(size, limit = null, puzzleCamera = false, middleSize = false) {
     const shorter = Math.min(Number(size?.width) || 1280, Number(size?.height) || 720);
     const down = limit === null ? 1 : Math.max(1, shorter / Math.min(limit.width, limit.height));
     const host = limit === null && !puzzleCamera;
@@ -110,9 +115,12 @@ export function cameraLayers(size, limit = null, puzzleCamera = false) {
         ? HOST_BITRATES.find(([from]) => shorter >= from)[1]
         : (limit === null ? PUZZLE_BITRATE : LOUNGE_BITRATE);
 
+    const middle = middleSize && limit === null && shorter > MIDDLE_PX;
+
     return [
         { rid: 'q', scaleResolutionDownBy: Math.max(down, shorter / SMALL_TILE_PX), maxBitrate: SMALL_BITRATE, maxFramerate: 20 },
-        { rid: 'h', scaleResolutionDownBy: down, maxBitrate: bitrate, maxFramerate: host ? 30 : 24 },
+        ...(middle ? [{ rid: 'h', scaleResolutionDownBy: shorter / MIDDLE_PX, maxBitrate: MIDDLE_BITRATE, maxFramerate: 24 }] : []),
+        { rid: middle ? 'f' : 'h', scaleResolutionDownBy: down, maxBitrate: bitrate, maxFramerate: host ? 30 : 24 },
     ];
 }
 
@@ -273,11 +281,11 @@ async function loadSdk() {
 /**
  * Exported for tests/online-realtimekit-sdk-harness.mjs, which starts the real SDK with it
  */
-export function startMeeting(module, token, { puzzleCamera = false } = {}) {
+export function startMeeting(module, token, { puzzleCamera = false, middleSize = false } = {}) {
     return (module?.default ?? module).init({
         authToken: token,
         defaults: { audio: false, video: false, viewMode: 'MANUAL' },
-        overrides: { simulcastConfig: { encodings: cameraLayers(null, null, puzzleCamera) } },
+        overrides: { simulcastConfig: { encodings: cameraLayers(null, null, puzzleCamera, middleSize) } },
         modules: QUIET_MODULES,
     });
 }
@@ -300,6 +308,8 @@ export function startMeeting(module, token, { puzzleCamera = false } = {}) {
  * @param {function(): number} [options.now]       the clock of `sinceMs` (the page's)
  * @param {object} [options.roomOptions]           `webAudioMix.audioContext` = the page's context the voices play in
  * @param {MediaStreamTrack|null} [options.publishTrack]  the page's camera, published at once (a clone of it)
+ * @param {boolean} [options.middleSize]           our camera goes out in a third size between the two, and a large picture
+ *                                                is asked for by its name there. Not for a page of a round yet
  * @param {boolean} [options.puzzleCamera]         what is published is a participant's puzzle camera: up to 150 at once, a
  *   smaller bitrate than a host's or the studio's (cameraLayers())
  * @param {object} [options.connectOptions]        `autoSubscribe: false` = only what the page asks for
@@ -318,13 +328,15 @@ export async function joinRoom({
     roomOptions = {},
     publishTrack = null,
     puzzleCamera = false,
+    middleSize = false,
     connectOptions = {},
     loadClient = loadSdk,
     reconnectGiveUpMs = DEFAULT_RECONNECT_GIVE_UP_MS,
     window: win = globalThis.window ?? null,
 }) {
     const module = await loadClient();
-    const meeting = await startMeeting(module, token, { puzzleCamera });
+    const meeting = await startMeeting(module, token, { puzzleCamera, middleSize });
+    askForLargest(middleSize ? 'f' : 'h');
 
     const autoSubscribe = connectOptions?.autoSubscribe !== false;
     let voices = Array.isArray(initialVoices) ? [...initialVoices] : [];
@@ -346,7 +358,8 @@ export async function joinRoom({
     const wanted = new Set();
     // What is asked of RealtimeKit now: `${peerId}|${kind}`
     const subscribed = new Set();
-    // Whose camera must free the line at once when it is let go
+    // The cameras that must free the line at once when they are let go: by their key, asking for the same person's voice
+    // changes nothing
     const droppedAtOnce = new Set();
     // Elements a publication's track plays in: `${identity}|${kind}` → Set<element>
     const attached = new Map();
@@ -636,12 +649,12 @@ export async function joinRoom({
             setSubscribed(on, { atOnce = false } = {}) {
                 if (on) {
                     wanted.add(key);
-                    droppedAtOnce.delete(identity);
+                    droppedAtOnce.delete(key);
                 } else {
                     wanted.delete(key);
 
                     if (atOnce && kind === 'video') {
-                        droppedAtOnce.add(identity);
+                        droppedAtOnce.add(key);
                     }
 
                     silence(identity, kind);
@@ -891,7 +904,7 @@ export async function joinRoom({
                 try {
                     await meeting.participants.unsubscribe([peerId], keepScreen ? ['video'] : SDK_UNSUBSCRIBE_KINDS[kind]);
 
-                    if (kind === 'video' && droppedAtOnce.has(identities.get(peerId))) {
+                    if (kind === 'video' && droppedAtOnce.has(keyOf(identities.get(peerId), kind))) {
                         await closeSubscription(peerId);
                     }
                 } catch (e) {
@@ -1217,7 +1230,7 @@ export async function joinRoom({
         }
 
         try {
-            await sendLayers(entry.clone, cameraLayers(entry.clone.getSettings?.(), cameraLimit, puzzleCamera));
+            await sendLayers(entry.clone, cameraLayers(entry.clone.getSettings?.(), cameraLimit, puzzleCamera, middleSize));
         } catch (e) {
             // The sender is being replaced: told again with its next track
         }

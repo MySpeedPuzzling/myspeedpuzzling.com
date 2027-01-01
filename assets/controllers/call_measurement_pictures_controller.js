@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { hasMiddleSize } from '../online/call_measurement.js';
 import { hookPeers, limitSending, readPeers } from '../online/call_measurement_peers.js';
 import { madeUpPicture, madeUpVoice } from '../online/call_measurement_pictures.js';
 import { MeasurementApi, joinMeasurement } from '../online/call_measurement_room.js';
@@ -100,7 +101,7 @@ export default class extends Controller {
         const isHost = index === 0;
         const { key } = await this.api.ask({ do: 'key', run: this.run.id, as: isHost ? 'host' : 'picture' });
         const before = this.hook.peers.length;
-        const session = await joinMeasurement({ key, codec: this.run.codec, puzzleCamera: !isHost, audioContext: this.audioContext });
+        const session = await joinMeasurement({ key, codec: this.run.codec, puzzleCamera: !isHost, audioContext: this.audioContext, middleSize: isHost && hasMiddleSize(this.run.mode) });
         const picture = isHost
             ? madeUpPicture({ width: 1280, height: 720, fps: 24, seed: 1 })
             : madeUpPicture({ width: 640, height: 360, fps: 20, seed: index + 1 });

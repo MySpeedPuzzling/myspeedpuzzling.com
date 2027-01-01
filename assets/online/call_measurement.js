@@ -44,6 +44,8 @@ export const STEPS = {
     big1: { ...VIEW, label: '1 big alone', big: true, onlyIn: 'sizes' },
     big4_rules: { ...VIEW, label: '1 big + 4 small with "keep", our own rules step down', small: 4, big: true, keep: true, ownRules: true, watchVoice: true, onlyIn: 'rules' },
     big4_thin: { ...VIEW, label: '1 big + 4 small as today, on a thin line', small: 4, big: true, watchVoice: true, onlyIn: 'thin' },
+    big4_two: { ...VIEW, label: '1 big + 4 small, the phone sends two sizes', small: 4, big: true, onlyIn: 'two' },
+    big4_three: { ...VIEW, label: '1 big + 4 small, the phone sends three sizes', small: 4, big: true, onlyIn: 'three' },
 };
 const EVERY_STEP = Object.keys(STEPS).filter((key) => STEPS[key].onlyIn === null);
 
@@ -58,7 +60,12 @@ const MODES = {
     rules: { settleMs: 20000, steps: [['big4_rules', 180000]] },
     // The same line, and the video service steps down by itself as on every page today
     thin: { settleMs: 20000, steps: [['big4_thin', 180000]] },
+    // What a third, middle size costs the phone: one run after the other, the sizes are said when it joins
+    two: { settleMs: 20000, steps: [['big4_two', 240000]] },
+    three: { settleMs: 20000, steps: [['big4_three', 240000]] },
 };
+
+export const hasMiddleSize = (mode) => mode === 'three';
 
 export function measurementPlan(mode = 'short', { stepMs = null, settleMs = null } = {}) {
     const chosen = MODES[mode] ?? MODES.short;
@@ -432,6 +439,11 @@ function perSecond(step, counter, span) {
     return count === undefined || !ms ? null : count / (ms / 1000);
 }
 
+/** How long the phone worked on its own camera, all sizes together, of every second */
+function encodeMs(step) {
+    return perSecond(step, 'camera.encodeMs', 'camera');
+}
+
 function share(part, whole) {
     return part === undefined || whole === undefined || part + whole === 0 ? null : (part / (part + whole)) * 100;
 }
@@ -487,6 +499,8 @@ export function resultRows(data, plan) {
             judgedSeconds: Math.round(step.judgedMs / 1000),
             cameraFps: perSecond(step, 'source.frames', 'source'),
             sentLargeFps: perSecond(step, 'camera.framesLarge', 'camera'),
+            sentMiddleFps: perSecond(step, 'camera.framesMiddle', 'camera'),
+            encodeMs: encodeMs(step),
             sentSmallFps: perSecond(step, 'camera.framesSmall', 'camera'),
             sentSizes: sharesOf(step, 'camera.size'),
             limitedShare: limitedShare(step),
@@ -584,8 +598,8 @@ export function resultText(data, plan) {
         lines.push(
             '',
             `== ${row.label} (${row.judgedSeconds} s judged)`,
-            `Camera ${number(row.cameraFps)} a second; sent large ${number(row.sentLargeFps)}, small ${number(row.sentSmallFps)}; sizes: ${sharesText(row.sentSizes)}`,
-            `Lowered by the browser: ${number(row.limitedShare, 0, ' % of the time')} (${sharesText(row.limits)}); made by: ${sharesText(row.encoders)}`,
+            `Camera ${number(row.cameraFps)} a second; sent large ${number(row.sentLargeFps)}${row.sentMiddleFps === null ? '' : `, middle ${number(row.sentMiddleFps)}`}, small ${number(row.sentSmallFps)}; sizes: ${sharesText(row.sentSizes)}`,
+            `Lowered by the browser: ${number(row.limitedShare, 0, ' % of the time')} (${sharesText(row.limits)}); made by: ${sharesText(row.encoders)}; making all sizes took ${number(row.encodeMs, 0, ' ms of every second')}`,
             `What a host sees of this phone: ${toldText(row.judge)}`,
             `The computer sent the big picture: ${toldText(row.source)}`,
             `Received per picture ${number(row.receivedFps)} a second; dropped ${number(row.droppedShare, 1, ' %')}; freezes ${number(row.freezes, 0)}; sizes: ${sharesText(row.receivedSizes)}; packets lost ${number(row.lostShare, 2, ' %')}; opened by: ${sharesText(row.decoders)}`,

@@ -1,6 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { MeasurementLog, TYPED, measurementPlan, resultText, resultToSave, stepAt } from '../online/call_measurement.js';
+import { MeasurementLog, TYPED, hasMiddleSize, measurementPlan, resultText, resultToSave, stepAt } from '../online/call_measurement.js';
 import { ResultOutbox } from '../online/call_measurement_outbox.js';
 import { hookPeers, limitSending, lostBetween, readPeers, SignReader } from '../online/call_measurement_peers.js';
 import { MeasurementApi, joinMeasurement } from '../online/call_measurement_room.js';
@@ -233,7 +233,7 @@ export default class extends Controller {
         this.hook ??= hookPeers();
         const { key } = await this.api.ask({ do: 'key', run: this.run.id, as: 'phone' });
         this.identity = key.identity;
-        const session = await joinMeasurement({ key, codec: this.run.codec, puzzleCamera: true, audioContext: this.audioContext });
+        const session = await joinMeasurement({ key, codec: this.run.codec, puzzleCamera: true, audioContext: this.audioContext, middleSize: hasMiddleSize(this.run.mode) });
         this.session = session;
         this.voices?.stop();
         this.voices = new VoiceActivity({ createAnalysers: () => streamAnalysers({ context: () => this.audioContext }) });
@@ -430,7 +430,7 @@ export default class extends Controller {
 
     async sample() {
         const at = Date.now();
-        const { groups, rttMs } = await readPeers(this.hook.peers);
+        const { groups, rttMs } = await readPeers(this.hook.peers, { middleSize: hasMiddleSize(this.run.mode) });
 
         if (this.finished) {
             // The result is on its way already, nothing may come after it
@@ -500,7 +500,7 @@ export default class extends Controller {
         }
 
         this.readingSecond = true;
-        const { groups } = await readPeers(this.hook.peers);
+        const { groups } = await readPeers(this.hook.peers, { middleSize: hasMiddleSize(this.run.mode) });
         this.readingSecond = false;
         const at = Date.now();
         const before = this.secondBefore;

@@ -29,13 +29,7 @@
 
     {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
         <div class="small text-muted mb-3">
-            {% if votes_used_this_month < 3 %}
-                <i class="bi bi-check-circle text-success me-1"></i>
-                {{ 'feature_requests.votes_remaining'|trans({'%count%': 3 - votes_used_this_month}) }}
-            {% else %}
-                {{ own_icon('wait', 'line', 'bi me-1') -}}
-                {{ 'feature_requests.no_votes_remaining'|trans }}
-            {% endif %}
+            <span id="votes-left">{{ include('feature_request/_votes_left.html.twig', {votes_used: votes_used_this_month}, with_context = false) }}</span>
 
             <span class="ms-1 text-muted">
                 {{ 'feature_requests.requests_remaining'|trans({'%count%': 3 - requests_created_this_month}) }}
@@ -52,5 +46,5 @@
         </p>
     {% endif %}
 
-    <twig:FeatureRequestList :votesUsedThisMonth="votes_used_this_month" />
+    <twig:FeatureRequestList :votesUsed="votes_used_this_month" />
 {% endblock %}

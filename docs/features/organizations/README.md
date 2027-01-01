@@ -459,7 +459,7 @@ cannot open.
 | Unpublish | no participants (not deleted), no official results, no linked solving times | the same | the same for every edition | always |
 
 - The page of a draft renders for its team with the banner and `noindex, nofollow`; nothing that needs a public page
-  (follow star, "I'm going", Add my time, Results links, page sections) shows on it - the existing "not public" rules.
+  (follow star, "I'm going", Add a solve, Results links, page sections) shows on it - the existing "not public" rules.
 - Publishing says what happens next: "Published - everyone can see it now.", "Published. It shows in our lists once an
   admin approves it, usually within a day - until then whoever has the link can open it." (only a draft is for the team
   alone - never write that something waiting for approval is private) or, for an edition whose series is still a draft, "Published - visible once the series is

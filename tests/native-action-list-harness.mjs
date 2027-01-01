@@ -10,7 +10,7 @@ const line = (id, words, { more = '', small = '', end = '', attributes = '' } = 
 const { window } = new JSDOM(`<html data-bridge-components="share action-list"><body>
     <button id="dots" aria-expanded="false">…</button>
     <ul class="dropdown-menu action-list" id="list" data-list-title="Camp <b>Sight" data-list-row="Camp <b>Sight · 00:48:20" data-list-note="00:48:20" data-list-picture="/p.webp" style="display: none">
-        ${line('add', 'Add a\n   time')}
+        ${line('add', 'Add a\n   solve')}
         ${line('hidden', 'Not for you', { attributes: 'hidden' })}
         <li><hr class="dropdown-divider"></li>
         <li><h6 class="dropdown-header"> Moderation </h6></li>
@@ -51,7 +51,7 @@ const scenarios = {
         const [{ component, event, data }] = sent;
         assert.deepEqual([component, event], ['action-list', 'open']);
         assert.deepEqual([data.title, data.row, data.note, data.picture], ['Camp <b>Sight', 'Camp <b>Sight · 00:48:20', '00:48:20', '/p.webp']);
-        assert.deepEqual(data.lines.map(({ label }) => label), ['Add a time', 'Lend', 'Offers', 'Delete']);
+        assert.deepEqual(data.lines.map(({ label }) => label), ['Add a solve', 'Lend', 'Offers', 'Delete']);
         assert.equal(new Set(data.lines.map(({ group }) => group)).size, 3);
         assert.deepEqual(data.lines.map(({ heading }) => heading), [null, 'Moderation', null, null]);
         assert.deepEqual(data.lines.map(({ members }) => members), [null, 'Members only', null, null]);

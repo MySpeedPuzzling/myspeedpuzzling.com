@@ -66,7 +66,7 @@ final class PuzzleAddPageQueryBudgetTest extends WebTestCase
         // The deep link's one statement (visibility, and whether it is an edition)
         yield 'add time from a one-time event page' => ['/en/puzzle-add?competition=' . EventDetailFixture::COMPETITION_HILLTOP_WEEKEND, 6];
         yield 'add time from an edition page' => ['/en/puzzle-add?competition=' . EventsPageFixture::EDITION_SPRINT_SEASON, 6];
-        // New with series picks (P27, the series page's "Add my time"): the series' visibility statement, like the above
+        // New with series picks (P27, the series page's "Add a solve"): the series' visibility statement, like the above
         yield 'add time from a series page' => ['/en/puzzle-add?series=' . EventsPageFixture::SERIES_HARBOR_NIGHTS, 6];
     }
 

@@ -364,7 +364,7 @@ registration exactly like the card) and **Not now**.
      a listing (`_start_conversation_stream.html.twig` appends the sheet to `body`; it waits until the closing modal is
      gone).
   2. **Opening a conversation with the other side's messages** (`conversation_opened`, accepted conversations only).
-  3. **After saving a time** (`result_saved`, "We'll tell you when a friend posts a time"): on the page shown after the
+  3. **After saving a time** (`result_saved`, "We'll tell you when a friend adds a solve"): on the page shown after the
      save (`added_time_recap.html.twig`), only while the recap is fresh (`celebrate`), only for the solver, only when they
      follow someone (`favoritePlayers`); 3 s after the page so the XP celebration plays first. The add-result form and its
      handlers are untouched. **Allow there also switches on the `followed` category** (off by default - the sheet

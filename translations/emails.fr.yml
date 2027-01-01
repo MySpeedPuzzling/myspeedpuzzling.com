@@ -564,7 +564,7 @@ activity_digest:
         title: "Vos temps nous manquent, %name%"
         line_secret: "Voilà quelques semaines que nous n'avons pas vu passer un de vos temps. Peut-être une pause bien méritée – ou peut-être avez-vous puzzlé en cachette, sans que vos temps ne nous parviennent jamais ? 🧩"
         line_add: "Si c'est le cas, vous pouvez encore les ajouter : choisissez le jour où vous avez terminé, et ils comptent exactement comme les autres."
-        button: "Ajouter un temps"
+        button: "Ajouter une résolution"
         line_back: "Et si vous cherchez une bonne excuse pour ouvrir une nouvelle boîte :"
         link_picker: "Laissez-nous choisir votre prochain puzzle"
         link_hub: "Voir ce que la communauté est en train d'assembler"

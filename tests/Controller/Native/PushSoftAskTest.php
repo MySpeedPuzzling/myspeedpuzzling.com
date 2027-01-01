@@ -147,7 +147,7 @@ final class PushSoftAskTest extends WebTestCase
         self::assertCount(1, $ask);
         self::assertSame('result_saved', $ask->attr('data-push-soft-ask-moment'));
         self::assertSame('/native/push/followed-on', $ask->attr('data-native-push-followed-url-value'));
-        self::assertStringContainsString("We'll tell you when a friend posts a time", $ask->text());
+        self::assertStringContainsString("We'll tell you when a friend adds a solve", $ask->text());
     }
 
     /**

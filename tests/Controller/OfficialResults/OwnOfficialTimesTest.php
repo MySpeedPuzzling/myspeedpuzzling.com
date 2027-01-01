@@ -195,7 +195,7 @@ final class OwnOfficialTimesTest extends WebTestCase
         self::assertSelectorTextContains('[data-official-own-offer]', '01:00:00');
         self::assertSelectorNotExists('[data-official-own-offer] [data-link-the-same]');
         $html = (string) $this->browser->getResponse()->getContent();
-        self::assertLessThan(strpos($html, 'class="round-puzzle"'), strpos($html, 'data-official-own-offer'), 'Before the puzzles and their "Add my time".');
+        self::assertLessThan(strpos($html, 'class="round-puzzle"'), strpos($html, 'data-official-own-offer'), 'Before the puzzles and their "Add a solve".');
         self::assertSame(
             $page->filter('[data-official-add-to-profile]')->attr('href'),
             $page->filter('[data-official-own-offer-action]')->attr('href'),

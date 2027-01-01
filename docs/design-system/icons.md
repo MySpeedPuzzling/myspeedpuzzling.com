@@ -207,7 +207,7 @@ an icon that has one.
 | `edit` | edit |
 | `eplus` | for organisers: a calendar with a plus |
 | `lines` | the menu More (three lines) |
-| `plus` | add: always the plain plus, the button around it is the circle |
+| `plus` | add: always the plain plus, the button around it is the circle. Also on every button that opens the add form, never `time` |
 | `private` | a private player, in place of a photo, from 32 px |
 | `privatesmall` | the same in a face under 32 px and beside their name: fewer, stronger lines |
 | `unsolved` | not solved yet: a ring that is never filled, `on` is only its colour |

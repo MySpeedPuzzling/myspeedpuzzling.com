@@ -132,7 +132,7 @@ final class EventDetailController extends AbstractController
 
         $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer?->playerId);
 
-        // "Add my time from this event" deep link: signed-in, the event is publicly visible (so the
+        // "Add a solve from this event" deep link: signed-in, the event is publicly visible (so the
         // add-time picker offers it) and it has already started — no times for an upcoming event.
         $canAddTime = $loggedPlayer !== null
             && $competitionEvent->startsAfter($now) === false

@@ -293,7 +293,7 @@ final class InsightsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         self::assertSame('Insights start at 10 results', $page->filter('[data-testid="insights-empty"] .nothing-here-title')->text());
-        self::assertSame('Add a time', $page->filter('[data-testid="insights-empty"] a.nothing-here-button')->text());
+        self::assertSame('Add a solve', $page->filter('[data-testid="insights-empty"] a.nothing-here-button')->text());
         self::assertCount(0, $page->filter('[data-testid="insights-section-profile"]'));
         self::assertCount(0, $page->filter('[data-testid="insights-nudge-more_results"]'), 'The card above asks for it already');
     }

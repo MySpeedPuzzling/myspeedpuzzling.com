@@ -459,25 +459,25 @@ $puzzle-head-gap: .75rem;
     // A phone: the icon alone, its name for screen readers and as the tooltip
     > .puzzle-head-stopwatch {
         flex: 0 0 var(--puzzle-head-button);
+        // Beside two lines of the main button it stays the circle it is
+        align-self: center;
         padding-inline: 0;
 
         > .own-icon {
+            margin-top: 0;
             font-size: 1.25rem;
         }
 
-        // Beside two lines of the main button it stays the circle it is
         @include drawing-in-a-circle;
-
-        @include any-large-letters {
-            align-self: center;
-        }
     }
 
     .puzzle-head-stopwatch-word {
         @include visually-hidden;
     }
 
+    // As high as its button: a line of large letters is higher, and the button stood lower than the stopwatch
     > .more-menu {
+        display: flex;
         align-self: center;
 
         > .more-btn {

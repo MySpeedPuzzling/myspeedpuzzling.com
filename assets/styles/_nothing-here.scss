@@ -59,6 +59,11 @@
     margin-top: .875rem;
     line-height: 1.2;
     white-space: normal;
+
+    // Level with the words: the lift of `.btn > i` is for a glyph in a line of text
+    > .own-icon {
+        margin-top: 0;
+    }
 }
 
 // A link, or a button that does something on this page

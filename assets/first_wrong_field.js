@@ -3,7 +3,7 @@ import { endOfBars } from './keep_place.js';
 
 const PROBLEM = '.is-invalid, .invalid-feedback, .mng-field-error, [data-wizard-step-problem]';
 const FOLDED = 'details:not([open])';
-const PLACE = '.mb-3, .field, fieldset, .wz-table-row, [data-round-row], .rr-setting';
+const PLACE = '.mb-3, .field, fieldset, .photo-pair, .wz-table-row, [data-round-row], .rr-setting';
 
 export const wordsOf = (element) => element.textContent.replace(/\s+/g, ' ').trim();
 

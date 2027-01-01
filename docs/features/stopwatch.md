@@ -134,11 +134,8 @@ code of a stopwatch with a clock for each leads to ("Joining" below). A code is 
 logs and in Sentry (`OnlineTokenRedactor`), never cached, no Google Analytics (`PrivateAddress`), no referrer to other sites. The GET
 changes nothing.
 
-**In the apps:** the versions that are out (up to 1.5.0) do not know the address, so a scanned code opens in the browser, on iPhone and
-Android alike. From the apps 1.6.0 it opens in the app, tab Add: `NativeAppLinks`, the Android manifest and the bundled path
-configurations change together there. Until then `NativePathConfiguration::LINK_MENU_WAITS_FOR_THE_APPS` keeps the list the apps get as it
-is bundled in them, and a page in the apps must never show the code's address as a plain link, only as a picture or behind a button: a
-long press on a link offers to share and copy it.
+**In the apps:** a scanned code opens in the app, tab Add (`NativeAppLinks`): on the iPhone in every version, on Android from 1.6.0
+(its list of links is part of the app); an older Android app leaves it to the browser. A long press on such a link offers no menu.
 
 ## On the lock screen (apps 1.6.0)
 

@@ -15,8 +15,11 @@
 
     <h1 class="page-title mb-3">{{ title }}</h1>
 
-    <div class="card" style="max-width: 40rem;">
+    {% set asks = editing and not lock.isLocked() %}
+    {% import '_leave_question.html.twig' as leave_question %}
+    <div class="card" style="max-width: 40rem;"{% if asks %} {{ leave_question.guard(true) }}{% endif %}>
         <div class="card-body">
+            {% if asks %}{{ leave_question.window() }}{% endif %}
             {% if lock.isLocked() %}
                 {{ include('gallery/_lock.html.twig', {lock: lock, albums: albums}) }}
             {% else %}

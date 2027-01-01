@@ -21,7 +21,7 @@ const guards = new Set();
  *
  * - Changed = the form would send something else than when it was first touched; what the date picker and the lists fill in
  *   before that is no change. A form that came back refused holds what was typed, so it always counts.
- * - Asked at: a link, the browser's Back, the form's window closing in any way, the apps' own Back. A reload and the closing
+ * - Asked at: a link (also one that only puts something else into the frame the form stands in), the browser's Back, the form's window closing in any way, the apps' own Back. A reload and the closing
  *   of the tab: the browser's own box.
  * - Not asked while a form of the page is on its way (this one, or Delete, which has a question of its own).
  * - A page whose parts have a Save each marks these forms `data-saves-part`: the Save of another part loads the page anew, so
@@ -61,8 +61,13 @@ export default class extends Controller {
 
         listen(document, 'turbo:before-visit', (event) => this.askBeforeVisit(event));
         listen(document, 'click', (event) => this.askBeforePlainLink(event));
+        listen(document, 'click', (event) => this.askBeforeFrameLink(event));
         // Before the window's own script hears it (dynamic_modal_controller.js)
         listen(document, 'hide.bs.modal', (event) => this.askBeforeClosing(event), true);
+        // The same for a window that is a <dialog>: its × and the apps' Back say `msp:close-dialog`. Escape is taken before
+        // the browser hears it: it closes at the second one in a row, whatever `cancel` says
+        listen(window, 'keydown', (event) => this.askAtEscape(event), true);
+        ['cancel', 'msp:close-dialog'].forEach((name) => listen(document, name, (event) => this.askBeforeClosingDialog(event), true));
         listen(window, 'beforeunload', (event) => {
             if (this.isUnsaved()) {
                 event.preventDefault();
@@ -155,6 +160,20 @@ export default class extends Controller {
         this.ask(() => (window.isNativeApp ? onceGone(this.asking, () => window.Turbo.visit(link.href)) : window.location.assign(link.href)));
     }
 
+    // "Cancel" that brings the result back into the window, or the comment into its place: no visit, so Turbo asks nobody
+    askBeforeFrameLink(event) {
+        const link = event.target.closest?.('a[href]');
+
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+            || link.closest('[data-turbo]')?.dataset.turbo === 'false' || link.target || link.hasAttribute('download')
+            || !frameOf(link)?.contains(this.element) || !this.isUnsaved()) {
+            return;
+        }
+
+        event.preventDefault();
+        this.ask(() => onceGone(this.asking, () => link.click()), { leavesPage: false });
+    }
+
     // Its ×, Cancel, Escape, a tap beside it, Back in the apps
     askBeforeClosing(event) {
         const shared = event.target;
@@ -165,6 +184,41 @@ export default class extends Controller {
 
         event.preventDefault();
         this.ask(() => Modal.getInstance(shared)?.hide(), { leavesPage: false });
+    }
+
+    askBeforeClosingDialog(event) {
+        const dialog = event.target;
+
+        // A list of files that was closed says `cancel` too
+        if (dialog.tagName !== 'DIALOG' || event.defaultPrevented || !dialog.contains(this.element) || !this.isUnsaved()) {
+            return;
+        }
+
+        event.preventDefault();
+        this.askToClose(dialog);
+    }
+
+    askAtEscape(event) {
+        const dialog = this.element.closest('dialog[open]');
+
+        if (event.key !== 'Escape' || event.defaultPrevented || dialog === null || !this.isUnsaved()) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.askToClose(dialog);
+    }
+
+    // With the question open they close that
+    askToClose(dialog) {
+        if (this.asking) {
+            Modal.getInstance(this.asking)?.hide();
+
+            return;
+        }
+
+        this.ask(() => dialog.close(), { leavesPage: false });
     }
 
     // The address has changed already: it comes back first, Turbo never hears of it
@@ -239,6 +293,14 @@ export default class extends Controller {
         this.discarded = true;
         this.holdNativeBack();
     }
+}
+
+// The frame a link fills, null for one that leads to another page
+function frameOf(link) {
+    const around = link.closest('turbo-frame');
+    const name = link.dataset.turboFrame ?? around?.getAttribute('target') ?? '_self';
+
+    return name === '_self' ? around : document.getElementById(name);
 }
 
 function isPlaceOnThisPage(address) {

@@ -141,8 +141,8 @@ where the server builds it, `assets/pick_row.js` where a script does (`PickRowPa
 
 - The picture (44 px; a person round), then the name, then the facts under it in soft grey. Without a logo stands the sign of the kind, so all
   names begin at the same place; a kind that never has pictures (artists) has no place for one.
-- Under the logo of a brand or an event lies `$logo-ground`: many are drawn for white paper and could not be read in the dark. Puzzles and people
-  have none.
+- Under the logo of a brand or an event lies `$logo-ground`: many are drawn for white paper and could not be read in the dark. It has 3 px of room
+  round it and square corners: rounded ones cut the first and last letter of a wide logo. Puzzles and people have neither.
 - The scanner's "Add as a new puzzle" has the same row for its brands (`multiscan_picker_controller.js`), built in the browser: its list is one for
   all languages. In its field a chosen brand has no number, and a name that was just typed has a plus in front.
 - The marked row (chosen, under the mouse, reached by the arrows) has a grey ground and letters as dark as the others (2026-12-31; the pages of

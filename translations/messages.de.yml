@@ -25917,8 +25917,8 @@ month_recap:
         mine: "Meine Fotos"
         covers: "Bilder der Puzzles"
         use: "%count% Bild verwenden|%count% Bilder verwenden"
-    share: "%count% Seite teilen|%count% Seiten teilen"
-    save: "%count% Seite speichern|%count% Seiten speichern"
+    share: "%count% Seite teilen|%count% Seiten teilen"
+    save: "%count% Seite speichern|%count% Seiten speichern"
     saved: "%count% Bild in deinen Fotos gespeichert|%count% Bilder in deinen Fotos gespeichert"
     save_this: "Diese Seite"
     loading: "Bilder laden…"
@@ -25928,7 +25928,11 @@ month_recap:
         title: "Dein %month% ist fertig"
         hide: "Diese Karte ausblenden"
         hidden: "Ausgeblendet. Den Monat findest du jederzeit in den Statistiken."
-    from_statistics: "Mach aus diesem Monat Bilder zum Teilen"
+    share_month: "Deinen %month% teilen"
+    # The card leaves Home once the month was shared: where the month stays
+    after:
+        stays: "Den Monat findest du jederzeit in den Statistiken."
+        done: "%done%. Den Monat findest du jederzeit in den Statistiken."
     off:
         text: "Die Karte zu deinem fertigen Monat bleibt weg, weil du sie dreimal hintereinander ausgeblendet hast."
         again: "Wieder anzeigen"

@@ -35,6 +35,14 @@
                         </button>
                     </div>
 
+                    {# The owner's finished month as pictures to share, as in Statistics #}
+                    {% if this.playerId == (logged_user.profile.playerId ?? null) %}
+                        {% set recap = month_recap_link(monthFirstDay) %}
+                        {% if recap is not null %}
+                            <div class="text-center mb-3">{{ include('month_recap/_share_button.html.twig', {recap: recap}, with_context = false) }}</div>
+                        {% endif %}
+                    {% endif %}
+
                     {% if month_empty %}
                         {{ include('_status_line.html.twig', {icon: 'cal', text: 'activity_calendar.no_activity_this_month'|trans, testid: 'calendar-month-empty', class: 'mb-0'}, with_context = false) }}
                     {% else %}

@@ -1026,6 +1026,9 @@ On both phones with an app 1.4.0:
 - [ ] Jan decides: a notification "Your month is ready" (and an e-mail) - nothing is built
 - [ ] A result without a finish date (2 % in November 2026) counts by its saved day here and in Puzzled, but not in Statistics
 - [ ] Walk it on a real iPhone and a real Android phone: Instagram with several pictures from the share window
+- [ ] Statistics on a computer: "Share your December" at the right end of the period's row - a row less above the numbers, and nothing moves when the month changes
+- [ ] Activity calendar at 320 px: the second row of a day's small signs is cut off - let the cells grow with it (at 390 px a day with four signs is tight already)
+- [ ] The editor in the dark look: the grey dots under the pages are almost invisible beside the purple one
 
 ## Friendly prediction zones (`docs/features/insights/prediction-feel.md`, 2026-12-14)
 
@@ -1284,6 +1287,7 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 
 ## Pair and team estimates - UI (`docs/features/pair-team-predictions/README.md` "As built: steps 4-5", PR #760, 2026-12-11)
 
+- [ ] "Choose people…" in the lists' "Estimates for" as well (a player asked, 2027-01-01) - not now: still one statement for 50 rows, but the setting stores a team, so a group that never solved together needs a field of its own (migration, block and privacy checks on every read), and most rows would only be a rough guess
 - [ ] Walk the chooser and "Estimates for" in the real apps (iOS medium-detent sheet, Android modal sheet, the
       `replace` visit from a sheet row and the 303 to `/refresh_historical_location`) - only emulated user agents so far
 - [ ] Look at the card and the chooser with real estimates (a v2 fit + its forward state) - walked only with the

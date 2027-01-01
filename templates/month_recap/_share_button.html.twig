@@ -1,0 +1,5 @@
+{# "Share your December": the lasting way to a finished month's recap (docs/features/month-recap.md "The way back"), in the words of
+   the card on Home. Statistics and the calendar show it to the owner alone; the card's × and sharing change nothing here.
+
+   Variables: recap ({month: '2026-12', name: 'December'} of month_recap_link()). #}
+<a class="btn btn-outline-primary" href="{{ path('month_recap', {month: recap.month}) }}" data-testid="month-recap-link"><i class="bi bi-images me-2" aria-hidden="true"></i>{{ 'month_recap.share_month'|trans({'%month%': recap.name}) }}</a>

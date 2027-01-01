@@ -25920,7 +25920,11 @@ month_recap:
         title: "%month%のまとめができました"
         hide: "このカードを隠す"
         hidden: "非表示にしました。この月はいつでも統計で見られます。"
-    from_statistics: "この月をシェア用の画像にする"
+    share_month: "%month%のまとめをシェア"
+    # The card leaves Home once the month was shared: where the month stays
+    after:
+        stays: "この月はいつでも統計で見られます。"
+        done: "%done%。この月はいつでも統計で見られます。"
     off:
         text: "3回続けて非表示にしたため、月のまとめカードは表示されません。"
         again: "もう一度表示する"

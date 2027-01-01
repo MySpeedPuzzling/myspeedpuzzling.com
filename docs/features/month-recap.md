@@ -90,7 +90,8 @@ puts them into Photos in their order.
   teammate's id in its path. It **always ends in `.jpg`**, whatever the file is - CrowdSec's `http-crawl-non_statics` bans an
   IP after about 40 different addresses without a static ending - and is the same every time, so the browser keeps the
   picture for a day.
-- At most 120 covers and 120 photos; a puzzle solved again gives way to one not shown yet.
+- At most 120 covers and 120 photos; a puzzle solved again gives way to one not shown yet. The wall holds all 120 in every
+  look and shape (`testAMonthFullOfPuzzlesFillsTheWall`).
 - "The one that fought back" is always the slowest puzzle for its pieces (from two times on, else the page is not offered);
   the player may put another picture there.
 - Out: a phone that shares files gets all the pages in order in its share window; any other browser saves one zip (one page =

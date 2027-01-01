@@ -478,6 +478,24 @@ await scenario('without', async () => {
     return { wall, chosen };
 });
 
+// As many pictures as a month can have, in every look and shape: how many of them stand on the wall, large enough to be seen and no larger than their share of it
+await scenario('fullWall', async () => {
+    await open(facts(120));
+    const walls = {};
+
+    for (const look of Object.keys(carousel.LOOKS)) {
+        for (const format of ['story', 'post', 'square']) {
+            const canvas = w.document.createElement('canvas');
+            const places = [];
+            canvas.getContext('2d').rect = (x, y, width, height) => places.push([width, height]);
+            carousel.renderPage(canvas, { ...editor().make('one', format), look }, 0, editor().facts, editor().lib);
+            walls[`${look} ${format}`] = places.filter((sides) => sides.every((side) => side > 20 && side < 200)).length;
+        }
+    }
+
+    return walls;
+});
+
 // A change while the pictures are waited for: it counts at once, and the wait does not begin again
 await scenario('changedWhileWaiting', async () => {
     const limit = () => [...timers].filter(([, timer]) => timer.delay === 8000).map(([id]) => id);

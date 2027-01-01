@@ -170,6 +170,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         if Environment.sideMenuEnabled {
             components.append(SideMenuCapability.self)
         }
+        // The lists behind ⋯ as Apple's menu in a wide window too (ActionListComponent.swift, ipad.md)
+        if WideActionListCapability.isNeeded(on: UIDevice.current.userInterfaceIdiom) {
+            components.append(WideActionListCapability.self)
+        }
         Hotwire.registerBridgeComponents(components)
         // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.swift); the rest as
         // Hotwire does by default

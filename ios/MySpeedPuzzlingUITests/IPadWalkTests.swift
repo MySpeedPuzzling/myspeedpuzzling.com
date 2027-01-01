@@ -128,12 +128,39 @@ final class IPadWalkTests: XCTestCase {
         app.terminate()
 
         open(Self.puzzle)
-        // The ⋯ is the page's button, the list the system's (bridge component `action-list`)
+        // The ⋯ is the page's button, the list Apple's menu, in a wide window by the word `action-list-wide` (the website's half)
         let more = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More' OR label BEGINSWITH 'Mehr'")).firstMatch
-        guard more.waitForExistence(timeout: 10) else { return shot("06-no-list-found") }
+        let lines = app.collectionViews.buttons
+        guard more.waitForExistence(timeout: 10) else { return XCTFail("no ⋯ on the page") }
         more.tap()
+        XCTAssertTrue(lines.firstMatch.waitForExistence(timeout: 5), "Apple's menu, not the page's list")
+        shot("06-list-upright")
+        // It goes with the turn, and the page's button answers again where it stands now
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(lines.firstMatch.waitForNonExistence(timeout: 5), "closed by the turn")
+        sleep(3)
+        more.tap()
+        XCTAssertTrue(lines.firstMatch.waitForExistence(timeout: 5), "open again on its side")
+        shot("06-list-side")
+        // A keyboard: down to the first line, and out
+        app.typeKey(.downArrow, modifierFlags: [])
+        sleep(1)
+        shot("06-list-keyboard")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(lines.firstMatch.waitForNonExistence(timeout: 5), "closed by Escape")
+        // The same button in the bar that stays while the page moves
+        XCUIDevice.shared.orientation = .portrait
+        sleep(3)
+        app.terminate()
+        open("/en/player-profile/\(Self.player)")
+        app.webViews.firstMatch.swipeUp(velocity: .slow)
         sleep(2)
-        bothWays("06-list")
+        shot("06-moved")
+        let all = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More' OR label BEGINSWITH 'Mehr'")).allElementsBoundByIndex
+        guard let docked = all.first(where: { $0.isHittable }) else { return XCTFail("no ⋯ in sight on the moved page") }
+        docked.tap()
+        sleep(2)
+        shot("06-moved-list")
     }
 
     /// The strips above and below under a sheet a finger opened (a script's click is not the same for WebKit)
@@ -282,6 +309,14 @@ final class IPadWalkTests: XCTestCase {
 
     /// The phone's letters are set from outside (`xcrun simctl ui <udid> content_size …`)
     @MainActor func test14LargeLetters() {
+        open(Self.puzzle)
+        let more = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More' OR label BEGINSWITH 'Mehr'")).firstMatch
+        if more.waitForExistence(timeout: 10) {
+            more.tap()
+            sleep(2)
+            shot("14-list")
+        }
+        app.terminate()
         for (name, path) in [("times", Self.puzzle), ("records", "/en/records"), ("notifications", "/en/notifications"), ("followed", "/en/notifications/times")] {
             open(path)
             shot("14-\(name)-top")

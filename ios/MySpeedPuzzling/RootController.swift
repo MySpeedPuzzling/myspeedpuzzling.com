@@ -86,7 +86,9 @@ final class RootController: UIViewController {
         menuClockBottom.constant = windowControlsHeight
         let before = laidOutSize
         laidOutSize = view.bounds.size
-        if let before, before != view.bounds.size { onResize() }
+        guard let before, before != view.bounds.size else { return }
+        ActionListButton.windowChanged()
+        onResize()
     }
 
     /// How far the three dots of an iPad's window reach below the clock: the menu lies in their corner. The card does not need

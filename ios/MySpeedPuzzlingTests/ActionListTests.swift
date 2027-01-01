@@ -1,4 +1,6 @@
+import HotwireNative
 import UIKit
+import WebKit
 import XCTest
 @testable import MySpeedPuzzling
 
@@ -43,5 +45,46 @@ final class ActionListTests: XCTestCase {
         ).menu { _ in }
 
         XCTAssertEqual(menu.children.map(\.subtitle), [nil, nil, "Saturday"])
+    }
+
+    /// The word by which the page gives its lists to the app in a wide window too. An iPhone's user agent stays as it is
+    @MainActor func testOnlyAnIPadAsksForTheListsOfAWideWindow() {
+        let words = Hotwire.config.userAgent.components(separatedBy: CharacterSet(charactersIn: "[]; ,"))
+        XCTAssertTrue(words.contains("action-list"))
+        XCTAssertEqual(words.contains("action-list-wide"), UIDevice.current.userInterfaceIdiom == .pad)
+        XCTAssertFalse(WideActionListCapability.isNeeded(on: .phone))
+    }
+
+    /// The window got another size while the menu was open: it goes, the page hears once that nothing was chosen, and nothing of
+    /// ours stays over its button
+    @MainActor func testTheMenuGoesWithTheSizeOfTheWindow() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let root = RootController(content: UITabBarController())
+        let web = WKWebView(frame: scene.screen.bounds)
+        window.rootViewController = root
+        window.makeKeyAndVisible()
+        root.view.addSubview(web)
+        window.layoutIfNeeded()
+        defer { window.isHidden = true }
+        let list = try JSONDecoder().decode(ActionList.self, from: Data("""
+        {"title": "", "row": null, "button": {"x": 200, "y": 200, "width": 44, "height": 44}, "lines": [\(line("Add")), \(line("Edit"))]}
+        """.utf8))
+
+        var answers: [Int?] = []
+        ActionListButton.open(list, in: web) { answers.append($0) }
+        let button = try XCTUnwrap(ActionListButton.shown)
+        XCTAssertEqual(button.frame, CGRect(x: 200, y: 200, width: 44, height: 44), "at the page's button")
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertTrue(button.isMenuOpen)
+        XCTAssertEqual(answers.count, 0)
+
+        window.frame.size.width -= 40
+        window.layoutIfNeeded()
+        for _ in 0..<50 where answers.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertEqual(answers, [nil])
+        XCTAssertNil(button.superview)
+        ActionListButton.windowChanged()
+        XCTAssertEqual(answers.count, 1)
     }
 }

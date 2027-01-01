@@ -253,6 +253,7 @@ final class NativeContractTest extends WebTestCase
      * Names from 1.4.0 on that the server reads in PHP or an app registers by its constant: the menu under the page
      * (`side-menu`), the dark look (`appearance`: `connect` {look}, dark-mode.md; `appearance-purple`, only a name), and on the iPhone alone the number on the
      * icon (`icon-number`, only a name: the app takes the number away again, push-notifications.md)
+     * and on an iPad alone `action-list-wide` (only a name: the list behind ⋯ is Apple's menu in a wide window too, from 1.6.0, ipad.md)
      */
     public function testBothAppsNameTheMenuAndTheLook(): void
     {
@@ -267,7 +268,7 @@ final class NativeContractTest extends WebTestCase
 
         $ios = implode('', array_map(file_get_contents(...), glob(self::ROOT . '/ios/MySpeedPuzzling/*.swift') ?: []));
 
-        foreach (['side-menu', 'appearance', 'appearance-purple', 'icon-number'] as $name) {
+        foreach (['side-menu', 'appearance', 'appearance-purple', 'icon-number', 'action-list-wide'] as $name) {
             self::assertStringContainsString('override class var name: String { "' . $name . '" }', $ios, "iOS lost {$name}");
         }
     }

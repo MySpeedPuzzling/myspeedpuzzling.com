@@ -4,7 +4,7 @@ A puzzle of many thousand pieces often comes in bags, each a picture of its own.
 save it on the whole puzzle. The result form asks: the whole puzzle, or one bag. **A bag is an ordinary puzzle** in the box of
 the whole (`docs/features/multi-box/`), so its times, XP, statistics and pages work like those of any other.
 
-Behind the switch `BAG_QUESTION` (`feature_flags.md`), admins first.
+On for everybody; the switch `BAG_QUESTION` (`feature_flags.md`) is the way back.
 
 ## Who is asked
 

@@ -123,7 +123,7 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 
 ## "What did you solve?" - a puzzle that comes in bags
 
-The result form (add and edit) asks it from 6,000 pieces; design of record `docs/features/bag-question.md`, switch `BAG_QUESTION`.
+The result form (add and edit) asks it from 6,000 pieces; design of record `docs/features/bag-question.md`, on for everybody, switch `BAG_QUESTION` as the way back.
 
 - **A bag is an ordinary puzzle** in the box of the whole. `AddFormBags` puts it into the request before the Symfony form is built, so
   `PuzzleAddFormType`, the checks and the handlers know nothing of bags. Never add a bag case to a handler.

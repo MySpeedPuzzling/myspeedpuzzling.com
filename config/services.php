@@ -316,7 +316,7 @@ return static function (ContainerConfigurator $configurator): void {
 
     // "What did you solve?" on a puzzle that comes in bags (docs/features/feature_flags.md "BAG_QUESTION"): nobody | admins |
     // everybody, any other word = nobody
-    $parameters->set('env(BAG_QUESTION)', 'admins');
+    $parameters->set('env(BAG_QUESTION)', 'everybody');
     $parameters->set('bagQuestion', '%env(string:BAG_QUESTION)%');
 
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.

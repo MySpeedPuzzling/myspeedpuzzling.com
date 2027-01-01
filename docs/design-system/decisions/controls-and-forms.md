@@ -1125,8 +1125,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The quiet button:** on this page matching the puzzle stays the main thing to do, so "Add a solve" has an outline.
 - **Turned down:** Edit and Delete at solves from a spreadsheet (the next reading of the file would bring the old ones back).
 
-## "What did you solve?" for a puzzle in bags (1 January 2027, for admins first)
+## "What did you solve?" for a puzzle in bags (1 January 2027)
 
+- **Jan's yes** to the look, and for everybody at once.
 - **What:** under a puzzle from 6,000 pieces the form asks "The whole puzzle" or "One bag". The known bags are tiles with what is printed
   on them, the picked one shows its picture and pieces, and "Not here? Add this bag" stands below. How it works:
   [bag-question.md](../../features/bag-question.md).
@@ -1139,7 +1140,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **A solved bag is no warning:** one quiet line says it, and where to tap if it was another one. Solving a bag again is normal.
 - **"3 of 10 bags" only when it is true:** until the known bags add up to the whole, it says "3 bags solved", without a bar or "All bags solved!".
 - **A new bag asks for two things and a photo:** without a picture nobody could tell it from the others. Under the photo stands that everybody
-  will see it, because "Show to others" beside it is about the result's photos only. The same words on the add form and in Edit time.
+  will see it, because "Show to others" beside it is about the result's photos only. It names the finished
+  puzzle, not "your photo": the photo of the box beside it goes to the moderators. The same words on the add form and in Edit time.
 - **After saving, the next bag is the one button:** it takes the place of "Add another solve", which would mean the same.
 - **Turned down:** two buttons under a solved bag ("Again" / "Another one"), since the tiles above do it already; a grey box for the missing
   photo, where every other field has a red line.

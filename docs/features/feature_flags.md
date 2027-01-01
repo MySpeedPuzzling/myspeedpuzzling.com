@@ -491,10 +491,11 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## "What did you solve?" on puzzles that come in bags (`BAG_QUESTION`)
 
 - **Flag:** env var → parameter `bagQuestion` (`config/services.php`, no `.env` line) → `BagQuestionFeature`. Values `nobody` |
-  `admins` (default) | `everybody` (`SideMenuAudience`).
+  `admins` | `everybody` (`SideMenuAudience`).
+- **Default: `everybody`** (Jan, 2027-01-01: live for everybody at once).
 - **Gates:** the question in the add and edit form and the card after a saved bag (`docs/features/bag-question.md`). An answer
   that was sent is honoured whatever the switch says: one bag is never saved as the whole.
-- **Kill switch:** `nobody`. Bags added before stay ordinary puzzles.
+- **The way back:** `nobody`. Bags added before stay ordinary puzzles.
 - **Remove when:** everybody has had it for a few weeks.
 
 ## Puzzle chess (`PUZZLE_CHESS`)

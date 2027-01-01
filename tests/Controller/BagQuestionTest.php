@@ -40,21 +40,22 @@ final class BagQuestionTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testNobodyElseSeesAnyOfIt(): void
+    public function testEverybodyIsAskedUnlessItIsSwitchedOff(): void
     {
-        // The default: admins first
-        $browser = $this->browser(null);
+        // The default
+        $browser = $this->browser();
         $this->bags();
-        $page = $browser->request('GET', self::ADD);
-        self::assertCount(0, $page->filter('[data-testid="bag-question"], [data-controller="bag-question"], label[for$="_finishedPuzzlesPhoto"] .field-star, [data-bag-photo]'));
-        $browser->request('GET', '/en/bag-question/' . self::WHOLE);
-        self::assertResponseStatusCodeSame(204);
-
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $asked = $browser->request('GET', self::ADD);
         self::assertCount(1, $asked->filter('[data-testid="bag-question"]'));
         self::assertGreaterThan(0, $asked->filter('label[for$="_finishedPuzzlesPhoto"] .field-star')->count(), 'the star a new bag needs');
         self::assertNotNull($asked->filter('[data-bag-photo]')->attr('hidden'), 'who sees the photo is said with a new bag only');
+
+        $this->overrideFeatureFlagEnvValue('BAG_QUESTION', 'nobody');
+        $page = $browser->request('GET', self::ADD);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $page->filter('[data-testid="bag-question"], [data-controller="bag-question"], label[for$="_finishedPuzzlesPhoto"] .field-star, [data-bag-photo]'));
+        $browser->request('GET', '/en/bag-question/' . self::WHOLE);
+        self::assertResponseStatusCodeSame(204);
     }
 
     public function testOnlyABigPuzzleWithoutABoxOfOtherPuzzlesIsAskedAbout(): void
@@ -283,7 +284,7 @@ final class BagQuestionTest extends WebTestCase
         self::assertSame(self::BAG_B, $this->puzzleOf($timeId));
     }
 
-    private function browser(null|string $setting = 'everybody'): KernelBrowser
+    private function browser(null|string $setting = null): KernelBrowser
     {
         if ($setting !== null) {
             $this->overrideFeatureFlagEnvValue('BAG_QUESTION', $setting);

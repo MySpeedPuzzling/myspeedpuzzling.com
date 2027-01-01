@@ -1507,7 +1507,7 @@ competition_referees:
     "add": "Ajouter ce sachet"
     "first": "Personne n'a encore ajouté ce sachet. Donnez deux informations et ajoutez une photo plus bas."
     "first_edit": "Personne n'a encore ajouté ce sachet. Donnez deux informations."
-    "photo": "Votre photo devient l'image du sachet pour tous."
+    "photo": "Le puzzle terminé devient l'image du sachet pour tous."
     "printed": "Qu'est-il écrit sur le sachet ?"
     "printed_help": "Par exemple C ou 3. Rien d'écrit ? Un mot pour son image."
     "here_already": "%bag% est déjà là, il est donc choisi pour vous."

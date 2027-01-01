@@ -53,7 +53,7 @@ document.body.innerHTML = `
         <input data-time-form-autocomplete-target="puzzle" value="${WHOLE}">
         <div id="picker" data-controller="bag-question" data-bag-question-url-value="/en/bag-question/__PUZZLE__" data-bag-question-min-pieces-value="6000"></div>
         <label for="form_finishedPuzzlesPhoto"><span class="field-label-text">Photo</span> <span class="field-optional">optional</span></label>
-        <p data-bag-photo hidden>Your photo becomes the bag's picture for everybody.</p>
+        <p data-bag-photo hidden>The finished puzzle becomes the bag's picture for all.</p>
     </form>`;
 
 const asked = [];

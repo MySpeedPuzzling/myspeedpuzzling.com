@@ -212,7 +212,11 @@ that would otherwise be forgotten. Newest section on top.
 
 ## "What did you solve?" on a puzzle in bags (`docs/features/bag-question.md`, 2027-01-01)
 
-- [ ] Walk it in both apps, then `BAG_QUESTION=everybody` and its row in `feature_flags.md`.
+- [ ] Large letters (200 %) at 320 px: "30000 Teile" breaks inside the number in the row of the picked puzzle, where the words stand
+      under the picture. It concerns every puzzle in the form, not only one in bags.
+- [ ] "Nächster Beutel" nearly touches the right edge of its button at 320 px and 200 %.
+- [ ] The dots of the board on the result page become ovals at 200 %.
+- [ ] Remove the switch `BAG_QUESTION` once everybody has had it for a few weeks.
 - [ ] Results saved on a whole puzzle that were one bag: their players can move them in Edit time; nobody has told them yet.
 
 ## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)

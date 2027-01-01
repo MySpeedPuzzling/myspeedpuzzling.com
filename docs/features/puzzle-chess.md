@@ -206,7 +206,8 @@ stopwatch, with a button: a game keeps its puzzle for good, so a tap on the wron
 
 - "Not now" means it no longer waits: the × closes it unasked from then on. "Save" stays in the strip as long as the finish is on the screen.
 - The × also asks about a finished game nobody has decided about, and "Keep it" saves it. "Play again" does not: it stands beside "Save".
-- A game another account on this phone has not saved yet is not shown, so "Play" asks about it (the site's own question).
+- A game another account on this phone has not saved yet is not shown, so "Play" asks about it (the site's own question, on a button
+  of its own: the question itself stays out of the script, which the copy without a signal loads too).
 - A finished game older than 30 days goes without a word: the server would not take it. An unfinished one stays.
 
 ### The pages

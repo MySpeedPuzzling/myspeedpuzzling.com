@@ -129,6 +129,20 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Its switch is in Privacy, "Who can contact you"** (ours): what others may do is there, what reaches the phone is in Notifications. It says
   "notification", because the switch above it is about messages. [stopwatch.md](../../features/stopwatch.md#the-invitation)
 
+### Keeping a game of puzzle chess (`swchguest`, `swchsave`, 31 December; for admins until `PUZZLE_CHESS` is on)
+
+- **What:** his picks. Everybody may play, only saving needs an account. What stays is the game itself, seen by its people alone, and one tap puts
+  the puzzle into the solved ones of both, without a time: the edge was built before the clocks ran, and turns take longer.
+- **Turned down:** nothing but the result on the screen ("Who won last time?" had no answer); only signed-in people play (many would leave before
+  the first game).
+- **"Save" stands beside "Play again", the × asks** (ours): a game nobody has decided about is not dropped in silence, and "Keep it" saves it in
+  the same tap. "Play again" does not ask, who taps it has just seen "Save".
+- **"Which puzzle was it?" is asked after the game, with a button** (ours): a game keeps its puzzle for good, so one tap on a wrong line must not
+  be enough.
+- **Three sentences for who sees it** (ours): "Only you", "Only you and Tom", "Only the people who played". The last one stands for everybody
+  without a name there, who may be a private player.
+- **German "gewinnst mit 0:34 Vorsprung"**, as on the halves: "gewinnst mit 0:34" read like the winner's own time.
+
 ### The list behind ⋯ (`dots`, `ddots`, 23 December, live on the web, the phones' own menus from app version 1.5.0)
 
 - **What:** the iPhone's own menu, Android's own sheet, from the bottom on the web, beside its button on a computer. "The

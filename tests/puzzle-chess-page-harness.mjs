@@ -298,6 +298,7 @@ const scenarios = {
             window.document.dispatchEvent(new window.Event('fullscreenchange'));
         };
         await tap(button('close'));
+        await tap(inFace('throwAway'));
         assert.equal(target('game').hidden, true);
         delete window.document.fullscreenElement;
     },
@@ -535,13 +536,19 @@ const scenarios = {
         await load();
         assert.equal(target('setup').hidden, false);
         const { id } = kept();
-        const asked = [];
-        window.confirm = (question) => { asked.push(question); return asked.length > 1; };
-        const play = async () => { fire($('.puzzle-chess-setup [type="submit"]'), 'click'); await clock.advance(20); };
+        assert.deepEqual([target('play').hidden, target('playOver').hidden], [true, false]);
+        // What `onclick` does there (assets/question.js askFirstOnClick): the press goes no further without a yes
+        let isSure = false;
+        let asked = 0;
+        target('playOver').addEventListener('click', (event) => { asked += 1; if (!isSure) event.stopImmediatePropagation(); }, { capture: true });
+        const play = async () => { fire(target('play'), 'click'); await clock.advance(20); };
         await play();
-        assert.deepEqual([asked.length, kept().id, server.sent.length], [1, id, 0]);
+        assert.deepEqual([asked, kept().id, server.sent.length], [1, id, 0]);
+        isSure = true;
         await play();
         assert.notEqual(kept().id, id);
+        await tap(button('close'));
+        assert.deepEqual([target('setup').hidden, target('play').hidden, target('playOver').hidden], [false, false, true]);
     },
     'an old finished game goes after 30 days, an unfinished one stays': async () => {
         await finished();

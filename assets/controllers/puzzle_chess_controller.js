@@ -10,7 +10,6 @@ import { askForCopy } from '../puzzle_chess/offline_copy.js';
 import { isTooOld, sendGame } from '../puzzle_chess/send_game.js';
 import { readClocks, Stretch } from '../puzzle_chess/stretch.js';
 import { faces, limitText, nameOf } from '../puzzle_chess/words.js';
-import { ask } from '../question.js';
 import { prefersReducedMotion } from '../reduced_motion.js';
 import { uuidv7 } from '../uuid_v7.js';
 
@@ -29,7 +28,7 @@ const storage = () => window.localStorage;
  * say is worked out from it (puzzle_chess/words.js). The server is asked for nothing but to keep a finished game (`isWaiting`).
  */
 export default class extends Controller {
-    static targets = ['setup', 'name', 'limitSummary', 'limitGroup', 'limitOwner', 'different', 'broken', 'game', 'half', 'tap', 'words', 'face', 'shownName', 'big', 'line', 'small', 'goOn', 'on', 'tossed', 'seats', 'window', 'asked', 'goBack', 'again', 'said', 'wholeScreen', 'save', 'who'];
+    static targets = ['setup', 'name', 'limitSummary', 'limitGroup', 'limitOwner', 'different', 'broken', 'game', 'half', 'tap', 'words', 'face', 'shownName', 'big', 'line', 'small', 'goOn', 'on', 'tossed', 'seats', 'window', 'asked', 'goBack', 'again', 'said', 'wholeScreen', 'save', 'who', 'play', 'playOver'];
     static values = { texts: Object, player: Object, copy: String, save: String, saved: String };
 
     connect() {
@@ -118,6 +117,7 @@ export default class extends Controller {
 
         const isMine = game !== null && isShownTo(game, this.playerValue.id ?? null);
         this.brokenTarget.hidden = !isBroken;
+        this.playAsks(game?.isWaiting === true && !isMine);
         this.begins = null;
         this.isTossed = false;
         this.take(isMine ? game : null, now);
@@ -166,13 +166,20 @@ export default class extends Controller {
 
     play(event) {
         event.preventDefault();
-        const { game } = readGame(storage);
 
-        // Somebody else's on this phone: they are not signed in now, and there is room for one game
-        if (game?.isWaiting && !isShownTo(game, this.playerValue.id ?? null)) {
-            ask(this.textsValue.other_waits, { yes: this.textsValue.throw_away, danger: true, opener: event.submitter }).then((isSure) => isSure && this.begin());
+        // Enter in a name goes the way of the button that is there
+        if (this.hasPlayOverTarget && !this.playOverTarget.hidden) {
+            this.playOverTarget.click();
         } else {
             this.begin();
+        }
+    }
+
+    /** Somebody else's game waits here and they are not signed in now, but there is room for one: the button asks (assets/question.js) */
+    playAsks(isAsked) {
+        if (this.hasPlayOverTarget) {
+            this.playTarget.hidden = isAsked;
+            this.playOverTarget.hidden = !isAsked;
         }
     }
 
@@ -190,6 +197,7 @@ export default class extends Controller {
     }
 
     start(sides, begins) {
+        this.playAsks(false);
         const game = newGame(uuidv7(), sides, this.playerValue.id ?? null);
         keepGame(storage, game);
         this.brokenTarget.hidden = true;
@@ -411,7 +419,7 @@ export default class extends Controller {
         }
 
         this.show();
-        giveFocus(this.nameTargets[0].form.querySelector('[type="submit"]'));
+        giveFocus(this.playTarget);
     }
 
     playAgain(event) {

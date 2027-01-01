@@ -19,7 +19,7 @@
     'i_begin', 'how', 'you_begin', 'starts_when', 'tap_to_start', 'first_piece', 'your_turn', 'your_turn_keys', 'their_turn', 'last_minute',
     'paused', 'paused_your_turn', 'wins', 'wins_by', 'only_more', 'more', 'time_up', 'well_played', 'tie', 'each_minutes',
     'label_begins', 'label_starts', 'label_turn', 'limit_none', 'limit_open', 'limit_minutes', 'limit_each', 'limit_same', 'limit_different',
-    'limit_title', 'beside', 'opposite', 'whole_screen', 'whole_screen_off', 'other_waits', 'throw_away',
+    'limit_title', 'beside', 'opposite', 'whole_screen', 'whole_screen_off',
 ] %}
     {% set texts = texts|merge({(key): ('puzzle_chess.' ~ key)|trans}) %}
 {% endfor %}
@@ -70,7 +70,9 @@
                 <button type="button" class="link-button link-button--quiet" data-bs-toggle="modal" data-bs-target="#puzzle-chess-limit" aria-label="{{ 'puzzle_chess.change_limit'|trans }}">{{ 'puzzle_chess.change'|trans }}</button>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-lg w-100">{{ 'puzzle_chess.play'|trans }}</button>
+            <button type="submit" class="btn btn-primary btn-lg w-100" data-puzzle-chess-target="play">{{ 'puzzle_chess.play'|trans }}</button>
+            {# In its place while a game waits here that another account has not saved yet: the copy shows every game, so it has none #}
+            {% if not is_copy %}<button type="button" class="btn btn-primary btn-lg w-100" data-puzzle-chess-target="playOver" data-action="puzzle-chess#begin" data-turbo-confirm="{{ 'puzzle_chess.other_waits'|trans }}" data-native-confirm-button="{{ 'puzzle_chess.throw_away'|trans }}" data-native-confirm-style="destructive" onclick="window.askFirstOnClick ? askFirstOnClick(event) : confirm(this.dataset.turboConfirm) || event.stopImmediatePropagation()" hidden>{{ 'puzzle_chess.play'|trans }}</button>{% endif %}
         </form>
     </section>
 

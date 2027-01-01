@@ -1,6 +1,13 @@
 {# 3+ subjects: the league table - wins (fastest of the line-up on a puzzle), solved, gap (median % behind the fastest).
    With large letters its rows are two storeys (_comparison.scss) and no table rows any more, so the roles stand in the markup #}
-<section class="card cmp-card cmp-league" aria-labelledby="comparison-league-title" data-testid="comparison-league">
+{# A word of nine letters or more breaks in the middle beside the numbers on a phone: then the numbers stand closer or under the names #}
+{% set long_name = false %}
+{% for row in this.result.league %}
+    {% for word in this.labelOf(row.subject)|replace({'-': ' '})|split(' ') %}
+        {% set long_name = long_name or word|length >= 9 %}
+    {% endfor %}
+{% endfor %}
+<section class="card cmp-card cmp-league{{ long_name ? ' cmp-league--long-name' }}" aria-labelledby="comparison-league-title" data-testid="comparison-league">
     <div class="cmp-card__head">
         <h2 class="part-title" id="comparison-league-title">{{ 'comparison.league.title'|trans }}</h2>
         <span class="cmp-card__hint">{{ include('comparison/_criteria_summary.html.twig', {criteria: this.criteria}) }}</span>

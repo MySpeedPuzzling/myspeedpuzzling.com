@@ -398,10 +398,17 @@
     }
 }
 
-// Only until the screen is wide enough for all of them in one line
+// Only until the screen is wide enough for all of them in one line. That line takes some of the empty room before the count: in Czech,
+// German and Spanish the last pill missed up to 12px
 .filter-place--short-lg {
     @include media-breakpoint-only(lg) {
         @include filter-pills-under;
+    }
+
+    @include media-breakpoint-up(xl) {
+        > .filter-row > .filter-bar {
+            margin-right: -.875rem;
+        }
     }
 }
 

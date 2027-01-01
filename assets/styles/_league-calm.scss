@@ -219,7 +219,7 @@ $lg-two-storeys: 15rem;
 
     &.lg-grid-wrap--points,
     &.lg-grid-wrap--count {
-        --lg-total-width: calc(1.25rem + 3.5rem * var(--letters, 1));
+        --lg-total-width: calc(2.625rem + 2.125rem * var(--letters, 1));
     }
 }
 

@@ -241,6 +241,7 @@ that would otherwise be forgotten. Newest section on top.
       window with a form's end in its foot (`form/_end.html.twig`).
 - [ ] The wide table of results (from 992 px, `_result-row.scss`) needs a layout of its own for large letters, for example the phone's rows.
       Until then an iPad lying down at 200 %: the number of comments touches the date, a player's comments' sign lies on the place ("#10")
+      and long names of people and puzzles are cut there from 115 %
 - [ ] A browser's own large letters (24 px) at 390 px: the applause of a long number touches the date in Recent activity
 
 ## The bell: news first, one line for the times (`docs/features/notifications.md` "Two lists", 2026-12-28)

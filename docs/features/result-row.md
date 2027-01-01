@@ -96,7 +96,10 @@ What keeps it short:
 - "Finished later in …" is in the result's window.
 - A row gets more lines with a two-line name, many pills or a narrow phone. No fact is left out for want of room.
 - Under a prediction sort "4 % faster" takes the place of the rank.
-- Large letters (`native-chrome.md`): two storeys as in the lists of puzzles. On top the picture and the time with PPM - in a feed under
+- Large letters, first step (the limit is Home's, 21.25rem): no word of a puzzle's name breaks for the time beside it and no name is
+  cut. The time goes under the name, PPM at the end of its line. The people of a pair stand under each other where one line is too short
+  for both names whole, at every width under 992 px.
+- Larger letters (`native-chrome.md`): two storeys as in the lists of puzzles. On top the picture and the time with PPM - in a feed under
   who it was -, then the name, the facts, the day, people and pills over the full width, whole.
 
 ⋯ is there for whoever may change the result, in a 44 px target (48 in the Android app) at the end of the row.

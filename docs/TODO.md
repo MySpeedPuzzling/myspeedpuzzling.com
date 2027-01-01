@@ -204,8 +204,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
   `@media (max-width: 18.75rem)`), in the number of messages and the bell and in `.navbar-tool-icon-box` below them: until then the header
   of an online event's page is wider than a phone with large letters (an organiser at 320 px from 165 %, up to 390 px at 200 %)
-- [ ] The number of messages in the header from 100 on: "99+" in the wide shape, like the bell (three digits fill the round one to its edges;
-  `messaging/_unread_badge.html.twig`). Look at 320 px then: the bell beside it has to be seen
+- [ ] The website's page enlarged to 250 % and more in a phone's browser (156 of 390 px and fewer): the header's five buttons have no room in
+  one row, not even small ones. It takes another order of the header, not a rule; up to 200 % it fits (`@media (max-width: 299.98px)` in `app.scss`)
+- [ ] After 28 February 2027: that rule on the pages of online events too, and `.messages-number-exact` goes (`_own-icons.scss`,
+  `messaging/_unread_badge.html.twig`): until then they show the number of messages from 100 on as it is, not "99+"
 - [ ] After 28 February 2027: `online-event-rounds` goes (`_times.scss`, `_event-rounds.scss`, `page_body_class` of five pages): the rows of a round
   and of a standing stand on two storeys with large letters at online events too, and "You" goes under one's own name there
 - [ ] A round at 320 px and normal letters: a long word in somebody's name still breaks ("Christophe / r"). The two gaps keep their column

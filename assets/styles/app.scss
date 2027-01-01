@@ -1933,6 +1933,70 @@ header.sticky-top {
     }
 }
 
+// A window under 300 px is a phone whose browser enlarges the whole page (200 % leave 195 of 390 px): the logo and the menu give their
+// air to the five buttons, and what stands in a button gets smaller with it, so nothing covers its neighbour. A button of 23 px is 46 px
+// on the screen there. From 250 % on a small phone even that is too little (docs/TODO.md)
+@media (max-width: 299.98px) {
+    :where(body:not(.links-as-before)) {
+        .navbar .navbar-brand.d-lg-none {
+            margin-right: 0 !important;
+
+            img {
+                width: 30px;
+                height: 26px;
+            }
+        }
+
+        .navbar .navbar-toggler {
+            width: 32px;
+            padding-right: 5px;
+            padding-left: 5px;
+        }
+
+        .navbar-toolbar {
+            --header-tool: min(2.5rem, (100vw - 80px) / 5);
+
+            .navbar-tool-icon {
+                font-size: min(1.125rem, var(--header-tool) - 5px);
+            }
+
+            // The level's ring takes 4 px around the face
+            .navbar-avatar-box .lb-avatar.lb-avatar-lg {
+                width: min(28px, var(--header-tool) - 8px);
+                height: min(28px, var(--header-tool) - 8px);
+            }
+
+            .dropdown-toggle.navbar-avatar-toggle::after {
+                right: -2px;
+                bottom: 0;
+                width: 10px;
+                height: 10px;
+                background-size: 7px 7px;
+            }
+
+            .navbar-tool-label {
+                --number: min(1.25rem, var(--header-tool) * .56);
+
+                right: -4px;
+                bottom: -5px;
+                font-size: calc(var(--number) * .72);
+
+                &.navbar-tool-label-wide {
+                    right: -5px;
+                    padding: 0 2px;
+                }
+
+                &.navbar-tool-label-dot.navbar-tool-label-dot {
+                    right: 0;
+                    bottom: -1px;
+                    width: 8px;
+                    height: 8px;
+                }
+            }
+        }
+    }
+}
+
 .no-caret::after {
     display: none !important;
 }

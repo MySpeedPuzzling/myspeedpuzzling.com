@@ -45,7 +45,7 @@
 
         <div class="ec-add-bar py-2"><span id="shared-puzzles-mine" role="status">{{ 'event_collection.add.mine'|trans({'%count%': added_count}) }}</span></div>
 
-        <turbo-frame id="shared-puzzles-results" class="ec-results">
+        <turbo-frame id="shared-puzzles-results" class="ec-results ls-long" data-says-lost>
             {% set puzzles = search ? results : added %}
             {% if puzzles is empty %}
                 {{ include('_nothing_here.html.twig', {icon: 'puzzle', title: search ? 'event_collection.add.nothing'|trans({'%query%': search}) : 'event_collection.add.start'|trans}, with_context = false) }}

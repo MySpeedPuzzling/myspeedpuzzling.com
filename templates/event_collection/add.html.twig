@@ -55,7 +55,7 @@
                 <a href="{{ path('system_collection_detail', {playerId: collection.viewerId, event_collection: collection.collectionId, return: path('event_collection_add', {collectionId: collection.collectionId}), return_title: 'event_collection.add.title'|trans}) }}">{{ own_icon('list', 'line', 'bi me-1') }}{{ 'event_collection.add.from_collection'|trans }}</a>
             </div>
 
-            <turbo-frame id="event-puzzles-results" class="ec-results">
+            <turbo-frame id="event-puzzles-results" class="ec-results ls-long" data-says-lost>
                 {% if search %}
                     {% if results is empty %}
                         {{ include('_nothing_here.html.twig', {icon: 'puzzle', title: 'event_collection.add.nothing'|trans({'%query%': search})}, with_context = false) }}

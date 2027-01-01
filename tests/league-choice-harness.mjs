@@ -127,5 +127,30 @@ for (const [pressed, answered] of [['[data-league-part-step="1"]', 1], ['[data-l
     facts.sides.push([dom.window.location.search, 'leaguePartButton' in at.dataset ? 'button' : `arrow ${at.dataset.leaguePartStep}`]);
 }
 
+// A side that does not come (assets/frame_lost.js says `frame-lost`): the choice says what was asked for, a live update leaves the words
+await show(sides[0]);
+{
+    const root = document.getElementById('root');
+    const table = application.getControllerForElementAndIdentifier(root, 'league-table');
+    const frame = document.getElementById('standing-table');
+    frame.querySelector('[data-league-part]').insertAdjacentHTML('beforeend', '<nav class="lg-parts-list" data-league-part-dates><a class="lg-part" href="/en/leagues/made-up?table=side-0" aria-current="true">Season</a><a class="lg-part" href="/en/leagues/made-up?table=side-0&round=2">2</a></nav>');
+    const said = () => [
+        frame.querySelector('.lg-choice-button b').textContent,
+        [...frame.querySelectorAll('[aria-current]')].map((link) => link.getAttribute('href').split('?')[1]),
+        [...frame.querySelectorAll('.lg-choice-step')].map((arrow) => arrow.getAttribute('aria-disabled')),
+        frame.querySelectorAll('.lg-part').length,
+    ];
+    facts.lost = [];
+
+    for (const asked of ['table=side-0&round=2', 'table=side-2']) {
+        table.partLost({ detail: { url: `/en/leagues/made-up?${asked}` } });
+        facts.lost.push(said());
+    }
+
+    facts.addressAfterLost = dom.window.location.search;
+    frame.insertAdjacentHTML('beforeend', '<p class="ls-words">It did not load.</p>');
+    facts.liveOverTheWords = application.getControllerForElementAndIdentifier(root, 'standing-live').apply(answer(sides[0]));
+}
+
 process.stdout.write(JSON.stringify(facts));
 process.exit(0);

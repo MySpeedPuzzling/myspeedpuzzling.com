@@ -43,6 +43,9 @@ const { default: OverlayController } = await import('../assets/controllers/site_
 
 const requests = [];
 let answerWithoutChips = false;
+// How the next questions end: {lost: true}, {status: 503}, or {waits: true} - the scenario ends it itself
+let ends = null;
+const waiting = [];
 const RESULTS = '<section role="group" data-site-search-group="puzzles"><a href="/en/puzzle/1" role="option" data-site-search-option data-site-search-hit id="">One</a><a href="/en/puzzle/2" role="option" data-site-search-option data-site-search-hit>Two</a></section>';
 const NONE = '<div class="ss-none"><p data-site-search-none>No matches for “zz”</p><a href="/en/puzzle-add">Add a puzzle</a></div>';
 const SUGGESTIONS = '<section class="ss-people"><a href="/en/player-profile/1" data-site-search-option>Fav</a></section>';
@@ -52,9 +55,24 @@ const chip = (type, label, shown) => `<button type="button" class="ss-filter" ar
 const FILTERS = (shown) => `<div class="ss-filters" data-site-search-target="filters" data-site-search-filters data-type="${shown}"><div role="group">${chip('all', 'All', shown)}${chip('puzzles', 'Puzzles', shown)}${chip('players', 'Players', shown)}</div></div>`;
 // A repaired typing mistake (_repair.html.twig)
 const REPAIR = '<div class="ss-repair" data-site-search-target="repair" data-site-search-repair data-text="No matches. Showing results for river.">No matches. Showing results for river.</div>';
-globalThis.fetch = window.fetch = async (url) => {
+globalThis.fetch = window.fetch = async (url, { signal } = {}) => {
     const target = new URL(String(url));
     requests.push(target.pathname + target.search);
+    if (ends?.waits) {
+        const answer = await new Promise((resolve, reject) => {
+            waiting.push(resolve);
+            signal?.addEventListener('abort', () => reject(signal.reason));
+        });
+        if (answer === 'lost') {
+            throw new TypeError('Failed to fetch');
+        }
+    }
+    if (ends?.lost) {
+        throw new TypeError('Failed to fetch');
+    }
+    if (ends?.status) {
+        return { ok: false, status: ends.status, text: async () => '<h1>Error</h1>' };
+    }
     const q = target.searchParams.get('q');
     const requested = target.searchParams.get('type') ?? 'all';
     const shown = q && q.startsWith('all') ? 'all' : requested;
@@ -108,6 +126,7 @@ async function page({ mode = 'overlay', recent = null, type = '' } = {}) {
     document.body.innerHTML = '';
     await tick();
     window.localStorage.clear();
+    ends = null;
     if (recent !== null) {
         window.localStorage.setItem(KEY, recent);
     }
@@ -120,6 +139,7 @@ async function page({ mode = 'overlay', recent = null, type = '' } = {}) {
              <div class="ss-sheet" data-site-search-overlay-target="sheet" data-action="site-search:close->site-search-overlay#close">${panelMarkup(mode)}</div>
            </div>`
         : panelMarkup(mode, type);
+    document.body.insertAdjacentHTML('beforeend', '<div id="toast-container" data-lost-view="This did not load." data-again-text="Try again"></div>');
     document.body.setAttribute('data-controller', 'site-search-overlay');
     await tick();
     return { getControllerForElementAndIdentifier: (element, identifier) => application.getControllerForElementAndIdentifier(element, identifier), stop() {} };
@@ -143,6 +163,26 @@ async function type(text) {
     await wait(rules.DEBOUNCE_MS + 30);
     await tick();
 }
+
+// Typed and asked at once (Enter), no pause to wait for
+async function ask(text) {
+    input().value = text;
+    input().dispatchEvent(new window.Event('input', { bubbles: true }));
+    key(input(), { key: 'Enter' });
+    await turns();
+}
+// Every promise that can go on has gone on: no clock
+const turns = async () => {
+    for (let turn = 0; turn < 10; turn += 1) {
+        await new Promise((resolve) => setImmediate(resolve));
+    }
+};
+const shown = () => ({
+    rows: document.querySelectorAll('[data-site-search-target="results"] [data-site-search-option]').length,
+    words: $('.ls-words')?.textContent ?? null,
+    chips: [...document.querySelectorAll('.ss-filter')].filter((button) => button.getAttribute('aria-pressed') === 'true').map((button) => button.dataset.type),
+    popup: input().getAttribute('aria-expanded'),
+});
 
 const scenarios = {
     // --- assets/site_search.js ---
@@ -403,6 +443,123 @@ const scenarios = {
         key(input(), { key: 'Enter' });
         assert.equal(document.activeElement, input(), 'a desktop keeps the focus');
         desktop.stop();
+        app.stop();
+    },
+
+    // --- an answer that does not come ---
+    'another text that does not load: nothing of the text before stays, the words stand outside the listbox': async () => {
+        for (const how of [{ lost: true }, { status: 503 }]) {
+            const app = await page();
+            $('#open').click();
+            await ask('riv');
+            ends = how;
+            await ask('rivers');
+            assert.deepEqual(shown(), { rows: 0, words: 'This did not load.Try again', chips: [], popup: 'false' });
+            assert.equal($('.ls-words').nextElementSibling, $('[data-site-search-target="results"]'));
+            assert.equal(document.activeElement, input(), 'typing goes on');
+
+            const line = $('.ls-words');
+            $('.ls-again').focus();
+            $('.ls-again').click();
+            await turns();
+            assert.equal($('.ls-words'), line, 'again in vain: the line does not blink');
+            assert.equal(document.activeElement, $('.ls-again'));
+
+            ends = null;
+            $('.ls-again').click();
+            await turns();
+            assert.deepEqual(shown(), { rows: 2, words: null, chips: ['all'], popup: 'true' });
+            assert.equal(requests.at(-1), '/en/search/results?q=rivers');
+            assert.equal(document.activeElement, input(), 'the arrow keys go through what came');
+            app.stop();
+        }
+    },
+    'a chip that does not load: it stays chosen, the other type\'s results go, and back to a good one': async () => {
+        const app = await page();
+        $('#open').click();
+        await ask('riv');
+        ends = { lost: true };
+        $('[data-type="players"].ss-filter').click();
+        await turns();
+        assert.deepEqual(shown(), { rows: 0, words: 'This did not load.Try again', chips: ['players'], popup: 'false' });
+        ends = null;
+        $('[data-type="puzzles"].ss-filter').click();
+        await turns();
+        assert.deepEqual(shown(), { rows: 2, words: null, chips: ['puzzles'], popup: 'true' });
+        app.stop();
+    },
+    'the latest question wins, and an empty field has no words': async () => {
+        const app = await page();
+        $('#open').click();
+        ends = { waits: true };
+        waiting.length = 0;
+        await ask('riv');
+        await ask('rivers');
+        waiting[1]('comes');
+        await turns();
+        waiting[0]('lost');
+        await turns();
+        assert.deepEqual(shown(), { rows: 2, words: null, chips: ['all'], popup: 'true' });
+        ends = { lost: true };
+        await ask('lake');
+        assert.notEqual(shown().words, null);
+        input().value = '';
+        input().dispatchEvent(new window.Event('input', { bubbles: true }));
+        assert.deepEqual(shown(), { rows: 0, words: null, chips: [], popup: 'false' });
+        ends = null;
+        app.stop();
+    },
+    'no answer within 15 seconds: the old results go, unless the field is back at their text': async () => {
+        const app = await page();
+        // The 15 seconds are not waited for: the scenario says when they are over
+        const limits = [];
+        const timer = globalThis.setTimeout;
+        globalThis.setTimeout = (callback, ms, ...more) => (ms === 15000 ? limits.push(callback) : timer(callback, ms, ...more));
+        try {
+            $('#open').click();
+            await ask('riv');
+            ends = { waits: true };
+            await ask('rivers');
+            assert.equal(shown().words, null, 'still time');
+            limits.at(-1)();
+            await turns();
+            assert.deepEqual(shown(), { rows: 0, words: 'This did not load.Try again', chips: [], popup: 'false' });
+            assert.equal($('.ss').hasAttribute('aria-busy'), false);
+
+            ends = null;
+            $('.ls-again').click();
+            await turns();
+            assert.deepEqual(shown(), { rows: 2, words: null, chips: ['all'], popup: 'true' });
+
+            ends = { waits: true };
+            await ask('riverside');
+            input().value = 'rivers';
+            input().dispatchEvent(new window.Event('input', { bubbles: true }));
+            limits.at(-1)();
+            await turns();
+            assert.deepEqual(shown(), { rows: 2, words: null, chips: ['all'], popup: 'true' }, 'these are the results of what is typed');
+        } finally {
+            globalThis.setTimeout = timer;
+            ends = null;
+        }
+        app.stop();
+    },
+    'a copy of the page kept for Back asks again, a good one does not': async () => {
+        const app = await page({ mode: 'page' });
+        const comesBack = async () => {
+            const panel = $('.ss');
+            panel.replaceWith(panel.cloneNode(true));
+            await turns();
+        };
+        await ask('riv');
+        const asked = requests.length;
+        await comesBack();
+        assert.deepEqual([requests.length, shown().rows], [asked, 2]);
+        ends = { lost: true };
+        await ask('rivers');
+        ends = null;
+        await comesBack();
+        assert.deepEqual([requests.at(-1), shown()], ['/en/search/results?q=rivers', { rows: 2, words: null, chips: ['all'], popup: 'true' }]);
         app.stop();
     },
 

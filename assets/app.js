@@ -100,6 +100,7 @@ import { prefersReducedMotion } from './reduced_motion.js';
 import { installLazyImageReveal, revealLoadedLazyImages } from './lazy_image_reveal.js';
 import { installLiveLostRequest } from './live_lost_request.js';
 import { installShowMoreLate } from './show_more_late.js';
+import { installFrameLost } from './frame_lost.js';
 import { installFrameMore } from './frame_more.js';
 import { installPushOpenMarkerCleanup } from './push_open_marker.js';
 import { useLettersOfThePage } from './chart_letters.js';
@@ -190,6 +191,7 @@ installLiveLostRequest(document);
 installShowMoreLate(document);
 // ... and a link that brings a list's next rows into a frame shows that it works and what went wrong (frame_more.js)
 installFrameMore(document);
+installFrameLost(document);
 // A Turbo Stream that morphs a part of the page (`method="morph"`) takes "loaded" off the pictures it keeps too
 document.addEventListener('turbo:morph-element', function (event) {
     var img = event.target;

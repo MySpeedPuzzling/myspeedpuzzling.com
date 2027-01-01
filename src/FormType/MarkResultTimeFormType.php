@@ -11,7 +11,6 @@ use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Validator\Constraints\Length;
 
 /**
  * "Needs verification" on a result's own window (MarkResultTimeController) - a moderators' page, in English
@@ -32,9 +31,6 @@ final class MarkResultTimeFormType extends AbstractType
             'attr' => [
                 'rows' => 3,
                 'maxlength' => TimeVerificationController::NOTE_MAX_LENGTH,
-            ],
-            'constraints' => [
-                new Length(max: TimeVerificationController::NOTE_MAX_LENGTH),
             ],
         ]);
 

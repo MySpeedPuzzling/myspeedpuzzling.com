@@ -37,7 +37,8 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   up to 328 px it is as tall as its words, the same in every state: what is hidden keeps its place (`stopwatch-header-in-lines`).
 - **Large clock in the apps from 744 px** (`.stopwatch-page--clock`, docs "A large clock where there is room"): on every page with a clock, the website
   as before. What stands under the clock goes into the list of parts there that keep the width of a list. With large letters the button's room
-  (`.stopwatch-actions`) grows by `--letters`, so Start and Stop swap at the same place.
+  (`.stopwatch-actions`) grows by `--letters`, so Start and Stop swap at the same place. Higher parts around the digits: raise
+  `--stopwatch-around`, the clock's height is what it leaves.
 - **Shelf**: other unsaved stopwatches with picture, title, time, last activity, round Continue / Stop (a running row
   stops at the tap, `_pauseRowAt()`), grey Delete; buttons named after their stopwatch; running first; >30 days
   under "Older". `?new=1` = a fresh stopwatch while another runs; `/puzzle-stopwatch/{id}` redirects only to a stopwatch

@@ -43,7 +43,10 @@ start (from the puzzle's page) or at Finish.
   whole page, Start, Stop, Add and Continue grow with it (`.stopwatch-page--clock`, `_stopwatch.scss`). The width of the window decides, never
   the device, so an Android tablet has it too; not in a window lower than 500 px, whose own rule is older. The digits are as wide as the card
   allows and never higher than a third of the window: on its side an iPad shows Start, and after Stop all three buttons, without
-  scrolling (there Add and Continue stand beside each other). Upright a mini has room for 1.4 times the old size, on their sides the iPads for
+  scrolling (there Add and Continue stand beside each other as long as their words fit). **With large letters** the clock keeps its size and
+  its room at the sides, the words of the big buttons grow only once the player's letters are larger than they, and where the height is
+  short the clock gives way, so that on a mini on its side all three buttons are in sight at 200 % too (`--stopwatch-around`: what stands
+  above and below the digits). It is never another size running than stopped. Upright a mini has room for 1.4 times the old size, on their sides the iPads for
   about twice. **Each their own time** has a lower limit for the height (`--party`), the same from the code to the end: under the clock
   stand the code and later the others, and the clock must not grow at the start. The list of others, the code and the shelf keep the width of
   a list. The website in a browser has the clock of before, at every width.

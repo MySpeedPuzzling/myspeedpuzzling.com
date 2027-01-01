@@ -785,16 +785,27 @@ $stopwatch-stop: $danger-button !default; // the sign and its ring, on a card
 // In the apps where there is room, by the width of the window (an iPad, an Android tablet): the clock over the whole page, read from
 // across a table, its buttons in proportion. Never higher than lets Start, or Add, Continue and Reset, stand under it on an iPad on its
 // side. What belongs to the list of others and the shelf stays as wide as a list. On the website nothing changes
-$stopwatch-big-line: 1.5rem;
+// The browser multiplies every size of a letter by --letters. The words of the big buttons are large already: they grow only once the
+// player's own letters are larger than they
+$stopwatch-big-line: max(1.5rem / var(--letters, 1), 1rem);
 $stopwatch-big-button: 1.125rem; // above and below its words
 
 @media (min-width: $puzzle-rows-two) and (min-height: 500.02px) {
     html.native-app .stopwatch-page--clock {
-        --stopwatch-height: 33vh;
+        // All that stands above and below the digits after Stop, down to Reset: on an iPad on its side it takes its room from the clock
+        // once the letters are large. The same before the start, running and after Stop
+        --stopwatch-around: calc(16.5rem + 7.25rem * var(--letters, 1));
+        --stopwatch-height: max(6rem, min(33vh, 100vh - var(--stopwatch-around)));
         max-width: none;
 
         @supports (height: 1dvh) {
-            --stopwatch-height: 33dvh;
+            --stopwatch-height: max(6rem, min(33dvh, 100dvh - var(--stopwatch-around)));
+        }
+
+        // The same room beside the digits at every size of letters
+        .stopwatch-timer-card > .card-body {
+            padding-right: var(--#{$prefix}card-spacer-x);
+            padding-left: var(--#{$prefix}card-spacer-x);
         }
 
         // Each their own time: the code for the others, then the others, stand under the clock. The same from the code to the end
@@ -862,18 +873,46 @@ $stopwatch-big-button: 1.125rem; // above and below its words
             max-width: calc(15rem + 15rem * var(--letters, 1));
         }
     }
+
+    // Large letters: the switch "Display always on" in the middle of its words, whose line is higher than it
+    html.native-app[data-letters] .stopwatch-page--clock .stopwatch-toolbar > .form-switch {
+        display: flex;
+        align-items: center;
+
+        > .form-check-input {
+            flex-shrink: 0;
+            margin-top: 0;
+        }
+
+        > .form-check-label {
+            margin-left: .5rem;
+        }
+    }
 }
 
-// On its side there is less height than width: Add and Continue beside each other, Reset under them
+// On its side there is less height than width: Add and Continue beside each other as long as their words fit, Reset on a line of its own
 @media (min-width: 992px) and (min-height: 500.02px) {
-    html.native-app:not([data-letters]) .stopwatch-page--clock .stopwatch-paused-actions[data-stopwatch-target="finishBtn"] {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        max-width: 48rem;
+    html.native-app .stopwatch-page--clock .stopwatch-paused-actions[data-stopwatch-target="finishBtn"] {
+        flex-flow: row wrap;
+        justify-content: center;
+        max-width: calc(33rem + 15rem * var(--letters, 1));
+
+        > .btn-lg {
+            flex: 1 1 0;
+            min-width: max-content;
+        }
 
         > .stopwatch-reset-link {
-            grid-column: 1 / -1;
-            justify-self: center;
+            order: 2;
+            margin-top: -.75rem; // the gap of the empty line
+        }
+
+        // An empty line: breaks the row before Reset
+        &::after {
+            content: "";
+            order: 1;
+            flex-basis: 100%;
+            height: 0;
         }
     }
 }

@@ -21,6 +21,8 @@ export const BAD_LOOKS = 2;
 export const GIVES_BACK_AFTER_MS = 60_000;
 // Every step comes back once: after its second fall it stays for the rest of the round, so nothing goes up and down forever
 export const GIVES_BACK_TIMES = 1;
+// The large picture after heavy loss: a Wi-Fi hiccup must not leave it small for hours, a thin line must not break every minute
+export const LARGE_AGAIN_AFTER_HEAVY_MS = 10 * 60_000;
 export const FEWER = 2;
 // Pictures a second of the big one: 24 on a good line, 0-1 on a thin one that drops, 11 on one that only delays (measured)
 export const SLOW_BELOW = 12;
@@ -122,6 +124,10 @@ export class StepLadder {
         this.cleanSeconds = 0;
         this.started = false;
         this.cut = false;
+        // Since the last heavy loss the large picture has not come back
+        this.heavyBefore = false;
+        // The last moment with a fault, or with nothing to judge
+        this.faultMs = null;
     }
 
     /**
@@ -136,6 +142,10 @@ export class StepLadder {
         this.secondMs = atMs;
         this.heavySeconds = !away && lostShare > HEAVY_LOSS ? this.heavySeconds + 1 : 0;
         this.cleanSeconds = !away && (lostShare ?? 0) <= CLEAN_LOSS ? this.cleanSeconds + 1 : 0;
+
+        if (away || this.cut || lostShare > HEAVY_LOSS) {
+            this.faultMs = atMs;
+        }
 
         if (this.cut) {
             if (this.cleanSeconds < CLEAN_SECONDS) {
@@ -157,6 +167,7 @@ export class StepLadder {
             }
 
             this.cut = true;
+            this.heavyBefore = true;
 
             return { step: 'cut', down: true, sign: 'heavyLoss' };
         }
@@ -174,9 +185,10 @@ export class StepLadder {
      * Every LOOK_EVERY_MS.
      *
      * @param {object|null} told  by the names of SIGNS; null = nothing to judge (hidden, joining, the connection is lost)
+     * @param {{finishing?: boolean}} [now]  somebody in view is finishing: the large picture does not come back just then
      * @returns {{step: string, down: boolean, sign: string|null}|null} what changed
      */
-    look(told, atMs) {
+    look(told, atMs, { finishing = false } = {}) {
         // Nothing to judge while every picture is let go
         const signs = this.cut ? null : told;
         const away = this.lookedMs !== null && atMs - this.lookedMs > 3 * LOOK_EVERY_MS;
@@ -185,6 +197,7 @@ export class StepLadder {
         if (signs === null || away || this.quietSinceMs === null) {
             this.badLooks.clear();
             this.quietSinceMs = atMs;
+            this.faultMs = atMs;
         }
 
         const seen = signs === null ? [] : Object.keys(SIGNS).filter((name) => signs[name] !== undefined && signs[name] !== null && SIGNS[name].bad(signs[name]));
@@ -195,6 +208,7 @@ export class StepLadder {
 
         if (seen.length > 0) {
             this.quietSinceMs = atMs;
+            this.faultMs = atMs;
         }
 
         const because = Object.keys(ORDER).find((of) => this.badLooks.get(of) >= BAD_LOOKS);
@@ -203,7 +217,7 @@ export class StepLadder {
             return this.down(because, seen.find((name) => SIGNS[name].of === because));
         }
 
-        return atMs - this.quietSinceMs >= GIVES_BACK_AFTER_MS ? this.up(atMs) : null;
+        return atMs - this.quietSinceMs >= GIVES_BACK_AFTER_MS ? this.up(atMs, finishing) : null;
     }
 
     down(because, sign) {
@@ -219,9 +233,11 @@ export class StepLadder {
         return { step, down: true, sign };
     }
 
-    up(atMs) {
+    up(atMs, finishing) {
+        const waits = (one) => (one === 'small' && (finishing || (this.heavyBefore && atMs - this.faultMs < LARGE_AGAIN_AFTER_HEAVY_MS)))
+            || (one === 'fewer' && this.taken.includes('alone'));
         const last = this.taken.includes('paused') ? ['paused'] : [...this.taken].reverse();
-        const step = last.find((one) => (this.givenBack.get(one) ?? 0) < GIVES_BACK_TIMES && !(one === 'fewer' && this.taken.includes('alone')));
+        const step = last.find((one) => (this.givenBack.get(one) ?? 0) < GIVES_BACK_TIMES && !waits(one));
 
         if (step === undefined) {
             return null;
@@ -230,6 +246,7 @@ export class StepLadder {
         this.taken = this.taken.filter((one) => one !== step);
         this.givenBack.set(step, (this.givenBack.get(step) ?? 0) + 1);
         this.quietSinceMs = atMs;
+        this.heavyBefore = this.heavyBefore && step !== 'small';
 
         return { step, down: false, sign: null };
     }

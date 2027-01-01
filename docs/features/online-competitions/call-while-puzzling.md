@@ -45,7 +45,9 @@ thin from the first second, there is nothing to compare with yet; lost packets a
 
 **The voices come before every picture.** Every second the page looks at the voices' lost packets (at the pictures' when nobody
 talks). Three seconds in a row over 20 %: ALL pictures are let go at once. After 5 clean seconds (5 % at most) the big one and two
-others come back small; if it happens again, one step less. A slow thin line with few losses keeps the order of the table.
+others come back small; if it happens again, one step less. The large picture comes back once, after 10 minutes without a fault
+(`LARGE_AGAIN_AFTER_HEAVY_MS`), never while somebody in view is finishing; if the voices break after that, it stays small to the
+end of the round. Nobody talks while the pictures are gone: they come back after the 5 seconds, no voice can break. A slow thin line with few losses keeps the order of the table.
 For it the SDK is asked to close the picture (`setSubscribed(false, { atOnce: true })`): one that is only unsubscribed comes for
 another 10-15 s. **Not proved yet that this works every time**: after one cut the line was free within about 3 s, after the other
 only after 11 s.

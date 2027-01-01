@@ -1,7 +1,7 @@
 // The rules of the puzzlers' call (assets/online/call_plan.js) run under node by OnlineCallPlanScriptTest.
 import assert from 'node:assert/strict';
 import {
-    BigSpeaker, CallPictures, CLEAN_SECONDS, GIVES_BACK_AFTER_MS, HEAVY_SECONDS, LOOK_EVERY_MS, PLACE_KEPT_MS, SIGNS, STARTS_LARGE_AFTER_SECONDS, STAYS_BIG_MS, StepLadder,
+    BigSpeaker, CallPictures, CLEAN_SECONDS, GIVES_BACK_AFTER_MS, HEAVY_SECONDS, LARGE_AGAIN_AFTER_HEAVY_MS, LOOK_EVERY_MS, PLACE_KEPT_MS, SIGNS, STARTS_LARGE_AFTER_SECONDS, STAYS_BIG_MS, StepLadder,
 } from '../assets/online/call_plan.js';
 import { lostBetween, SignReader } from '../assets/online/call_measurement_peers.js';
 import { LEVEL_EVERY_MS, VoiceActivity } from '../assets/online/voice_activity.js';
@@ -243,6 +243,51 @@ await scenario('heavy loss: every picture goes at once and comes back small when
 await scenario('nobody talks while the pictures are gone: no voice can break, so they come back', () => {
     const { ladder } = seconds(new StepLadder(), 60, HEAVY_SECONDS);
     assert.deepEqual(seconds(ladder, null, CLEAN_SECONDS, HEAVY_SECONDS).changes, [`${HEAVY_SECONDS + CLEAN_SECONDS} +cut`]);
+});
+
+/** Clean seconds and looks from..to; answers what changed, with its second */
+function clean(ladder, from, to, now = () => ({})) {
+    const changes = [];
+
+    for (let s = from + 1; s <= to; s += 1) {
+        const all = [ladder.second(0, s * 1000), s * 1000 % LOOK_EVERY_MS === 0 ? ladder.look({}, s * 1000, now(s)) : null];
+        changes.push(...all.filter((one) => one !== null).map((one) => `${s} ${one.down ? '-' : '+'}${one.step}`));
+    }
+
+    return changes;
+}
+
+await scenario('after one heavy loss the large picture comes back once, after ten clean minutes', () => {
+    const ladder = new StepLadder();
+    clean(ladder, 0, 300);
+    seconds(ladder, 60, HEAVY_SECONDS, 300);
+    // The cut ends at 308, its last fault is the second before
+    const again = 308 + LARGE_AGAIN_AFTER_HEAVY_MS / 1000;
+    const changes = clean(ladder, 303, 1200);
+    assert.deepEqual(changes.map((change) => change.split(' ')[1]), ['+cut', '+fewer', '+small']);
+    const back = Number(changes[2].split(' ')[0]);
+    assert.ok(back >= again && back <= again + 10, `${back}`);
+    assert.equal(ladder.view().big, 'keep');
+});
+
+await scenario('a second of heavy loss begins the ten minutes anew, and nobody gets it while somebody finishes', () => {
+    const ladder = new StepLadder();
+    seconds(ladder, 60, HEAVY_SECONDS);
+    clean(ladder, 3, 500);
+    ladder.second(60, 501_000);
+    assert.deepEqual(clean(ladder, 501, 1100), []);
+    assert.deepEqual(clean(ladder, 1100, 1300, () => ({ finishing: true })), []);
+    assert.deepEqual(clean(ladder, 1300, 1310), ['1305 +small']);
+});
+
+await scenario('the voices break again once the large picture is back: small to the end of the round', () => {
+    const ladder = new StepLadder();
+    seconds(ladder, 60, HEAVY_SECONDS);
+    assert.equal(clean(ladder, 3, 700).at(-1).split(' ')[1], '+small');
+    seconds(ladder, 60, HEAVY_SECONDS, 700);
+    const later = clean(ladder, 703, 4 * 3600);
+    assert.equal(later.some((change) => change.endsWith('+small')), false, later.join());
+    assert.equal(ladder.view().big, 'small');
 });
 
 await scenario('a short hole in the line lets no picture go; a slow thin line keeps its own order', () => {

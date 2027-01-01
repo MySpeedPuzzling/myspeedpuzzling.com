@@ -25,6 +25,16 @@
            run out one final report says the page is still broken. After that the
            session stays silent, instead of reporting every page view.
 
+           A file nobody can reach right now is no reason to reload: Safari and the
+           iPhone app stop everything a page still fetches the moment the next page
+           is asked for, fire `error` for it and refuse every fetch until that page
+           is there. A reload then cancels the page the visitor has just opened
+           (the app showed "The page could not be loaded"). So `unreachable` costs
+           no attempt and is asked again a few times; the reload comes only after
+           an answer, which also proves no other page is on its way. A page that is
+           left stops asking, and asks again when it comes back from the
+           back/forward cache.
+
            Fail open everywhere: a false positive would reload-loop, which is far
            worse than the bug. Anything unexpected (no caches, sessionStorage
            unavailable, cssRules not readable) does nothing at all, and attempts
@@ -39,6 +49,7 @@
         (function () {
             var MAX_HEALS = 2;
             var MAX_REPORTS = 3;
+            var ASK_AGAIN_AFTER = [3000, 12000, 30000];
 
             function read(key) {
                 try { return window.sessionStorage.getItem(key); } catch (e) { return undefined; }
@@ -63,6 +74,10 @@
             var seen = {};
             var sent = 0;
             var healing = false;
+            var leaving = false;
+            var asked = 0;
+            var round = 0;
+            var timer = null;
 
             function verdicts() {
                 try { return JSON.parse(read('msp-asset-refetch') || '{}') || {}; } catch (e) { return {}; }
@@ -139,20 +154,8 @@
                 window.location.reload();
             }
 
-            {# One heal per page load: every failing asset fires its own error event
-               and the sweep can fire as well, but one purge covers every /build
-               entry. Failures that arrive while it runs join the same report. #}
-            function heal() {
-                if (healing) return;
-                healing = true;
-
-                if (!write('msp-asset-heal', String(heals + 1))) {
-                    mayHeal = false;
-                    for (var i = 0; i < failures.length; i++) send(failures[i], false, '');
-                    return;
-                }
-
-                window.caches.keys().then(function (cacheNames) {
+            function purge() {
+                return window.caches.keys().then(function (cacheNames) {
                     return Promise.all(cacheNames.map(function (cacheName) {
                         return window.caches.open(cacheName).then(function (cache) {
                             return cache.keys().then(function (requests) {
@@ -164,22 +167,92 @@
                             });
                         });
                     }));
-                }).then(null, function () {}).then(function () {
-                    var batch = failures.slice(0, MAX_REPORTS);
+                }).then(null, function () {});
+            }
 
-                    return Promise.all(batch.map(refetch)).then(function (results) {
-                        var stored = verdicts();
-                        for (var i = 0; i < batch.length; i++) {
-                            stored[batch[i].url] = results[i];
-                            send(batch[i], true, results[i]);
-                        }
-                        write('msp-asset-refetch', JSON.stringify(stored));
-                    });
-                }).then(null, function () {}).then(function () {
-                    for (var i = 0; i < failures.length; i++) send(failures[i], true, '');
+            {# One heal per page load: every failing asset fires its own error event
+               and the sweep can fire as well, but one purge covers every /build
+               entry. Failures that arrive while it runs join the same report. #}
+            function heal() {
+                if (healing) return;
+                healing = true;
+
+                {# Only asks whether the attempt could be counted - it is counted when the page really reloads. #}
+                if (!write('msp-asset-heal', String(heals))) {
+                    mayHeal = false;
+                    for (var i = 0; i < failures.length; i++) send(failures[i], false, '');
+                    return;
+                }
+
+                {# Only now, on a page that is broken anyway: a page with this listener may lose its place in the
+                   back/forward cache. The visitor can still stay (a download, "Stay on this page"), so it only
+                   puts the question off. #}
+                window.addEventListener('beforeunload', function () {
+                    stop();
+                    var later = round;
+                    timer = window.setTimeout(function () { ask(later); }, ASK_AGAIN_AFTER[1]);
+                });
+
+                var mine = round;
+                purge().then(function () { ask(mine); });
+            }
+
+            {# `mine` is the round this question belongs to: leaving the page starts a new one,
+               so an answer that comes back after that changes nothing. #}
+            function ask(mine) {
+                if (mine !== round || leaving) return;
+                var batch = failures.slice(0, MAX_REPORTS);
+
+                Promise.all(batch.map(refetch)).then(function (results) {
+                    if (mine !== round || leaving) return;
+
+                    if (results.indexOf('unreachable') !== -1) {
+                        wait(mine, batch, results);
+                        return;
+                    }
+
+                    if (!write('msp-asset-heal', String(heals + 1))) return;
+
+                    var stored = verdicts();
+                    for (var i = 0; i < batch.length; i++) {
+                        stored[batch[i].url] = results[i];
+                        send(batch[i], true, results[i]);
+                    }
+                    write('msp-asset-refetch', JSON.stringify(stored));
+                    for (var j = 0; j < failures.length; j++) send(failures[j], true, '');
                     reload();
                 });
             }
+
+            function wait(mine, batch, results) {
+                if (asked < ASK_AGAIN_AFTER.length) {
+                    timer = window.setTimeout(function () { ask(mine); }, ASK_AGAIN_AFTER[asked]);
+                    asked++;
+                    return;
+                }
+
+                {# The visitor stayed and nothing ever answered: no line, or a browser that refuses
+                   the request. Said once per session, as a heal whose outcome is open. #}
+                if (read('msp-asset-unreachable') === '1') return;
+                write('msp-asset-unreachable', '1');
+                for (var i = 0; i < batch.length; i++) send(batch[i], true, results[i]);
+            }
+
+            function stop() {
+                round++;
+                window.clearTimeout(timer);
+            }
+
+            window.addEventListener('pagehide', function () {
+                leaving = true;
+                stop();
+            });
+            window.addEventListener('pageshow', function (event) {
+                if (!event.persisted) return;
+                leaving = false;
+                asked = 0;
+                if (healing && mayHeal) ask(round);
+            });
 
             function fail(assetUrl, integrity) {
                 if (!assetUrl || assetUrl.indexOf('/build/') === -1 || seen[assetUrl]) return;

@@ -819,13 +819,13 @@ $stopwatch-big-button: 1.125rem; // above and below its words
         }
 
         .stopwatch-digit {
-            font-size: calc(min(21vw, var(--stopwatch-height)) * var(--stopwatch-scale));
-            font-size: calc(min(23cqi, var(--stopwatch-height)) * var(--stopwatch-scale));
+            font-size: calc(min(20vw, var(--stopwatch-height)) * var(--stopwatch-scale));
+            font-size: calc(min(22cqi, var(--stopwatch-height)) * var(--stopwatch-scale));
         }
 
         .stopwatch-separator {
-            font-size: calc(min(21vw, var(--stopwatch-height)) * .786 * var(--stopwatch-scale));
-            font-size: calc(min(23cqi, var(--stopwatch-height)) * .786 * var(--stopwatch-scale));
+            font-size: calc(min(20vw, var(--stopwatch-height)) * .786 * var(--stopwatch-scale));
+            font-size: calc(min(22cqi, var(--stopwatch-height)) * .786 * var(--stopwatch-scale));
         }
 
         .stopwatch-countdown {

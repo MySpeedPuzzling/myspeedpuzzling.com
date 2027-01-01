@@ -3542,8 +3542,13 @@ The rest:
       although they were told about the mark before. Rare (a marked time that was also an automatically removed copy);
       restore the case and notices from the removal snapshot, or record the restored notices as already told.
 - [ ] After a few weeks of decisions: read Numbers (precision per reason, what players did) and decide the thresholds of
-      `SuspiciousTimeClassifier::VERSION` 2 (`--dry-run` first); also whether pair/team fast times are worth
-      a version ("Not in v1").
+      `SuspiciousTimeClassifier::VERSION` 2 (`--dry-run` first).
+- [ ] Repeats of a far too fast attempt look normal: a personal prediction built on it is far too low (one big puzzle
+      entered several times at the time of a part of it - only the first one is raised). A prediction built on a far too
+      *slow* attempt is already left out (`predictionBuiltOnSlowAttempt()`), the mirror is missing. An earlier attempt with
+      a pending or marked fast case → judge by the baseline or pace (pairs/teams: by the `group_baseline` row). Two things
+      make it more than a line: attempts imported together are checked in the same run, before the first one has its
+      case, and it raises the repeats of real record attempts too - with a solo `VERSION` bump and a dry run.
 
 ## Round reveal delay (`docs/features/competitions-management/README.md` "Automatic reveal delay")
 

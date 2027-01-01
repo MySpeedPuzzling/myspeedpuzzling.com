@@ -1151,7 +1151,7 @@ likes it as it is (2026-12-27).
     both leave the visible tab blank (seen on the emulator).
   The add form and its handlers are unchanged. Shells without the properties (1.0.0) push the recap over the form, as
   before.
-  - **iOS: `add_form` is on the blank form only** (`blankPatternsFor`, 2026-12-16; Android keeps it on every add form). For
+  - **iOS: `add_form` is on the blank form only** (`blankPatternsFor`, 2026-12-16; Android has it on the form of one puzzle too). For
     a form of one puzzle (`/en/puzzle-add/{id}`: search → puzzle → Add time inside the Add tab, or a result page's "the
     same puzzle") `AddFlow.swift` called `clearAll` (which loads the root) and routed the form in the same moment. The
     two loads collided, and that puzzle's form stayed as the tab's first screen: no Back, and a re-tap only scrolled,
@@ -1159,6 +1159,11 @@ likes it as it is (2026-12-27).
     to where it was opened), and a first screen that is not the blank form starts the tab over on a re-tap. Served by the
     website, so installed builds get it at their next start. The price: result → same puzzle → result stacks in the Add
     tab. A proper sequence in the shell (push once the root has loaded) needs a new property name.
+  - **Android: not on a form that only its query fills in** (`?competition=`, `?series=`, `?team=`, `?box_with=`, `?mode=collection`;
+    2027-01-01). `AddFlow.kt` empties the Add tab and then puts back only a form of one puzzle (`isForOnePuzzle`), so these opened as the
+    blank form: "Add the next puzzle" after a box, "Add puzzle" of a collection, "Add my time" of an event. Now they are pushed like
+    any page, as on the iPhone. Served by the website, so installed builds get it at their next start. The same price: Back from the
+    second result leads to the first one.
 
 ## WP17 - Haptics
 

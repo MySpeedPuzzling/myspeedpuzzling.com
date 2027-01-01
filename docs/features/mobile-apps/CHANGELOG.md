@@ -39,6 +39,9 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
   (`/en/registration/…/team/…`): their address carries the secret of the personal link, so a long press offers no sharing. A copy of
   the server's, which reaches every installed version *(both)* -
   [registration.md](../competitions-management/registration.md) "One person registers the whole pair or team"
+- The bundled path configuration no longer takes an add form opened for an event, a team, a box or a collection for the blank one: in the
+  tab Add it opened empty. A copy of the server's, which reaches every installed version *(Android)* -
+  [native-chrome.md](native-chrome.md) "The add flow"
 - Back, or a tap on Me, after the app was away for long: the page below loads at once. When iOS had ended the tab's page meanwhile, it
   stood as a picture for a second and a half first *(iOS)* - [native-chrome.md](native-chrome.md) "Back after a deploy"
 

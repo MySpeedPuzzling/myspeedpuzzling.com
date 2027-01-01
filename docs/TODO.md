@@ -207,8 +207,6 @@ that would otherwise be forgotten. Newest section on top.
   (`DuplicateCompetitionController`; the form could take its own place in the way back, `data-turbo-action="replace"`). The event wizard's `?draft=` does not fit it: the copy opens its rounds, not this form
 - [ ] After 28 February 2027: "An online evening" shows an empty form on the way back too, and saving it makes a second evening - the
   event wizard's `?draft=` (`creation-wizard.md` "Back after the first step") fits it, its form carries a `draftId` already
-- [ ] Android, Add tab: "Add puzzle" on a collection's page opens the plain first form and forgets the collection - Android's rule for the
-  add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
 - [ ] The whole site: who signed in on the way to a page and goes Back comes to `/login`, which sends a signed-in person on to their profile
   instead of the page before it
 - [ ] The code of a shared stopwatch, opened again by who has joined (`joined_already.html.twig`): once both phones have shown that Back

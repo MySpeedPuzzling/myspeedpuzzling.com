@@ -31,7 +31,7 @@ import { BACK_BY_ITSELF_MS } from './puzzler_away.js';
 import { isMobileDevice } from './mobile_device.js';
 import { streamAnalysers } from './lounge_sound.js';
 import { flagOf } from './people.js';
-import { pictureCounter } from './standing_picture.js';
+import { pictureCounter, SLEPT_MS, StandingPicture } from './standing_picture.js';
 import { VoiceActivity } from './voice_activity.js';
 import { lostBetween, VoicesFirst } from './voices_first.js';
 import { joinPublicRoom } from './stage_public_room.js';
@@ -73,13 +73,17 @@ export const NO_PICTURE_MS = 6000;
 export const NO_PICTURE_GROWTH = 1.5;
 export const NO_PICTURE_TRIES = 3;
 export const PICTURE_LASTS_MS = 30_000;
+// The large tile keeps its own order (standing_picture.js); its name stands alone after the same time in all
+export const LARGE_NO_PICTURE_MS = Array.from({ length: NO_PICTURE_TRIES + 1 }, (_, i) => NO_PICTURE_MS * NO_PICTURE_GROWTH ** i).reduce((sum, ms) => sum + ms, 0);
+
+const countedFrames = (element) => element?.getVideoPlaybackQuality?.()?.totalVideoFrames ?? 0;
 
 /**
  * How many frames an element has shown - a number that moves while the picture does. Without the browser's count (or where
  * it stays 0 under a picture that is there) its clock
  */
 export function framesOf(element) {
-    const frames = element?.getVideoPlaybackQuality?.()?.totalVideoFrames ?? 0;
+    const frames = countedFrames(element);
 
     return frames > 0 || !(element?.videoWidth > 0) ? frames : element.currentTime ?? 0;
 }
@@ -431,6 +435,7 @@ export class ParticipantVideo {
      * @param {object} [options.timers]
      * @param {function(): number} [options.now]
      * @param {function(): number} [options.random]
+     * @param {function(function()): *} [options.nextDraw]  calls when the browser draws the page next
      * @param {function(): void} [options.onChange]         something the page shows changed
      * @param {function(): void} [options.onOwnConnection]  this device's camera goes out into the hall: ownConnection() says as what
      * @param {function(): number} [options.serverNow]      the server's time, as the page knows it
@@ -449,6 +454,7 @@ export class ParticipantVideo {
         now = () => Date.now(),
         random = Math.random,
         isVisible = () => globalThis.document?.visibilityState !== 'hidden',
+        nextDraw = (fn) => globalThis.requestAnimationFrame?.(fn),
         onChange = () => {},
         onStudio = () => {},
         onOwnConnection = () => {},
@@ -490,6 +496,10 @@ export class ParticipantVideo {
         this.now = now;
         this.random = random;
         this.isVisible = isVisible;
+        this.nextDraw = nextDraw;
+        this.drawnAtMs = -Infinity;
+        // One list for every large tile: closing and opening does not get around the limit (StandingPicture)
+        this.subscribedAgainAt = [];
         this.onChange = onChange;
         this.studioStartsMuted = false;
         this.onStudio = onStudio;
@@ -1449,8 +1459,7 @@ export class ParticipantVideo {
                 hall.tileStepAdded++;
             }
 
-            // One camera, one layer: a host on the stage stays large, however small their tile here is
-            this.receivePicture(hall, identity, publication, tile.high || this.isOnStage(identity) ? SPOTLIGHT_LAYER : STRIP_LAYER);
+            this.receivePicture(hall, identity, publication, this.loungeLayer(hall, tile, publication));
 
             hall.loungeCams.set(identity, publication);
             keep.add(tile.key);
@@ -1491,10 +1500,35 @@ export class ParticipantVideo {
         }
     }
 
+    /** One camera, one layer: a host on the stage stays large, however small their tile here is */
+    loungeLayer(hall, tile, publication) {
+        if (this.isOnStage(tile.identity)) {
+            return SPOTLIGHT_LAYER;
+        }
+
+        const attached = hall.loungeTiles.get(tile.key);
+        const isMadeSmall = attached?.publication === publication && attached.standing?.size === 'small';
+
+        return tile.high && !isMadeSmall ? SPOTLIGHT_LAYER : STRIP_LAYER;
+    }
+
+    /** The large tile's picture is watched apart - not the Stage's, and only where the browser tells every new picture */
+    watchLargeTile(attached, tile) {
+        if (!tile.high || this.isOnStage(tile.identity) || attached.drawn === null) {
+            attached.standing = null;
+        } else if (attached.standing === null) {
+            attached.standing = new StandingPicture(this.subscribedAgainAt);
+            // Opened just now: the page is drawn
+            this.drawnAtMs = this.now();
+        }
+    }
+
     ensureLoungeTile(hall, tile, publication, session) {
         const existing = hall.loungeTiles.get(tile.key);
 
         if (existing !== undefined && existing.publication === publication && existing.element === tile.element) {
+            this.watchLargeTile(existing, tile);
+
             return;
         }
 
@@ -1510,7 +1544,7 @@ export class ParticipantVideo {
             // Attached again with the next change
         }
 
-        hall.loungeTiles.set(tile.key, {
+        const attached = {
             identity: tile.identity,
             element: tile.element,
             publication,
@@ -1524,7 +1558,13 @@ export class ParticipantVideo {
             movingSinceMs: null,
             again: 0,
             withoutPicture: false,
-        });
+            // watchLargeTile(): the pictures counted for it, by either count
+            standing: null,
+            shown: 0,
+            counted: countedFrames(tile.element),
+        };
+        this.watchLargeTile(attached, tile);
+        hall.loungeTiles.set(tile.key, attached);
     }
 
     /**
@@ -1550,7 +1590,13 @@ export class ParticipantVideo {
             let told = false;
 
             for (const tile of hall.loungeTiles.values()) {
-                told = this.checkPicture(tile, watching) || told;
+                told = this.checkPicture(hall, tile, watching) || told;
+            }
+
+            if ([...hall.loungeTiles.values()].some((tile) => tile.standing !== null)) {
+                this.nextDraw(() => {
+                    this.drawnAtMs = this.now();
+                });
             }
 
             this.watchPictures(hall);
@@ -1562,15 +1608,22 @@ export class ParticipantVideo {
     }
 
     /** @returns {boolean} whether the panel shows it differently now */
-    checkPicture(tile, watching) {
+    checkPicture(hall, tile, watching) {
         const nowMs = this.now();
         const frames = framesOf(tile.element);
         const drawn = tile.drawn?.count ?? 0;
         // Either count: WebKit's own one stands while the tile is scrolled out of sight (measured), the other one may stand
         // while a window covers the page
         const moved = (frames !== tile.frames && frames !== 0) || drawn !== tile.drawnBefore;
+        const counted = countedFrames(tile.element);
+        tile.shown += Math.max(0, drawn - tile.drawnBefore, counted - tile.counted);
+        tile.counted = counted;
         tile.frames = frames;
         tile.drawnBefore = drawn;
+
+        if (tile.standing !== null) {
+            return this.checkLargePicture(hall, tile, moved, watching);
+        }
 
         if (moved) {
             tile.stillSinceMs = nowMs;
@@ -1608,7 +1661,45 @@ export class ParticipantVideo {
 
         tile.again++;
         tile.stillSinceMs = nowMs;
+        this.askPictureAgain(tile);
 
+        return false;
+    }
+
+    /**
+     * The large tile (standing_picture.js): a picture that stands still is asked for small first - nothing blinks -, then
+     * subscribed to again; large again after it moved for a while. The size goes through receivePicture(): the voices first
+     *
+     * @returns {boolean} whether the panel shows it differently now
+     */
+    checkLargePicture(hall, tile, moved, watching) {
+        const nowMs = this.now();
+        const told = tile.withoutPicture;
+        const { standsMs, ask } = tile.standing.look({
+            count: tile.shown,
+            nowMs,
+            watching: watching && nowMs - this.drawnAtMs <= SLEPT_MS && tile.publication.isMuted !== true && tile.publication.isDesired !== false,
+        });
+        // Small again (watchPictures()): counted from there
+        tile.stillSinceMs = nowMs;
+        tile.movingSinceMs = null;
+        tile.again = 0;
+
+        // Not by the name alone: one opened anew by a tap is asked for again
+        if (ask === 'again' && standsMs < LARGE_NO_PICTURE_MS) {
+            this.askPictureAgain(tile);
+        } else if (ask === 'small' || ask === 'large') {
+            this.receivePicture(hall, tile.identity, tile.publication, ask === 'small' ? STRIP_LAYER : SPOTLIGHT_LAYER);
+        }
+
+        if (standsMs === null ? moved : standsMs >= LARGE_NO_PICTURE_MS) {
+            tile.withoutPicture = standsMs !== null;
+        }
+
+        return told !== tile.withoutPicture;
+    }
+
+    askPictureAgain(tile) {
         // A phone that saves power may not have started the element at all
         if (tile.element.paused === true) {
             tile.element.play?.()?.catch?.(() => {});
@@ -1620,8 +1711,6 @@ export class ParticipantVideo {
             unsubscribe(tile.publication);
             subscribe(tile.publication);
         }
-
-        return false;
     }
 
     // The tile's element is the panel's: only the track goes

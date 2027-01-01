@@ -40,7 +40,7 @@ import { RoomLink, stageAct, StageReader, stageRefusal } from './console_room.js
 import { PEOPLE_MESSAGE, PeopleDirectory, readPeople } from './people.js';
 import { hearingOf, roomSign } from './live_sign.js';
 import { StageDoor } from './stage_tab.js';
-import { LOOK_EVERY_MS, pictureCounter, SLEPT_MS, StandingPicture } from './standing_picture.js';
+import { LOOK_EVERY_MS, LossOfPicture, pictureCounter, SLEPT_MS, StandingPicture } from './standing_picture.js';
 import { scrollBehavior } from '../reduced_motion.js';
 
 // How long a refused "Bring to the stage" / "Thank you"'s message stays on its tile
@@ -125,6 +125,7 @@ export class ConsoleVideo {
         this.nextDraw = nextDraw;
         this.drawnAtMs = -Infinity;
         this.standing = null;
+        this.loss = null;
         this.standingTimer = null;
         this.standsMs = null;
         this.subscribedAgainAt = [];
@@ -384,8 +385,11 @@ export class ConsoleVideo {
                     publication.setSubscribed(true);
                 }
 
-                const small = participantId === this.spotlightId && this.standing?.size === 'small';
-                publication.setVideoDimensions(dimensionsFor(small ? LAYER_LOW : layer));
+                const isOpened = participantId === this.spotlightId && this.standing !== null;
+                const dimensions = dimensionsFor(isOpened && this.standing.size === 'small' ? LAYER_LOW : layer);
+                // The opened one stays large: the video service gives the large size only about half of the time, also on a
+                // good line (measured). Only where this page sees that the line is too thin and steps down itself
+                publication.setVideoDimensions(isOpened && typeof publication.received === 'function' ? { ...dimensions, keep: true } : dimensions);
             } else if (publication.isDesired === true) {
                 publication.setSubscribed(false);
             }
@@ -818,6 +822,7 @@ export class ConsoleVideo {
 
         if (this.spot.pictures !== null) {
             this.standing = new StandingPicture(this.subscribedAgainAt);
+            this.loss = new LossOfPicture();
             // The host opened it just now: the page is drawn
             this.drawnAtMs = this.now();
             this.standingTimer = this.timers.every(() => this.lookAtSpotlight(), LOOK_EVERY_MS);
@@ -858,7 +863,10 @@ export class ConsoleVideo {
 
     lookAtSpotlight() {
         const camera = this.session === null ? null : (this.cameras.get(this.spotlightId)?.camera ?? null);
+        // For the next looks
+        void this.loss.read(camera, this.now());
         const { standsMs, ask } = this.standing.look({
+            isLosing: this.loss.isLosing,
             count: this.spot.pictures.count,
             nowMs: this.now(),
             // A page the browser does not draw now (covered by another window) counts no pictures either

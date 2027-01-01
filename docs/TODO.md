@@ -36,6 +36,7 @@ that would otherwise be forgotten. Newest section on top.
   kept (the server answers `not_theirs`). Either a sentence before "Play" in six languages, or a way to keep it. Suggestion: the sentence, under
   the names as soon as both sides are other accounts, and "Play" still works. Keeping it would put a game on two accounts by somebody who did not
   play, and only the people who played may read a game
+- [ ] On a computer "Keep this game?" covers a part of the winner's line: "Not now" in one row with the two buttons, or the window a little lower
 - [ ] The page of a saved game: a quiet "Play again" with the same two names, and "In your solved puzzles" as a link to the result
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
 

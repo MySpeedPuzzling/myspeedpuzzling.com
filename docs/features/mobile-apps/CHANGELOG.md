@@ -30,6 +30,8 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
 - The QR code of a stopwatch for several people opens in the app, tab Add. Android needs this version (its list of links is part
   of the app); on the iPhone every installed version does it once the website is out *(both)* -
   [links-and-quick-actions.md](links-and-quick-actions.md)
+- The website's words: "Add a solve" instead of "Add a time" (a relaxed solve has no time) on the icon's quick action and the quick-add
+  widget, in six languages; where the name is too long for a small place, the verb alone *(both)* - [widget.md](widget.md)
 - The ✕ of a sheet and of a page over the whole screen asks before something is lost, as Back does, and so does pulling a sheet
   down; until now it closed the page at once *(iOS)* - [native-chrome.md](native-chrome.md) "Back over unsaved text"
 - The bundled path configuration knows puzzle chess: it opens over the whole screen. A copy of the server's, which reaches every

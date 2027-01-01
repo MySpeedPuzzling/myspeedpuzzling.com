@@ -347,7 +347,9 @@ as from the quick action. The widget only names one of three actions; neither sh
 | iOS medium | a quiet "Quick add" header and three cards: Add time · Stopwatch · Scan | each card its own `Link` |
 | iOS lock screen (circular) | a plus and "Add" | Add time (`widgetURL`) |
 
-Since 1.5.0 the button says "Add a time", as on the website (de "Zeit hinzufügen", es "Añadir un tiempo").
+From 1.6.0 the button says "Add a solve", as on the website (cs "Přidat složení", de "Ergebnis eintragen", es "Añadir resolución", fr "Ajouter
+une résolution", ja "記録を追加"); in 1.5.0 "Add a time". Where that is too long the verb stands alone: the iPhone's medium cards
+(`quickadd.add_card`) in de, es and fr, Android (`shortcut_add_short`) in cs, de, es and fr. VoiceOver reads the full name on the cards.
 
 **Look**: the community widget's ground (the Prism pastel gradient of the app icon in light mode, deep navy in dark mode)
 and its logo mark; Add time is a filled coral → indigo disc with a white plus, Stopwatch and Scan a soft coral disc with a

@@ -31,7 +31,7 @@
     <string name="widget_loading">Vos chiffres arrivent…</string>
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">Ajout rapide</string>
-    <string name="quick_add_widget_description">Ajoutez un temps en un seul geste. Élargissez-le pour avoir aussi le chrono et le scanner.</string>
+    <string name="quick_add_widget_description">Ajoutez une résolution en un seul geste. Élargissez-le pour avoir aussi le chrono et le scanner.</string>
     <!-- "People you follow" in the widget picker -->
     <string name="following_widget_name">Personnes que vous suivez</string>
     <string name="following_widget_description">Les derniers résultats des personnes que vous suivez.</string>

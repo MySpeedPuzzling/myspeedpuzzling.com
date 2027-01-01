@@ -1,5 +1,5 @@
 /* Home-screen quick actions (AppLanguageComponent.swift QuickActions): the key is the English title */
-"Add time" = "タイムを追加";
+"Add time" = "記録を追加";
 "Stopwatch" = "ストップウォッチ";
 "Scan a puzzle" = "パズルをスキャン";
 "Search puzzles" = "パズルを検索";

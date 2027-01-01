@@ -87,7 +87,7 @@ final class LinkMenuWalkTests: XCTestCase {
         shot("ios-open-player")
     }
 
-    /// A popular row of the puzzle list adds its own actions (`data-native-link-menu-actions`): Add a time and
+    /// A popular row of the puzzle list adds its own actions (`data-native-link-menu-actions`): Add a solve and
     /// Stopwatch between Open and Copy Link - on its name and on the rest of the row (the name's link is stretched over
     /// it); Stopwatch opens it. `MSP_WALK_PUZZLE`: a row's name on another server than the fixtures'
     func testAPopularRowOffersItsActions() throws {
@@ -101,7 +101,7 @@ final class LinkMenuWalkTests: XCTestCase {
 
         title.press(forDuration: 1.2)
         XCTAssertTrue(menuShown(), "menu on the row's name")
-        for item in ["Open", "Add a time", "Stopwatch", "Copy Link", "Share…"] {
+        for item in ["Open", "Add a solve", "Stopwatch", "Copy Link", "Share…"] {
             XCTAssertTrue(app.buttons[item].exists, item)
         }
         shot("ios-popular-row-actions")

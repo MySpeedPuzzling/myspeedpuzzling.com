@@ -31,7 +31,7 @@
     <string name="widget_loading">Deine Zahlen sind unterwegs…</string>
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">Schnell eintragen</string>
-    <string name="quick_add_widget_description">Trag eine Zeit mit einem Tipp ein. Breiter gezogen auch Stoppuhr und Scanner.</string>
+    <string name="quick_add_widget_description">Trag ein Ergebnis mit einem Tipp ein. Breiter gezogen auch Stoppuhr und Scanner.</string>
     <!-- "People you follow" in the widget picker -->
     <string name="following_widget_name">Leute, denen du folgst</string>
     <string name="following_widget_description">Die neuesten Ergebnisse der Leute, denen du folgst.</string>

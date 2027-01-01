@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Dropdown } from 'bootstrap';
 import * as Turbo from '@hotwired/turbo';
+import { ANSWER_LIMIT_MS, askForPart, NotLoaded } from '../ask_for_part.js';
 import { say } from '../floating_message.js';
 import { giveFocus } from '../give_focus.js';
 import { announce } from '../live_region.js';
@@ -29,18 +30,8 @@ import { pressAgain, wordsUnder, wordsWithAgain } from '../show_more_late.js';
 const POLL_MS = 60000;
 const IDLE_STOP_MS = 30 * 60 * 1000;
 const SLOW_MS = 300;
-// The grey shapes of the next page do not wait for ever
-const NEXT_PAGE_LIMIT_MS = 15000;
 const SEEN_MIN_VISIBLE_MS = 2000;
 const NEW_HIGHLIGHT_MS = 1600;
-
-/** No connection, or the server refused: it is told on the page. Whatever else goes wrong is an error of this script */
-class NotLoaded extends Error {
-    constructor(status) {
-        super(`The feed did not load (${status})`);
-        this.status = status;
-    }
-}
 
 export default class extends Controller {
     static targets = ['list', 'next', 'pill', 'pillText', 'nothingNew', 'chipsFades'];
@@ -212,7 +203,7 @@ export default class extends Controller {
         // "Show more" was tapped: the ring turns in it, and after ten seconds it says so and offers "Try again" (show_more_late.js)
         const button = next.dataset.manual === 'true' ? next.querySelector('a') : null;
         const ring = button?.querySelector('[data-show-more-wheel]');
-        const limit = button === null ? window.setTimeout(() => abort.abort(), NEXT_PAGE_LIMIT_MS) : null;
+        const limit = button === null ? window.setTimeout(() => abort.abort(), ANSWER_LIMIT_MS) : null;
         let isLetGo = false;
         button?.addEventListener('show-more:again', () => {
             isLetGo = true;
@@ -375,7 +366,7 @@ export default class extends Controller {
             const url = new URL(this.pageUrlValue, window.location.origin);
             url.searchParams.set('chip', this.chip);
             url.searchParams.set('seen', this.seen);
-            const { response, html } = await this.ask(url, abort.signal);
+            const { response, html } = await askForPart(url, { signal: abort.signal, limit: ANSWER_LIMIT_MS });
 
             if (this.reloadAbort !== abort) {
                 return;
@@ -424,25 +415,6 @@ export default class extends Controller {
         }
     }
 
-    // An AbortError goes through as it is; whatever fails on the way is a NotLoaded
-    async ask(url, signal) {
-        let response = null;
-        let html = '';
-
-        try {
-            response = await fetch(url.toString(), { headers: { Accept: 'text/html' }, credentials: 'same-origin', signal });
-            html = await response.text();
-        } catch (error) {
-            throw error?.name === 'AbortError' ? error : new NotLoaded(0);
-        }
-
-        if (!response.ok) {
-            throw new NotLoaded(response.status);
-        }
-
-        return { response, html };
-    }
-
     // Rows that are right stay, and a message says it. Rows of another chip give way to the words
     tellNotLoaded() {
         if (this.rowsOf === this.chip) {
@@ -456,7 +428,9 @@ export default class extends Controller {
         // Asked again in vain: the line stays as it is, with the focus on its button
         if (this.notLoadedWords() === null) {
             this.nextAbort?.abort();
-            this.listTarget.replaceChildren(wordsWithAgain(document, text, () => this.reloadList()));
+            const words = wordsWithAgain(document, text, () => this.reloadList());
+            words.classList.add('show-more-late');
+            this.listTarget.replaceChildren(words);
             this.rowsOf = '';
             this.writeState();
             this.observeNext();
@@ -468,6 +442,24 @@ export default class extends Controller {
 
     sayNotLoaded() {
         say(this.lostWords(), 'error');
+    }
+
+    /** @returns {Promise<{isDone: boolean, answer: string}|null>} null: no connection or a 5xx, and the page says so */
+    async send(form, body, headers = {}) {
+        try {
+            const response = await fetch(form.action, { method: 'POST', body, headers, credentials: 'same-origin' });
+            const answer = await response.text();
+
+            if (!(response.status >= 500)) {
+                return { isDone: response.ok, answer };
+            }
+        } catch {
+            // It may have arrived all the same, so the words below
+        }
+
+        say(document.getElementById('toast-container')?.dataset.lostAction ?? '', 'error');
+
+        return null;
     }
 
     lostWords() {
@@ -644,9 +636,9 @@ export default class extends Controller {
         let answer = null;
 
         try {
-            answer = await this.ask(url);
+            answer = await askForPart(url, { limit: ANSWER_LIMIT_MS });
         } catch {
-            // Offline or a deploy: the rows stay where they are and the pill too, a tap on it asks again
+            // Offline, a deploy or no answer: the rows stay where they are and the pill too, a tap on it asks again
             if (chip === this.chip) {
                 this.sayNotLoaded();
             }
@@ -739,15 +731,10 @@ export default class extends Controller {
         }
 
         try {
-            const response = await fetch(form.action, {
-                method: 'POST',
-                body: new FormData(form),
-                headers: { Accept: 'text/vnd.turbo-stream.html' },
-                credentials: 'same-origin',
-            });
+            const sent = await this.send(form, new FormData(form), { Accept: 'text/vnd.turbo-stream.html' });
 
-            if (response.ok) {
-                Turbo.renderStreamMessage(await response.text());
+            if (sent?.isDone) {
+                Turbo.renderStreamMessage(sent.answer);
                 this.numberArticles();
             }
         } finally {
@@ -765,10 +752,16 @@ export default class extends Controller {
         const data = new FormData(form);
         data.append('script', '1');
 
-        const response = await fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin' });
+        const sent = await this.send(form, data);
+
+        // A card keeps its Undo for another tap
+        if (sent === null) {
+            return;
+        }
+
         form.closest('.floating-message, .hf-card')?.remove();
 
-        if (response.ok) {
+        if (sent.isDone) {
             // The player asked for the change back: the list reads again from the top (not an unasked jump)
             await this.reloadList();
         }

@@ -164,6 +164,13 @@ final class LeagueDivisionChoiceTest extends KernelTestCase
             'switch' => ['?division=2', null, null, 'league-division-2', ['2'], []],
             // The last side has none after it: its arrow is off, so the button has the keyboard
             'sides' => [['?table=side-1', 'arrow 1'], ['?table=side-2', 'button'], ['?table=side-0', 'button']],
+            // One date of the side that is open, then another side: the dates of the first one go
+            'lost' => [
+                ['A side with a long name 0', ['table=side-0', 'table=side-0&round=2'], ['true', 'false'], 2],
+                ['A side with a long name 2', ['table=side-2'], ['false', 'true'], 0],
+            ],
+            'addressAfterLost' => '',
+            'liveOverTheWords' => false,
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
 

@@ -8,6 +8,10 @@ import {
     rememberRecent,
     writeRecent,
 } from '../site_search.js';
+import { ANSWER_LIMIT_MS, askForPart, NotLoaded } from '../ask_for_part.js';
+import { giveFocus } from '../give_focus.js';
+import { announce } from '../live_region.js';
+import { wordsWithAgain } from '../show_more_late.js';
 
 /*
  * The site search's panel (templates/site_search/_panel.html.twig, docs/features/site-search.md) - the web overlay, the
@@ -30,6 +34,9 @@ import {
  * server answers All when the new text has none of it (the answer's `data-type` is the truth). Clearing the text goes
  * back to All. A mouse click leaves the focus in the field (the arrow keys keep working); a keyboard press keeps it on
  * the chip.
+ *
+ * When the answer does not come (or not within 15 seconds), "This did not load. Try again" stands above the listbox and what was found for another text or
+ * type goes: results never stand under what they are not for.
  *
  * A text that found nothing until a typing mistake in it was repaired is answered with a line saying so (_repair.html.twig):
  * it has its place above the listbox, like the chips.
@@ -76,6 +83,17 @@ export default class extends Controller {
         this.renderRecent();
         this.showState(this.shownQuery);
         this.markPopup();
+
+        // A copy of the page kept for Back while the words stood here (their button does nothing any more), or before the results came
+        const resultsOf = this.resultsTarget.dataset.of ?? this.shownQuery;
+        if (resultsOf !== this.shownQuery) {
+            this.forgetNotLoaded();
+            this.shownQuery = resultsOf;
+
+            if (this.query !== '' && !document.documentElement.hasAttribute('data-turbo-preview')) {
+                this.fetchResults(this.query);
+            }
+        }
     }
 
     disconnect() {
@@ -105,10 +123,12 @@ export default class extends Controller {
             this.request?.abort();
             this.request = null;
             this.shownQuery = '';
+            delete this.resultsTarget.dataset.of;
             // A new search starts from All (or the kind the screen was opened on)
             this.type = this.startType();
             this.shownType = this.type;
             this.resultsTarget.replaceChildren();
+            this.forgetNotLoaded();
             this.clearFilters();
             this.showRepair(null);
             this.statusTarget.textContent = '';
@@ -136,30 +156,79 @@ export default class extends Controller {
             if (type !== 'all') {
                 url.searchParams.set('type', type);
             }
-            const response = await fetch(url, { signal: request.signal, headers: { Accept: 'text/html' }, credentials: 'same-origin' });
-            if (!response.ok) {
-                return;
-            }
-            const html = await response.text();
+            const { html } = await askForPart(url, { signal: request.signal, limit: ANSWER_LIMIT_MS });
             if (this.request !== request || this.query !== query || this.type !== type) {
                 return;
             }
+            const wasAskedAgain = this.notLoadedWords()?.contains(document.activeElement) === true;
+            this.forgetNotLoaded();
             this.render(html);
             this.shownQuery = query;
+            this.resultsTarget.dataset.of = query;
             this.markPopup();
             this.setActive(-1);
             this.announce();
             if (focusType !== null) {
                 this.focusChip(focusType);
+            } else if (wasAskedAgain && this.modeValue !== 'native' && !isTouchScreen()) {
+                // The pressed "Try again" is gone: the arrow keys go through what came
+                giveFocus(this.inputTarget);
             }
         } catch (error) {
-            // Aborted by newer typing, or the network failed: the next keystroke asks again
+            // Newer typing has the word (also the text whose results stand here, typed back meanwhile), or the page was left
+            if (this.request !== request || request.signal.aborted || this.query !== query) {
+                return;
+            }
+            if (!(error instanceof NotLoaded)) {
+                throw error;
+            }
+            this.tellNotLoaded(query);
         } finally {
             if (this.request === request) {
                 this.request = null;
                 this.element.removeAttribute('aria-busy');
             }
         }
+    }
+
+    /** What was found for another text or type goes, and the words stand in its place - outside the listbox */
+    tellNotLoaded(query) {
+        const text = document.getElementById('toast-container')?.dataset.lostView ?? '';
+        this.resultsTarget.replaceChildren();
+        this.showRepair(null);
+        // The numbers in the chips are of the text they came with. The chosen type stays chosen
+        if (query !== this.shownQuery) {
+            this.clearFilters();
+        }
+        if (this.hasFiltersTarget) {
+            this.filtersTarget.dataset.type = this.type;
+        }
+        this.shownQuery = '';
+        this.resultsTarget.dataset.of = '';
+        this.statusTarget.textContent = '';
+        this.markPopup();
+        this.setActive(-1);
+        // Asked again in vain: the line stays as it is, with the focus on its button
+        if (this.notLoadedWords() === null) {
+            const words = wordsWithAgain(document, text, () => this.askAgain());
+            // A mouse leaves the focus in the field, as on a chip
+            words.querySelector('button').setAttribute('data-action', 'pointerdown->site-search#keepFocus');
+            this.resultsTarget.before(words);
+        }
+        announce(text);
+    }
+
+    askAgain() {
+        clearTimeout(this.timer);
+        this.fetchResults(this.query);
+    }
+
+    notLoadedWords() {
+        return this.resultsTarget.parentElement.querySelector(':scope > .ls-words');
+    }
+
+    forgetNotLoaded() {
+        this.notLoadedWords()?.remove();
     }
 
     /** The answer: the chips go to their own place above the listbox, the groups into it */

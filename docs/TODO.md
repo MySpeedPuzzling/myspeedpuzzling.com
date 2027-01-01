@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Lists that say nothing when they do not load (`docs/design-system/loading.md` "A list that becomes another one", 2027-01-01)
+
+- [ ] The same words still to come: `series_edition_preview`, `report_duplicate_form`, `same_box` (the rows of the choice before stay), `messaging` (older messages), `league_places` (the season)
+- [ ] Somebody whose sign-in expired: an answer that led to the sign-in page offers "Sign in" instead of "Try again", which cannot help them - in every loading place together (`loading_place`, `frame_lost`, `askForPart()`)
+
 ## The card of a round on the lock screen (`docs/features/mobile-apps/lock-screen.md` "A round", 2026-12-31)
 
 - [ ] On a real iPhone and a real Android phone, against APNs and FCM themselves, before `LIVE_CARD_PUSHES=1`: what the phone does with a start when

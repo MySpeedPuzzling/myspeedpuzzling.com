@@ -26,7 +26,7 @@ export const FEWER = 2;
 export const SLOW_BELOW = 12;
 
 // Heavy loss: the voices of the hosts come before every picture. Looked at every second: after HEAVY_SECONDS of it ALL pictures
-// are let go, and they come back small once the line was clean for CLEAN_SECONDS
+// are let go; the big one and two others come back small once the line was clean for CLEAN_SECONDS
 export const HEAVY_LOSS = 20;
 export const CLEAN_LOSS = 5;
 export const HEAVY_SECONDS = 3;
@@ -149,8 +149,13 @@ export class StepLadder {
         }
 
         if (this.heavySeconds >= HEAVY_SECONDS && !this.taken.includes('paused')) {
-            // Small when they come back, and after every further time one step less
+            // Five small ones coming back at once broke the voices again (measured), three did not. Every further time one step less
             this.down('line', 'heavyLoss');
+
+            if (!this.taken.includes('fewer')) {
+                this.down('line', 'heavyLoss');
+            }
+
             this.cut = true;
 
             return { step: 'cut', down: true, sign: 'heavyLoss' };

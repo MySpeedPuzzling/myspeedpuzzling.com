@@ -237,7 +237,7 @@ await scenario('heavy loss: every picture goes at once and comes back small when
     assert.deepEqual([ladder.view().cut, ladder.view().small], [true, 0]);
     assert.deepEqual(seconds(ladder, 40, 20, 23).changes, [], 'still lost: no picture yet');
     assert.deepEqual(seconds(ladder, 0, CLEAN_SECONDS, 43).changes, ['48 +cut']);
-    assert.deepEqual(ladder.view(), { small: Infinity, big: 'small', paused: false, cut: false });
+    assert.deepEqual(ladder.view(), { small: 2, big: 'small', paused: false, cut: false });
 });
 
 await scenario('a short hole in the line lets no picture go; a slow thin line keeps its own order', () => {
@@ -252,13 +252,13 @@ await scenario('heavy loss again: one step less each time they come back, in the
     const ladder = new StepLadder();
     const views = [];
 
-    for (let round = 0; round < 4; round += 1) {
+    for (let round = 0; round < 3; round += 1) {
         seconds(ladder, 60, HEAVY_SECONDS, round * 10);
         seconds(ladder, 0, CLEAN_SECONDS, round * 10 + HEAVY_SECONDS);
         views.push([ladder.view().small, ladder.view().big, ladder.view().paused]);
     }
 
-    assert.deepEqual(views, [[Infinity, 'small', false], [2, 'small', false], [0, 'small', false], [0, 'small', true]]);
+    assert.deepEqual(views, [[2, 'small', false], [0, 'small', false], [0, 'small', true]]);
 });
 
 await scenario('while every picture is let go nothing is judged by the pictures', () => {

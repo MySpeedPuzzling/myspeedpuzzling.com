@@ -573,6 +573,7 @@ process.stdout.write(JSON.stringify({
         ['"videoPeerConsumerMap"', '"consumersByPeer"'],
         ['get roomNodeClient()', 'get mediaClient()'],
         ['closeConsumersById(t) {', 'closeById(t) {'],
+        ['this.peerId = r.producingPeerId', 'this.personId = r.producingPeerId'],
         ['getConsumers() {', 'getStreams() {'],
         ['scheduleSyncConsumers(t) {', 'scheduleSync(t) {'],
     ].map(([from, to]) => changedStops(from, to)),

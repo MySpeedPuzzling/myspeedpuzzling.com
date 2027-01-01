@@ -305,8 +305,14 @@ scenario('one bad speaker among clean pictures takes nobody\'s picture away, the
     const page = room([['audio', IDA, 50], ['video', IDA, 100], ...OTHERS]);
     const lost = page.run(60, [30, 16, 0, 0, 0]);
     assert.ok(lost.pictures > 5, 'all pictures together would look like this line');
-    assert.deepEqual([lost.otherPictures, lost.isTheirLine], [0, true]);
     assert.deepEqual(page.shows(), EVERYTHING);
+    assert.deepEqual([lost.otherPictures, lost.isTheirLine], [0, true]);
+});
+
+scenario('one small picture of somebody else is witness enough: some 20 packets a second', () => {
+    const page = room([['audio', IDA, 50], ['video', IDA, 100], ['video', 'p:1', 18]], { large: true, small: 1 });
+    page.run(60, [40, 30, 0]);
+    assert.deepEqual(page.shows(), ['large', 1]);
 });
 
 scenario('one voice breaks, another one comes whole in the same second: nobody\'s picture goes, without any other picture, too', () => {

@@ -289,6 +289,70 @@ const picture = async (name) => {
     }
 };
 
+// The waiting page: whatever the event is called, with and without the person's own picture, a stage on air and a to-do that
+// is still open, the screen with the countdown has its room
+const lobby = `const lobby = () => {
+    const root = document.querySelector('.compete');
+    const one = (selector) => root.querySelector(selector);
+    const [camera, setup, name, slot] = ['.compete-camera', '.compete-lobby-setup', '.compete-lobby-top__name', '[data-compete-lobby-top-slot]'].map(one);
+    const todo = setup.querySelector('[data-compete-todo="camera"]');
+    const before = [root.dataset.screen, camera.hidden, setup.hidden, todo.hidden, name.textContent];
+    const screens = [...root.querySelectorAll('[data-compete-screen]')].map((screen) => [screen, screen.hidden]);
+    const problems = [];
+    const stage = document.createElement('section');
+    stage.className = 'compete-live-stage';
+    stage.innerHTML = '<div style="aspect-ratio: 16 / 9"></div>';
+    slot.append(stage);
+    root.dataset.screen = 'waiting';
+    screens.forEach(([screen]) => { screen.hidden = screen.dataset.competeScreen !== 'waiting'; });
+    const names = ['Online Cup', 'Northern Lakes Online Jigsaw Puzzle Championship 2027', 'Online Puzzle '.repeat(18).slice(0, 250), 'Puzzlemeisterschaftsqualifikationsrunde'.repeat(3), '全国オンラインジグソーパズル選手権大会二〇二七年冬季予選'];
+
+    for (const called of names) {
+        for (const [picture, onAir, open] of [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 1], [1, 1, 1]]) {
+            name.textContent = called;
+            camera.hidden = !picture;
+            stage.hidden = !onAir;
+            setup.hidden = todo.hidden = !open;
+            const where = called.slice(0, 12) + (picture ? ', own picture' : '') + (onAir ? ', on air' : '') + (open ? ', to-do open' : '');
+            const [main, top, own] = ['.compete-main', '.compete-lobby-top', '.compete-camera'].map((selector) => one(selector).getBoundingClientRect());
+
+            if (main.width < 300 || main.right > innerWidth + 0.5 || document.documentElement.scrollWidth > innerWidth) {
+                problems.push(where + ': the screen stands from ' + Math.round(main.left) + ' to ' + Math.round(main.right) + ' px, the page is ' + document.documentElement.scrollWidth + ' px wide');
+            }
+
+            const meet = (a, b) => a.right > b.left + 0.5 && a.left < b.right - 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+
+            if (meet(main, own) || (open && meet(top, own))) {
+                problems.push(where + ': the own picture lies over something');
+            }
+
+            if (picture && !open && (own.left < top.left || own.right > top.right || own.bottom > top.bottom)) {
+                problems.push(where + ': the own picture is not on the top');
+            }
+
+            const range = document.createRange();
+            range.selectNodeContents(name);
+            const box = name.getBoundingClientRect();
+
+            if (!onAir && !open && (box.left < top.left || box.right > top.right || box.bottom > top.bottom)) {
+                problems.push(where + ': the name stands out of its card');
+            }
+
+            // Line by line: a short one may stand beside the picture; what the three lines cut off is not seen
+            if (picture && [...range.getClientRects()].some((line) => line.top < box.bottom - 1 && meet(line, own))) {
+                problems.push(where + ': the name goes under the own picture');
+            }
+        }
+    }
+
+    stage.remove();
+    [root.dataset.screen, camera.hidden, setup.hidden, todo.hidden, name.textContent] = before;
+    before[0] === undefined && delete root.dataset.screen;
+    screens.forEach(([screen, hidden]) => { screen.hidden = hidden; });
+
+    return problems;
+}`;
+
 try {
     const { targetInfos } = await send('Target.getTargets');
     ({ sessionId } = await send('Target.attachToTarget', { targetId: targetInfos.find((target) => target.type === 'page').targetId, flatten: true }));
@@ -300,12 +364,18 @@ try {
         const loaded = once('Page.loadEventFired');
         await send('Page.navigate', { url: `${ORIGIN}/page/${locale}` });
         await loaded;
-        await inPage(`async () => { ${paint}; ${measure}; ${help}; Object.assign(window, { paint, measure, help }); document.head.insertAdjacentHTML('beforeend', '<style>*, *::before, *::after { transition: none !important; animation: none !important; }</style>'); await document.fonts.ready; }`);
+        await inPage(`async () => { ${paint}; ${measure}; ${help}; ${lobby}; Object.assign(window, { paint, measure, help, lobby }); document.head.insertAdjacentHTML('beforeend', '<style>*, *::before, *::after { transition: none !important; animation: none !important; }</style>'); await document.fonts.ready; }`);
+
+        for (const width of [1000, 1440]) {
+            await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+            check(`${locale} ${width}x800 waiting: the screen has its room`, await inPage('() => window.lobby()'));
+        }
 
         for (const [width, height] of SIZES) {
             await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 1000 });
             const insets = INSETS[`${width}x${height}`] ?? {};
             await send('Emulation.setSafeAreaInsetsOverride', { insets });
+            check(`${locale} ${width}x${height} waiting: the screen has its room`, await inPage('() => window.lobby()'));
 
             for (const [camera, puzzle] of [[true, true], [true, false], [false, true], [false, false]]) {
                 const where = `${locale} ${width}x${height} ${camera ? 'camera' : 'timer'}${puzzle ? '' : ' without a puzzle'}`;

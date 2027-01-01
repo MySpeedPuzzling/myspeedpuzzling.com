@@ -50,6 +50,7 @@ final class StopwatchTogetherPageTest extends WebTestCase
         }
 
         self::assertTrue($this->isHidden($browser->request('GET', '/en/stopwatch?new=1'), '.stopwatch-pick-compact'));
+        self::assertTrue($this->isHidden($browser->request('GET', '/en/puzzle-stopwatch/' . PuzzleFixture::PUZZLE_500_01 . '?new=1'), '[data-stopwatch-target="puzzleChange"]'));
     }
 
     public function testBeforeStartThePuzzleAndThePeopleCanBeChosen(): void

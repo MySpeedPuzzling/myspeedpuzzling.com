@@ -520,12 +520,15 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   Who is added to such a one is told ("The invitation")
 - **Flag:** env var → parameter `stopwatchTogether` (`config/services.php`, **no `.env` line**) → `StopwatchTogether::isOn()`. Values
   `nobody` | `admins` | `everybody`; any other word = `nobody`
-- **Default: `admins`.** For everybody else `/stopwatch-people/new` and `/stopwatch-people/{id}/add` answer 404, and the page is as
-  before, except for a stopwatch that has people already: it keeps its row, "Back to 0:00" and the people in the save form. An admin can add
-  anybody, but only admins are told (`isOnFor()` the receiver), and only they see the switch in Settings → Privacy
+- **Default: `everybody`** since 2027-01-01. The page of a fresh stopwatch costs two statements more, every other page none
+- **Back to `admins`:** the one line in `config/services.php`, or the variable on the server. For everybody else `/stopwatch-people/new` and
+  `/stopwatch-people/{id}/add` then answer 404, and the page is as before, except for a stopwatch that has people already: it keeps its row,
+  "Back to 0:00" and the people in the save form. An admin can add anybody, but only admins are told (`isOnFor()` the receiver), and only they see
+  the switch in Settings → Privacy
+- **Not on the pages of online events** until 28 February 2027: they name one live topic less (`mercure_subscribe_topics()` in `base.html.twig`)
 - **Kill switch:** `nobody`. Nobody is added any more; a list that exists is still shown, people can be taken off it, and "Back to 0:00"
   keeps it. No join code opens anything (`isOnForSomebody()`), who has joined stays in
-- **Remove when:** a few weeks after on for everybody
+- **Remove when:** a few quiet weeks after on for everybody, with the audience check of the invitation (`docs/TODO.md`)
 
 ## The website's bar on a phone (`PHONE_BAR_WEB`)
 

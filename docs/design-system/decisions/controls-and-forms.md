@@ -106,7 +106,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. A time can't be lost by mistake (11), and the website and the apps do the same.
 - **Turned down:** no question on the web, as before: one tap less every time you reset.
 
-### A stopwatch for several people with a time for each (`swmode`, `swplist`, `swgo`, 31 December; for admins until `STOPWATCH_TOGETHER` is on)
+### A stopwatch for several people with a time for each (`swmode`, `swplist`, `swgo`, 31 December; for everybody since 1 January 2027)
 
 - **What:** his three picks. The kind is chosen where the people are added, "Together" is chosen already. Who is done reads everybody's
   time, the fastest first, and no place numbers. 3, 2, 1 on every phone, the start four seconds after the tap. The code to join stands

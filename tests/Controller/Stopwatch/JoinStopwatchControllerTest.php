@@ -110,6 +110,11 @@ final class JoinStopwatchControllerTest extends WebTestCase
         self::assertStringContainsString('3 at the table', $waiting->text());
         self::assertSame($id, $waiting->attr('data-stopwatch-waiting-id-value'));
         self::assertSame(['replace'], $waiting->filter('form')->extract(['data-turbo-action']), self::BACK);
+        self::assertSame(
+            ['turbo:submit-start->stopwatch-waiting#leaves turbo:submit-end->stopwatch-waiting#stays'],
+            $waiting->filter('form')->extract(['data-action']),
+            'from this tap on the page asks nothing (StopwatchWaitingScriptTest)',
+        );
 
         // The code once more, or Back to its page: it stands still and has a way on, instead of sending them there again
         $already = $browser->request('GET', '/s/' . $code);
@@ -296,6 +301,22 @@ final class JoinStopwatchControllerTest extends WebTestCase
 
             self::assertStringContainsString('unread-count', $topics);
             self::assertSame($listens, str_contains(stripslashes($topics), '/stopwatches/' . $player), $player);
+        }
+    }
+
+    /**
+     * As it is without the variable: for everybody. The pages of online events stay as they are until 28 February 2027, not a topic more
+     */
+    public function testEverybodyListensExceptOnThePagesOfOnlineEvents(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['/en/stopwatch?new=1' => true, '/en/compete/' . str_repeat('0', 32) => false] as $address => $listens) {
+            $topics = (string) $browser->request('GET', $address)->filter('[data-mercure-hub-topics-value]')->attr('data-mercure-hub-topics-value');
+
+            self::assertStringContainsString('unread-count', $topics, $address);
+            self::assertSame($listens, str_contains($topics, 'stopwatches'), $address);
         }
     }
 

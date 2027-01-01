@@ -159,7 +159,8 @@
             </ul>
         {% endif %}
         {% if can_add_solve %}
-            <a href="{{ path('unlisted_puzzle_add_solve', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-outline-primary w-100 lone-button text-wrap d-inline-flex align-items-center justify-content-center mt-3" style="min-height: 44px;" rel="nofollow" data-testid="unlisted-add-solve">
+            {# The plus before the first word and little padding: with large letters a long word has the whole button #}
+            <a href="{{ path('unlisted_puzzle_add_solve', {unlistedPuzzleId: puzzle.id}) }}" class="btn btn-outline-primary w-100 lone-button text-wrap px-1 mt-3" style="min-height: 44px;" rel="nofollow" data-testid="unlisted-add-solve">
                 {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'add_solving'|trans }}
             </a>
         {% endif %}

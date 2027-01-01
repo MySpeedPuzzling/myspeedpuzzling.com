@@ -106,7 +106,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. A time can't be lost by mistake (11), and the website and the apps do the same.
 - **Turned down:** no question on the web, as before: one tap less every time you reset.
 
-### A stopwatch for several people with a time for each (`swmode`, `swplist`, `swgo`, 31 December; for admins until `STOPWATCH_TOGETHER` is on)
+### A stopwatch for several people with a time for each (`swmode`, `swplist`, `swgo`, 31 December; for everybody since 1 January 2027)
 
 - **What:** his three picks. The kind is chosen where the people are added, "Together" is chosen already. Who is done reads everybody's
   time, the fastest first, and no place numbers. 3, 2, 1 on every phone, the start four seconds after the tap. The code to join stands
@@ -116,8 +116,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The first of the four seconds says only "Get ready":** the other phones need it to hear of the start, so everybody sees the same 3.
 - **Who still puzzles reads "done", never the time** (ours): the time would tell them what they have to beat.
 - **The number lies over the digits** (ours): nothing on the page moves when it comes and goes.
+- **The code is smaller on a phone** (ours, 1 January), 207 px instead of 240 with its white edge: in the apps the tab bar lay over its last
+  rows until one scrolled. The clock above it keeps its place, it stands where it does on the others' phones. In the window it stays 240.
+- **"You are in already" is a page with a button, not a jump** (coordinator, 1 January): an app asks for the code's address again on Back,
+  and sent on by itself the same stopwatch came back. The price is one more tap for who scans the code a second time.
 - **The code stays valid while somebody looks at it** (ours): a table that starts late scans the same one. Later it is in the window
   behind the row for who is late. [stopwatch.md](../../features/stopwatch.md#own-pace)
+- **The invitation stands first on the shelf** (ours, 1 January), before the own stopwatches: somebody waits for the answer, and the row is
+  gone once it is given. No heading of its own: the sentence says whose stopwatch it is, and it is never cut. Turned down: an own
+  running stopwatch before it. Under 360 px its "Open" is the arrow alone: beside the word the German sentence stood in five lines, and the
+  whole row is the link. The other rows have short names and keep the word.
+- **Its switch is in Privacy, "Who can contact you"** (ours): what others may do is there, what reaches the phone is in Notifications. It says
+  "notification", because the switch above it is about messages. [stopwatch.md](../../features/stopwatch.md#the-invitation)
 
 ### The list behind ⋯ (`dots`, `ddots`, 23 December, live on the web, the phones' own menus from app version 1.5.0)
 
@@ -369,6 +379,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Lost:** the page moves once. The pages of online events wait until their events of February 2027 are over.
 - **Not in the add and edit form:** ours. There the search picks one date of a series. After the choice the page stayed up, and
   the line that says what was chosen stood under the head.
+
+### Names over the keyboard in "Who is solving with you?" (1 January)
+
+- **What:** while you type, the window's button steps aside and the field goes up, so that three found people are seen over the keyboard.
+  Choosing one closes the keyboard, and the button is there again.
+- **The problem:** the field stood directly above the button and everybody found was behind it. They were seen only after the keyboard had
+  been closed, together with the red "… is not added yet".
+- **Why this one:** the lists of our forms do it already, and before somebody is chosen there is nothing to press the button for.
+- **The red words wait for a press of the button:** a keyboard that closes on the way to a name is no mistake.
 
 ### The page goes back at once, then one pixel for Safari (31 December, ours)
 

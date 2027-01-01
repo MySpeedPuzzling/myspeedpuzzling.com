@@ -5,7 +5,7 @@
 #}
 <span class="badge mt-1 d-none" data-role="badge"></span>
 <div class="same-box-fields">
-    <input type="text" class="form-control form-control-sm" data-role="number" name="label[{{ puzzle.puzzleId }}]" value="{{ label|default('') }}" maxlength="40" placeholder="1, Day 7…" aria-label="Number or label of {{ puzzle.puzzleName }}">
+    <input type="text" class="form-control form-control-sm" data-role="number" name="label[{{ puzzle.puzzleId }}]" value="{{ label|default('') }}" maxlength="40" placeholder="1, Day 7, A…" aria-label="Number or label of {{ puzzle.puzzleName }}">
     <label class="form-check mb-0 {{ may_be_whole|default(false) or whole|default(false) ? '' : 'd-none' }}" data-role="whole">
         <input type="checkbox" class="form-check-input" name="whole[{{ puzzle.puzzleId }}]" value="1" {{ whole|default(false) ? 'checked' }}>
         <span class="form-check-label small">All as one picture</span>

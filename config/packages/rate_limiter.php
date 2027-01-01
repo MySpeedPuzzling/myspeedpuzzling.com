@@ -53,6 +53,24 @@ return App::config([
                 'limit' => 300,
                 'interval' => '10 minutes',
             ],
+            // "Eva wants to puzzle with you" (docs/features/stopwatch.md "The invitation"): every one rings a phone. Per sender two
+            // full tables a day; per sender and receiver several puzzles in one evening pass, pestering does not
+            'stopwatch_invitations_sender' => [
+                'policy' => 'sliding_window',
+                'limit' => 30,
+                'interval' => '1 day',
+            ],
+            'stopwatch_invitations_pair' => [
+                'policy' => 'sliding_window',
+                'limit' => 5,
+                'interval' => '1 day',
+            ],
+            // Keeping a game of puzzle chess (SavePuzzleChessGameController), per player: the phone sends it again until it hears back
+            'puzzle_chess_save' => [
+                'policy' => 'sliding_window',
+                'limit' => 60,
+                'interval' => '1 hour',
+            ],
             'online_join_email' => [
                 'policy' => 'sliding_window',
                 'limit' => 5,

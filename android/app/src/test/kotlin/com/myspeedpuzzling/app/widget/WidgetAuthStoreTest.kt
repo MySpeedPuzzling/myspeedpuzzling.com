@@ -64,7 +64,7 @@ class WidgetAuthStoreTest {
 }
 
 /** SharedPreferences in memory - an interface of the stub android.jar, so it runs on the JVM */
-private class MemoryPreferences : SharedPreferences {
+internal class MemoryPreferences : SharedPreferences {
     val values = mutableMapOf<String, Any?>()
 
     override fun getAll(): MutableMap<String, *> = values.toMutableMap()

@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Entity\RoundUnofficialResult;
 use SpeedPuzzling\Web\Entity\TableSpot;
 use SpeedPuzzling\Web\Entity\WjpcParticipant;
 use SpeedPuzzling\Web\Repository\LeagueRankingRepository;
+use SpeedPuzzling\Web\Repository\PuzzleChessGameRepository;
 use SpeedPuzzling\Web\Repository\ResultsImportCheckRepository;
 use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Results\DeletedNames\NamePlace;
@@ -53,6 +54,7 @@ readonly final class StoredNames
         private PuzzlingTeamMemberConversion $teamMemberConversion,
         private NamesInKeptCopies $namesInKeptCopies,
         private StopwatchPersonRepository $stopwatchPersonRepository,
+        private PuzzleChessGameRepository $puzzleChessGameRepository,
     ) {
     }
 
@@ -152,6 +154,11 @@ readonly final class StoredNames
 
                 case NamePlaceKind::Stopwatch:
                     ($this->stopwatchPersonRepository->find($place->id) ??
+                    throw self::isGone($place))->deleteName($deletedName);
+                    break;
+
+                case NamePlaceKind::PuzzleChess:
+                    ($this->puzzleChessGameRepository->findPerson($place->id) ??
                     throw self::isGone($place))->deleteName($deletedName);
                     break;
 

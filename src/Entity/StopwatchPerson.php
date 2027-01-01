@@ -58,6 +58,14 @@ class StopwatchPerson
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     public null|int $doneAfterMilliseconds = null;
 
+    /**
+     * Their one message about this stopwatch went out, for ever. Empty says only that none did, never why, and nothing the owner
+     * sees reads it (docs/features/stopwatch.md "The invitation")
+     */
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|DateTimeImmutable $invitedAt = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -129,6 +137,19 @@ class StopwatchPerson
     public function isOnlyAName(): void
     {
         $this->joinedAt = null;
+    }
+
+    /**
+     * Somebody with an account who has no clock in it yet and was never told
+     */
+    public function canBeInvited(): bool
+    {
+        return $this->player !== null && $this->joinedAt === null && $this->goneAt === null && $this->invitedAt === null;
+    }
+
+    public function isInvited(DateTimeImmutable $now): void
+    {
+        $this->invitedAt = $now;
     }
 
     public function isGone(): bool

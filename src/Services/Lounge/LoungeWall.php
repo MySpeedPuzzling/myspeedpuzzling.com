@@ -8,12 +8,14 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
+use SpeedPuzzling\Web\Query\OnlineCallsAnswers;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
+use SpeedPuzzling\Web\Value\OnlineCallsWhilePuzzling;
 use SpeedPuzzling\Web\Value\RoundClock;
 
 /**
@@ -31,6 +33,9 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * A round without the box picture has no wall at all (LoungeDay::$withoutBoxPicture): a table shows the picture nobody has, and
  * whoever solved the puzzle may take the Done back (LoungeAccess::roundsKeepingCameras()). The Broadcast's wall is the hosts' own
  * choice of what they stream - forHosts() and forProgram() do not ask.
+ *
+ * A round that shows cameras while people puzzle (`callsWhilePuzzling`): only who agreed to that is on any of its walls, the
+ * hosts' preview and the Broadcast too (isForTheHostsOnly()).
  *
  * The stage's Live scene shows the same wall (venue-parts.md §3 "As built: Live"): forViewer() for a phone, forHosts()
  * for the hosts' preview, forProgram() for the Broadcast's program page (stricter: only whose camera may be broadcast).
@@ -90,6 +95,7 @@ final readonly class LoungeWall
                 || isset($finished[$row['id']])
                 || isset($hidden[$row['id']])
                 || ($ownTeam !== null && ($row['teams'][$roundId] ?? null) === $ownTeam)
+                || self::isForTheHostsOnly($row, $access->onlineRound)
             ) {
                 continue;
             }
@@ -135,12 +141,34 @@ final readonly class LoungeWall
         $wall = [];
 
         foreach ($this->onlinePeopleDirectory->of($round->competition->id->toString())['people'] as $row) {
-            if (in_array($roundId, $row['rounds'], true) && !isset($finished[$row['id']]) && $this->advanceCamera->staysOffFor($row) === null) {
+            if (in_array($roundId, $row['rounds'], true) && !isset($finished[$row['id']]) && $this->advanceCamera->staysOffFor($row) === null && !self::isForTheHostsOnly($row, $settings)) {
                 $wall[] = ['kind' => 'participant', 'id' => $row['id']];
             }
         }
 
         return $wall;
+    }
+
+    /**
+     * How many the program could show: of those whose camera may be broadcast, without those nobody but the hosts sees while
+     * they puzzle
+     *
+     * @param array<string, true> $mayBeShown GetBroadcastWallConsents
+     * @return array<string, true>
+     */
+    public function withoutThoseForTheHostsOnly(array $mayBeShown, CompetitionRound $round, null|OnlineRound $settings): array
+    {
+        if ($mayBeShown === [] || $settings === null || $settings->callsWhilePuzzling === OnlineCallsWhilePuzzling::Nobody) {
+            return $mayBeShown;
+        }
+
+        foreach ($this->onlinePeopleDirectory->of($round->competition->id->toString())['people'] as $row) {
+            if (self::isForTheHostsOnly($row, $settings)) {
+                unset($mayBeShown[$row['id']]);
+            }
+        }
+
+        return $mayBeShown;
     }
 
     /**
@@ -151,6 +179,19 @@ final readonly class LoungeWall
     public function forStagePreview(LoungeDay $day, CompetitionRound $round, null|OnlineRound $settings): array
     {
         return self::waitsForTheEnd($day, $round) ? [] : $this->forHosts($round, $settings);
+    }
+
+    /**
+     * In a round that shows cameras while people puzzle everybody is asked, and a no - or no answer - was promised: only the
+     * hosts see this camera while you puzzle. The wall shows those who puzzle, so they are not on it, nor on the Broadcast's
+     *
+     * @param array{calls: array<array-key, string>, ...} $person
+     */
+    private static function isForTheHostsOnly(array $person, null|OnlineRound $settings): bool
+    {
+        return $settings !== null
+            && $settings->callsWhilePuzzling !== OnlineCallsWhilePuzzling::Nobody
+            && !OnlineCallsAnswers::isShown($person, $settings->round->id->toString());
     }
 
     /**

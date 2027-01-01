@@ -68,7 +68,7 @@ final class NativeEndpointsTest extends WebTestCase
         $chessRules = array_values(array_filter($android['rules'], static fn (array $rule): bool => in_array('^/en/puzzle-chess(?:\?.*)?$', $rule['patterns'], true)));
         self::assertCount(1, $chessRules);
         $androidOnly = [['^/native/signed-in(?:\?.*)?$'], $drawerRules[0]['patterns'], $chessRules[0]['patterns']];
-        // `add_form`: every add form on Android, the blank one only on iOS (NativeNoDeadTapsTest)
+        // `add_form`: the blank form on iOS, the one for one puzzle too on Android (NativeNoDeadTapsTest)
         $sharedRules = static fn (array $rules): array => array_values(array_filter($rules, static fn (array $rule): bool => !isset($rule['properties']['add_form'])));
         self::assertSame(array_column($sharedRules($ios['rules']), 'patterns'), array_values(array_filter(
             array_column($sharedRules($android['rules']), 'patterns'),

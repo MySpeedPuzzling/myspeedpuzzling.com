@@ -40,6 +40,19 @@ readonly final class PuzzleBoxPlace
     }
 
     /**
+     * The letter a brand marks a bag with: "Bag C" and "C" are both C. A puzzle of ten bags ends with J.
+     */
+    public static function letterIn(null|string $label): null|string
+    {
+        return preg_match('/(?:^|\s)([A-J])$/u', $label ?? '', $match) === 1 ? $match[1] : null;
+    }
+
+    public static function numberOfLetter(string $letter): int
+    {
+        return ord($letter) - ord('A') + 1;
+    }
+
+    /**
      * How many puzzles these are in the box - "Day 4" twice is one day the catalogue has twice, all as one is none.
      *
      * @param list<self> $places
@@ -59,7 +72,8 @@ readonly final class PuzzleBoxPlace
     }
 
     /**
-     * "Day 3" before "Day 12", all as one last - left as they are when one of them has no number.
+     * "Day 3" before "Day 12", "Bag A" before "Bag B", all as one last - left as they are when one of them has neither
+     * number nor letter.
      *
      * @param list<self> $places
      * @return list<self>
@@ -73,6 +87,8 @@ readonly final class PuzzleBoxPlace
                 $numbers[$place->puzzleId] = PHP_INT_MAX;
             } elseif (preg_match('/\d+/', $place->label ?? '', $match) === 1) {
                 $numbers[$place->puzzleId] = (int) $match[0];
+            } elseif (($letter = self::letterIn($place->label)) !== null) {
+                $numbers[$place->puzzleId] = self::numberOfLetter($letter);
             } else {
                 return $places;
             }

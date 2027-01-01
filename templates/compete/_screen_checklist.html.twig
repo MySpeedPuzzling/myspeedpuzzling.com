@@ -5,7 +5,8 @@
     - Camera rounds: four short things, one open at a time (_todo_row.html.twig, ready_todos.js) - the whole puzzle area in
       the frame (ticked while the camera is live: the page cannot see the frame, the preview above shows it), "Can you hear
       us?", the photo of the empty mat (optional) and the time-lapse. In a round that notices raised hands its test is the
-      fourth, and the time-lapse is asked in the lobby (_lobby_setup.html.twig).
+      fourth, and the time-lapse is asked in the lobby (_lobby_setup.html.twig). A round that shows cameras while people puzzle
+      asks first whether others may see this one (calls_consent.js).
     - One line for the checks the page makes (compete_flow.js checklistRows(), painted on every copy of a row): "Camera,
       clock and connection work" - "Checking…" while one is still on its way, and the first row that failed, with its one
       fix, instead of both. Rows that are fine are never listed (compete.scss `.compete-ready-sum`).
@@ -38,8 +39,8 @@
 
     <div class="compete-get-ready">
         <ol class="compete-todos" data-camera-only>
-            {% for name in ['camera', 'sound', 'emptyMat', 'timelapse'] %}
-                {{ include('compete/_todo_row.html.twig', {name: name, place: 'checklist'}, with_context = false) }}
+            {% for name in video is defined and video is not null ? ['camera', 'calls', 'sound', 'emptyMat', 'timelapse'] : ['camera', 'sound', 'emptyMat', 'timelapse'] %}
+                {{ include('compete/_todo_row.html.twig', {name: name, place: 'checklist', broadcast_line: broadcast_line ?? false}, with_context = false) }}
             {% endfor %}
             {%~ if detection is defined and detection is not null %}
             {{ include('compete/_detection_check.html.twig') }}

@@ -32,6 +32,7 @@ import {
     studioView,
     studioWanted,
     hallOn,
+    onlyListens,
     talkingCameraAllowed,
     talkingHall,
     videoHoldsCamera,
@@ -194,8 +195,10 @@ export class CompeteVideoPage {
 
         const inStudio = studioHoldsPhone(this.studio);
         const talking = talkingHall(input.state);
+        // The camera is for the photos, Live video is off: this phone hears and sees the Stage, and sends nothing
+        const listens = onlyListens(input.state);
 
-        this.releaseTalkingCamera(input, talking);
+        this.releaseTalkingCamera(input, talking && !listens);
 
         this.hall = hallPlan({
             available: true,
@@ -235,12 +238,12 @@ export class CompeteVideoPage {
         // "Watch the stage here" (stage_panel.js, a pair's phone that only follows the one that competes): in the hall as a
         // screen, for the stage alone - only after the tap, never by itself
         if (this.hall.room === null && this.stageWatch === true && this.stageWatchable(input)) {
-            this.hall = { room: 'screen', publish: false, stageOnly: true };
+            this.hall = { room: 'screen', publish: false, stageOnly: true, ...(listens ? { listen: true } : {}) };
         }
 
         if (talking) {
             // Standing on the Stage after a reload: the camera they went on air with comes back (their Join was the tap)
-            if (this.stageHoldsCamera === true && this.hall.room === 'camera' && !this.talking.isLive() && this.talking.error === null && talkingCameraAllowed(input.screen)) {
+            if (!listens && this.stageHoldsCamera === true && this.hall.room === 'camera' && !this.talking.isLive() && this.talking.error === null && talkingCameraAllowed(input.screen)) {
                 this.talking.open();
             }
 
@@ -276,8 +279,11 @@ export class CompeteVideoPage {
         this.video.apply({
             hall: hall.room,
             publish: hall.publish,
-            // The very track the frame grabber reads (camera.js) - a simple timer's talking camera instead (talking_camera.js)
-            camera: hall.talking === true ? this.talking.track : (input.cameraTrack ?? null),
+            // A key that sends nothing: another room for the runtime than the same role's with one that does
+            listen: hall.listen === true,
+            // The very track the frame grabber reads (camera.js) - a simple timer's talking camera instead (talking_camera.js),
+            // none at all where the phone only listens
+            camera: hall.listen === true ? null : (hall.talking === true ? this.talking.track : (input.cameraTrack ?? null)),
             // Switch camera during the round: the publication waits for the other camera (replaceTrack), never goes
             holdCamera: input.cameraSwitching === true,
             strip: strip.tiles,
@@ -569,7 +575,7 @@ export class CompeteVideoPage {
      */
     talkingCamera() {
         return {
-            needed: this.input !== null && talkingHall(this.input.state),
+            needed: this.input !== null && talkingHall(this.input.state) && !onlyListens(this.input.state),
             live: this.talking.isLive(),
             error: this.talking.error,
         };
@@ -580,7 +586,7 @@ export class CompeteVideoPage {
      * not; never throws. Closed again within OPENED_GRACE_MS unless the Lounge shows it or the person stands on the Stage.
      */
     async openTalkingCamera() {
-        if (this.input === null || !talkingHall(this.input.state) || !talkingCameraAllowed(this.input.screen)) {
+        if (this.input === null || !talkingHall(this.input.state) || onlyListens(this.input.state) || !talkingCameraAllowed(this.input.screen)) {
             return 'failed';
         }
 
@@ -668,10 +674,13 @@ export class CompeteVideoPage {
 
     /**
      * A simple timer's own phone in the lobby (A4): out of the hall unless asked, so a live Stage there is watched by the
-     * same one tap - the device holding the entry ("I'm ready" here), before the countdown
+     * same one tap - the device holding the entry ("I'm ready" here), before the countdown. After Done the simple timer's
+     * Lounge brings the Stage; a phone that only listens has no such Lounge and is asked there too
      */
     lobbyWatchable(input) {
-        return talkingHall(input.state) && input.screen === 'waiting' && input.ready === true && input.claimPending !== true
+        const outside = onlyListens(input.state) ? talkingCameraAllowed(input.screen) : input.screen === 'waiting';
+
+        return talkingHall(input.state) && outside && input.ready === true && input.claimPending !== true
             && !input.takenOver && !input.secondScreen && !input.preview && !input.linkDead;
     }
 
@@ -923,7 +932,8 @@ export class CompeteVideoPage {
         // The quiet line: the studio's connection while in it, the hall's otherwise - nothing loud, nothing blocking
         const link = inStudio ? snapshot.studio : (hall.room === null ? 'off' : snapshot.hall);
         const status = videoStatus({ link, quality: inStudio ? snapshot.studioQuality : snapshot.quality });
-        field('videoStatus', status === '' ? '' : t(`video_status_${status}`));
+        // "Video on" would read as their own camera's: nobody gets it where the phone only listens - only trouble is said
+        field('videoStatus', status === '' || (status === 'live' && hall.listen === true) ? '' : t(`video_status_${status}`));
         data('video', status);
         shown('videoRetry', status === 'unreachable');
 
@@ -955,7 +965,7 @@ export class CompeteVideoPage {
         shown('videoStripEmpty', strip.tiles && snapshot.cameras === 0 && !snapshot.namesLoading && !afterRound);
         field('videoStripTitle', snapshot.namesLoading ? t('video_names_loading') : tc('video_strip_title', snapshot.cameras));
         // Never let them think that the others see them
-        const hostsOnly = hall.room === 'camera' && !inStudio ? this.people.cameraHostsOnly : null;
+        const hostsOnly = hall.room === 'camera' && hall.listen !== true && !inStudio ? this.people.cameraHostsOnly : null;
         shown('videoHostsOnly', hostsOnly !== null);
         field('videoHostsOnly', hostsOnly === null ? '' : t('video_hosts_only', { round: hostsOnly }));
         field('videoStripToggle', t(this.stripHidden ? 'video_strip_show' : 'video_strip_hide'));

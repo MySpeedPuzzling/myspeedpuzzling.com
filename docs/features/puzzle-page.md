@@ -21,10 +21,11 @@ One centred column on every width, `templates/puzzle_detail.html.twig` + `assets
 5. **The pills** the switches do not say (`puzzle/_status_pills`: Ordered, own lists by name, borrowed, lent), for moderators
    "Pending proposal". Turbo streams put the whole content of `.puzzle-pills-<id>` anew: nothing else may stand in it.
 6. **The four switches**, see below.
-7. **The buttons in one row**: Add time, the stopwatch (its icon alone on a phone, always with its name for screen readers;
-   its word from 576 px, in the 340 px column only beside a short label), the menu. The plus goes for labels over 20
-   letters and below 360 px. 44 px high, 48 px in the Android app. Large letters: the main button takes two lines, its plus right
-   before the first word; the stopwatch stays the circle it is. The three times of everybody then stand under each other.
+7. **The buttons in one row**: Add a solve, the stopwatch (its icon alone on a phone, always with its name for screen readers;
+   its word from 576 px, in the 340 px column only beside a label of up to 16 letters, never in Japanese), the menu. The main button
+   keeps its plus in every language; French takes two lines at 320 px. 44 px high, 48 px in the Android app. Large letters: the main
+   button takes two lines or three, its plus right before the first word (below 360 px it has the whole width, the two round ones
+   stand under it); the stopwatch stays the circle it is. The three times of everybody then stand under each other.
 8. **The chips**: Insights, "9 photos", the tips and questions, Details. A chip opens its panel right below or leads to a
    page. One line that scrolls sideways on a phone (the edge that hides more fades), wrapping from 768 px. The words of the Q&A chip:
    `home-feed/phase-5-puzzle-qa.md` "The chip".

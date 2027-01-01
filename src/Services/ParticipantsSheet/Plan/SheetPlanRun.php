@@ -168,6 +168,7 @@ final class SheetPlanRun
      * @param array<string, Request> $requests link requests of the event: every pending one and every one the changes name
      * @param null|RegistrationAnswersOfEvent $ownAnswers read only when a change is an answer to one of the organiser's own questions
      * @param array<string, list<string>> $waitsIn participant id => rounds they wait for, read with the answers where people choose their rounds
+     * @param array<string, true> $roundsOfWholeTeams where a pair or team registered as a whole keeps its size, read only when a change is one
      * @param array<string, ParticipantsSheetTeamWish> $askedFor read only when a change is a yes or no to one of them
      */
     public function __construct(
@@ -179,6 +180,7 @@ final class SheetPlanRun
         array $requests = [],
         private readonly null|RegistrationAnswersOfEvent $ownAnswers = null,
         private readonly array $waitsIn = [],
+        private readonly array $roundsOfWholeTeams = [],
         private readonly array $askedFor = [],
     ) {
         $this->requests = $requests;
@@ -1351,6 +1353,10 @@ final class SheetPlanRun
 
         if ($round['teamSize'] !== $change->from) {
             return $this->outcome($change, $index, SheetChangeStatus::Conflict, 'changed_meanwhile');
+        }
+
+        if (isset($this->roundsOfWholeTeams[$roundId])) {
+            return $this->refused($change, $index, 'whole_teams_registered', ['round' => $round['name']]);
         }
 
         $round['teamSize'] = $to;

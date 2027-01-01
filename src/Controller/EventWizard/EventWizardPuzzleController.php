@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Exceptions\RevealMomentAlreadyPassed;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleAlreadyRevealed;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleFormatRefused;
 use SpeedPuzzling\Web\Exceptions\RoundStopwatchAlreadyStarted;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\FormData\CompetitionRoundFormData;
 use SpeedPuzzling\Web\FormData\EventWizardPuzzleFormData;
 use SpeedPuzzling\Web\FormType\EventWizardPuzzleFormType;
@@ -374,7 +375,7 @@ final class EventWizardPuzzleController extends AbstractController
             return true;
         }
 
-        $online = EventWizardRefusal::find($failure, OnlineTimingInUse::class);
+        $online = EventWizardRefusal::find($failure, OnlineTimingInUse::class) ?? EventWizardRefusal::find($failure, WholeTeamsRegistered::class);
         if ($online !== null) {
             $form->get('category')->addError(new FormError($this->translator->trans($online->translationKey(), $online->translationParameters())));
 

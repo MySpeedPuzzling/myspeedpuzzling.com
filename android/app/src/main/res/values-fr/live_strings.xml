@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_tile_stopwatch">Lancer le chrono</string>
+    <string name="live_channel_stopwatch">Chronomètre en cours</string>
+    <string name="live_channel_stopwatch_description">Votre chronomètre en cours sur l\'écran de verrouillage, sans son</string>
+    <string name="live_channel_round">Mes compétitions</string>
+    <string name="live_channel_round_description">Votre table, le compte à rebours et le temps restant sur l\'écran de verrouillage, sans son</string>
+</resources>

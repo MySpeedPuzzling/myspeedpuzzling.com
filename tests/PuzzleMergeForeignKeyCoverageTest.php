@@ -44,6 +44,7 @@ final class PuzzleMergeForeignKeyCoverageTest extends KernelTestCase
         'puzzle_box_separation_item.puzzle_id' => 'moved onto the survivor (PuzzleBoxSeparationItem::puzzleMergedInto()), one in the same answer given up; the revert brings both back',
         'puzzle_picture.puzzle_id' => 'moved onto the survivor (MergedPuzzlePictures): its box picture stays the survivor\'s own, a merged one becomes a further picture, or the box when there was none; over the limit the row goes and stays whole as puzzlePictures.givenUp in the audit, the revert brings all of them back (docs/features/puzzle-pictures.md)',
         'puzzle_qa_entry.puzzle_id' => 'moved onto the survivor (bulk; the questions and tips recorded as puzzleQaEntries in the audit first, the revert moves them back by id and every answer follows its question - docs/features/home-feed/phase-5-puzzle-qa.md)',
+        'puzzle_chess_game.puzzle_id' => 'moved onto the survivor (PuzzleChessGame::puzzleMergedInto()), no unique key to clash on; recorded as puzzleChessGames in the audit, the revert moves them back',
         'puzzle_change_request.puzzle_id' => 'moved onto the survivor (PuzzleChangeRequest::puzzleMergedInto()), then closed when already applied',
         'puzzle_difficulty.puzzle_id' => 'deleted with the puzzle - recomputed for the survivor by the insights batch',
         'puzzle_difficulty_estimate.puzzle_id' => 'deleted with the puzzle - an estimate of its picture; the survivor keeps its own (stale when it takes the merged puzzle\'s image, so the next derive run estimates it again)',

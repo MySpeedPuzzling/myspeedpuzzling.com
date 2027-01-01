@@ -182,10 +182,10 @@ final class StopwatchControllerTest extends WebTestCase
         // Another puzzle's stopwatch, too - the running one is for no puzzle
         $crawler = $browser->request('GET', '/en/puzzle-stopwatch/' . PuzzleFixture::PUZZLE_500_02);
         $this->assertResponseIsSuccessful();
-        // Before Start the puzzle is in the same block (its picture, its name), "Change" comes once the stopwatch exists
+        // Before Start the puzzle is in the same block (its picture, its name) and can be changed
         $header = $crawler->filter('[data-stopwatch-target="header"]');
         self::assertCount(1, $header->filter('img.stopwatch-puzzle-thumb'));
-        self::assertStringContainsString('d-none', (string) $crawler->filter('[data-stopwatch-target="puzzleChange"]')->attr('class'));
+        self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-stopwatch-target="puzzleChange"]')->attr('class'));
 
         // The Android app: the picker is Material's full-screen dialog (× first in its bar), and the words say "phone"
         $crawler = $browser->request('GET', '/en/stopwatch?new=1', server: [

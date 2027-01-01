@@ -103,6 +103,7 @@ readonly final class MessagingSettingsForms
                 $meant('notifyWishlistOffers') ? $data->notifyWishlistOffers : null,
                 $meant('notifyMonthReady') ? $data->notifyMonthReady : null,
                 $meant('notifyYearAgo') ? $data->notifyYearAgo : null,
+                $meant('allowStopwatchInvitations') ? $data->allowStopwatchInvitations : null,
             ),
         );
     }

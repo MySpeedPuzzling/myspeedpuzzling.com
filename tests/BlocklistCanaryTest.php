@@ -1043,17 +1043,24 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString(self::BLOCKER_NAME, (string) $browser->getResponse()->getContent(), 'No canary: the chooser does not list the pair.');
 
         $this->block();
+        $withoutThePair = static function (string $case) use ($browser, $pages, $teamId): void {
+            foreach ($pages as [$url, $server, $part]) {
+                $crawler = $browser->request('GET', $url, server: $server);
+                self::assertResponseIsSuccessful("{$case}: {$url}");
+                $content = $part === null
+                    ? (string) $browser->getResponse()->getContent()
+                    : implode('', $crawler->filter($part)->each(static fn (Crawler $node): string => $node->outerHtml()));
+                self::assertStringNotContainsString(self::BLOCKER_NAME, $content, "{$case}: {$url}");
+                self::assertStringNotContainsString(self::BLOCKER, $content, "{$case}: {$url}");
+                self::assertStringNotContainsString($teamId, $content, "{$case}: {$url}");
+            }
+        };
+        $withoutThePair('solved together before');
 
-        foreach ($pages as [$url, $server, $part]) {
-            $crawler = $browser->request('GET', $url, server: $server);
-            self::assertResponseIsSuccessful($url);
-            $content = $part === null
-                ? (string) $browser->getResponse()->getContent()
-                : implode('', $crawler->filter($part)->each(static fn (Crawler $node): string => $node->outerHtml()));
-            self::assertStringNotContainsString(self::BLOCKER_NAME, $content, $url);
-            self::assertStringNotContainsString(self::BLOCKER, $content, $url);
-            self::assertStringNotContainsString($teamId, $content, $url);
-        }
+        // The same pair put together ahead, nothing solved yet
+        $database->executeStatement('DELETE FROM puzzle_solving_time WHERE puzzling_team_id = :team', ['team' => $teamId]);
+        $database->executeStatement('UPDATE puzzling_team SET prepared_by_id = :viewer WHERE id = :team', ['viewer' => self::BLOCKED, 'team' => $teamId]);
+        $withoutThePair('put together ahead');
     }
 
     /**
@@ -4907,6 +4914,42 @@ final class BlocklistCanaryTest extends WebTestCase
 
             TestingLogin::asPlayer($browser, self::BLOCKED);
             self::assertStringNotContainsString('another puzzler', $this->othersOnTheirPace($browser, $id));
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * "Eva wants to puzzle with you" (docs "The invitation"): a block after it went out takes the line in the bell and the row on the
+     * shelf away, whoever of the two made it
+     */
+    public function testAnInvitationOfABlockedPlayerIsGone(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $database = self::getContainer()->get(Connection::class);
+
+            foreach ([[self::BLOCKED, self::BLOCKER], [self::BLOCKER, self::BLOCKED]] as [$owner, $invited]) {
+                $database->executeStatement('DELETE FROM user_block');
+                $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => $invited]);
+                self::assertIsString($code);
+                $this->stopwatchToJoin($owner, ['#' . $code]);
+                $this->sendInvitations();
+                TestingLogin::asPlayer($browser, $invited);
+
+                foreach (['/en/notifications' => 'stopwatch-invitation-notification', '/en/stopwatch?new=1' => 'stopwatch-invitation'] as $address => $mark) {
+                    self::assertCount(1, $browser->request('GET', $address)->filter('[data-testid="' . $mark . '"]'), "{$address}: not there before the block - no canary.");
+                }
+
+                $this->block();
+
+                foreach (['/en/notifications' => 'stopwatch-invitation-notification', '/en/stopwatch?new=1' => 'stopwatch-invitation'] as $address => $mark) {
+                    self::assertCount(0, $browser->request('GET', $address)->filter('[data-testid="' . $mark . '"]'), $address);
+                }
+            }
         } finally {
             $this->restoreFeatureFlagEnv();
         }

@@ -129,7 +129,8 @@ export const LEAVE_AGAIN_MS = 2000;
 
 const PARTICIPANT_IDENTITY = /^p:([0-9a-z]+)$/i;
 const HOST_IDENTITY = /^h:([0-9a-z]+)$/i;
-const VIEWER_IDENTITY = /^s:([0-9a-z]+)$/i;
+// `l:` = a participant who only listens: hidden like a viewer, so only their own page ever reads it
+const VIEWER_IDENTITY = /^[sl]:([0-9a-z]+)$/i;
 
 const KINDS = ['video', 'audio', 'screen'];
 const SOURCE_OF_KIND = { video: SOURCE_CAMERA, audio: SOURCE_MICROPHONE, screen: SOURCE_SCREEN_SHARE };

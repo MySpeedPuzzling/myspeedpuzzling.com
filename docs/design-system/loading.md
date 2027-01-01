@@ -18,6 +18,10 @@ again" at once. In code: `_loading.html.twig` + `loading_place_controller.js`; t
 - A page from the cache and Back show the content, not the shapes.
 - A list somebody filters or sorts keeps its old rows; after the same second they fade to half until the answer is there. No wheel,
   and what is above the list stays as it is. In code: `ls-list` around the rows and their number.
+- **A list that becomes another one** (a chip, a type, a part of a league, another search) and does not load: the words take the place of
+  the rows, what was chosen stays chosen, and "Try again" asks for that. Rows of one choice never stand under another. Where the rows are
+  right (one more look at the same list) they stay and a floating message says it. In code: `askForPart()` of `assets/ask_for_part.js`
+  for a script's own request; a Turbo frame gets `data-says-lost` (`assets/frame_lost.js`), with a selector of the choice inside it that stays.
 - A picture editor (result, month) shows the picture's own place in grey, in its format; a picture that is drawn already stays and fades while the
   next one comes. The little square of a photo somebody just added is grey at once: it answers their tap.
 - The one wheel that stays is the scanner's while the camera opens: what is coming has no shape (`TurningWheelGuardTest`).

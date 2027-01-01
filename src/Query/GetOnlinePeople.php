@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
@@ -21,11 +22,13 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  *   rounds' clocks), `filmingUntilMs` (they are recording such a solve now) and `recordedRoundStartedAt` (when the last
  *   round started that they had recorded, its result official or not), `recordedRounds` (which rounds those are) and
  *   `filmedFromMs` (when they last began to record one) - for AdvanceCamera and LoungeAccess (venue-parts.md §7).
+ *   `calls` (round id => their answer about being seen while they puzzle, OnlineCallsAnswers) is never sent either, but for
+ *   the viewer's own.
  * - relationsOf(): whom a player blocks and which private players let them see their profile - of the player a personal
  *   link belongs to, never of the request's session, so neither HiddenPlayers nor PrivateProfileAccess itself.
  *
  * @phpstan-type OnlineAheadRow array{round: string, name: string, event: null|string, status: string, started: bool, code_made_at: int, planned_at: null|int, stopwatch: null|string, stopwatch_started_at: null|int, stopwatch_stopped_at: null|int, minutes: null|int}
- * @phpstan-type OnlinePersonRow array{id: string, name: string, nameHidden: bool, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>, rounds: list<string>, ahead: list<OnlineAheadRow>, filmingUntilMs: null|int, recordedRoundStartedAt: null|int, recordedRounds: list<string>, filmedFromMs: null|int}
+ * @phpstan-type OnlinePersonRow array{id: string, name: string, nameHidden: bool, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>, rounds: list<string>, ahead: list<OnlineAheadRow>, filmingUntilMs: null|int, recordedRoundStartedAt: null|int, recordedRounds: list<string>, filmedFromMs: null|int, calls: array<array-key, string>}
  * @phpstan-type OnlineHostRow array{publicId: string, playerId: string, playerCode: string, playerName: null|string, isPrivate: bool}
  * @phpstan-type OnlineDirectory array{people: list<OnlinePersonRow>, hosts: list<OnlineHostRow>}
  */
@@ -42,18 +45,19 @@ readonly final class GetOnlinePeople
     /**
      * @return OnlineDirectory
      */
-    public function directory(string $competitionId): array
+    public function directory(string $competitionId, DateTimeImmutable $now): array
     {
         $isPublic = PrivateProfileAccess::sqlPublicByOwnSetting('player');
         $going = CompetitionParticipantGoing::sql('cp');
         $nameHidden = GetPublicParticipantNames::sqlIsHidden('cp');
         $solvers = OnlineAdvanceSolvers::sql("run.status <> 'dropped' AND (person.competition_id = :competitionId OR person.player_id IN (SELECT player_id FROM competition_participant WHERE competition_id = :competitionId))");
         $ahead = self::aheadSql('cp');
+        $calls = OnlineCallsAnswers::sql();
 
-        /** @var list<array{id: string, name: string, name_hidden: bool, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string, rounds: null|string, ahead: null|string, filming_until_ms: null|int, recorded_round_started_at: null|int, recorded_rounds: null|string, filmed_from_ms: null|int}> $rows */
+        /** @var list<array{id: string, name: string, name_hidden: bool, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string, rounds: null|string, ahead: null|string, filming_until_ms: null|int, recorded_round_started_at: null|int, recorded_rounds: null|string, filmed_from_ms: null|int, calls: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
-WITH solver AS MATERIALIZED ({$solvers})
+WITH solver AS MATERIALIZED ({$solvers}), calls AS MATERIALIZED ({$calls})
 SELECT
     cp.id,
     cp.name,
@@ -70,7 +74,7 @@ SELECT
         FROM (
             SELECT DISTINCT ON (member.day) member.day, member.custom_participant_id
             FROM live_video_member member
-            WHERE member.participant_id = cp.id AND member.day IS NOT NULL
+            WHERE member.participant_id = cp.id AND member.day IS NOT NULL AND member.role = 'puzzler'
             ORDER BY member.day, member.created_at
         ) numbered
     ) AS numbers,
@@ -97,13 +101,14 @@ SELECT
         FROM solver
         WHERE solver.started AND (solver.participant_id = cp.id OR solver.player_id = cp.player_id)
     ) AS recorded_rounds,
-    (SELECT MAX(solver.started_at_ms) FROM solver WHERE solver.participant_id = cp.id OR solver.player_id = cp.player_id) AS filmed_from_ms
+    (SELECT MAX(solver.started_at_ms) FROM solver WHERE solver.participant_id = cp.id OR solver.player_id = cp.player_id) AS filmed_from_ms,
+    (SELECT json_object_agg(calls.round_id, calls.answer ORDER BY calls.answer DESC) FROM calls WHERE calls.participant_id = cp.id) AS calls
 FROM competition_participant cp
 LEFT JOIN player ON player.id = cp.player_id
 WHERE cp.competition_id = :competitionId AND {$going}
 ORDER BY cp.id
 SQL,
-            ['competitionId' => $competitionId],
+            ['competitionId' => $competitionId, 'now' => $now->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s')],
         );
 
         /** @var list<array{public_id: string, player_id: string, player_code: string, player_name: null|string, is_public: bool}> $hosts */
@@ -138,6 +143,7 @@ SQL,
                 'recordedRoundStartedAt' => $row['recorded_round_started_at'],
                 'recordedRounds' => array_values(self::map($row['recorded_rounds'])),
                 'filmedFromMs' => $row['filmed_from_ms'],
+                'calls' => self::map($row['calls']),
             ], $rows),
             'hosts' => array_map(static fn (array $row): array => [
                 'publicId' => $row['public_id'],

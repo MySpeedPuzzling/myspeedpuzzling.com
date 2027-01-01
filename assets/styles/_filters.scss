@@ -376,19 +376,38 @@
     --#{$prefix}gutter-x: 2rem;
 }
 
-// A few pills only: on a computer the count and the order stand at the end of the search's line, the pills under both
+// On a computer the count and the order stand at the end of the first line, after the search or the period, and the pills have the
+// whole width under it: a few pills only, or more than fit beside them where the list stands beside a side column (the comparison)
+@mixin filter-pills-under {
+    flex-flow: row wrap;
+    align-items: center;
+
+    > .filter-row {
+        display: contents;
+
+        > .filter-bar {
+            flex: 1 0 100%;
+            order: 1;
+        }
+    }
+}
+
 .filter-place--short {
     @include media-breakpoint-up(lg) {
-        flex-flow: row wrap;
-        align-items: center;
+        @include filter-pills-under;
+    }
+}
 
-        > .filter-row {
-            display: contents;
+// Only until the screen is wide enough for all of them in one line. That line takes some of the empty room before the count: in Czech,
+// German and Spanish the last pill missed up to 12px
+.filter-place--short-lg {
+    @include media-breakpoint-only(lg) {
+        @include filter-pills-under;
+    }
 
-            > .filter-bar {
-                flex: 1 0 100%;
-                order: 1;
-            }
+    @include media-breakpoint-up(xl) {
+        > .filter-row > .filter-bar {
+            margin-right: -.875rem;
         }
     }
 }
@@ -821,6 +840,16 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
         font-size: .9375rem;
     }
 
+    // Large letters: where both do not fit side by side, the coral one over the whole width and "Clear all" in the middle under it
+    @include any-large-letters {
+        flex-wrap: wrap-reverse;
+        row-gap: .25rem;
+
+        .filter-clear {
+            margin-inline: auto;
+        }
+    }
+
     @media (max-width: 359.98px) {
         gap: .5rem;
 
@@ -927,14 +956,25 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
     }
 }
 
-// A long name takes a second line, but only once what is chosen is as short as it can be read
+// Where both do not fit, the name takes more lines, and only then what is chosen ends in "…". So much more than what is chosen that this
+// gives nothing before: half a pixel less and it would end in "…"
 .filter-line-name {
-    flex: 1 1 auto;
+    flex: 1 100000 auto;
+
+    // Two lines and no more: as narrow as the longer of them (_part.html.twig), or as its longest word
+    &::after {
+        display: block;
+        width: var(--two-lines, 0);
+        content: "";
+
+        @include any-large-letters {
+            display: none;
+        }
+    }
 }
 
 .filter-line-value {
-    // So much more than the name that the name gives nothing before: half a pixel less and it would wrap
-    flex: 0 100000 auto;
+    flex: 0 1 auto;
     min-width: 3rem;
     overflow: hidden;
     color: $text-soft;
@@ -1020,6 +1060,18 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
         font-size: .875rem;
         font-weight: $font-weight-medium;
         line-height: 1.2;
+
+        // Its words may need two lines: the pill is as high as they are, its corners stay those of one line
+        @include any-large-letters {
+            height: auto;
+            min-height: 36px;
+            padding-block: 4px;
+            border-radius: 22px;
+
+            &:has(> svg) {
+                text-align: left;
+            }
+        }
 
         // 44 px to the finger, over the gap between two lines (counted from inside the border)
         &::after {
@@ -1132,6 +1184,36 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
         // The Android app: 48 dp to touch, as the dates
         .platform-android & {
             height: 48px;
+        }
+    }
+}
+
+// Large letters: what is chosen stands whole under the name, as does the tag of a filter for members. The arrow stays at the end
+button.filter-line {
+    @include any-large-letters {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        row-gap: 0;
+        padding-block: .5rem;
+    }
+
+    > .filter-line-name + * {
+        @include any-large-letters {
+            grid-row: 2;
+            grid-column: 2;
+            justify-self: start;
+            max-width: 100%;
+            text-align: left;
+            white-space: normal;
+            overflow-wrap: break-word;
+        }
+    }
+
+    > .filter-line-arrow {
+        @include any-large-letters {
+            grid-row: 1 / span 2;
+            grid-column: 3;
+            margin-left: -.75rem; // the drawing has room of its own
         }
     }
 }
@@ -1263,6 +1345,46 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
 
     > .form-select:first-child {
         flex-basis: 100%;
+    }
+}
+
+// A number or one word: `--short` is its width at normal letters. In the apps only the words grow, so the field grows with them
+.filter-short-field {
+    max-width: calc(var(--short) * max(1, var(--letters, 1)));
+
+    &--fixed {
+        width: calc(var(--short) * max(1, var(--letters, 1)));
+        max-width: none;
+    }
+
+    // As wide as its longest choice
+    &.form-select {
+        width: auto;
+        min-width: var(--short);
+        max-width: 100%;
+
+        @include any-large-letters {
+            min-width: auto;
+        }
+    }
+}
+
+// Words and such a field in one line: with large letters the words go above and below it instead of pressing it together
+.filter-short-row {
+    @include any-large-letters {
+        flex-wrap: wrap;
+
+        .filter-short-field {
+            flex: none;
+        }
+    }
+
+    // From and to stay side by side
+    &--two .filter-short-field {
+        @include any-large-letters {
+            width: calc(50% - 18px);
+            padding-inline: 10px;
+        }
     }
 }
 

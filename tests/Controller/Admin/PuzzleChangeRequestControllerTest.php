@@ -70,6 +70,27 @@ final class PuzzleChangeRequestControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-role="merge-traps"]');
     }
 
+    public function testManyMorePiecesForASolvedPuzzleMayMeanItIsOneBag(): void
+    {
+        $browser = $this->signedInAdmin();
+        $warning = '[data-role="maybe-one-bag"]';
+        $twice = $this->proposeForPuzzle1(PlayerFixture::PLAYER_WITH_STRIPE, 'Puzzle 1', '4005555011897', 1000);
+        $more = $this->proposeForPuzzle1(PlayerFixture::PLAYER_REGULAR, 'Puzzle 1', '4005555011897', 1001);
+
+        $browser->request('GET', '/admin/puzzle-change-requests/' . $twice);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists($warning);
+
+        $browser->request('GET', '/admin/puzzle-change-requests/' . $more);
+        self::assertSelectorTextContains($warning, 'This may be one bag of a bigger puzzle. Look at the picture first.');
+
+        // Nobody solved it: a wrong number is only a wrong number
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_statistics SET solved_times_count = 0 WHERE puzzle_id = :id', ['id' => PuzzleFixture::PUZZLE_500_01]);
+        $browser->request('GET', '/admin/puzzle-change-requests/' . $more);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists($warning);
+    }
+
     public function testListIsNotAccessibleByAnonymous(): void
     {
         $browser = self::createClient();

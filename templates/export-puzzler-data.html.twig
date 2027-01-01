@@ -83,6 +83,9 @@
                         <li><i class="bi bi-check me-2 text-success"></i>{{ 'export.data.player_rank'|trans }}</li>
                         <li><i class="bi bi-check me-2 text-success"></i>{{ 'export.data.puzzle_total_solved'|trans }}</li>
                         <li><i class="bi bi-check me-2 text-success"></i>{{ 'export.data.msp_rating'|trans }}</li>
+                        {% if has_puzzle_chess_games %}
+                            <li data-testid="export-puzzle-chess"><i class="bi bi-check me-2 text-success"></i>{{ 'export.data.puzzle_chess'|trans }}</li>
+                        {% endif %}
                         <li><i class="bi bi-check me-2 text-success"></i>{{ 'my_fields.export_line'|trans }}</li>
                     </ul>
                 </div>

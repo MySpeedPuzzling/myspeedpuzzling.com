@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\StopwatchesToJoin;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -23,9 +24,11 @@ use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
  */
 final class JoinStopwatchControllerTest extends WebTestCase
 {
+    use OneThingPageAssertions;
     use OverridesFeatureFlagEnv;
     use StopwatchesToJoin;
 
+    private const string BACK = 'after it this address sends the person on, and Back must not lead there';
     private const string TOKEN = '0123456789abcdef0123456789abcdef';
 
     protected function tearDown(): void
@@ -97,6 +100,7 @@ final class JoinStopwatchControllerTest extends WebTestCase
         self::assertResponseRedirects('/s/' . $code, 303);
         self::assertSame(1, $this->onTheList($id));
 
+        self::assertSame(['replace'], $view->filter('form')->extract(['data-turbo-action']), self::BACK);
         $this->send($browser, (string) $view->filter('form')->attr('action'));
         self::assertResponseRedirects('/en/stopwatch/' . $id, 303);
         self::assertSame(2, $this->onTheList($id));
@@ -105,15 +109,24 @@ final class JoinStopwatchControllerTest extends WebTestCase
         self::assertStringContainsString('You are in. John Doe starts for everybody.', $waiting->text());
         self::assertStringContainsString('3 at the table', $waiting->text());
         self::assertSame($id, $waiting->attr('data-stopwatch-waiting-id-value'));
+        self::assertSame(['replace'], $waiting->filter('form')->extract(['data-turbo-action']), self::BACK);
+        self::assertSame(
+            ['turbo:submit-start->stopwatch-waiting#leaves turbo:submit-end->stopwatch-waiting#stays'],
+            $waiting->filter('form')->extract(['data-action']),
+            'from this tap on the page asks nothing (StopwatchWaitingScriptTest)',
+        );
 
-        // The same code scanned again, and by the owner: the stopwatch itself
-        $browser->request('GET', '/s/' . $code);
-        self::assertResponseRedirects('/en/stopwatch/' . $id);
+        // The code once more, or Back to its page: it stands still and has a way on, instead of sending them there again
+        $already = $browser->request('GET', '/s/' . $code);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSaysOneThing($already, 'stopwatch-joined-already', 'You are in already', '/en/stopwatch/' . $id);
+        self::assertStringNotContainsString('John Doe', $already->filter('.one-thing')->text());
 
         $this->send($browser, (string) $waiting->filter('form')->attr('action'));
         self::assertResponseRedirects('/en/stopwatch', 303);
         self::assertSame(1, $this->onTheList($id));
 
+        // The owner's own code: their stopwatch
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $browser->request('GET', '/s/' . $code);
         self::assertResponseRedirects('/en/stopwatch/' . $id);
@@ -133,6 +146,7 @@ final class JoinStopwatchControllerTest extends WebTestCase
 
         $view = $browser->request('GET', '/en/stopwatch/' . $id)->filter('[data-testid="stopwatch-join"]');
         self::assertSame(['/en/stopwatch-join/' . $id, '/en/stopwatch-leave/' . $id], $view->filter('form')->extract(['action']));
+        self::assertSame(['replace', 'replace'], $view->filter('form')->extract(['data-turbo-action']), self::BACK);
         $noPuzzle = $view->filter('.stopwatch-header')->html();
         self::assertStringContainsString('Stopwatch ·', $noPuzzle);
 
@@ -189,6 +203,28 @@ final class JoinStopwatchControllerTest extends WebTestCase
 
         $this->send($browser, '/s/' . $code);
         self::assertResponseRedirects('/s/' . $code, 303);
+    }
+
+    /**
+     * The Android app before 1.6.0 leaves the code to the browser, where its sign-in does not count
+     */
+    public function testOnlyABrowserOnAndroidSaysThatTheAppsSignInDoesNotCount(): void
+    {
+        $browser = $this->browser();
+        [, $code] = $this->stopwatchToJoin(PlayerFixture::PLAYER_REGULAR);
+
+        foreach (
+            [
+                'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36' => true,
+                'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' => false,
+                'MySpeedPuzzling Android/1.6.0; Hotwire Native Android; Turbo Native Android; Mozilla/5.0 (Linux; Android 16; Pixel 8; wv)' => false,
+                'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' => false,
+            ] as $userAgent => $isSaid
+        ) {
+            $page = $browser->request('GET', '/s/' . $code, server: ['HTTP_USER_AGENT' => $userAgent])->filter('[data-testid="stopwatch-join-signed-out"]');
+            self::assertSame($isSaid, str_contains($page->text(), 'Using our app already?'), $userAgent);
+            self::assertTrue($browser->getResponse()->headers->hasCacheControlDirective('no-store'), 'no cache gives it to another browser');
+        }
     }
 
     public function testAFullListSaysSo(): void
@@ -265,6 +301,22 @@ final class JoinStopwatchControllerTest extends WebTestCase
 
             self::assertStringContainsString('unread-count', $topics);
             self::assertSame($listens, str_contains(stripslashes($topics), '/stopwatches/' . $player), $player);
+        }
+    }
+
+    /**
+     * As it is without the variable: for everybody. The pages of online events stay as they are until 28 February 2027, not a topic more
+     */
+    public function testEverybodyListensExceptOnThePagesOfOnlineEvents(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['/en/stopwatch?new=1' => true, '/en/compete/' . str_repeat('0', 32) => false] as $address => $listens) {
+            $topics = (string) $browser->request('GET', $address)->filter('[data-mercure-hub-topics-value]')->attr('data-mercure-hub-topics-value');
+
+            self::assertStringContainsString('unread-count', $topics, $address);
+            self::assertSame($listens, str_contains($topics, 'stopwatches'), $address);
         }
     }
 

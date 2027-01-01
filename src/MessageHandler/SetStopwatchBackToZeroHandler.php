@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Services\StopwatchInvitations;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\Stopwatch;
 use SpeedPuzzling\Web\Exceptions\StopwatchAlreadyStarted;
@@ -25,6 +26,7 @@ readonly final class SetStopwatchBackToZeroHandler
         private PlayerRepository $playerRepository,
         private StopwatchRepository $stopwatchRepository,
         private StopwatchPersonRepository $stopwatchPersonRepository,
+        private StopwatchInvitations $stopwatchInvitations,
         private StopwatchNews $stopwatchNews,
         private StopwatchCommonStart $stopwatchCommonStart,
     ) {
@@ -70,6 +72,10 @@ readonly final class SetStopwatchBackToZeroHandler
 
         foreach ($everybody as $person) {
             $person->goesOnWith($new);
+        }
+
+        if ($everybody !== []) {
+            $this->stopwatchInvitations->goOnWith($old, $new);
         }
 
         if ($old->isShared()) {

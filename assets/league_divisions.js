@@ -43,6 +43,16 @@ export function followDivision(container) {
         return;
     }
 
+    showChosen(part, links, at);
+    const line = part.querySelector('[data-league-choice-line]');
+
+    if (line !== null) {
+        line.textContent = links[at].dataset.leagueChoiceSays;
+    }
+}
+
+/** The switch, or the button, the tick in its list and the arrows say that the link at this place is the chosen one */
+export function showChosen(part, links, at) {
     links.forEach((link, index) => {
         link.removeAttribute('aria-current');
 
@@ -57,17 +67,16 @@ export function followDivision(container) {
         }
     });
 
-    const button = part.querySelector('[data-league-choice-button]');
+    const button = part.querySelector('.lg-choice-button');
 
     if (button === null) {
         return;
     }
 
-    button.querySelector('[data-league-choice-line]').textContent = links[at].dataset.leagueChoiceSays;
-    button.querySelector('[data-league-choice-name]').textContent = links[at].querySelector('.action-list-words').textContent;
+    button.querySelector('b').textContent = links[at].querySelector('.action-list-words').textContent;
 
-    part.querySelectorAll('[data-league-choice-step]').forEach((arrow) => {
-        const next = links[at + Number(arrow.dataset.leagueChoiceStep)];
+    part.querySelectorAll('.lg-choice-step').forEach((arrow) => {
+        const next = links[at + Number(arrow.dataset.leagueChoiceStep ?? arrow.dataset.leaguePartStep)];
         arrow.setAttribute('href', (next ?? links[at]).getAttribute('href'));
         arrow.setAttribute('aria-disabled', next === undefined ? 'true' : 'false');
         arrow.classList.toggle('disabled', next === undefined);

@@ -163,6 +163,7 @@
                 </div>
                 {%~ if video is not null %}
                 {{ include('compete/_hosts_row.html.twig', {place: 'after'}, with_context = false) }}
+                {{ include('compete/_calls_line.html.twig', {broadcast_line: broadcast_line ?? false}, with_context = false) }}
                 {%~ endif %}
                 {{ include('compete/_panels.html.twig') }}
             </div>

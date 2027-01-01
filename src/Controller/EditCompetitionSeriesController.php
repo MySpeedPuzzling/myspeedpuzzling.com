@@ -7,11 +7,13 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Exceptions\CompetitionSlugTaken;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
 use SpeedPuzzling\Web\Exceptions\OrganizationNotManaged;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\FormData\CompetitionFormData;
 use SpeedPuzzling\Web\FormType\CompetitionFormType;
 use SpeedPuzzling\Web\Message\AssignEventToOrganization;
 use SpeedPuzzling\Web\Message\EditCompetitionSeries;
 use SpeedPuzzling\Web\Query\GetCompetitionSeries;
+use SpeedPuzzling\Web\Query\GetSeriesEditionIds;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
@@ -51,6 +53,7 @@ final class EditCompetitionSeriesController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly OrganizationSelectChoices $organizationSelectChoices,
         private readonly EventLogoInheritance $eventLogoInheritance,
+        private readonly GetSeriesEditionIds $getSeriesEditionIds,
     ) {
     }
 
@@ -151,6 +154,7 @@ final class EditCompetitionSeriesController extends AbstractController
                         eligibility: $data->eligibility,
                         schedule: $data->schedule,
                         eventTypes: EventTypes::of($data->eventTypes),
+                        editionsGoingOnline: $data->isOnline === true ? $this->getSeriesEditionIds->ofInPerson($seriesId) : [],
                         slug: $slug,
                         removeLogo: $form->has('removeLogo') && $data->removeLogo,
                     ));
@@ -182,7 +186,7 @@ final class EditCompetitionSeriesController extends AbstractController
                 } catch (CompetitionSlugTaken) {
                     // Taken by another save since the check above
                     $this->urlField->markTaken($form->get('slug'));
-                } catch (OnlineTimingInUse $inUse) {
+                } catch (OnlineTimingInUse | WholeTeamsRegistered $inUse) {
                     // An edition's round uses online timing - the series stays online (docs/features/online-competitions/)
                     $field = $form->has('isOnline') ? $form->get('isOnline') : $form;
                     $field->addError(new FormError($this->translator->trans($inUse->translationKey(), $inUse->translationParameters())));

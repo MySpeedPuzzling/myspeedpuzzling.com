@@ -39,6 +39,8 @@ readonly final class RoundRegistrant
         public bool $hasNoSpot = false,
         // The pair or team they are in or wait with, where one person registers the whole one - it is paid once for everybody
         public null|RegisteredTeam $team = null,
+        // Has a place by the organisers' hand, and the pair or team they registered themselves rests under it: they look after no other
+        public bool $hasTeamWaiting = false,
     ) {
         $paidWith = $payment ?? $team?->payment();
         $this->status = match (true) {

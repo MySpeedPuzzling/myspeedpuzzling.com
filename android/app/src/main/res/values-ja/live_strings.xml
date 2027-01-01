@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_tile_stopwatch">ストップウォッチ開始</string>
+    <string name="live_channel_stopwatch">計測中のストップウォッチ</string>
+    <string name="live_channel_stopwatch_description">計測中のストップウォッチをロック画面に音なしで表示します</string>
+    <string name="live_channel_round">参加中の大会</string>
+    <string name="live_channel_round_description">あなたのテーブル、カウントダウン、残り時間をロック画面に音なしで表示します</string>
+</resources>

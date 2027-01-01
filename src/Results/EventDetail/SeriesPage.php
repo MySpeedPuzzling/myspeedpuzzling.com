@@ -44,7 +44,7 @@ readonly final class SeriesPage
         // the filter bar and the past in month sections - a series with many sessions only
         public null|SeriesFilter $filter = null,
         public array $pastMonths = [],
-        // "Add my time" in the header (docs/features/events-page/high-frequency-series.md P27): unless every dated public
+        // "Add a solve" in the header (docs/features/events-page/high-frequency-series.md P27): unless every dated public
         // edition is still to come - also without editions or with undated ones only (H13)
         public bool $offersAddMyTime = false,
         public array $rowDetails = [],

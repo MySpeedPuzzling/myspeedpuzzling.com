@@ -45,6 +45,10 @@ readonly final class EditMessagingSettingsHandler
             $player->changeAllowDirectMessages($message->allowDirectMessages);
         }
 
+        if ($message->allowStopwatchInvitations !== null) {
+            $player->changeAllowStopwatchInvitations($message->allowStopwatchInvitations);
+        }
+
         if ($message->emailNotificationsEnabled !== null) {
             $player->changeEmailNotificationsEnabled($message->emailNotificationsEnabled);
         }

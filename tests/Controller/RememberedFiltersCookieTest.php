@@ -24,7 +24,7 @@ final class RememberedFiltersCookieTest extends WebTestCase
 
     /** list => address, what is kept */
     private const array LISTS = [
-        'results' => ['/en/player-results/' . PlayerFixture::PLAYER_WITH_STRIPE, 'sort=fastest'],
+        'results' => ['/en/player-results/' . PlayerFixture::PLAYER_WITH_STRIPE, 'sort=newest'],
         'marketplace' => ['/en/marketplace', 'listingType=sell'],
         'puzzles' => ['/en/puzzle', 'pieces=500'],
         'times' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, 'first_try=1'],

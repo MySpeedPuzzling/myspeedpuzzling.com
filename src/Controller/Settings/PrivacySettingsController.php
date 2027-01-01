@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Settings;
 
+use SpeedPuzzling\Web\Services\StopwatchTogether;
 use SpeedPuzzling\Web\FormData\PlayerVisibilityFormData;
 use SpeedPuzzling\Web\FormType\PlayerVisibilityFormType;
 use SpeedPuzzling\Web\Message\EditPlayerVisibility;
@@ -43,6 +44,7 @@ final class PrivacySettingsController extends AbstractController
         readonly private GetGallery $getGallery,
         readonly private GetOlderPrivateResultPhotos $getOlderPrivateResultPhotos,
         readonly private GetResultComments $getResultComments,
+        readonly private StopwatchTogether $stopwatchTogether,
     ) {
     }
 
@@ -76,12 +78,17 @@ final class PrivacySettingsController extends AbstractController
             return $this->saveVisibility($player, $visibility->isPrivate, $autosave);
         }
 
-        // "Messages from others" - the bell's and the e-mails' switches live on Notifications
-        $messagingForm = $this->messagingSettingsForms->create($player, ['allowDirectMessages'], 'messaging_settings_form');
+        // "Messages from others" and who may send an invitation - the bell's and the e-mails' switches live on Notifications
+        $messagingForm = $this->messagingSettingsForms->create(
+            $player,
+            $this->stopwatchTogether->isOn() ? ['allowDirectMessages', 'allowStopwatchInvitations'] : ['allowDirectMessages'],
+            'messaging_settings_form',
+        );
         $messagingForm->handleRequest($request);
 
         if ($messagingForm->isSubmitted() && $messagingForm->isValid()) {
-            $this->messagingSettingsForms->save($player, $messagingForm);
+            // A page that was open before a switch came does not send it, and that must not switch it off
+            $this->messagingSettingsForms->save($player, $messagingForm, SettingsAutosave::changedNames($request));
 
             return $this->saved($autosave);
         }

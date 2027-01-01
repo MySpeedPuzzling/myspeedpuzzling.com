@@ -12,11 +12,13 @@ use SpeedPuzzling\Web\Query\GetCompetitionStandings;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\CompetitionDisplayOverview;
+use SpeedPuzzling\Web\Results\CompetitionRoundForManagement;
 use SpeedPuzzling\Web\Results\EventWizardExtrasState;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSetUp;
 use SpeedPuzzling\Web\Value\DisplayKind;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 
 /**
@@ -112,6 +114,7 @@ readonly final class EventWizardExtras
             hasVenue: $isOnline && $this->onlineRoundSetUp->hasVenue($competition->organization ?? $competition->series?->organization),
             liveVideoAvailable: $this->liveVideoSettings->isAvailable(),
             onlineVideoOn: $firstOnlineRound !== null && $firstOnlineRound->videoEnabled && $this->liveVideoSettings->isAvailable(),
+            mayRegisterWholeTeams: $isOnline === false && array_any($rounds, static fn (CompetitionRoundForManagement $round): bool => $round->category !== RoundCategory::Solo),
         );
     }
 }

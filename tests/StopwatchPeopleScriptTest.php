@@ -35,6 +35,11 @@ final class StopwatchPeopleScriptTest extends TestCase
         ], $facts['team'], 'A team is ticked as long as everybody in it is');
 
         self::assertSame(['own' => [true, 'Add'], 'each' => [false, 'Show the code'], 'chosen' => [false, 'Add'], 'guest' => ['in the result', 'you stop']], $facts['kind']);
+        self::assertSame([
+            'account' => [false, 'Add and invite'],
+            'guestOnly' => [false, 'Show the code'],
+            'late' => [[true, 'Add'], [false, 'Add'], [false, 'Add and invite']],
+        ], $facts['invite']);
 
         // [what cannot be ticked, is "That is the maximum" still hidden]
         self::assertSame([
@@ -63,5 +68,17 @@ final class StopwatchPeopleScriptTest extends TestCase
             'written' => [false, 'Aunt Zoe is not added'],
             'filtered' => [true, true],
         ], $facts['send'], 'A name written and not added is not lost without a word');
+
+        // A press of the button: [was it stopped, is the red sentence there, is the field still written in]
+        self::assertSame([
+            'buttonsAside' => [true, false, false],
+            'enter' => [false, false, false],
+            'pressedLater' => [true, true, true],
+            'pressedWhileWriting' => [true, true, true],
+            'focusMovedToButton' => true,
+            // [a tap on a row keeps the keyboard until it is done, one beside it does not]
+            'row' => [true, false],
+            'chosen' => [['Aunt Zoe'], false],
+        ], $facts['phone'], 'On a phone the red sentence comes for a press of the button, not for a keyboard that goes');
     }
 }

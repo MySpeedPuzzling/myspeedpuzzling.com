@@ -4,6 +4,10 @@
     and the editor's script, which keeps the room free then, comes later: the lower row jumped up. The same question is asked here,
     in the first paint. A newer WebView says the height itself, only a moment later sometimes: it is left alone.
     The script goes on from there, for the keyboard and a turned phone (keepClearOfSystemBar() in result_picture/dom.js).
+
+    `grows: true` (the editors): the iPhone app opens an editor over its tab bar. The page is told of the strip at the bottom and gets
+    the room for it in different frames, now the one first, now the other, and everything above went up or down by 34 px and back.
+    For two seconds the room kept free is what the page has grown by, whatever it is told (`is-growing`, _result-picture.scss).
 #}
 {% if is_native_app() and is_android() %}
     <script>
@@ -13,7 +17,26 @@
 
             if (version && Number(version[1]) < 144 && !parseFloat(getComputedStyle(editor).paddingBottom)) {
                 editor.classList.add('is-over-bar');
+                // A window lies at the edge of the screen, not in the page's room (_window.scss). The next page has a body of its own
+                editor.closest('body')?.classList.add('windows-over-bar');
             }
+        })();
+    </script>
+{% elseif grows|default(false) and is_native_app() and is_ios() %}
+    <script>
+        (function () {
+            var editor = document.currentScript.parentElement;
+
+            if (parseFloat(getComputedStyle(editor).paddingBottom)) {
+                return;
+            }
+
+            editor.style.setProperty('--height-at-first', window.innerHeight + 'px');
+            editor.classList.add('is-growing');
+            setTimeout(function () {
+                editor.classList.remove('is-growing');
+                editor.style.removeProperty('--height-at-first');
+            }, 2000);
         })();
     </script>
 {% endif %}

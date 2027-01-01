@@ -37,4 +37,29 @@ readonly final class PlacesOfName
             static fn (NamePlace $place): bool => $place->isTheirs || in_array($place->reference(), $references, true),
         ));
     }
+
+    /**
+     * Exactly these places, nothing that goes without asking; null when one of them is not there (any more)
+     *
+     * @param list<string> $references
+     *
+     * @return null|list<NamePlace>
+     */
+    public function only(array $references): null|array
+    {
+        $chosen = array_values(array_filter($this->places, static fn (NamePlace $place): bool => in_array($place->reference(), $references, true)));
+
+        return count($chosen) === count(array_unique($references)) ? $chosen : null;
+    }
+
+    /**
+     * Another one as soon as a place is added, gone or written differently: what somebody agreed to is no longer what is there
+     */
+    public function fingerprint(): string
+    {
+        $places = array_map(static fn (NamePlace $place): string => $place->reference() . '|' . hash('sha256', $place->name), $this->places);
+        sort($places, SORT_STRING);
+
+        return substr(hash('sha256', implode("\n", $places)), 0, 32);
+    }
 }

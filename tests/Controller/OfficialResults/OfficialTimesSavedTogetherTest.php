@@ -68,7 +68,7 @@ final class OfficialTimesSavedTogetherTest extends WebTestCase
         self::assertCount(1, $answer->filter('#own-official-times[autoscroll] > [data-own-official-times-saved]:first-child'));
         self::assertSelectorTextContains('[data-own-official-times-saved] .is-done', '9 of your times are on your profile now.');
         self::assertSelectorTextContains('[data-own-official-times-saved] .is-waiting', '1 of your times could not be added. Please add it with its own button.');
-        self::assertSame('/en/player-results/' . self::ANNA, $answer->filter('[data-own-official-times-saved] a')->attr('href'));
+        self::assertSame('/en/player-results/' . self::ANNA . '?sort=newest', $answer->filter('[data-own-official-times-saved] a')->attr('href'));
         self::assertSame([1, 2, 3, 4, 6, 7, 8, 9, 10], self::weeks($answer, '[data-own-official-times-ticks]'), 'The saved ones stay where they stood.');
         self::assertCount(9, $answer->filter('[data-own-official-times-ticks] [data-official-on-profile]'));
         self::assertSame([5], self::weeks($answer, '[data-own-official-times-list]'));

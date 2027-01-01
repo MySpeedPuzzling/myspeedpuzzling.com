@@ -122,10 +122,10 @@ final class EditionDetailController extends AbstractController
         $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer?->playerId);
 
         // An edition of an unapproved or rejected series (or a rejected edition) is reachable at its URL,
-        // but it is not public: no index, no "Add my time" (the add-time picker would not offer it), no round results links
+        // but it is not public: no index, no "Add a solve" (the add-time picker would not offer it), no round results links
         $isPubliclyVisible = $this->isCompetitionPubliclyVisible->check($competitionId);
 
-        // "Add my time from this event" deep link: signed-in, the edition is publicly visible and it has
+        // "Add a solve from this event" deep link: signed-in, the edition is publicly visible and it has
         // already started.
         $canAddTime = $loggedPlayer !== null
             && $competitionEvent->startsAfter($now) === false

@@ -7,7 +7,9 @@
         members and the viewer is none - opens the members-only window. `line_above`: the first of another group
       - id (string)
 #}
-<div class="dropdown filter-sort">
+{# The wrapper has an id as the button has: "Clear all" comes and goes before it, and a Live component's answer then made a new wrapper and a
+   new list around the old button (dropdown_after_redraw.js) #}
+<div class="dropdown filter-sort" id="{{ id|default('sortingDropdown') }}-place">
     <button class="filter-sort-button" type="button" id="{{ id|default('sortingDropdown') }}" data-bs-toggle="dropdown" aria-expanded="false">
         <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
         <span class="visually-hidden">{{ 'sorting.sort_by'|trans }}:</span>

@@ -73,6 +73,26 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertSame('modal-frame', $crawler->filter('[data-testid="comparison-row"] .cmp-time')->first()->attr('data-turbo-frame'));
     }
 
+    /**
+     * A word that may have no room beside the numbers on a small phone: then they stand under the names (_comparison.scss).
+     * The parts of a name with a hyphen count one by one, it may break there.
+     */
+    public function testALongNameMayPutTheNumbersUnderTheNames(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $connection = self::getContainer()->get(Connection::class);
+
+        foreach (['Annabella-Magdalena Fox' => 0, 'Ada Wolfensberger' => 1] as $name => $expected) {
+            $connection->update('player', ['name' => $name], ['id' => PlayerFixture::PLAYER_ADMIN]);
+
+            $league = $browser->request('GET', '/en/compare?kind=solo')->filter('[data-testid="comparison-league"]');
+
+            self::assertStringContainsString($name, $league->text());
+            self::assertCount($expected, $league->filter('.cmp-league--long-name'), $name);
+        }
+    }
+
     public function testTheLineUpAddedToLastOpensAndTheSwitchCountsEveryKind(): void
     {
         $browser = self::createClient();

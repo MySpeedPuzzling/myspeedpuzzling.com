@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Value;
 
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Value\OnlineCallsWhilePuzzling;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
@@ -32,6 +34,8 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
             'seeEachOther' => false,
             'studio' => false,
             'unfinishedMeasure' => 'left',
+            // The camera only for the photos: the hosts can be heard all the same
+            'hall' => true,
         ], $settings->toArray());
         self::assertSame(substr(sha1((string) json_encode($settings->toArray())), 0, 12), $settings->hash());
         self::assertMatchesRegularExpression('/^[0-9a-f]{12}$/', $settings->hash());
@@ -95,17 +99,22 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
     }
 
     /**
-     * A simple-timer round's hall (venue-parts.md §3 "As built: A4"): `hall: true` only there - a camera round sends no
-     * such key, so its settings and hash stay exactly as they were
+     * The hall of a round without Live video (venue-parts.md §3 "As built: hosts are heard in every round"): a camera
+     * round's and a simple timer's alike say `hall: true` - told apart by `camera` alone, which is what the phone goes by
+     * (compete_video_basics.js onlyListens()). With Live video on there is no such key: those settings and their hash stay
+     * exactly as they were
      */
-    public function testASimpleTimerRoundTellsItsHall(): void
+    public function testARoundWithoutLiveVideoTellsItsHall(): void
     {
         $onlineRound = $this->onlineRound();
         $cameraRound = OnlineParticipantSettings::of($onlineRound)->toArray();
-        self::assertArrayNotHasKey('hall', $cameraRound);
+        self::assertTrue($cameraRound['hall'] ?? null);
+        self::assertArrayNotHasKey('camera', $cameraRound, 'missing = required');
+        self::assertTrue($onlineRound->puzzlersOnlyListen());
 
         self::change($onlineRound, ['videoEnabled' => true]);
         self::assertArrayNotHasKey('hall', OnlineParticipantSettings::of($onlineRound)->toArray(), 'the puzzle cameras\' hall is `video`');
+        self::assertFalse($onlineRound->puzzlersOnlyListen());
 
         $onlineRound->changeSettings(
             detectionMode: $onlineRound->detectionMode,
@@ -121,6 +130,46 @@ final class OnlineParticipantSettingsTest extends KernelTestCase
         self::assertFalse($simple['video']);
         self::assertTrue($simple['hall'] ?? null);
         self::assertSame('none', $simple['camera'] ?? null);
+        self::assertFalse($onlineRound->puzzlersOnlyListen(), 'its Lounge has microphones and cameras');
+    }
+
+    /**
+     * The others' cameras while people puzzle (call-while-puzzling.md): no key while nobody sees them, so no phone fetches
+     * anything at the deploy. Turned on, the value and since when - and it follows the switches it needs
+     */
+    public function testTheCamerasWhilePuzzlingAreToldOnlyWhenOn(): void
+    {
+        $onlineRound = $this->onlineRound();
+        $now = new DateTimeImmutable('2026-10-14 12:00:00.5 UTC');
+
+        $onlineRound->changeCallsWhilePuzzling(OnlineCallsWhilePuzzling::SecondScreen, $now);
+        self::assertSame(OnlineCallsWhilePuzzling::Nobody, $onlineRound->callsWhilePuzzling, 'nobody sees anybody in this round');
+
+        self::change($onlineRound, ['videoEnabled' => true, 'participantsSeeEachOther' => true]);
+        $before = $this->hash($onlineRound);
+        self::assertArrayNotHasKey('callsWhilePuzzling', OnlineParticipantSettings::of($onlineRound)->toArray());
+
+        $onlineRound->changeCallsWhilePuzzling(OnlineCallsWhilePuzzling::SecondScreen, $now);
+        $on = OnlineParticipantSettings::of($onlineRound)->toArray();
+        self::assertSame(['second_screen', 1_791_979_200_000], [$on['callsWhilePuzzling'] ?? null, $on['callsSinceMs'] ?? null], 'whole seconds, as stored');
+
+        // The same people are shown: nobody is asked again
+        $onlineRound->changeCallsWhilePuzzling(OnlineCallsWhilePuzzling::Everywhere, $now->modify('+5 minutes'));
+        self::assertSame($on['callsSinceMs'] ?? null, OnlineParticipantSettings::of($onlineRound)->toArray()['callsSinceMs'] ?? null);
+
+        // Off with one of the switches, and not back with it: whoever turns it on again asks anew
+        self::change($onlineRound, ['participantsSeeEachOther' => false]);
+        self::change($onlineRound, ['participantsSeeEachOther' => true]);
+        self::assertSame($before, $this->hash($onlineRound));
+        self::assertNull($onlineRound->callsWhilePuzzlingSince);
+
+        // Live video off: the phone only listens to the hosts, so nobody is asked about a camera it never shows
+        $onlineRound->changeCallsWhilePuzzling(OnlineCallsWhilePuzzling::SecondScreen, $now);
+        self::change($onlineRound, ['videoEnabled' => false]);
+        $listens = OnlineParticipantSettings::of($onlineRound)->toArray();
+        self::assertTrue($onlineRound->puzzlersOnlyListen());
+        self::assertSame([false, true], [$listens['video'], $listens['hall'] ?? null]);
+        self::assertArrayNotHasKey('callsWhilePuzzling', $listens);
     }
 
     public function testWhatNoPhoneUsesNeverChangesTheHash(): void

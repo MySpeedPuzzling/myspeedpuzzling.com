@@ -8,7 +8,8 @@
 //   together - one new-count ask (assets/refresh_coalesce.js);
 // - "Show more" tapped (`tapped`): the ring, a second tap asks nothing, the words after ten seconds or when it fails;
 // - another chip picked while the next page is on its way (`otherChip`): that request is dropped, the new list loads its own;
-// Input on stdin: {replaces?: list<string>, reducedMotion?: bool, scroll?: bool, failNext?: bool, silentNext?: bool, tapped?: 'comes'|'fails'|'silent', otherChip?: bool, shownAgain?: bool};
+// - a list that does not come (`lostList`): every question waits until the scenario answers it, so nothing is waited for by the clock;
+// Input on stdin: {lostList?: bool, replaces?: list<string>, reducedMotion?: bool, scroll?: bool, failNext?: bool, silentNext?: bool, tapped?: 'comes'|'fails'|'silent', otherChip?: bool, shownAgain?: bool};
 // prints facts as JSON.
 
 import { readFileSync } from 'node:fs';
@@ -51,8 +52,9 @@ const dom = new JSDOM('<!doctype html><html><head><style>.d-none { display: none
     + '<div class="hf-next" data-home-feed-target="next" data-url="/en/hub/feed?chip=all&cursor=C2&page=2" data-manual="false"><div class="hf-skeleton"></div><a class="visually-hidden-focusable" href="/en/hub/feed?chip=all&cursor=C2&page=2" data-action="home-feed#loadNext"><span class="show-more-words">Show more<span class="btn-ring show-more-ring d-none" data-show-more-wheel></span></span></a></div>'
     + '</div></div>'
     + '<a class="hf-chip" href="/en/hub?chip=photos" data-chip="photos" data-action="home-feed#switchChip">Photos</a>'
+    + '<a class="hf-chip is-selected" href="/en/hub" data-chip="all" data-action="home-feed#switchChip">All</a>'
     + '<button data-home-feed-target="pill" hidden><span data-home-feed-target="pillText"></span></button>'
-    + '</div><div id="toast-container" data-lost-view="This did not load." data-slow-text="This takes longer than usual." data-again-text="Try again"></div></body></html>', { url: 'https://msp.test/en/hub', pretendToBeVisual: true });
+    + '</div><div id="toast-container" data-lost-view="This did not load." data-slow-text="This takes longer than usual." data-again-text="Try again" data-lost-action="Check if it worked."></div><template id="floating-message-template"><div data-kind="trouble" class="floating-message"><p data-floating-message-text></p></div></template></body></html>', { url: 'https://msp.test/en/hub', pretendToBeVisual: true });
 const { window } = dom;
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'FormData', 'getComputedStyle']) {
     globalThis[name] = name === 'window' ? window : window[name];
@@ -85,8 +87,22 @@ window.scrollTo = (options) => scrolls.push(options.behavior);
 window.matchMedia = (query) => ({ matches: input.reducedMotion === true && query.includes('reduce') });
 
 const fetched = [];
+const asked = [];
 globalThis.fetch = async (url, { signal } = {}) => {
     fetched.push(String(url));
+
+    if (input.lostList === true) {
+        return new Promise((resolve, reject) => {
+            signal?.addEventListener('abort', () => reject(signal.reason));
+            asked.push({
+                url: new URL(String(url), 'https://msp.test'),
+                comes: (rows) => resolve({ ok: true, text: async () => rows, headers: { get: (name) => (name === 'X-Feed-Top' ? 'TOP9' : null) } }),
+                refused: (status) => resolve({ ok: false, status, text: async () => '<h1>Error</h1>', headers: { get: () => null } }),
+                lost: () => reject(new TypeError('Failed to fetch')),
+                breaks: () => resolve({ ok: true, text: async () => '', headers: { get: () => undefined.broken } }),
+            });
+        });
+    }
 
     // A next page of the infinite scroll: its cards and its own sentinel
     if (String(url).includes('cursor=')) {
@@ -231,6 +247,160 @@ if (input.scroll === true) {
 
     process.stdout.write(JSON.stringify(scrolled));
     process.exit(0);
+}
+
+if (input.lostList === true) {
+    const errors = [];
+    // The limit of an answer: over when the scenario says so
+    const limits = [];
+    const timer = globalThis.setTimeout;
+    globalThis.setTimeout = (callback, ms, ...more) => (ms === 15000 ? limits.push(callback) : timer(callback, ms, ...more));
+    process.on('unhandledRejection', (error) => errors.push(error.message));
+    // Every promise that can go on has gone on: no clock
+    const rest = async () => {
+        for (let turns = 0; turns < 10; turns += 1) {
+            await new Promise((resolve) => setImmediate(resolve));
+        }
+    };
+    const { document } = window;
+    const $ = (selector) => document.querySelector(selector);
+    const last = () => asked[asked.length - 1];
+    const tap = async (selector) => {
+        $(selector).click();
+        await rest();
+    };
+    const answer = async (question, how, ...what) => {
+        question[how](...what);
+        await rest();
+    };
+    const state = () => ({
+        rows: ids(),
+        words: $('[role="feed"] > .ls-words')?.textContent ?? null,
+        chip: $('.hf-chip.is-selected').dataset.chip,
+        said: [...document.querySelectorAll('#toast-container [data-floating-message-text]')].map((text) => text.textContent),
+        errors: errors.splice(0),
+        busy: $('[role="feed"]').getAttribute('aria-busy') === 'true' || $('[role="feed"]').classList.contains('is-dimmed'),
+    });
+    const quiet = () => $('#toast-container').replaceChildren();
+    const facts = {};
+    const photos = card('photo-1', 'a photo');
+
+    await tap('[data-chip="photos"]');
+    await answer(last(), 'lost');
+    facts.lost = { ...state(), address: window.location.search, watched: observed.length };
+
+    const before = asked.length;
+    controller.lastPollAt = 0;
+    await controller.poll();
+    facts.lost.polled = asked.length - before;
+
+    const line = $('.ls-words');
+    $('.ls-again').focus();
+    await tap('.ls-again');
+    facts.askedAgain = { ...state(), asked: [last().url.searchParams.get('chip')] };
+    await answer(last(), 'refused', 503);
+    facts.again503 = { ...state(), sameLine: $('.ls-words') === line, focus: document.activeElement.className };
+    await tap('.ls-again');
+    await answer(last(), 'comes', photos);
+    facts.comes = { ...state(), focus: document.activeElement.getAttribute('role') };
+
+    // The older question fails after the newer one was answered, and before it
+    await tap('[data-chip="all"]');
+    const older = last();
+    await tap('[data-chip="photos"]');
+    await answer(last(), 'comes', photos);
+    await answer(older, 'lost');
+    facts.olderFails = state();
+
+    // Its answer was on its way already when the next chip was tapped: nothing to stop any more
+    await tap('[data-chip="all"]');
+    last().refused(500);
+    $('[data-chip="photos"]').click();
+    await rest();
+    facts.olderRefused = state();
+    await answer(last(), 'comes', photos);
+
+    // Undo and the chip that is open already: the rows are right, they stay
+    await tap('[data-chip="photos"]');
+    await answer(last(), 'refused', 502);
+    facts.sameChip = state();
+    quiet();
+
+    controller.showPill(2, '2 new');
+    controller.showNew();
+    await rest();
+    await answer(last(), 'lost');
+    facts.pill = { ...state(), pill: !$('[data-home-feed-target="pill"]').hidden };
+    quiet();
+
+    // No answer at all: the pill, then a chip
+    controller.showNew();
+    await rest();
+    limits.pop()();
+    await rest();
+    facts.silentPill = { ...state(), pill: !$('[data-home-feed-target="pill"]').hidden };
+    quiet();
+    await tap('[data-chip="all"]');
+    limits.pop()();
+    await rest();
+    facts.silentChip = state();
+    await tap('[data-chip="photos"]');
+    await answer(last(), 'comes', photos);
+
+    // A card's menu and Undo without a connection, then with a server that is being changed
+    $('[data-controller="home-feed"]').insertAdjacentHTML('beforeend', '<form id="card" action="/fewer" method="post" data-action="submit->home-feed#cardAction"><button type="submit">Fewer</button></form>'
+        + '<div class="floating-message" id="message"><form id="undo" action="/undo" method="post" data-action="submit->home-feed#undo"><button type="submit">Undo</button></form></div>');
+    await rest();
+
+    for (const [name, how, ...what] of [['Lost', 'lost'], ['503', 'refused', 503]]) {
+        for (const form of ['card', 'undo']) {
+            const before = asked.length;
+            $(`#${form} button`).click();
+            await rest();
+            await answer(last(), how, ...what);
+            facts[form + name] = { ...state(), asked: asked.slice(before).map(({ url }) => url.pathname), works: !$(`#${form} button`).disabled, stays: $('#message') !== null };
+            quiet();
+        }
+    }
+
+    await tap('[data-chip="all"]');
+    await answer(last(), 'refused', 404);
+    facts.notFound = state();
+    await tap('[data-chip="photos"]');
+    await answer(last(), 'comes', photos);
+    await tap('[data-chip="all"]');
+    await answer(last(), 'breaks');
+    facts.scriptError = state();
+
+    // The page is left and comes back from Turbo's copy of it
+    const comesBack = async (isPreview = false) => {
+        const layout = $('[data-controller="home-feed"]');
+        const copy = layout.cloneNode(true);
+        document.documentElement.toggleAttribute('data-turbo-preview', isPreview);
+        const questions = asked.length;
+        layout.replaceWith(copy);
+        await rest();
+
+        return { ...state(), asked: asked.slice(questions).map(({ url }) => url.searchParams.get('chip')) };
+    };
+    await tap('[data-chip="photos"]');
+    await answer(last(), 'comes', photos);
+    facts.backToAGoodList = await comesBack();
+    await tap('[data-chip="all"]');
+    await answer(last(), 'lost');
+    facts.preview = await comesBack(true);
+    facts.backToTheWords = await comesBack();
+    await answer(last(), 'comes', card('all-1', 'everything'));
+    facts.backAndThere = state();
+    await tap('[data-chip="photos"]');
+    const left = last();
+    facts.backInBetween = await comesBack();
+    await answer(left, 'lost');
+    await answer(last(), 'comes', photos);
+    facts.backInBetweenThere = state();
+
+    process.stdout.write(JSON.stringify(facts), () => process.exit(0));
+    await new Promise(() => {});
 }
 
 if (input.shownAgain === true) {

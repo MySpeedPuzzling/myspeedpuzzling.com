@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use SpeedPuzzling\Web\Value\StopwatchKind;
+use SpeedPuzzling\Web\Services\StopwatchJoinRules;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -39,6 +41,7 @@ readonly final class GetNotifications
         private GetEventReminderFacts $getEventReminderFacts,
         private GetEventsOfPeopleNow $getEventsOfPeopleNow,
         private GetForgottenStopwatches $getForgottenStopwatches,
+        private GetStopwatchInvitations $getStopwatchInvitations,
         private GetToldWishlistOffers $getToldWishlistOffers,
         private GetYearAgoResults $getYearAgoResults,
     ) {
@@ -1503,9 +1506,9 @@ SELECT combined_notifications.*, page.position, page.fold, page.fold_size, page.
         NULL::json AS box_suggestion
     FROM page notification
     -- … and the one about the reader's unlisted puzzles: it has no target either, and nothing of them is read here
-    -- … the one about their running stopwatch, which withStopwatch() adds, offers of what they wish for (withWishlistOffers())
+    -- … the one about their running stopwatch or one they are invited to, which withStopwatch() adds, offers of what they wish for (withWishlistOffers())
     -- and their own result a year ago (withYearAgo())
-    WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound', 'StopwatchStillRunning', 'WishlistOffers', 'MonthReady', 'YearAgo')
+    WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound', 'StopwatchStillRunning', 'StopwatchTogether', 'WishlistOffers', 'MonthReady', 'YearAgo')
 
     UNION ALL
 
@@ -3713,7 +3716,7 @@ SQL;
             ->executeQuery($query, $parameters)
             ->fetchAllAssociative();
 
-        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withEventNow($this->withYearAgo($this->withWishlistOffers($this->withStopwatch($this->withReminderFacts($this->withPublicName($row))), $playerId), $playerId), $playerId)), $data);
+        return array_map(fn (array $row): PlayerNotification => PlayerNotification::fromDatabaseRow($this->withEventNow($this->withYearAgo($this->withWishlistOffers($this->withStopwatch($this->withReminderFacts($this->withPublicName($row)), $playerId), $playerId), $playerId), $playerId)), $data);
     }
 
     /**
@@ -3778,10 +3781,14 @@ SQL;
      *
      * @return array<string, mixed>
      */
-    private function withStopwatch(array $row): array
+    private function withStopwatch(array $row, string $playerId): array
     {
         if (($row['notification_type'] ?? null) === NotificationType::StopwatchStillRunning->value && is_string($row['notification_id'] ?? null)) {
             $row['stopwatch'] = $this->getForgottenStopwatches->ofNotification($row['notification_id']);
+        }
+
+        if (($row['notification_type'] ?? null) === NotificationType::StopwatchTogether->value && is_string($row['notification_id'] ?? null)) {
+            $row['stopwatch_invitation'] = $this->getStopwatchInvitations->ofNotification($row['notification_id'], $playerId);
         }
 
         return $row;
@@ -4044,6 +4051,7 @@ SQL;
      *   DraftVisibilityCoverageTest does not ask about this file any more: a new kind about an event decides here.
      *   Only TeammateLeft, SpotGiven, NamedAsTeammate, WholeTeamCancelled, WholeTeamHandedOver and the reminders ask at every reading too: the page they open is not found while it is hidden.
      * - The quiet notices: quietRowsShown().
+     * - StopwatchTogether: as long as the page it opens is there for the reader (StopwatchJoinRules), a block either way included.
      * Other types skip the subqueries - NamedAsTeammate leaves with a block between the two, and as TeammateLeft, SpotGiven, the reminders and EventChanged while its event is not public.
      *
      * The reader's own flags are read by `reader.id = :playerId` - every caller binds it and picks only that reader's
@@ -4057,6 +4065,8 @@ SQL;
         $applauderNotBlocked = HiddenPlayers::sqlExcludeBlockedBy('rr.player_id', ':playerId');
         $eventIsPublic = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $commentsForReader = self::commentsForReader('sc', 'spst');
+        $invitationIsThere = StopwatchJoinRules::sqlIsThereFor('invited', 'invited_to', ":now::timestamp - INTERVAL '" . StopwatchKind::HOURS_TO_JOIN . " hours'");
+        $invitationNoBlock = StopwatchJoinRules::sqlNoBlock('invited_to', ':playerId');
         // A reply row stays only while its reader may still open the result (a tracker gone private, an allow list
         // changed, a block since) - the row quotes the reply and names the puzzle
         $resultOpenToReader = PrivateProfileAccess::sqlResultOpenTo('spst', 'notification.player_id');
@@ -4152,6 +4162,12 @@ SQL;
         INNER JOIN competition c ON c.id = about_them.competition_id
         LEFT JOIN competition_series cs ON cs.id = c.series_id
         WHERE about_them.id = notification.target_competition_participant_id AND {$eventIsPublic}
+    ))
+    AND (notification.type <> 'StopwatchTogether' OR EXISTS (
+        SELECT 1
+        FROM stopwatch invited_to
+        INNER JOIN stopwatch_person invited ON invited.stopwatch_id = invited_to.id AND invited.player_id = :playerId AND invited.gone_at IS NULL
+        WHERE invited_to.id = notification.target_stopwatch_id AND {$invitationIsThere} AND {$invitationNoBlock}
     ))
 SQL;
     }

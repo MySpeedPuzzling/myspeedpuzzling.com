@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -399,6 +400,62 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
 
         $browser->submitForm('Save settings', ['online_round_settings_form[asksReady]' => true]);
         self::assertTrue($asks());
+    }
+
+    /**
+     * Cameras while people puzzle (call-while-puzzling.md): offered only where the installation has it on
+     * (ONLINE_CALLS_WHILE_PUZZLING), kept by a save of a page without it; everybody is asked before the start, so once the
+     * round has one only what shows no more can be chosen - nobody at any time
+     */
+    public function testTheCamerasWhilePuzzlingAreOfferedOnlyWhereSwitchedOnAndNeverMoreAfterTheStart(): void
+    {
+        $field = 'online_round_settings_form[callsWhilePuzzling]';
+        $stored = fn (Connection $connection): mixed => $connection->fetchOne('SELECT calls_while_puzzling FROM online_round WHERE round_id = :id', ['id' => self::ROUND]);
+        $choices = static fn (Crawler $crawler): array => $crawler->filter('input[name="' . $field . '"]')->extract(['value']);
+
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $connection = $this->connection($browser);
+        self::turnRoundVideoOn($connection, seeEachOther: true);
+        $connection->executeStatement("UPDATE online_round SET calls_while_puzzling = 'second_screen', calls_while_puzzling_since = '2026-10-14 11:00:00' WHERE round_id = :id", ['id' => self::ROUND]);
+        self::assertSame([], $choices($browser->request('GET', self::url(self::ROUND))), 'switched off: nowhere to be seen');
+        $browser->submitForm('Save settings', ['online_round_settings_form[asksReady]' => false]);
+        self::assertResponseRedirects(self::url(self::ROUND), 303);
+        self::assertSame('second_screen', $stored($connection), 'kept');
+
+        $before = $_ENV['ONLINE_CALLS_WHILE_PUZZLING'] ?? null;
+        $_ENV['ONLINE_CALLS_WHILE_PUZZLING'] = $_SERVER['ONLINE_CALLS_WHILE_PUZZLING'] = '1';
+
+        try {
+            self::ensureKernelShutdown();
+            $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+            $connection = $this->connection($browser);
+            self::assertSame(['nobody', 'second_screen', 'everywhere'], $choices($browser->request('GET', self::url(self::ROUND))));
+            $browser->submitForm('Save settings', [$field => 'everywhere']);
+            self::assertResponseRedirects(self::url(self::ROUND), 303);
+            self::assertSame('everywhere', $stored($connection));
+            $browser->request('GET', self::url(self::ROUND));
+            $browser->submitForm('Save settings', [$field => 'second_screen']);
+
+            // A page from before the start asks for more: refused, nothing stored
+            $form = $browser->request('GET', self::url(self::ROUND))->selectButton('Save settings')->form();
+            self::setStopwatch($connection, 'running', '2026-10-14 11:50:00');
+            $form->setValues([$field => 'everywhere']);
+            $crawler = $browser->submit($form);
+            self::assertResponseStatusCodeSame(422);
+            self::assertStringContainsString('the puzzlers were asked before it', $crawler->filter('#setting-video .invalid-feedback')->text());
+            self::assertSame('second_screen', $stored($connection));
+
+            self::assertSame(['nobody', 'second_screen'], $choices($browser->request('GET', self::url(self::ROUND))));
+            $browser->submitForm('Save settings', [$field => 'nobody']);
+            self::assertResponseRedirects(self::url(self::ROUND), 303);
+            self::assertSame('nobody', $stored($connection));
+        } finally {
+            if ($before === null) {
+                unset($_ENV['ONLINE_CALLS_WHILE_PUZZLING'], $_SERVER['ONLINE_CALLS_WHILE_PUZZLING']);
+            } else {
+                $_ENV['ONLINE_CALLS_WHILE_PUZZLING'] = $_SERVER['ONLINE_CALLS_WHILE_PUZZLING'] = $before;
+            }
+        }
     }
 
     /**

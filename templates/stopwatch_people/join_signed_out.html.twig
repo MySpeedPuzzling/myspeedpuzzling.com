@@ -1,4 +1,5 @@
-{# A good code, opened by nobody signed in: it names nobody and no puzzle. return: the code's address, to come back to #}
+{# A good code, opened by nobody signed in: it names nobody and no puzzle. return: the code's address, to come back to.
+   The Android app before 1.6.0 leaves the code to the browser, where its sign-in does not count: the last sentence says so #}
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ 'stopwatch_people.join.signed_out_title'|trans }}{% endblock %}
@@ -12,6 +13,7 @@
         note: 'stopwatch_people.join.signed_out_note'|trans,
         button: {url: path('login', {return: return}), label: 'auth.login.submit'|trans},
         quiet: {url: path('register', {return: return}), label: 'auth.register.title'|trans},
+        last: is_android_browser() ? 'stopwatch_people.join.signed_out_app'|trans : null,
         test_id: 'stopwatch-join-signed-out',
     }) }}
 {% endblock %}

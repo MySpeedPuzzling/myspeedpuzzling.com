@@ -143,7 +143,7 @@ page_head:
 puzzle_solved: "completed"
 puzzle_available: "available for loan"
 puzzle_not_available: "not available"
-add_solving: "Add a time"
+add_solving: "Add a solve"
 start_solving: "Stopwatch"
 show_times: "Show times"
 fastest_time_short: "Top: %time%"
@@ -212,7 +212,7 @@ round_results:
     time_limit: "%minutes% min limit"
     all_rounds: "All rounds"
     official_results: "Official results"
-    add_my_time: "Add a time"
+    add_my_time: "Add a solve"
     not_started: "This round starts %when%. Results appear here as soon as puzzlers add their times."
     not_started_week: "This round is played in the week of %date%. Results appear here as soon as puzzlers add their times."
     no_results: "No results yet"
@@ -1133,6 +1133,7 @@ export:
         player_rank: "Your rank for the puzzle"
         puzzle_total_solved: "Total times puzzle was solved"
         msp_rating: "Whether it counts toward your MSP rating, and if not, why"
+        puzzle_chess: "Your kept games of puzzle chess (a list of their own at the end, not in the CSV)"
     results:
         heading: "Results"
     library:
@@ -1175,7 +1176,7 @@ events:
     past_editions: "Past editions"
     edition_date: "Date"
     no_editions_yet: "No editions yet"
-    add_my_time: "Add a time"
+    add_my_time: "Add a solve"
     no_participants_message: "No participants list available yet"
     no_participants_text: "The organiser can add it, then you can compare yourself with the others."
 
@@ -1462,7 +1463,7 @@ event_rounds:
     picture_hidden: "Picture revealed when the round starts"
     picture_after_results: "Picture shown once the results are published"
     official_results: "Official results"
-    add_my_time: "Add a time"
+    add_my_time: "Add a solve"
     more_puzzles: "More puzzles of this event"
     taking_part: "Taking part"
     competitors_link: "Competitors"
@@ -1757,9 +1758,9 @@ faq:
         <p>To make assembling and entering times as pleasant as possible for you, we add a QR code to all puzzles that pass through our hands - scanning it takes you to the page with the given puzzles, where you can directly start timing or enter your time.</p>
         <p class="mb-0">If you'd like to help spread the word about speedpuzzling and add a flyer with a QR code to your puzzles, please write to us - we'll send you a PDF that you can print out, or we can mail you printed flyers directly.</p>
 
-    question_add_time_for_missing_puzzle: Can I add time for puzzles not on the platform?
+    question_add_time_for_missing_puzzle: Can I add a solve of a puzzle that is not on the platform?
     answer_add_time_for_missing_puzzle: |
-        <p>Definitely! If you've assembled a puzzle that isn't yet on our platform, when adding time, switch to the option:</p>
+        <p>Definitely! If you've assembled a puzzle that isn't yet on our platform, when adding your solve, switch to the option:</p>
         <div class="form-check form-switch mb-3">
             <input type="checkbox" class="form-check-input" id="switch-add-puzzle">
             <label class="form-check-label" for="switch-add-puzzle">Enter puzzle manually - unknown manufacturer or not in the list</label>
@@ -1782,9 +1783,9 @@ faq:
     answer_button_start_solving: |
         <p class="mb-0">Opens the stopwatch for the selected puzzles. Start it when you begin solving your real puzzle at home, and save the time to your profile once you finish. The puzzle itself is not solved on the website.</p>
 
-    question_button_add_my_time: What does the “Add a time” button do?
+    question_button_add_my_time: What does the “Add a solve” button do?
     answer_button_add_my_time: |
-        <p class="mb-0">Opens adding your time to selected puzzles - suitable if you use your own stopwatch and have just finished assembling. If you assembled in the past and want to record the time, you have the option to also specify the date you assembled.</p>
+        <p class="mb-0">Opens the form for a puzzle you have finished - with the time from your own stopwatch, or without one: choose Relax. You can pick the day too, so puzzles you solved in the past are welcome.</p>
 
     question_import_spreadsheet: "I keep my times or my collection in a spreadsheet. Can I bring it in?"
     answer_import_spreadsheet: "<p>Yes, and it is free. Import an Excel or CSV file or a Google sheet: MySpeedPuzzling reads it, you check what it understood, and then you add it to your profile. Nothing is ever added twice, and you can undo it. <a href=\"%import_guide_link%\">How the import works</a></p>"
@@ -2266,7 +2267,7 @@ players:
         note_minimum: "Countries with at least %minimum% active puzzlers."
         note_your_country: "Every puzzle you log adds its pieces to your country."
         note_no_country: "Add your country and your pieces count for it."
-        note_guest: "Sign in and add a time to count your pieces for your country."
+        note_guest: "Sign in and add a solve to count your pieces for your country."
 
     directory:
         title: "All puzzlers"
@@ -2813,7 +2814,7 @@ xp:
                 subtitle: "Ranked by total XP: how much each puzzler has puzzled, all time."
                 column: "XP"
                 value: "%value% XP"
-                empty: "Nothing here yet — add a time and open the board!"
+                empty: "Nothing here yet — add a solve and open the board!"
                 heading: "Level"
             achievement-points:
                 tab: "Achievements"
@@ -2821,7 +2822,7 @@ xp:
                 subtitle: "Members ranked by their Achievement Points, all time."
                 column: "AP"
                 value: "%value% AP"
-                empty: "Nothing here yet — add a time and open the board!"
+                empty: "Nothing here yet — add a solve and open the board!"
                 login_required: "Sign in to see the Achievement Points leaderboard."
                 heading: "Achievement Points"
             karma:
@@ -2840,7 +2841,7 @@ xp:
           all: "All time"
           month: "This month"
         month_since: "XP earned since %date%"
-        month_empty: "Nobody has earned XP this month yet. Add a time and be the first."
+        month_empty: "Nobody has earned XP this month yet. Add a solve and be the first."
         rarest: "Rarest achievement: %achievement% · %tier% · %rarity%"
     history:
         deleted_solve_title: "Deleted solve"
@@ -2991,7 +2992,7 @@ badges:
     browse_all: "Browse all achievements"
     reveal: "Reveal your new achievement"
     waiting_teaser: "{1}1 achievement is waiting for you — become a member to reveal it!|[0,Inf[%count% achievements are waiting for you — become a member to reveal them!"
-    waiting_teaser_zero: "Your first achievement is closer than you think — add a time and see what happens."
+    waiting_teaser_zero: "Your first achievement is closer than you think — add a solve and see what happens."
     unlock_with_membership: "Unlock with membership"
     ap_total: "%points% AP"
     ap_total_tooltip: "Your Achievement Points — every earned tier counts, forever"
@@ -3009,7 +3010,7 @@ badges:
             earned: "Earned"
             all: "All"
         empty:
-            next: "Nothing in progress yet. Add a time and your next goals show up here."
+            next: "Nothing in progress yet. Add a solve and your next goals show up here."
             earned: "No achievements yet. Your first one is closer than you think."
             all: "No achievements yet."
         rarity: "%percent% of puzzlers"
@@ -3648,7 +3649,7 @@ membership:
             wishlist: "Keep a wishlist and ask to borrow puzzles"
             marketplace: "Browse the marketplace and message sellers"
             compare: "Compare yourself with one other puzzler"
-            scanner: "Scan a barcode when adding a time"
+            scanner: "Scan a barcode when adding a solve"
             photo_sharing: "Share your photos by link"
     closing:
         title_trial: "Not sure yet? Try it for %days% days."
@@ -4844,7 +4845,7 @@ wish_list:
         submit: "Save Changes"
     form:
         remove_on_add: "Automatically remove from wish list"
-        remove_on_add_help: "When checked, this puzzle will be automatically removed from your wish list when you add it to any collection, add a solving time, or borrow it."
+        remove_on_add_help: "When checked, this puzzle will be automatically removed from your wish list when you add it to any collection, add a solve, or borrow it."
     flash:
         updated: "Wish list was successfully updated."
         added: "Puzzle was added to your wish list."
@@ -6321,7 +6322,7 @@ competition:
         form:
             hide_until_round_starts: "Keep this puzzle secret until it is revealed"
             hide_help: "On your event page it is revealed automatically on %date% – %after_start%. Elsewhere on MySpeedPuzzling it can come out later, if another round keeps it secret longer. You can change the reveal time or reveal it yourself on the round's puzzles page."
-            hide_new_puzzle: "For a new puzzle this holds on the whole of MySpeedPuzzling – search, brand pages and its own page included – and until the reveal nobody, you included, can add a time, put it in a collection or wishlist, offer or lend it."
+            hide_new_puzzle: "For a new puzzle this holds on the whole of MySpeedPuzzling – search, brand pages and its own page included – and until the reveal nobody, you included, can add a solve, put it in a collection or wishlist, offer or lend it."
             hide_existing_puzzle: "A puzzle already in our database that is public stays public elsewhere on MySpeedPuzzling – it is hidden only on your event pages. One that is still secret – in another round, or one you added earlier – stays secret everywhere until the last round that keeps it secret reveals it."
             hide_mode_image_only: "Hide image only"
             hide_mode_entirely: "Hide the puzzle entirely"
@@ -7316,6 +7317,189 @@ registration_teammate:
 
 # One person registers the whole pair or team (docs/features/competitions-management/registration.md)
 whole_team:
+    count:
+        people: "{1}1 person|[0,Inf[%count% people"
+        pair: "{1}1 pair|[0,Inf[%count% pairs"
+        team: "{1}1 team|[0,Inf[%count% teams"
+    # The organiser's registration settings: one person registers the whole pair or team of a round
+    settings:
+        one_registers:
+            duo: "One person registers both"
+            team: "One person registers the whole team"
+        help:
+            duo: "They write down who plays with them, and that person gets a link of their own. The pair waits and pays as one."
+            team: "They write down who plays with them, and each gets a link of their own. The team waits and pays as one."
+        locked: "Somebody is registered or waits here, so this stays as it is."
+        needs_size: "First say how many people a team has:"
+        open_round: "Open the round"
+        places_help: "A spot is one person. Where one person registers the whole pair or team, it is a pair or a team. Empty = no limit besides the event's. A full round starts a waitlist."
+        places_of:
+            duo: "Pairs in %round%"
+            team: "Teams in %round%"
+        unit:
+            duo: "pairs"
+            team: "teams"
+        taken:
+            duo: "{0}Nobody yet|{1}1 pair|[2,Inf[%count% pairs"
+            team: "{0}Nobody yet|{1}1 team|[2,Inf[%count% teams"
+        # The number of places when the tick changes what it counts. %people% is "40 people", %teams% is "10 teams"
+        now_teams: "{1}%people% is now %teams%. Change it if you like.|[0,Inf[%people% are now %teams%. Change it if you like."
+        now_people: "{1}%teams% is now %people%.|[0,Inf[%teams% are now %people%."
+        same_button: "{1}Set for 1 round|[0,Inf[Set for %count% rounds"
+        question_replaced: "Not asked: in that round one person registers the whole pair or team"
+        # In the wizard, where registration is switched on
+        wizard: "Pairs or teams? Later, under Registration, let people choose their rounds. Then one person can register the whole pair or team."
+        ended_online: "%round% is at an online event now. There everybody registers for themselves."
+        registered:
+            round: "Whole pairs or teams are registered in %rounds%. Until they are taken out, the kind of round and the number of people in a team stay as they are."
+            not_by_round: "Whole pairs or teams are registered in %rounds%. Until they are taken out, people keep choosing their rounds here."
+            event_online: "Whole pairs or teams are registered in %rounds%. That works only at an event in person, so take them out first."
+    # The organiser's page of a round where one person registers the whole pair or team
+    manage:
+        of:
+            duo: "Pair of %name%"
+            team: "Team of %name%"
+        without:
+            duo: "Without a pair, counts as one pair"
+            team: "Without a team, counts as one team"
+        looks_after: "%name% looks after it"
+        organisers: "You look after it"
+        free: "{1}1\u00a0place\u00a0free|[0,Inf[%count%\u00a0places\u00a0free"
+        taken_of:
+            duo: "%taken% of %capacity% pairs"
+            team: "%taken% of %capacity% teams"
+        waiting:
+            duo: "{1}1 pair waiting|[0,Inf[%count% pairs waiting"
+            team: "{1}1 team waiting|[0,Inf[%count% teams waiting"
+        placed:
+            duo: "Registered pairs (%count%)"
+            team: "Registered teams (%count%)"
+        paid_count:
+            duo: "{1}1 pair paid|[0,Inf[%count% pairs paid"
+            team: "{1}1 team paid|[0,Inf[%count% teams paid"
+        give_help:
+            duo: "“%button%” gives the pair both its places at once."
+            team: "“%button%” gives the team all its places at once."
+        give_question:
+            duo: "Give the pair of %name% its places?"
+            team: "Give the team of %name% its places?"
+        mark_paid_email:
+            duo: "“%button%” is for the whole pair. Whoever looks after it gets a confirmation e-mail, if somebody does."
+            team: "“%button%” is for the whole team. Whoever looks after it gets a confirmation e-mail, if somebody does."
+        put_into:
+            duo: "Put into a pair"
+            team: "Put into a team"
+        put:
+            title:
+                duo: "Put %name% into a pair"
+                team: "Put %name% into a team"
+            which:
+                duo: "Which pair?"
+                team: "Which team?"
+            new:
+                duo: "New pair"
+                team: "New team"
+            choose:
+                duo: "Choose a pair."
+                team: "Choose a team."
+            only_new:
+                duo: "No pair has a free place, so this starts a new one."
+                team: "No team has a free place, so this starts a new one."
+            start:
+                duo: "Start a new pair"
+                team: "Start a new team"
+            done:
+                duo: "%name% is in the pair now."
+                team: "%name% is in the team now."
+        # At the check-in
+        everybody_here: "Everybody is here"
+        place_free: "Place %number% is free"
+        write_name: "Write a name"
+        name_of_place: "Who has place %number%?"
+        add_name: "Add"
+    # The participants sheet
+    sheet:
+        column: "Looks after it"
+        you: "You"
+        free: "{1}1\u00a0place\u00a0free|[0,Inf[%count%\u00a0places\u00a0free"
+        free_cell: "free"
+        paid: "Paid"
+        size_stays: "Somebody is registered here, so this stays as it is."
+        counter_capacity:
+            duo: "%round%: %taken% / %capacity% pairs"
+            team: "%round%: %taken% / %capacity% teams"
+        counter:
+            duo: "{1}%round%: 1 pair|[0,Inf[%round%: %count% pairs"
+            team: "{1}%round%: 1 team|[0,Inf[%round%: %count% teams"
+        changed_name: "Name"
+        changed_title: "Changed since you last looked"
+        changed_help: "Answers and names that people changed after they registered. Only what it says now is kept."
+        changed_count: "{1}1 change|[0,Inf[%count% changes"
+        # Asked before something happens to a registered pair or team. %team% is its name or its people
+        take_out_title: "Take %name% out of %round%?"
+        take_out_yes: "Yes, take %name% out"
+        remove_title: "Remove %name% from the event?"
+        remove_yes: "Yes, remove %name%"
+        end_title: "End the registration of %team%?"
+        end_yes: "Yes, end it"
+        last:
+            duo: "%name% is the last one in %team%, so the pair ends and its places are free."
+            team: "%name% is the last one in %team%, so the team ends and its places are free."
+        last_unnamed:
+            duo: "%name% is the last one in the pair, so it ends and its places are free."
+            team: "%name% is the last one in the team, so it ends and its places are free."
+        captain_unnamed:
+            duo: "%name% looks after the pair."
+            team: "%name% looks after the team."
+        all_go:
+            duo: "Nobody is left in %team%, so the pair ends and its places are free."
+            team: "Nobody is left in %team%, so the team ends and its places are free."
+        has_paid:
+            duo: "The pair has paid."
+            team: "The team has paid."
+        payment_another_round: "The payment stays noted for %name%, for another round."
+        payment_stays: "The payment stays noted for %name%."
+        rests:
+            duo: "If you put them back on the list, the pair and its payment are back too."
+            team: "If you put them back on the list, the team and its payment are back too."
+        captain: "%name% looks after %team%."
+        next: "%next% will look after it from now on."
+        next_organisers: "Nobody else has taken their place yet, so you will look after it from now on."
+        keeps:
+            duo: "The pair keeps both places."
+            team: "The team keeps its %places% places."
+        keeps_paid:
+            duo: "The pair keeps both places and its payment."
+            team: "The team keeps its %places% places and its payment."
+        waits_title:
+            duo: "%name% waits with a pair"
+            team: "%name% waits with a team"
+        waits:
+            duo: "%name% registered a pair with %others%."
+            team: "%name% registered a team with %others%."
+        waits_alone:
+            duo: "%name% registered a pair and doesn't know their partner yet."
+            team: "%name% registered a team and doesn't know the others yet."
+        waits_number: "It is number %position% on the waitlist."
+        waits_full:
+            duo: "The round is full: it would be %taken% of %capacity% pairs."
+            team: "The round is full: it would be %taken% of %capacity% teams."
+        waits_give:
+            duo: "Give the whole pair its places"
+            team: "Give the whole team its places"
+        waits_only: "Only %name%"
+        waits_only_text:
+            duo: "Only %name%: %others% is not put on the list, and the pair stops waiting. Take %name% out of the round again and it waits as before."
+            team: "Only %name%: the others are not put on the list, and the team stops waiting. Take %name% out of the round again and it waits as before."
+        waits_only_alone:
+            duo: "Only %name%: the pair stops waiting. Take %name% out of the round again and it waits as before."
+            team: "Only %name%: the team stops waiting. Take %name% out of the round again and it waits as before."
+        waits_stops:
+            duo: "%name% gets a place alone, and the pair they wait with stops waiting."
+            team: "%name% gets a place alone, and the team they wait with stops waiting."
+        many_title: "This changes %count% registered pairs or teams"
+        many_more: "And %count% more."
+        many_yes: "Go on"
     your:
         pair: "Your pair"
         team: "Your team"
@@ -9935,7 +10119,7 @@ puzzle_picker:
                 text: "One puzzle comes up – with your times, the community average and how many people solved it. Not the one? Spin again or show five more."
             solve:
                 title: "Start solving"
-                text: "Start the stopwatch or add a finished time straight from the card. Done deciding, start puzzling."
+                text: "Start the stopwatch or add a solve straight from the card. Done deciding, start puzzling."
         filters_title: "What you can filter"
         filters_text: "Everything is built from your own collection and your own solving times."
         filters:
@@ -10115,7 +10299,7 @@ pairs_and_teams:
     times_together: "%count%× together"
     not_used_yet: "No time together yet"
     one_offs: "%count% you puzzled with only once"
-    add_time: "Add a time"
+    add_time: "Add a solve"
     results: "Results"
     delete: "Delete"
     name_it: "Name it"
@@ -10124,19 +10308,20 @@ pairs_and_teams:
     name_placeholder: "e.g. Family"
     name_help: "The name is visible to everyone next to your results. Any member can change it; the others are told who did. Leave empty to remove the name."
     new_title: "New pair or team"
-    new_help: "Put a group together ahead, so it is one tap away when you add a time. Results can never be deleted with it - a pair or team that has results can only be named."
+    new_help: "Put a group together ahead, so it is one tap away when you add a solve. Results can never be deleted with it - a pair or team that has results can only be named."
     new_submit: "Save"
     flash:
         renamed: "Saved."
         deleted: "Deleted."
         put_back: "It is back."
-        prepared: "Saved. It is now one tap away when you add a time."
+        prepared: "Saved. It is now one tap away when you add a solve."
         nobody_picked: "Pick at least one person you puzzle with."
+        not_ahead: "You can't put this pair or team together ahead. Add a solve with them and it shows up here by itself."
         archived: "Archived. It no longer shows among your shortcuts."
         unarchived: "It is back among your shortcuts."
     tab_guests: "Guests"
     guests:
-        intro: "People you puzzled with who have no account here. Their names are whatever was typed when the time was added - fix a typo here and results split between two spellings come together."
+        intro: "People you puzzled with who have no account here. Their names are whatever was typed when the solve was added - fix a typo here and results split between two spellings come together."
         rename: "Fix the name"
         rename_help: "Changes the name in all your results with this person. If another spelling of the same name exists, the two become one."
         flash:
@@ -10215,7 +10400,7 @@ pairs_and_teams:
     archive: "Archive"
     unarchive: "Bring back"
     archived: "Archived (%count%)"
-    archived_help: "Kept out of your shortcuts when you add a time. Only for you - results, the team page and the other members are not affected, and puzzling with the same people again brings it back on its own."
+    archived_help: "Kept out of your shortcuts when you add a solve. Only for you - results, the team page and the other members are not affected, and puzzling with the same people again brings it back on its own."
 
 puzzling_team:
     pair: "Pair"
@@ -10242,7 +10427,7 @@ onboarding:
     welcome:
         title_named: "Welcome, %name%!"
         question: "What would you like to do first?"
-        log_puzzle: "Add a time"
+        log_puzzle: "Add a solve"
         start_stopwatch: "Start the stopwatch"
         finish_profile: "Finish my profile"
         finish_profile_hint: "Name · photo · country"
@@ -10261,7 +10446,7 @@ onboarding:
         guide_link: "How it all works"
         step:
             create_account: "Create your account"
-            log_puzzle: "Add your first time"
+            log_puzzle: "Add your first solve"
             finish_profile: "Finish your profile"
             add_to_library: "Add a puzzle you own"
             add_favorite: "Follow a puzzler"
@@ -10290,7 +10475,7 @@ onboarding:
             button_stopwatch: "I am about to start one"
             more_relax: "No time measured? Choose <strong>Relax</strong>. You do not need to remember the date either."
             more_groups: "Solved it with others? Add them, and it counts as a pair or team time."
-            more_missing: "Puzzle not in our database? Type its name and add it together with your time."
+            more_missing: "Puzzle not in our database? Type its name and add it together with your solve."
             more_edit: "Made a mistake? You can edit or delete any of your times."
         profile:
             title: "Make it yours"
@@ -10875,7 +11060,7 @@ comparison_entry:
         try_again: "Something went wrong, please try again."
 
 player_results:
-    meta_description: "%name%'s puzzle results on MySpeedPuzzling: solving times solo, in pairs and in teams, the newest first."
+    meta_description: "%name%'s puzzle results on MySpeedPuzzling: solving times solo, in pairs and in teams, the fastest first."
     latest_own: "Your latest results"
     latest: "Latest results"
     all: "All results"
@@ -11344,6 +11529,7 @@ participants_sheet_server:
         team_has_result_emptied: "The result of %team% in %round% is recorded - keep at least one person in the pair/team, or clear the result in this round's Result column or on the Results desk first."
         team_has_result_waitlisted_only: "The result of %team% in %round% is recorded - keep at least one person in it who is not on the waitlist."
         invalid_team_size: "A team has %min% to %max% people."
+        whole_teams_registered: "Whole teams are registered in %round%, so the number of people in a team stays as it is."
     # Why somebody is left out of "Copy people to other rounds" - after the pair's/team's name, RoundPeopleSkipReason
     copy_people:
         not_there: "not in this round"
@@ -12072,6 +12258,7 @@ participants_sheet_delete_name:
         table_spot: "Seat at a table, %where%"
         guest_link_request: "Asked about as a guest by %where%"
         stopwatch: "On the stopwatch of %where%"
+        puzzle_chess: "In a game of puzzle chess kept by %where%"
         championship_list: "Old list of a championship"
 
 participants_sheet_people:
@@ -13103,7 +13290,7 @@ my_activity:
     empty: "Nothing logged in this period"
     empty_in_progress: "Nothing logged yet"
     empty_in_progress_text: "There is still time."
-    add_time: "Add a time"
+    add_time: "Add a solve"
     pick_puzzle: "Pick my next puzzle"
     level: "Level %level%"
     level_up: "Level %from% → %to%"
@@ -13195,7 +13382,7 @@ leaderboards:
         experience_opted_out: "You turned off levels and achievements, so you are not listed here. You can turn them back on in your settings."
         karma_opted_out: "You chose to hide your karma, so you are not listed here. You can show it again in your settings."
         achievements_opted_out: "You chose to hide your achievements, so you are not listed here. You can show them again in your settings."
-        xp: "Add your first time to get on this board."
+        xp: "Add your first solve to get on this board."
         achievement-points: "Earn your first achievement to get on this board."
         karma: "Your first accepted contribution to the puzzle database puts you on this board."
         karma_filtered: "Nothing of yours counts in this list yet."
@@ -13204,7 +13391,7 @@ leaderboards:
         settings: "Change in settings"
         membership: "Membership"
         sign_in: "Sign in"
-        xp_month: "Add a time this month to get on this list."
+        xp_month: "Add a solve this month to get on this list."
     gap:
         hidden: "⋯ 1 more|⋯ %number% more"
         reveal: "Show ranks %from%–%to% of %total%"
@@ -13581,11 +13768,25 @@ compete:
         taken_over_button: "Use this device instead"
         hidden_warning: "This page was in the background for %time%. Keep it open and in front of you for the whole round."
         offline_banner: "Offline - everything is kept on this phone and sent when the connection is back."
+    calls:
+        question: "May other puzzlers see your camera while you puzzle?"
+        explain: "Hosts and other puzzlers see your camera, also while you puzzle. They see whoever is next to you too. Hosts can show it big to everybody."
+        "yes": "Yes, show it"
+        only_hosts: "Only the hosts"
+        only_hosts_team: "Only the hosts and my team"
+        later: "You can change your answer at any time."
+        is_shown: "Hosts and other puzzlers see your camera"
+        is_hosts_only: "Only the hosts see your camera while you puzzle"
+        is_hosts_only_team: "Only the hosts and your team see your camera while you puzzle"
+        not_broadcast: "The Broadcast doesn't show it either"
+        sentence: "%words%."
+        show: "Show it to other puzzlers"
+        hide: "Show it only to the hosts"
+        hide_team: "Show it only to the hosts and my team"
     checklist:
         camera_seen: "With live video on, everybody taking part in the event that day can see your puzzle camera - our page shows it to others only if the organiser allows it. It is not recorded."
         watched_hosts: "The hosts can watch your camera."
         watched_not_puzzling: "The hosts can watch your camera. Other puzzlers see it before the start and once they have finished."
-        watched_always: "The hosts and the other puzzlers can watch your camera, also while they puzzle."
         title: "Get ready"
         row_camera: "Camera"
         row_clock: "Clock"
@@ -14019,6 +14220,13 @@ online_rounds:
             help: "What the review does with a finished puzzle that has a gap."
             complete_required: "A complete puzzle is required"
             penalty_5s: "5 seconds added for every missing piece"
+        calls:
+            label: "Cameras of the others while puzzling"
+            help: "Counts when live video and “Participants see each other” are on. Every puzzler is asked before the start. Whoever says no is seen only by the hosts (and their own team) while they puzzle."
+            locked: "The round has started: from now on you can only show less."
+            nobody: "No other puzzler sees them"
+            second_screen: "Only on a second screen"
+            everywhere: "On the filming phone too"
         video:
             title: "Live video"
             is_off: "Off"
@@ -15122,7 +15330,7 @@ insights:
     empty:
         title: "Insights start at %count% results"
         text: "{0}You have no solo results with a time yet. Insights compare your results with each puzzle's other solvers and with your own usual pace, so they need a few to work with: add %needed% and this page fills in.|{1}You have 1 solo result with a time. Insights compare your results with each puzzle's other solvers and with your own usual pace, so they need a few to work with: add %needed% and this page fills in.|]1,Inf[You have %count% solo results with a time. Insights compare your results with each puzzle's other solvers and with your own usual pace, so they need a few to work with: add %needed% and this page fills in."
-        add: "Add a time"
+        add: "Add a solve"
     ask:
         label: "Questions this page answers"
         members_only: "members only"
@@ -15468,7 +15676,7 @@ insights:
         question: "How can my insights get sharper?"
         title: "Make your insights sharper"
         action:
-            add: "Add a time"
+            add: "Add a solve"
             results: "Your results"
             settings: "Settings"
         more_results:
@@ -16441,7 +16649,7 @@ sandbox_gate:
     tag: "Test area"
     title: "Welcome to the MySpeedPuzzling sandbox"
     lead: "A playground for trying things out: made-up players, made-up results, and everybody is a member."
-    point_try: "Add times, set up events and rounds, register API apps - break whatever you like."
+    point_try: "Add solves, set up events and rounds, register API apps - break whatever you like."
     point_safe: "Nothing you do here reaches the real MySpeedPuzzling or its players."
     point_mail: "E-mails are real, so sign-in links arrive - their subject starts with [Sandbox]."
     enter: "Enter the sandbox"
@@ -20541,7 +20749,7 @@ event_wizard_backfill:
         help_series: "Your results of the days around the date - MySpeedPuzzling finds the series' date for each one."
         waits: "The event is waiting for an admin's approval. The results you tick are linked once an admin approves the event (usually within a day)."
         none: "None of your results fit this event yet."
-        add_result: "Add a time"
+        add_result: "Add a solve"
         linked_here: "Linked to this event"
         linked_elsewhere: "Linked to %event% now - ticking it moves it here"
         waiting_for: "Linked to %event% once an admin approves it (usually within a day)"
@@ -21396,7 +21604,7 @@ native_app:
         manage_events: "Manage events"
     gate:
         add:
-            title: "Add your puzzle times"
+            title: "Add your solves"
             text: "Sign in to save your solve times, follow your progress and see where you rank."
         profile:
             title: "Your puzzling profile"
@@ -21465,7 +21673,7 @@ native_app:
         someone: "A puzzler"
         suggestions_approved: "%count% of your suggestions were approved"
         suggestions_decided: "%count% of your suggestions were reviewed"
-        followed_time: "%player% added a time: %puzzle%"
+        followed_time: "%player% added a solve: %puzzle%"
         rate_transaction: "Rate your transaction with %player% for %puzzle%"
         title:
             messages: "Messages"
@@ -21571,8 +21779,8 @@ native_app:
                 title: "Never miss a message"
                 text: "Allow notifications and new messages show up right on your phone."
             result_saved:
-                title: "We'll tell you when a friend posts a time"
-                text: "Allow notifications to hear when a puzzler you follow adds a time. You can change it anytime in Notification settings."
+                title: "We'll tell you when a friend adds a solve"
+                text: "Allow notifications to hear when a puzzler you follow adds a solve. You can change it anytime in Notification settings."
         faster_body: "%name% finished in %time% - ahead of your best %yours%"
         faster_body_no_best: "%name% finished in %time%"
         comment_body: "%name%: %text%"
@@ -25690,7 +25898,7 @@ result_page:
         short: "%ppm% PPM"
     next:
         label: "What next"
-        add: "Add another time"
+        add: "Add another solve"
         again: "Solved it again"
         all: "All results"
         edit: "Edit this result"
@@ -25983,8 +26191,8 @@ month_recap:
         mine: "My photos"
         covers: "Pictures of the puzzles"
         use: "Use %count% picture|Use %count% pictures"
-    share: "Share %count% page|Share %count% pages"
-    save: "Save %count% page|Save %count% pages"
+    share: "Share %count% page|Share %count% pages"
+    save: "Save %count% page|Save %count% pages"
     saved: "%count% picture saved to your photos|%count% pictures saved to your photos"
     save_this: "This page"
     loading: "Loading pictures…"
@@ -25994,7 +26202,11 @@ month_recap:
         title: "Your %month% is ready"
         hide: "Hide this card"
         hidden: "Hidden. You can find the month in Statistics any time."
-    from_statistics: "Make pictures of this month to share"
+    share_month: "Share your %month%"
+    # The card leaves Home once the month was shared: where the month stays
+    after:
+        stays: "You can find the month in Statistics any time."
+        done: "%done%. You can find the month in Statistics any time."
     off:
         text: "The card about your finished month stays away, because you hid it three times in a row."
         again: "Show it again"
@@ -26440,6 +26652,10 @@ settings:
             label: "Messages from others"
             'on': "Puzzlers can send you a message request"
             'off': "Only people you already chat with, buyers asking about your listings, and answers to requests you sent"
+        stopwatch:
+            label: "Others can start a stopwatch with me"
+            'on': "You get a notification when a puzzler adds you to their stopwatch"
+            'off': "You get no notification. They can still add you to their list"
         photos_help: "The starting choice. You still decide on every result"
         partners_photos:
             label: "Show my partners' photos on my profile"
@@ -28892,10 +29108,10 @@ nothing_here:
     offer_received: "When somebody asks for a puzzle you offer, it's here"
     pairs:
         title: "Your pairs will be here"
-        text: "Add a time with one co-puzzler."
+        text: "Add a solve with one co-puzzler."
     teams:
         title: "Your teams will be here"
-        text: "Add a time with two or more co-puzzlers."
+        text: "Add a solve with two or more co-puzzlers."
     gallery: "Your photos will be here"
     comments:
         title: "Your comments will be here"
@@ -29283,7 +29499,12 @@ stopwatch_people:
     with_you: "Who is solving with you?"
     who: "Who is solving"
     add: "Add"
+    add_and_invite: "Add and invite"
     add_somebody: "Add somebody"
+    # Somebody put the reader on their stopwatch: in the bell, on the phone, on the shelf
+    invitation:
+        asks: "%name% wants to puzzle with you"
+        asks_puzzle: "%name% wants to puzzle with you: %puzzle%"
     guest_note: "A guest is in the result like everybody else."
     guest_note_each: "No phone: you stop their time."
     not_added: "“%text%” is not added yet. Tap the name under the field, or clear the field."
@@ -29303,9 +29524,13 @@ stopwatch_people:
         blocked: "Somebody you blocked is in this stopwatch."
         full: "There is no room left in this stopwatch."
         own_stopwatch: "Open your own stopwatch"
+        already_title: "You are in already"
+        already_text: "You joined this stopwatch before."
+        already_open: "Open this stopwatch"
         signed_out_title: "Puzzle at the same time"
         signed_out_text: "Sign in or create an account, and your own clock starts together with the others."
         signed_out_note: "Or just puzzle: whoever shows you the code can add your name and stop your time for you."
+        signed_out_app: "Using our app already? This browser doesn't know that, so please sign in here too."
         puzzling: "{0}%name% is puzzling|{1}%name% and 1 more are puzzling|]1,Inf[%name% and %count% more are puzzling"
         same_start: "Your clock counts from the same start."
         signed_out: "You are signed out."

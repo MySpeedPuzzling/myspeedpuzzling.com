@@ -7,23 +7,17 @@ namespace SpeedPuzzling\Web\Controller\ParticipantsSheet;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\PlacesOfNameChangedMeanwhile;
-use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Message\DeletePersonName;
-use SpeedPuzzling\Web\Query\GetParticipantsSheetVersion;
 use SpeedPuzzling\Web\Query\GetPlacesOfName;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
-use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use SpeedPuzzling\Web\Services\DeletedNames\DeletedNameKey;
+use SpeedPuzzling\Web\Services\DeletedNames\PersonNameDeletion;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
-use SpeedPuzzling\Web\Services\ParticipantsSheet\HiddenNamesLiveUpdates;
-use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -40,12 +34,7 @@ final class ParticipantsSheetDeleteNameController extends AbstractController
         private readonly OfficialResultsApi $api,
         private readonly GetPlacesOfName $getPlacesOfName,
         private readonly DeletedNameKey $deletedNameKey,
-        private readonly GetParticipantsSheetVersion $getVersion,
-        private readonly MessageBusInterface $messageBus,
-        private readonly ParticipantsSheetLiveUpdates $liveUpdates,
-        private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
-        private readonly HiddenNamesLiveUpdates $hiddenNamesLiveUpdates,
-        private readonly LeagueLiveUpdates $leagueLiveUpdates,
+        private readonly PersonNameDeletion $personNameDeletion,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -94,36 +83,19 @@ final class ParticipantsSheetDeleteNameController extends AbstractController
             ->ofParticipant($participantId, $participant->deletedNameKey ?? $this->deletedNameKey->of($participant->name))
             ->ticked($references);
 
-        $leagueIds = array_values(array_unique(array_filter(array_column($ticked, 'leagueId'))));
-
         try {
-            $envelope = $this->messageBus->dispatch(new DeletePersonName(
+            $this->personNameDeletion->delete(new DeletePersonName(
                 competitionId: $competitionId,
                 participantId: $participantId,
                 actingPlayerId: $adminId,
                 places: $references,
-                competitionIds: array_values(array_unique(array_filter(array_column($ticked, 'competitionId')))),
-                leagueIds: $leagueIds,
+                competitionIds: PersonNameDeletion::competitionIds($ticked),
+                leagueIds: PersonNameDeletion::leagueIds($ticked),
             ));
         } catch (PlacesOfNameChangedMeanwhile) {
             return OfficialResultsApi::error('changed_meanwhile', JsonResponse::HTTP_CONFLICT, [
                 'message' => $this->translator->trans('participants_sheet_server.changed_meanwhile'),
             ]);
-        }
-
-        /** @var list<string> $changedIds */
-        $changedIds = $envelope->last(HandledStamp::class)?->getResult() ?? [];
-
-        // Committed by now - as for a name hidden from the public (ApplyParticipantSheetChangesController)
-        foreach ($changedIds as $changedId) {
-            $this->liveUpdates->changed($changedId, $this->getVersion->ofCompetition($changedId));
-            $this->displayLiveUpdates->resultsChangedInCompetition($changedId);
-            $this->hiddenNamesLiveUpdates->changed($changedId);
-        }
-
-        // Also a league or a ranking that counts no round of these events: a team's name, a list somebody imported
-        foreach ($leagueIds as $leagueId) {
-            $this->leagueLiveUpdates->changed($leagueId);
         }
 
         return OfficialResultsApi::json(['deleted' => count($ticked)]);

@@ -328,9 +328,8 @@ could end one asks through it; the card's "Cancel registration" says that it is 
 ## One person registers the whole pair or team
 
 A setting of a pair or team round (`competition_round.registers_whole_teams`, **off by default**; with it off nothing differs
-from "Everybody registers for themselves"). **Built so far: the data, the rules, the counts, and the pages of the captain and
-their teammates. No page offers the setting yet**
-(docs/TODO.md).
+from "Everybody registers for themselves"). Set at the round in the registration settings; the Extras step of the wizard and the
+organiser guide say where. Online events are not offered it.
 
 ### Rules
 
@@ -365,7 +364,10 @@ their teammates. No page offers the setting yet**
    place meanwhile, and the payment stays with it.
 9. **The setting, the kind of round and the size of its teams change only while nobody has a place in the round or waits for one**
    (`WholeTeamRounds`). It needs a known size and an event in person that lets people choose their rounds; the choice cannot be switched off
-   while such a round has people.
+   while such a round has people, and the event cannot become an online one (`WholeTeamsRegistered` says which rounds). **A number is never
+   lost with the setting** (`WholeTeamPlaces`): 40 people with teams of four become 10 teams, rounded down and at least one, and
+   10 teams become 40 people, whoever changes it - the tick (the page says so at once, the server works it out without JavaScript),
+   the kind of round or the size, an online event. An empty number, no limit, stays empty.
 10. A copy of the event takes the setting, never a team. A round with teams, waits or payments cannot move to another event; an
     empty one takes the setting along, except to an online event.
 
@@ -419,6 +421,24 @@ their teammates. No page offers the setting yet**
   their place, "you look after your team now" to the new captain. Across a block the line stays and the name goes.
 - Changes are possible until the last day for changed answers, leaving and handing over until the round begins or has a result.
 
+### The organiser's side
+
+- **The setting** (`event_manage/_registration_rounds.html.twig`, `RoundPlacesFormData`, `round_places_controller.js`): `round_unit[…]` says what the
+  typed number counts. "Same number for every round" fills only rounds counted in people. Somebody in or waiting: the tick is locked with
+  its reason.
+- **The round's page and the check-in** read `WholeTeamLine`: a pair or team is one line with one payment, somebody without one counts as
+  one ("Put into a pair / team", `PutIntoWholeTeamController`). `WholeTeamByHand` writes a name on a free place through the sheet's own changes.
+  A team nobody looks after is marked paid without an e-mail. At the check-in a waiting team is found by the name of each of its people.
+- **The sheet** (`assets/participants_sheet/whole_teams.js`, pure) shows who looks after a team and its free places, and asks **before** a
+  change that ends a paid team, leaves one without its captain, or gives a waiting captain a place: "Give the whole team its places" first, "Only
+  Kim" second. Undo and redo are not asked. It says who looks after the team next by the rule of `TeamRegistrations::findCaptain()`; a test
+  compares the two. Whoever is removed from the event's list can come back, so their team only rests (rule 8) and the question says so.
+- **The payment "stays noted for Kim, for another round"** only where the event has a round people pay one by one, else "stays noted for Kim".
+- "Changed since you last looked" has changed names of teams and of people written down too (`GetChangedRegistrationAnswers`).
+- The "Pair or team" question is not asked in such a round (`RegistrationQuestion::roundsThatCount()`).
+- The export has a column `registered team: <round>`, known to the import and never read back.
+- **Every other event gets no new word and no new key**: the words of the sheet, its columns and the new lines of a page exist only with such a round.
+
 ### Data: `competition_team_registration`
 
 `round_id` and `captain_id` (unique together), `team_id` (NULL = the team waits), `places` (0 = the organisers put the team together,
@@ -430,7 +450,7 @@ The row goes with its team in the database, so **whoever deletes a pair or team 
 (`teamIsDissolved()`, `entriesRemoved()`, `roundIsGoing()`; `WholeTeamDeletersTest`). `TeamRegistrations` writes these rows and is
 called by `RoundRegistrations` alone. `WholeTeamSequencesTest` plays random orders of the real messages with such teams and checks
 "What always holds" for them, `WholeTeamRegistrationTest` the rules above one by one,
-`WholeTeamPeopleTest` and `WholeTeamControllerTest` what its people do.
+`WholeTeamPeopleTest` and `WholeTeamControllerTest` what its people do, `WholeTeamOrganiserControllerTest` the organiser's side.
 
 ## Without an account: "Allow registration without an account"
 
@@ -854,6 +874,9 @@ round entry and pair/team change it makes), `ConnectCompetitionParticipant`, the
 The lock is held until commit (`LockUntilCommittedMiddleware`), so two registrations for the last spot never both get
 it, and a guard's "no official result" check never races a result being recorded (the guards read the database under
 the lock, never an entity a controller loaded before it).
+
+A series in person that becomes an online one takes the lock of each of its editions (`EditCompetitionSeries`, `GetSeriesEditionIds`):
+nobody registers a whole pair or team there while it looks for them. An ordinary edit of a series takes none.
 
 The `competitionId` of these messages comes from the entity the caller was authorised on (the round's, the team's, the
 participant's event) - never from the client - and every handler refuses an entity of another event (404).

@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
+use SpeedPuzzling\Web\Exceptions\OnlineCallsWhilePuzzlingLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
@@ -24,6 +25,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Value\OnlineCallsWhilePuzzling;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
@@ -164,6 +166,43 @@ final class OnlineRoundSetUpHandlersTest extends KernelTestCase
         self::assertTrue($row['recording_enabled']);
         // Who turned it on and when stays
         self::assertSame(PlayerFixture::PLAYER_ADMIN, $row['enabled_by_id']);
+    }
+
+    /**
+     * Everybody is asked before the start whether others may see them while they puzzle: after it the handler refuses more,
+     * also of who sends past the page's form - and nothing of the same message is stored
+     */
+    public function testTheCamerasWhilePuzzlingOnlyGoDownOnceTheRoundHasAStart(): void
+    {
+        $change = fn (OnlineCallsWhilePuzzling $calls, OnlineMissingPieceRule $rule) => $this->messageBus->dispatch(new UpdateOnlineRoundSettings(
+            roundId: OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+            detectionMode: OnlineDetectionMode::Off,
+            videoEnabled: true,
+            participantsSeeEachOther: true,
+            studioEnabled: false,
+            recordingEnabled: false,
+            unfinishedMeasure: OnlineUnfinishedMeasure::PiecesLeft,
+            missingPieceRule: $rule,
+            callsWhilePuzzling: $calls,
+        ));
+        $stored = fn (): mixed => $this->database->fetchNumeric('SELECT calls_while_puzzling, calls_while_puzzling_since IS NOT NULL, missing_piece_rule FROM online_round WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO]);
+
+        $change(OnlineCallsWhilePuzzling::SecondScreen, OnlineMissingPieceRule::CompleteRequired);
+        self::assertSame(['second_screen', true, 'complete_required'], $stored());
+
+        $this->database->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        try {
+            $change(OnlineCallsWhilePuzzling::Everywhere, OnlineMissingPieceRule::PenaltyFiveSeconds);
+            self::fail('More than they were asked for');
+        } catch (OnlineCallsWhilePuzzlingLocked) {
+            self::assertSame(['second_screen', true, 'complete_required'], $stored());
+        }
+
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $change(OnlineCallsWhilePuzzling::Nobody, OnlineMissingPieceRule::CompleteRequired);
+        self::assertSame(['nobody', false, 'complete_required'], $stored());
     }
 
     public function testSettingsOfARoundWithoutOnlineTimingAreRefused(): void

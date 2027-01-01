@@ -74,6 +74,18 @@ Vouchers: `POST /internal-api/vouchers` `{"type": "percentage_discount", "percen
 (or `"type": "free_months", "months": 3`) - `201` with the codes, shown only this once. Give them to the user, never
 write them into a file, issue or commit.
 
+Somebody asks us to take their name off (a formal request, Incogni and the like) - docs `internal-api.md` §"A person's
+name", which action and the reply's words: `competitions-management/hidden-names.md` "Answering a request":
+
+| Path | Purpose |
+|---|---|
+| `POST /internal-api/person-names/find` `{"name"}` | Every place of the name, `canBeHidden` per place, accounts of that name, `fingerprint`; changes nothing |
+| `POST /internal-api/person-names/hide` `{"name", "places": [ref]}` | The public reads "Hidden Puzzler", the organiser keeps the name - the first choice |
+| `POST /internal-api/person-names/delete` `{"name", "places": [ref], "fingerprint"}` | Gone for good, for the organiser too, **no undo**; `409` when the list changed |
+
+Production: `find`, show the user the list, and hide or delete only after their yes to those exact places. Never the name in
+an address, a file of the repo or a commit.
+
 Brand logos: find the brand with `GET /internal-api/manufacturers?q=…` (or `?logo=missing`), then
 `PUT /internal-api/manufacturers/{id}/logo` `{"logoBase64": "…", "decisionNote": "where it comes from"}` - crop the image to
 its edges first, a transparent PNG is best (shown at most 200 px large). Never by SQL and a file copy.

@@ -30,14 +30,15 @@ final class OnlineReadyTodosScriptTest extends KernelTestCase
         $rows = '';
 
         foreach (['checklist', 'lobby'] as $place) {
-            foreach (['camera', 'sound', 'emptyMat', 'timelapse'] as $name) {
-                $rows .= $twig->render('compete/_todo_row.html.twig', ['name' => $name, 'place' => $place]);
+            foreach (['camera', 'calls', 'sound', 'emptyMat', 'timelapse'] as $name) {
+                $rows .= $twig->render('compete/_todo_row.html.twig', ['name' => $name, 'place' => $place, 'broadcast_line' => true]);
             }
         }
 
         $process = new Process([$node, __DIR__ . '/online-ready-todos-harness.mjs']);
         $process->setInput(json_encode([
             'rows' => $rows,
+            'line' => $twig->render('compete/_calls_line.html.twig', ['broadcast_line' => false]),
             'row' => $twig->render('compete/_hosts_row.html.twig', ['place' => 'running']),
             'help' => $twig->render('compete/_hear_help.html.twig'),
         ], JSON_THROW_ON_ERROR));
@@ -46,7 +47,7 @@ final class OnlineReadyTodosScriptTest extends KernelTestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertGreaterThanOrEqual(14, count($results));
+        self::assertGreaterThanOrEqual(19, count($results));
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

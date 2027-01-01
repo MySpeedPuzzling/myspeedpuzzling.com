@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Message\LookAtChangedRegistrationAnswers;
 use SpeedPuzzling\Web\Query\GetChangedRegistrationAnswers;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -25,6 +26,7 @@ final class ParticipantsSheetChangedAnswersController extends AbstractController
     public function __construct(
         private readonly CompetitionRepository $competitionRepository,
         private readonly GetChangedRegistrationAnswers $getChangedRegistrationAnswers,
+        private readonly CompetitionRoundRepository $roundRepository,
         private readonly OfficialResultsApi $api,
         private readonly MessageBusInterface $messageBus,
     ) {
@@ -46,7 +48,7 @@ final class ParticipantsSheetChangedAnswersController extends AbstractController
             return $actingPlayerId;
         }
 
-        if ($competition->registrationHasOwnQuestions === false) {
+        if ($competition->registrationHasOwnQuestions === false && $this->roundRepository->registeringWholeTeams($competition) === []) {
             return OfficialResultsApi::error('no_own_questions', JsonResponse::HTTP_CONFLICT);
         }
 

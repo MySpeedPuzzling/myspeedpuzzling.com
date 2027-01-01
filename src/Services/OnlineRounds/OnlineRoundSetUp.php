@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\OnlineStageSettings;
 use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Exceptions\OnlineCallsWhilePuzzlingLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineExtraTimeLocked;
@@ -21,6 +22,7 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Value\LoungeOpens;
+use SpeedPuzzling\Web\Value\OnlineCallsWhilePuzzling;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
@@ -110,6 +112,7 @@ readonly final class OnlineRoundSetUp
      * @throws OnlineDetectionModeLocked
      * @throws OnlineCameraModeLocked
      * @throws OnlineExtraTimeLocked
+     * @throws OnlineCallsWhilePuzzlingLocked
      */
     public function changeSettings(OnlineRound $onlineRound, UpdateOnlineRoundSettings $settings, DateTimeImmutable $now): bool
     {
@@ -130,9 +133,13 @@ readonly final class OnlineRoundSetUp
             throw new OnlineExtraTimeLocked();
         }
 
+        if ($settings->callsWhilePuzzling !== null && $onlineRound->mayChangeCallsWhilePuzzlingTo($settings->callsWhilePuzzling, $now) === false) {
+            throw new OnlineCallsWhilePuzzlingLocked();
+        }
+
         $switchedToAutomatic = $settings->confirmation === OnlineConfirmation::Automatic && $onlineRound->confirmsAutomatically() === false;
         $publishedItselfBefore = $onlineRound->publishesItselfNow();
-        $whoMeetsWhom = [$onlineRound->videoEnabled, $onlineRound->participantsSeeEachOther, $onlineRound->studioEnabled];
+        $whoMeetsWhom = self::whoMeetsWhom($onlineRound);
 
         $onlineRound->changeSettings(
             detectionMode: $settings->detectionMode,
@@ -158,6 +165,10 @@ readonly final class OnlineRoundSetUp
             $onlineRound->changeExtraTime($extraMinutes);
         }
 
+        if ($settings->callsWhilePuzzling !== null) {
+            $onlineRound->changeCallsWhilePuzzling($settings->callsWhilePuzzling, $now);
+        }
+
         // Never locked: the step is informative, a page that never tapped it gets ready by itself (ready-step.md)
         if ($settings->asksReady !== null) {
             $onlineRound->changeReadyStep($settings->asksReady);
@@ -171,6 +182,14 @@ readonly final class OnlineRoundSetUp
             $this->onlineRoundEndSafetyNet->planPublishing($onlineRound, $now);
         }
 
-        return $whoMeetsWhom !== [$onlineRound->videoEnabled, $onlineRound->participantsSeeEachOther, $onlineRound->studioEnabled];
+        return $whoMeetsWhom !== self::whoMeetsWhom($onlineRound);
+    }
+
+    /**
+     * @return array{bool, bool, bool, OnlineCallsWhilePuzzling}
+     */
+    private static function whoMeetsWhom(OnlineRound $onlineRound): array
+    {
+        return [$onlineRound->videoEnabled, $onlineRound->participantsSeeEachOther, $onlineRound->studioEnabled, $onlineRound->callsWhilePuzzling];
     }
 }

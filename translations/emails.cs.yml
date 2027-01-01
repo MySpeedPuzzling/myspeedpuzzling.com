@@ -564,7 +564,7 @@ activity_digest:
         title: "Chybí nám tvoje časy, %name%"
         line_secret: "Od tvého posledního času tu uběhlo už pár týdnů. Možná přišla zasloužená pauza – nebo skládáš potajmu a časy k nám jen nedoletěly? 🧩"
         line_add: "Pokud ano, pořád je můžeš přidat: vyber den, kdy bylo puzzle hotové, a počítají se úplně stejně jako ostatní."
-        button: "Přidat čas"
+        button: "Přidat složení"
         line_back: "A jestli hledáš záminku otevřít novou krabici:"
         link_picker: "Nech nás vybrat tvoje další puzzle"
         link_hub: "Podívej se, co skládá komunita"

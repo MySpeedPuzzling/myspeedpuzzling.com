@@ -508,6 +508,8 @@ the season's order - name + day as in the grid's header, the division's mark in 
 every line), the value; a result over the best N is struck and says "not counted"; waiting and "in L2" weeks keep their line.
 Missed weeks are one line ("Missed: 10 rounds"), with their values when the rules give some. Then the gap in words ("435
 points behind first place") and "View profile". The list is a CSS table, so marks and values stand in columns.
+With large letters (own page only, `_league-calm.scss`) a team's name is never cut, and where the line is narrow the total stands under the
+name; the same for the table of one date. The season's grid pins a wider name in the apps, a quarter at most.
 
 **Who has no place.** While the season runs: rows with "–" and the key line "Not ranked yet: fewer than 6 weeks played so
 far". Once the table is final (`$allCounted`) they are folded away under it - "Not ranked: fewer than 6 rounds played",

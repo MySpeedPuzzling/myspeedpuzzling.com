@@ -28,9 +28,13 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
 - The app for the iPad: the whole screen, both ways up, a window of any size; the five tabs at the top where there is room for them,
   else at the bottom. The strip behind the top bar dims with the page under a sheet, and the share window opens at the finger and stays
   there. Once released it can never be taken back *(iOS)* - [ipad.md](ipad.md)
-- On iPhone *(iOS, built)*: the card on the lock screen, in the Dynamic Island, in StandBy, on a paired Apple
+- On Android: the card as a quiet ongoing notification with a running clock, on Android 16 a Live Update with the clock in
+  the status bar; back after a restart of the phone; "Start stopwatch" in the quick settings, and the icon's quick action "Start the
+  stopwatch" really starts it *(Android)* - [lock-screen.md](lock-screen.md) "As built on Android"
+- On iPhone *(iOS)*: the card on the lock screen, in the Dynamic Island, in StandBy, on a paired Apple
   Watch and in CarPlay; its clock runs by itself, a tap opens the page, "Continue" goes on from that moment
-- "Start stopwatch" for Siri, Spotlight, the Action button and Shortcuts, from iOS 18 also in Control Center *(iOS, built)*
+- "Start stopwatch" for Siri, Spotlight, the Action button and Shortcuts, from iOS 18 also in Control Center *(iOS)* -
+  [lock-screen.md](lock-screen.md) "As built on the iPhone"
 - The bundled path configuration knows the file of "Add to my calendar": it opens in the phone's browser, which hands it to the
   calendar. A copy of the server's, which reaches every installed version *(both)* - [event-calendar.md](../event-calendar.md)
 - The QR code of a stopwatch for several people opens in the app, tab Add. Android needs this version (its list of links is part
@@ -45,6 +49,11 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
   (`/en/registration/…/team/…`): their address carries the secret of the personal link, so a long press offers no sharing. A copy of
   the server's, which reaches every installed version *(both)* -
   [registration.md](../competitions-management/registration.md) "One person registers the whole pair or team"
+- The bundled path configuration no longer takes an add form opened for an event, a team, a box or a collection for the blank one: in the
+  tab Add it opened empty. A copy of the server's, which reaches every installed version *(Android)* -
+  [native-chrome.md](native-chrome.md) "The add flow"
+- Back, or a tap on Me, after the app was away for long: the page below loads at once. When iOS had ended the tab's page meanwhile, it
+  stood as a picture for a second and a half first *(iOS)* - [native-chrome.md](native-chrome.md) "Back after a deploy"
 
 ## 1.5.0 - public 2026-12-31 on Google Play (build 2310), 2027-01-01 on the App Store (build 1936)
 

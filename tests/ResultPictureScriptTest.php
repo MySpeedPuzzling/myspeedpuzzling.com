@@ -185,6 +185,15 @@ final class ResultPictureScriptTest extends TestCase
         );
     }
 
+    public function testWhileAnIphoneOpensTheEditorItsRoomIsWhatThePageHasGrownBy(): void
+    {
+        self::assertSame(
+            ['0px' => ['is-growing 705px', '', 2000], '34px' => ['', '', null]],
+            self::scenario('growsAfterwards'),
+            'a page that is told of the strip at once is as high as it will be',
+        );
+    }
+
     public function testTheButtonsSayTheirLastWordsWhileThePicturesAreOnTheirWay(): void
     {
         $rows = [

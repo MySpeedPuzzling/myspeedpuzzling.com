@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\AddCompetitionSeries;
 use SpeedPuzzling\Web\Message\AssignEventToOrganization;
 use SpeedPuzzling\Web\Message\EditCompetitionSeries;
 use SpeedPuzzling\Web\Query\GetEventWizardSeries;
+use SpeedPuzzling\Web\Query\GetSeriesEditionIds;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Results\EventWizardProgress;
@@ -73,6 +74,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
         private readonly CompetitionSeriesRepository $seriesRepository,
         private readonly EventLogoInheritance $eventLogoInheritance,
         private readonly GetEventWizardSeries $getEventWizardSeries,
+        private readonly GetSeriesEditionIds $getSeriesEditionIds,
     ) {
     }
 
@@ -210,6 +212,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
                         // Not asked here - kept
                         schedule: $series->schedule,
                         eventTypes: EventTypes::of($data->eventTypes),
+                        editionsGoingOnline: $isOnline ? $this->getSeriesEditionIds->ofInPerson($series->id->toString()) : [],
                     ));
                     $seriesId = $series->id->toString();
 

@@ -349,13 +349,16 @@
         {% set recent_stopwatches = other_stopwatches|filter(sw => sw.status.value == 'running' or sw.lastActivity() >= older_than) %}
         {% set older_stopwatches = other_stopwatches|filter(sw => sw.status.value != 'running' and sw.lastActivity() < older_than) %}
 
-        {% if other_stopwatches|length > 0 or active_stopwatch is not null or going_on is not empty %}
+        {% if other_stopwatches|length > 0 or active_stopwatch is not null or going_on is not empty or invitations is not empty %}
             <section class="stopwatch-shelf mt-5" data-stopwatch-target="otherStopwatches" aria-labelledby="stopwatch-shelf-title">
-                <h2 class="part-title mb-3" id="stopwatch-shelf-title">{{ (other_stopwatches|length > 0 or going_on is not empty ? 'stopwatch.shelf.title' : 'stopwatch.shelf.title_empty')|trans }}</h2>
+                <h2 class="part-title mb-3" id="stopwatch-shelf-title">{{ (other_stopwatches|length > 0 or going_on is not empty or invitations is not empty ? 'stopwatch.shelf.title' : 'stopwatch.shelf.title_empty')|trans }}</h2>
 
-                {% if recent_stopwatches|length > 0 or active_stopwatch is not null or going_on is not empty %}
+                {% if recent_stopwatches|length > 0 or active_stopwatch is not null or going_on is not empty or invitations is not empty %}
                     <div class="card">
                         <ul class="list-group list-group-flush">
+                            {% for invitation in invitations %}
+                                {{ _self.invitation_row(invitation) }}
+                            {% endfor %}
                             {% for stopwatch in going_on %}
                                 {{ _self.going_on_row(stopwatch, hidden_puzzle_ids) }}
                             {% endfor %}
@@ -460,6 +463,27 @@
     {%- endif %}
 
 {% endblock %}
+
+{# Somebody else's, and they ask the reader to join: nothing of it is the reader's clock, so the script finds no row here #}
+{% macro invitation_row(invitation) %}
+    {% set asks = 'stopwatch_people.invitation.asks'|trans({'%name%': invitation.ownerName}) %}
+    {% set state = invitation.isRunning ? 'stopwatch.status.running'|trans : (invitation.isStarted ? null : 'stopwatch.people.prepared'|trans) %}
+    <li class="list-group-item stopwatch-shelf-row d-flex align-items-center gap-3 py-3" data-testid="stopwatch-invitation">
+        <a href="{{ path('stopwatch', {stopwatchId: invitation.stopwatchId}) }}" class="d-flex align-items-center gap-3 flex-grow-1 text-decoration-none text-body min-width-0 stretched-link">
+            {% if invitation.puzzleName is not null %}
+                <img class="rounded-2 stopwatch-puzzle-thumb" src="{{ invitation.puzzleImage is not null ? invitation.puzzleImage|thumbnail('puzzle_small') : asset('img/placeholder-puzzle.jpg') }}" alt="" loading="lazy" decoding="async">
+            {% else %}
+                <span class="rounded-2 stopwatch-puzzle-thumb stopwatch-puzzle-thumb-empty" aria-hidden="true">{{ include('_puzzle_icon.html.twig') }}</span>
+            {% endif %}
+            <span class="min-width-0 flex-grow-1">
+                <span class="stopwatch-shelf-title is-sentence">{{ asks }}</span>
+                {% if invitation.puzzleName is not null %}<span class="stopwatch-shelf-status">{{ invitation.puzzleName }}</span>{% endif %}
+                {% if state is not null %}<span class="stopwatch-shelf-status{{ invitation.isRunning ? ' is-running' }}">{{ state }}</span>{% endif %}
+            </span>
+            <span class="stopwatch-shelf-open" aria-hidden="true"><span class="stopwatch-shelf-open-word">{{ 'stopwatch.people.open'|trans }}</span><i class="bi bi-chevron-right"></i></span>
+        </a>
+    </li>
+{% endmacro %}
 
 {# Saved, and the others still puzzle: no clock and no button of a clock, it only leads to the list #}
 {% macro going_on_row(stopwatch, hidden_puzzle_ids) %}

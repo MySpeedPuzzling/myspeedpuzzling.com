@@ -471,6 +471,7 @@ $ins-ref-soft:                 #30355f;
     .cmp-league .small-table-lit > * { background: $primary-tint; }
     .cmp-rank__row.cmp-row-self,
     .cmp-league .small-table-lit > :first-child { box-shadow: $bar-coral; }
+    .cmp-league .small-table-lit { --own-row: #{$primary-tint}; --own-row-bar: #{$bar-coral}; } // on two storeys
     .cmp-table thead th.is-self,
     .cmp-table__cell.is-self { background: $primary-tint; }
 

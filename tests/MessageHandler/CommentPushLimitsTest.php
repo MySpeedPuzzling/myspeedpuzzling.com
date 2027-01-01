@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use SpeedPuzzling\Web\Services\StopwatchTogether;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -138,6 +139,7 @@ final class CommentPushLimitsTest extends KernelTestCase
             $container->get(GetRoundCard::class),
             $container->get(GetRoundCardPhones::class),
             $container->get(LiveCardPushSwitch::class),
+            self::getContainer()->get(StopwatchTogether::class),
         );
     }
 

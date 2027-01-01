@@ -31,16 +31,16 @@
                                 <div class="mng-row-title"><a class="mng-row-link" href="{{ path('registrations_by_round', {competitionId: competition.id, roundId: round.id}) }}">{{ round.name }}</a></div>
                                 <ul class="mng-facts mng-facts--small">
                                     {% if round.place %}<li>{{ round.place }}</li>{% endif %}
-                                    <li>{{ round.capacity is null ? 'round_registration.settings.taken'|trans({'%count%': round.taken}) : 'round_registration.places_taken'|trans({'%taken%': round.taken, '%capacity%': round.capacity}) }}</li>
+                                    <li>{{ round.takenWords|trans }}</li>
                                     {% if round.capacity and round.taken >= round.capacity %}<li data-round-full>{{ 'round_registration.full'|trans }}</li>{% endif %}
-                                    {% if competition.entryFeeText and round.taken > 0 %}<li>{{ 'round_registration.manage.paid_count'|trans({'%count%': paid[round.id]|default(0)}) }}</li>{% endif %}
+                                    {% if competition.entryFeeText and round.taken > 0 %}<li>{{ (round.registersWholeTeams ? 'whole_team.manage.paid_count.' ~ round.category.value : 'round_registration.manage.paid_count')|trans({'%count%': paid[round.id]|default(0)}) }}</li>{% endif %}
                                 </ul>
                                 {% if round.capacity %}
                                     {{ include('_progress.html.twig', {percent: round.takenPercent, small: true, class: 'rr-progress'}, with_context = false) }}
                                 {% endif %}
                             </div>
                             {% set marks %}
-                                {%- if round.waiting > 0 %}{{ include('_label.html.twig', {kind: 'you', label: 'competition_registration.card.waiting'|trans({'%count%': round.waiting})}, with_context = false) }}{% endif -%}
+                                {%- if round.waiting > 0 %}{{ include('_label.html.twig', {kind: 'you', label: (round.registersWholeTeams ? 'whole_team.manage.waiting.' ~ round.category.value : 'competition_registration.card.waiting')|trans({'%count%': round.waiting})}, with_context = false) }}{% endif -%}
                                 {%- if round.isAhead and round.id in place_to_give %}{{ include('_label.html.twig', {kind: 'you', label: 'round_registration.manage.place_free'|trans}, with_context = false) }}{% endif -%}
                                 {%- if round.leftOut %}{{ include('_label.html.twig', {kind: 'private', label: 'round_registration.manage.left_out'|trans}, with_context = false) }}{% endif -%}
                             {% endset %}

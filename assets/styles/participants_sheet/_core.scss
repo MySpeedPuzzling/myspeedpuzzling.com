@@ -645,6 +645,14 @@ $sheet-cell-height: 2.25rem;
     vertical-align: middle;
 }
 
+// As the site's own "Paid" (_label.html.twig `done`): a pair or team registered as a whole
+.sheet-badge-paid {
+    margin-left: 0;
+    background-color: rgba($success, .12);
+    color: $success-ink;
+    font-size: .75rem;
+}
+
 .sheet-badge-waitlist {
     background-color: rgba($warning, .2);
     color: $sheet-warning-text;

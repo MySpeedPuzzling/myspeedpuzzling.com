@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Services\StopwatchInvitations;
 use SpeedPuzzling\Web\Exceptions\StopwatchAlreadyStarted;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Message\ChooseStopwatchKind;
@@ -20,6 +21,7 @@ readonly final class ChooseStopwatchKindHandler
         private PlayerRepository $playerRepository,
         private StopwatchRepository $stopwatchRepository,
         private StopwatchPersonRepository $stopwatchPersonRepository,
+        private StopwatchInvitations $stopwatchInvitations,
         private StopwatchNews $stopwatchNews,
     ) {
     }
@@ -45,12 +47,14 @@ readonly final class ChooseStopwatchKindHandler
 
         $wasShared = $stopwatch->isShared();
         $stopwatch->isPlayedAs($message->kind);
+        $everybody = $this->stopwatchPersonRepository->withThoseGone($stopwatch);
+        // Who was only a name until now. Changed there and back again it tells nobody twice
+        $this->stopwatchInvitations->send($stopwatch, $everybody);
 
         if ($wasShared === false) {
             return;
         }
 
-        $everybody = $this->stopwatchPersonRepository->withThoseGone($stopwatch);
         // Before they are only names: their pages still wait for its start
         $this->stopwatchNews->tell($stopwatch, $everybody, except: $player);
 

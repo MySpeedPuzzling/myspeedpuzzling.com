@@ -58,7 +58,7 @@ readonly final class OnlineSettingsLikeEvent
             $like = $ofKind[$kind][$number] ?? array_last($ofKind[$kind] ?? $sourceRounds);
 
             if ($like !== null) {
-                $onlineRound->takeSettingsOf($like, DuplicateDateShift::between(self::day($like), self::day($onlineRound)));
+                $onlineRound->takeSettingsOf($like, DuplicateDateShift::between(self::day($like), self::day($onlineRound)), $now);
             }
         }
 

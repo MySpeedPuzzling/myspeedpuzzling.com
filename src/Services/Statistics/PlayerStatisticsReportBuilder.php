@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Statistics;
 
 use DateTimeImmutable;
-use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
+use SpeedPuzzling\Web\Services\PlayersToday;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\Statistics\OverallStatistics;
 use SpeedPuzzling\Web\Value\Statistics\PerCategoryStatistics;
@@ -37,7 +37,7 @@ readonly final class PlayerStatisticsReportBuilder
 
     public function __construct(
         private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
-        private ClockInterface $clock,
+        private PlayersToday $playersToday,
     ) {
     }
 
@@ -94,7 +94,8 @@ readonly final class PlayerStatisticsReportBuilder
         );
 
         $inPeriod = array_map(fn (array $results): array => $this->within($results, $period), $filtered);
-        $previous = $withHistory ? $period->comparison($this->clock->now()) : null;
+        $today = $this->playersToday->of($playerId);
+        $previous = $withHistory ? $period->comparison($today) : null;
 
         $categories = [];
         foreach (['solo', 'duo', 'team'] as $type) {
@@ -159,7 +160,7 @@ readonly final class PlayerStatisticsReportBuilder
             totals: $totals,
             previousTotals: $previousTotals,
             comparisonPeriod: $previous,
-            activity: $this->activity($scopedPeriod, $period),
+            activity: $this->activity($scopedPeriod, $period, $today),
             sizes: $this->sizes($scope, $overall, $categories),
             brands: $this->brands($overall, $scopedBefore),
             personalBests: $withHistory === false || $period->kind === StatisticsPeriod::ALL ? [] : $this->personalBests(
@@ -281,11 +282,10 @@ readonly final class PlayerStatisticsReportBuilder
      * @param list<SolvedPuzzle> $results
      * @return list<StatisticsActivityBucket>
      */
-    private function activity(array $results, StatisticsPeriod $period): array
+    private function activity(array $results, StatisticsPeriod $period, DateTimeImmutable $today): array
     {
         $granularity = $period->granularity();
-        $now = $this->clock->now();
-        $end = $period->to < $now ? $period->to : $now;
+        $end = $period->to < $today ? $period->to : $today;
 
         $step = match ($granularity) {
             'day' => '+1 day',

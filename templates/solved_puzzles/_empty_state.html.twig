@@ -5,7 +5,7 @@
         icon: icon,
         title: 'nothing_here.solved.title'|trans,
         text: 'nothing_here.solved.text'|trans,
-        button: {url: path('puzzle_add'), label: button|default('nothing_here.solved.button'|trans), icon: 'time'},
+        button: {url: path('puzzle_add'), label: button|default('nothing_here.solved.button'|trans), icon: 'plus'},
         quiet: {url: path('import_guide'), label: 'nothing_here.from_spreadsheet'|trans, test_id: 'empty-list-import'},
     }, with_context = false) }}
 {% else %}

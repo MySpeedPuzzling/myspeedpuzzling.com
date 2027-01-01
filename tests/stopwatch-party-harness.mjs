@@ -62,7 +62,7 @@ const application = Application.start(document.documentElement);
 for (const [name, file] of [['stopwatch', 'stopwatch'], ['stopwatch-party', 'stopwatch_party'], ['stopwatch-person-done', 'stopwatch_person_done'], ['stopwatch-code', 'stopwatch_code']]) {
     application.register(name, (await import(`../assets/controllers/${file}_controller.js`)).default);
 }
-const { readAnchor, stopwatchOutbox, doneOutbox } = await import('../assets/stopwatch_sync.js');
+const { carryStart, readAnchor, stopwatchOutbox, doneOutbox } = await import('../assets/stopwatch_sync.js');
 
 // --- The server ---
 
@@ -86,6 +86,7 @@ window.fetch = async (url, options = {}) => {
 
 // What the card on the lock screen hears of
 let told = [];
+let toldByThePage = [];
 document.addEventListener('stopwatch:changed', (event) => {
     told.push([event.detail.cause, event.detail.stopwatchId, (clock.now() - began) / 1000, event.detail.state?.lastStartAt ?? null]);
     event.preventDefault();
@@ -131,11 +132,98 @@ async function page({ own = SHARED, status = 'not_started', startedAt = null, to
     told = [];
     sent = [];
     await clock.advance(200);
+    toldByThePage = told.map(([cause, id]) => [cause, id]);
 }
 
 const message = (detail) => document.dispatchEvent(new CustomEvent('mercure:message', { detail }));
 
+let isLocked = false;
+Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (isLocked ? 'hidden' : 'visible') });
+const locked = async (is) => {
+    isLocked = is;
+    document.dispatchEvent(new window.Event('visibilitychange'));
+    await clock.advance(20);
+};
+const heard = () => told.map(([cause, id]) => [cause, id]);
+// Locked in the four seconds: the clock begins while nobody sees the page
+async function beginsWhileLocked() {
+    await page();
+    told = [];
+    find('#start').click();
+    await clock.advance(1500);
+    await locked(true);
+    await clock.advance(10_000);
+    assert.deepEqual(heard(), [], 'behind a locked screen nobody hears it');
+}
+
 const scenarios = {
+    // The lock screen hears of it at the first look at the phone, and only then: a card swiped away stays away
+    async lockedAtTheBegin() {
+        await beginsWhileLocked();
+        document.dispatchEvent(new CustomEvent('live-card:ready'));
+        assert.deepEqual(heard(), [], 'not as an opened page either');
+        await locked(false);
+        assert.deepEqual(told.map(([cause, id, , at]) => [cause, id, at]), [['started', SHARED, began + 4200]]);
+        assert.equal(clockShows(), '00:00:07');
+        await locked(true);
+        await clock.advance(60_000);
+        await locked(false);
+        assert.equal(told.length, 1, 'once');
+    },
+
+    async stoppedWhileLocked() {
+        await beginsWhileLocked();
+        find('#stop').click();
+        await locked(false);
+        assert.deepEqual(heard(), [['stopped', SHARED]]);
+    },
+
+    async backToZeroWhileLocked() {
+        await beginsWhileLocked();
+        party = 404;
+        message({ type: 'stopwatch', stopwatchId: SHARED, goesOnAs: NEXT });
+        await clock.advance(1000);
+        await locked(false);
+        assert.deepEqual(heard(), [['over', SHARED]]);
+    },
+
+    async leftWhileLocked() {
+        await beginsWhileLocked();
+        document.body.innerHTML = '';
+        await clock.advance(0);
+        await locked(false);
+        assert.deepEqual(heard(), []);
+    },
+
+    // The page that waited for the start leads here (stopwatch_waiting_controller.js)
+    async cameFromTheWaitingPage() {
+        carryStart(sessionStorage, MINE);
+        party = { ownStopwatchId: MINE };
+        const runs = { own: MINE, status: 'running', startedAt: clock.now() - 30_000, countdown: 0 };
+        await page(runs);
+        assert.deepEqual(toldByThePage, [['started', MINE]]);
+        await page(runs);
+        assert.deepEqual(toldByThePage, [['opened', MINE]], 'Back or a reload says it no more');
+
+        carryStart(sessionStorage, MINE);
+        await page({ ...runs, own: SHARED });
+        await page(runs);
+        assert.deepEqual(toldByThePage, [['opened', MINE]], 'another page came between');
+
+        carryStart(sessionStorage, MINE);
+        await page({ own: MINE, status: 'paused', totalMs: 60_000, laps: 1, countdown: 0 });
+        assert.deepEqual(toldByThePage, [['opened', MINE]], 'stopped meanwhile');
+
+        localStorage.clear();
+        carryStart(sessionStorage, MINE);
+        isLocked = true;
+        await page(runs);
+        assert.deepEqual(toldByThePage, []);
+        told = [];
+        await locked(false);
+        assert.deepEqual(heard(), [['started', MINE]]);
+    },
+
     // The tap is the start less four seconds. Until then there is no clock: nothing to stop, and the lock screen is not told
     async countdown() {
         await page();
@@ -421,6 +509,7 @@ for (const name of names.length > 0 ? names : Object.keys(scenarios)) {
         await clock.advance(1000);
         clock.reset(T0);
         localStorage.clear();
+        isLocked = false;
         globalThis.visits = [];
         await scenarios[name]();
         if (clock.errors.length > 0) {

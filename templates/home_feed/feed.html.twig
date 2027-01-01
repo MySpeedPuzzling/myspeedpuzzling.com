@@ -134,7 +134,7 @@
                     {% endif %}
                 </div>
 
-                <div class="hf-list" role="feed" aria-busy="false" aria-label="{{ 'home_feed.label'|trans }}" data-home-feed-target="list" id="hf-list">
+                <div class="hf-list ls-long" role="feed" aria-busy="false" aria-label="{{ 'home_feed.label'|trans }}" data-home-feed-target="list" id="hf-list">
                     {{ include('home_feed/_page.html.twig', {feed_page: feed_page, feed_chip: feed_chip, feed_seen: feed_seen_until ? feed_seen_until|date('U') : ''}) }}
                 </div>
 

@@ -520,6 +520,9 @@ export class ParticipantVideo {
         this.plan = {
             hall: null,
             publish: false,
+            // The key of the hall sends nothing (compete_video.js listeningPlan()): no camera, no microphone, whatever else the
+            // plan says
+            listen: false,
             camera: null,
             strip: false,
             hostVideo: false,
@@ -569,6 +572,7 @@ export class ParticipantVideo {
     emptyRoom(role) {
         return {
             role,
+            listen: false,
             link: null,
             session: null,
             status: 'off',
@@ -640,7 +644,7 @@ export class ParticipantVideo {
 
     /**
      * The plan of the moment:
-     * {hall: 'camera'|'screen'|null, publish, camera: MediaStreamTrack|null, strip, hostVideo, studio,
+     * {hall: 'camera'|'screen'|null, publish, listen, camera: MediaStreamTrack|null, strip, hostVideo, studio,
      * voiceVolume} - cheap when nothing changed (the page calls it on every frame it draws).
      */
     apply(plan) {
@@ -655,6 +659,7 @@ export class ParticipantVideo {
         if (
             previous.hall === next.hall
             && previous.publish === next.publish
+            && previous.listen === next.listen
             && previous.camera === next.camera
             && previous.holdCamera === next.holdCamera
             && previous.strip === next.strip
@@ -687,8 +692,10 @@ export class ParticipantVideo {
 
         const role = next.studio ? null : next.hall;
 
-        // A table of the lounge (F3) takes the hall's place: the same role at another room is a room of its own
-        if (role !== this.hall.role || (role !== null && (this.hall.table ?? null) !== tableOf(next))) {
+        // A table of the lounge (F3) takes the hall's place: the same role at another room is a room of its own. So is the hall
+        // with another kind of key - Live video turned on or off, or the next round's other setting: a participant keeps what
+        // it was made for, so the phone leaves and asks anew
+        if (role !== this.hall.role || (role !== null && ((this.hall.table ?? null) !== tableOf(next) || this.hall.listen !== (next.listen === true)))) {
             this.closeHall();
 
             if (role !== null) {
@@ -714,6 +721,7 @@ export class ParticipantVideo {
         // asked again after a refusal or a removal - `not_at_table` is the end of it: the page goes back to the hall
         const table = tableOf(this.plan);
         hall.table = table;
+        hall.listen = this.plan.listen === true;
         this.hall = hall;
         hall.status = 'connecting';
         hall.link = new RoomLink({
@@ -971,7 +979,7 @@ export class ParticipantVideo {
         }
 
         // The round's puzzle camera (plan.publish), or the lounge's (F2: the server shows it, as of a read after the join)
-        const camera = hall.role === 'camera' && (this.plan.publish || this.showsCameraNow(hall)) && isLive(this.plan.camera) ? this.plan.camera : null;
+        const camera = this.mayPublish(hall) && (this.plan.publish || this.showsCameraNow(hall)) && isLive(this.plan.camera) ? this.plan.camera : null;
         // Out for the lounge only: at most LOUNGE_CAMERA_SIZE; the round's own camera keeps its size
         const limit = camera !== null && !this.plan.publish ? LOUNGE_CAMERA_SIZE : null;
 
@@ -1778,6 +1786,11 @@ export class ParticipantVideo {
         return this.hall.session === null || this.plan.cameras === null ? [] : this.hall.people.unvouched;
     }
 
+    /** Whether anything of this device may go out into the hall at all: it holds the camera role, and its key can send */
+    mayPublish(hall) {
+        return hall.role === 'camera' && hall.listen !== true;
+    }
+
     /**
      * Whether this device publishes its camera for the lounge now (F2): the server shows it (`showCamera`, from the venue
      * answer), this device holds the camera role, and the venue read that said so started after the hall was joined - a
@@ -1785,7 +1798,7 @@ export class ParticipantVideo {
      */
     showsCameraNow(hall) {
         return (this.plan.showCamera
-            && hall.role === 'camera'
+            && this.mayPublish(hall)
             && hall.joinedAtMs !== null
             && Number.isFinite(this.plan.cameraAsOfMs)
             && this.plan.cameraAsOfMs >= hall.joinedAtMs)
@@ -1805,7 +1818,7 @@ export class ParticipantVideo {
      */
     speaksNow(hall) {
         return (this.plan.speak
-            && hall.role === 'camera'
+            && this.mayPublish(hall)
             && hall.joinedAtMs !== null
             && Number.isFinite(this.plan.speakAsOfMs)
             && this.plan.speakAsOfMs >= hall.joinedAtMs)
@@ -2056,7 +2069,7 @@ export class ParticipantVideo {
             // F2: the camera goes out now (the round's or the lounge's), this device may show it to the lounge (it holds the
             // camera in the hall), and the lounge's is on
             publishing: this.hall.published !== null,
-            canShowCamera: this.hall.role === 'camera' && this.hall.session !== null,
+            canShowCamera: this.mayPublish(this.hall) && this.hall.session !== null,
             // F3: the round's camera goes out (Get ready between rounds): no table room meanwhile - the table is a chat
             roundCamera: this.plan.publish === true,
             // F3: hosts in the table's room now - "A moderator is here" also before the venue says so
@@ -2249,7 +2262,7 @@ export class ParticipantVideo {
      */
     standsNow(hall) {
         return this.plan.stage?.standing === true
-            && hall.role === 'camera'
+            && this.mayPublish(hall)
             && hall.joinedAtMs !== null
             && Number.isFinite(this.plan.stage.standingAsOfMs)
             && this.plan.stage.standingAsOfMs >= hall.joinedAtMs;

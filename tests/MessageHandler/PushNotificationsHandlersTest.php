@@ -328,7 +328,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
 
         $pushes = $this->queuedPushes();
         self::assertCount(1, $pushes);
-        self::assertStringStartsWith('A puzzler added a time', $pushes[0]->message->body);
+        self::assertStringStartsWith('A puzzler added a solve', $pushes[0]->message->body);
     }
 
     public function testAFollowedPlayersTimeIsPushedOnlyToWhoTurnedItOn(): void
@@ -350,7 +350,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         $pushes = $this->queuedPushes();
         self::assertCount(1, $pushes, 'only the follower who turned it on');
         self::assertSame(PushCategory::Followed, $pushes[0]->message->category);
-        self::assertStringStartsWith(PlayerFixture::PLAYER_REGULAR_NAME . ' added a time', $pushes[0]->message->body);
+        self::assertStringStartsWith(PlayerFixture::PLAYER_REGULAR_NAME . ' added a solve', $pushes[0]->message->body);
         self::assertSame('followed-times', $pushes[0]->message->threadId);
         self::assertStringStartsWith('/en/notifications/times?pushed=', $pushes[0]->message->path);
 
@@ -369,7 +369,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         $handler(new PushFollowedPlayerTime(Uuid::fromString(PuzzleSolvingTimeFixture::TIME_44), [PlayerFixture::PLAYER_ADMIN]));
         $pushes = $this->queuedPushes();
         self::assertCount(1, $pushes);
-        self::assertStringStartsWith('A puzzler added a time', $pushes[0]->message->body);
+        self::assertStringStartsWith('A puzzler added a solve', $pushes[0]->message->body);
     }
 
     public function testANewPasswordRemovesAllThePlayersPhones(): void
@@ -466,7 +466,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
 
         $pushes = $this->queuedPushes();
         self::assertCount(1, $pushes);
-        self::assertStringStartsWith('#' . strtoupper($this->player(PlayerFixture::PLAYER_REGULAR)->code) . ' added a time', $pushes[0]->message->body);
+        self::assertStringStartsWith('#' . strtoupper($this->player(PlayerFixture::PLAYER_REGULAR)->code) . ' added a solve', $pushes[0]->message->body);
     }
 
     public function testANotificationAboutAPlayerWithoutANameNamesThemLikeTheBellRow(): void

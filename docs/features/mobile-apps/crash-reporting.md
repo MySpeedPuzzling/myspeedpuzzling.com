@@ -256,11 +256,16 @@ more from 1.3.1 on; a fix in the apps reaches new versions only, 1.0.0-1.3.0 go 
   288 x 448 screen, side-loaded. They open the libraries' own activities without data and stay on the guests' welcome page. Archived for good; the welcome
   page keeps a group of its own (`StuckScreen.fingerprint`), else every upload would look like five stuck players. The price: a real guest stuck
   there goes unseen too.
-- **Not noise, cause open: "Screen lost its page" (iOS)**: the screen loads again by itself after 1.5 s. Suspected: Hotwire
-  replaces the session after iOS ended the page (`Navigator.recreateWebView`) and the screens under the top one still belong to
-  the old one. Two simulator walks (2026-12-27) did not reproduce it, so nothing was changed on a guess. The tag
-  `screen.hold` tells from 1.3.1 on: `replaced` confirms it; `live without a page` = the session has shown no page yet; `live`
-  = another cause.
+- **Not noise: "Screen lost its page" (iOS)**: the screen loads again by itself after 1.5 s. The tag `screen.hold` (from 1.3.1) says how
+  Hotwire held the screen as it appeared:
+
+  | `screen.hold` | Means |
+  |---|---|
+  | `replaced` | Hotwire replaced the session after iOS ended the page (`Navigator.recreateWebView`), the screens under the top one still belonged to the old one. 12 of 18 reports of 1.4.0. Repaired in 1.6.0 (native-chrome.md "Back after a deploy"): from there on only a screen that still had a web view |
+  | `replaced, re-attached` | From 1.6.0: it got the live session, Hotwire was to load it, and it was lost all the same: the repair does not hold |
+  | `replaced, re-attached, loaded by the app` | The same, where the session had shown no page yet and the app started the visit |
+  | `live without a page` | The session has shown no page yet |
+  | `live` | Another cause, still open (6 of the 18) |
 - **Our own reporting ended the app once (`ANDROID-Q`)**: Hotwire's log line of a bridge message holds the whole message, and
   `RenderProcessWatch` built it only to look at it. Running out of memory there is caught now.
 

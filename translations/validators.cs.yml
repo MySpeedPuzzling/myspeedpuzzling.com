@@ -10,6 +10,7 @@ registration_privacy_tick_without_text: "Nejdřív přidej svůj text nebo odkaz
 competition_duration_too_long: "Událost nemůže trvat déle než %limit% dní. Zadej prosím skutečné datum konání."
 competition_round_badge_color_invalid: "Zadej barvu ve tvaru #1e88e5, nebo pole nech prázdné a barva se vybere automaticky."
 competition_round_reveal_delay_range: "Zadej celé minuty od {{ min }} do {{ max }}."
+online_round_calls_locked: "Kolo už začalo a účastníků jsme se ptali před startem. Vybrat jde jen to, co ukazuje stejně nebo méně. Nic se neuložilo."
 finished_at_required_for_speed: "Datum doskládání je povinné pro speed puzzling."
 duplicate_puzzle_or_url_required: "Vyber duplicitní puzzle, nebo vlož odkaz na puzzle."
 ean_invalid: "„%code%“ není platný kód EAN ani UPC. Opiš číslice pod čárovým kódem na krabici - jeden kód do každého pole."

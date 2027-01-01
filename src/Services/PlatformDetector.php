@@ -244,4 +244,12 @@ final readonly class PlatformDetector
     {
         return $this->detect() === Platform::Android;
     }
+
+    /**
+     * A browser on an Android phone, where the sign-in of our app does not count. Never the app itself
+     */
+    public function isAndroidBrowser(): bool
+    {
+        return $this->isWeb() && str_contains((string) $this->requestStack->getCurrentRequest()?->headers->get('User-Agent', ''), 'Android');
+    }
 }

@@ -87,6 +87,11 @@ export default class extends Controller {
             return false;
         }
 
+        // Another part was asked for and did not come (assets/frame_lost.js): not the one before under it
+        if (this.frameTarget.querySelector(':scope > .ls-words') !== null) {
+            return false;
+        }
+
         // Somebody is reading the list of divisions: it is not taken away under their finger, the table comes after it
         if (listIsOpen(this.frameTarget)) {
             if (!this.waitsForList) {

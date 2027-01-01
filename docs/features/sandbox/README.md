@@ -365,7 +365,7 @@ A new table that should be in the catalogue: add it to `SandboxCatalogue::COLUMN
       arrives from `…@sandbox.myspeedpuzzling.com`, subject `[Sandbox] …`, DKIM pass
 - [ ] A made-up player's notification is not sent (log line "Sandbox: e-mail to made-up players only")
 - [ ] Puzzle pages show their box pictures (production's public images through `sandbox-img`)
-- [ ] Add a time with a photo → saved, the photo shows (the sandbox bucket + CORS)
+- [ ] Add a solve with a photo → saved, the photo shows (the sandbox bucket + CORS)
 - [ ] For developers → create a personal access token → `curl -H "Authorization: Bearer …"
       https://sandbox.myspeedpuzzling.com/api/v1/me` → the sandbox account; the same token on production → 401
 - [ ] Register an OAuth2 app, approve it as the sandbox admin, run the authorization code flow end to end (the

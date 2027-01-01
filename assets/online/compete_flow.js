@@ -1661,8 +1661,8 @@ export function cameraModeOf(state) {
  * - `hosts`: live video, the puzzlers do not see each other;
  * - `not_puzzling`: "Participants see each other" - the others see it before the start (the strip, compete_video.js
  *   STRIP_SCREENS) and once they have finished (the lounge's puzzle wall, LoungeWall), never while they puzzle;
- * - `always`: the round also shows cameras while people puzzle (`round.settings.callsWhilePuzzling`; no round sends it yet).
- *   Whoever agreed before it was on is asked again;
+ * - `always`: the round also shows cameras while people puzzle (`round.settings.callsWhilePuzzling`: 'second_screen' or
+ *   'everywhere', the same people are shown). Whoever agreed before it was on is asked again;
  * - null: no live video, or a simple timer, which films nothing.
  */
 export function cameraWatchers(state) {
@@ -1676,7 +1676,7 @@ export function cameraWatchers(state) {
         return 'hosts';
     }
 
-    return settings.callsWhilePuzzling === true ? 'always' : 'not_puzzling';
+    return ['second_screen', 'everywhere'].includes(settings.callsWhilePuzzling) ? 'always' : 'not_puzzling';
 }
 
 /**

@@ -147,7 +147,18 @@ final class TimezoneIdentifier
      */
     public static function daysOf(null|string $timezone, null|string $countryCode): DateTimeZone
     {
-        return new DateTimeZone(self::normalize($timezone) ?? self::mainOf($countryCode) ?? 'UTC');
+        return self::clockOf($timezone, $countryCode) ?? new DateTimeZone('UTC');
+    }
+
+    /**
+     * The clock on a player's wall: as daysOf(), but null while neither their zone nor their country is known - for an
+     * hour of the day, which UTC would only make up
+     */
+    public static function clockOf(null|string $timezone, null|string $countryCode): null|DateTimeZone
+    {
+        $zone = self::normalize($timezone) ?? self::mainOf($countryCode);
+
+        return $zone === null ? null : new DateTimeZone($zone);
     }
 
     /**

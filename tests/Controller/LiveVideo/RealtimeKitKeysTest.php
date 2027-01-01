@@ -148,6 +148,39 @@ final class RealtimeKitKeysTest extends WebTestCase
         self::assertCount(2, $this->column('SELECT DISTINCT custom_participant_id FROM live_video_member'));
     }
 
+    /**
+     * A participant keeps the role it was made with at RealtimeKit, whatever key is asked for later (venue-parts.md §3 "As
+     * built: hosts are heard in every round"): who listened in a round without Live video is another one there than who
+     * films in the next round of the same day - never one key for both, in whichever order the rounds come
+     */
+    public function testListeningAndFilmingAreTwoParticipantsOfTheHall(): void
+    {
+        $identities = [];
+
+        foreach ([false, true, false, true] as $liveVideo) {
+            $this->liveVideo($liveVideo);
+            $this->askForTheHall();
+            self::assertResponseIsSuccessful();
+            $identities[] = self::json($this->browser)['identity'];
+        }
+
+        [$listens, $films] = $identities;
+        self::assertIsString($listens);
+        self::assertIsString($films);
+        self::assertMatchesRegularExpression('/^l:[0-9a-f]{16}$/', $listens);
+        self::assertMatchesRegularExpression('/^p:[0-9a-f]{16}$/', $films);
+        self::assertSame([$listens, $films, $listens, $films], $identities, 'each kept for the day');
+
+        $made = array_values(array_filter(RealtimeKitHttpMock::requests(), static fn (array $request): bool => str_ends_with($request['url'], '/participants')));
+        self::assertSame(
+            [['viewer', $listens, 'Guest'], ['puzzler', $films, 'Guest']],
+            array_map(static fn (array $request): array => [$request['body']['preset_name'], $request['body']['custom_participant_id'], $request['body']['name']], $made),
+        );
+        self::assertSame([self::OLIVIA], $this->column('SELECT DISTINCT participant_id FROM live_video_member'));
+        self::assertSame(['puzzler', 'viewer'], $this->column('SELECT role FROM live_video_member ORDER BY role'));
+        $this->assertNoPlayerIdWasSent();
+    }
+
     public function testTwoFirstKeysOfOneMomentNeverGiveOnePersonTwoNumbers(): void
     {
         $day = $this->column("SELECT to_char(starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') FROM competition_round WHERE id = ?", [self::ROUND])[0];
@@ -266,6 +299,34 @@ final class RealtimeKitKeysTest extends WebTestCase
 
         $this->askAsParticipant(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall']);
         self::assertRefused($this->browser, 403, 'video_banned');
+    }
+
+    /**
+     * Whoever listened in one round and filmed in another is in the hall twice: a ban takes out both, and no key of either
+     * kind is given again
+     */
+    public function testABanAlsoTakesOutWhoOnlyListens(): void
+    {
+        foreach ([false, true] as $liveVideo) {
+            $this->liveVideo($liveVideo);
+            $this->askForTheHall();
+            self::assertResponseIsSuccessful();
+        }
+
+        self::assertCount(2, RealtimeKitHttpMock::participantsOf('meeting-1'));
+
+        $host = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $this->post($host, '/en/online-rounds/' . self::ROUND . '/live-video/ban', ['participantId' => self::OLIVIA, 'minutes' => 30]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['banned' => true, 'removed' => 2, 'failed' => 0], $this->organiserJson($host));
+        self::assertSame([], RealtimeKitHttpMock::participantsOf('meeting-1'));
+        self::assertSame([], $this->column('SELECT id FROM live_video_member'));
+
+        foreach ([false, true] as $liveVideo) {
+            $this->liveVideo($liveVideo);
+            $this->askForTheHall();
+            self::assertRefused($this->browser, 403, 'video_banned');
+        }
     }
 
     public function testAHostLetsAParticipantBeHeardInTheHall(): void
@@ -527,6 +588,11 @@ final class RealtimeKitKeysTest extends WebTestCase
     private function askForTheHall(): void
     {
         $this->askAsParticipant(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall']);
+    }
+
+    private function liveVideo(bool $on): void
+    {
+        $this->connection()->update('online_round', ['video_enabled' => $on], ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO], ['video_enabled' => 'boolean']);
     }
 
     private function hallKey(): LiveVideoKey

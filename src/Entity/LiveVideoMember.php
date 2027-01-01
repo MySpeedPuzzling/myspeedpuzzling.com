@@ -20,7 +20,8 @@ use Ramsey\Uuid\UuidInterface;
  * Somebody's participant in a live video room at RealtimeKit (docs/features/online-competitions/venue.md §2.3): one
  * per person and room, one key per device (RealtimeKitKeys). `customParticipantId` is what every device in the room
  * sees: a random number (LiveVideoIdentity) - `p:{random}` for a puzzler, one per person and event day, `h:{random id
- * of LiveVideoHost}` for a host, `s:{random}` for a hidden viewer. Who a puzzler's number is, only this row knows:
+ * of LiveVideoHost}` for a host, `s:{random}` for a hidden viewer, `l:{random}` for a participant who only hears the hosts
+ * (a second row of theirs beside the `p:` one, role `viewer`). Who a puzzler's number is, only this row knows:
  * `participant` and `day`, the event day the number is for (RealtimeKitKeys::participantKey(), OnlinePeople). Kept so
  * another device gets a key of the same participant and a ban can delete it (RemoveFromLiveVideo) - deleting it at
  * RealtimeKit is the only way to take somebody out for good (§2.1). RealtimeKit shows every participant as `Guest`

@@ -145,7 +145,9 @@ final readonly class StageHostView
             // video (OnlineStageController `video`); kept in no shared cache: nothing tells it of a reveal or a swap, and a
             // scheduled reveal is a moment of the clock an answer kept a few seconds would outlive
             'puzzle' => $this->liveVideoSettings->isAvailable() ? $this->puzzle($day) : null,
-            'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
+            // The round now, not the day's first: its end decides how long the key lasts (RealtimeKitKeys::expiryFor()). The
+            // hall is the day's either way
+            'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->roundNow($this->clock->now())->id->toString()]),
         ];
     }
 

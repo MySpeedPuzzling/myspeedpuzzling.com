@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
@@ -24,8 +25,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 /**
  * `POST /api/compete/{token}/video-token` (contract phase-1b.md §3, §5): the participant's access token to the hall or
  * the studio of their current round - the camera role for the device holding their entry only, a second screen
- * watching, the studio only with a joined invitation; `video_unavailable` without a media server or with the round's
- * video off.
+ * watching, the studio only with a joined invitation; `video_unavailable` without a media server, and for the studio with
+ * the round's video off - its hall then has a key that only listens.
  */
 final class ApiVideoTokenControllerTest extends WebTestCase
 {
@@ -148,10 +149,35 @@ final class ApiVideoTokenControllerTest extends WebTestCase
         self::assertRefused($this->browser, 409, 'studio_not_joined');
     }
 
-    public function testTheRoundsVideoMustBeOn(): void
+    /**
+     * Live video off, the camera only for the photos (venue-parts.md §3 "As built: hosts are heard in every round"): the
+     * phone gets a key of the hall to hear and see the hosts, and RealtimeKit itself takes nothing from it - the role is
+     * the hidden viewer's. The studio stays the puzzle camera's
+     */
+    public function testARoundWithoutLiveVideoGetsAKeyThatOnlyListens(): void
     {
-        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall']);
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall', 'role' => 'camera']);
+        self::assertResponseIsSuccessful();
+        $answer = self::json($this->browser);
+        self::assertIsString($answer['identity']);
+        self::assertMatchesRegularExpression('/^l:[0-9a-f]{16}$/', $answer['identity']);
+        self::assertSame(['h:*'], $answer['voices'], 'the hosts are heard');
+        self::assertIsString($answer['room']);
+        self::assertStringStartsWith('hall:' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . ':', $answer['room'], 'the hall the hosts are in');
+        $requests = RealtimeKitHttpMock::requests();
+        self::assertSame('viewer', $requests[count($requests) - 1]['body']['preset_name'] ?? null);
 
+        // No camera of theirs can be in the hall, so none is announced (LoungeCameraDevices)
+        self::assertSame([], self::getContainer()->get(OnlinePresence::class)->devicesOfPeople(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, [self::OLIVIA])[self::OLIVIA] ?? []);
+
+        // The same rules for its devices as everywhere
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => 'laptop-1', 'room' => 'hall', 'role' => 'camera']);
+        self::assertRefused($this->browser, 409, 'not_active_device');
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => 'laptop-1', 'room' => 'hall', 'role' => 'screen']);
+        self::assertResponseIsSuccessful();
+        self::assertSame($answer['identity'], self::json($this->browser)['identity']);
+
+        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'studio', 'role' => 'camera']);
         self::assertRefused($this->browser, 409, 'video_unavailable');
     }
 

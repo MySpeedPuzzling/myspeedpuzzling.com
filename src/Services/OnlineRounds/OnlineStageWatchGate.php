@@ -61,8 +61,8 @@ final readonly class OnlineStageWatchGate
 
         if ($spectatorsAllowed && $this->liveVideoSettings->isAvailable()) {
             foreach ($this->onlineRoundRepository->ofRounds($day->roundIds()) as $onlineRound) {
-                // A day with a hall: puzzle cameras or a simple timer's talking cameras (OnlineRound::hasHall(), A4)
-                $videoAvailable = $videoAvailable || $onlineRound->hasHall();
+                // The hosts can go live, whatever the round's cameras do
+                $videoAvailable = $videoAvailable || $onlineRound->hostsCanBeHeard();
             }
         }
 

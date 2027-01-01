@@ -24,6 +24,9 @@ export const CLIENT_INITIATED = 1;
 // realtimekit_session.js: connected again, but nobody sees what this page publishes
 export const REJOIN_NEEDED = 'rejoin_needed';
 
+// The statuses after which a link asks no more by itself: the server said no. A tap may ask again (retryNow())
+export const REFUSED = Object.freeze(['unavailable', 'sign_in', 'forbidden']);
+
 // A connection that failed is tried again after these (the last one repeats)
 export const RECONNECT_MS = [2000, 5000, 10000, 20000, 30000];
 
@@ -78,7 +81,8 @@ export class RoomLink {
     }
 
     /**
-     * "Try again" while the video server cannot be reached: at once, and still `unreachable` if this one fails too
+     * "Try again" while the video server cannot be reached: at once, and still `unreachable` if this one fails too. Also
+     * after a refusal ("Go live" tapped again); nothing while it connects or is connected
      */
     retryNow() {
         window.clearTimeout(this.timer);

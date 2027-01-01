@@ -51,6 +51,84 @@ final class LiveCardViewsTests: XCTestCase {
         }
     }
 
+    /// "Grande salle B14" pushed the time to the round off the card: both are whole, the big letters and the label give way
+    func testALongTableLeavesTheTimeItsRoom() {
+        // Both fit: nothing shrinks
+        XCTAssertTrue(LiveCardSides.share(317, big: 40, small: 110, smallAtLeast: 30) == (40, 110))
+        // The label gives way first
+        XCTAssertTrue(LiveCardSides.share(317, big: 190, small: 140, smallAtLeast: 30) == (190, 127))
+        for room: CGFloat in [254, 317, 372] {
+            let (big, small) = LiveCardSides.share(room, big: 300, small: 220, smallAtLeast: 50)
+            XCTAssertLessThanOrEqual(big + small, room + 0.01)
+            XCTAssertGreaterThanOrEqual(big, 300 * WholeValue.least - 0.01, "the table is whole")
+            XCTAssertGreaterThanOrEqual(small, 50, "the time is whole")
+        }
+        let table = UIHostingController(rootView: WholeValue { Text(verbatim: "Grande salle B14").font(.system(size: 36)).lineLimit(1).minimumScaleFactor(0.6) })
+        let ideal = table.sizeThatFits(in: CGSize(width: 1000, height: 100)).width
+        XCTAssertGreaterThan(table.sizeThatFits(in: CGSize(width: 20, height: 100)).width, ideal * 0.6)
+    }
+
+    /// The usual letters, the largest of them, and the largest the card follows
+    private static let sizes: [DynamicTypeSize] = [.large, .xxxLarge, .accessibility2]
+
+    private func round(table: String, title: String = "River City Puzzle Cup", begins: String = "Round 2 starts in", button: String = "Find my table") throws -> LiveCard {
+        let soon = (Date().timeIntervalSince1970 + 750).rounded() * 1000
+        return try LiveCardTests.card(changing: [
+            "kind": "round", "title": title, "left": ["label": "Your table", "text": table], "right": ["label": begins, "clock": ["mode": "down", "atMs": soon]],
+            "progress": NSNull(), "note": "Pairs, 90 minutes", "button": button,
+        ])
+    }
+
+    /// The time ran out over the card's right edge: nothing is drawn in its margin
+    func testNothingRunsOverTheEdge() throws {
+        let long = "Championnat de puzzle de vitesse de la Rivière"
+        for (table, title) in [("14", "River City Puzzle Cup"), ("Grande salle B14", "River City Puzzle Cup"), ("Grande salle B14", long)] {
+            let card = try round(table: table, title: title, begins: "La manche 2 commence dans", button: "Trouver ma table")
+            for size in Self.sizes {
+                for width: CGFloat in [296, 359, 414] {
+                    let picture = try picture(of: card, in: .dark, width: width, size: size)
+                    XCTAssertEqual(try Set(pixels(of: picture, in: CGRect(x: width - 12, y: 0, width: 12, height: picture.size.height))).count, 1, "\(table), \(title), \(size), \(width)")
+                }
+            }
+        }
+    }
+
+    /// Beside the title in the narrowest card, at the largest letters: "Trouver ma…" was all there was
+    func testTheButtonIsWholeBesideTheTitle() {
+        for words in ["Trouver ma table", "Meinen Tisch finden", "Fortsetzen"] {
+            let size = UIFontMetrics(forTextStyle: .subheadline).scaledValue(for: 15, compatibleWith: UITraitCollection(preferredContentSizeCategory: .accessibilityLarge))
+            let button = UIHostingController(rootView: WholeValue { Text(verbatim: words).font(.system(size: size, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6) })
+            let ideal = button.sizeThatFits(in: CGSize(width: 2000, height: 100)).width
+            let least = button.sizeThatFits(in: CGSize(width: 1, height: 100)).width
+            XCTAssertGreaterThan(least, ideal * 0.6, words)
+            // The card's margins, our mark, the gaps and the button's own margins
+            XCTAssertLessThan(least, 296 - 32 - 22 - 16 - 28, words)
+        }
+    }
+
+    /// Where both sides fit, they stand as in the plain row they were in before
+    func testShortNamesAreDrawnAsTheyWere() throws {
+        for (big, small) in [("14", "12:30"), ("A 14", "12 of 60"), ("1:16:44", "1:21:05")] {
+            for size in Self.sizes {
+                let left = sample(big, size: 36), right = sample(small, size: 18)
+                let before = HStack(alignment: .lastTextBaseline, spacing: 10) { left.layoutPriority(1); Spacer(minLength: 0); right }
+                let now = LiveCardSides { left; right }
+                XCTAssertEqual(try drawn(now, size: size).pngData(), try drawn(before, size: size).pngData(), "\(big) \(size)")
+            }
+        }
+    }
+
+    private func sample(_ words: String, size: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            Text(verbatim: "Label").font(.system(size: 13))
+            Text(verbatim: words).font(.system(size: size, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
+        }
+    }
+
+    private func drawn(_ view: some View, size: DynamicTypeSize) throws -> UIImage {
+        try XCTUnwrap(ImageRenderer(content: view.frame(width: 327).background(.white).environment(\.dynamicTypeSize, size)).uiImage)
+    }
+
     func testItsColoursAreTheAppsOwn() {
         let dark = UITraitCollection(userInterfaceStyle: .dark)
         XCTAssertEqual(PaletteTests.hexOf(UIColor(LiveCardLook.button)), PaletteTests.hexOf(Palette.coral.resolvedColor(with: dark)))
@@ -73,8 +151,17 @@ final class LiveCardViewsTests: XCTestCase {
         }
     }
 
-    private func picture(of card: LiveCard, in look: ColorScheme) throws -> UIImage {
-        try XCTUnwrap(ImageRenderer(content: LiveCardLockScreen(card: card).frame(width: 359).environment(\.colorScheme, look)).uiImage)
+    private func picture(of card: LiveCard, in look: ColorScheme, width: CGFloat = 359, size: DynamicTypeSize = .large) throws -> UIImage {
+        try XCTUnwrap(ImageRenderer(content: LiveCardLockScreen(card: card).frame(width: width).environment(\.colorScheme, look).environment(\.dynamicTypeSize, size)).uiImage)
+    }
+
+    private func pixels(of picture: UIImage, in rect: CGRect) throws -> [UInt32] {
+        let image = try XCTUnwrap(picture.cgImage?.cropping(to: rect))
+        var pixels = [UInt32](repeating: 0, count: image.width * image.height)
+        let context = CGContext(data: &pixels, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        try XCTUnwrap(context).draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return pixels
     }
 
     private func corner(of picture: UIImage) throws -> [UInt8] {

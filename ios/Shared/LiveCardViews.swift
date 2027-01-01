@@ -36,11 +36,75 @@ struct AtMostHeight: Layout {
     }
 }
 
+/// A time, a table's number and the button are read whole: as narrow as their letters can shrink, never cut
+struct WholeValue: Layout {
+    /// A little above `minimumScaleFactor` of every text in it, else rounding cuts the last letter
+    static let least: CGFloat = 0.62
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let value = subviews.first else { return .zero }
+        let ideal = value.sizeThatFits(.unspecified).width
+        let width = proposal.width.map { min(ideal, max(ideal * Self.least, $0)) } ?? ideal
+        return CGSize(width: width, height: value.sizeThatFits(ProposedViewSize(width: width, height: proposal.height)).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+
+    func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGFloat? {
+        subviews.first.map { bounds.minY + $0.dimensions(in: ProposedViewSize(bounds.size))[guide] }
+    }
+}
+
+/// The big side and the small one. Where both do not fit, first the small side's label gives way, then the big letters
+struct LiveCardSides: Layout {
+    private static let gap: CGFloat = 10
+
+    private func widths(_ width: CGFloat?, _ sides: Subviews) -> [CGFloat] {
+        let ideal = sides.map { $0.sizeThatFits(.unspecified).width }
+        guard let width, width.isFinite else { return ideal }
+        guard ideal.count == 2 else { return ideal.map { min($0, width) } }
+        let (big, small) = Self.share(width - Self.gap, big: ideal[0], small: ideal[1], smallAtLeast: sides[1].sizeThatFits(ProposedViewSize(width: 0, height: nil)).width)
+        return [big, small]
+    }
+
+    static func share(_ room: CGFloat, big: CGFloat, small: CGFloat, smallAtLeast: CGFloat) -> (big: CGFloat, small: CGFloat) {
+        // A label shrinks that far and is still whole; then the big letters shrink
+        let shrunk = min(small, max(small * 0.87, room - big))
+        let small = min(shrunk, max(room - big * WholeValue.least, smallAtLeast))
+        return (min(big, max(0, room - small)), small)
+    }
+
+    private func placed(_ width: CGFloat?, _ sides: Subviews) -> (views: [ViewDimensions], baseline: CGFloat, height: CGFloat) {
+        let views = zip(sides, widths(width, sides)).map { $0.dimensions(in: ProposedViewSize(width: $1, height: nil)) }
+        let baseline = views.map { $0[VerticalAlignment.lastTextBaseline] }.max() ?? 0
+        return (views, baseline, views.map { baseline - $0[VerticalAlignment.lastTextBaseline] + $0.height }.max() ?? 0)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let placed = placed(proposal.width, subviews)
+        let ideal = placed.views.map(\.width).reduce(0, +) + (subviews.count > 1 ? Self.gap : 0)
+        return CGSize(width: proposal.width.map { $0.isFinite ? $0 : ideal } ?? ideal, height: placed.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let placed = placed(bounds.width, subviews)
+        for (index, view) in placed.views.enumerated() {
+            let top = bounds.minY + placed.baseline - view[VerticalAlignment.lastTextBaseline]
+            subviews[index].place(at: CGPoint(x: index == 0 ? bounds.minX : bounds.maxX - view.width, y: top),
+                                  proposal: ProposedViewSize(width: view.width, height: nil))
+        }
+    }
+}
+
 /// A text or a clock that counts by itself. The system's timer text takes all the width it is offered, so its place is
 /// held by the widest time it can come to
 struct LiveCardValue: View {
     let side: LiveCard.Side
     var alignment: Alignment = .leading
+    /// For a text; a clock is always one line
+    var lines = 1
 
     var body: some View {
         if let clock = side.clock, let range = clock.range {
@@ -53,7 +117,7 @@ struct LiveCardValue: View {
                 .monospacedDigit()
                 .lineLimit(1)
         } else {
-            Text(verbatim: side.text ?? "").monospacedDigit().lineLimit(1)
+            Text(verbatim: side.text ?? "").monospacedDigit().multilineTextAlignment(textAlignment).lineLimit(lines)
         }
     }
 
@@ -141,10 +205,8 @@ private struct LiveCardContent: View {
                 Spacer(minLength: 0)
                 if buttonBeside { button(wide: false) }
             }
-            HStack(alignment: .lastTextBaseline, spacing: 10) {
+            LiveCardSides {
                 side(card.left, size: small ? 28 : bigSize, weight: .semibold, alignment: .leading)
-                    .layoutPriority(1)
-                Spacer(minLength: 0)
                 if let right = card.right {
                     side(right, size: small ? 17 : sideSize, weight: .medium, alignment: .trailing)
                 }
@@ -168,9 +230,11 @@ private struct LiveCardContent: View {
     private func side(_ side: LiveCard.Side, size: CGFloat, weight: Font.Weight, alignment: Alignment) -> some View {
         VStack(alignment: alignment == .trailing ? .trailing : .leading, spacing: 0) {
             Text(verbatim: side.label ?? "").font(.system(size: labelSize)).opacity(0.85).lineLimit(1).minimumScaleFactor(0.75)
-            LiveCardValue(side: side, alignment: alignment)
-                .font(.system(size: size, weight: weight, design: .rounded))
-                .minimumScaleFactor(0.6)
+            WholeValue {
+                LiveCardValue(side: side, alignment: alignment)
+                    .font(.system(size: size, weight: weight, design: .rounded))
+                    .minimumScaleFactor(0.6)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -179,15 +243,18 @@ private struct LiveCardContent: View {
     private func button(wide: Bool) -> some View {
         if let words = card.button, !words.isEmpty, let url = LiveCardLink(buttonOf: card).url {
             Link(destination: url) {
-                Text(verbatim: words)
-                    .font(.system(size: buttonSize, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, wide ? 6 : 5)
-                    .frame(maxWidth: wide ? .infinity : nil)
-                    .background(LiveCardLook.button, in: Capsule())
+                // Whole beside a long title too: the title is what is shortened
+                WholeValue {
+                    Text(verbatim: words)
+                        .font(.system(size: buttonSize, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, wide ? 6 : 5)
+                .frame(maxWidth: wide ? .infinity : nil)
+                .background(LiveCardLook.button, in: Capsule())
             }
         }
     }

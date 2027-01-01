@@ -1,0 +1,56 @@
+{#
+    The game over the whole screen. A half is one big button with its words above it (they take no taps, "Play on without a limit"
+    does); the strip between them is dead round its buttons. `data-on`: the stages a part is there in.
+    No <dialog> and no Bootstrap window: the apps' Back would close it (open_overlays.js) and leave the clocks standing.
+#}
+<div class="puzzle-chess-game" data-puzzle-chess-target="game" data-seats="opposite" data-halves="rows"{% if is_native_app() %} data-native-prevent-pull-to-refresh{% endif %} hidden>
+    <h2 class="visually-hidden">{{ 'puzzle_chess.title'|trans }}</h2>
+    <p class="visually-hidden" role="status" data-puzzle-chess-target="said"></p>
+
+    {% for colour in ['blue', 'amber'] %}
+        {% set half %}
+            <div class="puzzle-chess-half puzzle-chess-half--{{ colour }}" data-puzzle-chess-target="half" data-behind-window>
+                <button type="button" class="puzzle-chess-tap" data-puzzle-chess-target="tap" data-action="pointerdown->puzzle-chess#touch click->puzzle-chess#press contextmenu->puzzle-chess#noMenu"></button>
+                <div class="puzzle-chess-words" data-puzzle-chess-target="words">
+                    <p class="puzzle-chess-name"><span class="puzzle-chess-shape" aria-hidden="true"></span><span data-puzzle-chess-target="shownName"></span></p>
+                    <p class="puzzle-chess-big" data-puzzle-chess-target="big"></p>
+                    <p class="puzzle-chess-line" data-puzzle-chess-target="line"></p>
+                    <p class="puzzle-chess-small" data-puzzle-chess-target="small" hidden></p>
+                    <button type="button" class="link-button puzzle-chess-go-on" data-puzzle-chess-target="goOn" data-action="puzzle-chess#goOnWithoutLimit" hidden>{{ 'puzzle_chess.go_on_without_limit'|trans }}</button>
+                </div>
+            </div>
+        {% endset %}
+        {{ half }}
+        {% if loop.first %}
+            <div class="puzzle-chess-middle" data-behind-window>
+                <button type="button" class="puzzle-chess-close" data-on="ready begun tossed finished out" data-puzzle-chess-target="on" data-action="puzzle-chess#close" aria-label="{{ 'forms.close'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-outline-secondary puzzle-chess-toss" data-on="ready begun" data-puzzle-chess-target="on" data-action="puzzle-chess#toss">{{ include('_puzzle_icon.html.twig', {class: 'bi'}, with_context = false) }}{{ 'puzzle_chess.toss'|trans }}</button>
+                <p class="puzzle-chess-tossed" data-on="tossed" data-puzzle-chess-target="on" hidden>{{ include('_puzzle_icon.html.twig', {class: 'bi'}, with_context = false) }}<span data-puzzle-chess-target="tossed"></span></p>
+                <button type="button" class="link-button puzzle-chess-seats" data-on="ready begun" data-puzzle-chess-target="on seats" data-action="puzzle-chess#changeSeats">{{ 'puzzle_chess.beside'|trans }}</button>
+                <button type="button" class="puzzle-chess-pause" data-on="running paused" data-puzzle-chess-target="on" data-action="pointerdown->puzzle-chess#touchPause click->puzzle-chess#pause" aria-label="{{ 'puzzle_chess.pause'|trans }}" hidden><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-on="finished out" data-puzzle-chess-target="on again" data-action="puzzle-chess#playAgain" hidden>{{ 'puzzle_chess.again'|trans }}</button>
+            </div>
+        {% endif %}
+    {% endfor %}
+
+    <div class="puzzle-chess-foot" data-behind-window>
+        <span data-on="running" data-puzzle-chess-target="on" hidden><kbd>{{ 'puzzle_chess.key_space'|trans }}</kbd> {{ 'puzzle_chess.key_space_does'|trans }}</span>
+        <span data-on="running" data-puzzle-chess-target="on" hidden><kbd>Esc</kbd> {{ 'puzzle_chess.key_escape_does'|trans }}</span>
+        <button type="button" class="link-button" data-puzzle-chess-target="wholeScreen" data-action="puzzle-chess#toggleWholeScreen" hidden>{{ 'puzzle_chess.whole_screen'|trans }}</button>
+    </div>
+
+    <div class="puzzle-chess-window" role="dialog" aria-modal="true" aria-labelledby="puzzle-chess-window-title" tabindex="-1" data-puzzle-chess-target="window" hidden>
+        <div data-face="stopped" data-puzzle-chess-target="face">
+            <h3 class="puzzle-chess-window-title" id="puzzle-chess-window-title">{{ 'puzzle_chess.stopped'|trans }}</h3>
+            <button type="button" class="btn btn-primary" data-action="puzzle-chess#finish">{{ 'puzzle_chess.finish'|trans }}</button>
+            <button type="button" class="btn btn-outline-secondary" data-action="puzzle-chess#go"><i class="bi bi-play" aria-hidden="true"></i> {{ 'puzzle_chess.go_on'|trans }}</button>
+            <button type="button" class="link-button" data-puzzle-chess-target="goBack" data-action="puzzle-chess#takeBack">{{ 'puzzle_chess.take_back'|trans }}</button>
+            <button type="button" class="link-button" data-action="puzzle-chess#askToDrop">{{ 'puzzle_chess.drop'|trans }}</button>
+        </div>
+        <div data-face="asked" data-puzzle-chess-target="face" hidden>
+            <h3 class="puzzle-chess-window-title">{{ 'puzzle_chess.drop_question'|trans }}</h3>
+            <button type="button" class="btn btn-outline-secondary" data-action="puzzle-chess#keepPlaying">{{ 'puzzle_chess.drop_no'|trans }}</button>
+            <button type="button" class="btn btn-delete" data-action="puzzle-chess#close">{{ 'puzzle_chess.drop_yes'|trans }}</button>
+        </div>
+    </div>
+</div>

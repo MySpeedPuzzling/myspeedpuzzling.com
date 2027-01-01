@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Message\PrepareStopwatch;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Message\AddRegistrationQuestion;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -55,6 +56,7 @@ use SpeedPuzzling\Web\Value\RegistrationEmailRound;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Message\ApprovePuzzleBoxChangeRequest;
 use SpeedPuzzling\Web\Message\SubmitPuzzleBoxChangeRequest;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzleBoxNames;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 
@@ -74,7 +76,9 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     use PopularPuzzlesSeeding;
     use OnlineTeamSeeding;
     use OverridesFeatureFlagEnv;
+    use StopwatchesToJoin;
     use InsightsLadderSeeding;
+    use ToldOfferSeeding;
 
     private const string PAYLOAD = '<img src=x onerror=alert(1)>';
     private const string ESCAPED = '&lt;img src=x onerror=alert(1)&gt;';
@@ -159,6 +163,48 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $html = (string) $browser->getResponse()->getContent();
         $this->assertEscaped($html, 'approved change of a box');
         self::assertStringContainsString('the name “Box ' . self::ESCAPED, $html);
+    }
+
+    /**
+     * "{puzzle} from your wishlist is for sale" (docs/features/quiet-notices.md): the puzzle's name
+     */
+    public function testBellRowOfAnOfferFromTheWishlist(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM sell_swap_list_item WHERE id = :listing)',
+            ['name' => self::PAYLOAD, 'listing' => SellSwapListItemFixture::SELLSWAP_08],
+        );
+        $connection->executeStatement('UPDATE player SET country = NULL WHERE id = ?', [PlayerFixture::PLAYER_REGULAR]);
+        self::seedToldOffer(PlayerFixture::PLAYER_REGULAR, SellSwapListItemFixture::SELLSWAP_08);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $row = $browser->request('GET', '/en/notifications')->filter('[data-testid="wishlist-offers-notification"]');
+        self::assertCount(1, $row);
+        $this->assertEscaped($row->outerHtml(), 'an offer from the wishlist');
+    }
+
+    /**
+     * "On 10 June 2025 you finished {puzzle}" (docs/features/quiet-notices.md): the puzzle's name
+     */
+    public function testBellRowOfAPuzzleAYearAgo(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)', ['name' => self::PAYLOAD, 'time' => PuzzleSolvingTimeFixture::TIME_01]);
+        $connection->insert('notification', [
+            'id' => Uuid::uuid7()->toString(),
+            'player_id' => PlayerFixture::PLAYER_REGULAR,
+            'type' => NotificationType::YearAgo->value,
+            'notified_at' => TestClock::now()->format('Y-m-d H:i:s'),
+            'target_solving_time_id' => PuzzleSolvingTimeFixture::TIME_01,
+        ]);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $row = $browser->request('GET', '/en/notifications')->filter('[data-testid="year-ago-notification"]');
+        self::assertCount(1, $row);
+        $this->assertEscaped($row->outerHtml(), 'a puzzle a year ago');
     }
 
     /**
@@ -463,6 +509,14 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.ntf-row[data-type="TimeAddedWithYou"]'), 'No row of the added time - no canary.');
         self::assertGreaterThan(0, $crawler->filter('.ntf-times-line .lb-avatar')->count(), 'No line with a face - no canary.');
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the added time and the line for the times');
+
+        // The same row while the puzzle is secret: a sentence of its own, with the name alone
+        $hidePuzzle = 'UPDATE puzzle SET hide_until = CAST(:until AS timestamp) WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)';
+        $connection->executeStatement($hidePuzzle, ['until' => TestClock::now()->modify('+2 days')->format('Y-m-d H:i:s'), 'time' => PuzzleSolvingTimeFixture::TIME_01]);
+        $row = $browser->request('GET', '/en/notifications')->filter('.ntf-row[data-type="TimeAddedWithYou"]');
+        self::assertStringContainsString(self::PAYLOAD . ' added a result with you.', $row->text(), 'No name in the secret puzzle\'s row - no canary.');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the added time of a secret puzzle');
+        $connection->executeStatement($hidePuzzle, ['until' => null, 'time' => PuzzleSolvingTimeFixture::TIME_01]);
 
         // "Faster than you": PLAYER_REGULAR's (payload-named) finish beats PLAYER_WITH_STRIPE's earlier best
         /** @var string $puzzle */
@@ -1709,5 +1763,63 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         $this->assertEscaped($content, 'the forms of "Suggest a change"');
         self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content);
+    }
+
+    /**
+     * The people of a stopwatch: a guest's name in the list, in the name of the button that takes them off, and among those offered
+     */
+    public function testThePeopleOfAStopwatch(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $stopwatchId = Uuid::uuid7();
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new PrepareStopwatch($stopwatchId, PlayerFixture::PLAYER_REGULAR_USER_ID, null, ['Zoe ' . self::PAYLOAD]));
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+            $browser->request('GET', '/en/stopwatch-people/' . $stopwatchId->toString());
+            $content = (string) $browser->getResponse()->getContent();
+            $this->assertEscaped($content, 'the people of a stopwatch');
+            self::assertSame(2, substr_count($content, 'Zoe ' . self::ESCAPED), 'Name and button do not say who - no canary.');
+
+            // Not taken, so the name comes back ticked
+            $browser->request('POST', '/en/stopwatch-people/new', ['_token' => 'wrong', 'people' => ['Zoe ' . self::PAYLOAD]]);
+            $content = (string) $browser->getResponse()->getContent();
+            $this->assertEscaped($content, 'the window of a stopwatch');
+            self::assertStringContainsString('Zoe ' . self::ESCAPED, $content);
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Somebody else's stopwatch says who starts it
+     */
+    public function testAStopwatchToJoin(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET name = ? WHERE id = ?', ['Zoe ' . self::PAYLOAD, PlayerFixture::PLAYER_REGULAR]);
+            [, $code] = $this->stopwatchToJoin(PlayerFixture::PLAYER_REGULAR);
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+            foreach (['before joining' => 'GET', 'waiting' => 'POST'] as $when => $method) {
+                $browser->request($method, '/s/' . $code, $method === 'POST' ? ['_token' => 'csrf-token'] : [], server: ['HTTP_ORIGIN' => 'http://localhost']);
+
+                if ($method === 'POST') {
+                    $browser->followRedirect();
+                }
+
+                $content = (string) $browser->getResponse()->getContent();
+                $this->assertEscaped($content, 'a stopwatch, ' . $when);
+                self::assertStringContainsString('Zoe ' . self::ESCAPED . ' starts for everybody', $content, $when);
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 }

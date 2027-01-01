@@ -25,8 +25,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * The wishlist with a part of its rows (Services\WishlistWindow, docs/design-system/long-lists.md): who gets it, that the two answers
- * say what the page with every row says, and the list on paper. The script: FarRowsScriptTest; what a collection has besides:
+ * One's own wishlist with a part of its rows (Services\WishlistWindow, docs/design-system/long-lists.md): who gets it, that the two answers
+ * say what the page with every row says, and the list on paper. Somebody else's: VisitorListsWindowTest, VisitorsWishlistTest. The script: FarRowsScriptTest; what a collection has besides:
  * CollectionWindowTest and CollectionListAnswersTest.
  */
 final class WishlistWindowTest extends WebTestCase
@@ -109,17 +109,14 @@ final class WishlistWindowTest extends WebTestCase
         self::assertCount(0, $inTheApp->filter('[data-testid="collection-print-link"], .d-print-block'));
     }
 
-    #[TestWith([null, 300, self::PLAYER, self::PLAYER], 'a player who is no admin, as the site is set up')]
-    #[TestWith([null, 300, self::PLAYER, self::ADMIN], 'an admin at somebody else')]
-    #[TestWith(['everybody', 299, self::PLAYER, self::PLAYER], 'one puzzle too few')]
-    #[TestWith(['nobody', 300, self::ADMIN, self::ADMIN], 'switched off')]
-    #[TestWith(['everybody', 300, self::PLAYER, self::VISITOR], 'somebody else')]
-    #[TestWith(['everybody', 300, self::PLAYER, null], 'a guest')]
-    public function testEverybodyElseHasEveryRowInThePage(null|string $audience, int $puzzles, string $owner, null|string $viewer): void
+    #[TestWith([null, 300, self::PLAYER], 'a player who is no admin, as the site is set up')]
+    #[TestWith(['everybody', 299, self::PLAYER], 'one puzzle too few')]
+    #[TestWith(['nobody', 300, self::ADMIN], 'switched off')]
+    public function testOtherwiseTheOwnerHasEveryRowInThePage(null|string $audience, int $puzzles, string $owner): void
     {
         $this->switchTo($audience);
         $this->fill($puzzles, $owner);
-        $this->signIn($viewer);
+        $this->signIn($owner);
         $page = $this->browser->request('GET', self::pageOf($owner));
 
         self::assertResponseIsSuccessful();
@@ -129,7 +126,7 @@ final class WishlistWindowTest extends WebTestCase
     }
 
     /**
-     * The statement that tells how long the list is runs for its owner alone, and only while the list may be a big one
+     * The owner's switch costs the owner one statement, the one that tells how long the list is, and nobody else any
      */
     public function testNobodyElsePaysForIt(): void
     {
@@ -248,17 +245,11 @@ final class WishlistWindowTest extends WebTestCase
         self::assertCount(2, $this->browser->request('GET', self::pageOf(self::VISITOR))->filter($ticks));
     }
 
-    public function testOnlyTheOwnerIsAnswered(): void
+    public function testWhatIsAnsweredToWhichQuestion(): void
     {
         $this->fill(3, self::PLAYER);
         $url = self::pageOf(self::PLAYER);
         $id = $this->idsOnTheList(self::PLAYER)[0];
-
-        // Everybody may open the page: it is public. It asks for nothing then, and nobody else is told anything
-        foreach ([self::VISITOR, self::ADMIN, null] as $viewer) {
-            $this->signIn($viewer);
-            self::assertSame('', CollectionListAnswers::everything($this->browser, $url, [$id]));
-        }
 
         $this->signIn(self::PLAYER);
         self::assertStringContainsString($id, CollectionListAnswers::everything($this->browser, $url, [$id]));

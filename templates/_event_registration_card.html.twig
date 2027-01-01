@@ -15,7 +15,7 @@
         {% if registration.capacity %}
             {# Where people choose their rounds everybody waits for a round, and is told their place there: no note #}
             {{ include('_progress.html.twig', {
-                name: 'competition_registration.card.spots_taken'|trans({'%taken%': registration.spotsTaken, '%capacity%': registration.capacity}),
+                name: 'competition_registration.card.spots_taken'|trans({'%taken%': registration.placesTaken, '%capacity%': registration.capacity}),
                 number: registration.isFull ? 'round_registration.full'|trans : '',
                 percent: registration.takenPercent,
                 note: registration.waitlistedCount > 0 and not registration.choice ? 'competition_registration.card.waiting'|trans({'%count%': registration.waitlistedCount}) : '',

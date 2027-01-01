@@ -18,6 +18,8 @@ readonly final class RankingListDiff
      * @param list<LeagueRankingPoint> $gone not in the list any more
      * @param array<string, true> $renamed line ids
      * @param array<string, string> $moved line id => the event it was of (`importedEventKey()`): of another event or day now
+     * @param array<int, LeagueRankingPoint> $nameless row => the line whose name was deleted for good (hidden-names.md): it
+     *        stays exactly as it is, and the row is in none of the others
      */
     public function __construct(
         public array $lines,
@@ -25,6 +27,7 @@ readonly final class RankingListDiff
         public array $gone,
         public array $renamed,
         public array $moved,
+        public array $nameless = [],
     ) {
     }
 }

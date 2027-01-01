@@ -36,6 +36,16 @@ readonly final class CompetitionRoundRepository
     }
 
     /**
+     * The event's rounds where one person registers the whole pair or team
+     *
+     * @return list<CompetitionRound>
+     */
+    public function registeringWholeTeams(Competition $competition): array
+    {
+        return $this->entityManager->getRepository(CompetitionRound::class)->findBy(['competition' => $competition, 'registersWholeTeams' => true]);
+    }
+
+    /**
      * The round with its competition in one statement - for a reader that needs the competition's settings and must not
      * pay a statement of its own for them (RecordRoundResultsHandler: time proposals on or off).
      *

@@ -53,6 +53,7 @@ use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Query\GetPublicOnlineGiveaways;
+use SpeedPuzzling\Web\Query\GetRoundCard;
 use SpeedPuzzling\Web\Services\Stage\StagePresence;
 
 /**
@@ -2129,6 +2130,19 @@ final class DraftCanaryTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertSame($draft ? 0 : 1, substr_count((string) $browser->getResponse()->getContent(), 'New place: Canary Hall'), $draft ? 'What changed at a draft is in the bell' : 'No canary: the line is not there');
         }
+    }
+
+    /**
+     * The card of a competition round on the lock screen (docs/features/mobile-apps/lock-screen.md "A round")
+     */
+    public function testARoundOfADraftHasNoCardOnTheLockScreen(): void
+    {
+        self::createClient();
+        $people = fn (): array => self::getContainer()->get(GetRoundCard::class)->people(CompetitionRoundFixture::ROUND_WJPC_FINAL);
+        self::assertNotSame([], $people(), 'No canary: nobody has a card');
+
+        $this->setDraft(self::COMPETITION, CompetitionFixture::COMPETITION_WJPC_2024, true);
+        self::assertSame([], $people(), 'A draft is on a lock screen');
     }
 
     /**

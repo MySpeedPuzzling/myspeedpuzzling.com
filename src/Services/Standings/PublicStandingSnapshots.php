@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\CompetitionStandingOverview;
 use SpeedPuzzling\Web\Results\PublicStandingSnapshot;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The guest snapshot of a standing (competition toolkit v2 S1, displays-standings.md §2.1) - the one computation behind
@@ -49,6 +50,7 @@ readonly final class PublicStandingSnapshots
         private CacheInterface $competitionStandingsCache,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -85,7 +87,8 @@ readonly final class PublicStandingSnapshots
         $compute = fn (): array => $this->compute($key);
 
         $data = $this->cached(
-            sprintf('snap_%s_%s_%s', self::VERSION, $key, $this->generation($competitionId)),
+            // In a language: "Hidden Puzzler" (hidden-names.md) is the one word of ours among the names
+            sprintf('snap_%s_%s_%s_%s', self::VERSION, $key, $this->translator->getLocale(), $this->generation($competitionId)),
             function (ItemInterface $item) use ($compute): array {
                 $item->expiresAfter(self::SNAPSHOT_LIFETIME);
 

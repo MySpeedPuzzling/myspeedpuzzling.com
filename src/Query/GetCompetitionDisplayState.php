@@ -855,11 +855,13 @@ SQL,
     private function people(string $roundId, PublicNames $names, bool $withDivisions = false, bool $withPuzzles = false): array
     {
         $going = CompetitionParticipantGoing::sql('cp');
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('cp');
         // Only a design with a division / challenge view reads more - every other display runs the statement as before
         $extra = ($withDivisions ? "\n    cpr.division_id," : '') . ($withPuzzles ? "\n    cpr.result_puzzles::text AS result_puzzles," : '');
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT{$extra}
+    {$nameHidden} AS name_hidden,
     cpr.id,
     cpr.table_number,
     cpr.result_seconds,
@@ -868,7 +870,7 @@ SELECT{$extra}
     cpr.result_in_extra_time,
     cpr.result_entered_at,
     cp.name,
-    COALESCE(cp.country, CASE WHEN p.is_private = false THEN p.country END) AS country
+    CASE WHEN {$nameHidden} THEN NULL ELSE COALESCE(cp.country, CASE WHEN p.is_private = false THEN p.country END) END AS country
 FROM competition_participant_round cpr
 INNER JOIN competition_participant cp ON cp.id = cpr.participant_id AND {$going}
 LEFT JOIN player p ON p.id = cp.player_id
@@ -880,11 +882,11 @@ SQL,
         $entries = [];
 
         foreach ($rows as $row) {
-            /** @var array{id: string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_in_extra_time: bool, result_entered_at: null|string, name: string, country: null|string, division_id?: null|string, result_puzzles?: null|string} $row */
+            /** @var array{id: string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_in_extra_time: bool, result_entered_at: null|string, name: string, name_hidden: bool, country: null|string, division_id?: null|string, result_puzzles?: null|string} $row */
             $country = CountryCode::fromCode($row['country'])?->name;
             $entries[] = [
                 'ref' => RoundEntryRef::participantRound($row['id']),
-                'name' => $names->name($row['name']),
+                'name' => $names->name($row['name'], $row['name_hidden']),
                 'members' => [],
                 'countries' => $country !== null ? [$country] : [],
                 // With its extra time mark (extra-time.md): the ranking's four groups
@@ -905,6 +907,8 @@ SQL,
     private function teams(string $roundId, PublicNames $publicNames, bool $withDivisions = false, bool $withPuzzles = false): array
     {
         $going = CompetitionParticipantGoing::sql('cp');
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('cp');
+        $nameOrder = GetPublicParticipantNames::sqlOrder('cp');
         $extra = ($withDivisions ? "\n    ct.division_id," : '') . ($withPuzzles ? "\n    ct.result_puzzles::text AS result_puzzles," : '');
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -920,8 +924,9 @@ SELECT{$extra}
     (
         SELECT json_agg(json_build_object(
             'name', cp.name,
-            'country', COALESCE(cp.country, CASE WHEN p.is_private = false THEN p.country END)
-        ) ORDER BY cp.name, cp.id)
+            'name_hidden', {$nameHidden},
+            'country', CASE WHEN {$nameHidden} THEN NULL ELSE COALESCE(cp.country, CASE WHEN p.is_private = false THEN p.country END) END
+        ) ORDER BY {$nameOrder}, cp.id)
         FROM competition_participant_round cpr
         INNER JOIN competition_participant cp ON cp.id = cpr.participant_id AND {$going}
         LEFT JOIN player p ON p.id = cp.player_id
@@ -937,9 +942,9 @@ SQL,
 
         foreach ($rows as $row) {
             /** @var array{id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_in_extra_time: bool, result_entered_at: null|string, members: null|string, division_id?: null|string, result_puzzles?: null|string} $row */
-            /** @var list<array{name: string, country: null|string}> $members */
+            /** @var list<array{name: string, name_hidden: bool, country: null|string}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
-            $names = array_map(static fn (array $member): string => $publicNames->name($member['name']), $members);
+            $names = array_map(static fn (array $member): string => $publicNames->name($member['name'], $member['name_hidden']), $members);
             $countries = [];
 
             foreach ($members as $member) {
@@ -953,7 +958,7 @@ SQL,
             $entries[] = [
                 'ref' => RoundEntryRef::team($row['id']),
                 // An unnamed pair/team is its members, as on the round page
-                'name' => $publicNames->teamName($row['name']) ?? implode(', ', $names),
+                'name' => $publicNames->teamName($row['name'], $members) ?? implode(', ', $names),
                 'members' => $names,
                 'countries' => $countries,
                 // With its extra time mark (extra-time.md): the ranking's four groups

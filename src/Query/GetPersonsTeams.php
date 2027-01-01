@@ -58,6 +58,8 @@ readonly final class GetPersonsTeams
     {
         $hasOfficialData = OfficialResultsGuard::sqlEntryHoldsOfficialData('team');
         $isCurrent = TeammateWishWaits::sqlIsCurrent('wish');
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('person');
+        $nameOrder = GetPublicParticipantNames::sqlOrder('person');
         $query = <<<SQL
 SELECT event.participant_names,
     round.id AS round_id,
@@ -76,7 +78,7 @@ SELECT event.participant_names,
     {$hasOfficialData} AS has_official_data,
     team.id AS team_id,
     team.name,
-    COALESCE(json_agg(person.name ORDER BY person.name, person.id) FILTER (WHERE person.id IS NOT NULL), '[]') AS mates,
+    COALESCE(json_agg(json_build_object('name', person.name, 'name_hidden', {$nameHidden}) ORDER BY {$nameOrder}, person.id) FILTER (WHERE person.id IS NOT NULL), '[]') AS mates,
     CASE WHEN event.registration_has_own_questions THEN (
         SELECT json_agg(json_build_object(
             'id', wish.id,
@@ -113,7 +115,7 @@ SQL;
 
         foreach ($rows as $row) {
             $names = $this->getPublicParticipantNames->forEvent($competitionId, $row['participant_names']);
-            /** @var list<string> $mates */
+            /** @var list<array{name: string, name_hidden: bool}> $mates */
             $mates = json_decode($row['mates'], true, flags: JSON_THROW_ON_ERROR);
             /** @var list<array{id: string, name: null|string, declined: bool}> $wishes */
             $wishes = json_decode($row['wishes'] ?? '[]', true, flags: JSON_THROW_ON_ERROR);
@@ -121,7 +123,7 @@ SQL;
                 $row['team_id'],
                 $row['round_name'],
                 GeneratedRoundName::fromJson($row['generated_name']),
-                $names->teamName($row['name']),
+                $names->teamName($row['name'], $mates),
                 $row['name'] ?? '',
                 $row['has_official_data'] === false && RoundStartWindow::isAhead(
                     $now,
@@ -132,7 +134,7 @@ SQL;
                     $row['stopwatch_status'],
                     $row['stopwatch_started_at'] !== null ? new DateTimeImmutable($row['stopwatch_started_at']) : null,
                 ),
-                array_map($names->name(...), $mates),
+                array_map(static fn (array $mate): string => $names->name($mate['name'], $mate['name_hidden']), $mates),
                 array_map(static fn (array $wish): TeammateWish => new TeammateWish($wish['id'], $wish['name'], $wish['declined']), $wishes),
                 $row['category'] === RoundCategory::Duo->value,
                 RegistrationQuestionRound::partnersOf(RoundCategory::from($row['category'])->expectedTeamSize($row['team_size'])),

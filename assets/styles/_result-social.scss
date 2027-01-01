@@ -34,6 +34,23 @@
     > :first-child:not(.rx-row) {
         margin-left: 6px;
     }
+
+    // Large letters: the hands and the signs beside them grow with the words, all to the same size, 28 px at most. A browser's rem
+    // grows by itself
+    @include any-large-letters {
+        --post-icon: min(28px, calc((1.25rem + 2px) * var(--letters, 1)));
+
+        .rx-glyph {
+            min-width: max-content;
+        }
+
+        .own-icon svg,
+        .rx-clap-icon svg {
+            width: var(--post-icon);
+            height: var(--post-icon);
+            margin: 0;
+        }
+    }
 }
 
 .hf-row-card > .post-footer {
@@ -476,7 +493,7 @@ $signs-reach: 13px;
         .social-compact-parts {
             display: grid;
             // Room for three digits; it grows only with large letters
-            grid-template-columns: minmax(var(--signs-hands, 2.75rem), max-content) auto;
+            grid-template-columns: minmax(max(var(--signs-hands, 2.75rem), var(--signs-large, 0px)), max-content) auto;
             align-items: center;
             height: $signs-line;
             pointer-events: auto;
@@ -569,6 +586,17 @@ $signs-reach: 13px;
                 }
             }
         }
+    }
+}
+
+// Large letters: in the apps `rem` stays, so `--letters` widens the places, as far as "25" and "4" need it - more would cost every
+// row its room (--signs-room in _result-row.scss). A longer number moves the hands of its row to the left, never onto the
+// bubble. The puzzle's list of times (_times.scss) has places of its own
+:is(.result-row, .hf-compact) .social-fixed {
+    @include any-large-letters {
+        --signs-large: calc(2.125rem * var(--letters, 1));
+        width: max-content;
+        min-width: max(4.875rem, 3.5rem * var(--letters, 1));
     }
 }
 

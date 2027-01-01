@@ -10,7 +10,10 @@ use SpeedPuzzling\Web\Controller\MonthRecap\MonthRecapController;
 use SpeedPuzzling\Web\Query\GetMonthRecapCardAnswers;
 use SpeedPuzzling\Web\Services\MonthRecap\MonthRecapAvailability;
 use SpeedPuzzling\Web\Services\MonthRecap\MonthRecapCard;
+use SpeedPuzzling\Web\Services\MonthRecap\MonthRecapFacts;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\MonthRecapCalendar;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Extension\AbstractExtension;
 use Throwable;
 use Twig\TwigFunction;
@@ -21,6 +24,7 @@ use Twig\TwigFunction;
  * - `month_recap_card()`: `{month: '2026-12', name: 'December'}` of the card to show on Home and the own profile, else null -
  *   and then nothing of it may be in the page;
  * - `month_recap_link(date)`: '2026-12' while that month can be opened as a recap, else null;
+ * - `month_recap_told(date)`: `{month, name}` of the month a line of the bell told then is about (docs/features/quiet-notices.md);
  * - `month_recap_left_in_peace()`: the card stays away because it was hidden three times in a row.
  *
  * They run inside Home, the profile and Statistics: whatever fails here is logged and shows nothing, the page goes on.
@@ -32,6 +36,7 @@ final class MonthRecapTwigExtension extends AbstractExtension
         readonly private MonthRecapAvailability $monthRecapAvailability,
         readonly private GetMonthRecapCardAnswers $getMonthRecapCardAnswers,
         readonly private MonthRecapCard $monthRecapCard,
+        readonly private TranslatorInterface $translator,
         readonly private LoggerInterface $logger,
     ) {
     }
@@ -44,6 +49,7 @@ final class MonthRecapTwigExtension extends AbstractExtension
         return [
             new TwigFunction('month_recap_card', $this->card(...)),
             new TwigFunction('month_recap_link', $this->link(...)),
+            new TwigFunction('month_recap_told', $this->told(...)),
             new TwigFunction('month_recap_left_in_peace', $this->isLeftInPeace(...)),
         ];
     }
@@ -65,6 +71,16 @@ final class MonthRecapTwigExtension extends AbstractExtension
                 ? $month->format('Y-m')
                 : null;
         });
+    }
+
+    /**
+     * @return array{month: string, name: string}
+     */
+    public function told(DateTimeImmutable $notifiedAt): array
+    {
+        $month = MonthRecapCalendar::monthToldAt($notifiedAt);
+
+        return ['month' => $month->format('Y-m'), 'name' => MonthRecapFacts::monthName($month, $this->translator->getLocale())];
     }
 
     public function isLeftInPeace(): bool

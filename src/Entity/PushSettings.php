@@ -43,7 +43,7 @@ class PushSettings
 
     public function isEnabled(PushCategory $category): bool
     {
-        return $this->categories[$category->value] ?? $category->enabledByDefault();
+        return $category->isOnIn($this->categories);
     }
 
     /**
@@ -54,6 +54,12 @@ class PushSettings
      */
     public function change(array $categories): void
     {
+        // "Results added with you" asks "Puzzling together" only as long as nobody touched either (PushCategory::isOnIn()): a tap on
+        // that one leaves this one as it stands on the page
+        if (array_key_exists(PushCategory::Together->value, $categories) && !array_key_exists(PushCategory::AddedWithYou->value, $this->categories)) {
+            $this->categories[PushCategory::AddedWithYou->value] = $this->isEnabled(PushCategory::AddedWithYou);
+        }
+
         foreach (PushCategory::cases() as $category) {
             if (array_key_exists($category->value, $categories)) {
                 $this->categories[$category->value] = $categories[$category->value];

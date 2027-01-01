@@ -62,6 +62,33 @@ final class WindowOverWindowScriptTest extends TestCase
     }
 
     /**
+     * "Show earlier comments" (assets/frame_more.js) or a part that says "This did not load" (loading_place_controller.js): what is
+     * typed in the window stays
+     */
+    public function testAPartThatDealsWithItsOwnFailureLeavesTheWindowOpen(): void
+    {
+        [$dealtWith, $stillLoading] = $this->failures('dealt with inside', 'still loading');
+
+        foreach ([$dealtWith, $stillLoading] as $answer) {
+            self::assertTrue($answer['after']['shared']);
+            self::assertSame('2', $answer['after']['typed']);
+            self::assertSame([0, false], [$answer['visits'], $answer['isBusy']]);
+        }
+
+        self::assertSame('This did not load.', $stillLoading['says']);
+    }
+
+    /**
+     * Never in silence: the window goes and the error page is there to be seen
+     */
+    public function testAnErrorPageNobodyDealsWithIsShownAsAPage(): void
+    {
+        foreach ($this->failures('by nobody', 'its form', 'form of the window') as $answer) {
+            self::assertSame([false, 1], [$answer['after']['shared'], $answer['visits']]);
+        }
+    }
+
+    /**
      * A phone on its side (_window.scss `$window-low-screen`)
      */
     public function testNewContentStartsAtTheTopAndARefusedFormStaysAtItsButtons(): void
@@ -120,6 +147,17 @@ final class WindowOverWindowScriptTest extends TestCase
         $facts = $this->answersOf($scenarios);
 
         return $facts;
+    }
+
+    /**
+     * @return list<array{after: Facts, visits: int, isBusy: bool, says: null|string}>
+     */
+    private function failures(string ...$kinds): array
+    {
+        /** @var list<array{after: Facts, visits: int, isBusy: bool, says: null|string}> $answers */
+        $answers = $this->answersOf(array_map(static fn (string $kind): array => ['partFails', $kind], array_values($kinds)));
+
+        return $answers;
     }
 
     /**

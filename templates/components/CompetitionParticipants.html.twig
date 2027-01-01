@@ -78,7 +78,7 @@
                     {% for participant in this.connectedParticipants %}
                         {%- set person = participant.playerId is not null
                             ? {playerId: participant.playerId, playerName: participant.playerName, playerCountry: participant.playerCountry}
-                            : {playerId: null, playerName: participant.participantName, playerCountry: participant.playerCountry} -%}
+                            : {playerId: null, playerName: participant.participantName, playerCountry: participant.playerCountry, isNameHidden: participant.isNameHidden} -%}
                         {%- set facts -%}
                             {#- A private player this viewer may not see: the event's name only - no link, code or id (participant-names-privacy.md) -#}
                             {%- if participant.playerId is not null and participant.participantName|trim|lower != participant.playerName|trim|lower %}<span class="times-fact" data-participant-event-name>{{ participant.participantName }}</span>{% endif -%}
@@ -122,7 +122,7 @@
                             {%- endif -%}
                         {%- endset -%}
                         {%- set this_is_me -%}
-                            {%- if this.viewerMayClaim -%}
+                            {%- if this.viewerMayClaim and not participant.isNameHidden -%}
                                 {#- The join page with this name pre-selected - a GET that never links (participant-linking.md §6.3) -#}
                                 <a href="{{ path('join_competition', {'competitionId': competitionId, 'participant': participant.id}) }}" class="btn btn-sm btn-outline-secondary" data-participant-this-is-me="{{ participant.id }}">{{ 'participant_linking.find.this_is_me'|trans }}</a>
                             {%- endif -%}
@@ -131,7 +131,7 @@
                             attributes: {},
                             ranked: false,
                             own: false,
-                            people: [{playerId: null, playerName: participant.name, playerCountry: participant.countryCode}],
+                            people: [{playerId: null, playerName: participant.name, playerCountry: participant.countryCode, isNameHidden: participant.isNameHidden}],
                             show_tier: false,
                             facts: facts,
                             value: this_is_me|trim is not empty ? this_is_me,

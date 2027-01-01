@@ -56,6 +56,8 @@ Extend `EditSellSwapListSettingsFormType` with:
 ### Marketplace Query Integration
 
 The `GetMarketplaceListings` query filters by shipping countries using JSON containment:
+(only a JSON list answers it: `SellSwapListSettings` closes the gap the form leaves where a country was taken out,
+`ShippingCountriesTest`)
 
 ```sql
 -- Filter: Only show sellers shipping to Czech Republic

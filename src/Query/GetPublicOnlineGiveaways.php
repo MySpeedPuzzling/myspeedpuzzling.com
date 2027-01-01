@@ -50,6 +50,7 @@ readonly final class GetPublicOnlineGiveaways
         $isOnline = EventIsOnline::sql('c', 'cs');
         $proven = ParticipantLinkProven::sql('cp');
         $namesShown = GetPublicParticipantNames::sqlColumn('c');
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('cp');
         $query = <<<SQL
 SELECT
     g.id::text AS giveaway_id,
@@ -58,7 +59,8 @@ SELECT
     COALESCE(o.name, so.name) AS organization_name,
     w.id::text AS winner_id,
     cp.name AS winner_name,
-    CASE WHEN p.id IS NOT NULL AND {$isPrivate} = false THEN p.id::text END AS player_id,
+    {$nameHidden} AS winner_name_hidden,
+    CASE WHEN NOT {$nameHidden} AND p.id IS NOT NULL AND {$isPrivate} = false THEN p.id::text END AS player_id,
     (NOT COALESCE({$isOnline}, false) OR {$proven}) AS opens_player_card,
     prize.label AS prize_label
 FROM online_giveaway g
@@ -77,7 +79,7 @@ WHERE g.competition_id = :competitionId
 ORDER BY g.created_at, g.id, w.turn, w.draw_order
 SQL;
 
-        /** @var list<array{giveaway_id: string, title: string, names_shown: null|string, organization_name: null|string, winner_name: string, player_id: null|string, opens_player_card: bool, prize_label: null|string}> $rows */
+        /** @var list<array{giveaway_id: string, title: string, names_shown: null|string, organization_name: null|string, winner_name: string, winner_name_hidden: bool, player_id: null|string, opens_player_card: bool, prize_label: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, ['competitionId' => strtolower($competitionId)]);
         $giveaways = [];
         $winners = [];
@@ -92,7 +94,7 @@ SQL;
                 'organization' => is_string($row['organization_name']) ? $row['organization_name'] : null,
             ];
             $winners[$id][] = new PublicOnlineGiveawayWinner(
-                name: $names->name($row['winner_name']),
+                name: $names->name($row['winner_name'], $row['winner_name_hidden']),
                 playerId: is_string($row['player_id']) ? $row['player_id'] : null,
                 opensPlayerCard: is_string($row['player_id']) && $row['opens_player_card'],
                 prize: is_string($row['prize_label']) ? $row['prize_label'] : null,

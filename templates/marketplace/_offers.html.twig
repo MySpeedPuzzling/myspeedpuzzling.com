@@ -1,0 +1,23 @@
+{#-
+    The marketplace's offers, each in its column: the page's own and the next ones "Show more" brings (marketplace_offers).
+
+    list: MarketplaceListing - its offers, their levels and times, the chosen event
+
+    With an event it is one list: what they are bringing, then a divider, then what to ask them to bring. The divider stands before
+    the first offer nobody brings - in each answer that has one, the script leaves out a second (its id is there already).
+-#}
+{%- set event = list.chosenEvent -%}
+{%- set return_url = list.returnUrl -%}
+{%- set divided = event is null or list.counts.bringing == 0 -%}
+{% for item in list.items %}
+    {% if not divided and not item.bringing %}
+        {% set divided = true %}
+        <div class="col-12 mpe-divider" id="marketplace-event-divider" role="separator" data-testid="marketplace-event-divider">
+            <span>{{ 'marketplace_events.marketplace.divider'|trans({'%count%': list.counts.toAsk}) }}</span>
+        </div>
+    {% endif %}
+    <div class="col" id="marketplace-listing-{{ item.itemId }}" data-listing-selection-card>
+        {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
+        {% include 'marketplace/_listing_card.html.twig' with {item: item, marketplaceReturnUrl: return_url, difficulty_tiers: list.difficultyTiers, event: event, estimates: list.estimates, buyer_select: true} only %}
+    </div>
+{% endfor %}

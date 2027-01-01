@@ -173,6 +173,7 @@ SELECT
         FROM competition_participant
         WHERE competition_id = :competitionId
         AND player_id IS NULL
+        AND name_hidden_at IS NULL
         AND {$going}
     ) AS has_not_connected_participants,
     {$this->sqlIsFollowing()} AS is_following,
@@ -303,6 +304,10 @@ SQL;
             }
         }
 
+        // Only where people choose their rounds is there anything to add
+        $freeTeamPlaces = $event->registrationByRound ? TeamPlaces::sqlFree(':competitionId') : '0';
+        $awaitedTeamPlaces = $event->registrationByRound ? TeamPlaces::sqlAwaited(':competitionId') : '0';
+
         // The viewer's row: a going one first, when a player somehow holds two
         $query = <<<SQL
 SELECT
@@ -314,11 +319,14 @@ SELECT
             AND waiting.deleted_at IS NULL
             AND waiting.registration_status = '{$waitlisted}'
     ) AS waitlisted_count,
+    {$freeTeamPlaces} AS free_team_places,
+    {$awaitedTeamPlaces} AS awaited_team_places,
     EXISTS (
         SELECT 1
         FROM competition_participant listed
         WHERE listed.competition_id = :competitionId
             AND listed.player_id IS NULL
+            AND listed.name_hidden_at IS NULL
             AND {$listedGoing}
     ) AS has_not_connected_participants,
     (
@@ -362,6 +370,8 @@ SQL;
          * @var array{
          *     spots_taken: int|string,
          *     waitlisted_count: int|string,
+         *     free_team_places: int|string,
+         *     awaited_team_places: int|string,
          *     has_not_connected_participants: bool,
          *     series_country_code: null|string,
          *     is_online: bool,
@@ -407,6 +417,8 @@ SQL;
             capacity: $event->capacity,
             spotsTaken: (int) $row['spots_taken'],
             waitlistedCount: (int) $row['waitlisted_count'],
+            freeTeamPlaces: (int) $row['free_team_places'],
+            awaitedTeamPlaces: (int) $row['awaited_team_places'],
             opensAt: $event->registrationOpensAt,
             closesAt: $event->registrationClosesAt,
             timezone: $timezone,
@@ -514,6 +526,7 @@ LEFT JOIN LATERAL (
     INNER JOIN player claimant ON claimant.id = :playerId
     WHERE candidate.competition_id = :competitionId
         AND candidate.player_id IS NULL
+        AND candidate.name_hidden_at IS NULL
         AND {$going}
         AND {$match}
         AND NOT EXISTS (

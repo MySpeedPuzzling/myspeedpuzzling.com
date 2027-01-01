@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTimeLimit;
 use SpeedPuzzling\Web\Exceptions\UnfinishedTotalTimeWithinLimit;
 use SpeedPuzzling\Web\Query\GetResultsImportPuzzles;
 use SpeedPuzzling\Web\Query\GetResultsImportStoredTabs;
+use SpeedPuzzling\Web\Results\ResultsImport\StoredTeamResult;
 use SpeedPuzzling\Web\Results\ResultsImport\EventFieldChange;
 use SpeedPuzzling\Web\Results\ResultsImport\PreviewResultRow;
 use SpeedPuzzling\Web\Results\ResultsImport\ResultsImportEvent;
@@ -27,6 +28,7 @@ use SpeedPuzzling\Web\Value\EventResultsImport\EventTabStatus;
 use SpeedPuzzling\Web\Value\EventResultsImport\ParsedEvent;
 use SpeedPuzzling\Web\Value\EventResultsImport\PreviousSheetMatch;
 use SpeedPuzzling\Web\Value\EventResultsImport\ResultsImportStatus;
+use SpeedPuzzling\Web\Services\DeletedNames\DeletedNamesInResultsSheet;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundResultStatus;
 use SpeedPuzzling\Web\Value\TimeGap;
@@ -46,6 +48,7 @@ readonly final class ResultsImportComparison
         private ResultsFormats $formats,
         private GetResultsImportStoredTabs $getStoredTabs,
         private GetResultsImportPuzzles $getPuzzles,
+        private DeletedNamesInResultsSheet $deletedNames,
     ) {
     }
 
@@ -79,6 +82,7 @@ readonly final class ResultsImportComparison
                     $storedTab = $match !== null && $match->storedKey !== null
                         ? ($stored[$match->storedKey] ?? null)
                         : ($stored[$event->key] ?? null);
+                    $event = $this->deletedNames->replaced($event, array_map(static fn (StoredTeamResult $result): null|string => $result->teamName, $storedTab->results ?? []));
 
                     return $this->event(
                         $source,

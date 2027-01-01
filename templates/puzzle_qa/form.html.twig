@@ -10,7 +10,10 @@
 {% block hreflang %}{% endblock %}
 
 {% block content %}
-    <div class="py-3 qa-page qa-form-page">
+    {% import '_leave_question.html.twig' as leave_question %}
+    {# Over a saved text only: a new one keeps its words (kept_words_controller.js) #}
+    <div class="py-3 qa-page qa-form-page"{% if is_edit %} {{ leave_question.guard(true) }}{% endif %}>
+        {% if is_edit %}{{ leave_question.window() }}{% endif %}
         {{ include('puzzle_qa/_mini_header.html.twig', {puzzle_id: puzzle.puzzleId, name: puzzle.puzzleName, brand: puzzle.manufacturerName, pieces: puzzle.piecesCount, image: puzzle.puzzleImage, ratio: puzzle.puzzleImageRatio}) }}
         <div class="mt-3">
             {{ include('puzzle_qa/_form_body.html.twig') }}

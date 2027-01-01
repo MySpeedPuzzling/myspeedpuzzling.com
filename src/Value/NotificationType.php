@@ -180,6 +180,18 @@ enum NotificationType: string
     // changed stands on EventAsTold, what it is now is read when the line is shown; no actor
     case EventChanged = 'EventChanged';
 
+    // Offers of puzzles on the reader's wishlist (docs/features/quiet-notices.md): one line a day at most, about the
+    // ToldWishlistOffer rows pointing at it, as they are now - without a word once none of them is there. No actor
+    case WishlistOffers = 'WishlistOffers';
+
+    // "Your December is ready" (docs/features/quiet-notices.md): which month says when it was told (MonthRecapCalendar::monthToldAt()).
+    // No target and no actor. Gone with the card, once the month was hidden or shared
+    case MonthReady = 'MonthReady';
+
+    // "A year ago today you finished ..." (docs/features/quiet-notices.md). Target = the reader's own result, shown while it is still a
+    // nice memory of theirs (YearAgoRules); no actor
+    case YearAgo = 'YearAgo';
+
     // The reader's stopwatch has been running for twelve hours (docs/features/stopwatch.md "Still running"), once per
     // stopwatch. Target = the stopwatch; no actor
     case StopwatchStillRunning = 'StopwatchStillRunning';

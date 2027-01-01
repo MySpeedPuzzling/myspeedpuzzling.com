@@ -20,6 +20,10 @@
         {% endfor %}
     </ul>
 {% else %}
+    {# Around this form alone: taking a suggestion back says nothing about what is typed here #}
+    {% import '_leave_question.html.twig' as leave_question %}
+    <div {{ leave_question.guard(not in_modal, sent) }}>
+    {{ include('puzzle-report/_change_leave_question.html.twig', with_context = false) }}
     <form id="box-change" method="post" action="{{ path('puzzle_box_suggest_change', {boxId: box.boxId}) }}"
           data-turbo="true" data-turbo-frame="{{ in_modal ? 'modal-frame' : '_top' }}"
           {{ stimulus_controller('same-box', {url: path('puzzle_same_box_search', {suggest: 1})}) }}>
@@ -97,6 +101,7 @@
             <li>{{ 'puzzle_box.suggest.photo'|trans }} <a class="link-button link-button--quiet" rel="nofollow" href="{{ path('puzzle_suggest_change', {puzzleId: first, field: 'photo'}) }}" data-turbo-frame="_top">{{ 'puzzle_box.suggest.photo_link'|trans }}</a></li>
         </ul>
     </form>
+    </div>
 {% endif %}
 
 {# Outside of the form above: a form in a form is none #}

@@ -14,7 +14,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { answer, drawnAnew, inThePage, page } from './puzzle-times-page.mjs';
+import { answer, drawnAnew, inThePage, page, TOTAL } from './puzzle-times-page.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIBS = path.resolve(process.env.LIBS ?? path.join(ROOT, 'node_modules'));
@@ -36,11 +36,13 @@ const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
     import Live from '@symfony/ux-live-component';
     import TimesBoard from '/assets/controllers/times_board_controller.js';
     import LeaderboardWindow from '/assets/controllers/leaderboard_window_controller.js';
+    import ShowMore from '/assets/controllers/show_more_controller.js';
 
     const application = Application.start();
     application.register('live', Live);
     application.register('times-board', TimesBoard);
     application.register('leaderboard-window', LeaderboardWindow);
+    application.register('show-more', ShowMore);
     const server = { wait: 0, fails: false };
     const real = window.fetch;
     window.fetch = async (address, options) => {
@@ -50,7 +52,7 @@ const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
         }
         return real(address, options);
     };
-    const scenarios = (${inThePage})({ server, laysOut: true });
+    const scenarios = (${inThePage})({ server, laysOut: true, TOTAL: ${TOTAL} });
     window.scenarios = Object.keys(scenarios);
     window.run = async (name) => {
         const errors = [];

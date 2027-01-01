@@ -45,6 +45,14 @@ readonly final class ParsedEvent
     ) {
     }
 
+    /**
+     * @param list<ParsedEventRow> $rows
+     */
+    public function withRows(array $rows): self
+    {
+        return clone($this, ['rows' => $rows]);
+    }
+
     public function isRelay(): bool
     {
         return $this->secondPuzzleId !== null;

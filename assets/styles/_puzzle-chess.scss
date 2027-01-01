@@ -1,0 +1,556 @@
+// Puzzle chess (templates/puzzle_chess/, docs/features/puzzle-chess.md): who plays is an ordinary page, the game lies over
+// everything. Whose turn it is says the filled half, its thick numbers and its words, never the colour alone
+
+.puzzle-chess-setup {
+    max-width: 34rem;
+}
+
+// A game is kept here: until the script is there an empty ground lies over the page (and goes away if it never comes)
+.puzzle-chess.is-opening::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: $zindex-floating-message + 10;
+    background: $page;
+    animation: puzzle-chess-opens-no-more .01s 6s forwards;
+}
+
+@keyframes puzzle-chess-opens-no-more {
+    to { visibility: hidden; }
+}
+
+.puzzle-chess-lead {
+    margin-bottom: 1.5rem;
+    color: $text;
+}
+
+.puzzle-chess-broken {
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    border-radius: .75rem;
+    background: $warning-tint;
+    color: $ink;
+}
+
+.puzzle-chess-player {
+    margin-bottom: 1rem;
+}
+
+.puzzle-chess-player-line {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+
+    > .form-control {
+        min-width: 0;
+    }
+}
+
+// A circle and a triangle, on the names as on the halves
+@mixin chess-shape($side) {
+    width: .75em;
+    height: .75em;
+    background: currentColor;
+
+    @if $side == blue {
+        border-radius: 50%;
+    } @else {
+        clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+}
+
+.puzzle-chess-sign {
+    display: grid;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    border-radius: .625rem;
+
+    &::before {
+        content: "";
+    }
+
+    &--blue {
+        background: $chess-blue;
+        color: $chess-blue-word;
+
+        &::before { @include chess-shape(blue); }
+    }
+
+    &--amber {
+        background: $chess-amber;
+        color: $chess-amber-word;
+
+        &::before { @include chess-shape(amber); }
+    }
+}
+
+.puzzle-chess-limit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem 1rem;
+    min-height: 2.75rem;
+    margin-block: 1.25rem .75rem;
+
+    > span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.puzzle-chess-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(6.25rem * var(--letters, 1), 50% - .25rem), 1fr)); // large letters: two beside each other
+    gap: .5rem;
+    margin-bottom: 1rem;
+
+    > legend {
+        grid-column: 1 / -1;
+        float: none;
+        margin: 0;
+        overflow-wrap: anywhere;
+        font-size: 1rem;
+        font-weight: $font-weight-medium;
+    }
+}
+
+.puzzle-chess-tile {
+    display: grid;
+    min-height: 3rem;
+    padding: .25rem .5rem;
+    place-items: center;
+    border: 1px solid $edge;
+    border-radius: .75rem;
+    color: $ink;
+    text-align: center;
+    cursor: pointer;
+
+    .btn-check:checked + & {
+        @include line-chosen;
+        background: $chosen-ground;
+    }
+
+    .btn-check:focus-visible + & {
+        @include focus-ring;
+    }
+}
+
+// The game
+
+.puzzle-chess-game {
+    --middle: 84px;
+
+    position: fixed;
+    inset: 0;
+    z-index: $zindex-floating-message + 10; // nothing from elsewhere lies on the halves
+    display: grid;
+    grid-template: "second" minmax(0, 1fr) "middle" minmax(var(--middle), auto) "first" minmax(0, 1fr) / minmax(0, 1fr);
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: $page;
+    color: $ink;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+
+    p { margin: 0; }
+
+    .link-button {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: .2em;
+    }
+
+    &[data-halves="columns"] {
+        grid-template: "first middle second" minmax(0, 1fr) "foot foot foot" auto / minmax(0, 1fr) var(--middle) minmax(0, 1fr);
+    }
+
+    // Words need the width: below the halves
+    &[data-halves="columns"]:not([data-stage="running"], [data-stage="paused"]) {
+        grid-template: "first second" minmax(0, 1fr) "middle middle" minmax(64px, auto) / minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
+// Nobody scrolls the page behind it
+.plays-puzzle-chess {
+    overflow: hidden;
+}
+
+.puzzle-chess-half {
+    --side-word: #{$ink};
+    --smallest: calc(.875rem / var(--letters-seen, 1)); // no line is ever smaller to the eye
+
+    position: relative;
+    display: grid;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border: 6px solid var(--side);
+    background: $card;
+    color: var(--side-word);
+    container-type: size;
+
+    &--blue {
+        --side: #{$chess-blue-line};
+        --fill: #{$chess-blue};
+        --on-fill: #{$chess-blue-word};
+
+        grid-area: first;
+    }
+
+    &--amber {
+        --side: #{$chess-amber};
+        --fill: #{$chess-amber};
+        --on-fill: #{$chess-amber-word};
+
+        grid-area: second;
+    }
+
+    &.is-lit {
+        --side-word: var(--on-fill);
+
+        border-color: var(--fill);
+        background: var(--fill);
+    }
+}
+
+.puzzle-chess-tap {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    touch-action: none;
+
+    &:focus-visible {
+        --focus-ring: currentColor;
+
+        @include focus-ring($inside: true);
+        outline-offset: -6px;
+    }
+
+    &[aria-disabled="true"] {
+        cursor: default;
+    }
+}
+
+.puzzle-chess-words {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: center;
+    min-width: 0;
+    max-height: 100%;
+    padding: .25rem .75rem;
+    overflow: hidden;
+    pointer-events: none;
+    text-align: center;
+
+    [data-seats="opposite"] .puzzle-chess-half--amber > & {
+        transform: rotate(180deg);
+    }
+
+    > * {
+        flex: none;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+    }
+}
+
+.puzzle-chess-name {
+    font-size: max(1.125rem * var(--fit, 1), var(--smallest));
+    font-size: max(clamp(1.125rem, 4.5cqw, 1.75rem) * var(--fit, 1), var(--smallest));
+    font-weight: $font-weight-medium;
+    // Two lines of a long name, then the end is cut: the clock needs the room
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.puzzle-chess-shape {
+    display: inline-block;
+    margin-inline-end: .4em;
+
+    .puzzle-chess-half--blue & { @include chess-shape(blue); }
+    .puzzle-chess-half--amber & { @include chess-shape(amber); }
+
+    // As large as the name's letters: a box does not grow with them by itself
+    .puzzle-chess-half & {
+        width: calc(.75em * var(--letters-seen, 1));
+        height: calc(.75em * var(--letters-seen, 1));
+        vertical-align: calc(-.025em * var(--letters-seen, 1));
+    }
+}
+
+.puzzle-chess-big {
+    // Sized by the half, not by the phone's letters, which are taken off again: Android puts them on every font (`--letters-grown`)
+    font-size: calc(2rem / var(--letters-grown, 1));
+    font-size: calc(min(max(2rem * var(--letters, 1), 7cqw), 12cqw, 14cqh) / var(--letters-grown, 1));
+    font-weight: $font-weight-bold;
+    line-height: 1.2;
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+
+    // As wide as the half allows, 0:07 as well as 1:02:45: a letter of these fonts is .6 of its height wide
+    &.is-time {
+        margin-block: .25rem;
+        font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace;
+        font-size: calc(min(25vw, 138vw / var(--signs, 4), 15vh) / var(--letters-grown, 1));
+        font-size: calc(min(25.4cqw, 138cqw / var(--signs, 4), 34cqh) / var(--letters-grown, 1));
+        font-weight: 300;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+        white-space: nowrap;
+
+        // A tablet or a phone across: nearly the whole half
+        @media (pointer: coarse) {
+            [data-halves="columns"] & {
+                font-size: calc(min(34cqw, 138cqw / var(--signs, 4), 34cqh) / var(--letters-grown, 1));
+            }
+        }
+    }
+
+    .is-lit &.is-time {
+        font-weight: $font-weight-bold;
+    }
+}
+
+.puzzle-chess-line {
+    font-size: max(1rem * var(--fit, 1), var(--smallest));
+    font-size: max(clamp(1rem, 3.25cqw, 1.25rem) * var(--fit, 1), var(--smallest));
+}
+
+.puzzle-chess-small,
+.puzzle-chess-go-on {
+    font-size: max(.9375rem * var(--fit, 1), var(--smallest));
+}
+
+.puzzle-chess-go-on {
+    margin-top: .25rem;
+    min-height: 2.75rem;
+    pointer-events: auto;
+}
+
+// The strip: dead round its buttons, so that nobody stops the clocks when they are after their half
+.puzzle-chess-middle {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    grid-area: middle;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem .75rem;
+    min-width: 0;
+    padding: .5rem 3.5rem;
+
+    [data-stage="running"] &,
+    [data-stage="paused"] & {
+        padding-inline: 0;
+    }
+
+    // Three things in the strip: beside the ×, not under it; where they do not fit, one under the other
+    [data-stage="ready"] &,
+    [data-stage="begun"] & {
+        flex-wrap: wrap;
+        justify-content: space-around;
+        gap: .5rem;
+        padding-inline: 3.25rem .5rem;
+    }
+
+    [data-halves="columns"]:not([data-stage="running"], [data-stage="paused"]) > & {
+        justify-content: center;
+        gap: 1.5rem;
+        padding-inline: 3.5rem;
+
+        // "Whole screen" stands at its right end
+        @media (hover: hover) and (pointer: fine) {
+            padding-inline: 12rem;
+        }
+    }
+
+    > .btn {
+        max-width: 100%;
+        white-space: normal;
+    }
+}
+
+.puzzle-chess-close {
+    position: absolute;
+    left: .375rem;
+    top: calc(50% - 1.5rem);
+    display: grid;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: $ink;
+}
+
+.puzzle-chess-toss {
+    padding-inline: .875rem;
+}
+
+.puzzle-chess-seats {
+    font-size: .9375rem;
+    text-align: center;
+}
+
+.puzzle-chess-tossed {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-weight: $font-weight-medium;
+
+    > .bi {
+        flex: none;
+        font-size: 1.5rem;
+    }
+}
+
+.puzzle-chess-toss,
+.puzzle-chess-tossed {
+    .bi > svg {
+        width: calc(1em * var(--letters-seen, 1));
+        height: calc(1em * var(--letters-seen, 1));
+    }
+}
+
+.puzzle-chess-toss .bi {
+    display: inline-flex;
+    margin-inline-end: .5rem;
+    vertical-align: calc(-.125em * var(--letters-seen, 1));
+}
+
+.is-tossing .puzzle-chess-toss .bi {
+    animation: puzzle-chess-toss .3s linear 3;
+}
+
+@keyframes puzzle-chess-toss {
+    50% { transform: translateY(-.75rem) rotateX(180deg); }
+    100% { transform: rotateX(360deg); }
+}
+
+.puzzle-chess-pause {
+    display: grid;
+    width: 64px;
+    height: 64px;
+    place-items: center;
+    border: 1px solid $edge;
+    border-radius: 50%;
+    background: $raised;
+    color: $ink;
+    font-size: 28px;
+    line-height: 1;
+    touch-action: manipulation;
+
+    > .bi {
+        display: flex;
+    }
+}
+
+// On a computer: what the keys do
+.puzzle-chess-foot {
+    display: none;
+    grid-area: foot;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem 1.5rem;
+    padding: .5rem 1rem;
+    font-size: .875rem;
+
+    @media (hover: hover) and (pointer: fine) {
+        [data-halves="columns"] > & {
+            display: flex;
+        }
+    }
+
+    // No keys to name: "Whole screen" at the right end of the strip, opposite the ×
+    [data-halves="columns"]:not([data-stage="running"], [data-stage="paused"]) > & {
+        z-index: 1;
+        grid-area: middle;
+        align-self: center;
+        justify-self: end;
+        max-width: 12rem;
+    }
+
+    kbd {
+        border: 1px solid $edge;
+        background: $raised;
+        color: $ink;
+    }
+}
+
+.puzzle-chess-window {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    width: min(20rem, 100% - 2rem);
+    max-height: calc(100% - 2rem);
+    padding: 1.25rem;
+    overflow-y: auto;
+    border-radius: $window-radius;
+    background: $raised;
+    box-shadow: $shadow-window;
+    color: $ink;
+    transform: translate(-50%, -50%);
+
+    [data-seats="opposite"] > &.is-turned {
+        transform: translate(-50%, -50%) rotate(180deg);
+    }
+
+    // Beside each other: under both times, which people look at now. Not there where it would cover them (placeWindow)
+    [data-halves="columns"] > &.is-low {
+        top: auto;
+        bottom: 24px;
+        grid-area: 1 / 1 / 2 / -1;
+        width: min(34rem, 100% - 2rem);
+        transform: translateX(-50%);
+
+        // Two and two: low enough for a laptop and a tablet
+        > :not([hidden]) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+
+            > .puzzle-chess-window-title,
+            > [hidden] + .link-button {
+                grid-column: 1 / -1;
+            }
+        }
+    }
+
+    > :not([hidden]) {
+        display: grid;
+        gap: .5rem;
+    }
+
+    .btn {
+        min-height: 2.75rem;
+        white-space: normal;
+    }
+
+    .link-button {
+        min-height: 2.75rem;
+        text-align: center;
+    }
+
+    &:focus {
+        outline: 0;
+    }
+}
+
+.puzzle-chess-window-title {
+    margin-bottom: .25rem;
+    font-size: 1.0625rem;
+    text-align: center;
+}

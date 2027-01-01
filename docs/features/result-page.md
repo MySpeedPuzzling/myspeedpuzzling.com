@@ -37,6 +37,8 @@ screenshot: picture, time, warm words, puzzle, "Share your result" (`docs/featur
 - A personal best beats every other time of the player on the puzzle, also one with a later date.
 - Of a player hidden from the viewer, or out of the rankings, a stranger sees neither the day nor the pills.
 - A time that still needs verification is compared with nothing.
+- Just saved from a stopwatch for several people (`stopwatch.md` "Together"): under the people, for whom else it counts. Only
+  those with an account, named as right above.
 - `SolvedPuzzleDetail::$players` are the **others** of a pair or team, never whoever saved the result: people = 1 + count.
 
 ## Loaded after the page

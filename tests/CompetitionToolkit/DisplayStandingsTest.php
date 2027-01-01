@@ -36,6 +36,7 @@ use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The standings element of the displays (competition toolkit v2 S2, displays-standings.md §3.2): the published standing
@@ -340,6 +341,7 @@ final class DisplayStandingsTest extends WebTestCase
             new ArrayAdapter(),
             $container->get(ClockInterface::class),
             $logger,
+            $container->get(TranslatorInterface::class),
         ), $logger);
 
         $design = ['elements' => [

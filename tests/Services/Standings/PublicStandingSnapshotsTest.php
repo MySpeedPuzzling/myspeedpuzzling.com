@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingViewer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The guest snapshot of a standing (competition toolkit v2 S1, displays-standings.md §2.1): viewer-independent whoever
@@ -160,6 +161,7 @@ final class PublicStandingSnapshotsTest extends KernelTestCase
             $failing,
             $container->get(ClockInterface::class),
             $logger,
+            $container->get(TranslatorInterface::class),
         );
 
         $snapshot = $snapshots->forGuest($this->standingId);

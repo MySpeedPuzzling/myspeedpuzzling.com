@@ -64,10 +64,13 @@ readonly final class GetAnalyticsStudioEntrants
         // The raw setting, never the viewer's allow list: the answers are shared (the 2 s state cache, one staff variant
         // for all of an event's staff on the stateful firewall - FU-ST), so who happens to be signed in must not unmask
         $private = 'player.is_private';
+        $nameHidden = GetPublicParticipantNames::sqlIsHidden('cp');
+        $nameOrder = GetPublicParticipantNames::sqlOrder('cp');
         $member = <<<SQL
 json_build_object(
     'participant_id', cp.id,
     'name', cp.name,
+    'name_hidden', {$nameHidden},
     'country', cp.country,
     'player_id', player.id,
     'player_name', player.name,
@@ -111,7 +114,7 @@ SELECT
     ct.result_puzzles::text AS result_puzzles,
     ct.name AS team_name,
     (
-        SELECT json_agg({$member} ORDER BY cp.name, cp.id)
+        SELECT json_agg({$member} ORDER BY {$nameOrder}, cp.id)
         FROM competition_participant_round m
         INNER JOIN competition_participant cp ON cp.id = m.participant_id AND {$going}
         LEFT JOIN player ON player.id = cp.player_id
@@ -135,18 +138,19 @@ SQL;
 
         foreach ($rows as $row) {
             /** @var array{kind: string, id: string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_puzzles: null|string, team_name: null|string, members: null|string} $row */
-            /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, time_predictions_opted_out: bool, ranking_opted_out: bool}> $members */
+            /** @var list<array{participant_id: string, name: string, name_hidden: bool, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, time_predictions_opted_out: bool, ranking_opted_out: bool}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
 
             $entrants[] = new AnalyticsStudioEntrant(
                 ref: $row['kind'] === 'team' ? RoundEntryRef::team($row['id']) : RoundEntryRef::participantRound($row['id']),
-                teamName: $names->teamName($row['team_name']),
+                teamName: $names->teamName($row['team_name'], $members),
                 tableNumber: $round->tableNumbersOff ? null : $row['table_number'],
                 result: RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),
                 puzzles: RoundEntryPuzzles::fromStored($row['result_puzzles']),
                 members: array_map(
                     static function (array $member) use ($names): AnalyticsStudioMember {
-                        $isPrivate = $member['player_is_private'] === true;
+                        // A hidden name (hidden-names.md): no profile, so nothing of their history either
+                        $isPrivate = $member['player_is_private'] === true || $member['name_hidden'];
                         $playerId = $member['player_id'] !== null && $isPrivate === false ? strtolower($member['player_id']) : null;
 
                         return new AnalyticsStudioMember(
@@ -162,6 +166,7 @@ SQL;
                                 null,
                                 $names,
                                 $member['player_name'],
+                                $member['name_hidden'],
                             ),
                             publicPlayerId: $playerId,
                             playerCode: $playerId !== null && $member['player_code'] !== null ? strtoupper($member['player_code']) : null,

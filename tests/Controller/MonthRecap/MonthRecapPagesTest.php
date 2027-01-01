@@ -74,6 +74,25 @@ final class MonthRecapPagesTest extends WebTestCase
         self::assertCount(1, $browser->request('GET', self::STATISTICS . '?year=2026&month=12')->filter('[data-testid="month-recap-link"]'), 'the month stays in Statistics');
     }
 
+    /** docs/features/quiet-notices.md "Your month is ready" */
+    public function testTheCardOffersToTellOfTheNextOneOnce(): void
+    {
+        $browser = $this->browserOn('2027-01-01 12:00');
+        $this->solvedOn('2026-12-14 10:00:00');
+        $offer = static fn (): Crawler => $browser->request('GET', '/en/hub')->filter('[data-testid="quiet-notice-month_ready"]');
+        self::assertStringContainsString('Shall we tell you when your next month is ready?', $offer()->text());
+
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE player SET content_digest_frequency = 'monthly' WHERE id = ?", [PlayerFixture::PLAYER_REGULAR]);
+        self::assertCount(0, $offer(), 'their e-mail of the month says it already');
+        $connection->executeStatement("UPDATE player SET content_digest_frequency = 'weekly' WHERE id = ?", [PlayerFixture::PLAYER_REGULAR]);
+
+        $browser->submit($offer()->filter('button[value="yes"]')->form(), [], ['HTTP_TURBO_FRAME' => 'quiet-notice-month_ready']);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $offer());
+        self::assertCount(1, $browser->getCrawler()->filter('[data-testid="month-card-hub"]'));
+    }
+
     /** docs/features/mobile-apps/share-studio.md: the apps from 1.2.0 share and save several pictures at once */
     public function testAnAppThatTakesSeveralPicturesHasTheSameRecap(): void
     {
@@ -304,7 +323,10 @@ final class MonthRecapPagesTest extends WebTestCase
         foreach (['/en/hub' => 1, self::PROFILE => 0] as $url => $cards) {
             $this->startCountingQueries($browser);
             self::assertCount($cards, $browser->request('GET', $url)->filter('[data-testid^="month-card-"]'));
-            $asked = array_values(array_filter($this->executedSql($browser), static fn (string $sql): bool => str_contains($sql, 'month_recap_card') || str_contains($sql, "IS DISTINCT FROM 'year') AS result")));
+            $asked = array_values(array_filter(
+                $this->executedSql($browser), // The bell asks about its own lines ("Your month is ready")
+                static fn (string $sql): bool => str_contains($sql, 'FROM notification') === false && str_contains($sql, 'month_recap_card') || str_contains($sql, "IS DISTINCT FROM 'year') AS result")
+            ));
             self::assertCount(2 * $cards, $asked, $url . ': whether it was answered, whether there is a solve');
 
             if ($cards === 0) {

@@ -15,6 +15,11 @@ $lb-indent: $lb-avatar + 5px;
 // The embed sets its own (standing_embed.scss)
 $lb-event-icon: $primary-ink !default;
 $lb-avatar-ground: $shape-bar !default;
+// The same where the face lies on another one: see-through in the dark, the other one would show through
+@function lb-avatar-ground-on($below) {
+    @return mix(rgba($lb-avatar-ground, 1), $below, alpha($lb-avatar-ground) * 100%);
+}
+
 $lb-stripe: $fill !default;
 $lb-silver: $progress-track !default;
 $lb-line-colour: $line !default;

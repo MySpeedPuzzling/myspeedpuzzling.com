@@ -23,6 +23,8 @@ readonly final class ConnectedCompetitionParticipant
         public bool $isPrivate = false,
         /** A tap on the name opens the player card - not for a hidden player, nor for a name merely picked at an online event */
         public bool $opensPlayerCard = false,
+        /** The organisers hid the name (hidden-names.md): "Hidden Puzzler", no profile, no numbers */
+        public bool $isNameHidden = false,
     ) {
     }
 }

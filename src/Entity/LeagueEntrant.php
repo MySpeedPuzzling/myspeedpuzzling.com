@@ -81,6 +81,16 @@ class LeagueEntrant
         $this->group = $group;
     }
 
+    /**
+     * The person's name was deleted for good (hidden-names.md "Deleting a name")
+     *
+     * @param \Closure(string): string $withoutName the text with the name replaced
+     */
+    public function deleteName(\Closure $withoutName): void
+    {
+        $this->name = mb_substr($withoutName($this->name), 0, self::NAME_MAX_LENGTH);
+    }
+
     public function isRemoved(): bool
     {
         return $this->removedAt !== null;

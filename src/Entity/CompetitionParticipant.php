@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Events\RegistrationPlacesChanged;
 use SpeedPuzzling\Web\Value\ClaimInvitationSkip;
 use SpeedPuzzling\Web\Value\ParticipantEmail;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
+use SpeedPuzzling\Web\Value\ParticipantNames\PersonalExternalId;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
@@ -209,6 +210,32 @@ class CompetitionParticipant implements EntityWithEvents
     public null|DateTimeImmutable $onlineTimelapseConsentAt = null;
 
     /**
+     * The organisers hid the person's name from the public (docs/features/competitions-management/hidden-names.md):
+     * every public page, screen and API answer says "Hidden Puzzler" - no flag, no profile, nothing to connect - while
+     * the time and the place stay. The organisers' own tools keep the name. Null = shown like everybody's.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $nameHiddenAt = null;
+
+    /**
+     * An admin deleted the name for good on the person's formal request (hidden-names.md "Deleting a name"): it is known
+     * nowhere any more, the organisers read what stands in its place, and nothing writes a name here again. Always
+     * hidden from the public too.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $nameDeletedAt = null;
+
+    /**
+     * What an import recognises the deleted name by (DeletedNameKey - a keyed hash, the name cannot be read from it):
+     * the organiser's list still has them, and that row is this one, without its name.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 64, nullable: true)]
+    public null|string $deletedNameKey = null;
+
+    /**
      * "Add my result to my profile" (docs/features/online-competitions/venue-parts.md §1): the person's own switch, on
      * the get-ready screen and in the window after Done. Null = never asked - then nothing goes to the profile by itself
      * (also everybody of rounds before the switch existed); "I'm ready" writes the value the switch shows, so "on by
@@ -300,7 +327,9 @@ class CompetitionParticipant implements EntityWithEvents
 
     public function updatePhone(null|string $phone): void
     {
-        $this->phone = $phone;
+        if ($this->isNameDeleted() === false) {
+            $this->phone = $phone;
+        }
     }
 
     /** The same person at the same event goes on with this row (CompetitionSelfJoin): what they answered goes along */
@@ -309,6 +338,8 @@ class CompetitionParticipant implements EntityWithEvents
         $this->privacyTickedAt ??= $before->privacyTickedAt;
         $this->phone ??= $before->phone;
         $this->takeOwnAnswersOf($before);
+        // Hidden from the public stays hidden (hidden-names.md)
+        $this->nameHiddenAt ??= $before->nameHiddenAt;
     }
 
     /** To the organiser's own questions: the ones given on this row win, the others fill the gaps - what was not known yet, too */
@@ -469,12 +500,60 @@ class CompetitionParticipant implements EntityWithEvents
 
     public function updateName(string $name): void
     {
-        $this->name = $name;
+        // A deleted name never comes back: not by an import of the same list, a correction or an undo
+        if ($this->isNameDeleted() === false) {
+            $this->name = $name;
+        }
+    }
+
+    public function hideName(DateTimeImmutable $at): void
+    {
+        $this->nameHiddenAt ??= $at;
+    }
+
+    public function showName(): void
+    {
+        if ($this->isNameDeleted() === false) {
+            $this->nameHiddenAt = null;
+        }
+    }
+
+    public function isNameDeleted(): bool
+    {
+        return $this->nameDeletedAt !== null;
+    }
+
+    /**
+     * The name and everything else that says who it is, for good. The place in the rounds and the results stay. An external
+     * id stays as well, so the organiser's next import finds this row and not a new person - unless it says who they are.
+     *
+     * @param string $deletedName DeletedName::withTag()
+     * @param string $deletedNameKey DeletedNameKey::of() of the name that goes
+     */
+    public function deleteName(string $deletedName, string $deletedNameKey, DateTimeImmutable $at): void
+    {
+        if ($this->externalId !== null && PersonalExternalId::saysWhoItIs($this->externalId, $this->name)) {
+            $this->externalId = null;
+        }
+
+        $this->name = $deletedName;
+        $this->deletedNameKey ??= $deletedNameKey;
+        $this->nameHiddenAt ??= $at;
+        $this->nameDeletedAt = $at;
+        $this->country = null;
+        $this->email = null;
+        $this->organizerNote = null;
+        $this->remoteId = null;
+        $this->claimToken = null;
+        $this->claimInvitedAt = null;
+        $this->forgetRegistrationAnswers();
     }
 
     public function updateCountry(null|string $country): void
     {
-        $this->country = $country;
+        if ($this->isNameDeleted() === false) {
+            $this->country = $country;
+        }
     }
 
     public function softDelete(DateTimeImmutable $deletedAt): void
@@ -637,6 +716,10 @@ class CompetitionParticipant implements EntityWithEvents
      */
     public function updateEmail(null|string $email): void
     {
+        if ($this->isNameDeleted()) {
+            return;
+        }
+
         $email = $email === null ? '' : ParticipantEmail::canonicalize($email);
         $this->email = $email === '' ? null : $email;
     }

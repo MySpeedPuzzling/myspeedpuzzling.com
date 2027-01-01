@@ -4,7 +4,7 @@
 // assets/build/realtimekit-navigator-loader.js. Every request, socket and beacon is written down; nothing leaves.
 // By hand: node tests/online-realtimekit-sdk-harness.mjs
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -15,6 +15,7 @@ const { JSDOM } = require('jsdom');
 const { withOurCalls, withQuietNavigator, LAYERS_MODULE, NAVIGATOR_MODULE } = require('../assets/build/realtimekit-navigator-loader.js');
 const sdkFile = join(dirname(require.resolve('@cloudflare/realtimekit')), 'index.es.js');
 const sdkUrl = pathToFileURL(sdkFile).href;
+const ONLINE = dirname(LAYERS_MODULE);
 
 registerHooks({
     load(url, context, nextLoad) {
@@ -530,7 +531,32 @@ const changedStops = (from, to) => {
     }
 };
 
+// The way of a changed layer through the SDK (its room → client → transport → request), each of its own functions run on
+// its own: what every one hands on for a size of ours - "keep" is no layer the SDK knows, it must only pass it
+const { simulcastLayer } = await import('../assets/online/realtimekit_layers.js');
+const layerFunctions = [...builtSource.matchAll(/\n {2}switchConsumersToLayer\((\w+), (\w+)\) \{\n[\s\S]*?\n {2}\}/g)].map(([code]) => code.trim());
+const handedOn = (code, layer) => {
+    let handed = null;
+    const next = {
+        switchConsumersToLayer: (consumers, asked) => { handed = asked; },
+        updateConsumersSimulcastConfig: ({ requests }) => { handed = requests.map((request) => request.simulcast); },
+        info() {},
+    };
+    const consumer = { id: 'producer-1', producingTransportId: 'transport-1', localId: '0' };
+    const room = { socketHandler: next, recvTransport: { serverId: 'transport-2' }, getConsumers: () => new Map([['consumer-1', consumer]]) };
+    // `h` runs the SDK's generators, `n` reads its private fields: whatever is behind them is the next one on the way
+    const names = { simulcastLayer, h: (self, args, run) => { const steps = run.apply(self, args ?? []); while (!steps.next().done); }, n: () => next };
+    const scope = new Proxy(names, { has: (target, name) => name in target || !(name in globalThis), get: (target, name) => target[name] });
+    const run = new Function('scope', `with (scope) { return { ${code} }; }`)(scope).switchConsumersToLayer;
+    run.call(room, code.includes('getConsumers()') ? ['consumer-1'] : [consumer], layer);
+
+    return handed;
+};
+
 process.stdout.write(JSON.stringify({
+    layersHandedOn: Object.fromEntries([0, 1, 'keep'].map((layer) => [layer, layerFunctions.map((code) => handedOn(code, layer))])),
+    // The SDK changes a layer by itself only for a picture it draws itself: ours never are
+    drawnByTheSdk: readdirSync(ONLINE).filter((file) => file.endsWith('.js') && readFileSync(join(ONLINE, file), 'utf8').includes('.registerVideoElement(')),
     ourCalls: {
         simulcastOf: builtSource.split(' simulcastOf(').length - 1,
         simulcastLayer: builtSource.split(' simulcastLayer(').length - 1,

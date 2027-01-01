@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
 use SpeedPuzzling\Web\Query\GetRegistrationPhones;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Results\ManageableCompetitionParticipant;
 use SpeedPuzzling\Web\Results\PersonsRounds;
 use SpeedPuzzling\Web\Value\RegistrationAnswerState;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
@@ -50,6 +51,9 @@ readonly final class CompetitionParticipantExporter
 
     /** Last, only where the registration asks for a phone number or somebody has one (registration.md "Phone number") - never read back */
     public const string PHONE_HEADER = 'phone';
+
+    /** "yes" for whom the public does not see (hidden-names.md) - only where somebody is hidden, never read back */
+    public const string HIDDEN_HEADER = 'hidden_from_public';
 
     /**
      * "question: T-shirt size": the organiser's own questions, the very last - never read back. The word before the label keeps
@@ -135,6 +139,12 @@ readonly final class CompetitionParticipantExporter
             $headers[] = self::PHONE_HEADER;
         }
 
+        $somebodyHidden = array_any($participants, static fn (ManageableCompetitionParticipant $participant): bool => $participant->isNameHidden);
+
+        if ($somebodyHidden) {
+            $headers[] = self::HIDDEN_HEADER;
+        }
+
         $answers = $competition->registrationHasOwnQuestions ? $this->registrationAnswers->atEvent($competitionId) : null;
 
         $inTeams = $answers !== null ? $this->registrationAnswers->inTeams($competitionId, $answers) : [];
@@ -202,6 +212,10 @@ readonly final class CompetitionParticipantExporter
 
             if ($phones !== null) {
                 $values[] = $phones[$participant->participantId] ?? null;
+            }
+
+            if ($somebodyHidden) {
+                $values[] = $participant->isNameHidden ? 'yes' : null;
             }
 
             $theirAnswers = $answers?->of($participant->participantId, array_keys($peoplesRounds[$participant->participantId]->rounds ?? [])) ?? [];

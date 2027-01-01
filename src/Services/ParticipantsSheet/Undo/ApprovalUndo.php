@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRegistrationRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Repository\CompetitionTeamRegistrationRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTimeProposalRepository;
 use SpeedPuzzling\Web\Repository\ParticipantLinkRequestRepository;
@@ -61,6 +62,7 @@ readonly final class ApprovalUndo
         private ParticipantLinkRequestRepository $requestRepository,
         private ParticipantLinks $participantLinks,
         private EntityManagerInterface $entityManager,
+        private CompetitionTeamRegistrationRepository $teamRegistrationRepository,
     ) {
     }
 
@@ -187,6 +189,17 @@ readonly final class ApprovalUndo
             }
         }
 
+        // Pairs and teams registered as a whole: the same ones, and none that ended with the approval - it is not made again
+        if (array_keys($current->teams) !== array_keys($kept->after->teams) || array_diff_key($kept->before->teams, $kept->after->teams) !== []) {
+            return false;
+        }
+
+        foreach ($kept->after->teams as $id => $after) {
+            if (self::isSame($current->teams[$id], $after, array_keys($after)) === false) {
+                return false;
+            }
+        }
+
         $places = array_column(array_map(static fn (array $entry): array => ['at' => $entry['participant_id'] . '|' . $entry['round_id']], $current->entries), 'at', 'at');
         $again = [];
 
@@ -272,6 +285,7 @@ readonly final class ApprovalUndo
 
         $this->restoreEntries($kept, $people, $name);
         $this->restoreRegistrations($kept, $people);
+        $this->restoreTeams($kept);
 
         foreach (ApprovalRows::written($kept->before->people, $kept->after->people) as $id => $columns) {
             $row = [...$current->people[$id], ...array_intersect_key($kept->before->people[$id], array_flip($columns))];
@@ -384,6 +398,23 @@ readonly final class ApprovalUndo
                 checkedInAt: self::moment($before['checked_in_at']),
                 division: $before['division_id'] !== null ? $this->divisionRepository->find((string) $before['division_id']) : null,
             );
+        }
+    }
+
+    /**
+     * Who looks after a pair or team registered as a whole, and that it is paid
+     */
+    private function restoreTeams(KeptApproval $kept): void
+    {
+        foreach (array_keys(ApprovalRows::written($kept->before->teams, $kept->after->teams)) as $id) {
+            $before = $kept->before->teams[$id] ?? null;
+
+            if ($before !== null) {
+                $this->teamRegistrationRepository->find($id)?->goBackTo(
+                    captain: is_string($before['captain_id']) ? $this->participantRepository->get($before['captain_id']) : null,
+                    paidAt: self::moment($before['paid_at']),
+                );
+            }
         }
     }
 

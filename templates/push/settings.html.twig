@@ -48,7 +48,7 @@
                 {% for overview in topics %}
                     {{ rows.open(path('notification_settings_topic', {topic: overview.topic.value}), ('notification_settings.topic.' ~ overview.topic.value ~ '.name')|trans, {
                         icon: overview.topic.icon,
-                        help: ('notification_settings.topic.' ~ overview.topic.value ~ (overview.hidesReactionsOrComments ? '.help_without_reactions' : '.help'))|trans,
+                        help: ('notification_settings.topic.' ~ overview.topic.value ~ (overview.hidesReactionsOrComments ? '.help_without_reactions' : (overview.hasCompetitionCards ? '.help_with_competitions' : '.help')))|trans,
                         below: _self.ways(overview, phones, push_app),
                         testid: 'notification-topic-' ~ overview.topic.value,
                     }) }}

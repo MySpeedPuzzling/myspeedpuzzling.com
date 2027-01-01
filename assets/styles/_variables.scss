@@ -911,6 +911,14 @@ $chart-bar-width:                     .625rem !default;
 $chart-bar-color:                     var(--#{$prefix}accent) !default;
 
 
+// Puzzle chess, that page only (_puzzle-chess.scss): the two sides. Blue carries white words, amber always the dark ones
+$chess-blue:                          #1f4e9e !default;
+$chess-blue-line:                     $chess-blue !default; // round the half that waits
+$chess-blue-word:                     #fff !default;
+$chess-amber:                         #f5b041 !default;
+$chess-amber-word:                    #1b2233 !default;
+
+
 // Wishlist button
 $btn-wishlist-size:                   2.75rem !default;
 $btn-wishlist-size-sm:                2rem !default;

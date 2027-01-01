@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
+use SpeedPuzzling\Web\Exceptions\TooManyTeammates;
 use SpeedPuzzling\Web\Message\ChooseRegistrationRounds;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
@@ -62,6 +63,7 @@ readonly final class ChooseRegistrationRoundsHandler
      * @throws RegistrationAnswersMissing
      * @throws RegistrationNotOpen
      * @throws RoundRegistrationRefused
+     * @throws TooManyTeammates
      */
     public function __invoke(ChooseRegistrationRounds $message): RoundChoicePlan
     {
@@ -98,9 +100,12 @@ readonly final class ChooseRegistrationRoundsHandler
             $message->releasedPayments,
             recordedRoundIds: $participant === null ? $this->competitionSelfJoin->roundsKeptByARecord($message->competitionId, $message->playerId) : [],
             leaving: $leaving,
+            teams: array_change_key_case($message->teams),
         );
 
         if ($plan->leavesNothing() && $participant?->source === ParticipantSource::SelfJoined) {
+            // They gave their pair or team back, not only their own place in it
+            $this->roundRegistrations->cancelTeams($participant, $plan, $now);
             $this->messageBus->dispatch(new LeaveCompetition($message->competitionId, $message->playerId, releasedPayments: $message->releasedPayments));
 
             return $plan;

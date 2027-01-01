@@ -136,6 +136,19 @@ readonly final class ParticipantImportApplier
      */
     private static function ownAnswersGoingAlong(ParticipantImportOperations $operations, array $existing): array
     {
+        return array_map(
+            static fn (array $along): array => [...$along, 'answers' => $along['from']->ownRegistrationAnswers->toArray(), 'there' => $along['to']->ownRegistrationAnswers->toArray()],
+            self::goingOnWithAnotherRow($operations, $existing),
+        );
+    }
+
+    /**
+     * @param array<string, CompetitionParticipant> $existing
+     *
+     * @return list<array{from: CompetitionParticipant, to: CompetitionParticipant}>
+     */
+    private static function goingOnWithAnotherRow(ParticipantImportOperations $operations, array $existing): array
+    {
         $along = [];
 
         foreach ($operations->participants as $operation) {
@@ -151,7 +164,7 @@ readonly final class ParticipantImportApplier
                 $leaves = $other['softDelete'] || ($other['disconnect'] ?? false) || ($other['connectPlayerId'] !== null && $other['connectPlayerId'] !== $playerId);
 
                 if ($before !== null && $leaves && $before->player?->id->toString() === $playerId) {
-                    $along[] = ['from' => $before, 'to' => $to, 'answers' => $before->ownRegistrationAnswers->toArray(), 'there' => $to->ownRegistrationAnswers->toArray()];
+                    $along[] = ['from' => $before, 'to' => $to];
                 }
             }
         }
@@ -295,6 +308,11 @@ readonly final class ParticipantImportApplier
 
         // 2. The changes
 
+        // Two rows of one person in the round of a pair or team registered as a whole are one place, in the team
+        foreach (self::goingOnWithAnotherRow($operations, $existing) as $along) {
+            $this->roundRegistrations->goOnInTeamsAs($along['from'], $along['to']);
+        }
+
         // First: what the old row still has decides what is given back with it
         $moved = [];
         foreach ($operations->movedEntries as $operation) {
@@ -367,6 +385,11 @@ readonly final class ParticipantImportApplier
 
             if (array_key_exists('phone', $operation) && $operation['phone'] !== $participant->phone) {
                 $participant->updatePhone($operation['phone']);
+            }
+
+            // Hidden from the public, or shown again (hidden-names.md) - only the sheet says so, an import leaves it as it is
+            if (array_key_exists('nameHidden', $operation)) {
+                $operation['nameHidden'] ? $participant->hideName($now) : $participant->showName();
             }
 
             foreach ($operation['ownAnswers'] ?? [] as $questionId => $answer) {
@@ -465,7 +488,16 @@ readonly final class ParticipantImportApplier
         }
 
         // People choose their rounds: whoever was put into one by hand is going, whoever was taken out may wait again
-        $this->roundRegistrations->entriesChanged(array_values($createdEntries), array_map(static fn (string $entryId): CompetitionParticipantRound => $entries[$entryId], $operations->deletedEntries));
+        $deletedEntries = array_map(static fn (string $entryId): CompetitionParticipantRound => $entries[$entryId], $operations->deletedEntries);
+        $this->roundRegistrations->entriesChanged(array_values($createdEntries), $deletedEntries, teamsStay: true);
+
+        // Pairs and teams registered as a whole that somebody leaves - told below, when everybody is where they belong
+        $leftTeams = [];
+        foreach ([...$deletedEntries, ...array_map(static fn (array $operation): CompetitionParticipantRound => $entries[$operation['entryId']], $operations->entryTeams)] as $entry) {
+            if ($entry->team !== null && $entry->round->registersWholeTeams) {
+                $leftTeams[$entry->team->id->toString()] = [$entry->team, [...$leftTeams[$entry->team->id->toString()][1] ?? [], $entry]];
+            }
+        }
 
         foreach ($operations->entryTeams as $operation) {
             $entry = $entries[$operation['entryId']];
@@ -527,7 +559,20 @@ readonly final class ParticipantImportApplier
                 }
             }
 
+            $this->roundRegistrations->teamIsDissolved($team, $membersOfDeletedTeams[$teamId] ?? []);
+            unset($leftTeams[$teamId]);
             $this->competitionTeamRepository->delete($team);
+        }
+
+        if ($leftTeams !== []) {
+            $this->entityManager->flush();
+            $this->roundRegistrations->teamsLeft(array_values($leftTeams));
+        }
+
+        foreach ($operations->participants as $operation) {
+            if ($operation['softDelete']) {
+                $this->roundRegistrations->personIsRemoved($participants[$operation['key']]);
+            }
         }
 
         // The organiser's "no" to link requests (the sheet's declineLinkRequest, participant-linking.md §5.3) - a request

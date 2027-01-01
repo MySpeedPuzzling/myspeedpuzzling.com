@@ -153,6 +153,8 @@ return App::config([
                 'puzzle_same_box',
                 // "Suggest a change" of a box (SuggestBoxChangeController): open while its puzzles are searched and scanned
                 'suggest-box-change',
+                // Who solves with somebody (StopwatchPeopleWindow): opened from the stopwatch, a page that stays open for hours
+                'stopwatch_people',
             ],
         ],
     ],

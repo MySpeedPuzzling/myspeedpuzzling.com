@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\EndStoppedStopwatchCard;
 use SpeedPuzzling\Web\Message\SendStopwatchCards;
 use SpeedPuzzling\Web\Message\PushCatalogueDecisions;
 use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
+use SpeedPuzzling\Web\Message\PushTimeAddedWithYou;
 use SpeedPuzzling\Web\Message\PublishNotificationCounts;
 use SpeedPuzzling\Web\Message\DeleteOnlineReferenceImage;
 use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
@@ -50,6 +51,8 @@ use SpeedPuzzling\Web\Message\MatchImportPuzzlesFuzzy;
 use SpeedPuzzling\Web\Message\ParseImportSheet;
 use SpeedPuzzling\Web\Message\ProcessImportBatch;
 use SpeedPuzzling\Web\Message\AnswerImportPuzzlePile;
+use SpeedPuzzling\Web\Message\DeliverRoundCards;
+use SpeedPuzzling\Web\Message\LookAtRoundCard;
 use SpeedPuzzling\Web\Message\ProcessImportGroupAnswer;
 use SpeedPuzzling\Web\Message\ProcessImportUndo;
 use SpeedPuzzling\Web\Message\ProcessUnlistedPairing;
@@ -63,6 +66,7 @@ use SpeedPuzzling\Web\Message\RecalculateRanking;
 use SpeedPuzzling\Web\Message\RecalculateRankingRound;
 use SpeedPuzzling\Web\Message\RecalculateXpChainForSolve;
 use SpeedPuzzling\Web\Message\RecalculateXpForPlayer;
+use SpeedPuzzling\Web\Message\RemindOfRoundWithoutCard;
 use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
 use SpeedPuzzling\Web\Message\SendPartnerListingReminder;
 use SpeedPuzzling\Web\Message\SendBorrowRequestEmail;
@@ -282,6 +286,7 @@ return App::config([
                 // transaction (HandledOutsideTransaction); a busy provider is tried again by the transport's backoff, a push
                 // older than an hour is dropped instead. NotificationCreated rides the Events\* rule below
                 PushFollowedPlayerTime::class => 'async',
+                PushTimeAddedWithYou::class => 'async',
                 // Decided suggestions of a player, 10 minutes after the last one - delayed
                 PushCatalogueDecisions::class => 'async',
                 // The live bell of a time's followers (more than PublishNotificationCountsMiddleware::INLINE_LIMIT
@@ -293,6 +298,10 @@ return App::config([
                 SendStopwatchCards::class => 'async',
                 DeliverLiveCard::class => 'async',
                 EndStoppedStopwatchCard::class => 'async',
+                // The card of a competition round: one look a minute per round - delayed -, then up to 100 phones a message
+                LookAtRoundCard::class => 'async',
+                DeliverRoundCards::class => 'async',
+                RemindOfRoundWithoutCard::class => 'async',
                 SendPlayerContentDigest::class => 'content_digest_emails',
                 // Home's feed log (docs/features/home-feed/phase-2-feed.md "Write path"): queued by the sync
                 // PuzzleSolved / PuzzleSolvingTimeModified handlers - the facts are never worked out in the request that
@@ -371,6 +380,8 @@ return App::config([
                 // Which phone changed a stopwatch only the request knows (TellPhonesOfStopwatchChange); the rest is queued
                 'SpeedPuzzling\Web\Events\StopwatchChanged' => 'sync',
                 'SpeedPuzzling\Web\Events\StopwatchDeleted' => 'sync',
+                // Only puts the look at the round's card in the queue (LookAtRoundCardOnStopwatchChange)
+                'SpeedPuzzling\Web\Events\RoundStopwatchChanged' => 'sync',
                 // All other events can run asynchronously
                 'SpeedPuzzling\Web\Events\*' => 'async',
             ],

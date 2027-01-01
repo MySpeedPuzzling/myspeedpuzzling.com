@@ -283,7 +283,7 @@ readonly final class OfficialEntryProfileStates
     /**
      * The organiser linked the viewer to an entry of the round (ranked or not): that one is theirs. Otherwise an entry
      * nobody is linked to with a person of the viewer's name may be - and a pair/team the organiser typed by its name
-     * only (no member names to tell whose it is) - never everybody's unlinked row for every visitor.
+     * only (no member names to tell whose it is; without a name either it is offered to nobody) - never everybody's unlinked row for every visitor.
      *
      * A pair/team result played with somebody missing or with a substitute (official-results.md "Who played") is
      * nobody's to add: it does not say which of the people listed played, and the missing one must never get it offered
@@ -300,7 +300,7 @@ readonly final class OfficialEntryProfileStates
         return $entry->isViewers || (
             $viewer['has_entry'] === false
             && $entry->hasLinkedPlayer() === false
-            && (($entry->isTeam && $entry->entrants === []) || self::hasViewersName($entry, $viewer))
+            && (($entry->isTeam && $entry->entrants === [] && $entry->teamName !== null) || self::hasViewersName($entry, $viewer))
         );
     }
 
@@ -407,7 +407,8 @@ SQL,
 
         return array_any(
             $entry->entrants,
-            static fn (PublishedRoundEntrant $entrant): bool => ParticipantNameKey::of($entrant->recordedName) === $viewerKey
+            static fn (PublishedRoundEntrant $entrant): bool => $entrant->isNameHidden === false
+                && ParticipantNameKey::of($entrant->recordedName) === $viewerKey
                 && ($entrant->playerCountry === null || $viewerCountry === null || $entrant->playerCountry === $viewerCountry),
         );
     }

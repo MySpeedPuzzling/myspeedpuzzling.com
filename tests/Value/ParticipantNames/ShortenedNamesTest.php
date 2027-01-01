@@ -95,23 +95,45 @@ final class ShortenedNamesTest extends TestCase
 
     public function testPublicNamesFullLeavesEverythingAlone(): void
     {
-        $names = PublicNames::full();
+        $names = PublicNames::full('Hidden Puzzler');
 
         self::assertFalse($names->isShortened());
-        self::assertSame('Anna Smith', $names->name('Anna Smith'));
-        self::assertSame('Team of Anna Smith', $names->teamName('Team of Anna Smith'));
+        self::assertSame('Anna Smith', $names->name('Anna Smith', false));
+        self::assertSame('Team of Anna Smith', $names->teamName('Team of Anna Smith', [self::member('Anna Smith')]));
     }
 
     public function testPublicNamesShortenOnlyTheImportsMadeUpTeamName(): void
     {
-        $names = PublicNames::shortened(new ShortenedNames(['Anna Smith'], ParticipantNameOrder::FirstLast));
+        $names = PublicNames::shortened(new ShortenedNames(['Anna Smith'], ParticipantNameOrder::FirstLast), 'Hidden Puzzler');
 
         self::assertTrue($names->isShortened());
-        self::assertSame('Anna S.', $names->name('Anna Smith'));
-        self::assertSame('Team of Anna S.', $names->teamName('Team of Anna Smith'));
+        self::assertSame('Anna S.', $names->name('Anna Smith', false));
+        self::assertSame('Team of Anna S.', $names->teamName('Team of Anna Smith', [self::member('Anna Smith')]));
         // The organiser's own words stay
-        self::assertSame('Smith & Sons', $names->teamName('Smith & Sons'));
-        self::assertNull($names->teamName(null));
+        self::assertSame('Smith & Sons', $names->teamName('Smith & Sons', [self::member('Anna Smith')]));
+        self::assertNull($names->teamName(null, []));
+    }
+
+    public function testAHiddenPersonIsNamedByNobody(): void
+    {
+        foreach ([PublicNames::full('Hidden Puzzler'), PublicNames::shortened(new ShortenedNames(['Anna Smith'], ParticipantNameOrder::FirstLast), 'Hidden Puzzler')] as $names) {
+            self::assertSame('Hidden Puzzler', $names->name('Max Holm', true));
+
+            $pair = [self::member('Max Holm', isHidden: true), self::member('Anna Smith')];
+            // Made up from the hidden one, also from the name they had before a correction
+            self::assertNull($names->teamName('Team of Max Holm', $pair));
+            self::assertNull($names->teamName('Team of Max Hólm', $pair));
+            // Written with their name in it, whatever the order and the accents
+            self::assertNull($names->teamName('Anna & Max Holm', $pair));
+            self::assertNull($names->teamName('HOLM Max / Smith Anna', $pair));
+            // People's own words stay, and so does a name made up from somebody who is shown
+            self::assertSame('Mad Max', $names->teamName('Mad Max', $pair));
+            self::assertNotNull($names->teamName('Team of Anna Smith', $pair));
+            self::assertSame('Mad Max', $names->teamName('Mad Max', [self::member('Max', isHidden: true)]));
+            // The deleted name of somebody who is no member any more, without the characters organisers tell people apart by
+            self::assertSame('Hidden Puzzler & Anna Smith', $names->teamName('Hidden Puzzler 4F2A & Anna Smith', [self::member('Anna Smith')]));
+            self::assertSame('Team of Hidden Puzzler', $names->teamName('Team of Hidden Puzzler 4F2A', [self::member('Anna Smith')]));
+        }
     }
 
     public function testWhenNamesAreShortened(): void
@@ -142,5 +164,13 @@ final class ShortenedNamesTest extends TestCase
         self::assertSame('Jones B.', $preview['rows'][2]['lastFirst']);
 
         self::assertTrue(ParticipantNamesPreview::of([])['sample']);
+    }
+
+    /**
+     * @return array{name: string, name_hidden: bool}
+     */
+    private static function member(string $name, bool $isHidden = false): array
+    {
+        return ['name' => $name, 'name_hidden' => $isHidden];
     }
 }

@@ -17,6 +17,9 @@ use SpeedPuzzling\Web\Services\Native\NativeWidgetToken;
 use SpeedPuzzling\Web\Query\GetPlayerCard;
 use SpeedPuzzling\Web\Tests\CollectionListAnswers;
 use SpeedPuzzling\Web\Tests\ComparisonSeeding;
+use SpeedPuzzling\Web\Tests\LiveCard\SaysRoundCards;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -38,6 +41,7 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class HiddenResultCanaryTest extends WebTestCase
 {
+    use SaysRoundCards;
     use ComparisonSeeding;
     use HiddenResultScenario;
     use TrackerlessTimeSeeding;
@@ -354,5 +358,25 @@ final class HiddenResultCanaryTest extends WebTestCase
         $this->browser->setServerParameter('HTTP_AUTHORIZATION', '');
 
         return $content;
+    }
+
+    /**
+     * The card of a round has the time the judges entered, never the one its player keeps back
+     */
+    public function testTheCardOfARoundHasNoTimeThatStillWaits(): void
+    {
+        $this->browser->disableReboot();
+        $this->pairInARound(self::OWNER, PlayerFixture::PLAYER_REGULAR, 'Partner');
+        $id = $this->saveHidden($this->inDays(1), playerId: self::OWNER, puzzleId: self::PUZZLE, payloadOverrides: [
+            'time' => '00:13:57',
+            'finishedAt' => TestClock::now(),
+            'competitionId' => CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024,
+            'roundId' => CompetitionRoundFixture::ROUND_CZECH_FINAL,
+        ]);
+        $said = $this->everythingTheRoundCardSaysTo(self::OWNER);
+
+        self::assertStringNotContainsString('13:57', $said);
+        self::assertStringNotContainsString(self::MARKER, $said);
+        self::assertStringNotContainsString($id, $said);
     }
 }

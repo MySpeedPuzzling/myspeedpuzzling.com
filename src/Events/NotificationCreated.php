@@ -10,8 +10,8 @@ use SpeedPuzzling\Web\Value\NotificationType;
 
 /**
  * A bell notification was created, or several of one kind for one player in the same save (MergedDomainEvent) - their pushes go
- * out from here (docs/features/mobile-apps/push-notifications.md). Not for the followed-player times, which are inserted in
- * bulk with SQL: NotifyWhenPuzzleSolved asks for their push itself (PushFollowedPlayerTime).
+ * out from here (docs/features/mobile-apps/push-notifications.md). Not for the rows about an added time, which are inserted
+ * in bulk with SQL: NotifyWhenPuzzleSolved asks for their push itself (PushTimeAddedWithYou, PushFollowedPlayerTime).
  */
 readonly final class NotificationCreated implements MergedDomainEvent
 {

@@ -24,8 +24,8 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
  * is what happens.
  *
  * Theirs are the rounds of a row they made themselves, and on a name of the organiser's list the ones they asked for. Of
- * these a round still ahead is given back; the place in one that has begun goes along. Not with an official result: that
- * stays where it was recorded. An online event is as it was (docs/TODO.md): nothing of it is here.
+ * these a round still ahead is given back; the place in one that has begun goes along, and so does one in a pair or team
+ * registered as a whole: the others count on it. Not with an official result: that stays where it was recorded. An online event is as it was (docs/TODO.md): nothing of it is here.
  */
 readonly final class GetRoundsUnderAnotherName
 {
@@ -56,7 +56,7 @@ readonly final class GetRoundsUnderAnotherName
         $entryHasResult = OfficialResultsGuard::sqlEntryHoldsOfficialData('cpr');
         $teamHasResult = OfficialResultsGuard::sqlEntryHoldsOfficialData('ct');
 
-        /** @var list<array{player_id: string, participant_id: string, round_id: string, name: string, generated_name: null|string, starts_at: string, start_time_known: bool, day_known: bool, timezone: null|string, country_code: null|string, series_country_code: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, entry_id: null|string, team_id: null|string, is_recorded: bool, is_with_others: bool, takes_times: bool, has_sent_a_time: bool}> $rows */
+        /** @var list<array{player_id: string, participant_id: string, round_id: string, name: string, generated_name: null|string, starts_at: string, start_time_known: bool, day_known: bool, timezone: null|string, country_code: null|string, series_country_code: null|string, stopwatch_status: null|string, stopwatch_started_at: null|string, entry_id: null|string, team_id: null|string, is_in_whole_team: bool, is_recorded: bool, is_with_others: bool, takes_times: bool, has_sent_a_time: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
@@ -75,6 +75,7 @@ SELECT
     cr.stopwatch_started_at,
     cpr.id AS entry_id,
     cpr.team_id,
+    (cr.registers_whole_teams AND cpr.team_id IS NOT NULL) AS is_in_whole_team,
     (cpr.id IS NOT NULL AND (
         {$entryHasResult}
         OR COALESCE({$teamHasResult}, false)
@@ -141,7 +142,7 @@ SQL,
                     && RoundStopwatchStatus::at($row['stopwatch_status'], $stopwatchStartedAt, $now) === RoundStopwatchStatus::RUNNING,
             );
 
-            if ($isAhead) {
+            if ($isAhead && $row['is_in_whole_team'] === false) {
                 $givenBack[$playerId][] = $round;
             } elseif ($round->entryId !== null && $row['is_recorded'] === false) {
                 $goingAlong[$playerId][] = $round;

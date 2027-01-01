@@ -24,6 +24,11 @@ readonly final class ParsedEventRow
         }
     }
 
+    public function named(string $teamName, string $teamKey): self
+    {
+        return clone($this, ['teamName' => $teamName, 'teamKey' => $teamKey]);
+    }
+
     public function isUnfinished(): bool
     {
         return $this->piecesPlaced !== null;

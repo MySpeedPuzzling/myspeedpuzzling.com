@@ -90,7 +90,7 @@ final class NativeLinkMenuTest extends WebTestCase
         self::bootKernel();
         $routes = self::getContainer()->get(NativePathConfiguration::class)->routesWithSecretInPath();
 
-        foreach (['password_reset', 'confirm_account_deletion', 'participant_claim', 'participant_claim_link', 'compete_page', 'email_preferences', 'newsletter_unsubscribe', 'native_browser_ticket_open', 'photo_stash_preview'] as $route) {
+        foreach (['password_reset', 'confirm_account_deletion', 'participant_claim', 'participant_claim_link', 'compete_page', 'email_preferences', 'newsletter_unsubscribe', 'native_browser_ticket_open', 'photo_stash_preview', 'stopwatch_join'] as $route) {
             self::assertContains($route, $routes);
         }
 

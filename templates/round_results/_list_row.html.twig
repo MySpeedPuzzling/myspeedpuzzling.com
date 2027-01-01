@@ -8,7 +8,8 @@
       - attributes ({name: value}): data-official-entry ...; row_id (string, optional)
       - ranked (bool): the list has places; place (markup, optional): round_results/_place.html.twig
       - own (bool): one of the viewer's own
-      - people (list): the result's people, those nobody has claimed yet among them (anonymousSlot); team_name (null|string)
+      - people (list): the result's people, those nobody has claimed yet among them (anonymousSlot); team_name (null|string);
+        nobody (bool, optional): a pair/team without a name whose people all left the event
       - show_tier (bool, optional): false = without the skill tiers; lock_tier (bool, optional): _leaderboard_player; with_card (bool, optional): false = a name opens no card
       - facts (markup): a `times-fact` each
       - puzzles (markup, optional): the puzzles a pick round's entry chose; actions (markup, optional): buttons
@@ -38,7 +39,9 @@
         {%- for person in named -%}
             <span class="times-line">{{ include('_leaderboard_player.html.twig', {player: person, small: several, says_you: true, show_tier: show_tier ?? true, lock_tier: lock_tier ?? false, with_card: with_card ?? true, wraps: true}, with_context = false) }}</span>
         {%- endfor -%}
-        {%- if nobody_claimed -%}
+        {%- if nobody|default(false) -%}
+            <span class="times-line text-body-secondary" data-nobody>{{ 'participants_sheet_server.no_name'|trans }}</span>
+        {%- elseif nobody_claimed -%}
             <span class="times-line">{{ include('_anonymous_puzzlers.html.twig', {players: people, team_name: team_name|default(null)}, with_context = false) }}</span>
         {%- endif -%}
     </td>

@@ -6,6 +6,6 @@
 -#}
 <div id="{{ constant('SpeedPuzzling\\Web\\Component\\LadderTable::SHOW_MORE_ID') }}"{% if kept_rows %} data-kept-rows="{{ kept_rows }}"{% endif %}>
     {%- if rows_below > 0 %}
-        {{ include('leaderboards/_show_more.html.twig', {count: count, form: {action: reveal_url, params: reveal_params|merge({step: 'more'}), stream: true}}) }}
+        {{ include('leaderboards/_show_more.html.twig', {rows: '[id^="ladder-row-"]', count: count, form: {action: reveal_url, params: reveal_params|merge({step: 'more'}), stream: true}}) }}
     {%- endif %}
 </div>

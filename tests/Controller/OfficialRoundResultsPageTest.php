@@ -244,6 +244,27 @@ final class OfficialRoundResultsPageTest extends WebTestCase
         );
     }
 
+    public function testAPairWithNobodyLeftInItAndNoNameIsOfferedToNobody(): void
+    {
+        $browser = self::createClient();
+        $database = $this->database();
+        $database->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OfficialResultsFixture::ROUND_PAIRS]);
+        $database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ', player_id = NULL WHERE id IN (:gina, :hugo)', ['gina' => OfficialResultsFixture::PARTICIPANT_GINA, 'hugo' => OfficialResultsFixture::PARTICIPANT_HUGO]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $url = '/en/events/results-cup/results/pairs';
+        $offered = static fn (Crawler $page): bool => str_contains(implode(' ', $page->filter('[data-official-add-to-profile]')->each(static fn (Crawler $link): string => (string) $link->attr('href'))), OfficialResultsFixture::TEAM_EDGES);
+
+        // The organiser typed only the pair's name: it may be the viewer's
+        $page = $browser->request('GET', $url);
+        self::assertTrue($offered($page));
+        self::assertCount(0, $page->filter('[data-nobody]'));
+
+        $database->executeStatement('UPDATE competition_team SET name = NULL WHERE id = :id', ['id' => OfficialResultsFixture::TEAM_EDGES]);
+        $page = $browser->request('GET', $url);
+        self::assertFalse($offered($page));
+        self::assertSame('(no name)', $page->filter('[data-nobody]')->text());
+    }
+
     public function testNobodyLinkedToTheRoundIsAskedToConnect(): void
     {
         $browser = self::createClient();

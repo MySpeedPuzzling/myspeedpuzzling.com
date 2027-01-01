@@ -25,12 +25,13 @@ final class ParticipantsSheetPeopleTextsTest extends KernelTestCase
         'assets/participants_sheet/registration_answers.js',
         'assets/participants_sheet/changed_answers.js',
         'assets/participants_sheet/ask_for_answers.js',
+        'assets/participants_sheet/delete_name.js',
     ];
 
     // Keys built from a prefix in the JS (`filter_${key}`...) - each listed value must exist
     private const array DYNAMIC = [
         'ask_in_' => ['en', 'cs', 'de', 'es', 'fr', 'ja'],
-        'filter_' => ['all', 'no_round', 'no_solo', 'multi_solo', 'joined', 'not_linked', 'asks', 'linked_themselves', 'suggestions', 'waitlist', 'not_paid', 'paid', 'checked_in', 'not_checked_in', 'duplicates', 'removed'],
+        'filter_' => ['all', 'no_round', 'no_solo', 'multi_solo', 'joined', 'not_linked', 'asks', 'linked_themselves', 'suggestions', 'waitlist', 'not_paid', 'paid', 'checked_in', 'not_checked_in', 'duplicates', 'hidden', 'removed'],
         'column_' => ['name', 'country', 'player', 'rounds', 'onlineLink', 'externalId', 'source', 'joined', 'registration', 'registered', 'paid', 'checkedIn', 'note', 'phone', 'email', 'invited'],
         'col_' => ['onlineLink', 'externalId', 'source', 'joined', 'registration', 'registered', 'paid', 'checkedIn', 'note', 'phone', 'email', 'invited'],
         'answer_' => ['answered', 'not_known_yet', 'not_answered'],

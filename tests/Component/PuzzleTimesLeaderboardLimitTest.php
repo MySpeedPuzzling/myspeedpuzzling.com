@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
 use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -34,6 +35,13 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
     use InteractsWithLiveComponents;
     use LeaderboardSeeding;
     use LiveComponentBrowserRequests;
+    use OverridesFeatureFlagEnv;
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+        parent::tearDown();
+    }
 
     public function testOnlyTheTopRowsAreRenderedWhileStatisticsDescribeTheWholeLeaderboard(): void
     {
@@ -44,7 +52,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
 
         self::assertSame([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR], $this->rowKeys($crawler));
         self::assertSame(['1', '2'], $this->ranks($crawler));
-        self::assertCount(0, $crawler->filter('tr.times-left-out'));
+        self::assertCount(0, $crawler->filter('tr.lb-gap-row'));
         self::assertCount(2, $crawler->filter('.ls-list tr.lb-row'), 'The times fade while others come');
         self::assertSame('4 times', $crawler->filter('[data-testid="times-title"]')->text());
         self::assertCount(1, $crawler->filter('.puzzle-first.puzzle-after-list [data-testid="puzzle-sign-in"]'), 'A few times: the list first, then signing in');
@@ -53,8 +61,8 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         // The counts describe all 4 rows
         self::assertStringContainsString('Solo 4', $crawler->filter('.puzzle-category-types')->text());
 
-        self::assertSame('Show 2 more', $this->buttonText($crawler, 'showMore'));
-        self::assertCount(0, $crawler->filter('button[data-live-action-param="showAll"]'), 'The next tap shows the rest anyway.');
+        self::assertSame('Show 2 more', $this->buttonText($crawler, '.show-more-button'));
+        self::assertCount(0, $crawler->filter('.show-more-all'), 'The next tap shows the rest anyway.');
 
         // One more time and the numbers are there. The median is that of all 5 - of the 2 visible ones it would be 00:24:35
         $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_01, 1);
@@ -242,36 +250,38 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         $crawler = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500)->render()->crawler();
 
         self::assertCount(4, $this->rowKeys($crawler));
-        self::assertCount(0, $crawler->filter('button[data-live-action-param="showMore"]'));
-        self::assertCount(0, $crawler->filter('button[data-live-action-param="showAll"]'));
+        self::assertCount(0, $crawler->filter('.show-more-button'));
+        self::assertCount(0, $crawler->filter('.show-more-all'));
     }
 
     public function testShowMoreRevealsTheNextRowsAndShowAllTheRest(): void
     {
+        $this->withTheOldButtons();
         $client = self::createClient();
         $solvers = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_1000_04, 250);
         $component = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_1000_04, 1000);
 
         $crawler = $component->render()->crawler();
         self::assertSame(array_slice($solvers, 0, PuzzleTimes::DEFAULT_LIMIT), $this->rowKeys($crawler));
-        self::assertSame('Show 100 more', $this->buttonText($crawler, 'showMore'));
-        self::assertSame('Show all', $this->buttonText($crawler, 'showAll'));
+        self::assertSame('Show 100 more', $this->buttonText($crawler, '.show-more-button'));
+        self::assertSame('Show all', $this->buttonText($crawler, '.show-more-all'));
 
         $crawler = $component->call('showMore')->render()->crawler();
         self::assertSame(array_slice($solvers, 0, 200), $this->rowKeys($crawler));
         self::assertSame('200', $this->ranks($crawler)[199]);
-        self::assertSame('Show 50 more', $this->buttonText($crawler, 'showMore'));
-        self::assertCount(0, $crawler->filter('button[data-live-action-param="showAll"]'), 'The next tap shows the rest anyway.');
+        self::assertSame('Show 50 more', $this->buttonText($crawler, '.show-more-button'));
+        self::assertCount(0, $crawler->filter('.show-more-all'), 'The next tap shows the rest anyway.');
 
         $crawler = $component->call('showAll')->render()->crawler();
         self::assertSame($solvers, $this->rowKeys($crawler));
-        self::assertCount(0, $crawler->filter('button[data-live-action-param="showMore"]'));
-        self::assertCount(0, $crawler->filter('button[data-live-action-param="showAll"]'));
+        self::assertCount(0, $crawler->filter('.show-more-button'));
+        self::assertCount(0, $crawler->filter('.show-more-all'));
         self::assertSame(250, $this->limitOf($component));
     }
 
     public function testFilteredLeaderboardIsSlicedFromItsTopAgain(): void
     {
+        $this->withTheOldButtons();
         $client = self::createClient();
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
         // 150 first attempts: the "first attempts only" filter keeps all of them
@@ -283,8 +293,8 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         $crawler = $component->set('onlyFirstTries', true)->render()->crawler();
 
         self::assertSame(array_slice($solvers, 0, PuzzleTimes::DEFAULT_LIMIT), $this->rowKeys($crawler));
-        self::assertSame('Show 50 more', $this->buttonText($crawler, 'showMore'));
-        self::assertCount(0, $crawler->filter('button[data-live-action-param="showAll"]'), 'The next tap shows the rest anyway.');
+        self::assertSame('Show 50 more', $this->buttonText($crawler, '.show-more-button'));
+        self::assertCount(0, $crawler->filter('.show-more-all'), 'The next tap shows the rest anyway.');
     }
 
     /**
@@ -415,9 +425,10 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertSame(['149', '150', '151', '152', '153'], array_slice($this->ranks($crawler), -5));
 
         // One "⋯" row counting rows 101-148, right above the neighbourhood; the viewer's row stays the target of "My row"
-        $gap = $crawler->filter('tr.times-left-out');
+        $gap = $crawler->filter('tr.lb-gap-row');
         self::assertCount(1, $gap);
-        self::assertSame('⋯ 48 more', trim($gap->text()));
+        self::assertSame('⋯ 48 more', trim($gap->filter('.lb-gap-count')->text()));
+        self::assertCount(1, $gap->filter('form[data-turbo-stream] button[type="submit"]'), 'Short enough for one tap');
         self::assertSame('leaderboard-row-' . $solvers[148], $gap->nextAll()->first()->attr('id'));
         self::assertStringContainsString(
             'is-own',
@@ -438,12 +449,13 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertSame(['8:25 from the top 100'], $this->standing($crawler));
 
         // "Show more" continues after the viewer's rows (154-251), the gap row fills 101-148
-        self::assertSame('Show 98 more', $this->buttonText($crawler, 'showMore'));
+        self::assertSame('Show 98 more', $this->buttonText($crawler, '.show-more-button'));
     }
 
     public function testGapRowRevealsEveryRowItCounts(): void
     {
         // The viewer's 7405 s is 241st: the neighbourhood is 239-243, so rows 101-238 are hidden at first
+        $this->withTheOldButtons();
         $client = self::createClient();
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
         $solvers = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_1000_04, 250, secondsBetween: 10);
@@ -462,12 +474,13 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertCount(0, $crawler->filter('tr.times-left-out'));
         self::assertSame([...array_slice($solvers, 0, 240), PlayerFixture::PLAYER_WITH_STRIPE, $solvers[240], $solvers[241]], $this->rowKeys($crawler));
         self::assertSame(array_map(strval(...), range(1, 243)), $this->ranks($crawler));
-        self::assertSame('Show 8 more', $this->buttonText($crawler, 'showMore'));
+        self::assertSame('Show 8 more', $this->buttonText($crawler, '.show-more-button'));
     }
 
     public function testShowMoreContinuesAfterTheViewersRowsAndLeavesTheGapToItsRow(): void
     {
         // The viewer's 6505 s is 151st of 251: rows 1-100, a gap of 101-148, then 149-153
+        $this->withTheOldButtons();
         $client = self::createClient();
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
         $solvers = $this->seedSoloSolvers(PuzzleFixture::PUZZLE_1000_04, 250, secondsBetween: 10);
@@ -480,8 +493,8 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
             $this->rowKeys($crawler),
         );
         self::assertSame('⋯ 48 more', trim($crawler->filter('tr.times-left-out')->text()));
-        self::assertCount(0, $crawler->filter('button[data-live-action-param="showMore"]'));
-        self::assertCount(0, $crawler->filter('button[data-live-action-param="showAll"]'));
+        self::assertCount(0, $crawler->filter('.show-more-button'));
+        self::assertCount(0, $crawler->filter('.show-more-all'));
 
         // Another list starts with just the neighbours below the viewer again
         $component->set('onlyUnboxed', true)->set('onlyUnboxed', false);
@@ -500,6 +513,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
      */
     public function testGapRowAndShowMoreWorkLikeInTheBrowserWithTheSelectResent(): void
     {
+        $this->withTheOldButtons();
         $client = self::createClient();
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
         // 450 first tries at 5010 ... 9500 s; the viewer's first try (8255 s) is 326th of 451, the neighbourhood 324-328
@@ -518,18 +532,18 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         $leaderboard = $this->leaderboardRoot($this->browserLiveRequest($client, $leaderboard, updated: ['onlyFirstTries' => true]));
         self::assertSame([...$topRows, ...$abovePlayer, $solvers[325], $solvers[326]], $this->rowKeys($leaderboard));
         self::assertSame('⋯ 223 more', trim($leaderboard->filter('tr.times-left-out')->text()));
-        self::assertSame('Show 100 more', $this->buttonText($leaderboard, 'showMore'));
+        self::assertSame('Show 100 more', $this->buttonText($leaderboard, '.show-more-button'));
 
         // "Show more" twice: the rows after the viewer's, to the end - the gap stays
         $leaderboard = $this->tapLikeTheBrowser($client, $leaderboard, 'button[data-live-action-param="showMore"]');
         self::assertSame([...$topRows, ...$abovePlayer, ...array_slice($solvers, 325, 102)], $this->rowKeys($leaderboard));
         self::assertSame('⋯ 223 more', trim($leaderboard->filter('tr.times-left-out')->text()));
-        self::assertSame('Show 23 more', $this->buttonText($leaderboard, 'showMore'));
+        self::assertSame('Show 23 more', $this->buttonText($leaderboard, '.show-more-button'));
 
         $leaderboard = $this->tapLikeTheBrowser($client, $leaderboard, 'button[data-live-action-param="showMore"]');
         self::assertSame([...$topRows, ...$abovePlayer, ...array_slice($solvers, 325)], $this->rowKeys($leaderboard));
         self::assertSame('⋯ 223 more', trim($leaderboard->filter('tr.times-left-out')->text()));
-        self::assertCount(0, $leaderboard->filter('button[data-live-action-param="showMore"]'));
+        self::assertCount(0, $leaderboard->filter('.show-more-button'));
 
         // The gap row: all 223 rows between, the whole ranking without a break
         $leaderboard = $this->tapLikeTheBrowser($client, $leaderboard, 'tr.times-left-out button');
@@ -563,7 +577,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
             [...array_slice($solvers, 0, 101), PlayerFixture::PLAYER_WITH_STRIPE, $solvers[101], $solvers[102]],
             $this->rowKeys($crawler),
         );
-        self::assertCount(0, $crawler->filter('tr.times-left-out'));
+        self::assertCount(0, $crawler->filter('tr.lb-gap-row'));
     }
 
     public function testOwnRowAmongTheTopRowsStillShowsTheRowsBelowIt(): void
@@ -577,9 +591,9 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
             [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES],
             $this->rowKeys($crawler),
         );
-        self::assertCount(0, $crawler->filter('tr.times-left-out'));
+        self::assertCount(0, $crawler->filter('tr.lb-gap-row'));
         // Every row is shown already - nothing for the buttons under the table
-        self::assertCount(0, $crawler->filter('button[data-live-action-param="showMore"]'));
+        self::assertCount(0, $crawler->filter('.show-more-button'));
     }
 
     public function testPositionLineOfTheFastestIsJustTheRank(): void
@@ -713,7 +727,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertCount(1, $crawler->filter('div.puzzle-category-types[data-nosnippet]'));
         self::assertCount(1, $crawler->filter('div.times-bar[data-nosnippet] [data-testid="times-title"]'));
         self::assertCount(1, $crawler->filter('p[data-testid="puzzle-sign-in"][data-nosnippet]'));
-        self::assertCount(1, $crawler->filter('div[data-nosnippet] > button[data-live-action-param="showMore"]'));
+        self::assertCount(1, $crawler->filter('div[data-nosnippet] > .show-more-button'));
     }
 
     /**
@@ -814,11 +828,16 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
     }
 
     /**
-     * The button under the table - the "⋯ N more" gap row runs "showMore" too
+     * The buttons as they were: their Live actions are still there, they go together with the switch and the tests that call this
      */
-    private function buttonText(Crawler $crawler, string $action): string
+    private function withTheOldButtons(): void
     {
-        return trim($crawler->filter(sprintf('button[data-live-action-param="%s"]', $action))->last()->text());
+        $this->overrideFeatureFlagEnvValue('PUZZLE_TIMES_IN_STEPS', 'nobody');
+    }
+
+    private function buttonText(Crawler $crawler, string $button): string
+    {
+        return trim($crawler->filter($button)->text());
     }
 
     /**

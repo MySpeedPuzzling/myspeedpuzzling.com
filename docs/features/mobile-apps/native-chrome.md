@@ -61,6 +61,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `leave-guard` | `native_leave_guard_controller.js` (one in `base.html.twig` for what is open; one on the element of a page that can hold Back; only when advertised) | `change`; `asked`; `leave` | `change` → `{held: bool, covered: bool}` (`covered` = something lies over the page, iPhone only) - something is open over the page or typed and not saved; `asked` (at once after Back), `leave` (the player leaves) → none | `change` (the last one) on Back → the page closes what is on top ("Back closes what is open" below) or asks ("Back over unsaved text") |
 | `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
 | `action-list` | `native_action_list.js` (called by `action_list.js` on a phone) | `open` | `{title, note, row, picture, button: {x, y, width, height} in the page, lines: [{label, note, spare, end, members, icon (PNG data URL, shape only), group, heading, chosen, danger, off}]}` | `open` → `{line}`: the number of the tapped one, null = closed ([action-lists.md](../../design-system/action-lists.md#in-the-apps)) |
+| `action-list-wide` (the iPad's app only, from 1.6.0) | none (a name: `action_list.js` gives the app its lists in a wide window too, not only under 576 px) | - | - | - ([ipad.md](ipad.md) "What the shell needs for it") |
 | `link-menu` | iOS: none (a name: `native_bridge_component('link-menu')` in `base.html.twig` → `html.native-link-menu`); Android: `native_link_menu_controller.js` (in `base.html.twig`) | Android: `show` | `{url, title}` - a long-pressed link the page counts as a navigation | `show` → `{action: open}` - Open in the sheet: the page clicks the link ("Link menu" below) |
 
 ### Path-configuration properties
@@ -1465,6 +1466,8 @@ an Android build that advertises `top-bar-lift`.
   the area under the glass (the iOS 26 scroll pocket, as in Safari 26): the compact bar of the player and puzzle pages
   and the events page's toolbar (back on a scroll up) read as one white block with the bar. Pages without a strip (the
   Hub, lists, ladders) show their content blurred under the glass.
+- **Beside tabs at the top of an iPad's window the edge is Apple's firm one** (apps 1.6.0, `GlassTopBar.settleEdge`): nothing of the page
+  shows through between the buttons and the tabs. Everywhere else, and on every iPhone, the soft one stays - [ipad.md](ipad.md)
 - **A modal's or sheet's backdrop never turns the bar's area black** (2026-12-06): the same extension took Bootstrap's
   `.modal-backdrop` / `.offcanvas-backdrop` (a fixed box docked at the top edge, opaque black dimmed by `opacity`) and
   filled the area under the glass with black at full strength - also with a translucent `rgba` colour (walked). In the

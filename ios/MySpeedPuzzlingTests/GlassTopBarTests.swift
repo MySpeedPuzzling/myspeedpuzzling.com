@@ -41,6 +41,17 @@ final class GlassTopBarTests: XCTestCase {
         }
     }
 
+    /// Firm only beside the tabs at the top of an iPad's window, and back again when they move or a screen without the bar comes
+    @MainActor func testTheEdgeIsFirmOnlyBesideTheTabs() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("No glass bar, no edge") }
+        let scrollView = WKWebView().scrollView
+        XCTAssertNotEqual(scrollView.topEdgeEffect.style, .hard, "WebKit's own")
+        for (runsUnderBar, tabsAtTop, firm) in [(true, false, false), (true, true, true), (true, true, true), (true, false, false), (true, true, true), (false, true, false)] {
+            GlassTopBar.settleEdge(of: scrollView, runsUnderBar: runsUnderBar, tabsAtTop: tabsAtTop)
+            XCTAssertEqual(scrollView.topEdgeEffect.style == .hard, firm, "\(runsUnderBar) \(tabsAtTop)")
+        }
+    }
+
     /// One web view serves a whole stack: a screen that does not run under the bar sets 0, never keeps the value of the
     /// screen before it (the mockup's variant 3 started its page a bar's height too low)
     func testTheOverlapIsTheTopSafeAreaOnlyUnderTheBar() {

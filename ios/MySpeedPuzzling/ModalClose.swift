@@ -264,6 +264,14 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
     private func insetUnderGlassBars() {
         insetUnderGlassTopBar()
         insetUnderGlassTabBar()
+        settleTopEdge()
+    }
+
+    private func settleTopEdge() {
+        // Before it is loaded it may be a sheet's screen that does not know it yet (insetUnderGlassTopBar)
+        guard #available(iOS 26.0, *), isViewLoaded, let webView = visitableView.webView else { return }
+        GlassTopBar.settleEdge(of: webView.scrollView, runsUnderBar: edgesForExtendedLayout.contains(.top),
+                               tabsAtTop: tabBarController.map { TabsPlace.isAtTop(in: $0) } ?? false)
     }
 
     /// iOS 26+ (GlassTopBar): a tab's page runs under the Liquid Glass top bar. Its strip (status bar + bar) is the web

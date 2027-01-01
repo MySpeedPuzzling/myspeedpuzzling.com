@@ -73,6 +73,9 @@ together in one place (`_place.html.twig`, `data-controller="filter-sheet"`).
   and reaches over the gap between two lines, so on Android the lines stand 12 px apart instead of 8. A switch or a tick that
   opens a field has a line of that height of its own: reaching out would take it from the choices above and the field below.
 - A short filter lies open, a long one (`line: true`) is a line with what is chosen; a tap opens its field under it.
+- A number or one word in a field of its own width: `filter-short-field` with `--short: 6rem`, never `max-width` in the markup. In the apps the
+  words grow and a `rem` does not, so the field grows by `--letters`. In one line with words it stands in `filter-short-row` (`--two` for from
+  and to): with large letters the words go above and below it.
 - One of a few choices (`_choices.html.twig`) lies open like the numbers of pieces; "Any" takes it away. Where
   one always holds (the comparison's "Puzzles to show"), there is no "Any" and the usual one has the empty value.
 - A yes/no filter is a line with a switch (`switch: {id, model, on}`, in a form

@@ -14,6 +14,8 @@ final readonly class OnlineEntryQuota
 {
     // Events of one online entry (a participant in one round) - beyond: refused `too_many_events`
     public const int MAX_EVENTS_PER_ENTRY = 5_000;
+    // ... and so many more for `consent.given`: taking an agreement back is never refused for a full entry
+    public const int MORE_CONSENTS = 200;
     // One event's `data` as JSON - a `media.uploaded` event's manifest is counted apart (MAX_MANIFEST_FRAMES)
     public const int MAX_EVENT_DATA_BYTES = 2_048;
     // A finish burst is ±5 s at ~10 fps

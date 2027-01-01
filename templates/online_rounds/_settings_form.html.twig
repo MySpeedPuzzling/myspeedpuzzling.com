@@ -91,9 +91,14 @@
                         {{ form_row(form.videoEnabled) }}
                         {{ form_row(form.participantsSeeEachOther) }}
                     </fieldset>
+                    {# Cameras while people puzzle (call-while-puzzling.md) - counts only with both switches above on #}
+                    {% if form.callsWhilePuzzling is defined %}
+                        <p class="h6 mt-3 mb-1">{{ form.callsWhilePuzzling.vars.label|trans }}</p>
+                        {{ include(options, {field: form.callsWhilePuzzling, key: key ~ 'calls', help: form.callsWhilePuzzling.vars.help|trans}, with_context: false) }}
+                    {% endif %}
                 {% endset %}
                 {% set video_words %}<span data-online-round-settings-target="videoWords" data-off="{{ (key ~ 'video.is_off')|trans }}" data-on="{{ (key ~ 'video.is_on')|trans }}" data-each="{{ (key ~ 'video.is_on_each')|trans }}">{{ (key ~ 'video.' ~ (form.videoEnabled.vars.checked ? (form.participantsSeeEachOther.vars.checked ? 'is_on_each' : 'is_on') : 'is_off'))|trans }}</span>{% endset %}
-                {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-video', locked: false, title: (key ~ 'video.title')|trans, value: video_words, attr: 'data-online-video-settings ' ~ camera_only, open: refused and (not form.videoEnabled.vars.valid or not form.participantsSeeEachOther.vars.valid)} %}
+                {% embed 'organizer/_edit_row.html.twig' with {old_end: true, id: 'setting-video', locked: false, title: (key ~ 'video.title')|trans, value: video_words, attr: 'data-online-video-settings ' ~ camera_only, open: refused and (not form.videoEnabled.vars.valid or not form.participantsSeeEachOther.vars.valid or (form.callsWhilePuzzling is defined and not form.callsWhilePuzzling.vars.valid))} %}
                     {% block panel %}{{ video_options }}{% endblock %}
                 {% endembed %}
             {% endif %}

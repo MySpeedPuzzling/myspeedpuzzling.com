@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\FormData\CompetitionRegistrationFormData;
+use SpeedPuzzling\Web\FormData\RoundPlacesFormData;
 use SpeedPuzzling\Web\FormType\CompetitionRegistrationFormType;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
@@ -97,7 +99,7 @@ final class ManageCompetitionRegistrationController extends AbstractController
 
         if ($formData->registrationByRound) {
             foreach ($typedPlaces as $roundId => $typed) {
-                if ($typed['capacity'] !== '' && self::capacity($typed['capacity']) === null) {
+                if ($typed->isCapacityWrong()) {
                     $placesError = $roundId;
                     $form->get('registrationByRound')->addError(new FormError($this->translator->trans('round_registration.settings.wrong_places')));
 
@@ -124,7 +126,7 @@ final class ManageCompetitionRegistrationController extends AbstractController
             }
 
             if ($opensAt !== false && $closesAt !== false) {
-                $this->messageBus->dispatch(new ChangeCompetitionRegistrationSettings(
+                $settings = new ChangeCompetitionRegistrationSettings(
                     competitionId: $competitionId,
                     registrationManaged: $formData->registrationManaged,
                     capacity: $formData->capacity,
@@ -138,25 +140,28 @@ final class ManageCompetitionRegistrationController extends AbstractController
                         byRound: $formData->registrationByRound,
                         divisionQuestion: $formData->divisionQuestion,
                         // Switched off, the numbers stay as they were saved
-                        places: $formData->registrationByRound ? array_map(
-                            static fn (string $roundId, array $typed): RoundPlaces => new RoundPlaces($roundId, self::capacity($typed['capacity']), $typed['offered'] === false),
-                            array_keys($typedPlaces),
-                            $typedPlaces,
-                        ) : [],
+                        places: $formData->registrationByRound ? array_map(static fn (RoundPlacesFormData $typed): RoundPlaces => $typed->places(), array_values($typedPlaces)) : [],
                     ) : null,
                     withoutAccount: $formData->withoutAccount,
                     questions: $formData->questions(),
-                ));
+                );
 
-                $this->addFlash('success', $this->translator->trans('competition_registration.flash.settings_saved'));
+                try {
+                    $this->messageBus->dispatch($settings);
+                    $this->addFlash('success', $this->translator->trans('competition_registration.flash.settings_saved'));
 
-                return $this->redirectToRoute('manage_competition_registration', [
-                    'competitionId' => $competitionId,
-                    ...array_filter([
-                        'return' => $request->query->getString('return'),
-                        'return_title' => $request->query->getString('return_title'),
-                    ], static fn (string $value): bool => $value !== ''),
-                ]);
+                    return $this->redirectToRoute('manage_competition_registration', [
+                        'competitionId' => $competitionId,
+                        ...array_filter([
+                            'return' => $request->query->getString('return'),
+                            'return_title' => $request->query->getString('return_title'),
+                        ], static fn (string $value): bool => $value !== ''),
+                    ]);
+                } catch (WholeTeamsRegistered $registered) {
+                    // Somebody registered a pair or team while the page was open - otherwise the page does not offer it
+                    $form->get($formData->registrationManaged ? 'registrationByRound' : 'registrationManaged')
+                        ->addError(new FormError($this->translator->trans($registered->translationKey(), $registered->translationParameters())));
+                }
             }
         }
 
@@ -167,10 +172,7 @@ final class ManageCompetitionRegistrationController extends AbstractController
             'competition' => $competition,
             'form' => $form,
             'rounds' => array_values($rounds),
-            'round_places' => $typedPlaces + array_map(
-                static fn (RegistrationRound $round): array => ['capacity' => (string) $round->capacity, 'offered' => $round->leftOut === false],
-                $rounds,
-            ),
+            'round_places' => $typedPlaces + array_map(RoundPlacesFormData::saved(...), $rounds),
             'places_error' => $placesError,
             'questions' => array_values($questions),
             'answers' => $questions !== [] ? $this->answersForOrganisers->countAnswered($competitionId) : [],
@@ -190,27 +192,29 @@ final class ManageCompetitionRegistrationController extends AbstractController
      * What was typed per round - only rounds of the event that were on the page
      *
      * @param array<string, RegistrationRound> $rounds
-     * @return array<string, array{capacity: string, offered: bool}>
+     * @return array<string, RoundPlacesFormData> round id => what was typed
      */
     private static function typedPlaces(Request $request, array $rounds): array
     {
         $offered = $request->request->all('round_offered');
+        $wholeTeams = $request->request->all('round_whole_teams');
+        $units = $request->request->all('round_unit');
         $typed = [];
 
         foreach ($request->request->all('round_places') as $roundId => $capacity) {
             if (isset($rounds[$roundId]) && is_string($capacity)) {
-                $typed[(string) $roundId] = ['capacity' => trim($capacity), 'offered' => in_array($roundId, $offered, true)];
+                $unit = $units[$roundId] ?? null;
+                $typed[(string) $roundId] = RoundPlacesFormData::typed(
+                    $rounds[$roundId],
+                    $capacity,
+                    offered: in_array($roundId, $offered, true),
+                    wholeTeams: in_array($roundId, $wholeTeams, true),
+                    unit: is_string($unit) ? $unit : null,
+                );
             }
         }
 
         return $typed;
-    }
-
-    private static function capacity(string $typed): null|int
-    {
-        $capacity = filter_var($typed, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => ChangeCompetitionRegistrationSettings::CAPACITY_MAX]]);
-
-        return $capacity === false ? null : $capacity;
     }
 
     /**

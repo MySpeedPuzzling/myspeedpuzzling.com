@@ -6742,6 +6742,182 @@ registration_teammate:
 
 # One person registers the whole pair or team (docs/features/competitions-management/registration.md)
 whole_team:
+    count:
+        people: "[0,Inf[%count%人"
+        pair: "[0,Inf[%count%ペア"
+        team: "[0,Inf[%count%チーム"
+    settings:
+        one_registers:
+            duo: "1人が2人分を登録"
+            team: "1人がチーム全員を登録"
+        help:
+            duo: "登録する人が相手の名前を書き、相手には専用のリンクが届きます。キャンセル待ちも支払いもペア単位です。"
+            team: "登録する人がほかのメンバーの名前を書き、それぞれに専用のリンクが用意されます。キャンセル待ちも支払いもチーム単位です。"
+        locked: "登録済みまたはキャンセル待ちの人がいるため、変更できません。"
+        needs_size: "先に1チームの人数を決めてください："
+        open_round: "ラウンドを開く"
+        places_help: "1枠は1人です。1人がペアやチーム全員を登録するラウンドでは、1枠は1ペアまたは1チームです。空欄はイベント全体の上限のみ適用。満員になるとキャンセル待ちが始まります。"
+        places_of:
+            duo: "%round%のペア数"
+            team: "%round%のチーム数"
+        unit:
+            duo: "ペア"
+            team: "チーム"
+        taken:
+            duo: "{0}まだいません|[1,Inf[%count%ペア"
+            team: "{0}まだいません|[1,Inf[%count%チーム"
+        now_teams: "[0,Inf[%people%を%teams%に換算しました。必要なら変更してください。"
+        now_people: "[0,Inf[%teams%を%people%に換算しました。"
+        same_button: "[0,Inf[%count%ラウンドに設定"
+        question_replaced: "質問しません：このラウンドでは1人がペアまたはチーム全員を登録します"
+        wizard: "ペアやチームのラウンドがありますか？あとで「参加登録」で、参加者がラウンドを選べるようにしてください。1人がペアまたはチーム全員を登録できるようになります。"
+        ended_online: "%round%はオンラインイベントに移りました。オンラインでは各自が登録します。"
+        registered:
+            round: "ペアまたはチーム単位の登録があります：%rounds%。外すまで、ラウンドの種類とチームの人数は変更できません。"
+            not_by_round: "ペアまたはチーム単位の登録があります：%rounds%。外すまで、参加者がラウンドを選ぶ設定は変更できません。"
+            event_online: "ペアまたはチーム単位の登録があります：%rounds%。会場で開くイベントでしか使えないため、先に外してください。"
+    manage:
+        of:
+            duo: "%name%さんのペア"
+            team: "%name%さんのチーム"
+        without:
+            duo: "ペアなし（1ペアとして数えます）"
+            team: "チームなし（1チームとして数えます）"
+        looks_after: "担当：%name%さん"
+        organisers: "担当：あなた"
+        free: "[0,Inf[空き%count%枠"
+        taken_of:
+            duo: "%taken% / %capacity%ペア"
+            team: "%taken% / %capacity%チーム"
+        waiting:
+            duo: "[0,Inf[キャンセル待ち %count%ペア"
+            team: "[0,Inf[キャンセル待ち %count%チーム"
+        placed:
+            duo: "登録済みのペア（%count%）"
+            team: "登録済みのチーム（%count%）"
+        paid_count:
+            duo: "[0,Inf[支払い済み %count%ペア"
+            team: "[0,Inf[支払い済み %count%チーム"
+        give_help:
+            duo: "「%button%」でペアの2枠がまとめて確保されます。"
+            team: "「%button%」でチームの全枠がまとめて確保されます。"
+        give_question:
+            duo: "%name%さんのペアに枠を割り当てますか？"
+            team: "%name%さんのチームに枠を割り当てますか？"
+        mark_paid_email:
+            duo: "「%button%」はペア全体に適用されます。担当者がいれば、確認メールが届きます。"
+            team: "「%button%」はチーム全体に適用されます。担当者がいれば、確認メールが届きます。"
+        put_into:
+            duo: "ペアに入れる"
+            team: "チームに入れる"
+        put:
+            title:
+                duo: "%name%さんをペアに入れる"
+                team: "%name%さんをチームに入れる"
+            which:
+                duo: "どのペアですか？"
+                team: "どのチームですか？"
+            new:
+                duo: "新しいペア"
+                team: "新しいチーム"
+            choose:
+                duo: "ペアを選んでください。"
+                team: "チームを選んでください。"
+            only_new:
+                duo: "空きのあるペアがないため、新しいペアを作ります。"
+                team: "空きのあるチームがないため、新しいチームを作ります。"
+            start:
+                duo: "新しいペアを作る"
+                team: "新しいチームを作る"
+            done:
+                duo: "%name%さんをペアに入れました。"
+                team: "%name%さんをチームに入れました。"
+        everybody_here: "全員そろいました"
+        place_free: "%number%番目の枠が空いています"
+        write_name: "名前を書く"
+        name_of_place: "%number%番目の枠は誰ですか？"
+        add_name: "追加"
+    sheet:
+        column: "担当"
+        you: "あなた"
+        free: "[0,Inf[空き%count%枠"
+        free_cell: "空き"
+        paid: "支払い済み"
+        size_stays: "登録済みの人がいるため、変更できません。"
+        counter_capacity:
+            duo: "%round%：%taken% / %capacity%ペア"
+            team: "%round%：%taken% / %capacity%チーム"
+        counter:
+            duo: "[0,Inf[%round%：%count%ペア"
+            team: "[0,Inf[%round%：%count%チーム"
+        changed_name: "名前"
+        changed_title: "前回確認したあとの変更"
+        changed_help: "登録後に変更された回答と名前です。残っているのは現在の内容だけです。"
+        changed_count: "[0,Inf[変更%count%件"
+        take_out_title: "%name%さんを%round%から外しますか？"
+        take_out_yes: "はい、%name%さんを外します"
+        remove_title: "%name%さんをイベントから削除しますか？"
+        remove_yes: "はい、%name%さんを削除します"
+        end_title: "%team%の登録を終了しますか？"
+        end_yes: "はい、終了します"
+        last:
+            duo: "%name%さんは%team%の最後の1人です。ペアの登録は終了し、枠が空きます。"
+            team: "%name%さんは%team%の最後の1人です。チームの登録は終了し、枠が空きます。"
+        last_unnamed:
+            duo: "%name%さんはペアの最後の1人です。ペアの登録は終了し、枠が空きます。"
+            team: "%name%さんはチームの最後の1人です。チームの登録は終了し、枠が空きます。"
+        captain_unnamed:
+            duo: "ペアの担当は%name%さんです。"
+            team: "チームの担当は%name%さんです。"
+        all_go:
+            duo: "%team%には誰も残りません。ペアの登録は終了し、枠が空きます。"
+            team: "%team%には誰も残りません。チームの登録は終了し、枠が空きます。"
+        has_paid:
+            duo: "このペアは支払い済みです。"
+            team: "このチームは支払い済みです。"
+        payment_another_round: "支払いは別のラウンド用として%name%さんの記録に残ります。"
+        payment_stays: "支払いは%name%さんの記録に残ります。"
+        rests:
+            duo: "リストに戻すと、ペアと支払いも元に戻ります。"
+            team: "リストに戻すと、チームと支払いも元に戻ります。"
+        captain: "%team%の担当は%name%さんです。"
+        next: "今後は%next%さんが担当します。"
+        next_organisers: "ほかに自分の枠を引き受けた人がまだいないため、今後はあなたが担当します。"
+        keeps:
+            duo: "ペアの2枠はそのまま残ります。"
+            team: "チームの%places%枠はそのまま残ります。"
+        keeps_paid:
+            duo: "ペアの2枠と支払いはそのまま残ります。"
+            team: "チームの%places%枠と支払いはそのまま残ります。"
+        waits_title:
+            duo: "%name%さんはペアでキャンセル待ち中です"
+            team: "%name%さんはチームでキャンセル待ち中です"
+        waits:
+            duo: "%name%さんが登録したペアの相手：%others%。"
+            team: "%name%さんが登録したチームのメンバー：%others%。"
+        waits_alone:
+            duo: "%name%さんはペアを登録しましたが、相手はまだ決まっていません。"
+            team: "%name%さんはチームを登録しましたが、ほかのメンバーはまだ決まっていません。"
+        waits_number: "キャンセル待ちの%position%番目です。"
+        waits_full:
+            duo: "ラウンドは満員です。%capacity%ペアのところ%taken%ペアになります。"
+            team: "ラウンドは満員です。%capacity%チームのところ%taken%チームになります。"
+        waits_give:
+            duo: "ペア全体に枠を割り当てる"
+            team: "チーム全体に枠を割り当てる"
+        waits_only: "%name%さんだけ"
+        waits_only_text:
+            duo: "%name%さんだけの場合：%others%さんはリストに載らず、ペアのキャンセル待ちは止まります。%name%さんをラウンドから外すと、元どおり待ちます。"
+            team: "%name%さんだけの場合：ほかのメンバーはリストに載らず、チームのキャンセル待ちは止まります。%name%さんをラウンドから外すと、元どおり待ちます。"
+        waits_only_alone:
+            duo: "%name%さんだけの場合：ペアのキャンセル待ちは止まります。%name%さんをラウンドから外すと、元どおり待ちます。"
+            team: "%name%さんだけの場合：チームのキャンセル待ちは止まります。%name%さんをラウンドから外すと、元どおり待ちます。"
+        waits_stops:
+            duo: "%name%さんが1人で枠を得て、一緒に待っているペアのキャンセル待ちは止まります。"
+            team: "%name%さんが1人で枠を得て、一緒に待っているチームのキャンセル待ちは止まります。"
+        many_title: "登録済みのペアまたはチーム%count%組が変わります"
+        many_more: "ほか%count%組。"
+        many_yes: "続ける"
     your:
         pair: "あなたのペア"
         team: "あなたのチーム"
@@ -13327,11 +13503,25 @@ compete:
         taken_over_button: "この端末に切り替える"
         hidden_warning: "このページが%time%の間バックグラウンドになっていました。ラウンド中はずっと、このページを開いて画面に表示しておいてください。"
         offline_banner: "オフラインです。すべてこのスマートフォンに保存され、接続が戻ると送信されます。"
+    calls:
+        question: "パズル中、ほかの参加者にあなたのカメラを表示してもいいですか？"
+        explain: "ホストとほかの参加者は、パズル中もあなたのカメラを見ることができます。あなたの隣にいる人も見えます。ホストはあなたのカメラを全員に大きく表示することができます。"
+        "yes": "はい、表示する"
+        only_hosts: "ホストだけ"
+        only_hosts_team: "ホストと自分のチームだけ"
+        later: "答えはいつでも変更できます。"
+        is_shown: "ホストとほかの参加者があなたのカメラを見ることができます"
+        is_hosts_only: "パズル中にあなたのカメラを見られるのはホストだけです"
+        is_hosts_only_team: "パズル中にあなたのカメラを見られるのはホストとあなたのチームだけです"
+        not_broadcast: "配信にも表示されません"
+        sentence: "%words%。"
+        show: "ほかの参加者にも表示する"
+        hide: "ホストだけに表示する"
+        hide_team: "ホストと自分のチームだけに表示する"
     checklist:
         camera_seen: "ライブ映像がオンの場合、その日にイベントに参加する全員が、パズルを映すカメラの映像を見られる可能性があります。当サイトのページがほかの人に表示するのは主催者が許可した場合だけです。録画はされません。"
         watched_hosts: "ホストはあなたのカメラを見ることができます。"
         watched_not_puzzling: "ホストはあなたのカメラを見ることができます。ほかの参加者には、スタート前と、自分が完了した後に表示されます。"
-        watched_always: "ホストとほかの参加者は、自分のパズル中もあなたのカメラを見ることができます。"
         title: "準備をしましょう"
         row_camera: "カメラ"
         row_clock: "時計"
@@ -13765,6 +13955,13 @@ online_rounds:
             help: "完成したパズルに欠けがある場合に、判定でどう扱うかです。"
             complete_required: "パズルが完全に完成していることが必要"
             penalty_5s: "欠けているピース1個につき5秒を加算"
+        calls:
+            label: "パズル中のほかの人のカメラ"
+            help: "ライブ映像と「参加者同士で映像を見られる」がオンのときに有効です。スタート前に参加者一人ひとりに確認します。「いいえ」と答えた人のカメラは、パズル中はモデレーター（と自分のチーム）だけに表示されます。"
+            locked: "ラウンドは始まっています。これからは表示を減らすことしかできません。"
+            nobody: "ほかの参加者には表示しない"
+            second_screen: "2台目の画面だけ"
+            everywhere: "撮影しているスマートフォンにも"
         video:
             title: "ライブ映像"
             is_off: "オフ"
@@ -29040,9 +29237,13 @@ stopwatch_people:
         blocked: "このストップウォッチには、あなたがブロックした人がいます。"
         full: "このストップウォッチには空きがありません。"
         own_stopwatch: "自分のストップウォッチを開く"
+        already_title: "すでに参加しています"
+        already_text: "このストップウォッチに参加済みです。"
+        already_open: "このストップウォッチを開く"
         signed_out_title: "同時にパズルを解こう"
         signed_out_text: "ログインするかアカウントを作成すると、ほかの人と同時に自分の時計がスタートします。"
         signed_out_note: "アカウントがなくても大丈夫です。コードを見せた人があなたの名前を追加し、代わりにタイムを止められます。"
+        signed_out_app: "アプリでログイン済みでも、ブラウザには引き継がれません。こちらでもログインしてください。"
         puzzling: "{0}%name% さんが解いています|]0,Inf[%name% さんとほか%count%人が解いています"
         same_start: "あなたの時計も同じスタートから数えます。"
         signed_out: "サインアウトされました。"

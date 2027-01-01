@@ -142,7 +142,8 @@ readonly final class ManageRoundRegistrationHandler
     }
 
     /**
-     * A pair or team registered as a whole is paid by its captain, whoever of it the organiser had in front of them
+     * A pair or team registered as a whole is paid by its captain, whoever of it the organiser had in front of them. One the
+     * organisers look after has nobody who would want to read it
      *
      * @param array<string, RoundRegistrant> $places
      * @param non-empty-list<CompetitionRound> $rounds
@@ -152,7 +153,12 @@ readonly final class ManageRoundRegistrationHandler
         $paidBy = [];
 
         foreach ($rounds as $round) {
-            $paidBy[$places[$round->id->toString()]->team->captainParticipantId ?? $participant->id->toString()][] = $round;
+            $team = $places[$round->id->toString()]->team;
+            $payer = $team !== null ? $team->captainParticipantId : $participant->id->toString();
+
+            if ($payer !== null) {
+                $paidBy[$payer][] = $round;
+            }
         }
 
         foreach ($paidBy as $participantId => $theirs) {

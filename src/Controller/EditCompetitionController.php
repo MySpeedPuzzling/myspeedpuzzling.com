@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\CompetitionSlugTaken;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
 use SpeedPuzzling\Web\Exceptions\OrganizationNotManaged;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\FormData\CompetitionFormData;
 use SpeedPuzzling\Web\FormType\CompetitionFormType;
 use SpeedPuzzling\Web\Message\AssignEventToOrganization;
@@ -236,7 +237,7 @@ final class EditCompetitionController extends AbstractController
                 } catch (CompetitionSlugTaken) {
                     // Taken by another save since the check above
                     $this->urlField->markTaken($form->get('slug'));
-                } catch (OnlineTimingInUse $inUse) {
+                } catch (OnlineTimingInUse | WholeTeamsRegistered $inUse) {
                     // A round uses online timing - the event stays online (docs/features/online-competitions/)
                     $field = $form->has('isOnline') ? $form->get('isOnline') : $form;
                     $field->addError(new FormError($this->translator->trans($inUse->translationKey(), $inUse->translationParameters())));

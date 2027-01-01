@@ -38,7 +38,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  *   more in the same request - once, so a 404 with another reason stays a failure.
  * - RealtimeKit gets a number, never a name: a participant of the event is `p:{random}`, one per person and event day
  *   (participantKey(), kept in LiveVideoMember), a host `h:{random}`. The pages learn who a number is from our own read
- *   (OnlinePeople) - so the read's cached directory is forgotten as soon as somebody gets a new number.
+ *   (OnlinePeople) - so the read's cached directory is forgotten as soon as somebody gets a new number. Who only listens
+ *   (listenerKey()) has a second number, `l:{random}`, which nobody is told.
  * - Nobody waits long: an API that did not answer is not asked again for a few seconds (RealtimeKitPause).
  */
 final readonly class RealtimeKitKeys
@@ -74,21 +75,46 @@ final readonly class RealtimeKitKeys
      */
     public function participantKey(CompetitionRound $round, LiveVideoScope $scope, string $participantId, array $voices): LiveVideoKey
     {
+        return $this->personKey($round, $scope, $participantId, $voices, LiveVideoRole::Puzzler);
+    }
+
+    /**
+     * The key of a participant who only hears and sees the hosts (OnlineRound::puzzlersOnlyListen()): RealtimeKit itself
+     * takes no camera and no microphone from it. A participant of its own there, beside the one of participantKey(): a
+     * participant keeps the role it was made with, whatever key is asked for later - so the two never share one, and the
+     * person's next round with Live video on gets its own.
+     *
+     * @param list<string> $voices
+     *
+     * @throws RealtimeKitRequestFailed
+     */
+    public function listenerKey(CompetitionRound $round, LiveVideoScope $scope, string $participantId, array $voices): LiveVideoKey
+    {
+        return $this->personKey($round, $scope, $participantId, $voices, LiveVideoRole::Viewer);
+    }
+
+    /**
+     * @param list<string> $voices
+     *
+     * @throws RealtimeKitRequestFailed
+     */
+    private function personKey(CompetitionRound $round, LiveVideoScope $scope, string $participantId, array $voices, LiveVideoRole $role): LiveVideoKey
+    {
         $participantId = strtolower($participantId);
         $day = LiveVideoScope::day($round);
-        $number = $this->liveVideoMemberRepository->numberOf($participantId, new DateTimeImmutable($day));
+        $number = $this->liveVideoMemberRepository->numberOf($participantId, new DateTimeImmutable($day), $role);
 
         if ($number !== null) {
-            return $this->key($round, $scope, $number, LiveVideoRole::Puzzler, $voices, $participantId, $day);
+            return $this->key($round, $scope, $number, $role, $voices, $participantId, $day);
         }
 
-        $lock = $this->locks->take('participantNumber', 'number-' . $participantId . '-' . $day, LiveVideoLocks::SHORT_WAIT_TRIES);
+        $lock = $this->locks->take('participantNumber', ($role === LiveVideoRole::Viewer ? 'listener-' : 'number-') . $participantId . '-' . $day, LiveVideoLocks::SHORT_WAIT_TRIES);
 
         try {
-            $number = $this->liveVideoMemberRepository->numberOf($participantId, new DateTimeImmutable($day))
-                ?? LiveVideoIdentity::newParticipant();
+            $number = $this->liveVideoMemberRepository->numberOf($participantId, new DateTimeImmutable($day), $role)
+                ?? ($role === LiveVideoRole::Viewer ? LiveVideoIdentity::newListener() : LiveVideoIdentity::newParticipant());
 
-            return $this->key($round, $scope, $number, LiveVideoRole::Puzzler, $voices, $participantId, $day);
+            return $this->key($round, $scope, $number, $role, $voices, $participantId, $day);
         } finally {
             $lock->release();
         }
@@ -317,8 +343,10 @@ final readonly class RealtimeKitKeys
                 throw RealtimeKitRequestFailed::unexpected('newMember');
             }
 
-            // Committed: the others learn who the new number is at their next read
-            $this->onlinePeopleDirectory->forget($room->competition->id->toString());
+            // Committed: the others learn who the new number is at their next read - a hidden viewer is nobody to them
+            if ($role !== LiveVideoRole::Viewer) {
+                $this->onlinePeopleDirectory->forget($room->competition->id->toString());
+            }
 
             return $participant->key;
         } finally {

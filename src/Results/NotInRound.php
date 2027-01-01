@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -20,6 +21,10 @@ readonly final class NotInRound
         public array $roundNames,
         // What is asked before they get a place here (RoundPlacesToGive::question()) - null: nothing to ask
         public null|TranslatableMessage $question = null,
+        // ... as a whole pair or team, which gets all its places at once
+        public null|RoundCategory $wholeTeam = null,
+        /** @var list<string> its name and whom they wrote down */
+        public array $waitsWith = [],
     ) {
     }
 }

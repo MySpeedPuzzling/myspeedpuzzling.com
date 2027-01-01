@@ -1,7 +1,8 @@
 {% extends 'event_manage/_layout.html.twig' %}
 
 {# The people of one round (RegistrationsByRoundController): who waits, in order, then who has a place. Variables:
-   competition, round (RegistrationRound), people (list<RoundRegistrant>), to_give (RoundPlacesToGive), csrf_id. #}
+   competition, round (RegistrationRound), people (list<RoundRegistrant>), lines (list<WholeTeamLine>: the same people where one person
+   registers the whole pair or team), to_give (RoundPlacesToGive), csrf_id. #}
 
 {% set competition_id = competition.id %}
 {% set active = 'participants' %}
@@ -27,7 +28,7 @@
     <div class="mng-section">
         {% embed 'organizer/_section_head.html.twig' with {
             title: round.name,
-            help: [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.place, round.capacity is null ? 'round_registration.settings.taken'|trans({'%count%': round.taken}) : 'round_registration.places_taken'|trans({'%taken%': round.taken, '%capacity%': round.capacity})]|filter(fact => fact)|join(' · '),
+            help: [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.place, round.takenWords|trans]|filter(fact => fact)|join(' · '),
         } %}
             {% block actions %}{% if not competition.isOnline %}<a href="{{ path('competition_check_in', {competitionId: competition.id, round: round.id}) }}" class="btn btn-outline-secondary">{{ own_icon('checkin', 'line', 'bi me-1') }}{{ 'competition_registration.check_in.title'|trans }}</a>{% endif %}{% endblock %}
         {% endembed %}
@@ -36,6 +37,9 @@
             {{ include('organizer/_empty.html.twig', {icon: 'participants', title: 'round_registration.manage.nobody'|trans}, with_context: false) }}
         {% endif %}
 
+        {% if round.registersWholeTeams %}
+            {{ include('event_manage/_round_teams.html.twig', {competition: competition, round: round, lines: lines, to_give: to_give, csrf_id: csrf_id}, with_context: false) }}
+        {% else %}
         {% if waiting is not empty %}
             <div class="mng-card mng-card--list mb-3" data-round-waitlist>
                 <div class="mng-card-head"><div><h3 class="mng-card-title">{{ 'round_registration.manage.waiting'|trans({'%count%': waiting|length}) }}</h3><p class="mng-card-sub mb-0">{{ to_give.summary(waiting)|trans }}</p></div></div>
@@ -84,6 +88,7 @@
                     {% endfor %}
                 </ul>
             </div>
+        {% endif %}
         {% endif %}
         <p class="mng-section-help mt-3">{{ 'round_registration.manage.add_in_sheet'|trans }} <a href="{{ path('participants_sheet', {competitionId: competition.id, tab: 'people', return: path('registrations_by_round', {competitionId: competition.id, roundId: round.id}), return_title: round.name}) }}">{{ 'participants_sheet.title'|trans }}</a></p>
     </div>

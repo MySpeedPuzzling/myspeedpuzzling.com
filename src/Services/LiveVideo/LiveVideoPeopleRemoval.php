@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Value\LiveVideoIdentity;
  * - RealtimeKit's own list decides who is there, not `live_video_member`: a participant whose row was never written or is
  *   gone (a race, a failed deletion) is there too.
  * - Hidden viewers of the public watch page stay: their number is made anew for every visit and kept nowhere, so it
- *   leads to nobody, and there can be thousands.
+ *   leads to nobody, and there can be thousands. A participant who only listened (`l:`) is somebody and goes.
  * - Read again until the list has nobody left, so a participant made meanwhile is not missed.
  *
  * What RealtimeKit keeps about past calls (its sessions) cannot be deleted by anybody but Cloudflare.

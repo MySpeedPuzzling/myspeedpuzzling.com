@@ -69,11 +69,13 @@ final class PruneLiveVideoPeopleHandlerTest extends KernelTestCase
             // Made in a race, never written down here
             'twin-there' => 'p:' . self::OLIVIA,
             'viewer-there' => 's:0123456789abcdef',
+            // A participant who only listened: somebody, unlike the spectator
+            'listener-there' => 'l:0123456789abcdef',
         ]);
 
         $pruned = $this->prune();
 
-        self::assertEquals(new PrunedLiveVideoPeople(rooms: 1, participants: 3), $pruned);
+        self::assertEquals(new PrunedLiveVideoPeople(rooms: 1, participants: 4), $pruned);
         self::assertSame(['viewer-there' => 's:0123456789abcdef'], RealtimeKitHttpMock::participantsOf('hall-meeting'), 'A hidden viewer leads to nobody and stays');
         self::assertSame([], $this->database->fetchFirstColumn('SELECT id FROM live_video_room'));
         self::assertSame([], $this->database->fetchFirstColumn('SELECT id FROM live_video_member'));

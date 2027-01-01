@@ -190,6 +190,9 @@ final class CompetePageVideoTest extends WebTestCase
             '/<p class="compete-camera-seen[^"]*".*?<\/p>/s',
             // and whether people who have finished can watch it (the lounge's puzzle wall, venue-parts.md §10)
             '/<p class="compete-others-watch[^"]*".*?<\/p>/s',
+            // Who sees the camera while puzzling: the question and the line (call-while-puzzling.md)
+            '/<li class="compete-todo[^"]*" data-compete-todo="calls".*?<\/li>/s',
+            '/<section class="compete-calls".*?<\/section>/s',
             '/<section class="compete-screen compete-screen--second".*?<\/section>/s',
             '/<section class="compete-studio(-bar)?".*?<\/section>/s',
             '/<aside class="compete-strip".*?<\/aside>/s',

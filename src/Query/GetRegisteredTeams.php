@@ -35,7 +35,7 @@ readonly final class GetRegisteredTeams
 
         $going = CompetitionParticipantGoing::sql('member');
 
-        /** @var list<array{round_id: string, team_id: null|string, id: null|string, captain_id: null|string, places: int, teammates: null|string, paid_at: null|string, people: int, paid_by_people: null|string}> $rows */
+        /** @var list<array{round_id: string, team_id: null|string, id: null|string, captain_id: null|string, places: int, teammates: null|string, name: null|string, paid_at: null|string, people: int, paid_by_people: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
@@ -45,6 +45,7 @@ SELECT
     captain.id AS captain_id,
     COALESCE(ctr.places, 0) AS places,
     NULL AS teammates,
+    NULL AS name,
     ctr.paid_at,
     members.people,
     members.paid_by_people
@@ -63,7 +64,7 @@ CROSS JOIN LATERAL (
 ) members
 WHERE ct.round_id IN (:roundIds)
 UNION ALL
-SELECT ctr.round_id, NULL, ctr.id, ctr.captain_id, ctr.places, ctr.teammates::text, NULL, 0, NULL
+SELECT ctr.round_id, NULL, ctr.id, ctr.captain_id, ctr.places, ctr.teammates::text, ctr.team_name, NULL, 0, NULL
 FROM competition_team_registration ctr
 WHERE ctr.round_id IN (:roundIds) AND ctr.team_id IS NULL AND ctr.captain_id IS NOT NULL
 SQL,
@@ -91,6 +92,7 @@ SQL,
                 people: $row['people'],
                 payments: $payments,
                 teammates: array_column($teammates, 'name'),
+                name: $row['name'],
             );
         }
 

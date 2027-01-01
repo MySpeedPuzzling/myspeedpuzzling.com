@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Exceptions\OnlineCallsWhilePuzzlingLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineExtraTimeLocked;
@@ -27,6 +28,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
+use SpeedPuzzling\Web\Services\LiveVideo\CallsWhilePuzzlingSettings;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
@@ -105,6 +107,7 @@ final class OnlineRoundSettingsController extends AbstractController
         private readonly AdvanceSolving $advanceSolving,
         private readonly OnlineRoundSetUp $onlineRoundSetUp,
         private readonly VenueDoor $venueDoor,
+        private readonly CallsWhilePuzzlingSettings $callsWhilePuzzlingSettings,
     ) {
     }
 
@@ -184,6 +187,7 @@ final class OnlineRoundSettingsController extends AbstractController
                 'has_venue' => $this->onlineRoundSetUp->hasVenue($competition->organization ?? $competition->series?->organization),
                 // "Extra time after the limit" (extra-time.md) - a round's own page only, the season page has none
                 'extra_time' => true,
+                'calls_while_puzzling' => $this->callsWhilePuzzlingSettings->isOffered() ? $onlineRound->callsWhilePuzzling : null,
             ];
             $form = $this->createForm(OnlineRoundSettingsFormType::class, OnlineRoundSettingsFormData::fromOnlineRound($onlineRound), $options);
             $form->handleRequest($request);
@@ -215,6 +219,7 @@ final class OnlineRoundSettingsController extends AbstractController
                         // Locked like the camera mode: what a page opened before the start sent goes on (refused when
                         // another value), a page drawn locked sends nothing of it - kept
                         extraMinutes: $detectionLocked ? $this->submittedExtraMinutes($request, $form->getName()) : $data->extraTimeMinutes(),
+                        callsWhilePuzzling: $form->has('callsWhilePuzzling') ? $data->callsWhilePuzzling : null,
                     ));
 
                     // After the commit: the open participant pages fetch the settings (a Mercure failure is only logged)
@@ -224,7 +229,7 @@ final class OnlineRoundSettingsController extends AbstractController
                     $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $changed);
 
                     return $this->redirect($pageUrl, Response::HTTP_SEE_OTHER);
-                } catch (OnlineDetectionModeLocked | OnlineCameraModeLocked | OnlineExtraTimeLocked $refused) {
+                } catch (OnlineDetectionModeLocked | OnlineCameraModeLocked | OnlineExtraTimeLocked | OnlineCallsWhilePuzzlingLocked $refused) {
                     // Nothing saved - the form says why (422). It comes back without what the refused change brought along,
                     // else the next save would store that; whatever else was typed stays typed
                     $detectionLocked = true;
@@ -234,9 +239,10 @@ final class OnlineRoundSettingsController extends AbstractController
                     [$field, $reason] = match (true) {
                         $refused instanceof OnlineCameraModeLocked => ['cameraMode', OnlineCameraModeLocked::TRANSLATION_KEY],
                         $refused instanceof OnlineExtraTimeLocked => ['givesExtraTime', OnlineExtraTimeLocked::TRANSLATION_KEY],
+                        $refused instanceof OnlineCallsWhilePuzzlingLocked => ['callsWhilePuzzling', OnlineCallsWhilePuzzlingLocked::TRANSLATION_KEY],
                         default => ['detectionMode', OnlineDetectionModeLocked::TRANSLATION_KEY],
                     };
-                    $form->get($field)->addError(new FormError($this->translator->trans($reason)));
+                    $form->get($field)->addError(new FormError($this->translator->trans($reason, domain: $refused instanceof OnlineCallsWhilePuzzlingLocked ? 'validators' : null)));
                 }
             }
         }
@@ -330,7 +336,8 @@ final class OnlineRoundSettingsController extends AbstractController
             $before->unfinishedMeasure !== $after->unfinishedMeasure => 'setting-unfinished',
             $before->missingPieceRule !== $after->missingPieceRule => 'setting-missing-pieces',
             $before->videoEnabled !== $after->videoEnabled,
-            $before->participantsSeeEachOther !== $after->participantsSeeEachOther => 'setting-video',
+            $before->participantsSeeEachOther !== $after->participantsSeeEachOther,
+            $before->callsWhilePuzzling !== $after->callsWhilePuzzling => 'setting-video',
             $before->asksReady !== $after->asksReady => 'setting-ready-step',
             $before->publishesItself !== $after->publishesItself => 'setting-publishing',
             $before->lateTimeDays() !== $after->lateTimeDays() => 'setting-unofficial-days',

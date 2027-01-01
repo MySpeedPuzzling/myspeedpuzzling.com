@@ -62,7 +62,10 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
 - **`/s/<token>`** (`stopwatch_join`) and joining (docs "Joining"): the token is a secret, never in a message, a log or a live
   update; the apps know the address from 1.6.0. Every refusal has the words of a code that never was; a new reason goes into
   `GetStopwatchToJoin` and `JoinStopwatchHandler` both. Every change of a clock is told to the others by `TellOthersOfStopwatchChange`;
-  a change of the list, or a deletion, tells them itself through `StopwatchNews` (ids only) before it lets anybody go.
+  a change of the list, or a deletion, tells them itself through `StopwatchNews` (ids only) before it lets anybody go. Every form that joins or
+  leaves has `data-turbo-action="replace"`, and the code's page never sends on who has joined: Back came to the same page again.
+- **No announcement window on a page of a stopwatch or of puzzle chess**: a new route goes into `ResolveAnnouncementModal::QUIET_ROUTES`
+  (`AnnouncementModalTest` reads the routes). Large letters: every page with `.stopwatch-digits` calls `undoTextZoom()`.
 - **Own pace** (`StopwatchKind::Each`, docs "Own pace" and "Its pages"): everybody who joined has an ordinary stopwatch with the common start
   (`StopwatchCommonStart`). People are a group only when `StopwatchKind::isOneResult()` says so (`StopwatchPeopleAreAGroupCoverageTest`). The start
   lies 4 s ahead of the tap: whoever reads a lap copes with a moment still to come. A tap asks for the others only after `hasCommonStart()`.

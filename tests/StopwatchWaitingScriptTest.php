@@ -26,6 +26,11 @@ final class StopwatchWaitingScriptTest extends TestCase
         self::assertSame(0, $facts['off']);
     }
 
+    public function testTheDigitsStayInTheirCardWhenThePhoneHasLargeLetters(): void
+    {
+        self::assertSame(['zoom' => ['1.800', '1.800'], 'usual' => ''], $this->scenarios(['largeLetters'])['largeLetters'], 'before and after "Join"');
+    }
+
     public function testHowOftenItAsks(): void
     {
         $facts = $this->scenarios(['rhythm', 'hidden', 'endless']);

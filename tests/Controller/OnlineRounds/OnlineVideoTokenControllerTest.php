@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -16,7 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * `POST /en/online-rounds/{roundId}/video-token` (contract phase-1b.md §3, §5 `online_video_token`): a moderator's or
  * host's token to the hall or the studio - ONLINE_ROUNDS_MANAGE, JSON with the stateless CSRF header, `video_unavailable`
- * without a media server or with the round's video off.
+ * without a media server only: whatever the round's cameras do, its hosts can go live.
  */
 final class OnlineVideoTokenControllerTest extends WebTestCase
 {
@@ -121,11 +122,24 @@ final class OnlineVideoTokenControllerTest extends WebTestCase
         self::assertSame(['error' => 'invalid_fields'], $this->json($browser));
     }
 
-    public function testVideoMustBeAvailableAndOnForTheRound(): void
+    /**
+     * venue-parts.md §3 "As built: hosts are heard in every round": a camera for the photos with Live video off says
+     * nothing about the hosts. Only a site without live video refuses them
+     */
+    public function testTheHostsGetTheHallWhateverTheRoundsCamerasDo(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
 
         $this->post($browser, self::URL, ['room' => 'hall']);
+        self::assertResponseIsSuccessful();
+        $answer = $this->json($browser);
+        self::assertIsString($answer['identity']);
+        self::assertStringStartsWith('h:', $answer['identity']);
+        $requests = RealtimeKitHttpMock::requests();
+        self::assertSame('host', $requests[count($requests) - 1]['body']['preset_name'] ?? null);
+
+        // The studio is the puzzle cameras'
+        $this->post($browser, self::URL, ['room' => 'studio']);
         self::assertResponseStatusCodeSame(409);
         self::assertSame(['error' => 'video_unavailable'], $this->json($browser));
 

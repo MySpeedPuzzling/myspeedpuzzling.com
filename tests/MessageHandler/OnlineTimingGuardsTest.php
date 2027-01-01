@@ -262,6 +262,7 @@ final class OnlineTimingGuardsTest extends KernelTestCase
             eligibility: null,
             schedule: null,
             eventTypes: null,
+            editionsGoingOnline: [],
         ));
         $this->clear();
     }

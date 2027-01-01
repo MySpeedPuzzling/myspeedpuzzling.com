@@ -6,11 +6,15 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
+use LogicException;
+use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Services\AnnouncementModals\ResolveAnnouncementModal;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\FreeTrialConditions;
 use SpeedPuzzling\Web\Tests\OpensAnnouncementModal;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\StopwatchesToJoin;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -25,9 +29,19 @@ final class AnnouncementModalTest extends WebTestCase
 {
     use FreeTrialConditions;
     use OpensAnnouncementModal;
+    use OverridesFeatureFlagEnv;
+    use StopwatchesToJoin;
 
     private const string MODAL = '#announcement-modal';
     private const string ORDINARY_PAGE = '/en/faq';
+    /** What a script reads, and the old addresses that only lead on to the stopwatch */
+    private const array NO_PAGES = ['round_stopwatch_state', 'round_stopwatch_still_going', 'reset_stopwatch', 'resume_stopwatch', 'start_stopwatch', 'stop_stopwatch'];
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+        parent::tearDown();
+    }
 
     public function testEstablishedPlayerWithoutMembershipSeesItExactlyOnce(): void
     {
@@ -122,6 +136,65 @@ final class AnnouncementModalTest extends WebTestCase
 
         $crawler = $this->announcementOn($browser, self::ORDINARY_PAGE);
         self::assertCount(1, $crawler->filter(self::MODAL), 'It waited for a page that can take it');
+    }
+
+    /**
+     * 1 January 2027, a walk with two phones: signed in from the code of a shared stopwatch, the offer lay over "Join"
+     */
+    #[TestWith(['code'])]
+    #[TestWith(['waiting'])]
+    #[TestWith(['own stopwatch'])]
+    #[TestWith(['page of the code'])]
+    #[TestWith(['people'])]
+    #[TestWith(['puzzle chess'])]
+    public function testNoWindowWhereAClockRunsOrIsAboutTo(string $page): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+        $this->overrideFeatureFlagEnvValue('PUZZLE_CHESS', 'everybody');
+        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 40);
+        $browser->disableReboot();
+        [$theirs, $code] = $this->stopwatchToJoin(PlayerFixture::PLAYER_WITH_STRIPE);
+        [$own] = $this->stopwatchToJoin(PlayerFixture::PLAYER_REGULAR);
+
+        if ($page === 'waiting') {
+            $form = $browser->request('GET', '/s/' . $code)->filter('[data-testid="stopwatch-join"] form');
+            $browser->request('POST', (string) $form->attr('action'), ['_token' => $form->filter('input[name="_token"]')->attr('value')]);
+            self::assertResponseRedirects('/en/stopwatch/' . $theirs);
+        }
+
+        $shown = $this->announcementOn($browser, match ($page) {
+            'code' => '/s/' . $code,
+            'waiting' => '/en/stopwatch/' . $theirs,
+            'own stopwatch' => '/en/stopwatch/' . $own,
+            'page of the code' => '/en/stopwatch-people/' . $own . '/code',
+            'people' => '/en/stopwatch-people/' . $own,
+            'puzzle chess' => '/en/puzzle-chess',
+            default => throw new LogicException($page),
+        });
+        self::assertResponseStatusCodeSame(200);
+        self::assertCount(0, $shown->filter(self::MODAL));
+        self::assertSame(0, $this->impressions($browser, PlayerFixture::PLAYER_REGULAR));
+        self::assertCount(1, $this->announcementOn($browser, self::ORDINARY_PAGE)->filter(self::MODAL), 'It waited for another page');
+    }
+
+    /**
+     * Read from the routes, so that a new page of a stopwatch or of puzzle chess cannot be forgotten
+     */
+    public function testEveryPageOfAStopwatchAndOfPuzzleChessIsQuiet(): void
+    {
+        $pages = [];
+
+        foreach (self::getContainer()->get(RouterInterface::class)->getRouteCollection() as $name => $route) {
+            $name = is_string($route->getDefault('_canonical_route')) ? $route->getDefault('_canonical_route') : $name;
+            $isPage = in_array('GET', $route->getMethods() === [] ? ['GET'] : $route->getMethods(), true);
+
+            if ($isPage && preg_match('/stopwatch|puzzle_chess/', $name) === 1 && str_starts_with($name, 'api_') === false) {
+                $pages[$name] = $name;
+            }
+        }
+
+        self::assertContains('stopwatch_join', $pages);
+        self::assertSame([], array_values(array_diff($pages, ResolveAnnouncementModal::QUIET_ROUTES, self::NO_PAGES)));
     }
 
     public function testEveryQuietRouteExists(): void

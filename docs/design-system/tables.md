@@ -19,6 +19,10 @@ Facts and numbers stand in the **small table** (`assets/styles/_small-table.scss
 - A table that ranks: the number it is ranked by is the strongest one, `small-table-ranked-by` on each of its cells (the wins in
   Compare's league table). The column's name stays as quiet as the others.
 - On a phone at most three columns stand side by side, four when they are short.
+- With large letters the numbers leave no room for the name ("C..", "Vereini…" for two countries). Its rows then stand on two storeys: place,
+  flag and the whole name on the first line, the numbers under it, in columns with their names over them where there are several (Compare's
+  league table in `_comparison.scss`, the Country Cup in `players/_cup.scss`, both with the mixin `large-letters`). `role` on the table and
+  its parts, as in a table that folds (`SmallTableGuardTest`). Compare's wide table: the picture over the puzzle's name, no "…".
 - Nothing scrolls sideways. On a phone the card runs from edge to edge.
 - **What happened** (what a player lent and sold) is no comparison: below 992 px rows that say it as a sentence ("Lent to Noah",
   the day at the right), from there the small table, people in the shared person line (`_history_row`, `_history_person`,

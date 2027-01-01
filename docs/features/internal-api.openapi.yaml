@@ -2982,6 +2982,118 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
 
+  /internal-api/person-names/find:
+    post:
+      summary: Find every place a person's name stands in
+      operationId: findPersonName
+      description: |
+        Changes nothing. A POST, so that the name is in no address and no log. Answers `{fingerprint, oneWord, places,
+        accounts, inPageText, deletedBefore}` (docs/features/internal-api.md "A person's name").
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+      responses:
+        "200":
+          description: Where the name stands
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: A missing or unknown field, or a place the name cannot be hidden at
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /internal-api/person-names/hide:
+    post:
+      summary: Hide a person's name from the public at the chosen events
+      operationId: hidePersonName
+      description: |
+        The organiser keeps the name and can show it again. Only places with `canBeHidden`. Event by event. Answers
+        `{hidden, notHidden}`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, places]
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                places:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                  description: The `ref` of each chosen place
+      responses:
+        "200":
+          description: Hidden - and the places that still have the name
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: A missing or unknown field, or a place the name cannot be hidden at
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: The places changed since they were listed (`changed_meanwhile`) - find the name again
+
+  /internal-api/person-names/delete:
+    post:
+      summary: Delete a person's name for good from the chosen places
+      operationId: deletePersonName
+      description: |
+        Cannot be undone; the organiser does not see the name any more either. All or nothing. Answers
+        `{deleted, left}`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, places, fingerprint]
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                places:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                  description: The `ref` of each chosen place
+                fingerprint:
+                  type: string
+                  description: Of the list the places were chosen from
+      responses:
+        "200":
+          description: Deleted - and the places that still have the name
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: A missing or unknown field, or a place the name cannot be hidden at
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: The places changed since they were listed (`changed_meanwhile`) - find the name again
+
   /internal-api/vouchers:
     post:
       summary: Create discount or free months vouchers

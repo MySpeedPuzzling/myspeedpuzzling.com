@@ -1,21 +1,22 @@
 /**
  * "Four short things, one open at a time" (docs/features/online-competitions/venue-parts.md §2 "As built: four short
  * things"): the questions of Get ready and of the lobby's "Worth a look before the start" - "Can you hear us?", the photo
- * of the empty mat (optional) and "A time-lapse of your puzzle?". Their rows are server-rendered
+ * of the empty mat (optional) and "A time-lapse of your puzzle?" - and, in a round that shows cameras while people puzzle,
+ * "May other puzzlers see your camera while you puzzle?". Their rows are server-rendered
  * (templates/compete/_todo_row.html.twig); this decides which of them a screen has, which one is open, and what a tap does.
  *
  * - **Nothing here holds "I'm ready"**: that is the camera's and the clock's (compete_flow.js readiness()).
  * - **One open at a time**: the first one without an answer, or the one the person tapped; an answer folds it into one line
  *   ("You can hear us · Play again") and the next one opens.
  * - **The answers**: "I hear it" is the round's progress of this device (like the mat's photo), the time-lapse is
- *   timelapse_consent.js.
+ *   timelapse_consent.js, who sees the camera is calls_consent.js.
  *
  * No DOM at import (tests/online-ready-todos-harness.mjs).
  */
 
 import { paintHearingHelp } from './sound_check.js';
 
-export const QUESTIONS = Object.freeze(['sound', 'emptyMat', 'timelapse']);
+export const QUESTIONS = Object.freeze(['calls', 'sound', 'emptyMat', 'timelapse']);
 
 /**
  * Which rows a screen has.
@@ -27,6 +28,8 @@ export const QUESTIONS = Object.freeze(['sound', 'emptyMat', 'timelapse']);
  * | camera, without the step | (no such screen) | all of them |
  * | simple timer, or the Done button of a pairing | - | sound |
  *
+ * "May other puzzlers see your camera?" (`calls`) stands first wherever the camera's row is, in a round that asks it.
+ *
  * The lobby shows only what has no answer yet: whoever went on without "I hear it" is asked there once more - nobody
  * else can find out that they hear nothing.
  *
@@ -37,15 +40,17 @@ export const QUESTIONS = Object.freeze(['sound', 'emptyMat', 'timelapse']);
  * @param {boolean} input.hearsHosts  live video is on and this device has the sound - else there is nobody to hear
  * @param {boolean} input.detection   the page notices raised hands: its test is a to-do of Get ready
  * @param {boolean} input.timelapse   the time-lapse is offered (timelapse_consent.js offered())
- * @returns {{camera: boolean, sound: boolean, emptyMat: boolean, timelapse: boolean}}
+ * @param {boolean} [input.calls]    the round shows cameras while people puzzle (calls_consent.js offered())
+ * @returns {{camera: boolean, calls: boolean, sound: boolean, emptyMat: boolean, timelapse: boolean}}
  */
-export function todoPlan({ screen, camera, asksReady, hearsHosts, detection, timelapse }) {
+export function todoPlan({ screen, camera, asksReady, hearsHosts, detection, timelapse, calls = false }) {
     const checklist = screen === 'checklist' && camera;
     const lobby = screen === 'waiting';
     const lobbySetup = lobby && camera && !asksReady;
 
     return {
         camera: checklist || lobbySetup,
+        calls: calls && (checklist || lobbySetup),
         sound: hearsHosts && (checklist || lobby),
         emptyMat: checklist || lobbySetup,
         timelapse: camera && timelapse && ((checklist && !detection) || lobbySetup || (lobby && detection)),
@@ -82,13 +87,15 @@ export class ReadyTodos {
      * @param {Element} options.root
      * @param {object} options.sound                       TestSound (sound_check.js)
      * @param {object} options.timelapse                   TimelapseConsent
+     * @param {object} [options.calls]                     CallsConsent
      * @param {function(boolean)} options.saveHeard        "I hear it" / "I hear nothing"
      * @param {function(): boolean} options.takePhoto      the empty mat - false when the camera gave no picture
      * @param {function()} [options.changed]               draw again
      */
-    constructor({ root, sound, timelapse, saveHeard, takePhoto, changed = () => {}, help = undefined }) {
+    constructor({ root, sound, timelapse, calls = null, saveHeard, takePhoto, changed = () => {}, help = undefined }) {
         this.sound = sound;
         this.timelapse = timelapse;
+        this.calls = calls;
         this.saveHeard = saveHeard;
         this.takePhoto = takePhoto;
         this.changed = changed;
@@ -109,7 +116,9 @@ export class ReadyTodos {
             steps: [...row.querySelectorAll('[data-sound-step]')],
             notes: [...row.querySelectorAll('[data-timelapse-note]')],
             photo: row.querySelector('[data-todo-act="photo"]'),
-            answers: [...row.querySelectorAll('[data-todo-act^="timelapse-"]')],
+            problem: row.querySelector('[data-calls-note]'),
+            problemFolded: row.querySelector('[data-calls-part="problem"]'),
+            answers: [...row.querySelectorAll('[data-todo-act^="timelapse-"], [data-todo-act^="calls-"]')],
         }));
         this.onClick = (event) => this.click(event);
 
@@ -147,8 +156,9 @@ export class ReadyTodos {
             this.sound.stop();
         }
 
-        const lapse = this.timelapse.answer();
-        const answered = { sound: heard === true, emptyMat, timelapse: lapse !== null };
+        // What was said: the folded row reads accordingly
+        const said = { timelapse: this.timelapse.answer(), calls: this.calls?.answer() ?? null };
+        const answered = { calls: said.calls !== null, sound: heard === true, emptyMat, timelapse: said.timelapse !== null };
         const open = openQuestion({ plan, answered, chosen: this.chosen });
         this.open = open;
 
@@ -179,7 +189,8 @@ export class ReadyTodos {
             }
 
             for (const line of parts.done) {
-                setHidden(line, !isDone || (line.dataset.todoDone !== '' && line.dataset.todoDone !== lapse));
+                setHidden(line, !isDone || (line.dataset.todoDone !== '' && line.dataset.todoDone !== said[name])
+                    || (line.dataset.callsShow !== undefined && this.calls?.mayShow() === false));
             }
 
             for (const step of parts.steps) {
@@ -190,8 +201,11 @@ export class ReadyTodos {
                 setHidden(note, note.dataset.timelapseNote !== this.timelapse.problem);
             }
 
+            setHidden(parts.problem, (this.calls?.problem ?? null) === null);
+            setHidden(parts.problemFolded, !isDone || (this.calls?.problem ?? null) === null);
+
             for (const button of parts.answers) {
-                button.disabled = this.timelapse.asking !== null;
+                button.disabled = (name === 'calls' ? this.calls?.asking ?? null : this.timelapse.asking) !== null;
             }
 
             if (parts.photo !== null) {
@@ -206,12 +220,15 @@ export class ReadyTodos {
         }
     }
 
+    /** A row of this question stands on the screen now */
+    shows(name) {
+        return this.rows.some((parts) => parts.name === name && !parts.row.hidden);
+    }
+
     // ---- internals
 
     focus(parts, isOpen) {
-        const within = isOpen
-            ? [...parts.body.querySelectorAll('button')].find((button) => button.closest('[hidden]') === null)
-            : parts.again;
+        const within = [...(isOpen ? parts.body : parts.row).querySelectorAll('button')].find((button) => button.closest('[hidden]') === null);
 
         try {
             (within ?? parts.open).focus({ preventScroll: true });
@@ -265,7 +282,11 @@ export class ReadyTodos {
                 break;
             case 'timelapse-yes':
             case 'timelapse-no':
-                this.answerTimelapse(button.dataset.todoAct === 'timelapse-yes');
+                this.answerAsked('timelapse', this.timelapse, button.dataset.todoAct === 'timelapse-yes');
+                break;
+            case 'calls-yes':
+            case 'calls-no':
+                this.answerAsked('calls', this.calls, button.dataset.todoAct === 'calls-yes');
                 break;
             default:
                 return;
@@ -307,15 +328,24 @@ export class ReadyTodos {
         }
     }
 
-    async answerTimelapse(yes) {
-        this.chosen = 'timelapse';
-        const answering = this.timelapse.ask(yes);
+    async answerAsked(name, owner, yes) {
+        // One tap on a folded row leaves it folded: while that does not reach the server, the row goes on saying what is so
+        const isFolded = this.open !== name;
+
+        if (!isFolded) {
+            this.chosen = name;
+        }
+
+        const { chosen } = this;
+        const answering = owner.ask(yes);
         this.changed();
 
-        if (await answering) {
-            // Unless the person went on to another question meanwhile
-            if (this.chosen === 'timelapse') {
-                this.answeredHere('timelapse');
+        // Unless the person went on to another question meanwhile
+        if (await answering && this.chosen === chosen) {
+            this.answeredHere(name);
+
+            if (isFolded) {
+                this.chosen = chosen;
             }
         }
 

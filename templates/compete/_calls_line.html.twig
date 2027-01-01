@@ -1,0 +1,23 @@
+{#
+    Who sees the camera while this person puzzles, and the one button that changes it (assets/online/calls_consent.js
+    CallsLine) - on every device of theirs, also in the middle of the round. Under the screen and its Finished button, which
+    it never moves, above the panels. Only in a round that shows cameras while people puzzle, and not where the question
+    itself stands (_todo_row.html.twig).
+    Variables: broadcast_line (the event is broadcast)
+#}
+<section class="compete-calls" data-compete-calls aria-label="{{ 'compete.calls.question'|trans }}" hidden>
+    <div class="compete-calls__line">
+        <p role="status">
+            <i class="bi bi-eye me-1" aria-hidden="true"></i>
+            <span data-calls-is="yes" hidden>{{ include('compete/_calls_says.html.twig', {shown: true, broadcast: false}, with_context = false) }}</span>
+            <span data-calls-is="no">{{ include('compete/_calls_says.html.twig', {shown: false, broadcast: broadcast_line ?? false, line: true}, with_context = false) }}</span>
+        </p>
+        <button type="button" class="compete-todo__quiet" data-calls-is="yes" data-calls-act="no" hidden><span data-calls-team="0">{{ 'compete.calls.hide'|trans }}</span><span data-calls-team="1" hidden>{{ 'compete.calls.hide_team'|trans }}</span></button>
+        <button type="button" class="compete-todo__quiet" data-calls-is="no" data-calls-act="open">{{ 'compete.calls.show'|trans }}</button>
+    </div>
+    <div class="compete-todo__body compete-calls__question" data-calls-part="question" hidden>
+        <p class="compete-todo__label">{{ 'compete.calls.question'|trans }}</p>
+        {{ include('compete/_calls_question.html.twig', {act: 'data-calls-act', prefix: ''}, with_context = false) }}
+    </div>
+    <p class="compete-todo__problem" data-calls-part="problem" role="alert" hidden>{{ 'online_timelapse.switch.failed'|trans }}</p>
+</section>

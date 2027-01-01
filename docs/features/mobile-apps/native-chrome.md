@@ -627,6 +627,10 @@ asks too, with the page's own window - one question everywhere, no texts in the 
 - **A sheet and a full-screen page ask too** (iPhone and iPad, from 1.6.0): their first page has no Back, only the ✕, which closed
   it without asking. While `held`, the ✕ asks the same question, and a sheet pulled down springs back and asks. With a card open
   over the page both close that card first, as Back does. Android asked there already: its ← and system Back go the same way.
+  **So no more pages that can lose something become a sheet or open over the whole screen on the iPhone for an app without this**
+  (1.5.0 and older, #2525): there they stay ordinary pages, where Back asks. The server has one list for every iPhone app
+  (`/native/path-configuration/ios_v1.json`), and it counts over the list an app brings along: a rule for 1.6.0 and newer needs a
+  way of its own to them, never a line in that list while older ones are in use.
 - **Never a dead Back**: the page says `asked` at once. Without it the shell leaves after a second (the page's process ended,
   it hangs); a new visit or an error screen releases Back on Android at once. A question nobody answered never stays
   waiting (`giveUp`), else it would swallow every later Back.

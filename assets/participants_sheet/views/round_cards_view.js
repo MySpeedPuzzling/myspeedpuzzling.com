@@ -23,7 +23,9 @@ import {
     feedback,
     flagHtml,
     keepOrder,
+    keeperOf,
     nameCollator,
+    paidBadgeHtml,
     personOptions,
     qualifiedCount,
     RoundDialog,
@@ -46,6 +48,7 @@ import { divisionItems, shownDivision } from '../round/round_divisions.js';
 import { answerWish, onWishMouseDown, wishesHtml } from '../round/team_wishes.js';
 import { openTogether, togetherHtml } from '../round/put_together_window.js';
 import { moreIcon } from '../../more_icon.js';
+import { freePlaces } from '../whole_teams.js';
 import { iconHtml } from '../sheet_icon.js';
 import { PeopleOffer, openCopyPeople, otherTeamRounds } from '../round/copy_people.js';
 import { divisionMarkerKey, divisionOf, divisionTarget, usesDivisions } from '../sheet_divisions.js';
@@ -215,6 +218,12 @@ export class RoundCardsView {
             const problems = this.model.problems(this.roundId);
             parts.push(this.core.tc(round.category === 'duo' ? 'tab_count_pairs' : 'tab_count_teams', this.model.teamsOf(this.roundId).length));
 
+            const free = freePlaces(this.model, this.roundId);
+
+            if (free > 0) {
+                parts.push(this.tc('whole_free', free));
+            }
+
             if (problems.incomplete > 0) {
                 parts.push(`⚠ ${this.tc(round.category === 'duo' ? 'filter_incomplete_pair' : 'filter_incomplete_team', problems.incomplete)}`);
             }
@@ -359,6 +368,14 @@ export class RoundCardsView {
         this.perform(setDivision(this.model, this.roundId, target, choice.value, { ...this.options(), from: seen }), this.t('division_set', { division: choice.label }), anchor);
     }
 
+    /** A pair or team registered as a whole: who looks after it, its free places, that it is paid */
+    keeperLine(teamId) {
+        const { sentence, paid, free } = keeperOf(this.model, teamId, this.texts);
+        const facts = [sentence, free].filter(Boolean).join(' · ');
+
+        return facts || paid ? `<p class="sheet-card-keeper small mb-2">${escapeHtml(facts)}${paid ? ` ${paidBadgeHtml(paid)}` : ''}</p>` : '';
+    }
+
     teamHtml(teamId, ranks) {
         const team = this.model.team(teamId);
         const size = sizeInfo(this.model, teamId, this.texts);
@@ -378,6 +395,7 @@ export class RoundCardsView {
                 <button type="button" class="sheet-card-menu" data-key="menu:${escapeHtml(teamId)}" data-action="menu" data-team="${escapeHtml(teamId)}" aria-haspopup="dialog" aria-label="${escapeHtml(this.t('row_actions_label', { team: title }))}"><i class="bi ${moreIcon()}" aria-hidden="true"></i></button>
             </div>
             <p class="sheet-card-size small mb-2${size.warn ? ' sheet-attention' : ' sheet-muted'}">${size.warn ? '<i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ' : ''}${escapeHtml([size.text, size.sameAs].filter(Boolean).join(' · '))}</p>
+            ${this.keeperLine(teamId)}
             ${this.divisionLine(teamId)}
             ${members.length > 0 ? `<ul class="sheet-member-chips list-unstyled">${chips}</ul>` : ''}
             <button type="button" class="btn btn-outline-secondary sheet-cards-button" data-key="add:${escapeHtml(teamId)}" data-action="add-member" data-team="${escapeHtml(teamId)}">${iconHtml('plus')} ${escapeHtml(this.tk('add_member'))}</button>

@@ -130,7 +130,7 @@ final class StopwatchOwnPacePagesTest extends WebTestCase
         self::assertSame(['You still puzzling', 'Aunt Zoe no phone done', PlayerFixture::PLAYER_REGULAR_NAME . ' still puzzling'], $this->lines($window));
         self::assertStringNotContainsString('29:59', (string) $browser->getResponse()->getContent());
         self::assertCount(0, $window->filter('[data-controller="stopwatch-person-done"]'), 'only the owner stops her');
-        self::assertCount(1, $window->filter('form[action*="/stopwatch-leave/"]'));
+        self::assertSame(['replace'], $window->filter('form[action*="/stopwatch-leave/"]')->extract(['data-turbo-action']), 'Back does not show the same clock again');
         $browser->request('GET', $party);
         self::assertResponseRedirects('/en/stopwatch/' . $id);
 

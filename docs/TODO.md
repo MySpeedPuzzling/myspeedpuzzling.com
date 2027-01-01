@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Lists that say nothing when they do not load (`docs/design-system/loading.md` "A list that becomes another one", 2027-01-01)
+
+- [ ] The same words still to come: `series_edition_preview`, `report_duplicate_form`, `same_box` (the rows of the choice before stay), `messaging` (older messages), `league_places` (the season)
+- [ ] Somebody whose sign-in expired: an answer that led to the sign-in page offers "Sign in" instead of "Try again", which cannot help them - in every loading place together (`loading_place`, `frame_lost`, `askForPart()`)
+
 ## The card of a round on the lock screen (`docs/features/mobile-apps/lock-screen.md` "A round", 2026-12-31)
 
 - [ ] On a real iPhone and a real Android phone, against APNs and FCM themselves, before `LIVE_CARD_PUSHES=1`: what the phone does with a start when
@@ -24,6 +29,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Without a signal the apps show their own "no connection" screen instead of the page: they run no service worker
 - [ ] Before `everybody`, on the sandbox: the page without a signal on a real iPhone and Android phone (open, play, reload, play on)
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
+
+## One person registers the whole team, the organiser's side (`docs/features/competitions-management/registration.md`, 2027-01-01)
+
+- [ ] The question about a waiting team names its people with "and" before the last one, by the language ("with Mia Frost and Noa Birch")
+- [ ] After 28 February 2027: on a phone, in the form without an account, the organiser's own questions lie 5 px over the line under the
+  rounds (`templates/guest_registration/form.html.twig`). The card of a pair or team has its room already (`.gr-team`)
+- [ ] Check-in: is "Show QR" still needed once somebody is here? In German at 320 px it breaks beside "Undo"
+- [ ] Check-in with large letters: the round's name is cut in its field; in a round without the setting a name breaks beside "Undo"
 
 ## Reminders of rounds and events (`docs/features/event-reminders.md`, 2026-12-30)
 
@@ -105,6 +118,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Hardening: the web containers run as root with Docker's default capabilities - a user of their own, `cap_drop`
 - [ ] Hardening: npm, git and other build tools are in the production image (most findings with a fix are in npm's packages)
 - [ ] Hardening: a Content Security Policy (none on the home page)
+- [ ] `sentry-cli` in the image (pinned 4.8.0) prints a warning about its v3 syntax at every call, so in every cron run wrapped in
+  `sentry-cli monitors run`: take over the v4 syntax in the crontabs (https://cli.sentry.dev/migrating-from-v3/ is what it points to)
 
 ## Online rounds without the box picture (`docs/features/online-competitions/venue-parts.md` §7 "A round without the box picture", 2026-12-29)
 
@@ -124,11 +139,18 @@ that would otherwise be forgotten. Newest section on top.
   cover comes only when there is no `result_photo` row, but those rows hold photos 2-5). To see it: a result with a cover and one
   more photo, both shown to others, then Home → Photos - only the second one is there
 
+## Online rounds with a camera only for the photos (`docs/features/online-competitions/venue-parts.md` §3 "As built: hosts are heard in every round", 2026-12-31)
+
+- [ ] After 31 January 2027: an own camera and microphone in the Lounge, and coming on the stage, in a round with Live video off - only
+  once the round is over for that person. Today its Lounge is a chat and its people only hear and see the hosts.
+- [ ] "Watch live" on the event page still asks `hasHall()` (`GetEditionRounds.online_video`), though the Stage of such a round can be
+  watched.
+
 ## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
 
-- [ ] The round that shows cameras while people puzzle (`settings.callsWhilePuzzling`): ask again whoever agreed before it was on, before the
-  start and never in the middle of a run. Whoever has not agreed to the wide sentence keeps the old agreement, and their camera is
-  not shown to other puzzlers (decided 2026-12-29)
+- [ ] Letters at 200 % on a phone: in German "Ausblenden" of the live results leaves the screen on the right
+- [ ] Letters at 200 % on a phone: the words of Get ready stand in a very narrow column beside the tick - under it they would have
+  the card's whole width
 - [ ] The hosts see who said "I hear it" and who said "I hear nothing" (today the answer stays on the device)
 - [ ] On a computer the dashed frame of Get ready stands around the whole camera column, not around the picture in it
 - [ ] A phone held sideways while puzzling: the own camera's picture stands in the middle of the whole page's height (`.compete-camera` stretches beside the panels under Finished), so most of what is on the screen is black - keep it as high as the screen (seen in the walk of #2104)
@@ -183,6 +205,10 @@ that would otherwise be forgotten. Newest section on top.
   event wizard's `?draft=` (`creation-wizard.md` "Back after the first step") fits it, its form carries a `draftId` already
 - [ ] Android, Add tab: "Add puzzle" on a collection's page opens the plain first form and forgets the collection - Android's rule for the
   add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
+- [ ] The whole site: who signed in on the way to a page and goes Back comes to `/login`, which sends a signed-in person on to their profile
+  instead of the page before it
+- [ ] The code of a shared stopwatch, opened again by who has joined (`joined_already.html.twig`): once both phones have shown that Back
+  leaves after "Join", see whether the second scan may lead straight to the stopwatch again (`docs/features/stopwatch.md`)
 
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 
@@ -198,7 +224,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
-- [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
+- [ ] The stopwatch (`assets/stopwatch_text_zoom.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] On the iPad (not on the iPhone) a line height with a unit stays while its words grow (`--line-letters`). Done for the lists of times, the
   forecast, the month card on Home, the notifications, the names under "Popular" on `/puzzle`, the medal in the profile's standing, the
@@ -214,7 +240,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: that rule on the pages of online events too, and `.messages-number-exact` goes (`_own-icons.scss`,
   `messaging/_unread_badge.html.twig`): until then they show the number of messages from 100 on as it is, not "99+"
 - [ ] Very long words break without a hyphen with large letters (`hyphens: auto` with the right `lang`, if it is cheap). First the names of rounds
-  on "Choose your rounds": "Mannschaftswettbewer / b" at 390 px from 130 % on. Then a puzzle's name on the comparison's cards at 200 %
+  on "Choose your rounds": "Mannschaftswettbewer / b" at 390 px from 130 % on. Then a puzzle's name on the comparison's cards
+  and in its wide table at 200 %: "Schmetterli / ngswiese", "Weihnachts / marktzaube / r" at 390 px. In every language, not only in German
 - [ ] "Choose your rounds" in the apps: the tick (`.rr-tick`) stays 22 px while the letters double. It could grow a little with them, as in a
   browser; the whole row stays the place to tap
 - [ ] After 28 February 2027: with `--roomy` on the months of every event the month head, the round's words and the bar with "Save" get
@@ -261,6 +288,12 @@ that would otherwise be forgotten. Newest section on top.
       the name goes to a second line (`.offer-top` in `assets/styles/_offer-card.scss`).
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
+- [ ] A league's own pages (`.lg-grid`, `.lg-week-ranking` in `_league.scss`): the pinned column of names keeps its width in the apps while the
+      letters grow, and a name ends after two lines. Read in the styles, not looked at yet. The embed stays as it is
+- [ ] A filter's line in its sheet at 200 % letters: the value "Alle" is cut to "Al…", and at 320 px or with a browser's own large letters the
+      arrow leaves the card on the right. The value goes under the line's name, left and whole, the arrow stays at the right end (`filters/_part.html.twig`)
+- [ ] "Choose your rounds" at 200 % letters: the card with "Save" takes about a quarter of the screen. While nothing is changed yet, the sentence
+      alone without the pale button gives more room, but nothing may jump under the finger at the first tick
 - [ ] The wide table of results (from 992 px, `_result-row.scss`) needs a layout of its own for large letters, for example the phone's rows.
       Until then an iPad lying down at 200 %: the number of comments touches the date, a player's comments' sign lies on the place ("#10")
       and long names of people and puzzles are cut there from 115 %. On an iPad standing up at 200 % PPM touches the day by 5 px
@@ -287,6 +320,8 @@ that would otherwise be forgotten. Newest section on top.
 ## The website's bar on a phone (`docs/design-system/phone-bar.md`, 2026-12-28)
 - [ ] `PHONE_BAR_WEB` to `everybody`, a few weeks later the switch and the old header below 576 px go
 - [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet
+- [ ] The website's page enlarged to 250 % and more in the browser: the bar keeps its full height, half of it empty. Its height, the page's room
+  above it (`--page-bar`, `--page-end`, `_critical.html.twig`) and the marks would have to shrink together, every place still 44 px high on the glass
 
 ## Me after iOS ended the pages (`docs/features/mobile-apps/native-chrome.md` "Me always opens the menu", 2026-12-28)
 
@@ -3342,9 +3377,9 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 - [x] Whether the organisers get a line in the bell or an e-mail when somebody is asked for on a free place ("Add"): neither, the number stands on the event's Overview and on the round's tab
 - [x] "Put together" for pairs and teams from the names people gave
-- [x] One person registers the whole pair or team: the data, the rules, the counts, the payment of the team (no page offers the setting yet)
+- [x] One person registers the whole pair or team: the data, the rules, the counts, the payment of the team
 - [x] One person registers the whole pair or team: the captain's pages (the form with and without an account, a link for each teammate, leaving, handing the team over)
-- [ ] One person registers the whole pair or team: the organiser's side (the setting, the sheet's words with the two questions - whose the team's payment is when its last person is taken out, the whole team or only its captain when a waiting one is put in -, e-mails, both APIs, the organiser guide)
+- [x] One person registers the whole pair or team: the organiser's side (the setting, the round's page, the check-in, the sheet with its questions, the export, the organiser guide)
 - [x] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
 - [x] In the sheet's column whom somebody wants to puzzle with is empty once they are in the pair or team of that round; on "Your registration" it may stay
 - [x] The dashed frame of "Use “Sar” as written" is hardly visible: the grey of the field's frame
@@ -3372,7 +3407,7 @@ The rest:
 - [x] Whoever is in a pair or team sees it on "Your registration" and changes its name
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser
-- [ ] One person registers the whole pair or team at once (the captain), with names still to be filled in
+- [x] One person registers the whole pair or team at once (the captain), with names still to be filled in
 - [x] "Your registration" is linked at every event that manages registration
 - [ ] After 28 February 2027: also at online events that ask no questions of their own - `RegistrationPageIsLinked` goes, with its four uses (one is the bell's line about somebody who left a pair or team) and the "online" cases of `testWhereTheCardYourEventsAndTheMailLeadToThePage`
 - [x] Somebody leaves a pair or team: the others read it in the bell, and the personal link shows the pair or team

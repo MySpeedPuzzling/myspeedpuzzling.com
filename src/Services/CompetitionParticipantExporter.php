@@ -8,13 +8,16 @@ use Doctrine\DBAL\Connection;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipantsForManagement;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
 use SpeedPuzzling\Web\Query\GetRegistrationPhones;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\ManageableCompetitionParticipant;
 use SpeedPuzzling\Web\Results\PersonsRounds;
+use SpeedPuzzling\Web\Results\RoundRegistrant;
 use SpeedPuzzling\Web\Value\RegistrationAnswerState;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -49,6 +52,12 @@ readonly final class CompetitionParticipantExporter
      */
     public const array REGISTRATION_HEADERS = ['registration_status', 'paid_at', 'checked_in_at'];
 
+    /**
+     * "registered team: <round>", only for a round where one person registers the whole pair or team: who looks after it, its
+     * free places, and who is written down while it waits - never read back
+     */
+    public const string WHOLE_TEAM_COLUMN_PREFIX = 'registered team:';
+
     /** Last, only where the registration asks for a phone number or somebody has one (registration.md "Phone number") - never read back */
     public const string PHONE_HEADER = 'phone';
 
@@ -75,6 +84,7 @@ readonly final class CompetitionParticipantExporter
         private GetCompetitionRoundsForManagement $getRounds,
         private Connection $database,
         private CompetitionRepository $competitionRepository,
+        private CompetitionRoundRepository $roundRepository,
         private GetRoundRegistrations $getRoundRegistrations,
         private GetRegistrationPhones $getRegistrationPhones,
         private RegistrationAnswersForOrganisers $registrationAnswers,
@@ -131,6 +141,16 @@ readonly final class CompetitionParticipantExporter
 
         if ($registrationTimezone !== null) {
             $headers = [...$headers, ...self::REGISTRATION_HEADERS];
+        }
+
+        $wholeTeamRoundIds = $peoplesRounds !== null ? array_map(
+            static fn (CompetitionRound $round): string => $round->id->toString(),
+            $this->roundRepository->registeringWholeTeams($competition),
+        ) : [];
+        $wholeTeamRounds = array_intersect_key($teamRounds, array_flip($wholeTeamRoundIds));
+
+        foreach ($wholeTeamRounds as $roundName) {
+            $headers[] = self::WHOLE_TEAM_COLUMN_PREFIX . ' ' . $roundName;
         }
 
         $phones = $this->getRegistrationPhones->areShownAt($competitionId) ? $this->getRegistrationPhones->ofCompetition($competitionId) : null;
@@ -210,6 +230,10 @@ readonly final class CompetitionParticipantExporter
                 $values[] = $participant->checkedInAt !== null ? RoundTimezone::toLocal($participant->checkedInAt, $registrationTimezone)->format('Y-m-d H:i') : null;
             }
 
+            foreach (array_keys($wholeTeamRounds) as $roundId) {
+                $values[] = self::wholeTeam(($peoplesRounds[$participant->participantId] ?? null)->rounds[$roundId] ?? null);
+            }
+
             if ($phones !== null) {
                 $values[] = $phones[$participant->participantId] ?? null;
             }
@@ -241,6 +265,24 @@ readonly final class CompetitionParticipantExporter
         }
 
         return $this->writeToString($spreadsheet);
+    }
+
+    /** In the row of whoever looks after it */
+    private static function wholeTeam(null|RoundRegistrant $place): null|string
+    {
+        $team = $place?->team;
+
+        if ($place === null || $team === null || $team->isLedBy($place->participantId) === false) {
+            return null;
+        }
+
+        if ($place->isWaiting()) {
+            return $team->teammates !== [] ? 'waits with ' . implode(', ', $team->teammates) : 'waits';
+        }
+
+        $free = max(0, $team->places - $team->people);
+
+        return 'looks after it' . ($free > 0 ? sprintf(', %d of %d places free', $free, $team->places) : '');
     }
 
     public function downloadTemplate(): string

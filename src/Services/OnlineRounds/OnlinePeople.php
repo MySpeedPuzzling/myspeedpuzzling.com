@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Query\GetPlayerRatingRanking;
 use SpeedPuzzling\Web\Query\GetXpProfile;
+use SpeedPuzzling\Web\Query\OnlineCallsAnswers;
 use SpeedPuzzling\Web\Query\GetPublicParticipantNames;
 use SpeedPuzzling\Web\Query\OfficialEntrantsView;
 use SpeedPuzzling\Web\Query\GetLoungeMessages;
@@ -23,6 +24,7 @@ use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
+use SpeedPuzzling\Web\Value\OnlineCallsWhilePuzzling;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Service\ResetInterface;
@@ -70,7 +72,7 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
  * @phpstan-import-type OnlineDirectory from GetOnlinePeople
- * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, following: bool, card: bool, boardOnly?: true, loungeOnly?: true, strip?: true, stripStays?: true, cameraConnection?: null|string}
+ * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, following: bool, card: bool, boardOnly?: true, loungeOnly?: true, strip?: true, stripStays?: true, whilePuzzling?: true, cameraConnection?: null|string}
  * @phpstan-type OnlineCard array{id: string, name: string, country: null|string, avatar: null|string, profileUrl: string, level: null|int, rating: null|array{pieces: int, rating: int, rank: int, total: int}}
  * @phpstan-type OnlineHost array{video: string, name: null|string}
  * @phpstan-type OnlinePeopleAnswer array{people: list<OnlinePerson>, hosts: list<OnlineHost>}
@@ -206,10 +208,14 @@ final class OnlinePeople implements ResetInterface
      * `camerasAfterRound` (only when it is so): the link's round is without the box picture and not over, so the page has nobody's
      * table to show yet and says why (LoungeAccess::roundsKeepingCameras())
      *
+     * `callsAnswered`, `callsShown` (only in a round that shows cameras while people puzzle): whether this person, or their pair
+     * or team, answered the question, and whether other puzzlers see them while they puzzle. Not why: a yes that does not count
+     * because a team mate withdrew looks like that, and nobody is told who
+     *
      * `asOfMs`: as of when the strip's people are true - the oldest of what they are worked out from, the cached directory
      * and the boards that say who is done (ApiPeopleController sends it as the answer's age)
      *
-     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string, cameraHostsOnly: null|string, camerasAfterRound?: true, stripChangesAtMs: null|int, asOfMs: int}
+     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string, cameraHostsOnly: null|string, camerasAfterRound?: true, callsAnswered?: bool, callsShown?: bool, stripChangesAtMs: null|int, asOfMs: int}
      */
     public function forParticipant(OnlineAccessContext $access): array
     {
@@ -229,7 +235,7 @@ final class OnlinePeople implements ResetInterface
         ['met' => $met, 'loungeCameras' => $loungeCameras, 'heard' => $heard] = $this->metBy($self, $access, [...$relations['blocked'], ...$relations['blockers']]);
         $day = $access->round === null ? null : $this->loungeDays->ofRound($access->round);
         $cameraOff = $this->cameraStaysOffAmong($access, $self, $day);
-        ['people' => $strip, 'changesAtMs' => $stripChangesAtMs, 'boardsAsOfMs' => $boardsAsOfMs] = $this->stripPeopleOf($self, $access);
+        ['people' => $strip, 'whilePuzzling' => $whilePuzzling, 'changesAtMs' => $stripChangesAtMs, 'boardsAsOfMs' => $boardsAsOfMs] = $this->stripPeopleOf($self, $access);
         $onTheBoard = $this->onTheBoardOf($access);
         $inTheLounge = $this->inTheLoungeOf($access, $day);
         $people = [];
@@ -250,6 +256,10 @@ final class OnlinePeople implements ResetInterface
                     continue;
                 }
 
+                if (isset($whilePuzzling[$person['id']])) {
+                    $person['whilePuzzling'] = true;
+                }
+
                 // Only for whom the lounge shows this viewer: every other camera has no connection to go by
                 $people[] = array_key_exists($person['id'], $loungeCameras) ? [...$person, 'cameraConnection' => $loungeCameras[$person['id']]] : $person;
             } elseif (isset($onTheBoard[$person['id']])) {
@@ -267,8 +277,32 @@ final class OnlinePeople implements ResetInterface
             'self' => $self,
             'cameraHostsOnly' => $this->loungeAccess->cameraStaysOffFor($access->participant),
             ...($this->camerasWaitForTheEnd($access, $day) ? ['camerasAfterRound' => true] : []),
+            ...$this->ownAnswerAboutCalls($access, $self),
             'stripChangesAtMs' => $stripChangesAtMs,
             'asOfMs' => min($directoryAsOfMs, $boardsAsOfMs ?? $directoryAsOfMs),
+        ];
+    }
+
+    private static function showsCalls(OnlineAccessContext $access): bool
+    {
+        return $access->onlineRound !== null && $access->onlineRound->callsWhilePuzzling !== OnlineCallsWhilePuzzling::Nobody;
+    }
+
+    /**
+     * @return array{}|array{callsAnswered: bool, callsShown: bool}
+     */
+    private function ownAnswerAboutCalls(OnlineAccessContext $access, string $self): array
+    {
+        if ($access->round === null || !self::showsCalls($access)) {
+            return [];
+        }
+
+        $roundId = strtolower($access->round->id->toString());
+        $own = array_find($this->directory->of($access->competition->id->toString())['people'], static fn (array $row): bool => $row['id'] === $self);
+
+        return [
+            'callsAnswered' => isset($own['calls'][$roundId]),
+            'callsShown' => $own !== null && OnlineCallsAnswers::isShown($own, $roundId),
         ];
     }
 
@@ -464,14 +498,18 @@ final class OnlinePeople implements ResetInterface
      * The strip fails closed on the page (people.js onStrip()): when no newer answer comes, only whoever is marked true here
      * stays - the own pair or team and whoever solves the link's own round now; anybody else may have started another round.
      *
-     * @return array{people: array<string, bool>, changesAtMs: null|int, boardsAsOfMs: null|int} participant id => stays on an old answer
+     * `whilePuzzling`: of them, whose camera the page may also show while the viewer puzzles - only in a round with the
+     * setting (`callsWhilePuzzling`): the own pair or team, and who agreed to it (OnlineCallsAnswers). Who did not agree is
+     * also off the strip while they puzzle themselves: only the hosts see them then, as the page told them.
+     *
+     * @return array{people: array<string, bool>, whilePuzzling: array<string, true>, changesAtMs: null|int, boardsAsOfMs: null|int} participant id => stays on an old answer
      */
     private function stripPeopleOf(string $self, OnlineAccessContext $access): array
     {
         $round = $access->round;
 
         if ($round === null) {
-            return ['people' => [], 'changesAtMs' => null, 'boardsAsOfMs' => null];
+            return ['people' => [], 'whilePuzzling' => [], 'changesAtMs' => null, 'boardsAsOfMs' => null];
         }
 
         $roundId = strtolower($round->id->toString());
@@ -485,6 +523,8 @@ final class OnlinePeople implements ResetInterface
         }
 
         $seeEachOther = $access->onlineRound?->participantsSeeEachOther === true;
+        $showsCalls = self::showsCalls($access);
+        $shown = [];
         $strip = [];
         $others = [];
 
@@ -495,8 +535,16 @@ final class OnlinePeople implements ResetInterface
 
             if ($ownTeam !== null && ($row['teams'][$roundId] ?? null) === $ownTeam) {
                 $strip[$row['id']] = true;
+
+                if ($showsCalls) {
+                    $shown[$row['id']] = true;
+                }
             } elseif ($seeEachOther && in_array($roundId, $row['rounds'], true)) {
                 $others[] = $row['id'];
+
+                if ($showsCalls && OnlineCallsAnswers::isShown($row, $roundId)) {
+                    $shown[$row['id']] = true;
+                }
             }
         }
 
@@ -518,12 +566,17 @@ final class OnlinePeople implements ResetInterface
         foreach ($others as $id) {
             $solvesThisRound = in_array($roundId, $solving[$id] ?? [], true);
 
+            // Everybody of such a round is asked: who did not agree is seen by the hosts only while they puzzle
+            if ($solvesThisRound && $showsCalls && !isset($shown[$id])) {
+                continue;
+            }
+
             if ($solvesThisRound || !isset($solving[$id])) {
                 $strip[$id] = $solvesThisRound;
             }
         }
 
-        return ['people' => $strip, 'changesAtMs' => $day === null ? null : $this->loungeAccess->nextChangeAt($day), 'boardsAsOfMs' => $boardsAsOfMs];
+        return ['people' => $strip, 'whilePuzzling' => array_intersect_key($shown, $strip), 'changesAtMs' => $day === null ? null : $this->loungeAccess->nextChangeAt($day), 'boardsAsOfMs' => $boardsAsOfMs];
     }
 
     /**

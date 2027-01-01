@@ -1,0 +1,7 @@
+<turbo-frame id="modal-frame">
+    <div class="modal-header">
+        <h2 class="modal-title h5">{{ ('whole_team.manage.put.title.' ~ round.category.value)|trans({'%name%': person.name}) }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+    <div class="modal-body">{{ include('event_manage/_put_into_team_form.html.twig', {in_window: true}) }}</div>
+</turbo-frame>

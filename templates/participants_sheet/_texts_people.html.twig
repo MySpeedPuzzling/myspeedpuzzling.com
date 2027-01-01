@@ -416,4 +416,15 @@
     invite_skipped_said_no: browser_translation('participant_claim_invitation.sheet.skipped_count.said_no'),
     invite_skip_invited_recently: 'participant_claim_invitation.sheet.skip.invited_recently'|trans,
     invite_skipped_invited_recently: browser_translation('participant_claim_invitation.sheet.skipped_count.invited_recently')
-}|json_encode|raw -}}
+}|merge(state is defined and state.rounds|filter(round => round.registersWholeTeams ?? false)|length > 0 ? {
+    changed_name: 'whole_team.sheet.changed_name'|trans,
+    changed_title: 'whole_team.sheet.changed_title'|trans,
+    changed_help: 'whole_team.sheet.changed_help'|trans,
+    changed_count: browser_translation('whole_team.sheet.changed_count'),
+    changed_team_name_duo: 'registration_question.pair.name'|trans,
+    changed_team_name_team: 'registration_question.team.name'|trans,
+    counter_whole_capacity_duo: 'whole_team.sheet.counter_capacity.duo'|trans,
+    counter_whole_duo: browser_translation('whole_team.sheet.counter.duo'),
+    counter_whole_capacity_team: 'whole_team.sheet.counter_capacity.team'|trans,
+    counter_whole_team: browser_translation('whole_team.sheet.counter.team'),
+} : {})|json_encode|raw -}}

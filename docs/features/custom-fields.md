@@ -247,6 +247,7 @@ lose anything typed.
 - Closing it (Done, ×, Esc, the backdrop) after a form in it was submitted fetches `my_fields_add_form_block` (`AddFormMyFieldsBlockController`: the
   block alone, empty inputs, never a value, `no-store`, clears the session's "has none" memo) and swaps it into the
   form; what was typed into the old inputs is put back by input name (a choice taken off the list is not).
+- "Edit field" is over something saved: ×, Esc, the backdrop, Cancel and the apps' Back ask "Leave without saving?" once it is changed.
 - What was typed into "Make your own field" and not added yet stands there again whenever the panel shows that form: after
   Done, × or Esc, after adding a ready-made field or moving one. Kept in the page only (`data-own-fields-add` marks the
   form), gone once the field is added or the page is left; no question window asks about it.

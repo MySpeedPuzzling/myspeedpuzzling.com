@@ -194,7 +194,8 @@ A form that starts empty keeps its words quietly (`assets/kept_words.js`) and as
 saved asks "Leave without saving?" (`_leave_question.html.twig`, `leave_question_controller.js`): editing a result, a hidden result,
 an offer, the offers' settings, an artist's page, the rounds of a registration (with and without an account; the first choice asks
 nothing), the answers to an organiser's own questions, a question, answer or tip about a puzzle, a feature request, the sheet of one
-result in My data. Edit profile asks the same with its own script. A form that sends instead of saving gives the window its own words,
+result in My data, the own fields' values of a result, an own field, a partner finder listing, a collection, a gallery. Edit profile
+asks the same with its own script. A form that sends instead of saving gives the window its own words,
 `window({title, text, stay, leave})`: "Leave without sending?" in "Suggest a change" of a puzzle and of a box.
 
 - "Keep editing" is the coral one, "Discard" white with red words. Back and a tap beside it keep editing. The same window in the
@@ -210,5 +211,12 @@ result in My data. Edit profile asks the same with its own script. A form that s
   `window(part: …)`). The way out of a registration has a question of its own and does not ask that. Leaving asks once for all parts.
 - **The guard goes around its own form alone** where other forms stand beside it: one of them sent in place ("Take it back", the report
   in the next tab) says nothing about what is typed in this one.
+- **A link that only puts something else into the form's place asks too** (Cancel that brings the result back into the window): no page is
+  left, so Turbo itself asks nobody.
+- **A window that is a `<dialog>`** (the add form's own fields) asks as well. Its × sends `msp:close-dialog` first and closes only when
+  nobody answers with `preventDefault()`; the apps' Back does the same (`open_overlays.js`). Escape is taken before the browser hears it: a
+  browser closes a `<dialog>` at the second Escape in a row, whatever `cancel` says.
+- **Short forms that start empty keep nothing and ask nothing**, on purpose: a duplicate report, a puzzle for the catalogue, "Only a
+  puzzle", the name of a teammate, a note for lending. A few short fields are typed again sooner than a question is read.
 - It stands over the form's window, which stays as it is under it. Closing the tab and a reload ask in the browser's own words.
 - What it does not catch: a second tap on the same tab of the apps, a push message, the app closed by the phone.

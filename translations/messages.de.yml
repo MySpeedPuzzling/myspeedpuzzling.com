@@ -6868,8 +6868,14 @@ whole_team:
         end_title: "Anmeldung von %team% beenden?"
         end_yes: "Ja, beenden"
         last:
-            duo: "%name% ist als Letztes in %team%. Das Paar endet damit, und seine Plätze werden frei."
-            team: "%name% ist als Letztes in %team%. Das Team endet damit, und seine Plätze werden frei."
+            duo: "%name% ist die letzte Person in %team%. Das Paar endet damit, und seine Plätze werden frei."
+            team: "%name% ist die letzte Person in %team%. Das Team endet damit, und seine Plätze werden frei."
+        last_unnamed:
+            duo: "%name% ist die letzte Person im Paar. Es endet damit, und seine Plätze werden frei."
+            team: "%name% ist die letzte Person im Team. Es endet damit, und seine Plätze werden frei."
+        captain_unnamed:
+            duo: "%name% kümmert sich um das Paar."
+            team: "%name% kümmert sich um das Team."
         all_go:
             duo: "In %team% bleibt niemand. Das Paar endet damit, und seine Plätze werden frei."
             team: "In %team% bleibt niemand. Das Team endet damit, und seine Plätze werden frei."

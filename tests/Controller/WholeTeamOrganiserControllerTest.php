@@ -357,6 +357,11 @@ final class WholeTeamOrganiserControllerTest extends WebTestCase
         // The server does what was said
         $this->sheet(SheetChange::place($captain, self::TEAMS, SheetChange::teamPlace($team), SheetChange::OUT));
         self::assertSame($asked['captain']['next'], $this->database()->fetchOne('SELECT captain_id FROM competition_team_registration WHERE team_id = ?', [$team]));
+
+        // Without a name it is "the team", never its own people's names
+        $this->sheet(SheetChange::renameTeam($team, 'Night Owls', null));
+        $text = $this->sheetSays(['captain' => [$out($alone)]])['questions']['captain']['text'] ?? [];
+        self::assertStringStartsWith($aloneName . ' looks after the team. ', $text[0] ?? '');
     }
 
     public function testANameChangedByTheCaptainIsAmongWhatChanged(): void

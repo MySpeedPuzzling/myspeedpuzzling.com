@@ -6950,6 +6950,12 @@ whole_team:
         last:
             duo: "%name% je tu poslední (%team%), takže dvojice končí a její místa budou volná."
             team: "%name% je tu poslední (%team%), takže tým končí a jeho místa budou volná."
+        last_unnamed:
+            duo: "%name% je ve dvojici poslední, takže dvojice končí a její místa budou volná."
+            team: "%name% je v týmu poslední, takže tým končí a jeho místa budou volná."
+        captain_unnamed:
+            duo: "O dvojici se stará %name%."
+            team: "O tým se stará %name%."
         all_go:
             duo: "Nikdo už nezbývá (%team%), takže dvojice končí a její místa budou volná."
             team: "Nikdo už nezbývá (%team%), takže tým končí a jeho místa budou volná."

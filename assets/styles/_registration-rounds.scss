@@ -428,7 +428,7 @@ html.native-keyboard-up .rr-bar-ground::before {
 
 // An event in person: where there is little room (the narrowest phones, large letters) the number has a line of its own, with
 // what it counts. "Spots", "pairs" and "teams" take the same room, so that the numbers stand under each other
-.rr-setting-months:has(.rr-setting--roomy) {
+.rr-setting-months--roomy {
     container: rr-rounds / inline-size;
 }
 

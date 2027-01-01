@@ -7441,6 +7441,12 @@ whole_team:
         last:
             duo: "%name% is the last one in %team%, so the pair ends and its places are free."
             team: "%name% is the last one in %team%, so the team ends and its places are free."
+        last_unnamed:
+            duo: "%name% is the last one in the pair, so it ends and its places are free."
+            team: "%name% is the last one in the team, so it ends and its places are free."
+        captain_unnamed:
+            duo: "%name% looks after the pair."
+            team: "%name% looks after the team."
         all_go:
             duo: "Nobody is left in %team%, so the pair ends and its places are free."
             team: "Nobody is left in %team%, so the team ends and its places are free."

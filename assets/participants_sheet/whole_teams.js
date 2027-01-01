@@ -178,16 +178,19 @@ function paymentWords(model, touched, t) {
 function sentences(model, touched, t, label) {
     const words = { name: touched.person?.name ?? '', team: label(touched.teamId), next: touched.next?.name ?? '', places: touched.places ?? 0 };
     const kind = model.round(touched.roundId).category;
+    // One without a name is called by its people, and "Kim is the last one in Kim" says nothing
+    const named = (model.team(touched.teamId)?.name ?? '') !== '';
+    const last = touched.people > 1 ? `whole_all_go_${kind}` : `whole_last_${kind}${named ? '' : '_unnamed'}`;
 
     switch (touched.kind) {
         case 'last':
-            return [t(touched.people > 1 ? `whole_all_go_${kind}` : `whole_last_${kind}`, words), ...paymentWords(model, touched, t)];
+            return [t(last, words), ...paymentWords(model, touched, t)];
         case 'rests':
-            return [t(touched.people > 1 ? `whole_all_go_${kind}` : `whole_last_${kind}`, words), t(`whole_paid_${kind}`), t(`whole_rests_${kind}`, words)];
+            return [t(last, words), t(`whole_paid_${kind}`), t(`whole_rests_${kind}`, words)];
         case 'dissolved':
             return paymentWords(model, touched, t);
         case 'captain':
-            return [t('whole_captain', words), t(touched.next === null ? 'whole_next_organisers' : 'whole_next', words), t(`whole_keeps${touched.paid ? '_paid' : ''}_${kind}`, words)];
+            return [t(named ? 'whole_captain' : `whole_captain_${kind}_unnamed`, words), t(touched.next === null ? 'whole_next_organisers' : 'whole_next', words), t(`whole_keeps${touched.paid ? '_paid' : ''}_${kind}`, words)];
         default:
             return [];
     }

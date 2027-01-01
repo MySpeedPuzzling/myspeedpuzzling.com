@@ -68,7 +68,7 @@
                     {% endif %}
                     {% set months = {} %}
                     {% for round in ahead %}{% set months = months|merge({(round.month): months[round.month]|default([])|merge([round])}) %}{% endfor %}
-                    <div class="rr-setting-months">
+                    <div class="rr-setting-months{{ competition.isOnline ? '' : ' rr-setting-months--roomy' }}">
                     {% for month, of_month in months %}
                     {# A long season shows its next two months; the numbers of a folded one are sent like the others #}
                     {% embed '_fold.html.twig' with {fold: {

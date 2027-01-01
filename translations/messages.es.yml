@@ -6871,6 +6871,12 @@ whole_team:
         last:
             duo: "%name% es la última persona en %team%, así que la pareja termina y sus plazas quedan libres."
             team: "%name% es la última persona en %team%, así que el equipo termina y sus plazas quedan libres."
+        last_unnamed:
+            duo: "%name% es la última persona de la pareja, así que la pareja termina y sus plazas quedan libres."
+            team: "%name% es la última persona del equipo, así que el equipo termina y sus plazas quedan libres."
+        captain_unnamed:
+            duo: "%name% se encarga de la pareja."
+            team: "%name% se encarga del equipo."
         all_go:
             duo: "No queda nadie en %team%, así que la pareja termina y sus plazas quedan libres."
             team: "No queda nadie en %team%, así que el equipo termina y sus plazas quedan libres."

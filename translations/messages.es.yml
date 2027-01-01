@@ -25931,7 +25931,11 @@ month_recap:
         title: "Tu %month% está listo"
         hide: "Ocultar esta tarjeta"
         hidden: "Oculta. Encontrarás el mes en las estadísticas cuando quieras."
-    from_statistics: "Crea imágenes de este mes para compartir"
+    share_month: "Compartir tu %month%"
+    # The card leaves Home once the month was shared: where the month stays
+    after:
+        stays: "Encontrarás el mes en las estadísticas cuando quieras."
+        done: "%done%. Encontrarás el mes en las estadísticas cuando quieras."
     off:
         text: "La tarjeta de tu mes ya no aparece, porque la ocultaste tres veces seguidas."
         again: "Mostrarla de nuevo"

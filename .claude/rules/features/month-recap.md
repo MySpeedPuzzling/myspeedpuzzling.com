@@ -49,7 +49,9 @@ Design of record: `docs/features/month-recap.md`. Free for everybody. The first 
 - Share and Save wait for the pictures the set draws (`usedBy()`), 8 s at most, never for the whole month. A picture that comes
   never rebuilds the panel while a field is focused; a field writes to the page it was made for (`this.writing`).
 - "My times" off takes every time away: a new statistic that is a time goes into `TIMES` in `carousel.js`.
-- The Twig functions run inside Home and Statistics: they catch everything, log and show nothing.
+- **The way back**: × and sharing end only the card. "Share your December" (`month_recap/_share_button.html.twig`, the card's words) stays in Statistics
+  and in the owner's activity calendar for every finished month with a solve, no last day; the message after sharing or saving says so.
+- The Twig functions run inside Home, Statistics and the calendar: they catch everything, log and show nothing.
 - `engine.js` is shared with the live picture editor: after a change there run `ResultPictureScriptTest` too.
 - The notice "Your December is ready" is off until a yes (`docs/features/quiet-notices.md`): × and sharing end it like the card. No e-mail about it without Jan's yes.
 - The foot of every page is the picture editor's (`signature()` in `engine.js`): the player's short address `/@code` only together with their name.

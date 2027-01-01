@@ -25924,7 +25924,11 @@ month_recap:
         title: "Votre mois est prêt : %month%"
         hide: "Masquer cette carte"
         hidden: "Masquée. Vous retrouvez ce mois à tout moment dans les statistiques."
-    from_statistics: "Faites de ce mois des images à partager"
+    share_month: "Partager votre mois : %month%"
+    # The card leaves Home once the month was shared: where the month stays
+    after:
+        stays: "Vous retrouvez ce mois à tout moment dans les statistiques."
+        done: "%done%. Vous retrouvez ce mois à tout moment dans les statistiques."
     off:
         text: "La carte de votre mois ne s’affiche plus, car vous l’avez masquée trois fois de suite."
         again: "L’afficher à nouveau"

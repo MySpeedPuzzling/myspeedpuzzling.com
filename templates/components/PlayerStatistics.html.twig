@@ -160,10 +160,10 @@
 
     {# The owner's finished month as pictures to share (docs/features/month-recap.md) - also where the card about it comes back #}
     {% if this.isOwner and period.kind == 'month' %}
-        {% set recap_month = month_recap_link(period.from) %}
-        {% if recap_month is not null %}
+        {% set recap = month_recap_link(period.from) %}
+        {% if recap is not null %}
             <div class="pstats-recap">
-                <a class="pstats-recap__link" href="{{ path('month_recap', {month: recap_month}) }}" data-testid="month-recap-link"><i class="bi bi-images" aria-hidden="true"></i>{{ 'month_recap.from_statistics'|trans }}</a>
+                {{ include('month_recap/_share_button.html.twig', {recap: recap}, with_context = false) }}
                 {% if month_recap_left_in_peace() %}
                     <form class="pstats-recap__off" method="post" action="{{ path('show_month_recap_cards_again') }}" data-testid="month-card-off">
                         {{ 'month_recap.off.text'|trans }}

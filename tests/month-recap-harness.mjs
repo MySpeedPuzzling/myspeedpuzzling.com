@@ -150,7 +150,7 @@ const texts = new Proxy({}, { get: () => undefined });
 const named = (keys) => Object.fromEntries(keys.map((key) => [key, key]));
 const counted = (word) => Array.from({ length: 10 }, (_, i) => `${word} ${i + 1}`);
 const TEXTS = {
-    ...named(['colour', 'name', 'times', 'surprise', 'statistics', 'pictures', 'choose', 'words', 'addTitle', 'addPage', 'earlier', 'later', 'remove', 'full', 'keepPage', 'keepOne', 'ready', 'loading', 'failed', 'downloaded', 'textCopied', 'close']),
+    ...named(['colour', 'name', 'times', 'surprise', 'statistics', 'pictures', 'choose', 'words', 'addTitle', 'addPage', 'earlier', 'later', 'remove', 'full', 'keepPage', 'keepOne', 'ready', 'loading', 'failed', 'downloaded', 'stays', 'textCopied', 'close']),
     sets: named(Object.keys(carousel.SETS)), looks: named(Object.keys(carousel.LOOKS)), flows: named(Object.keys(carousel.LOOKS)), colours: named(carousel.THEMES),
     pages: named(Object.keys(carousel.PAGES)), notes: {}, pageOf: '%page% of %pages%', statisticsHint: counted('hint'), fits: counted('fits'), share: counted('share'), save: counted('save'), saved: counted('saved'), denied: 'denied',
     picker: { one: 'one', many: 'many', mine: 'mine', covers: 'covers', use: counted('use') }, photo: { add: 'add', failed: 'photo failed' },

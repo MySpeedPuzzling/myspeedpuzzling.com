@@ -26199,7 +26199,11 @@ month_recap:
         title: "Your %month% is ready"
         hide: "Hide this card"
         hidden: "Hidden. You can find the month in Statistics any time."
-    from_statistics: "Make pictures of this month to share"
+    share_month: "Share your %month%"
+    # The card leaves Home once the month was shared: where the month stays
+    after:
+        stays: "You can find the month in Statistics any time."
+        done: "%done%. You can find the month in Statistics any time."
     off:
         text: "The card about your finished month stays away, because you hid it three times in a row."
         again: "Show it again"

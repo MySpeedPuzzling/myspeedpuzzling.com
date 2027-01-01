@@ -32,8 +32,8 @@
     photo: {add: 'result_picture.photo.add'|trans, failed: 'result_picture.photo.failed'|trans},
     share: (1..10)|map(count => 'month_recap.share'|trans({'%count%': count})),
     save: (1..10)|map(count => 'month_recap.save'|trans({'%count%': count})),
-    saved: (1..10)|map(count => 'month_recap.saved'|trans({'%count%': count})), denied: 'share_card.save_denied'|trans,
-    ready: 'month_recap.ready'|trans, loading: 'month_recap.loading'|trans, failed: 'share_card.action_failed'|trans, downloaded: 'result_picture.downloaded'|trans,
+    saved: (1..10)|map(count => 'month_recap.after.done'|trans({'%done%': 'month_recap.saved'|trans({'%count%': count})})), denied: 'share_card.save_denied'|trans,
+    ready: 'month_recap.ready'|trans, loading: 'month_recap.loading'|trans, failed: 'share_card.action_failed'|trans, downloaded: 'month_recap.after.done'|trans({'%done%': 'result_picture.downloaded'|trans}), stays: 'month_recap.after.stays'|trans,
     textCopied: 'result_picture.text_copied'|trans, close: 'forms.close'|trans,
 } %}
 

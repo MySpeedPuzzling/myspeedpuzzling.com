@@ -31,8 +31,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] With the largest letters "Finished, all pieces are in" takes four lines: less room at the button's sides
 - [ ] On an Android phone with gestures the empty strip under "Done" in "Time for each side" looks meant, not like a hole
 - [ ] Saving, in both apps: "Save" on the whole screen leads to the page of the game, the sign-in and back, and no signal at the finish
-- [ ] Signed in, the people one puzzles with are offered on both sides, as in "Who is solving with you?" on the stopwatch. Until then the other
-  side is a typed name, and no score "3 : 2" appears
+- [ ] Before `everybody`, on a real iPhone and Android phone: the people under a name, with the keyboard up
 - [ ] The page of a saved game: a quiet "Play again" with the same two names, and "In your solved puzzles" as a link to the result
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
 

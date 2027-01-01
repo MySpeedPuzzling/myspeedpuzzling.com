@@ -29,6 +29,8 @@ paths:
 - **The rules stand twice** (`game.js`, `PuzzleChessStanding`): a change goes into both and into `tests/puzzle-chess-games.json`, which both tests read.
 - `POST /api/puzzle-chess`: the same game again = the same answer, anything else under a known id = 409 without a word, 422 = never as it is.
 - A kept game is for who played it: nothing of it anywhere else (`PuzzleChessReadersCoverageTest`). A private or blocked person has no name and no id.
+- The people offered under a name (`puzzle_chess_people`) are the stopwatch's, by its service. The page never waits for them, and a hidden player's id is
+  never printed. An account is a field's `data-player-id`, gone with the first letter typed.
 - A block either way: a name instead of the account, in the game and in the result made of it. "Our games" comes in steps, its score from SQL.
 - Its pages say who sees a game: only what is surely true. Somebody without a name may be a private player (`KeptPuzzleChessGame::readers()`).
 - `AddPuzzleTracking` reads "," as two people and "#" as an account: typed names go through `AddChessPuzzleToSolvedHandler::othersAsInputs()`.

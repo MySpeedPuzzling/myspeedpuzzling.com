@@ -41,6 +41,7 @@ let focused = null;
 
 const { Application } = await import(stimulusUrl);
 const { default: PuzzleChessController } = await import('../assets/controllers/puzzle_chess_controller.js');
+const { default: PuzzleChessPeopleController } = await import('../assets/controllers/puzzle_chess_people_controller.js');
 let application = null;
 let signedIn = null;
 let withoutServer = false;
@@ -69,6 +70,7 @@ async function load() {
     application.handleError = (error) => { failures.push(error); };
     await application.start();
     application.register('puzzle-chess', PuzzleChessController);
+    application.register('puzzle-chess-people', PuzzleChessPeopleController);
     await clock.advance(20);
 }
 

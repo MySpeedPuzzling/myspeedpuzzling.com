@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use SpeedPuzzling\Web\Results\PersonToChoose;
+use SpeedPuzzling\Web\Services\StopwatchPeopleSuggestions;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
@@ -51,6 +53,7 @@ final class PuzzleChessTest extends WebTestCase
         self::assertSame(['/register?return=/en/puzzle-chess', '/login?return=/en/puzzle-chess'], $page->filter('[data-face="guest"] a')->each(static fn (Crawler $way): string => urldecode((string) $way->attr('href'))));
         self::assertCount(0, $page->filter('.puzzle-chess-setup a[href$="/games"]'));
         self::assertCount(0, $page->filter('.puzzle-chess[data-controller~="native-leave-guard"]'));
+        self::assertStringNotContainsString('puzzle-chess-people', $page->filter('.puzzle-chess')->outerHtml());
 
         $node = new ExecutableFinder()->find('node');
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
@@ -74,6 +77,47 @@ final class PuzzleChessTest extends WebTestCase
         self::assertIsArray($me);
         self::assertSame(PlayerFixture::PLAYER_REGULAR, $me['id']);
         self::assertSame($me['name'], $page->filter('#puzzle-chess-name-0')->attr('value'));
+    }
+
+    /**
+     * The people of "Who is solving with you?" under both names, by the same rules, on the real page and the real list
+     */
+    public function testThePeopleOnePuzzlesWithAreOfferedOnBothSides(): void
+    {
+        $browser = $this->browser('everybody', PlayerFixture::PLAYER_REGULAR);
+        $page = $browser->request('GET', '/en/puzzle-chess');
+        $list = $browser->request('GET', (string) $page->filter('[data-puzzle-chess-people-url-value]')->attr('data-puzzle-chess-people-url-value'));
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
+        $offered = self::getContainer()->get(StopwatchPeopleSuggestions::class)->forPlayer(PlayerFixture::PLAYER_REGULAR, [], [])->people;
+        $named = array_filter($offered, static fn (PersonToChoose $person): bool => $person->isHidden === false);
+        self::assertSame(
+            array_values(array_map(static fn (PersonToChoose $person): array => [$person->label, $person->playerId], $named)),
+            $list->filter('button')->each(static fn (Crawler $row): array => [$row->attr('data-name'), $row->attr('data-player-id')]),
+        );
+
+        $node = new ExecutableFinder()->find('node');
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+        $process = new Process([$node, __DIR__ . '/../puzzle-chess-people-harness.mjs'], input: json_encode(['page' => $page->filter('.puzzle-chess')->outerHtml(), 'me' => PlayerFixture::PLAYER_REGULAR], JSON_THROW_ON_ERROR), timeout: 60);
+        $process->mustRun();
+
+        /** @var array<string, string> $results */
+        $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertCount(7, $results);
+
+        foreach ($results as $scenario => $result) {
+            self::assertSame('ok', $result, $scenario);
+        }
+    }
+
+    public function testThePeopleAreForWhoeverIsSignedInAndOnlyWithTheSwitch(): void
+    {
+        $this->browser('everybody')->request('GET', '/en/puzzle-chess-people');
+        self::assertResponseRedirects();
+        $this->browser('admins', PlayerFixture::PLAYER_REGULAR)->request('GET', '/en/puzzle-chess-people');
+        self::assertResponseStatusCodeSame(404);
+        $this->browser('admins')->request('GET', '/en/puzzle-chess-people');
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testInTheAppsBackStopsTheClocksFirst(): void

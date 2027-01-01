@@ -468,6 +468,26 @@ final class PrivateProfileCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * Who is offered under the names of puzzle chess. The stopwatch offers her by the code alone; a game would need her id
+     */
+    public function testPuzzleChessOffersHerToTheFriendOnly(): void
+    {
+        $this->overrideFeatureFlagEnvValue('PUZZLE_CHESS', 'everybody');
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        PuzzleChessGameSeeding::withoutTheBlockOfThePrivatePlayer($database);
+
+        foreach ([PlayerFixture::PLAYER_REGULAR => false, self::FRIEND => true] as $reader => $isOffered) {
+            $database->executeStatement('UPDATE player SET favorite_players = ? WHERE id = ?', [json_encode([self::OWNER], JSON_THROW_ON_ERROR), $reader]);
+            TestingLogin::asPlayer($browser, $reader);
+            $browser->request('GET', '/en/puzzle-chess-people');
+            self::assertResponseIsSuccessful();
+            $list = (string) $browser->getResponse()->getContent();
+            self::assertSame([$isOffered, $isOffered], [str_contains($list, self::OWNER_NAME), str_contains($list, self::OWNER)], $reader);
+        }
+    }
+
     #[DataProvider('providePagesWhereFriendsSeeThePrivatePlayer')]
     public function testOnlyTheAllowedFriendSeesThePrivatePlayer(string $url, string $needle = self::OWNER_NAME): void
     {

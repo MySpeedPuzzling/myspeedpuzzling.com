@@ -175,6 +175,31 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * Who is offered under the names of puzzle chess: somebody of the favourites or of an earlier result, until they are blocked
+     */
+    public function testPuzzleChessDoesNotOfferTheBlockedPlayer(): void
+    {
+        $this->overrideFeatureFlagEnvValue('PUZZLE_CHESS', 'everybody');
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE player SET favorite_players = ? WHERE id = ?', [json_encode([self::BLOCKED], JSON_THROW_ON_ERROR), self::BLOCKER]);
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $isOffered = static function () use ($browser): bool {
+            $list = $browser->request('GET', '/en/puzzle-chess-people')->filter('ul');
+            self::assertResponseIsSuccessful();
+
+            return $list->count() > 0 && (str_contains($list->outerHtml(), self::BLOCKED_NAME) || str_contains($list->outerHtml(), self::BLOCKED));
+        };
+        self::assertTrue($isOffered());
+
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+        self::assertFalse($isOffered());
+    }
+
+    /**
      * "Your registration" (competitions-management/registration.md) names whom somebody plays with: their own pair or team
      * is whole, also with somebody they blocked. The event's page hides that person from them as ever
      */

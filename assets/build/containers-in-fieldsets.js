@@ -32,7 +32,7 @@ const containers = (css) => {
     return [...found.values()];
 };
 
-const isIn = (text, name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(text);
+const isIn = (text, name) => new RegExp(`(?:^|[^\\w-])${name}(?![\\w-])`).test(text);
 
 const find = (site, css) => {
     const templates = path.join(site, 'templates');

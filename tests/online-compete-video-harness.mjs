@@ -4347,6 +4347,38 @@ const scenarios = {
         assert.equal(page.applied.at(-1).hall, null);
     },
 
+    'the countdown: the phone that hears the hosts in the lobby stays in the video while the panels change - no second key, no voice cut off'() {
+        for (const [name, round] of [['the simple timer', simpleTimerState()], ['photos only', listeningState()]]) {
+            const page = videoPage();
+            const waiting = { ...pageInput(), state: round, screen: 'waiting', cameraTrack: null, cameraStatus: 'off' };
+            page.page.stage({ live: true, container: {}, cameras: ['h:ida'], voices: ['h:ida'] });
+            page.page.plan(waiting);
+            page.page.watchStage(true);
+            page.page.plan(waiting);
+            page.page.tick();
+            assert.equal(page.applied.at(-1).hall, 'camera');
+
+            // compete_controller.js render(): the video is planned and brought there before the panels hear of the new screen
+            page.page.plan({ ...waiting, screen: 'countdown' });
+            page.page.tick();
+            assert.equal(page.applied.at(-1).hall, 'camera', `${name}: still there in the frame of the change`);
+            page.page.stage({});
+            page.page.watchStage(false);
+            page.page.stage({ live: true, voices: ['h:ida'] });
+            page.page.plan({ ...waiting, screen: 'countdown' });
+            page.page.tick();
+            assert.equal(page.applied.at(-1).hall, 'camera');
+            assert.deepEqual([...new Set(page.applied.slice(-2).map(({ hall }) => hall))], ['camera'], name);
+
+            // Silenced in the lobby: nothing to keep
+            page.page.silenceHosts();
+            page.page.stage({ live: true, container: {}, voices: ['h:ida'] });
+            page.page.plan({ ...waiting, screen: 'countdown' });
+            page.page.tick();
+            assert.equal(page.applied.at(-1).hall, null, `${name}: silenced`);
+        }
+    },
+
     'the row is on the one device with the sound that holds the entry - not on the filming phone, a taken over page or a practice'() {
         const page = videoPage();
         const row = rowOf(page);

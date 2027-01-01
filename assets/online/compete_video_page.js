@@ -220,7 +220,9 @@ export class CompeteVideoPage {
             // A simple timer's hall: only for what the page has now (compete_video.js talkingHallPlan())
             wants: talking ? {
                 stage: this.stageLive,
-                hear: this.stageHeard,
+                // The video is planned before the panels hear of the new screen: in that frame the lobby's Stage still stands
+                // here, and the voices go on without it (voicesJustNow()) - leaving would cut off the host counting down
+                hear: this.stageHeard || (this.stageLive && SOLVING.includes(input.screen) && this.hosts.wish(true) === 'hear'),
                 // "Hear the hosts" or "Watch the stage here" tapped in this round, and not silenced since
                 hosts: this.hosts.wish(true) === 'hear',
                 lounge: this.loungeOwnsCameras,

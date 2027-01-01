@@ -448,6 +448,8 @@ default - most people never heard them and nobody knew why.
   there (6 s, `HOST_LOST_MS`; kept 2 minutes at most); "No connection. Keep puzzling. Finished works too." instead of the page's
   banner while solving.
 - **The countdown** plays the lobby's voices on until the first answer (`voicesJustNow()`): a host counting down is not cut off.
+  A phone that is in the video by a tap only stays there too: the page plans the video before its panels change, and left it
+  for that one frame until 2027-01 (a new key, "Video: connecting" and seconds without the host).
   The page's own read comes within 2 s, not at once from every page (`lounge_talk_panel.js`, `spread`).
 - **A draft event**: its Stage's picture stays its team's, the voices are for every personal link - an organiser who tests
   with a friend is heard by them. Where a page is in the video by a tap only (the simple timer, a round whose camera is for

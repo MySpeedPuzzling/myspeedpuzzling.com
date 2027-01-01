@@ -141,6 +141,17 @@ The page knows from the user agent whether the app has `live-card`; older apps a
 - **Stopped**: the card says so for 2 hours, then it goes (Android `setTimeoutAfter`; iPhone: a delayed message on our server).
 - **Started on another device**: no card until its page is opened in the app. Our server starts no stopwatch's card by a push, but the
   iPhone app takes such a push for either kind.
+- **Locked during the 4 seconds of a shared start** (seen on both simulators, 2027-01-01): the page says `started` when the clock begins, and a
+  phone locked by then gives it no card. Android: Hotwire's bridge drops a message while the app is not in front (log line
+  `bridgeDidIgnoreMessage`), so the component never hears of it and an older card stays up. iPhone: the message arrives, but iOS starts no
+  Live Activity for an app that is not in front ("Requester is not foreground"); the app has ended the older card by then, so none is left.
+  - **The repair is the page's**, and so works for every app that has `live-card`: a begin that fell while `document.visibilityState` was
+    `hidden` is said again, once, as soon as the page is visible. As `started`, because `opened` never replaces another stopwatch's card; once,
+    because at every waking it would bring back a card that was swiped away. Who joined and locked before the start comes in by the waiting
+    page and needs the same. (Tried with a script put into the page; until the website has it, the card comes only as with any opened page.)
+  - Another tab of the app during the 4 seconds loses nothing on Android: that page stays `visible` and its message arrives.
+  - **The limit that stays**: the card comes only once the app is in front again. Who locks within the 4 seconds and looks at the lock screen
+    alone sees none. More would need the app to know the start beforehand, or a push from our server that starts the card.
 - **Android's chip** (the promoted Live Update): a stopwatch, running or stopped, and a round with a clock. A round that is over is an
   ordinary quiet notification: Google keeps the chip for what is still going on.
 - **Swiped away**: stays away until the person starts or continues again. Google asks for it, and it is what a person means.

@@ -29,6 +29,7 @@
                 <button type="button" class="link-button puzzle-chess-seats" data-on="ready begun" data-puzzle-chess-target="on seats" data-action="puzzle-chess#changeSeats">{{ 'puzzle_chess.beside'|trans }}</button>
                 <button type="button" class="puzzle-chess-pause" data-on="running paused" data-puzzle-chess-target="on" data-action="pointerdown->puzzle-chess#touchPause click->puzzle-chess#pause" aria-label="{{ 'puzzle_chess.pause'|trans }}" hidden><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
                 <button type="button" class="btn btn-outline-secondary" data-on="finished out" data-puzzle-chess-target="on again" data-action="puzzle-chess#playAgain" hidden>{{ 'puzzle_chess.again'|trans }}</button>
+                <button type="button" class="btn btn-primary" data-on="finished out" data-puzzle-chess-target="on save" data-action="puzzle-chess#save" hidden>{{ 'puzzle_chess.save'|trans }}</button>
             </div>
         {% endif %}
     {% endfor %}
@@ -39,18 +40,52 @@
         <button type="button" class="link-button" data-puzzle-chess-target="wholeScreen" data-action="puzzle-chess#toggleWholeScreen" hidden>{{ 'puzzle_chess.whole_screen'|trans }}</button>
     </div>
 
-    <div class="puzzle-chess-window" role="dialog" aria-modal="true" aria-labelledby="puzzle-chess-window-title" tabindex="-1" data-puzzle-chess-target="window" hidden>
+    <div class="puzzle-chess-window" role="dialog" aria-modal="true" aria-labelledby="puzzle-chess-window-stopped" tabindex="-1" data-puzzle-chess-target="window" hidden>
         <div data-face="stopped" data-puzzle-chess-target="face">
-            <h3 class="puzzle-chess-window-title" id="puzzle-chess-window-title">{{ 'puzzle_chess.stopped'|trans }}</h3>
+            <h3 class="puzzle-chess-window-title" id="puzzle-chess-window-stopped">{{ 'puzzle_chess.stopped'|trans }}</h3>
             <button type="button" class="btn btn-primary" data-action="puzzle-chess#finish">{{ 'puzzle_chess.finish'|trans }}</button>
             <button type="button" class="btn btn-outline-secondary" data-action="puzzle-chess#go"><i class="bi bi-play" aria-hidden="true"></i> {{ 'puzzle_chess.go_on'|trans }}</button>
             <button type="button" class="link-button" data-puzzle-chess-target="goBack" data-action="puzzle-chess#takeBack">{{ 'puzzle_chess.take_back'|trans }}</button>
             <button type="button" class="link-button" data-action="puzzle-chess#askToDrop">{{ 'puzzle_chess.drop'|trans }}</button>
         </div>
         <div data-face="asked" data-puzzle-chess-target="face" hidden>
-            <h3 class="puzzle-chess-window-title">{{ 'puzzle_chess.drop_question'|trans }}</h3>
+            <h3 class="puzzle-chess-window-title" id="puzzle-chess-window-asked">{{ 'puzzle_chess.drop_question'|trans }}</h3>
             <button type="button" class="btn btn-outline-secondary" data-action="puzzle-chess#keepPlaying">{{ 'puzzle_chess.drop_no'|trans }}</button>
             <button type="button" class="btn btn-delete" data-action="puzzle-chess#close">{{ 'puzzle_chess.drop_yes'|trans }}</button>
+        </div>
+        {# After the end: what stands between the game and the server (puzzle_chess_controller.js keepOnServer) #}
+        {% if not is_copy %}
+        <div data-face="guest" data-puzzle-chess-target="face" hidden>
+            <h3 class="puzzle-chess-window-title" id="puzzle-chess-window-guest">{{ 'puzzle_chess.guest_title'|trans }}</h3>
+            <p class="puzzle-chess-window-text">{{ 'puzzle_chess.guest_text'|trans }}</p>
+            <a class="btn btn-primary" href="{{ path('register', {return: path('puzzle_chess')}) }}" rel="nofollow">{{ 'puzzle_chess.create_account'|trans }}</a>
+            <a class="btn btn-outline-secondary" href="{{ path('login', {return: path('puzzle_chess')}) }}" rel="nofollow">{{ 'puzzle_chess.sign_in'|trans }}</a>
+            <button type="button" class="link-button" data-action="puzzle-chess#notNow">{{ 'puzzle_chess.not_now'|trans }}</button>
+        </div>
+        <div data-face="who" data-puzzle-chess-target="face" hidden>
+            <h3 class="puzzle-chess-window-title" id="puzzle-chess-window-who">{{ 'puzzle_chess.who_title'|trans }}</h3>
+            {% for colour in ['blue', 'amber'] %}
+                <button type="button" class="btn btn-outline-secondary puzzle-chess-who" data-side="{{ loop.index0 }}" data-action="puzzle-chess#chooseWho"><span class="puzzle-chess-sign puzzle-chess-sign--{{ colour }}" aria-hidden="true"></span><span data-puzzle-chess-target="who"></span></button>
+            {% endfor %}
+            <button type="button" class="link-button" data-action="puzzle-chess#notNow">{{ 'puzzle_chess.not_now'|trans }}</button>
+        </div>
+        <div data-face="refused" data-puzzle-chess-target="face" hidden>
+            <h3 class="puzzle-chess-window-title" id="puzzle-chess-window-refused">{{ 'puzzle_chess.refused_title'|trans }}</h3>
+            <p class="puzzle-chess-window-text">{{ 'puzzle_chess.refused_text'|trans }}</p>
+            <button type="button" class="btn btn-outline-secondary" data-action="puzzle-chess#notNow">{{ 'forms.close'|trans }}</button>
+        </div>
+        {% endif %}
+        <div data-face="later" data-puzzle-chess-target="face" hidden>
+            <h3 class="puzzle-chess-window-title" id="puzzle-chess-window-later">{{ 'puzzle_chess.later_title'|trans }}</h3>
+            <p class="puzzle-chess-window-text">{{ 'puzzle_chess.later_text'|trans }}</p>
+            <button type="button" class="btn btn-primary" data-action="puzzle-chess#sendAgain">{{ 'puzzle_chess.try_again'|trans }}</button>
+            <button type="button" class="link-button" data-action="puzzle-chess#closeWindow">{{ 'puzzle_chess.not_now'|trans }}</button>
+        </div>
+        <div data-face="waits" data-puzzle-chess-target="face" hidden>
+            <h3 class="puzzle-chess-window-title" id="puzzle-chess-window-waits">{{ 'puzzle_chess.waits_title'|trans }}</h3>
+            <p class="puzzle-chess-window-text">{{ 'puzzle_chess.waits_text'|trans }}</p>
+            <button type="button" class="btn btn-outline-secondary" data-action="puzzle-chess#keepIt">{{ 'puzzle_chess.keep_it'|trans }}</button>
+            <button type="button" class="btn btn-delete" data-action="puzzle-chess#throwAway">{{ 'puzzle_chess.throw_away'|trans }}</button>
         </div>
     </div>
 </div>

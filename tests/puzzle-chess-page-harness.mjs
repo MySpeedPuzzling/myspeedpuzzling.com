@@ -42,6 +42,8 @@ let focused = null;
 const { Application } = await import(stimulusUrl);
 const { default: PuzzleChessController } = await import('../assets/controllers/puzzle_chess_controller.js');
 let application = null;
+let signedIn = null;
+let withoutServer = false;
 const failures = [];
 
 const $ = (selector) => window.document.querySelector(selector);
@@ -60,6 +62,8 @@ async function load() {
     await leave();
     // The script of the first paint, as a browser runs it
     window.document.body.innerHTML = '<aside id="elsewhere"></aside>' + page;
+    if (signedIn !== null) $('.puzzle-chess').setAttribute('data-puzzle-chess-player-value', JSON.stringify(signedIn));
+    if (withoutServer) $('.puzzle-chess').removeAttribute('data-puzzle-chess-save-value');
     if (window.localStorage.getItem('puzzle-chess-game') !== null) $('.puzzle-chess').classList.add('is-opening');
     application = new Application(window.document.documentElement);
     application.handleError = (error) => { failures.push(error); };
@@ -81,6 +85,37 @@ async function press(element) {
     await clock.advance(30);
     fire(element, 'click');
     await clock.advance(20);
+}
+
+// What the server says to a finished game, and where the page goes then
+const server = { sent: [], answer: () => new Response('{"ok":true,"puzzleLeftOut":false}') };
+const visited = [];
+window.fetch = async (address, request) => {
+    server.sent.push([address, JSON.parse(request.body)]);
+
+    return server.answer();
+};
+window.Turbo = { visit: (url) => visited.push(url) };
+globalThis.AbortSignal.timeout = () => undefined;
+
+const ME = { id: '018d0000-0000-0000-0000-000000000001', name: 'Anna' };
+const face = () => (target('window').hidden ? null : window.document.querySelector('.puzzle-chess-window [data-face]:not([hidden])').dataset.face);
+const inFace = (method) => window.document.querySelector(`.puzzle-chess-window [data-face]:not([hidden]) [data-action="puzzle-chess#${method}"]`);
+
+/** A finished game, by `me` ("{}": signed out), on the page or on its copy */
+async function finished({ me = ME, second = 'Tom', first = 'Anna', isCopy = false } = {}) {
+    server.sent.length = 0;
+    visited.length = 0;
+    server.answer = () => new Response('{"ok":true,"puzzleLeftOut":false}');
+    signedIn = me;
+    withoutServer = isCopy;
+    await begin(first, second);
+    await half(1);
+    await half(0);
+    await clock.advance(10000);
+    await half(1);
+    await tap(button('pause'));
+    await tap(button('finish'));
 }
 
 /** As a finger does it: whoever sees something new needs a moment */
@@ -389,6 +424,141 @@ const scenarios = {
         window.localStorage.setItem('puzzle-chess-game', JSON.stringify(game));
         window.dispatchEvent(new window.StorageEvent('storage', { key: 'puzzle-chess-game' }));
         assert.equal(target('half', 1).classList.contains('is-lit'), true);
+    },
+    'saved: the phone forgets it once the server has said yes, and the page of the game opens': async () => {
+        await finished();
+        const { id } = kept();
+        await tap(button('save'));
+        assert.equal(server.sent.length, 1);
+        assert.equal(server.sent[0][0], '/api/puzzle-chess');
+        assert.equal(server.sent[0][1].id, id);
+        assert.equal(window.localStorage.getItem('puzzle-chess-game'), null);
+        assert.equal(visited.length, 1);
+        assert.match(visited[0], new RegExp(`/${id}\\?saved=1$`));
+    },
+    'no answer: it waits on the phone, is sent again by hand, with the signal and when the page opens': async () => {
+        await finished();
+        server.answer = () => { throw new TypeError('offline'); };
+        await tap(button('save'));
+        assert.deepEqual([face(), kept().isWaiting, visited.length], ['later', true, 0]);
+        await tap(inFace('sendAgain'));
+        assert.deepEqual([face(), server.sent.length], ['later', 2]);
+        window.dispatchEvent(new window.Event('online'));
+        await clock.advance(20);
+        assert.equal(server.sent.length, 3);
+        await tap(inFace('closeWindow'));
+        assert.deepEqual([face(), kept().isWaiting], [null, true]);
+        server.answer = () => new Response('{"ok":true}');
+        await load();
+        assert.deepEqual([server.sent.length, visited.length, window.localStorage.getItem('puzzle-chess-game')], [4, 1, null]);
+    },
+    'a page instead of a yes is no yes': async () => {
+        await finished();
+        server.answer = () => new Response('<html>Sign in');
+        await tap(button('save'));
+        assert.deepEqual([face(), kept().isWaiting, visited.length], ['later', true, 0]);
+    },
+    'refused: said, still on the phone, and not sent again': async () => {
+        await finished();
+        server.answer = () => new Response('{"ok":false,"reason":"entries"}', { status: 422 });
+        await tap(button('save'));
+        assert.deepEqual([face(), kept().isWaiting], ['refused', false]);
+        await load();
+        assert.deepEqual([face(), server.sent.length], [null, 1]);
+        await tap(button('close'));
+        assert.equal(window.localStorage.getItem('puzzle-chess-game'), null);
+    },
+    'signed out: the window about an account, and after the sign-in the game goes on its way': async () => {
+        await finished({ me: {} });
+        await tap(button('save'));
+        assert.deepEqual([face(), server.sent.length, kept().isWaiting], ['guest', 0, true]);
+        await tap(inFace('notNow'));
+        assert.deepEqual([face(), kept().isWaiting], [null, false]);
+        await tap(button('save'));
+        signedIn = { ...ME, name: 'Anna K.' };
+        await load();
+        assert.equal(face(), 'who');
+        assert.deepEqual([target('who', 0).textContent, target('who', 1).textContent], ['Anna', 'Tom']);
+        assert.equal(server.sent.length, 0);
+        await tap(window.document.querySelector('[data-side="1"]'));
+        assert.deepEqual(server.sent[0][1].sides.map(({ people }) => people), [[{ playerId: null, name: 'Anna' }], [{ playerId: ME.id, name: 'Tom' }]]);
+        assert.equal(visited.length, 1);
+    },
+    'nobody was written down: whoever saves takes an empty side with their own name': async () => {
+        await finished({ me: {}, first: '', second: '' });
+        signedIn = ME;
+        await load();
+        await tap(button('save'));
+        assert.equal(target('who', 1).textContent, 'Amber');
+        await tap(window.document.querySelector('[data-side="1"]'));
+        assert.deepEqual(server.sent[0][1].sides.map(({ people }) => people), [[], [{ name: 'Anna', playerId: ME.id }]]);
+    },
+    'the copy without a signal says that it waits': async () => {
+        await finished({ me: {}, isCopy: true });
+        await tap(button('save'));
+        assert.deepEqual([face(), kept().isWaiting, server.sent.length], ['later', true, 0]);
+    },
+    'a game that waits is not thrown away unasked': async () => {
+        await finished();
+        server.answer = () => new Response('', { status: 503 });
+        await tap(button('save'));
+        await tap(inFace('closeWindow'));
+        const { id } = kept();
+
+        for (const method of ['close', 'playAgain']) {
+            await tap(button(method));
+            assert.deepEqual([face(), kept().id], ['waits', id], method);
+            await tap(inFace('keepIt'));
+            assert.deepEqual([face(), kept().id, server.sent.length], [null, id, 1], method);
+        }
+
+        await tap(button('playAgain'));
+        await tap(inFace('throwAway'));
+        assert.notEqual(kept().id, id);
+        assert.deepEqual([face(), stage()], [null, 'begun']);
+    },
+    'the × asks about a game nobody has decided about, and "Keep it" saves it': async () => {
+        await finished();
+        await tap(button('close'));
+        assert.deepEqual([face(), server.sent.length], ['waits', 0]);
+        await tap(inFace('keepIt'));
+        assert.deepEqual([server.sent.length, visited.length, window.localStorage.getItem('puzzle-chess-game')], [1, 1, null]);
+        await finished();
+        await tap(button('close'));
+        await tap(inFace('throwAway'));
+        assert.deepEqual([window.localStorage.getItem('puzzle-chess-game'), target('setup').hidden, server.sent.length], [null, false, 0]);
+    },
+    'somebody else\'s game waits on this phone: "Play" asks': async () => {
+        await finished();
+        window.localStorage.setItem('puzzle-chess-game', JSON.stringify({ ...kept(), isWaiting: true }));
+        signedIn = { id: '018d0000-0000-0000-0000-000000000002', name: 'Tom' };
+        await load();
+        assert.equal(target('setup').hidden, false);
+        const { id } = kept();
+        const asked = [];
+        window.confirm = (question) => { asked.push(question); return asked.length > 1; };
+        const play = async () => { fire($('.puzzle-chess-setup [type="submit"]'), 'click'); await clock.advance(20); };
+        await play();
+        assert.deepEqual([asked.length, kept().id, server.sent.length], [1, id, 0]);
+        await play();
+        assert.notEqual(kept().id, id);
+    },
+    'an old finished game goes after 30 days, an unfinished one stays': async () => {
+        await finished();
+        const month = 30 * 24 * 60 * 60 * 1000;
+        const older = (game) => JSON.stringify({ ...game, startedAtMs: clock.now() - month - 1000 });
+        window.localStorage.setItem('puzzle-chess-game', older(kept()));
+        await load();
+        assert.deepEqual([window.localStorage.getItem('puzzle-chess-game'), target('setup').hidden], [null, false]);
+        await begin();
+        await half(1);
+        await half(0);
+        await tap(button('pause'));
+        window.localStorage.setItem('puzzle-chess-game', older(kept()));
+        await load();
+        assert.equal(stage(), 'paused');
+        signedIn = null;
+        withoutServer = false;
     },
 };
 

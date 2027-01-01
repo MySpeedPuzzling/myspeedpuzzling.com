@@ -1,0 +1,46 @@
+{# "Our games": kept games of puzzle chess. games (list<KeptPuzzleChessGame>), scores (list<PuzzleChessScore>) #}
+{% extends 'base.html.twig' %}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'puzzle_chess.games.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {% import 'puzzle_chess/_words.html.twig' as words %}
+    <div class="chess-kept" data-testid="puzzle-chess-games">
+        {{ include('_page_head.html.twig', {title: 'puzzle_chess.games.title'|trans, buttons: [{label: 'puzzle_chess.play'|trans, url: path('puzzle_chess')}]}, with_context = false) }}
+
+        {% if games is empty %}
+            <p>{{ 'puzzle_chess.games.empty'|trans }}</p>
+        {% endif %}
+
+        {% if scores is not empty %}
+            <div class="card mb-3">
+                <ul class="card-body chess-kept-list" data-testid="puzzle-chess-scores">
+                    {% for score in scores %}
+                        <li class="chess-kept-row"><span>{{ 'puzzle_chess.games.you_and'|trans({'%name%': score.name}) }}</span> <b>{{ score.mine }} : {{ score.theirs }}</b></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if games is not empty %}
+            <div class="card">
+                <ul class="card-body chess-kept-list">
+                    {% for game in games %}
+                        <li>
+                            <a class="chess-kept-row" href="{{ path('puzzle_chess_kept_game', {gameId: game.gameId}) }}" rel="nofollow">
+                                <span>
+                                    <span class="chess-kept-name">{{ words.result(game) }}</span>
+                                    <small>{{ words.side(game.sides[1 - game.readersSide]) }} &bull; {{ game.startedAt|format_date('medium', timezone: logged_user.profile.timezone) }}{% if game.puzzle is not null %} &bull; {{ game.puzzle.name }}{% endif %}</small>
+                                </span>
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

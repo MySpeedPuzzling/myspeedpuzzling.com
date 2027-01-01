@@ -1,0 +1,26 @@
+{# Which puzzle a kept game was played with. game (KeptPuzzleChessGame), is_missing: sent without one #}
+{% extends 'base.html.twig' %}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'puzzle_chess.which.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="chess-kept" data-testid="puzzle-chess-which-puzzle">
+        <p class="web-back mb-2"><a class="link-button link-button--quiet" href="{{ path('puzzle_chess_kept_game', {gameId: game.gameId}) }}"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ 'puzzle_chess.which.back'|trans }}</a></p>
+        {{ include('_page_head.html.twig', {title: 'puzzle_chess.which.title'|trans}, with_context = false) }}
+        <form method="post" action="{{ path('puzzle_chess_kept_game_puzzle', {gameId: game.gameId}|merge(app.request.query.has('saved') ? {saved: 1} : {})) }}"
+              data-controller="stopwatch-puzzle-search"
+              data-stopwatch-puzzle-search-keeps-value="true"
+              data-stopwatch-puzzle-search-url-value="{{ path('puzzle_search_autocomplete') }}"
+              data-stopwatch-puzzle-search-no-results-label-value="{{ 'stopwatch.puzzle.no_results'|trans }}">
+            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PuzzleChess\\AbstractPuzzleChessGameController::CSRF_TOKEN_ID')) }}">
+            <div class="field">
+                <input type="text" name="puzzle" data-stopwatch-puzzle-search-target="input" placeholder="{{ 'stopwatch.puzzle.search_placeholder'|trans }}" aria-label="{{ 'stopwatch.puzzle.search_placeholder'|trans }}" autocomplete="off" enterkeyhint="search">
+                {% if is_missing %}<p class="small text-danger mt-2 mb-0" role="alert">{{ 'puzzle_chess.which.missing'|trans }}</p>{% endif %}
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg w-100">{{ 'puzzle_chess.save'|trans }}</button>
+        </form>
+    </div>
+{% endblock %}

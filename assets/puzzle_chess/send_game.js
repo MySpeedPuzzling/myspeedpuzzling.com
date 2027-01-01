@@ -2,6 +2,8 @@
 // has said `ok: true`; the status alone says nothing, a session that is over ends with the sign-in page and 200.
 
 const DAYS_KEPT = 30;
+// Nobody waits longer at the table. Sent again, the server gives the same answer
+const PATIENCE_MS = 15000;
 
 /** Older than the server takes. Such a game can only be thrown away */
 export const isTooOld = (game, now) => game.startedAtMs !== null && now - game.startedAtMs > DAYS_KEPT * 24 * 60 * 60 * 1000;
@@ -22,6 +24,7 @@ export async function sendGame(fetch, address, { v, id, startedAtMs, puzzleId, s
             body: JSON.stringify({ v, id, startedAtMs, puzzleId, sides, entries }),
             // The way to the sign-in is an answer of its own, not a page to read
             redirect: 'manual',
+            signal: AbortSignal.timeout(PATIENCE_MS),
         });
     } catch {
         return { state: 'later' };

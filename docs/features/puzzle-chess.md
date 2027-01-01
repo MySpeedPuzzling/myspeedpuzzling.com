@@ -188,5 +188,38 @@ there they would mean two people and an account. Not for a game with nobody else
 puzzle is a secret (again), without saying why. Two typed
 names that are the same fall together there, as in the form.
 
+**"Which puzzle was it?"** (`ChooseChessPuzzle`) is asked after the game, because "Play" asks for no puzzle. One field across every brand, as on the
+stopwatch, with a button: a game keeps its puzzle for good, so a tap on the wrong one must not be enough.
+
+### From the finish to the server
+
+"Save" stands beside "Play again" for everybody. The game stays where it is on the phone, marked `isWaiting`, and the page forgets it only after
+`ok: true` (`send_game.js`). What is still missing is asked in the window over the halves, one face at a time:
+
+| Face | When |
+|---|---|
+| `guest` | nobody is signed in: an account or the sign-in, both lead back here and the game then goes on its way by itself |
+| `who` | none of the names is the account: "Which one are you?". Saving needs the reader among the people |
+| `later` | no answer, no signal, or the session is over. Sent again by hand, when the signal is back and when the page opens. The copy without a signal, and a page whose session is over, load the page anew for it: only a new page knows who is signed in |
+| `refused` | 409 and 422. The game stays on the screen until it is closed, and is not sent again |
+| `waits` | the next game or the × would throw it away: there is room for one on the phone |
+
+- "Not now" means it no longer waits: the × closes it unasked from then on. "Save" stays in the strip as long as the finish is on the screen.
+- The × also asks about a finished game nobody has decided about, and "Keep it" saves it. "Play again" does not: it stands beside "Save".
+- A game another account on this phone has not saved yet is not shown, so "Play" asks about it (the site's own question).
+- A finished game older than 30 days goes without a word: the server would not take it. An unfinished one stays.
+
+### The pages
+
+`puzzle_chess_kept_games` ("Our games") and `puzzle_chess_kept_game`, with `_puzzle`, `_solved`, `_delete` and `_leave` below it. Not named
+`puzzle_chess_game`, which is the table and its guard (`PuzzleChessReadersCoverageTest`). 404 while the switch is off, asked before the sign-in.
+Ordinary pages in both apps, only the game itself lies over the whole screen on Android.
+
+- **The score "3 : 2"** counts games one against one with an account the reader may see. Two typed names may be two people, "another puzzler" says
+  nothing about who it was, and a tie counts for nobody.
+- **Who sees it** has three sentences: "Only you" (everybody else is a typed name), "Only you and Tom" (one account with a name), else "Only the
+  people who played" - a person without a name may be a private one, and the page does not tell.
+- "By 0:34" is the difference of the seconds people read, as on the halves. Not said when the time was up: less time left decided then.
+
 **In the player's own download** the games are a list after the results (`data-export.md` "Puzzle chess"). Our own
 `.xlsx` brought back into the data import: their sheet is known and left out (`KnownExportLayout`), it would pass for puzzles they own.

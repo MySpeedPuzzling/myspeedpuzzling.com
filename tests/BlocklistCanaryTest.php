@@ -152,6 +152,29 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * A kept game of puzzle chess stays, without the name of who was blocked since. They still read hers: the block is no secret to tell
+     */
+    public function testAKeptGameOfPuzzleChessDoesNotNameTheBlockedPlayer(): void
+    {
+        $this->overrideFeatureFlagEnvValue('PUZZLE_CHESS', 'everybody');
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $game = PuzzleChessGameSeeding::kept(self::getContainer()->get(MessageBusInterface::class), PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID, [self::BLOCKER], [self::BLOCKED]);
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $names = static fn (): array => array_map(
+            static fn (string $page): bool => str_contains($browser->request('GET', '/en/puzzle-chess/games' . $page)->filter('.chess-kept')->html(), self::BLOCKED_NAME),
+            ['', '/' . $game],
+        );
+        self::assertSame([true, true], $names());
+
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+        self::assertSame([false, false], $names());
+    }
+
+    /**
      * "Your registration" (competitions-management/registration.md) names whom somebody plays with: their own pair or team
      * is whole, also with somebody they blocked. The event's page hides that person from them as ever
      */

@@ -1,0 +1,73 @@
+{# A kept game of puzzle chess, for the people who played it. game (KeptPuzzleChessGame), is_just_saved #}
+{% extends 'base.html.twig' %}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'puzzle_chess.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {% import 'puzzle_chess/_words.html.twig' as words %}
+    {%- set here = {gameId: game.gameId}|merge(is_just_saved ? {saved: 1} : {}) -%}
+    {%- set readers = game.readers -%}
+    {%- set token = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PuzzleChess\\AbstractPuzzleChessGameController::CSRF_TOKEN_ID')) -%}
+
+    <div class="chess-kept" data-testid="puzzle-chess-game">
+        <p class="web-back mb-2"><a class="link-button link-button--quiet" href="{{ path('puzzle_chess_kept_games') }}"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ 'puzzle_chess.games.title'|trans }}</a></p>
+
+        {% if is_just_saved %}
+            <p class="chess-kept-done" role="status"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ 'puzzle_chess.games.saved'|trans }}</p>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-body">
+                <p class="chess-kept-day">{{ 'puzzle_chess.title'|trans }} &bull; {{ game.startedAt|format_date('long', timezone: logged_user.profile.timezone) }}</p>
+                <h1 class="chess-kept-title">{{ words.result(game) }}</h1>
+                <dl class="chess-kept-sides">
+                    {% for people in game.sides %}
+                        <div>
+                            <dt><span class="puzzle-chess-sign puzzle-chess-sign--{{ loop.first ? 'blue' : 'amber' }}" aria-hidden="true"></span><span>{{ words.side(people) }}</span></dt>
+                            <dd>{{ game.clock(game.seconds[loop.index0]) }}</dd>
+                        </div>
+                    {% endfor %}
+                </dl>
+            </div>
+        </div>
+        <p class="chess-kept-note">{{ readers is null ? 'puzzle_chess.games.only_players'|trans : (readers.isAlone ? 'puzzle_chess.games.only_you'|trans : 'puzzle_chess.games.only_two'|trans({'%name%': readers.with})) }}</p>
+
+        {% if game.puzzle is not null %}
+            <div class="chess-kept-puzzle">
+                {{ include('puzzle/_row_compact.html.twig', {
+                    puzzle_id: game.puzzle.puzzleId,
+                    name: game.puzzle.name,
+                    image: game.puzzle.image,
+                    brand: game.puzzle.brandName,
+                    opens_card: puzzle_card(game.puzzle.puzzleId, game.puzzle.name, game.puzzle.piecesCount, game.puzzle.brandName),
+                    meta: [game.puzzle.brandName, 'pieces_count'|trans({'%count%': game.puzzle.piecesCount})],
+                    position: 0,
+                }, with_context = false) }}
+            </div>
+        {% endif %}
+
+        {% if game.solvedTimeId is not null %}
+            <p class="chess-kept-done"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ readers.with|default(null) is not null ? 'puzzle_chess.games.in_solved_two'|trans({'%name%': readers.with}) : 'puzzle_chess.games.in_solved'|trans }}</p>
+        {% elseif game.puzzle is not null and game.canBeSolved %}
+            <form method="post" action="{{ path('puzzle_chess_kept_game_solved', here) }}">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <button type="submit" class="btn btn-primary btn-lg w-100">{{ 'puzzle_chess.games.add_to_solved'|trans }}</button>
+            </form>
+        {% elseif game.puzzle is null and not game.isPuzzleSecret %}
+            <a class="btn btn-primary btn-lg w-100" href="{{ path('puzzle_chess_kept_game_puzzle', here) }}" rel="nofollow">{{ 'puzzle_chess.which.title'|trans }}</a>
+        {% endif %}
+        {% if game.puzzle is not null and (game.canBeSolved or game.solvedTimeId is not null) %}
+            <p class="chess-kept-note">{{ 'puzzle_chess.games.without_time'|trans }}</p>
+        {% endif %}
+
+        {% set way_out = game.isKeptByReader ? 'delete' : 'leave' %}
+        <form class="chess-kept-out" method="post" action="{{ path('puzzle_chess_kept_game_' ~ way_out, {gameId: game.gameId}) }}"
+              data-turbo-confirm="{{ ('puzzle_chess.games.' ~ way_out ~ '_question')|trans }}" data-native-confirm-button="{{ ('puzzle_chess.games.' ~ way_out ~ '_yes')|trans }}" data-native-confirm-style="destructive">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <button type="submit" class="link-button link-button--quiet">{{ ('puzzle_chess.games.' ~ way_out)|trans }}</button>
+        </form>
+    </div>
+{% endblock %}

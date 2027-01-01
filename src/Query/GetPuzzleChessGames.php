@@ -68,6 +68,7 @@ SELECT
     game.used_ms_0,
     game.used_ms_1,
     game.solved_time_id,
+    jsonb_path_exists(game.record, '$.entries[*] ? (@.type == "out")') AS was_time_up,
     COALESCE(game.saved_by_id = :playerId, false) AS is_kept_by_reader,
     mine.side AS readers_side,
     person.side,
@@ -93,17 +94,20 @@ SQL,
             ['playerId' => $playerId, 'now' => $this->clock->now()->format('Y-m-d H:i:s'), ...($gameId === null ? [] : ['gameId' => $gameId])],
         );
 
-        /** @var list<array{game_id: string, started_at: string, ended_at: string, winner: null|int, used_ms_0: int, used_ms_1: int, solved_time_id: null|string, is_kept_by_reader: bool, readers_side: int, side: int, guest_name: null|string, player_id: null|string, player_name: null|string, player_code: null|string, is_private: bool, puzzle_id: null|string, puzzle_name: null|string, pieces_count: null|int, puzzle_image: null|string, brand_name: null|string}> $rows */
+        /** @var list<array{game_id: string, started_at: string, ended_at: string, winner: null|int, used_ms_0: int, used_ms_1: int, solved_time_id: null|string, was_time_up: bool, is_kept_by_reader: bool, readers_side: int, side: int, guest_name: null|string, player_id: null|string, player_name: null|string, player_code: null|string, is_private: bool, puzzle_id: null|string, puzzle_name: null|string, pieces_count: null|int, puzzle_image: null|string, brand_name: null|string}> $rows */
         $secret = $this->secretPuzzleAccess->hiddenFromPlayerAmong(array_values(array_unique(array_filter(array_column($rows, 'puzzle_id')))), $playerId);
         $games = [];
         $people = [];
+        $canBeSolved = [];
 
         foreach ($rows as $row) {
             $games[$row['game_id']] = $row;
+            // As AddChessPuzzleToSolvedHandler writes them down
+            $canBeSolved[$row['game_id']] = ($canBeSolved[$row['game_id']] ?? false) || ($row['player_id'] !== null && $row['player_id'] !== strtolower($playerId)) || ($row['player_id'] === null && preg_match('/[^\s,#]/u', (string) $row['guest_name']) === 1);
             $people[$row['game_id']][$row['side']][] = $this->person($row['player_id'], $row['player_name'], $row['player_code'], $row['guest_name'], $row['is_private'], $playerId);
         }
 
-        return array_map(static function (array $game) use ($people, $secret): KeptPuzzleChessGame {
+        return array_map(static function (array $game) use ($people, $secret, $canBeSolved): KeptPuzzleChessGame {
             $isSecret = $game['puzzle_id'] !== null && isset($secret[strtolower($game['puzzle_id'])]);
 
             return new KeptPuzzleChessGame(
@@ -127,6 +131,8 @@ SQL,
                 ),
                 isPuzzleSecret: $isSecret,
                 solvedTimeId: $game['solved_time_id'],
+                wasTimeUp: $game['was_time_up'],
+                canBeSolved: $canBeSolved[$game['game_id']],
             );
         }, array_values($games));
     }

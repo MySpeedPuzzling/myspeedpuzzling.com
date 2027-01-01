@@ -36,7 +36,13 @@ final class PuzzleChessReadersCoverageTest extends TestCase
 
     public function testWhoAsksForAPlayersGames(): void
     {
-        self::assertSame(['Controller/ExportPuzzlerDataDownloadController.php', 'Controller/ExportPuzzlerDataPageController.php'], self::filesWith('/\bGetPuzzleChessGames \$/'));
+        self::assertSame([
+            'Controller/ExportPuzzlerDataDownloadController.php',
+            'Controller/ExportPuzzlerDataPageController.php',
+            'Controller/PuzzleChess/ChooseChessPuzzleController.php',
+            'Controller/PuzzleChess/PuzzleChessGameController.php',
+            'Controller/PuzzleChess/PuzzleChessGamesController.php',
+        ], self::filesWith('/\bGetPuzzleChessGames \$/'));
     }
 
     /**

@@ -4,7 +4,7 @@
 // date" - what is shown, what the date field holds and that the form is never submitted. The scenarios' names come on
 // stdin as a JSON list; one object of observed facts per scenario is printed.
 //
-// Faked: fetch (the endpoint - every call is recorded and answered as the scenario says).
+// Faked: fetch (the endpoint - every call is recorded and answered as the scenario says) and flatpickr, except in `realPicker`.
 //
 // By hand: echo '["useDay"]' | node tests/event-day-hint-harness.mjs
 
@@ -69,11 +69,11 @@ const EVENT = '018d0004-0000-0000-0000-000000000001';
 const HINT = { hint: { day: '24.10.2026', text: 'Hazel Grove Open was on 24 Oct 2026. Did you solve it that day?', use: 'Use 24 Oct 2026', keep: 'Keep my date' } };
 
 // The form as _solving_time_form.html.twig renders it: the competition card holds the controller and its output
-async function mount({ competition = '', flatpickr = true } = {}) {
+async function mount({ competition = '', flatpickr = true, day = '11.12.2026' } = {}) {
     document.body.innerHTML = `
         <form name="puzzle_add_form">
             <input name="puzzle_add_form[puzzle]" value="${PUZZLE}">
-            <input name="puzzle_add_form[finishedAt]" value="11.12.2026">
+            <input name="puzzle_add_form[finishedAt]" value="${day}">
             <input type="hidden" name="group_players[]" value="">
             <div data-controller="event-day-hint" data-event-day-hint-url-value="/en/solving-time-event-day-hint">
                 <input name="puzzle_add_form[competition]" value="${competition}">
@@ -226,6 +226,52 @@ const scenarios = {
         await hinted();
 
         return state();
+    },
+    // The real flatpickr with the field's own options, the device's picker on a phone and our calendar with a mouse: "Use" within
+    // one year and over New Year
+    async realPicker() {
+        const { default: buildPicker } = await import('flatpickr');
+        const { addClearButton } = await import('../assets/datepicker_locale.js');
+        const results = {};
+
+        for (const [device, agent] of Object.entries({ phone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Mobile/15E148', computer: 'Mozilla/5.0 (X11; Linux x86_64)' })) {
+            Object.defineProperty(globalThis, 'navigator', { value: { userAgent: agent }, configurable: true });
+
+            for (const [name, day] of Object.entries({ 'within one year': '11.12.2026', 'over New Year': '01.01.2027', 'no day before': '', 'refused over New Year': '01.01.2027' })) {
+                world.calls = [];
+                await mount({ flatpickr: false, day });
+                const date = field('finishedAt');
+                const picker = buildPicker(date, { altInput: true, altFormat: 'j M Y', dateFormat: 'd.m.Y', maxDate: '01.01.2027', minDate: name.startsWith('refused') ? '01.12.2026' : undefined, disableMobile: false });
+                const clear = addClearButton(picker, 'Clear', document);
+                const fired = { change: 0, input: 0 };
+                const thrown = [];
+                const onError = (event) => {
+                    thrown.push(event.message);
+                    event.preventDefault();
+                };
+                window.addEventListener('error', onError);
+                form().addEventListener('change', (event) => { fired.change += event.target === date ? 1 : 0; });
+                form().addEventListener('input', (event) => { fired.input += event.target === date ? 1 : 0; });
+                world.answer = HINT;
+                pick(EVENT);
+                await hinted();
+                world.answer = { hint: null };
+                buttons()[0].click();
+                await hinted();
+                window.removeEventListener('error', onError);
+                results[device + ', ' + name] = {
+                    ...state(),
+                    shown: picker.mobileInput?.value ?? picker.altInput.value,
+                    calendar: picker.isMobile ? null : picker.monthsDropdownContainer.selectedOptions[0]?.textContent + ' ' + picker.currentYearElement.value,
+                    clearable: clear === null ? null : !clear.button.hidden,
+                    fired,
+                    thrown,
+                };
+                picker.destroy();
+            }
+        }
+
+        return results;
     },
     // Taking the event away clears the line
     async cleared() {

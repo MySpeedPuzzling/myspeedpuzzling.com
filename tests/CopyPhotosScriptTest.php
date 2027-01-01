@@ -76,7 +76,11 @@ final class CopyPhotosScriptTest extends TestCase
 
         // A photo the phone can not read: said on its tile at once (no "Try again" - it would not help), reported
         self::assertSame(['failed' => true, 'text' => 'Unreadable', 'retry' => false, 'busy' => 'false'], self::at($failures, 'unreadable', 'last'));
-        self::assertSame(['empty'], self::at($failures, 'unreadable', 'reported'));
+        // ...also one that gives its first byte and no more
+        self::assertSame(['empty', 'unreadable'], self::at($failures, 'unreadable', 'reported'));
+        self::assertSame('Unreadable', self::at($failures, 'unreadable', 'stuck', 'text'));
+        // What goes up is a copy in memory, not the phone's file
+        self::assertSame(['another' => true, 'name' => 'a.jpg', 'type' => 'image/jpeg', 'date' => true, 'size' => 10], self::at($failures, 'unreadable', 'copy'));
 
         // Gave up on the connection: "Try again" resumes the same upload
         self::assertSame(['failed' => true, 'text' => 'Upload failed', 'retry' => true, 'busy' => 'false'], $failures['gaveUp']);

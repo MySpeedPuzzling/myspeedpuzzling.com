@@ -12,6 +12,7 @@
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { asCopy, phonePhoto } from './phone-photo.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -33,11 +34,7 @@ const fakes = {
             resumeForSubmit(extra) { this.resumed.push(extra); this.state = 'uploading'; this.options.onChange(this); }
             abort() { this.aborted = true; }
         }`,
-    'image_compression.js': `
-        export function shouldCompress() { return false; }
-        export async function compressedOrOriginal(file) { return file; }`,
     'photo_metadata.js': `export async function readPhotoMetadata() { return null; }`,
-    'photo_readability.js': `export async function probePhoto(file) { return { unreadable: file.name.startsWith('empty') ? 'empty' : null, error: null }; }`,
 };
 
 registerHooks({
@@ -218,9 +215,11 @@ const answer = (call, html, status = 200) => call.resolve({ ok: status < 300, st
 
 const pick = (item, names) => {
     const input = document.querySelector(`#copy-photos-${item} [data-copy-photos-target="input"]`);
-    const files = names.map((name) => new window.File(['x'.repeat(10)], name, { type: name.endsWith('.txt') ? 'text/plain' : 'image/jpeg' }));
+    const files = names.map((name) => phonePhoto(name, window));
     Object.defineProperty(input, 'files', { configurable: true, value: files });
     input.dispatchEvent(new window.Event('change', { bubbles: true }));
+
+    return files;
 };
 
 const grid = (item) => document.querySelector(`#copy-photos-${item} [data-copy-photos-target="grid"]`);
@@ -337,9 +336,12 @@ const scenarios = {
         reset();
         mount('fail', 0);
         await settle();
-        pick('fail', ['a.jpg', 'b.jpg', 'empty.jpg']);
+        const [picked] = pick('fail', ['a.jpg', 'b.jpg', 'empty.jpg', 'stuck.jpg']);
         await settle();
-        const unreadable = { tiles: pending('fail').length, last: tile(pending('fail')[2]), reported: world.reports.map((report) => report.reason) };
+        const copy = asCopy(world.uploads[0].file, picked);
+        const stuck = tile(pending('fail')[3]);
+        pending('fail')[3].querySelector('.copy-photo-pending-dismiss').click();
+        const unreadable = { tiles: pending('fail').length, last: tile(pending('fail')[2]), reported: world.reports.map((report) => report.reason), stuck, copy };
 
         world.uploads[0].fail(true);
         const gaveUp = tile(pending('fail')[0]);

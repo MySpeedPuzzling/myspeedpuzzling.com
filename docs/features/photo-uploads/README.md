@@ -189,20 +189,43 @@ hypothesis, **not verified**: Chromium's `ERR_UPLOAD_FILE_CHANGED` - Android's c
 size 0 when it is picked, the real file differs when the request is built, and Chromium refuses to upload a file that
 changed. The `error` texts of the telemetry below will tell.)
 
+**A photo that opens and still cannot be sent.** Later a new puzzle could not be added for hours: its box photo gave
+its first byte, and every upload and every save with it died at once. A photo the browser shrinks lies in memory; this
+one was compressed so well that the shrunk copy would have been larger, so the form kept the **original** - and that is
+only a reference to a file of the phone, which the browser opens again when it builds the request, minutes later. In a
+real browser a file changed after the pick does exactly this (Chrome and WebKit: "Failed to fetch" / "Load failed",
+nothing reaches the server).
+
+**So a photo that is sent as it was picked is read whole into memory first** (`photoInMemory()` in
+`assets/photo_readability.js`), and the copy (the same name, type and date) is what goes up and what stands in the form's
+own field. Once per file, one photo after another over the whole page.
+
+- Only a read that **fails** takes the photo out. No answer in 15 s (a photo still coming from the cloud), too little
+  memory (the whole read fails, but every part of it can be read), more than 120 MB held by the page, a browser without
+  the API → the picked file goes, as before.
+- Photos the browser drew itself (shrunk, cropped, turned) are marked as being in memory and never copied: what
+  `photo_metadata.js` remembers about them belongs to that object.
+- Where: the add/edit-time form (also under the kill switch), its photo row and "The box", multiscan, the photos of a
+  copy, an event's official photos and the feedback form's pictures (`photoToSend()` in `assets/image_compression.js` =
+  shrunk, or the original from memory), and the plain drop area `photo_stash/_photo_drop_area.html.twig` of "Suggest a
+  change", "Only a puzzle", logos and artists (`readPickedPhoto()` in `assets/photo_drop_area.js`). The organisers'
+  forms of an online event read it too and say nothing new (`as_before`).
+
 **The rule: a photo the browser cannot read never blocks a save.** It is taken out of the form, the player is told
 next to the field, and the save goes on without it. Four places, each one wrapped so that a failure of the check
 itself leaves the form doing what it did before (`assets/photo_readability.js` holds the decisions, without the DOM):
 
 1. **When it is picked** (`photoChosen` - `photoChecked` on a form without background uploads, the kill switch -
    and multiscan `photoPicked`): `size === 0` → out at once. Otherwise one byte is
-   read (`file.slice(0, 1).arrayBuffer()`): a refused read (`NotReadableError`…) or one that comes back without the
-   byte → out. A read that does not finish in 1.5 s (a photo still coming from the cloud), a browser without the API
-   or a check that throws → **readable**, nothing changes. A photo the browser managed to shrink was read - not asked.
+   read (`file.slice(0, 1).arrayBuffer()`, 1.5 s at most), then the whole photo (above): a refused read
+   (`NotReadableError`…) or one that comes back without a byte → out. Anything the check cannot tell → **readable**,
+   nothing changes. A photo the browser managed to shrink was read - not asked.
 2. **When the upload's start says `empty`** (`PhotoUpload.refusal`) → out, instead of "goes with the form". Every
    other refusal keeps the fallback exactly as it was.
 3. **Right before the request** (Save): a photo of 0 bytes still in the form is taken out without waiting; photos
-   that would travel inside the request as files are asked for one byte first (the same detour Save takes for
-   shrinking and for waiting on uploads - none when every photo went up in the background, the usual case).
+   that would travel inside the request as files and are not in memory yet are read first (the same detour Save takes
+   for shrinking and for waiting on uploads - none when every photo went up in the background, the usual case). Save
+   waits 10 s at most and says "Compressing images..." above the button once it takes longer than a moment.
 4. **The server's floor** (`EmptyPhotoParts`, called by `PuzzleAddController` / `EditTimeController` before
    `FormPhotoStash::restore()`): a photo part that still arrives without a byte counts as no photo. Before, the form
    answered 422 "An empty file is not allowed". Now an existing puzzle's result is saved, a new puzzle gets its usual
@@ -234,18 +257,24 @@ connection is bad (always under the kill switch). So:
   connection message as it always was, no photo button.
 
 **"Save without the photo" never promises what cannot work** (`photosToSaveWithout()`): it takes out the photos that
-would travel as files - but a NEW puzzle (its section on show) keeps its box photo, and its finished photo too when
-that is the only photo it has. When nothing can go, the button is not offered and the message says a new puzzle needs
-its photo ("Try again" stays for the first failure).
+would travel as files - but a NEW puzzle (its section on show, not "Only me") needs one photo, and the server takes the
+finished one in the place of the box photo in Speed and Relax only (`PuzzleAddFormType`):
+
+- the finished photo is uploaded already, the box photo is the one in the request → the message names **the photo of
+  the box** and the button says "Save without the photo of the box". The same when both are in the request and only the
+  box photo is still the phone's own file (it could not be read into memory).
+- else the finished photo may go while there is a box photo.
+- nothing can go (a collection, or the only photo) → no button; the message names the photo of the box when it is that
+  one, and says to choose it again or take a new one ("Try again" stays for the first failure).
 
 **The pace check's dialog** (`ppm_validator_controller.js`) on the same form: with a photo travelling in the request,
-Save detours for the one-byte read before the dialog and again after "Yes, time is correct". The first submit of each
+Save detours for the read before the dialog and again after "Yes, time is correct". The first submit of each
 pair is stopped (`stopImmediatePropagation`) before the pace check sees it, so its `confirmed` flag is still set for
 the one that is sent - once (`testConfirmingThePaceCheckSavesExactlyOnce`).
 
-Not covered on purpose: the feedback form's screenshots (own controller, same uploader - an `empty` refusal there
-still sends the picture with the form) and the other photo forms, which send photos with the form only; the server's
-floor is the add/edit-time form's only.
+Not covered on purpose: an `empty` refusal of a feedback picture still sends it with the form, and the server's floor is
+the add/edit-time form's only. A picture of a page section (`section_image_upload_controller.js`) is sent the moment it
+is picked and says itself when that fails.
 
 ### 4.3 When the object storage fails
 
@@ -358,9 +387,13 @@ clients - one player tapping Save many times fires it (docs/TODO.md).
   `photo_dropped` marker, a field the browser emptied (with the real `file_drop_area_controller.js` and
   `kept_photo_controller.js`); `tests/Controller/PhotoUploads/UnreadablePhotoTest.php` - the start's `empty` answer, an
   empty photo part saved without (add, edit) and "photo required" for a new puzzle, the marker's flash (once; page and
-  modal; garbage ignored), the new report fields cut and cleaned at info. Multiscan has no script test.
+  modal; garbage ignored), the new report fields cut and cleaned at info. That the copy in memory is what is sent, and that
+  a photo which cannot be read is said at once: each place's own harness (`CopyPhotosScriptTest`,
+  `EventPhotosUploadScriptTest`, `ResultPhotosCameraScriptTest`, `MultiscanRefusalScriptTest`), and
+  `tests/PhotoInMemoryScriptTest.php` for the feedback form and the plain drop area.
 - A failing object storage (§4.3): `tests/Services/Storage/ObjectStorageFailuresTest.php` - every kind of failure in every
   operation, the body that stops halfway, the 12 seconds (real S3 adapter and retrying client, a clock the fake storage
   moves); `tests/Controller/PhotoUploads/SaveWithFailingStorageTest.php` - the add form's save in each case.
 - Real browser (2026-10-18): Selenium Chromium on the compose network against a worktree build, MinIO as the store,
-  with the network throttled and uploads made to fail - see the PR description.
+  with the network throttled and uploads made to fail - see the PR description. 2027-01-01: Chrome 159 and WebKit, a file
+  changed on disk after the pick, before and after the read into memory.

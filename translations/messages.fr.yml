@@ -10507,6 +10507,11 @@ photo_upload:
     save_without_photo: "Enregistrer sans la photo"
     save_failed_photo_required: "L'enregistrement n'a de nouveau pas abouti : il semble que la photo n'ait pas pu être envoyée depuis votre appareil. Tout ce que vous avez saisi est conservé. Un nouveau puzzle a besoin de sa photo : veuillez la choisir à nouveau puis enregistrer."
     save_failed_either_required: "L'enregistrement n'a pas abouti. Cela peut venir de la connexion, ou la photo n'a pas pu être envoyée depuis votre appareil. Tout ce que vous avez saisi est conservé. Un nouveau puzzle a besoin de sa photo : si un nouvel essai n'aide pas, choisissez la photo à nouveau."
+    save_failed_box_photo: "L'enregistrement n'a de nouveau pas abouti : il semble que la photo de la boîte n'ait pas pu être envoyée depuis votre appareil. Tout ce que vous avez saisi est conservé. Enregistrez sans elle et la photo du puzzle terminé sera utilisée à la place, ou choisissez à nouveau la photo de la boîte ou prenez-en une autre."
+    save_failed_box_either: "L'enregistrement n'a pas abouti. Cela peut venir de la connexion, ou la photo de la boîte n'a pas pu être envoyée depuis votre appareil. Tout ce que vous avez saisi est conservé. Si un nouvel essai n'aide pas, enregistrez sans elle : la photo du puzzle terminé sera utilisée à la place."
+    save_failed_box_photo_required: "L'enregistrement n'a de nouveau pas abouti : il semble que la photo de la boîte n'ait pas pu être envoyée depuis votre appareil. Tout ce que vous avez saisi est conservé. Un nouveau puzzle a besoin de cette photo : choisissez-la à nouveau ou prenez-en une autre, puis enregistrez."
+    save_failed_box_either_required: "L'enregistrement n'a pas abouti. Cela peut venir de la connexion, ou la photo de la boîte n'a pas pu être envoyée depuis votre appareil. Tout ce que vous avez saisi est conservé. Si un nouvel essai n'aide pas, choisissez la photo à nouveau ou prenez-en une autre."
+    save_without_box_photo: "Enregistrer sans la photo de la boîte"
     try_again: "Réessayer"
 photo_stash:
     kept: "Votre photo est toujours là, inutile de la choisir à nouveau."

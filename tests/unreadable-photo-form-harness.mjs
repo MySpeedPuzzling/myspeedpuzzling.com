@@ -45,7 +45,7 @@ const { window } = dom;
 // jsdom draws nothing: no words with a place, so the ring of the button (assets/button_ring.js) stands in the middle
 window.Range.prototype.getClientRects = () => [];
 
-const world = { online: true, reports: [], starts: [], startAnswer: null, startDelayMs: 0, puts: 0, onPut: null };
+const world = { online: true, reports: [], starts: [], startAnswer: null, startDelayMs: 0, puts: 0, onPut: null, unsendable: null, givesAnother: false, readAgain: 0 };
 
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLFormElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent']) {
     globalThis[name] = name === 'window' ? window : window[name];
@@ -91,8 +91,16 @@ globalThis.XMLHttpRequest = class {
 
     setRequestHeader() {}
 
-    send() {
+    send(body) {
         world.puts += 1;
+        world.put = body;
+
+        // A file of the phone which the browser reads and still cannot send: over at once, not a byte went
+        if (body === world.unsendable) {
+            setTimeout(() => this.onerror?.(), 0);
+
+            return;
+        }
 
         // Held by the scenario: it says how far the photo is and when it is there
         if (world.onPut !== null) {
@@ -116,6 +124,21 @@ globalThis.XMLHttpRequest = class {
     abort() {
         this.onabort?.();
     }
+};
+
+// Some browsers hand out a new object for the same photo
+const another = (file) => Object.assign(new File([file], file.name, { type: file.type, lastModified: file.lastModified }), {
+    arrayBuffer() {
+        world.readAgain += 1;
+
+        return File.prototype.arrayBuffer.call(this);
+    },
+});
+
+// jsdom has none: the field takes what the controller puts in (the photo read into memory)
+globalThis.DataTransfer = class {
+    files = [];
+    items = { add: (file) => this.files.push(world.givesAnother ? another(file) : file) };
 };
 
 const { Application } = await import(stimulusUrl);
@@ -184,6 +207,22 @@ const unreadablePhoto = () => ({
     }),
 });
 
+// A file of the phone: `state.whole` says what reading it to its end does - 'ok', 'refused' (the first byte alone is given: the
+// file changed, or is stuck) or 'no-memory' (only parts can be read) - and `state.ms` how long that takes
+function phoneFile(bytes, state) {
+    const file = new File([new Uint8Array(bytes).fill(7)], 'IMG_20261114_101500.jpg', { type: 'image/jpeg', lastModified: 1_763_110_000_000 });
+    const refused = () => Promise.reject(Object.assign(new Error('The requested file IMG_20261114_101500.jpg could not be read'), { name: 'NotReadableError' }));
+    const read = file.arrayBuffer.bind(file);
+    const slice = file.slice.bind(file);
+    file.arrayBuffer = () => (state.whole === 'ok' ? wait(state.ms ?? 0).then(read) : refused());
+    file.slice = (start, end) => (state.whole === 'refused' && end - start > 1 ? { arrayBuffer: refused } : slice(start, end));
+
+    return file;
+}
+
+// What took the picked file's place: another object, which says the same about itself
+const asCopy = (held, picked) => ({ another: held !== picked, name: held.name === picked.name, type: held.type, date: held.lastModified === picked.lastModified, size: held.size });
+
 // A read that never answers (a photo still coming from the cloud)
 const slowPhoto = () => ({
     name: 'IMG_20261114_101500.jpg',
@@ -198,7 +237,7 @@ const FIELDS = ['finishedPuzzlesPhoto', 'puzzlePhoto'];
 
 // `newPuzzle`: the new-puzzle section (with the box photo) is on show, as time_form_autocomplete_controller.js opens it;
 // `ppm`: the pace check with a time it asks about (1000 pieces in a minute)
-function buildForm({ uploads = true, newPuzzle = false, ppm = false } = {}) {
+function buildForm({ uploads = true, newPuzzle = false, ppm = false, mode = null, onlyMe = false } = {}) {
     const form = window.document.createElement('form');
     form.setAttribute('action', '/en/puzzle-add');
     form.setAttribute('method', 'post');
@@ -206,6 +245,10 @@ function buildForm({ uploads = true, newPuzzle = false, ppm = false } = {}) {
 
     if (ppm) {
         form.setAttribute('data-ppm-validator-active-puzzle-pieces-value', '1000');
+    }
+
+    if (onlyMe) {
+        form.setAttribute('data-puzzle-for', 'me');
     }
 
     const values = {
@@ -219,6 +262,11 @@ function buildForm({ uploads = true, newPuzzle = false, ppm = false } = {}) {
         'save-failed-photo-required-text': 'PHOTO REQUIRED',
         'save-failed-either-required-text': 'EITHER REQUIRED',
         'save-without-photo-text': 'WITHOUT',
+        'save-failed-box-photo-text': 'BOX PHOTO',
+        'save-failed-box-either-text': 'BOX EITHER',
+        'save-failed-box-photo-required-text': 'BOX PHOTO REQUIRED',
+        'save-failed-box-either-required-text': 'BOX EITHER REQUIRED',
+        'save-without-box-photo-text': 'WITHOUT THE BOX',
         'try-again-text': 'TRY AGAIN',
         ...(uploads ? {
             'upload-url': '/en/photo-upload',
@@ -226,7 +274,7 @@ function buildForm({ uploads = true, newPuzzle = false, ppm = false } = {}) {
             'report-url': '/-/photo-upload-report',
             'retrying-text': 'RETRYING',
             'uploading-text': 'PHOTOS %percent%%',
-            'upload-texts': JSON.stringify({ uploading: 'UPLOADING %percent%', uploading_slow: 'SLOW %percent%', retrying: 'RETRY', waiting: 'WAITING', done: 'DONE', with_form: 'WITH FORM' }),
+            'upload-texts': JSON.stringify({ preparing: 'PREPARING', uploading: 'UPLOADING %percent%', uploading_slow: 'SLOW %percent%', retrying: 'RETRY', waiting: 'WAITING', done: 'DONE', with_form: 'WITH FORM' }),
         } : {}),
     };
 
@@ -244,6 +292,7 @@ function buildForm({ uploads = true, newPuzzle = false, ppm = false } = {}) {
             </div>
         </div>`).join('') + `
         <input type="text" name="puzzle_add_form[comment]" value="typed by the player">
+        ${mode !== null ? `<select class="d-none" name="puzzle_add_form[mode]">${['speed_puzzling', 'relax', 'collection'].map((value) => `<option value="${value}"${value === mode ? ' selected' : ''}>${value}</option>`).join('')}</select>` : ''}
         ${ppm ? `
         <input type="text" value="0" data-ppm-validator-target="timeHours">
         <input type="text" value="1" data-ppm-validator-target="timeMinutes">
@@ -343,7 +392,13 @@ function look(form) {
     };
 }
 
-const save = (form) => form.requestSubmit();
+// A tap on Save. A browser runs the promises that are ready before the tap's `submit` is over, and sends no form which is
+// still being submitted: requestSubmit() does nothing then, without a word - jsdom would send it
+const save = (form) => {
+    form.requestSubmit = () => {};
+    setTimeout(() => delete form.requestSubmit, 0);
+    window.HTMLFormElement.prototype.requestSubmit.call(form);
+};
 
 // The drop area as the page has it, with the scripts that draw it. `picture`: of a result saved before; `kept`: a photo kept
 // from a refused submit (photo_stash/); `finger`: with words of their own for a device without a mouse
@@ -445,6 +500,107 @@ const scenarios = {
         await settle();
 
         return facts(form, { afterPick });
+    },
+
+    // The phone's file changes after it was picked: what went up, and what goes with the form, is the copy read at the pick
+    async 'picked-file-breaks-later'() {
+        const seen = {};
+
+        for (const kind of ['uploaded', 'in-form', 'without-uploads']) {
+            world.startAnswer = kind === 'in-form' ? { status: 422, body: { error: 'too_large' } } : startOk;
+            const state = { whole: 'ok' };
+            const picked = phoneFile(1000, state);
+            const { form, inputs } = buildForm({ uploads: kind !== 'without-uploads' });
+            await settle();
+            inputs.finishedPuzzlesPhoto.pick(picked);
+            await until(() => (kind === 'without-uploads' ? inputs.finishedPuzzlesPhoto.input.files[0] !== picked : ['DONE', 'WITH FORM'].includes(look(form).statuses.finishedPuzzlesPhoto[0])));
+            const held = inputs.finishedPuzzlesPhoto.input.files[0];
+            state.whole = 'refused';
+            picked.slice = () => ({ arrayBuffer: picked.arrayBuffer });
+            const before = sent.length;
+            save(form);
+            await until(() => sent.length === before + 1);
+            seen[kind] = { held: asCopy(held, picked), putIsTheCopy: kind === 'uploaded' ? world.put === held : null, notes: look(form).notes.finishedPuzzlesPhoto, sent: sent.at(-1) };
+        }
+
+        return { seen };
+    },
+
+    // The browser reads the photo and draws it, its shrunk copy comes out larger - and a request with the phone's file itself
+    // is over at once, every time. With the copy in memory the upload and the save go through
+    async 'reads-well-cannot-be-sent'() {
+        const seen = {};
+        globalThis.Image = class {
+            naturalWidth = 1000;
+            naturalHeight = 1000;
+            set src(url) { setTimeout(() => this.onload(), 0); }
+        };
+        window.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
+        window.HTMLCanvasElement.prototype.toBlob = (give) => { seen.drawn = (seen.drawn ?? 0) + 1; give(new Blob([new Uint8Array(700_000)])); };
+
+        for (const kind of ['uploaded', 'in-form', 'without-uploads']) {
+            world.startAnswer = kind === 'in-form' ? { status: 422, body: { error: 'too_large' } } : startOk;
+            world.puts = 0;
+            const picked = phoneFile(600_000, { whole: 'ok' });
+            world.unsendable = picked;
+            const { form, inputs } = buildForm({ uploads: kind !== 'without-uploads', newPuzzle: true, mode: 'speed_puzzling' });
+            form.setAttribute('data-submit-prevention-compress-images-value', 'true');
+            await settle();
+            inputs.puzzlePhoto.pick(picked);
+            await until(() => (kind === 'without-uploads' ? inputs.puzzlePhoto.input.files[0] !== picked : ['DONE', 'WITH FORM'].includes(look(form).statuses.puzzlePhoto[0])));
+            const before = sent.length;
+            save(form);
+            await until(() => sent.length === before + 1);
+            const held = inputs.puzzlePhoto.input.files[0];
+            answered(form, sent.at(-1).files.puzzlePhoto !== null && held === picked ? lostAtOnce() : { success: true });
+            await settle();
+            seen[kind] = { status: look(form).statuses.puzzlePhoto[0] ?? null, puts: world.puts, alert: look(form).alert, notes: look(form).notes.puzzlePhoto, held: asCopy(held, picked), sent: sent.at(-1) };
+        }
+
+        return { seen };
+    },
+
+    // The first byte can be read, the whole photo cannot: said at the pick, not after many saves that died
+    async 'pick-stuck-after-the-first-byte'() {
+        const { form, inputs } = buildForm({ newPuzzle: true });
+        await settle();
+        inputs.puzzlePhoto.pick(phoneFile(700_000, { whole: 'refused' }));
+        await until(() => look(form).notes.puzzlePhoto.length > 0);
+
+        return facts(form);
+    },
+
+    // Too little memory for the whole photo is no broken photo: it goes up as it was picked
+    async 'pick-without-memory'() {
+        const { form, inputs } = buildForm();
+        const picked = phoneFile(1000, { whole: 'no-memory' });
+        await settle();
+        inputs.finishedPuzzlesPhoto.pick(picked);
+        await until(() => look(form).statuses.finishedPuzzlesPhoto[0] === 'DONE');
+
+        return facts(form, { putIsThePicked: world.put === picked });
+    },
+
+    // Save right after the pick of two photos still being read: it waits and says so, then both go once, as their copies
+    async 'save-while-photos-are-read'() {
+        const { form, inputs } = buildForm({ uploads: false });
+        form.setAttribute('data-submit-prevention-upload-texts-value', JSON.stringify({ preparing: 'PREPARING' }));
+        await settle();
+        const picked = ['puzzlePhoto', 'finishedPuzzlesPhoto'].map((field) => {
+            const file = phoneFile(1000, { whole: 'ok', ms: 400 });
+            inputs[field].pick(file);
+
+            return [field, file];
+        });
+        save(form);
+        await settle();
+        const atOnce = look(form);
+        await wait(500);
+        const waiting = look(form);
+        await until(() => sent.length > 0);
+        await wait(100);
+
+        return facts(form, { atOnce, waiting, copies: picked.map(([field, file]) => asCopy(inputs[field].input.files[0], file)) });
     },
 
     // Older browsers empty the field when its window is opened again and cancelled
@@ -708,6 +864,74 @@ const scenarios = {
         return facts(form, { afterFirst });
     },
 
+    // ...unless the finished photo is on the server already and the mode takes it instead: then the box photo may go. Not in
+    // a collection, which has no such rule - and "Only me" needs no photo at all
+    async 'new-puzzle-box-photo-stuck'() {
+        const seen = {};
+
+        for (const [name, options] of Object.entries({ speed: { mode: 'speed_puzzling' }, relax: { mode: 'relax' }, collection: { mode: 'collection' }, onlyMe: { mode: 'collection', onlyMe: true } })) {
+            const { form, inputs } = buildForm({ newPuzzle: true, ...options });
+            await settle();
+
+            if (name !== 'onlyMe') {
+                inputs.finishedPuzzlesPhoto.pick(photo(2000));
+                await until(() => look(form).statuses.finishedPuzzlesPhoto[0] === 'DONE');
+            }
+
+            inputs.puzzlePhoto.pick(photo(1000), true);
+            sent.length = 0;
+            save(form);
+            await until(() => sent.length === 1);
+            answered(form, lostAtOnce());
+            await settle();
+            const first = look(form);
+            form.querySelector('[data-save-try-again]').click();
+            await until(() => sent.length === 2);
+            answered(form, lostAtOnce());
+            await settle();
+            const second = look(form);
+            form.querySelector('[data-save-without-photo]')?.click();
+            await settle();
+            seen[name] = { first: [first.alert, first.tryAgainButton, first.saveWithoutButton], second: [second.alert, second.tryAgainButton, second.saveWithoutButton], sent: sent[2] ?? null };
+        }
+
+        return { seen };
+    },
+
+    // Both travel as files and only the box photo is still the phone's own: that is the one to leave out
+    async 'new-puzzle-only-the-box-photo-is-the-phones'() {
+        const { form, inputs } = buildForm({ newPuzzle: true, mode: 'speed_puzzling' });
+        await settle();
+        inputs.puzzlePhoto.pick(phoneFile(1000, { whole: 'no-memory' }), true);
+        inputs.finishedPuzzlesPhoto.pick(photo(2000), true);
+        save(form);
+        await until(() => sent.length === 1);
+        answered(form, lostAtOnce());
+        await settle();
+        const afterFirst = look(form);
+        form.querySelector('[data-save-without-photo]').click();
+        await until(() => sent.length === 2);
+
+        return facts(form, { afterFirst });
+    },
+
+    // The field gives back another object than the copy put into it: still in memory, not read again and no suspect
+    async 'field-gives-another-object'() {
+        world.givesAnother = true;
+        world.startAnswer = { status: 422, body: { error: 'too_large' } };
+        const { form, inputs } = buildForm({ newPuzzle: true, mode: 'speed_puzzling' });
+        await settle();
+        inputs.finishedPuzzlesPhoto.pick(phoneFile(2000, { whole: 'ok' }));
+        await until(() => look(form).statuses.finishedPuzzlesPhoto[0] === 'WITH FORM');
+        inputs.puzzlePhoto.pick(phoneFile(1000, { whole: 'no-memory' }), true);
+        save(form);
+        await until(() => sent.length === 1);
+        answered(form, lostAtOnce());
+        await settle();
+
+        return facts(form, { readAgain: world.readAgain });
+    },
+
     // ...with a finished photo next to it: only that one goes, the box photo stays
     async 'new-puzzle-both-photos-in-form'() {
         const { form, inputs } = buildForm({ newPuzzle: true });
@@ -953,6 +1177,9 @@ for (const name of JSON.parse(readFileSync(0, 'utf8'))) {
     world.startDelayMs = 0;
     world.startAnswer = startOk;
     world.onPut = null;
+    world.unsendable = null;
+    world.givesAnother = false;
+    world.readAgain = 0;
     sent.length = 0;
     window.document.body.innerHTML = '';
     await settle();

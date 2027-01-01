@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { photoMetadataFor, rememberPhotoMetadata } from '../photo_metadata.js';
+import { rememberInMemory } from '../photo_readability.js';
 
 export default class extends Controller {
     static values = {
@@ -309,10 +310,10 @@ export default class extends Controller {
             }
 
             const fileName = (original.name || 'photo.jpg').replace(/\.[^.]+$/, '.jpg');
-            const file = new File([blob], fileName, {
+            const file = rememberInMemory(new File([blob], fileName, {
                 type: 'image/jpeg',
                 lastModified: Date.now()
-            });
+            }));
 
             // A cropped or turned photo is still the photo it was made from - its EXIF (capture time, ...) is read from
             // that one, since the canvas drops it (docs/features/upload-image-metadata.md). Never fails

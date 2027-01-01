@@ -1,9 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 import * as Turbo from '@hotwired/turbo';
-import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
+import { photoToSend, shouldCompress } from '../image_compression.js';
 import { PhotoUpload, photoType, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
-import { probePhoto } from '../photo_readability.js';
 import { chooseTranslation } from '../translation_choice.js';
 
 /**
@@ -444,23 +443,9 @@ function uploadChanged(entry) {
 }
 
 async function start(entry, file) {
-    try {
-        const probe = await probePhoto(file);
-
-        if (probe && probe.unreadable !== null) {
-            entry.state = 'unreadable';
-            changed(entry);
-            placeTiles(entry.itemId);
-            reportPhotoUpload(entry.config.reportUrl, { event: 'photo_dropped', reason: probe.unreadable, detectedOn: 'pick', field: 'copy_photo', bytes: file.size, error: probe.error || undefined });
-            return;
-        }
-    } catch (error) {
-        // A check that cannot tell = readable
-    }
-
     // What its EXIF says is read before shrinking - the canvas drops it (docs/features/upload-image-metadata.md)
-    const [prepared, read] = await Promise.all([
-        compressedOrOriginal(file),
+    const [sending, read] = await Promise.all([
+        photoToSend(file),
         shouldCompress(file) ? readPhotoMetadata(file).catch(() => null) : Promise.resolve(null),
     ]);
 
@@ -468,10 +453,18 @@ async function start(entry, file) {
         return;
     }
 
-    entry.file = prepared;
+    if (sending.unreadable !== null) {
+        entry.state = 'unreadable';
+        changed(entry);
+        placeTiles(entry.itemId);
+        reportPhotoUpload(entry.config.reportUrl, { event: 'photo_dropped', reason: sending.unreadable, detectedOn: 'pick', field: 'copy_photo', bytes: file.size, error: sending.error || undefined });
+        return;
+    }
+
+    entry.file = sending.file;
     // Only for a shrunk photo - one sent as picked has its own EXIF, the server reads it
-    entry.metadata = prepared !== file ? read : null;
-    entry.previewUrl = URL.createObjectURL(prepared);
+    entry.metadata = sending.shrunk ? read : null;
+    entry.previewUrl = URL.createObjectURL(entry.file);
 
     if (entry.config.startUrl === '') {
         sendFile(entry);
@@ -480,7 +473,7 @@ async function start(entry, file) {
 
     entry.state = 'uploading';
     changed(entry);
-    entry.upload = new PhotoUpload(prepared, {
+    entry.upload = new PhotoUpload(entry.file, {
         startUrl: entry.config.startUrl,
         csrfToken: entry.config.startCsrfToken,
         reportUrl: entry.config.reportUrl,

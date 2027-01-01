@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
-import { compressedOrOriginal } from '../image_compression.js';
-import { PhotoUpload, photoType } from '../photo_upload.js';
+import { photoToSend } from '../image_compression.js';
+import { PhotoUpload, photoType, reportPhotoUpload } from '../photo_upload.js';
 import { progressLine } from '../progress_line.js';
 
 // PhotoUploadLimits::MIME_TYPES - never an SVG, a PDF or anything else that only calls itself a picture
@@ -183,8 +183,16 @@ export default class extends Controller {
         const entry = { file: null, url: '', upload: null, item, progress };
 
         // Shrunk before anything goes out - a 2000 px JPEG, like every photo of the site
-        entry.ready = compressedOrOriginal(file).then((prepared) => {
+        entry.ready = photoToSend(file).then(({ file: prepared, unreadable, error }) => {
             if (!item.isConnected) {
+                return;
+            }
+
+            // Empty, or the device cannot read it: it would make the whole message fail
+            if (unreadable !== null) {
+                this.drop(item);
+                this.showError(this.textsValue.unreadable || '');
+                reportPhotoUpload(this.reportUrlValue, { event: 'photo_dropped', reason: unreadable, detectedOn: 'pick', field: 'feedback', bytes: file.size, error: error || undefined });
                 return;
             }
 

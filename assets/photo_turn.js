@@ -1,5 +1,6 @@
 import { calculateDimensions } from './image_compression.js';
 import { photoMetadataFor, rememberPhotoMetadata } from './photo_metadata.js';
+import { rememberInMemory } from './photo_readability.js';
 
 // As the image editor writes its result (image_editor_controller.js)
 const QUALITY = 0.92;
@@ -34,10 +35,10 @@ export async function turnedPhoto(file) {
 
     // The browser decides in the end: Safari writes no WebP and answers a PNG
     const extension = blob.type === 'image/png' ? '.png' : (blob.type === 'image/webp' ? '.webp' : '.jpg');
-    const turned = new File([blob], `${(file.name || 'photo').replace(/\.[^.]+$/, '')}${extension}`, {
+    const turned = rememberInMemory(new File([blob], `${(file.name || 'photo').replace(/\.[^.]+$/, '')}${extension}`, {
         type: blob.type,
         lastModified: Date.now(),
-    });
+    }));
 
     rememberPhotoMetadata(turned, await photoMetadataFor(file));
 

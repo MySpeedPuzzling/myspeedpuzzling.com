@@ -1,3 +1,5 @@
+import { photoInMemory, rememberInMemory } from './photo_readability.js';
+
 /**
  * Shrinks a photo in the browser before upload: at most 2000 px on the longer side, JPEG.
  * A 5-12 MB phone photo becomes ~0.5 MB - fast on mobile data and far below the server's
@@ -59,10 +61,10 @@ export function compressImage(file) {
                         }
 
                         const fileName = file.name.replace(/\.[^.]+$/, '.jpg');
-                        resolve(new File([blob], fileName, {
+                        resolve(rememberInMemory(new File([blob], fileName, {
                             type: 'image/jpeg',
                             lastModified: Date.now(),
-                        }));
+                        })));
                     },
                     'image/jpeg',
                     JPEG_QUALITY,
@@ -103,4 +105,19 @@ export async function compressedOrOriginal(file) {
     } catch (error) {
         return file;
     }
+}
+
+/**
+ * The photo as it is sent: the shrunk copy, or - kept as picked - the original read into memory (photoInMemory), so the
+ * phone's file is not needed any more. `shrunk` = its EXIF is gone, what was read before goes with it.
+ *
+ * @param {File} file
+ * @returns {Promise<{file: File, shrunk: boolean, unreadable: null|'empty'|'unreadable', error: null|string}>} never rejects
+ */
+export async function photoToSend(file) {
+    const prepared = await compressedOrOriginal(file);
+
+    return prepared !== file
+        ? { file: prepared, shrunk: true, unreadable: null, error: null }
+        : { ...await photoInMemory(file), shrunk: false };
 }

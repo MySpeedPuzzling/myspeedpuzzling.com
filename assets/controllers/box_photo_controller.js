@@ -222,11 +222,11 @@ export default class extends ResultPhotosController {
         try {
             this.refsTarget.replaceChildren();
 
-            if (this.tiles.length === 0 || !this.wanted()) {
+            if ((this.tiles.length === 0 && !this.lostWhileSaving) || !this.wanted()) {
                 return;
             }
 
-            const token = this.tokenOf(this.tiles[0]);
+            const token = this.tiles.length > 0 ? this.tokenOf(this.tiles[0]) : null;
 
             this.refsTarget.append(
                 this.hidden('box_photo[id]', this.suggestionIdValue),

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { asCopy, phonePhoto } from './phone-photo.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -503,6 +504,30 @@ Object.assign(scenarios, {
             mouse = false;
             $('#multiscan-typed-ean').blur();
         }
+    },
+});
+
+Object.assign(scenarios, {
+    async 'a taken photo is kept as a copy in memory; one that cannot be read leaves the photo before it'() {
+        fresh(false);
+        URL.createObjectURL = (file) => 'blob:' + file.name;
+        URL.revokeObjectURL = () => {};
+        const take = async (name) => {
+            const input = $('#multiscan-new-photo');
+            const file = phonePhoto(name);
+            Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+            await controller.photoPicked({ currentTarget: input });
+
+            return file;
+        };
+        const notes = () => window.document.querySelectorAll('[data-multiscan-photo-unreadable]').length;
+        const taken = await take('a.jpg');
+        const kept = controller.photos.get('4005556555550').file;
+        assert.deepEqual(asCopy(kept, taken), { another: true, name: 'a.jpg', type: 'image/jpeg', date: true, size: 10 });
+        assert.equal(notes(), 0);
+        await take('stuck.jpg');
+        assert.equal(controller.photos.get('4005556555550').file, kept);
+        assert.equal(notes(), 1);
     },
 });
 

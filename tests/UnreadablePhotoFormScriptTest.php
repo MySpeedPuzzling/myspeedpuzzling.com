@@ -199,8 +199,8 @@ final class UnreadablePhotoFormScriptTest extends TestCase
         ] = $this->scenarios(['new-puzzle-box-photo-in-form', 'new-puzzle-both-photos-in-form', 'new-puzzle-finished-photo-only', 'new-puzzle-box-photo-uploaded']);
 
         // The box photo is the one in the request: "Try again" only, then the message asks for the photo - no button
-        self::assertSame(['EITHER REQUIRED', 'TRY AGAIN', null], [self::at($box, 'afterFirst', 'alert'), self::at($box, 'afterFirst', 'tryAgainButton'), self::at($box, 'afterFirst', 'saveWithoutButton')]);
-        self::assertSame(['PHOTO REQUIRED', null, null], [self::at($box, 'alert'), self::at($box, 'tryAgainButton'), self::at($box, 'saveWithoutButton')]);
+        self::assertSame(['BOX EITHER REQUIRED', 'TRY AGAIN', null], [self::at($box, 'afterFirst', 'alert'), self::at($box, 'afterFirst', 'tryAgainButton'), self::at($box, 'afterFirst', 'saveWithoutButton')]);
+        self::assertSame(['BOX PHOTO REQUIRED', null, null], [self::at($box, 'alert'), self::at($box, 'tryAgainButton'), self::at($box, 'saveWithoutButton')]);
         self::assertSame(1, self::at($box, 'files', 'puzzlePhoto'), 'The box photo is never taken out');
 
         // Both in the request: only the finished photo goes, the box photo still travels
@@ -219,6 +219,111 @@ final class UnreadablePhotoFormScriptTest extends TestCase
             ['files' => self::NOTHING_SENT_AS_FILE, 'tokens' => ['photo_stash[puzzlePhoto]' => str_repeat('a', 32)], 'dropped' => ['photo_dropped[finishedPuzzlesPhoto]' => 'not_sent'], 'comment' => 'typed by the player'],
             self::at($uploaded, 'sent', 1),
         );
+    }
+
+    /**
+     * The photo of the box is the one that cannot be sent: it is named, and where the finished photo is enough (Speed,
+     * Relax - PuzzleAddFormType) it may go, because that one is on the server already
+     */
+    public function testAStuckBoxPhotoIsNamedAndMayGoWhereTheFinishedPhotoIsEnough(): void
+    {
+        [
+            'new-puzzle-box-photo-stuck' => $facts,
+            'new-puzzle-only-the-box-photo-is-the-phones' => $both,
+        ] = $this->scenarios(['new-puzzle-box-photo-stuck', 'new-puzzle-only-the-box-photo-is-the-phones']);
+
+        foreach (['speed', 'relax'] as $mode) {
+            self::assertSame(['BOX EITHER', 'TRY AGAIN', 'WITHOUT THE BOX'], self::at($facts, 'seen', $mode, 'first'), $mode);
+            self::assertSame(['BOX PHOTO', null, 'WITHOUT THE BOX'], self::at($facts, 'seen', $mode, 'second'), $mode);
+            self::assertSame([
+                'files' => self::NOTHING_SENT_AS_FILE,
+                'tokens' => ['photo_stash[finishedPuzzlesPhoto]' => str_repeat('a', 32)],
+                'dropped' => ['photo_dropped[puzzlePhoto]' => 'not_sent'],
+                'comment' => 'typed by the player',
+            ], self::at($facts, 'seen', $mode, 'sent'), $mode);
+        }
+
+        // A collection takes no finished photo instead: the message asks for the photo of the box, no button
+        self::assertSame(['BOX EITHER REQUIRED', 'TRY AGAIN', null], self::at($facts, 'seen', 'collection', 'first'));
+        self::assertSame(['BOX PHOTO REQUIRED', null, null], self::at($facts, 'seen', 'collection', 'second'));
+
+        // "Only me" needs no photo
+        self::assertSame(['EITHER', 'TRY AGAIN', 'WITHOUT'], self::at($facts, 'seen', 'onlyMe', 'first'));
+        self::assertSame(self::NOTHING_SENT_AS_FILE, self::at($facts, 'seen', 'onlyMe', 'sent', 'files'));
+
+        // Both as files: the one still read from the phone goes, the other travels on
+        self::assertSame(['BOX EITHER', 'WITHOUT THE BOX'], [self::at($both, 'afterFirst', 'alert'), self::at($both, 'afterFirst', 'saveWithoutButton')]);
+        self::assertSame(['finishedPuzzlesPhoto' => 2000, 'puzzlePhoto' => null], self::at($both, 'sent', 1, 'files'));
+    }
+
+    /**
+     * A photo sent as picked is a reference to the phone's file, which may change before Save: it is read at the pick and
+     * the copy is what goes up and what stands in the field
+     */
+    public function testAPickedPhotoIsReadWholeAndItsCopyIsSent(): void
+    {
+        ['picked-file-breaks-later' => $facts] = $this->scenarios(['picked-file-breaks-later']);
+        $copy = ['another' => true, 'name' => true, 'type' => 'image/jpeg', 'date' => true, 'size' => 1000];
+
+        foreach (['uploaded', 'in-form', 'without-uploads'] as $kind) {
+            self::assertSame($copy, self::at($facts, 'seen', $kind, 'held'), $kind);
+            self::assertSame([], self::at($facts, 'seen', $kind, 'notes'), $kind);
+            self::assertSame([], self::at($facts, 'seen', $kind, 'sent', 'dropped'), $kind);
+        }
+
+        self::assertTrue(self::at($facts, 'seen', 'uploaded', 'putIsTheCopy'));
+        self::assertSame(['photo_stash[finishedPuzzlesPhoto]' => str_repeat('a', 32)], self::at($facts, 'seen', 'uploaded', 'sent', 'tokens'));
+        self::assertSame(1000, self::at($facts, 'seen', 'in-form', 'sent', 'files', 'finishedPuzzlesPhoto'));
+        self::assertSame(1000, self::at($facts, 'seen', 'without-uploads', 'sent', 'files', 'finishedPuzzlesPhoto'));
+    }
+
+    /**
+     * Reading the photo is fine, it was even drawn, and every request with the phone's own file is over at once: neither the
+     * background upload nor the form may carry that file
+     */
+    public function testAPhotoThatReadsWellAndCannotBeSentGoesAsItsCopy(): void
+    {
+        ['reads-well-cannot-be-sent' => $facts] = $this->scenarios(['reads-well-cannot-be-sent']);
+
+        // The shrunk copy came out larger each time, so the original was kept
+        self::assertSame(3, self::at($facts, 'seen', 'drawn'));
+
+        foreach (['uploaded' => ['DONE', 1, null], 'in-form' => ['WITH FORM', 0, 600_000], 'without-uploads' => [null, 0, 600_000]] as $kind => [$status, $puts, $inForm]) {
+            self::assertSame([$status, $puts, null, []], [self::at($facts, 'seen', $kind, 'status'), self::at($facts, 'seen', $kind, 'puts'), self::at($facts, 'seen', $kind, 'alert'), self::at($facts, 'seen', $kind, 'notes')], $kind);
+            self::assertSame(['another' => true, 'name' => true, 'type' => 'image/jpeg', 'date' => true, 'size' => 600_000], self::at($facts, 'seen', $kind, 'held'), $kind);
+            self::assertSame($inForm, self::at($facts, 'seen', $kind, 'sent', 'files', 'puzzlePhoto'), $kind);
+        }
+    }
+
+    public function testACopyTheFieldGivesBackAsAnotherObjectIsStillInMemory(): void
+    {
+        ['field-gives-another-object' => $facts] = $this->scenarios(['field-gives-another-object']);
+
+        self::assertSame(0, self::at($facts, 'readAgain'));
+        // Only the photo of the box is still the phone's own file: that is the one named
+        self::assertSame(['BOX EITHER', 'WITHOUT THE BOX'], [self::at($facts, 'alert'), self::at($facts, 'saveWithoutButton')]);
+    }
+
+    public function testAPhotoWhoseFirstByteAloneCanBeReadIsSaidAtThePick(): void
+    {
+        ['pick-stuck-after-the-first-byte' => $stuck, 'pick-without-memory' => $noMemory] = $this->scenarios(['pick-stuck-after-the-first-byte', 'pick-without-memory']);
+
+        self::assertSame([['UNREADABLE REQUIRED'], 0, []], [self::at($stuck, 'notes', 'puzzlePhoto'), self::at($stuck, 'files', 'puzzlePhoto'), self::at($stuck, 'starts')]);
+        self::assertSame(['photo_dropped', 'unreadable', 'pick', 'NotReadableError: The requested file [file] could not be read'], self::fields(self::at($stuck, 'reports', 0), ['event', 'reason', 'detectedOn', 'error']));
+
+        // Its parts can be read: the photo is fine, the memory was not enough
+        self::assertSame([[], true], [self::at($noMemory, 'notes', 'finishedPuzzlesPhoto'), self::at($noMemory, 'putIsThePicked')]);
+    }
+
+    public function testSaveSaysThatItWaitsForPhotosStillBeingRead(): void
+    {
+        ['save-while-photos-are-read' => $facts] = $this->scenarios(['save-while-photos-are-read']);
+
+        self::assertSame([true, ''], [self::at($facts, 'atOnce', 'working'), self::at($facts, 'atOnce', 'progress')]);
+        self::assertSame([true, 'PREPARING'], [self::at($facts, 'waiting', 'working'), self::at($facts, 'waiting', 'progress')]);
+        self::assertSame('', self::at($facts, 'progress'));
+        self::assertSame([['files' => ['finishedPuzzlesPhoto' => 1000, 'puzzlePhoto' => 1000], 'tokens' => [], 'dropped' => [], 'comment' => 'typed by the player']], self::at($facts, 'sent'));
+        self::assertSame([true, true], [self::at($facts, 'copies', 0, 'another'), self::at($facts, 'copies', 1, 'another')]);
     }
 
     /**

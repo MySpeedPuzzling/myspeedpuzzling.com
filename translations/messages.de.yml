@@ -10435,6 +10435,11 @@ photo_upload:
     save_without_photo: "Ohne Foto speichern"
     save_failed_photo_required: "Das Speichern wurde wieder nicht abgeschlossen - anscheinend konnte das Foto von deinem Gerät nicht gesendet werden. Alles, was du ausgefüllt hast, ist noch da. Ein neues Puzzle braucht sein Foto: Bitte wähle es noch einmal aus und speichere dann."
     save_failed_either_required: "Das Speichern wurde nicht abgeschlossen. Es kann an der Verbindung liegen, oder das Foto konnte von deinem Gerät nicht gesendet werden. Alles, was du ausgefüllt hast, ist noch da. Ein neues Puzzle braucht sein Foto - hilft ein neuer Versuch nicht, wähle das Foto noch einmal aus."
+    save_failed_box_photo: "Das Speichern wurde wieder nicht abgeschlossen - anscheinend konnte das Foto der Schachtel von deinem Gerät nicht gesendet werden. Alles, was du ausgefüllt hast, ist noch da. Speichere ohne dieses Foto, dann wird stattdessen das Foto des fertigen Puzzles verwendet, oder wähle das Foto der Schachtel noch einmal aus oder nimm ein neues auf."
+    save_failed_box_either: "Das Speichern wurde nicht abgeschlossen. Es kann an der Verbindung liegen, oder das Foto der Schachtel konnte von deinem Gerät nicht gesendet werden. Alles, was du ausgefüllt hast, ist noch da. Hilft ein neuer Versuch nicht, speichere ohne dieses Foto: Stattdessen wird das Foto des fertigen Puzzles verwendet."
+    save_failed_box_photo_required: "Das Speichern wurde wieder nicht abgeschlossen - anscheinend konnte das Foto der Schachtel von deinem Gerät nicht gesendet werden. Alles, was du ausgefüllt hast, ist noch da. Ein neues Puzzle braucht dieses Foto: Wähle es noch einmal aus oder nimm ein neues auf und speichere dann."
+    save_failed_box_either_required: "Das Speichern wurde nicht abgeschlossen. Es kann an der Verbindung liegen, oder das Foto der Schachtel konnte von deinem Gerät nicht gesendet werden. Alles, was du ausgefüllt hast, ist noch da. Hilft ein neuer Versuch nicht, wähle das Foto noch einmal aus oder nimm ein neues auf."
+    save_without_box_photo: "Ohne Foto der Schachtel speichern"
     try_again: "Noch einmal versuchen"
 photo_stash:
     kept: "Dein Foto ist noch da, du musst es nicht erneut auswählen."

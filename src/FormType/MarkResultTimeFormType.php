@@ -46,6 +46,8 @@ final class MarkResultTimeFormType extends AbstractType
         $resolver->setDefaults([
             'data_class' => MarkResultTimeFormData::class,
             'translation_domain' => false,
+            // The only field, and it may stay empty
+            'field_marks' => true,
         ]);
     }
 }

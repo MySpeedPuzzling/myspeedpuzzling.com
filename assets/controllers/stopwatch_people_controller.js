@@ -9,11 +9,18 @@ import { playerFace } from '../player_face.js';
  * written. The ticked boxes are what is sent, a team's holds its people too: the server keeps everybody once.
  */
 export default class extends Controller {
-    static targets = ['kind', 'query', 'team', 'person', 'section', 'people', 'found', 'more', 'full', 'problem', 'line'];
+    static targets = ['search', 'kind', 'query', 'team', 'person', 'section', 'people', 'found', 'more', 'full', 'problem', 'line'];
     static values = { searchUrl: String, room: Number, me: String, each: Boolean, texts: Object };
 
     static WAIT = 250;
     static FOUND_AT_ONCE = 8;
+    // A tap that closes the keyboard moves the window under the finger
+    static KEYBOARD_GOES = 500;
+    // Over the field at the top of the window
+    static OVER_FIELD = 8;
+    // The page that stays in sight over a window, and four rows of people
+    static OVER_WINDOW = 56;
+    static ROWS_SEEN = 244;
 
     connect() {
         this.players = [];
@@ -21,9 +28,24 @@ export default class extends Controller {
         this.showsAll = false;
         this.count();
         this.show();
+
+        // The keyboard comes or changes its height
+        const body = this.element.closest('.modal-body');
+
+        if (body !== null) {
+            this.sizes = new ResizeObserver(() => this.liftField());
+            this.sizes.observe(body);
+        }
+
+        // A low window keeps its size when the keyboard comes
+        this.onKeyboard = () => requestAnimationFrame(() => this.liftField());
+        window.visualViewport?.addEventListener('resize', this.onKeyboard);
     }
 
     disconnect() {
+        this.sizes?.disconnect();
+        window.visualViewport?.removeEventListener('resize', this.onKeyboard);
+        clearTimeout(this.roomTimer);
         clearTimeout(this.timer);
         this.asking?.abort();
     }
@@ -43,6 +65,11 @@ export default class extends Controller {
 
         this.sayProblem('');
         this.count();
+
+        // Chosen: the keyboard goes, and the buttons are there again
+        if (this.hasFinger() && document.activeElement === this.queryTarget) {
+            this.queryTarget.blur();
+        }
     }
 
     // A team is ticked as long as everybody in it is
@@ -109,14 +136,89 @@ export default class extends Controller {
     // Never sends the form. On a phone the keyboard goes, and what was found is seen
     enter(event) {
         if (event.isComposing) {
+            // Some keyboards send the form all the same
+            this.leftAt = performance.now();
+
             return;
         }
 
         event.preventDefault();
 
-        if (window.matchMedia('(pointer: coarse)').matches) {
+        if (this.hasFinger()) {
             this.queryTarget.blur();
         }
+    }
+
+    // A tap on a row takes the focus at its very beginning: the keyboard went, the window's buttons came back and the row moved away
+    // under the finger, so the tap went to "Show the code" or nowhere
+    holdField(event) {
+        if (this.hasFinger() && document.activeElement === this.queryTarget && event.target.closest('.swp-row') !== null) {
+            event.preventDefault();
+        }
+    }
+
+    entered() {
+        this.searchTarget.classList.add('is-typed-in');
+    }
+
+    // On the way to the button itself (Android moves the focus there) the name has to be spoken of
+    left(event) {
+        this.leftAt = event.relatedTarget?.type === 'submit' ? null : performance.now();
+        this.waitForTheKeyboard();
+    }
+
+    // The button comes back and the free room under the list goes together with the keyboard, so the window moves once. Without one on the
+    // screen it is soon
+    waitForTheKeyboard() {
+        const gone = () => {
+            clearTimeout(this.roomTimer);
+            window.visualViewport?.removeEventListener('resize', gone);
+
+            if (document.activeElement !== this.queryTarget) {
+                this.searchTarget.classList.remove('is-typed-in');
+                this.element.style.minHeight = this.usualHeight ?? this.element.style.minHeight;
+            }
+        };
+
+        window.visualViewport?.addEventListener('resize', gone);
+        this.roomTimer = setTimeout(gone, this.constructor.KEYBOARD_GOES);
+    }
+
+    hasFinger() {
+        return window.matchMedia('(pointer: coarse)').matches;
+    }
+
+    // The form goes without a press of its button: that one stepped aside for the keyboard, or the keyboard goes just now
+    isOnTheWay(submitter) {
+        return this.hasFinger() && (submitter?.offsetHeight === 0 || performance.now() - (this.leftAt ?? -Infinity) < this.constructor.KEYBOARD_GOES);
+    }
+
+    hasRoomForRows(body) {
+        const { OVER_WINDOW, ROWS_SEEN } = this.constructor;
+        const around = body.closest('.modal-content').offsetHeight - body.offsetHeight + OVER_WINDOW;
+        const field = this.queryTarget.getBoundingClientRect().bottom - body.getBoundingClientRect().top + body.scrollTop;
+
+        return (window.visualViewport?.height ?? window.innerHeight) - around >= field + ROWS_SEEN;
+    }
+
+    // The rows over a phone's keyboard: where four have no room under the field, it stands at the top of the window from the moment the
+    // keyboard is there. The form is high enough for that however few are found, so nothing moves while somebody types
+    liftField() {
+        const body = this.element.closest('.modal-body');
+
+        if (body === null || document.activeElement !== this.queryTarget || !this.hasFinger() || this.hasRoomForRows(body)) {
+            return;
+        }
+
+        this.usualHeight ??= this.element.style.minHeight || `${this.element.offsetHeight}px`;
+
+        const over = this.queryTarget.getBoundingClientRect().top - this.element.getBoundingClientRect().top;
+        // First the window as high as it gets, then the room that is really there
+        for (const room of [() => window.innerHeight, () => body.clientHeight]) {
+            this.element.style.minHeight = `${Math.ceil(over + room())}px`;
+        }
+
+        body.scrollTop += this.queryTarget.getBoundingClientRect().top - body.getBoundingClientRect().top - this.constructor.OVER_FIELD;
     }
 
     async search(query) {
@@ -164,6 +266,7 @@ export default class extends Controller {
 
         this.foundTarget.replaceChildren(...offered);
         this.foundTarget.hidden = offered.length === 0;
+        this.liftField();
     }
 
     showAll(event) {
@@ -258,6 +361,14 @@ export default class extends Controller {
 
         event.preventDefault();
         event.stopImmediatePropagation();
+
+        // Nobody pressed the button yet, they were on the way to a row: the keyboard goes and the rows are seen
+        if (this.isOnTheWay(event.submitter)) {
+            this.queryTarget.blur();
+
+            return;
+        }
+
         this.sayProblem(this.textsValue.notAdded.replace('%text%', () => query));
         this.queryTarget.focus();
     }

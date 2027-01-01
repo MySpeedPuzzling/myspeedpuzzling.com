@@ -52,11 +52,11 @@ const line = (target, value, label, hidden = false) => `<li data-stopwatch-peopl
 async function open({ teams = [], people = [], room = 15, kinds = false, each = false } = {}) {
     found = [];
     answers = true;
-    document.body.innerHTML = `<form id="stopwatch-people" action="/en/stopwatch-people/new" data-controller="stopwatch-people" data-action="submit->stopwatch-people#sending"
+    document.body.innerHTML = `<form id="stopwatch-people" action="/en/stopwatch-people/new" data-controller="stopwatch-people" data-action="submit->stopwatch-people#sending mousedown->stopwatch-people#holdField"
         data-stopwatch-people-search-url-value="/search" data-stopwatch-people-room-value="${room}" data-stopwatch-people-me-value="#ME"${each ? ' data-stopwatch-people-each-value="true"' : ''}
         data-stopwatch-people-texts-value="${attribute({ addGuest: 'as a guest', guestNote: 'in the result', guestNoteEach: 'you stop', notAdded: '%text% is not added', add: 'Add', showCode: 'Show the code', invite: 'Add and invite' })}">
         ${kinds ? ['own', 'each'].map((kind) => `<input type="radio" name="kind" value="${kind}"${kind === 'own' ? ' checked' : ''} data-stopwatch-people-target="kind" data-action="stopwatch-people#count">`).join('') : ''}
-        <input data-stopwatch-people-target="query" data-action="input->stopwatch-people#typed keydown.enter->stopwatch-people#enter">
+        <div data-stopwatch-people-target="search"><input data-stopwatch-people-target="query" data-action="input->stopwatch-people#typed keydown.enter->stopwatch-people#enter focus->stopwatch-people#entered blur->stopwatch-people#left"></div>
         <div data-stopwatch-people-target="problem" hidden><p></p></div>
         <ul data-stopwatch-people-target="found" hidden></ul>
         <section data-stopwatch-people-target="section"><ul>${teams.map((team, index) => line('team', team, team, index >= 4)).join('')}</ul>
@@ -68,6 +68,7 @@ async function open({ teams = [], people = [], room = 15, kinds = false, each = 
     await wait(20);
 }
 
+const query = () => $('[data-stopwatch-people-target="query"]');
 const box = (value) => $$('form li input').find((input) => input.value === value);
 const tap = (value) => box(value).click();
 const ticked = () => $$('form li input:checked').map((input) => input.value);
@@ -160,7 +161,7 @@ found = [
 await type('zo');
 facts.search = { seen: seen(), offered: offered() };
 tapOffered(0);
-facts.search.added = [ticked(), $('[data-stopwatch-people-target="people"] li [data-swp="name"]').innerHTML, $('form > input').value, document.activeElement.value];
+facts.search.added = [ticked(), $('[data-stopwatch-people-target="people"] li [data-swp="name"]').innerHTML, query().value, document.activeElement.value];
 await type('zofie');
 facts.search.known = offered().filter((words) => words.includes('guest'));
 await type('#zzz');
@@ -186,6 +187,45 @@ await type('Aunt Zoe');
 facts.send.written = [send(), $('[data-stopwatch-people-target="problem"]').textContent];
 await type('tom');
 facts.send.filtered = [send(), $('[data-stopwatch-people-target="problem"]').hidden];
+
+// On a phone: the red sentence only for a press of the button, never for a keyboard that goes on the way to a row
+const fingers = window.matchMedia;
+window.matchMedia = () => ({ matches: true });
+const isRed = () => !$('[data-stopwatch-people-target="problem"]').hidden;
+const press = (height) => {
+    const submitter = $('#send');
+    Object.defineProperty(submitter, 'offsetHeight', { value: height, configurable: true });
+    const event = new window.Event('submit', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'submitter', { value: submitter });
+    $('form').dispatchEvent(event);
+
+    return [event.defaultPrevented, isRed(), document.activeElement === query()];
+};
+const mouseDown = (element) => !element.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+const write = async () => {
+    await open({ people: ['Tom', 'Eva'] });
+    query().focus();
+    await type('Aunt Zoe');
+};
+await write();
+facts.phone = { buttonsAside: press(0) };
+await write();
+query().dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+facts.phone.enter = [document.activeElement === query(), isRed(), press(48)[1]];
+await wait(520);
+facts.phone.pressedLater = press(48);
+await write();
+facts.phone.pressedWhileWriting = press(48);
+await write();
+$('#send').disabled = false;
+$('#send').focus();
+facts.phone.focusMovedToButton = press(48)[1];
+await write();
+const row = $('[data-stopwatch-people-target="found"] button');
+facts.phone.row = [mouseDown(row), mouseDown($('[data-stopwatch-people-target="problem"]'))];
+row.click();
+facts.phone.chosen = [ticked(), document.activeElement === query()];
+window.matchMedia = fingers;
 
 process.stdout.write(JSON.stringify(facts));
 process.exit(0);

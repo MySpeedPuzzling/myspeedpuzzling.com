@@ -7,7 +7,7 @@
 {%- macro meta(together) -%}{{ together > 0 ? 'copuzzler_picker.times_together'|trans({'%count%': together}) }}{%- endmacro -%}
 <form method="post" action="{{ url }}" id="stopwatch-people" novalidate{% if in_window %} data-turbo-frame="modal-frame"{% endif %}
       data-controller="stopwatch-people"
-      data-action="submit->stopwatch-people#sending"
+      data-action="submit->stopwatch-people#sending mousedown->stopwatch-people#holdField"
       data-stopwatch-people-search-url-value="{{ path('player_search_autocomplete', {format: 'co-puzzler'}) }}"
       data-stopwatch-people-room-value="{{ choice.room }}"
       data-stopwatch-people-me-value="{{ own_code }}"
@@ -30,13 +30,15 @@
 
     {%- if kind is not null %}{{ include('stopwatch_people/_kinds.html.twig', {kind: kind}, with_context = false) }}{% endif %}
 
-    {{ include('filters/_search.html.twig', {
-        id: 'stopwatch-people-search',
-        value: '',
-        placeholder: 'copuzzler_picker.search_placeholder'|trans,
-        stays: true,
-        attributes: {'data-stopwatch-people-target': 'query', 'data-action': 'input->stopwatch-people#typed keydown.enter->stopwatch-people#enter'},
-    }, with_context = false) }}
+    <div class="window-list-search" data-stopwatch-people-target="search">
+        {{ include('filters/_search.html.twig', {
+            id: 'stopwatch-people-search',
+            value: '',
+            placeholder: 'copuzzler_picker.search_placeholder'|trans,
+            stays: true,
+            attributes: {'data-stopwatch-people-target': 'query', 'data-action': 'input->stopwatch-people#typed keydown.enter->stopwatch-people#enter focus->stopwatch-people#entered blur->stopwatch-people#left'},
+        }, with_context = false) }}
+    </div>
     <div role="alert" data-stopwatch-people-target="problem"{{ error is null ? ' hidden' }}><p class="invalid-feedback d-block mb-0">{{ error }}</p></div>
 
     <ul class="swp-list" data-stopwatch-people-target="found" hidden></ul>

@@ -167,6 +167,15 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
         border-radius: 50%;
         box-shadow: $ring-white;
     }
+
+    :is(.lb-avatar-private, .lb-tint-guest) {
+        background: lb-avatar-ground-on($behind);
+    }
+}
+
+// It lies on a face. As weak as the rule of the icon itself: a good or bad one keeps its colour
+:where(.ntf-who-group) > .ntf-icon {
+    background: $fill-solid;
 }
 
 .ntf-more {

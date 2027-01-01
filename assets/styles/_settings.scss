@@ -132,6 +132,7 @@
 }
 
 .ns-row-switch .ns-row-main {
+    padding-right: .25rem; // the place of the tick after a save, with the gap before the switch
     cursor: default;
 
     label {
@@ -201,7 +202,7 @@
         margin-left: .5rem;
     }
 
-    // Behind a name that fills its line: the tick stands past the end and takes no room, the gap of the line included
+    // Behind a name that fills its line, in a row without a switch: the tick stands past the end and takes no room
     &.is-tick {
         display: inline-block;
         width: 0;
@@ -210,13 +211,21 @@
         .bi {
             margin: 0 0 0 .25rem;
         }
+    }
 
-        .ns-row-head > & {
-            margin-left: -.5rem;
+    // With a switch it stands right before it, in the middle of the place every switch row keeps free (the end of
+    // `.ns-row-main` and the gap of the row), so no row moves when it comes and goes. Larger than the place, it grows to both sides
+    .ns-switch > &.is-tick {
+        position: absolute;
+        top: 50%;
+        right: 100%;
+        display: flex;
+        justify-content: center;
+        width: 1.125rem;
+        transform: translateY(-50%);
 
-            .bi {
-                margin-left: .5rem;
-            }
+        .bi {
+            margin: 0;
         }
     }
 }

@@ -62,7 +62,7 @@
 import { hostPerson } from './host_voices.js';
 import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from './live_sources.js';
 import { unnamedTrack } from './realtimekit_navigator.js';
-import { closeSubscription, forgetPeer, newSubscription, readReceived, sendLayers, wantLayer } from './realtimekit_layers.js';
+import { closeSubscription, forgetPeer, newSubscription, readPicture, readReceived, sendLayers, wantLayer } from './realtimekit_layers.js';
 import { onTrackRelease } from './track_copies.js';
 import { ConnectionQuality, RECOVER_MS } from './connection_quality.js';
 import { receivedOf } from './voices_first.js';
@@ -669,6 +669,13 @@ export async function joinRoom({
                 const peer = isWanted(identity, kind) ? peerOf(identity, group, kind) : null;
 
                 return peer !== null && kind === 'video' ? newSubscription(peer.id) : false;
+            },
+            // What the browser counted of this camera alone (voices_first.js receivedOf()) - null: nothing to read
+            async received() {
+                const peer = isWanted(identity, kind) ? peerOf(identity, lookAt(identity), kind) : null;
+                const report = peer !== null && kind === 'video' ? await readPicture(peer.id) : null;
+
+                return report === null ? null : receivedOf(report);
             },
         };
 

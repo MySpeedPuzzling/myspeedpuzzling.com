@@ -127,6 +127,14 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   the spotlight for `h` with `asciibetical` - on a thin line it steps down to 320 × 180 instead of freezing and taking the
   voices' bandwidth. A camera nobody gave a size (console, studio, watch page) is asked for as the SDK does. That is the
   VIEWER's line; for the sender's see "A large picture that stands still" below.
+- **The one camera a host opened in the control room is kept large** (`keep`: `h` with `none`). With `asciibetical` the
+  service gave the large size only about half of the time on a good line, too; with `none` all of it, for about 4.6 MB a
+  minute more (a computer, 3 minutes each). The service then never steps down, so the page does: it reads that picture's
+  packets once a second (the camera's `received()`), and after 3 seconds in a row with over 5 % lost it asks for the small
+  size, without a word. Large again after a clean minute; each try that fails doubles the wait, up to 10 minutes
+  (`standing_picture.js` `LossOfPicture`). The control room plays no voices; the Stage in another tab shares its line. A
+  browser that does not tell new pictures keeps `asciibetical`. Everybody else's large picture (the Stage, the Lounge) asks
+  as before. The step down is pinned by scenarios, not run on the service.
 - **Bitrate**: the SDK has a bitrate per layer only for the whole meeting (`overrides.simulcastConfig.encodings`), so the
   running sender gets its own through `RTCRtpSender.setParameters()` (`cameraLayers()`): `q` 180 px / 150 kbit/s, `h` by
   what the camera is for - the lounge 450 kbit/s, a participant's puzzle camera in the hall 900 kbit/s (`joinRoom()`'s
@@ -145,8 +153,13 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   **What counts as a new picture** is `requestVideoFrameCallback` alone: in WebKit `totalVideoFrames` stops while the video
   is scrolled out of sight, and the clock of a live stream goes on under a picture that stands (both measured). A browser
   without it is told nothing, as before. Not yet: the Stage, a host's picture on the participants' pages, the broadcast
-  and watch pages; the lounge's tiles have their own `watchPictures()`, which takes
+  and watch pages. The lounge's tiles have their own `watchPictures()`, which takes
   either count as a sign of life: WebKit's own one made it subscribe again for tiles scrolled out of sight.
+  **The lounge's large tile** keeps the spotlight's order (small, then again, large after it moved), looked at once a second
+  and without a line about it; after 49 s its name stands alone as on every tile and nothing is asked for any more: a
+  picture that comes again by itself shows at once, a broken subscription comes back only by a tap (small, then large) or
+  a reload. The size always goes through `receivePicture()`, so the voices come first and the Stage's pictures are left
+  alone. Only scenarios, not run on the service.
 - **Subscribing again**: `unsubscribe` keeps the subscription 10-15 s, so off and on gives the same (broken) one back.
   `publication.resubscribe()` closes it first: a new picture after 1.7 s. `setSubscribed(false, { atOnce: true })` closes it too
   (the measuring page, and the pictures let go below; repaired after the measured runs, where it did nothing:

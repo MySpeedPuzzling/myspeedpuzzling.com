@@ -11,6 +11,14 @@ final class LeaveGuardTests: XCTestCase {
         XCTAssertNotNil(state.ask())
     }
 
+    /// Puzzle chess over the whole screen: the ✕ closed it with the clocks running, only Back asked
+    func testTheFirstPageOfASheetIsLeftByItsClose() {
+        XCTAssertEqual(LeaveGuardState.way(screens: 1, isPresented: true), .close)
+        XCTAssertEqual(LeaveGuardState.way(screens: 2, isPresented: true), .back)
+        XCTAssertEqual(LeaveGuardState.way(screens: 2, isPresented: false), .back)
+        XCTAssertNil(LeaveGuardState.way(screens: 1, isPresented: false))
+    }
+
     func testAPageThatDoesNotAnswerIsLeft() throws {
         var state = LeaveGuardState()
         state.held = true

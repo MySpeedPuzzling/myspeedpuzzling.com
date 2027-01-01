@@ -129,6 +129,11 @@ the first picture comes a frame or two later (more on a slow device), the larges
 the first picture already holds the content. People wait for the content, so the link stays at every width.
 *Tried instead:* measuring at the moment the styles arrive - the frame still came before it.
 
+**The link has no media.** Only from 576 px is there a bar to wait for, but `media="(min-width: 576px)"` on it ends the page in WebKit builds
+since 5 November 2026 (325914@main; seen in a test build, 627.1.12; contained in Safari Technology Preview 257, not tried there). There
+`HTMLLinkElement::mediaAttributeMatches()` asks a view that a text read by `DOMParser` does not have, and Turbo reads every page that way.
+So phones on the web wait for `#desk-fitted` too; it stands right behind the header. Guard: `DeskBarTest`.
+
 **Known limit:** Chrome before 124, Safari before 18.2 and Firefox before 162 do not know `rel="expect"`. There a first load shows the bar now and then
 for one frame without its words, and search and Add may move once in it. A click to the next page and Back never do.
 

@@ -49,13 +49,13 @@ readonly final class PushMessage
             body: $this->body,
             path: $path . $separator . self::OPEN_MARKER . '=' . rawurlencode($sentPushId) . $fragment,
             threadId: $this->threadId,
-            ownTab: $this->ownTab,
+            // One that waited in the queue while this version came out has no such property yet: reading it would throw
+            ownTab: isset($this->ownTab) ? $this->ownTab : null,
         );
     }
 
     public function tab(): string
     {
-        // One that waited in the queue while this version came out has no such property yet
         return $this->ownTab ?? $this->category->tab();
     }
 }

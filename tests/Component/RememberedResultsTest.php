@@ -52,9 +52,9 @@ final class RememberedResultsTest extends WebTestCase
         self::assertSame(json_encode($this->remembers($whole)['seen'], JSON_THROW_ON_ERROR), $whole->filter('script[data-kept]')->attr('data-seen'));
 
         $this->client->setServerParameter('HTTP_X_LIVE_URL', self::URL);
-        $left = $this->browserLiveRequest($this->client, $whole, updated: ['collection' => PlayerSolvedPuzzles::COLLECTION_NONE, 'sortBy' => 'fastest', 'searchQuery' => '']);
+        $left = $this->browserLiveRequest($this->client, $whole, updated: ['collection' => PlayerSolvedPuzzles::COLLECTION_NONE, 'sortBy' => 'newest', 'searchQuery' => '']);
         $state = $this->state($left);
-        self::assertSame(['chosen' => 'sort=fastest', 'private' => ['collection' => 'none', 'own' => []], 'opened' => false], $state, 'What is private is apart, never for the address');
+        self::assertSame(['chosen' => 'sort=newest', 'private' => ['collection' => 'none', 'own' => []], 'opened' => false], $state, 'What is private is apart, never for the address');
         self::assertCount(0, $left->filter('[data-testid="remembered-note"]'));
         $rows = $this->rows($left);
         self::assertGreaterThan(0, count($rows));
@@ -74,7 +74,7 @@ final class RememberedResultsTest extends WebTestCase
         $address = (string) $this->client->getResponse()->headers->get('X-Live-Url');
         self::assertSame($rows, $this->rows($asked));
         self::assertCount(1, $asked->filter('[data-testid="remembered-note"]'));
-        self::assertStringContainsString('sort=fastest', $address);
+        self::assertStringContainsString('sort=newest', $address);
         self::assertStringNotContainsString('none', $address);
         self::assertStringNotContainsString('toOpen', $address);
         self::assertSame('', self::renderedLiveProps($asked)['toOpen'] ?? null, 'Read once');
@@ -85,24 +85,24 @@ final class RememberedResultsTest extends WebTestCase
         self::assertCount(0, $again->filter('[data-testid="remembered-note"]'));
 
         // By a cookie, when nothing private is on: a new visit, and a reload. With something private there is no cookie
-        $public = $this->entry($whole, ['chosen' => 'sort=fastest', 'private' => null]);
-        foreach (['' => false, '?sort=fastest' => true] as $query => $isAgain) {
+        $public = $this->entry($whole, ['chosen' => 'sort=newest', 'private' => null]);
+        foreach (['' => false, '?sort=newest' => true] as $query => $isAgain) {
             $loaded = $this->list($this->loadedByTheBrowser($this->client, self::URL . $query, 'results', $public, $isAgain));
-            self::assertSame(['chosen' => 'sort=fastest', 'private' => null, 'opened' => $isAgain === false], $this->state($loaded));
+            self::assertSame(['chosen' => 'sort=newest', 'private' => null, 'opened' => $isAgain === false], $this->state($loaded));
         }
         self::assertSame('', $this->state($this->list($this->loadedByTheBrowser($this->client, self::URL, 'results', $this->entry($whole, $state))))['chosen']);
 
         // Back: as it was left, with the line, or the rows would move up by its height
-        $back = $this->back($opened, '?sort=fastest');
+        $back = $this->back($opened, '?sort=newest');
         self::assertSame($rows, $this->rows($back));
         self::assertCount(1, $back->filter('[data-testid="remembered-note"]'));
         self::assertCount(0, $this->back($opened, '?sort=slowest')->filter('[data-testid="remembered-note"]'), 'Another list than the one that was left');
-        self::assertCount(0, $this->back($left, '?sort=fastest')->filter('[data-testid="remembered-note"]'));
+        self::assertCount(0, $this->back($left, '?sort=newest')->filter('[data-testid="remembered-note"]'));
 
         // Changed, and changed back: the person's own now
         $changed = $this->list($this->browserLiveRequest($this->client, $opened, updated: ['sortBy' => 'slowest']));
         self::assertFalse($this->state($changed)['opened']);
-        self::assertFalse($this->state($this->browserLiveRequest($this->client, $changed, updated: ['sortBy' => 'fastest']))['opened']);
+        self::assertFalse($this->state($this->browserLiveRequest($this->client, $changed, updated: ['sortBy' => 'newest']))['opened']);
     }
 
     /**
@@ -129,7 +129,7 @@ final class RememberedResultsTest extends WebTestCase
         $counts = [];
 
         foreach (['solo' => '', 'duo' => 'category=duo&', 'group' => 'category=group&'] as $kind => $tab) {
-            $list = $this->visit($this->entry($whole, ['chosen' => $tab . 'sort=fastest', 'private' => null]));
+            $list = $this->visit($this->entry($whole, ['chosen' => $tab . 'sort=newest', 'private' => null]));
             $counts[$kind] = (int) $list->filter('#solved-puzzles-count')->text();
             self::assertSame($kind !== 'solo', str_contains($this->state($list)['chosen'], 'category=' . $kind));
 
@@ -161,7 +161,7 @@ final class RememberedResultsTest extends WebTestCase
             $acquired => ['collection' => null, 'own' => [$acquired => $this->state($this->browserLiveRequest($this->client, $whole, 'toggleOwn', args: ['field' => $acquired, 'token' => (string) $chip->attr('data-live-token-param')]))['private']['own'][$acquired] ?? '']],
             ] as $id => $private
         ) {
-            $entry = $this->entry($whole, ['chosen' => 'sort=fastest', 'private' => $private]);
+            $entry = $this->entry($whole, ['chosen' => 'sort=newest', 'private' => $private]);
 
             foreach (['visit' => fn (): Crawler => $this->visit($entry), 'asked' => fn (): Crawler => $this->list($this->browserLiveRequest($this->client, $whole, updated: ['toOpen' => json_encode($entry, JSON_THROW_ON_ERROR)]))] as $way => $open) {
                 $list = $open();
@@ -185,8 +185,8 @@ final class RememberedResultsTest extends WebTestCase
         $entry = fn (string $chosen, null|string $collection = null): array => $this->entry($whole, ['chosen' => $chosen, 'private' => $collection === null ? null : ['collection' => $collection, 'own' => []]]);
 
         // A brand nobody has any more, somebody else's collection: the others stay
-        $opened = $this->visit($entry('sort=fastest&brand=Quillfish&pieces=nonsense&difficulty%5B%5D=99', '018d0000-0000-0000-0000-00000000dead'));
-        self::assertSame(['chosen' => 'sort=fastest', 'private' => null, 'opened' => true], $this->state($opened));
+        $opened = $this->visit($entry('sort=newest&brand=Quillfish&pieces=nonsense&difficulty%5B%5D=99', '018d0000-0000-0000-0000-00000000dead'));
+        self::assertSame(['chosen' => 'sort=newest', 'private' => null, 'opened' => true], $this->state($opened));
 
         // None is left: the whole list, and nothing to say
         $opened = $this->visit($entry('brand=Quillfish'));
@@ -209,7 +209,7 @@ final class RememberedResultsTest extends WebTestCase
             self::assertFalse($this->state($opened)['opened']);
         }
 
-        foreach ([null, 7, [], ['chosen' => 7], ['chosen' => 'sort=fastest', 'seen' => []], ['chosen' => 'sort[]=fastest', 'private' => 7, 'seen' => $seen]] as $nonsense) {
+        foreach ([null, 7, [], ['chosen' => 7], ['chosen' => 'sort=newest', 'seen' => []], ['chosen' => 'sort[]=newest', 'private' => 7, 'seen' => $seen]] as $nonsense) {
             self::assertSame($all, $this->rows($this->visit($nonsense)));
         }
     }
@@ -218,7 +218,7 @@ final class RememberedResultsTest extends WebTestCase
     {
         TestingLogin::asPlayer($this->client, self::OWNER);
         $whole = $this->visit();
-        $entry = $this->entry($whole, ['chosen' => 'from=2001-01-01&sort=fastest', 'private' => ['collection' => 'none', 'own' => []]]);
+        $entry = $this->entry($whole, ['chosen' => 'from=2001-01-01&sort=newest', 'private' => ['collection' => 'none', 'own' => []]]);
         $all = $this->rows($whole);
         self::assertCount(1, $whole->filter('[data-remembers]'));
 

@@ -10530,7 +10530,7 @@ comparison_entry:
         try_again: "問題が発生しました。もう一度お試しください。"
 
 player_results:
-    meta_description: "%name%さんのMySpeedPuzzlingでのパズルの記録。ソロ、ペア、チームのタイムを新しい順に掲載。"
+    meta_description: "%name%さんのMySpeedPuzzlingでのパズルの記録。ソロ、ペア、チームのタイムを速い順に掲載。"
     latest_own: "あなたの最新の記録"
     latest: "最新の記録"
     all: "すべての記録"

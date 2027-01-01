@@ -438,6 +438,7 @@ On both phones with an app 1.4.0:
 - [x] Phones, own list at 360 px: "Bestzeit … · #32 von 34 · Top 94,2 %" (German) and the best time of a relaxed solve take three lines, two would do: PPM should take room only from the first line of labels, applause and the ⋯ only from the last (`_result-row.scss`)
 - [x] Links to a player's Results open in the browser, not in the apps (`NativeAppLinks::ROUTES`): the six addresses need a line in the Android manifest, so an app release (app 1.5.0)
 - [ ] `RecentActivity::$showLimit` with "Show more" of its rows has no page any more: take it out
+- [ ] From February 2027: take out the order that Back reads from the list's key (`PlayerSolvedPuzzles::openAsItWasLeft()`, `KeptRowsTest`), it is for pages opened before Results were fastest first again
 - [ ] The line under the latest results of the profile ends by itself (search and filters after 10 January 2027, the average time after 15 January): then take out `results_have_just_moved()`, `average_time_has_just_moved()` and their words
 
 ## Coloured frames (`CardFrameGuardTest`, 2026-12-24)

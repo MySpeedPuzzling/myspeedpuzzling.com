@@ -57,6 +57,8 @@ final class LibrariansAnswerRequestsTest extends WebTestCase
     private const string TEAM = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string LIBRARIAN = PlayerFixture::PLAYER_REGULAR;
     private const string NOBODY = PlayerFixture::PLAYER_ADMIN;
+    /** The other collection's puzzle by its pieces: a number of its own, never a part of the page's time (1798831500) or of an id */
+    private const string OTHER_PIECES = '~(?<![\w.-])1[,\s]?500(?![\w-])~u';
     private const array FRAME = ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ORIGIN' => 'http://localhost'];
 
     private KernelBrowser $browser;
@@ -138,7 +140,14 @@ final class LibrariansAnswerRequestsTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::TEAM);
 
         foreach (['request', 'asked of me', 'requests'] as $name) {
-            $text = $this->browser->request('GET', $pages[$name])->text();
+            $page = $this->browser->request('GET', $pages[$name]);
+            $text = $page->text();
+
+            // The list of requests has no pieces; the other two show them, and the check above finds them there
+            if ($name !== 'asked of me') {
+                self::assertMatchesRegularExpression(self::OTHER_PIECES, self::withoutOwnScripts($page->html()), $name);
+            }
+
             self::assertStringContainsString('Lighthouse at Dusk', $text, $name);
             self::assertStringContainsString('Harbour by Night', $text, $name);
         }
@@ -410,11 +419,18 @@ final class LibrariansAnswerRequestsTest extends WebTestCase
             self::assertStringNotContainsString($trace, $html, $where);
         }
 
-        // The piece count is a bare number, and the site's own scripts have numbers too (a wait of 1500 ms): only they are left out
-        // for it. A script with a type carries data (application/json, ld+json) and stays
+        self::assertDoesNotMatchRegularExpression(self::OTHER_PIECES, self::withoutOwnScripts($html), $where);
+    }
+
+    /**
+     * The site's own scripts have numbers too (a wait of 1500 ms). A script with a type carries data (application/json, ld+json) and stays
+     */
+    private static function withoutOwnScripts(string $html): string
+    {
         $withoutOwnScripts = preg_replace('~<script\b(?![^>]*\stype=)[^>]*>.*?</script>~s', '', $html);
         self::assertIsString($withoutOwnScripts);
-        self::assertStringNotContainsString('1500', $withoutOwnScripts, $where);
+
+        return $withoutOwnScripts;
     }
 
     private function message(): AskToBorrowPuzzles

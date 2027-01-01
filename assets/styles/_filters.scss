@@ -1021,6 +1021,18 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
         font-weight: $font-weight-medium;
         line-height: 1.2;
 
+        // Its words may need two lines: the pill is as high as they are, its corners stay those of one line
+        @include any-large-letters {
+            height: auto;
+            min-height: 36px;
+            padding-block: 4px;
+            border-radius: 22px;
+
+            &:has(> svg) {
+                text-align: left;
+            }
+        }
+
         // 44 px to the finger, over the gap between two lines (counted from inside the border)
         &::after {
             content: '';
@@ -1263,6 +1275,43 @@ html:where(:not(.native-app)) body:where(:has(.filter-sheet:is(.showing, .show:n
 
     > .form-select:first-child {
         flex-basis: 100%;
+    }
+}
+
+// A number or one word: `--short` is its width at normal letters. In the apps only the words grow, so the field grows with them
+.filter-short-field {
+    max-width: calc(var(--short) * max(1, var(--letters, 1)));
+
+    &--fixed {
+        width: calc(var(--short) * max(1, var(--letters, 1)));
+        max-width: none;
+    }
+
+    // As wide as its longest choice
+    &.form-select {
+        @include any-large-letters {
+            width: auto;
+            max-width: 100%;
+        }
+    }
+}
+
+// Words and such a field in one line: with large letters the words go above and below it instead of pressing it together
+.filter-short-row {
+    @include any-large-letters {
+        flex-wrap: wrap;
+
+        .filter-short-field {
+            flex: none;
+        }
+    }
+
+    // From and to stay side by side
+    &--two .filter-short-field {
+        @include any-large-letters {
+            width: calc(50% - 18px);
+            padding-inline: 10px;
+        }
     }
 }
 

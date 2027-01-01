@@ -170,8 +170,13 @@ jobs:
                     failed=0
                     for ipad in "iPad mini" "iPad Pro 13"; do
                         udid=$(xcrun simctl list devices available -j | NAME="$ipad" python3 -c "import json,os,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith(os.environ['NAME'])))")
-                        only=(-only-testing:MySpeedPuzzlingUITests/IPadLaunchTests -only-testing:MySpeedPuzzlingTests/IPadTests)
-                        [ "$ipad" = "iPad mini" ] && only+=(-only-testing:MySpeedPuzzlingTests -skip-testing:MySpeedPuzzlingTests/StoreKitBillingTests)
+                        only=(-only-testing:MySpeedPuzzlingUITests/IPadLaunchTests)
+                        # Never a class of the target beside the whole target: Xcode then runs that class alone
+                        if [ "$ipad" = "iPad mini" ]; then
+                            only+=(-only-testing:MySpeedPuzzlingTests -skip-testing:MySpeedPuzzlingTests/StoreKitBillingTests)
+                        else
+                            only+=(-only-testing:MySpeedPuzzlingTests/IPadTests)
+                        fi
                         xcrun simctl boot "$udid"
                         xcrun simctl bootstatus "$udid" -b
                         result="build/${ipad// /-}.xcresult"

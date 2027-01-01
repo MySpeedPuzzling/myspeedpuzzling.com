@@ -7,6 +7,7 @@ import UIKit
 /// The page reports `change {held}`. Only while it is held, the bar's Back and the swipe from the edge ask the page instead
 /// of leaving: the reply to `change` makes it say `asked` at once and open its own "Leave without saving?", and `leave`
 /// comes when the player chose to. The bar's Back keeps its look and place (`backAction`).
+/// The first page of a sheet or a full-screen window has no Back: there the ✕ and pulling the sheet down ask (1.6.0).
 ///
 /// Never a dead Back: a page that does not answer in time (its process ended, it hangs) is left as if nothing were held.
 final class LeaveGuardComponent: BridgeComponent {
@@ -54,6 +55,7 @@ final class LeaveGuardComponent: BridgeComponent {
             self.holdSwipe(false)
             self.holdBelow(false)
             self.keepPlace(false)
+            self.holdClose(false)
         }
     }
 
@@ -64,7 +66,9 @@ final class LeaveGuardComponent: BridgeComponent {
         if stack.topViewController === screen, screen.viewIfLoaded?.window != nil {
             keepPlace(covered)
         }
-        let holds = state.held && stack.viewControllers.count > 1
+        let way = LeaveGuardState.way(screens: stack.viewControllers.count, isPresented: stack.presentingViewController != nil)
+        let holds = state.held && way == .back
+        holdClose(state.held && way == .close)
         if holds != (screen.navigationItem.backAction != nil) {
             screen.navigationItem.backAction = holds ? UIAction { [weak self] _ in self?.ask() } : nil
         }
@@ -73,6 +77,10 @@ final class LeaveGuardComponent: BridgeComponent {
         if stack.topViewController === screen, screen.viewIfLoaded?.window != nil {
             holdSwipe(holds)
         }
+    }
+
+    @MainActor private func holdClose(_ holds: Bool) {
+        (screen as? MspWebViewController)?.holdClose(holds ? { [weak self] in self?.ask() } : nil)
     }
 
     /// A long press on Back opens the menu of the screens below, and choosing one pops past backAction (walked
@@ -146,11 +154,17 @@ final class LeaveGuardComponent: BridgeComponent {
     @MainActor private func leave() {
         state.answered()
         // Another screen stands over it: the text stays guarded
-        guard let screen, let stack = screen.navigationController, stack.topViewController === screen else { return }
+        guard let screen, let stack = screen.navigationController, stack.topViewController === screen,
+              stack.presentedViewController == nil else { return }
+        let way = LeaveGuardState.way(screens: stack.viewControllers.count, isPresented: stack.presentingViewController != nil)
         state = LeaveGuardState()
         covered = false
         apply()
-        stack.popViewController(animated: true)
+        if way == .close {
+            stack.dismiss(animated: true)
+        } else {
+            stack.popViewController(animated: true)
+        }
     }
 
     /// The Back item without the long-press menu of the screens below
@@ -171,6 +185,14 @@ final class LeaveGuardComponent: BridgeComponent {
 struct LeaveGuardState {
     /// How long Back waits for the page to say that it asks. Longer than a busy page needs: giving up loses the text
     static let patience: TimeInterval = 1
+
+    /// How this screen is left: Back, or the ✕ of a sheet's first page. nil: a tab's first page, nothing leaves it
+    enum Way { case back, close }
+
+    static func way(screens: Int, isPresented: Bool) -> Way? {
+        if screens > 1 { return .back }
+        return isPresented ? .close : nil
+    }
 
     var held = false
     private var questions = 0

@@ -65,8 +65,12 @@ people stay two people for a judge, a ranking and an import. The public pages of
 the characters. An External ID made of the name, or an address, goes too; a number or a code stays
 (`PersonalExternalId`). The row is no longer linked to a player and has no country: the player's account itself is not touched.
 
-**A pair or team that waits for its places** (`competition_team_registration`) keeps the other names as written; the person is
+**A pair or team that waits for its places** (`competition_team_registration`) keeps the other names and the account that was picked as written; the person is
 "Hidden Puzzler 4F2A" there, and under that name on the event's list once the team has its places.
+
+**Somebody else's registration that is not confirmed yet** (`guest_registration.teams`, `own_answers`) is deleted after 24 hours, but a
+confirmation before that takes the names in it along to the team and the answers. So the name goes there too, and the rest stays as
+written.
 
 **How a name is compared**: folded, words in any order ("Doe, Jane" = "JANE DOE"), alone, after "Team" / "Team of", or in a
 list of people ("Jane Doe & Ann Bee"). A name inside any other text is not found, and "Jane Doe Junior" is somebody else.

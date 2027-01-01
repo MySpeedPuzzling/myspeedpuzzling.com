@@ -24,6 +24,8 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => 
 // "Sending…" only for a tap not through after this long - a tap sent at once shows nothing (no blip)
 const SYNC_SHOW_AFTER_MS = 1500;
 const SYNC_SAVED_SHOWN_MS = 2500;
+// "Back to 0:00 for everybody" is there that long after the start (StopwatchCommonStart::SECONDS_TO_GO_BACK)
+const MISTAKE_SHOWN_MS = 60_000;
 // Reset waits this long for the server before it opens a fresh stopwatch (the outbox keeps the reset anyway)
 const RESET_WAIT_MS = 4000;
 
@@ -49,6 +51,7 @@ export default class extends Controller {
         'otherStopwatches',
         'rankDisplay',
         'nameInstead', 'people', 'peopleLink', 'peopleWhen', 'prepared',
+        'timer', 'countdown', 'getReady', 'code', 'mistake',
     ];
 
     static values = {
@@ -97,6 +100,8 @@ export default class extends Controller {
         newUrl: String,
         lastEnd: String,
         whenTexts: Object,
+        // Everybody at their own pace: the start lies this many seconds after the tap
+        countdown: Number,
         // The player switched "Display always on" off here: Start and Continue leave it off (kept by Turbo's Back)
         screenMaySleep: Boolean,
     };
@@ -124,6 +129,11 @@ export default class extends Controller {
         this._rowsTick = null;
         this._savedUntil = 0;
         this._announced = '';
+        this._beginTimer = null;
+        this._mistakeTimer = null;
+        this._countdownShown = null;
+        this._isLeaving = false;
+        this._backToZeroId = null;
 
         this._restoreState();
         this._rows = this._readShelf();
@@ -142,6 +152,7 @@ export default class extends Controller {
             this._renderTime(this._totalPreviousMs);
         }
 
+        this._waitForBegin();
         this._initMilestones();
 
         this._onSwitchHidden = () => {
@@ -184,6 +195,8 @@ export default class extends Controller {
         this._unsubscribeSync?.();
         this._clearSyncTimers();
         window.clearTimeout(this._noteTimer);
+        window.clearTimeout(this._beginTimer);
+        window.clearTimeout(this._mistakeTimer);
         window.clearInterval(this._rowsTick);
         window.removeEventListener('online', this._onOnlineChange);
         window.removeEventListener('offline', this._onOnlineChange);
@@ -290,7 +303,8 @@ export default class extends Controller {
         const tappedAt = Date.now();
         haptic('light');
 
-        if (!this.stopwatchIdValue || this.statusValue !== 'running') return;
+        // While it counts down there is nothing to stop: a double tap on Start does not end it at 0:00
+        if (!this.stopwatchIdValue || this.statusValue !== 'running' || this._isCountingDown(tappedAt)) return;
 
         this._pauseAt(tappedAt);
     }
@@ -310,19 +324,89 @@ export default class extends Controller {
         const stopwatchId = isPrepared ? this.stopwatchIdValue : uuidv7(at, browserRandomBytes);
 
         this.stopwatchIdValue = stopwatchId;
-        this._applyState({ status: 'running', laps: 1, totalMs: 0, lastStartAt: at });
+        // With others the start lies some seconds ahead, and every phone counts down to it
+        const lead = this.countdownValue * 1000;
+        this._applyState({ status: 'running', laps: 1, totalMs: 0, lastStartAt: at + lead });
         this._updateFinishLink();
         this._updateButtons();
         this._startRaf();
         this._keepScreenOn();
         this._saveAnchor(at);
 
-        this._outbox.add({ action: 'start', stopwatchId, at, body: { puzzleId: this.puzzleIdValue || null } });
+        this._outbox.add({ action: 'start', stopwatchId, at, body: { puzzleId: this.puzzleIdValue || null }, ...(lead > 0 ? { lead } : {}) });
 
         // The address of this stopwatch: a reload comes back to it (not to a fresh one, nor "New stopwatch")
         history.replaceState(history.state, '', this._pageUrl(stopwatchId));
 
+        if (lead > 0) {
+            this._waitForBegin();
+
+            return;
+        }
+
         this._tell('started', stopwatchId, this._currentState(), at);
+    }
+
+    // --- 3, 2, 1: the start everybody has in common ---
+
+    _isCountingDown(nowMs = Date.now()) {
+        return this.statusValue === 'running' && this._lastStartTimestamp !== null && nowMs < this._lastStartTimestamp;
+    }
+
+    // The clock begins by the moment, not by what was drawn: a phone that slept is right again at once. The card on the lock screen is
+    // told then, not at the tap: it would count from a moment still to come
+    _waitForBegin() {
+        window.clearTimeout(this._beginTimer);
+        this._beginTimer = null;
+
+        if (this._isCountingDown()) {
+            this._beginTimer = window.setTimeout(() => {
+                if (this._isCountingDown()) {
+                    this._waitForBegin();
+
+                    return;
+                }
+
+                this._beginTimer = null;
+                this._updateButtons();
+                this._tell('started', this.stopwatchIdValue, this._currentState(), this._lastStartTimestamp);
+            }, this._lastStartTimestamp - Date.now());
+        }
+
+        this._renderMistake();
+    }
+
+    // The first second says only "Get ready": the time the others' phones need to hear of it
+    _renderCountdown() {
+        if (!this.hasCountdownTarget) return;
+
+        const left = this._isCountingDown() ? Math.ceil((this._lastStartTimestamp - Date.now()) / 1000) : 0;
+        const shown = left > 3 ? this.countdownTarget.dataset.getReady : (left > 0 ? String(left) : '');
+
+        if (shown === this._countdownShown) return;
+
+        this._countdownShown = shown;
+        this.countdownTarget.textContent = shown;
+        this.countdownTarget.classList.toggle('stopwatch-countdown--words', left > 3);
+        this.timerTarget.classList.toggle('is-counting-down', left > 0);
+        // For the second the large place says the same words this line is only heard
+        this.getReadyTarget.classList.toggle('stopwatch-get-ready--heard', left > 3);
+    }
+
+    // Started by mistake? Only while the server would still do it
+    _renderMistake() {
+        window.clearTimeout(this._mistakeTimer);
+
+        if (!this.hasMistakeTarget) return;
+
+        const left = this.statusValue === 'running' && this._lapCount === 1 && !this._isCountingDown()
+            ? this._lastStartTimestamp + MISTAKE_SHOWN_MS - Date.now()
+            : 0;
+        this.mistakeTarget.classList.toggle('d-none', left <= 0);
+
+        if (left > 0) {
+            this._mistakeTimer = window.setTimeout(() => this._renderMistake(), left);
+        }
     }
 
     _pauseAt(at) {
@@ -400,6 +484,7 @@ export default class extends Controller {
             return;
         }
 
+        this._isLeaving = true;
         const waited = new Promise((resolve) => window.setTimeout(resolve, RESET_WAIT_MS));
         Promise.race([this._outbox.drain(), waited]).then(() => window.location.replace(url));
     }
@@ -438,8 +523,85 @@ export default class extends Controller {
         this.startBtnTarget.focus({ preventScroll: true });
     }
 
+    /**
+     * Started by mistake: everybody waits again. Asked of the server first and never kept for later - once the others puzzle, it must
+     * not reach them. The new id is the same until the server has answered: it may have done it and its answer got lost
+     */
+    async everybodyBackToZero(event) {
+        const oldId = this.stopwatchIdValue;
+        const button = event.currentTarget;
+        const tooLate = event.params.tooLate;
+
+        if (navigator.onLine === false || this._outbox.state().pending > 0) {
+            this._showNote(this.labelNeedsConnectionValue);
+
+            return;
+        }
+
+        this._backToZeroId ??= uuidv7(Date.now(), browserRandomBytes);
+        const newStopwatchId = this._backToZeroId;
+        button.disabled = true;
+
+        try {
+            const response = await window.fetch(`/api/stopwatch/${encodeURIComponent(oldId)}/back-to-zero`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ newStopwatchId }),
+                credentials: 'same-origin',
+                redirect: 'manual',
+            });
+
+            if (!response.ok) {
+                if (response.status === 409) {
+                    this._backToZeroId = null;
+                }
+
+                this._showNote(response.status === 409 ? tooLate : this.labelNeedsConnectionValue);
+
+                return;
+            }
+        } catch {
+            this._showNote(this.labelNeedsConnectionValue);
+
+            return;
+        } finally {
+            button.disabled = false;
+        }
+
+        this._goOnFrom(oldId, newStopwatchId);
+    }
+
+    // The player's own part is over on another phone's word: everybody is back at 0:00 (stopwatch_party_controller.js)
+    partyIsOver() {
+        this._endHere(this.stopwatchIdValue);
+    }
+
+    // The owner's own one is no longer there: deleted on another device, or everybody is back at 0:00 and nobody told this page
+    partyIsGone(event) {
+        event.preventDefault();
+        this._goOnFrom(this.stopwatchIdValue, this._backToZeroId ?? this.stopwatchIdValue);
+    }
+
+    // The page of one that is gone says so
+    _goOnFrom(stopwatchId, nextId) {
+        if (this._isLeaving) return;
+
+        this._isLeaving = true;
+        this._endHere(stopwatchId);
+        visit(this._pageUrl(nextId), { action: 'replace' });
+    }
+
+    _endHere(stopwatchId) {
+        this._stopRaf();
+        this._wakeLock.release();
+        window.clearTimeout(this._beginTimer);
+        saveAnchor(localStorage, stopwatchId, null, Date.now());
+        this._tell('over', stopwatchId);
+    }
+
     _showFresh() {
         this.stopwatchIdValue = '';
+        this._partWithTheOthers();
         // The block above the clock stays: a fresh stopwatch has no name of its own yet
         if (this.hasNameInputTarget) {
             this.nameInputTarget.value = '';
@@ -453,6 +615,18 @@ export default class extends Controller {
         this._updateButtons();
         // Whoever was in it was in the one that is gone
         this._toggleTarget('people', !this.hasPeopleWhenTarget);
+    }
+
+    // The fresh one is the player's own: it starts at the tap, and nothing says "everybody"
+    _partWithTheOthers() {
+        this.countdownValue = 0;
+        this.element.querySelector('[data-controller~="stopwatch-party"]')?.remove();
+        this.codeTargets.concat(this.mistakeTargets).forEach((target) => target.remove());
+        this.element.querySelectorAll('[data-alone-words]').forEach((words) => { words.textContent = words.dataset.aloneWords; });
+        this.element.querySelectorAll('[data-alone-question]').forEach((button) => {
+            button.setAttribute('data-stopwatch-confirm-param', button.dataset.aloneQuestion);
+            button.setAttribute('data-turbo-confirm', button.dataset.aloneQuestion);
+        });
     }
 
     // --- Who solves with the player ---
@@ -691,6 +865,9 @@ export default class extends Controller {
     }
 
     _tellWhatIsShown() {
+        // Told when it begins
+        if (this._isCountingDown()) return;
+
         this._tell(this._untoldTap ? 'started' : 'opened', this.stopwatchIdValue, this._currentState());
     }
 
@@ -1129,6 +1306,7 @@ export default class extends Controller {
         this._stopRaf();
         const tick = () => {
             const elapsed = this._getElapsedMs();
+            this._renderCountdown();
             this._renderTime(elapsed);
             this._updateMilestoneProgress(elapsed);
             this._updateRank(elapsed);
@@ -1211,8 +1389,11 @@ export default class extends Controller {
     _updateButtons() {
         const status = this.statusValue;
 
+        const isCountingDown = this._isCountingDown();
+
         this._toggleTarget('startBtn', !status || status === 'not_started');
-        this._toggleTarget('pauseBtn', status === 'running');
+        this._toggleTarget('pauseBtn', status === 'running' && !isCountingDown);
+        this._toggleTarget('getReady', isCountingDown);
         this._toggleTarget('resumeBtn', status === 'paused');
         this._toggleTarget('finishBtn', status === 'paused');
 
@@ -1235,6 +1416,10 @@ export default class extends Controller {
         // A name is written once it runs
         this._toggleTarget('nameInstead', started || !this.puzzleBeforeStartValue);
         this._toggleTarget('prepared', status === 'not_started');
+        // Away, not hidden: the window for who comes late has the same frame
+        if (started && this.hasCodeTarget) this.codeTarget.remove();
+        this._renderCountdown();
+        this._renderMistake();
         this._renderPeople();
     }
 

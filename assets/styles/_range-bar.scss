@@ -14,8 +14,11 @@ $rb-word: #0b3b28 !default;
 $rb-wow-word: $rb-word !default;
 
 .range-bar {
-    --box: 50px;
-    --track: 32px;
+    // One px of the heights that hold words: it grows with a browser's large letters, whose root is 16, 17 and 18 px. In the apps only
+    // the words grow: a height is told by `--letters`, a line height by `--line-letters` (_letter_size.html.twig)
+    --px: max(1px, .0625rem);
+    --box: calc(14px + 36 * var(--px) * var(--letters, 1));
+    --track: calc(8px + 24 * var(--px) * var(--letters, 1));
     // How far the neighbours run under the box's round ends
     --under: 24px;
     --flag: #{$rb-mint-text};
@@ -26,10 +29,18 @@ $rb-wow-word: $rb-word !default;
     margin: .75rem 0 .5rem;
     font-variant-numeric: tabular-nums;
 
+    @media (min-width: 768px) {
+        --px: max(1px, calc(.0625rem / 1.0625));
+    }
+
+    @media (min-width: 1200px) {
+        --px: max(1px, calc(.0625rem / 1.125));
+    }
+
     // The bar says how wide it is, this is what goes by it (large letters, below)
     &__inside {
         position: relative;
-        height: calc(var(--box) + 21px);
+        height: calc(var(--box) + 7px + 14 * var(--px) * var(--letters, 1));
     }
 
     // No limits to show
@@ -43,7 +54,7 @@ $rb-wow-word: $rb-word !default;
     }
 
     &--timed {
-        margin-top: 3rem;
+        margin-top: calc(3rem + 16px * (var(--letters, 1) - 1));
     }
 
     // Past the box, or no verdict: calm slate
@@ -95,12 +106,12 @@ $rb-wow-word: $rb-word !default;
         }
 
         &:first-child {
-            border-radius: 16px 0 0 16px;
+            border-radius: calc(var(--track) / 2) 0 0 calc(var(--track) / 2);
         }
 
         &--last {
             border-right: 0;
-            border-radius: 0 16px 16px 0;
+            border-radius: 0 calc(var(--track) / 2) calc(var(--track) / 2) 0;
         }
     }
 
@@ -115,7 +126,7 @@ $rb-wow-word: $rb-word !default;
         width: calc(var(--share) * 1%);
         height: var(--box);
         border: 2px solid $rb-ring;
-        border-radius: 25px;
+        border-radius: calc(var(--box) / 2);
         background: $card;
         // The white gap, all around the box
         box-shadow: $ring-white;
@@ -127,14 +138,14 @@ $rb-wow-word: $rb-word !default;
         color: $rb-mint-text;
         font-size: .71875rem;
         font-weight: 500;
-        line-height: 14px;
+        line-height: calc(14 * var(--px) * var(--line-letters, 1));
     }
 
     &__range {
         font-size: 1.25rem;
         font-weight: 600;
         letter-spacing: -.02em;
-        line-height: 22px;
+        line-height: calc(22 * var(--px) * var(--line-letters, 1));
 
         // "1:50–2:10 h", "0:50–1:10 min": clear of the box's round ends
         &--long {
@@ -150,7 +161,7 @@ $rb-wow-word: $rb-word !default;
         position: absolute;
         top: calc(var(--box) + 7px);
         font-size: .78125rem;
-        line-height: 14px;
+        line-height: calc(14 * var(--px) * var(--line-letters, 1));
         white-space: nowrap;
 
         // Under its own zone
@@ -173,7 +184,7 @@ $rb-wow-word: $rb-word !default;
         top: -9px;
         left: calc(var(--x) * 1%);
         width: 2px;
-        height: 18px;
+        height: max(18px, calc(9px + (var(--box) - var(--track)) / 2));
         margin-left: -1px;
         background: var(--flag);
     }
@@ -193,7 +204,7 @@ $rb-wow-word: $rb-word !default;
         background: var(--flag);
         color: $card;
         font-size: .75rem;
-        line-height: 16px;
+        line-height: calc(16 * var(--px) * var(--line-letters, 1));
         white-space: nowrap;
 
         b {
@@ -254,6 +265,8 @@ $rb-large-letters-apps: 16.5rem;
 
 .range-bar:not(.range-bar--rough) > .range-bar__inside {
     @include large-letters($rb-large-letters, $in-apps: $rb-large-letters-apps) {
+        // No words on it
+        --track: 32px;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         height: auto;
@@ -384,7 +397,7 @@ $rb-large-letters-apps: 16.5rem;
 .range-bar--timed > .range-bar__inside {
     // The room over the bar was for the flag
     @include large-letters($rb-large-letters, $in-apps: $rb-large-letters-apps) {
-        margin-top: -2.25rem;
+        margin-top: calc(-2.25rem - 16px * (var(--letters, 1) - 1));
     }
 }
 
@@ -397,6 +410,7 @@ $rb-large-letters-apps: 16.5rem;
             max-width: 100%;
             height: auto;
             padding-block: .375rem;
+            border-radius: 25px;
             white-space: normal;
         }
 

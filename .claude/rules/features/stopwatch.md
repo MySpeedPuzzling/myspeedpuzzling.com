@@ -46,7 +46,7 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
 - The list names/pictures a stopwatch's puzzle only when `SecretPuzzleAccess` lets the viewer see it.
 - **Together** (`STOPWATCH_TOGETHER` = admins, docs "Together"): `stopwatch_person` = who solves with the owner, read as the
   add form reads its people (`StopwatchPeople` over `PuzzlersGrouping`, never a parser of its own); windows `StopwatchPeopleWindow`;
-  "Back to 0:00" = a new id with the same people. The list is the owner's alone; a later block takes nobody off it. A player taken
+  "Back to 0:00" = a new id with the same people. The list is the owner's alone; a later block takes nobody off it - except own pace: with the owner, who waits is off it at the start. A player taken
   out keeps a hidden row: read `GetStopwatchPeople`, or say `gone_at IS NULL` (`StopwatchPeopleGoneCoverageTest`).
   The page: Start uses the prepared id (never a new one), people = no rank and no best time, everything new only with the switch on
   or people in the list.
@@ -59,8 +59,14 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   `RemindOfRunningStopwatches`, docs/features/stopwatch.md "Still running".
 - **`/s/<token>`** (`stopwatch_join`) and joining (docs "Joining"): the token is a secret, never in a message, a log or a live
   update; the apps know the address from 1.6.0. Every refusal has the words of a code that never was; a new reason goes into
-  `GetStopwatchToJoin` and `JoinStopwatchHandler` both. Whoever changes a shared stopwatch tells the others through `StopwatchNews`
-  (ids only), after `isShared()`.
+  `GetStopwatchToJoin` and `JoinStopwatchHandler` both. Every change of a clock is told to the others by `TellOthersOfStopwatchChange`;
+  a change of the list, or a deletion, tells them itself through `StopwatchNews` (ids only) before it lets anybody go.
+- **Own pace** (`StopwatchKind::Each`, docs "Own pace" and "Its pages"): everybody who joined has an ordinary stopwatch with the common start
+  (`StopwatchCommonStart`). People are a group only when `StopwatchKind::isOneResult()` says so (`StopwatchPeopleAreAGroupCoverageTest`). The start
+  lies 4 s ahead of the tap: whoever reads a lap copes with a moment still to come. A tap asks for the others only after `hasCommonStart()`.
+  `/api/stopwatch/{id}/party` is asked every few seconds by every phone that waits: no name in it, no statement more. The list shows clocks,
+  never that somebody saved, and no time to who still puzzles. Another phone's news never moves this clock or calls `_tell`, except "everybody is back at
+  0:00" (`StopwatchPartyScriptTest`). "Ida is done" has its own outbox. The code is only a picture: no link, no address in words.
 - **The card on the apps' lock screen** (1.6.0, docs/features/mobile-apps/lock-screen.md): after every change `_tell(cause, …)` once the tap is in the
   outbox - a new way to change a stopwatch calls it too. Never wait for the app; a noted tap goes through `_doNotedTap()`. Pinned by `LiveCardScriptTest`.
 - **Other phones' cards** (push-notifications.md "Lock screen cards"): every method of `Stopwatch` that changes it records `StopwatchChanged`, a new

@@ -314,6 +314,7 @@ final class CustomFieldsPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $form = $crawler->filter('form[name="custom_field_form"]');
         self::assertSame('/en/custom-fields/' . $fieldId . '/edit', $form->attr('action'));
+        self::assertCount(1, $crawler->filter('[data-controller~="leave-question"]:not([data-leave-question-refused-value]) form[name="custom_field_form"]'), 'A change not saved: leaving asks');
         self::assertSame('Place', $form->filter('input[name="custom_field_form[name]"]')->attr('value'));
         self::assertSame("table\nfloor", $form->filter('textarea[name="custom_field_form[choices]"]')->text(normalizeWhitespace: false));
         // The type is told, never asked

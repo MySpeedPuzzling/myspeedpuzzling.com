@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Stopwatch;
 
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\StopwatchAlreadyStarted;
 use SpeedPuzzling\Web\Message\SetStopwatchBackToZero;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -42,7 +44,16 @@ final class ApiBackToZeroController extends AbstractController
             return new JsonResponse(['ok' => false], Response::HTTP_BAD_REQUEST);
         }
 
-        $this->messageBus->dispatch(new SetStopwatchBackToZero(Uuid::fromString($stopwatchId), Uuid::fromString($newStopwatchId), $user->getUserIdentifier()));
+        try {
+            $this->messageBus->dispatch(new SetStopwatchBackToZero(Uuid::fromString($stopwatchId), Uuid::fromString($newStopwatchId), $user->getUserIdentifier()));
+        } catch (HandlerFailedException $exception) {
+            // The others are in the middle of it: their clocks stay, and so does this one
+            if ($exception->getPrevious() instanceof StopwatchAlreadyStarted) {
+                return new JsonResponse(['ok' => false], Response::HTTP_CONFLICT);
+            }
+
+            throw $exception;
+        }
 
         return new JsonResponse(['ok' => true]);
     }

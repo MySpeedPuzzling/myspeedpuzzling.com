@@ -32,7 +32,7 @@ readonly final class ShowStopwatchJoinCodeHandler
         // Two pages of the owner at once must end with the same code
         $stopwatch = $this->stopwatchRepository->getForPeople($message->stopwatchId->toString());
 
-        if ($stopwatch->isOwnedBy($player) === false || $stopwatch->canBeJoined() === false) {
+        if ($stopwatch->isOwnedBy($player) === false || $stopwatch->canBeJoined($this->clock->now()) === false) {
             throw new StopwatchNotFound();
         }
 

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
+use SpeedPuzzling\Web\Services\StopwatchCommonStart;
 use SpeedPuzzling\Web\Services\StopwatchNews;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -31,6 +32,7 @@ readonly final class JoinStopwatchHandler
         private StopwatchPersonRepository $stopwatchPersonRepository,
         private GetUserBlocks $getUserBlocks,
         private StopwatchNews $stopwatchNews,
+        private StopwatchCommonStart $stopwatchCommonStart,
         private ClockInterface $clock,
     ) {
     }
@@ -44,20 +46,23 @@ readonly final class JoinStopwatchHandler
         $player = $this->playerRepository->getByUserIdCreateIfNotExists($message->userId);
         $stopwatch = $this->stopwatchRepository->getForPeople($message->stopwatchId->toString());
 
+        $now = $this->clock->now();
+
         if (
-            $stopwatch->canBeJoined() === false
+            $stopwatch->canBeJoined($now) === false
             || $stopwatch->isOwnedBy($player)
             || $this->getUserBlocks->blockedEitherWay($player->id->toString(), [$stopwatch->player->id->toString()]) !== []
         ) {
             throw new StopwatchNotFound();
         }
 
-        $now = $this->clock->now();
         $everybody = $this->stopwatchPersonRepository->withThoseGone($stopwatch);
         $person = array_find($everybody, static fn (StopwatchPerson $person): bool => $person->player?->id->equals($player->id) === true);
 
+        $hasStarted = $stopwatch->startedAt() !== null;
+
         // Tapped twice
-        if ($person?->isJoined() === true) {
+        if ($person?->isJoined() === true && ($hasStarted === false || $person->ownStopwatch !== null)) {
             return;
         }
 
@@ -83,6 +88,11 @@ readonly final class JoinStopwatchHandler
         }
 
         $person->joins($now);
+
+        if ($hasStarted) {
+            $this->stopwatchCommonStart->forLatecomer($person);
+        }
+
         $this->stopwatchNews->tell($stopwatch, $everybody, except: $player);
     }
 }

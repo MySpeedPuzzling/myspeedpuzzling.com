@@ -34,6 +34,8 @@ final class StopwatchPeopleScriptTest extends TestCase
             'given' => [[], true],
         ], $facts['team'], 'A team is ticked as long as everybody in it is');
 
+        self::assertSame(['own' => [true, 'Add'], 'each' => [false, 'Show the code'], 'chosen' => [false, 'Add'], 'guest' => ['in the result', 'you stop']], $facts['kind']);
+
         // [what cannot be ticked, is "That is the maximum" still hidden]
         self::assertSame([
             'start' => ['A,B,C'],

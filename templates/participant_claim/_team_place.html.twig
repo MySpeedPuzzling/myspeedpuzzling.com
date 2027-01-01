@@ -1,0 +1,12 @@
+{#
+    The pair or team somebody was written down for, on the page of their personal link before they take the place
+    (ParticipantClaimController). Variables: places (non-empty list of TeamPlaceToTake), name (of the person)
+#}
+{% for place in places %}
+    {% set round = place.round %}
+    <div class="grey-tile mb-3" data-team-place="{{ place.kind }}">
+        <p class="fw-semibold mb-1">{{ place.teamName ?? ('whole_team.link.' ~ (place.kind == 'pair' ? 'a_pair' : 'a_team'))|trans }}</p>
+        <p class="small text-muted mb-1">{{ [round_name(round.name, round.generatedName), round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null]|filter(fact => fact)|join(' · ') }}</p>
+        <p class="small mb-0">{{ ('whole_team.link.in_it.' ~ place.kind)|trans({'%names%': place.others|merge([name])|join(', ')}) }}</p>
+    </div>
+{% endfor %}

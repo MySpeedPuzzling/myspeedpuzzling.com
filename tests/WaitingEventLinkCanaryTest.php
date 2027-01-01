@@ -92,6 +92,7 @@ final class WaitingEventLinkCanaryTest extends WebTestCase
         foreach (['guest' => null, 'another player' => PlayerFixture::PLAYER_WITH_FAVORITES] as $who => $viewer) {
             yield "player profile ({$who})" => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $viewer];
             yield "player results ({$who})" => ['/en/player-results/' . PlayerFixture::PLAYER_REGULAR, $viewer];
+            yield "player results, the next rows ({$who})" => ['/en/player-result-rows/' . PlayerFixture::PLAYER_REGULAR . '?offset=0', $viewer];
             yield "result detail ({$who})" => ['/en/result/' . PuzzleSolvingTimeFixture::TIME_06, $viewer];
         }
     }

@@ -14,15 +14,34 @@ final readonly class TeamToRegister
 {
     public null|string $name;
 
-    /** @var list<string> */
+    /** @var list<TeammateToRegister> */
     public array $teammates;
 
     /**
-     * @param list<string> $teammates
+     * @param list<string|TeammateToRegister> $teammates
      */
     public function __construct(null|string $name = null, array $teammates = [])
     {
         $this->name = CompetitionTeam::cleanName($name);
-        $this->teammates = array_values(array_filter(array_map(CompetitionTeam::cleanName(...), $teammates), is_string(...)));
+        $kept = [];
+
+        foreach ($teammates as $teammate) {
+            $teammate = is_string($teammate) ? new TeammateToRegister($teammate) : $teammate;
+            $cleaned = CompetitionTeam::cleanName($teammate->name);
+
+            if ($cleaned !== null) {
+                $kept[] = new TeammateToRegister($cleaned, $teammate->playerId, $teammate->isPicked);
+            }
+        }
+
+        $this->teammates = $kept;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function names(): array
+    {
+        return array_map(static fn (TeammateToRegister $teammate): string => $teammate->name, $this->teammates);
     }
 }

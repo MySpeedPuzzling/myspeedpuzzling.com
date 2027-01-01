@@ -2,8 +2,9 @@
     "Your copy" in the site's modal (opened from My data's table and from a collection card) - see
     _puzzle_row_form.html.twig. As high as what is in it, scrollable with Save pinned at the bottom.
 #}
+{% import '_leave_question.html.twig' as leave_question %}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="" data-modal-scrollable>
+    <div data-modal-size="" data-modal-scrollable {{ leave_question.guard(form: 'your-copy-form') }}>
         <div class="modal-header">
             <h5 class="modal-title">{{ (copy.countsAsOwned ? 'your_copy.title' : 'your_copy.list_title')|trans }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
@@ -14,5 +15,6 @@
         <div class="modal-footer">
             {{ include('my_data/_puzzle_row_actions.html.twig') }}
         </div>
+        {{ leave_question.window() }}
     </div>
 </turbo-frame>

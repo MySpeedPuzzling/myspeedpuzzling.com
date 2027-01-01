@@ -47,6 +47,8 @@ readonly final class EventRegistration
         public bool $answersCanChange = false,
         // The event's card leads to "Your registration" (RegistrationPageIsLinked)
         public bool $isPageLinked = false,
+        // Its pages keep their words and looks until 28 February 2027 (docs/TODO.md)
+        public bool $isOnline = false,
         // Places of whole pairs and teams nobody has a name for yet - taken, and what waiting ones need besides their captain
         public int $freeTeamPlaces = 0,
         public int $awaitedTeamPlaces = 0,

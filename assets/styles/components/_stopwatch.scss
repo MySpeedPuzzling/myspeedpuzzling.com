@@ -140,6 +140,7 @@
         flex-wrap: wrap;
         height: auto;
         min-height: 1.25rem;
+        line-height: 1.25rem;
         white-space: normal;
 
         > .d-none {
@@ -203,6 +204,17 @@
             white-space: normal;
         }
 
+        // A stopwatch of somebody else without a puzzle yet: the room its puzzle takes, or the clock moves while they wait
+        .stopwatch-subline {
+            line-height: 1.5;
+
+            &:empty::before {
+                content: "\A\A\A";
+                visibility: hidden;
+                white-space: pre;
+            }
+        }
+
         // The field lies over the title, which keeps its place: opening it moves nothing here either
         .min-width-0 {
             position: relative;
@@ -238,6 +250,50 @@
 // first and the last digit were off the screen. At normal letters it is the rem and vw that count
 .stopwatch-timer-wrap {
     container-type: inline-size;
+}
+
+// 3, 2, 1 (docs/features/stopwatch.md "Own pace") lies over the digits, which keep their place
+.stopwatch-timer-wrap--counts-down {
+    position: relative;
+
+    &.is-counting-down .stopwatch-digits {
+        visibility: hidden;
+    }
+}
+
+.stopwatch-countdown {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: $ink;
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace;
+    font-size: clamp(3rem, 18vw, 8rem);
+    font-size: min(clamp(3rem, 18vw, 8rem), 27cqi);
+    font-weight: 700;
+    line-height: 1;
+    -webkit-text-size-adjust: 100%;
+
+    .is-counting-down > & {
+        display: flex;
+    }
+
+    &--words {
+        font-family: inherit;
+        font-size: min(2rem, 10cqi);
+        font-weight: $font-weight-medium;
+    }
+}
+
+.stopwatch-get-ready {
+    margin: 0;
+    color: $ink;
+    line-height: 52px;
+
+    &--heard {
+        opacity: 0;
+    }
 }
 
 // --stopwatch-columns: digits on the line (6 = hh:mm:ss). Longer hours shrink everything in proportion, so a stopwatch

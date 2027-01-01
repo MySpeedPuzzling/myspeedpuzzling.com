@@ -9,12 +9,15 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Results\PlayerNotification;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleTransferFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestingViewer;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\Puzzler;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -245,6 +248,42 @@ final class GetNotificationsTest extends KernelTestCase
             static fn (PlayerNotification $notification): bool => $notification->isPartnerTeamedUpNotification(),
         );
         self::assertSame([], $left);
+    }
+
+    /**
+     * Whether one person registers the whole pair or team of a round is read for every kind of line about a round, on the field of
+     * the partner finder - and there it means nothing else, nor does a round without the setting say it
+     */
+    public function testEveryKindOfLineAboutARoundSaysWhetherOnePersonRegistersTheWholeTeam(): void
+    {
+        $round = CompetitionRoundFixture::ROUND_CZECH_FINAL;
+        $person = Uuid::uuid7()->toString();
+        $this->database->executeStatement("UPDATE competition SET date_from = '2026-12-13', date_to = NULL WHERE id = ?", [CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024]);
+        $this->database->executeStatement("UPDATE competition_round SET category = 'team', team_size = 4 WHERE id = ?", [$round]);
+        $this->database->insert('competition_participant', ['id' => $person, 'competition_id' => CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024, 'name' => 'Kim Listed', 'source' => 'imported']);
+        $this->database->executeStatement('DELETE FROM notification WHERE player_id = ?', [PlayerFixture::PLAYER_WITH_FAVORITES]);
+
+        foreach (NotificationType::cases() as $type) {
+            $this->database->executeStatement(
+                'INSERT INTO notification (id, player_id, type, notified_at, actor_player_id, target_competition_round_id, target_competition_participant_id) VALUES (?, ?, ?, ' . TestClock::SQL_NOW . ', ?, ?, ?)',
+                [Uuid::uuid7()->toString(), PlayerFixture::PLAYER_WITH_FAVORITES, $type->value, PlayerFixture::PLAYER_REGULAR, $round, $person],
+            );
+        }
+
+        $aboutTheRound = ['NamedAsTeammate', 'TeammateLeft', 'WholeTeamCancelled', 'WholeTeamHandedOver'];
+
+        foreach ([[false, []], [true, $aboutTheRound]] as [$isWhole, $expected]) {
+            $this->database->executeStatement('UPDATE competition_round SET registers_whole_teams = ? WHERE id = ?', [(int) $isWhole, $round]);
+            $lines = array_filter($this->query->forPlayer(PlayerFixture::PLAYER_WITH_FAVORITES, 200), static fn (PlayerNotification $line): bool => $line->participantLinkCompetitionId !== null);
+            $kinds = array_values(array_unique(array_map(static fn (PlayerNotification $line): string => (string) $line->notificationType?->value, $lines)));
+            self::assertSame([], array_diff($aboutTheRound, $kinds), 'Each of them is on the list');
+            $said = array_values(array_intersect($aboutTheRound, array_map(static fn (PlayerNotification $line): string => (string) $line->notificationType?->value, array_filter($lines, static fn (PlayerNotification $line): bool => $line->isAboutWholeTeam()))));
+            self::assertSame($expected, $said);
+
+            foreach ($lines as $line) {
+                self::assertSame('Kim Listed', $line->participantLinkParticipantName, (string) $line->notificationType?->value);
+            }
+        }
     }
 
     public function testABorrowRequestNotificationNamesTheAskerAndCountsTheAnswers(): void

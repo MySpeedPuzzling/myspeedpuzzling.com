@@ -220,6 +220,8 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
         $member = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500)->render()->crawler();
         self::assertGreaterThan(1, $member->filter('.times-people .rank-icon')->count());
+        // Right behind the name in one holder, so it stays at the last word of a name on two lines (_times.scss)
+        self::assertSameSize($member->filter('.times-people .rank-icon'), $member->filter('.times-people .lb-name-tier > a.lb-name + .rank-icon'));
         self::assertSameSize($member->filter('.times-people a.lb-name'), $guest->filter('.times-people a.lb-name'));
         self::assertCount(0, $guest->filter('.times-people .rank-icon'));
         self::assertCount(0, $free->filter('.times-people .rank-icon'));

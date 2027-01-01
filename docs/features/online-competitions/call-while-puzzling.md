@@ -43,11 +43,35 @@ could be judged (page hidden, joining) is neither good nor bad. The limits are f
 camera that sends few itself (little light) is known from its own last minute, small or big. Not covered: a line that is
 thin from the first second, there is nothing to compare with yet; lost packets and freezes have to tell it.
 
-**Measured once** (a computer, 1000 kbit/s after a good line of 2300, a queue of 0.2 s that drops what does not fit): the first
-step came after 10 s, by the lost packets. Until then the big picture all but stood still. The service sends what was lost
-again and again, so the line stayed full for 25-30 s after the first step: two more steps came, and the hosts' voices lost half
-to three quarters of their packets until then. The page's own pictures of the finish and the time-lapse had no gap.
-**To solve before a page of a round asks for `keep`**: get the line free at once, so that the voices come through.
+**The voices come before every picture.** Every second the page looks at the voices' lost packets (at the pictures' when nobody
+talks). Three seconds in a row over 20 %: ALL pictures are let go at once. After 5 clean seconds (5 % at most) the big one and two
+others come back small; if it happens again, one step less. The large picture comes back once, after 10 minutes without a fault
+(`LARGE_AGAIN_AFTER_HEAVY_MS`), never while somebody in view is finishing; if the voices break after that, it stays small to the
+end of the round. Nobody talks while the pictures are gone: they come back after the 5 seconds, no voice can break. A slow thin line with few losses keeps the order of the table.
+For it the SDK is asked to close the picture (`setSubscribed(false, { atOnce: true })`): one that is only unsubscribed comes for
+another 10-15 s. **In the measured runs this did not work**: the word "at once" was gone when the picture was let go. Asking for the same
+person's voice right after took it back (read in the code and shown by a scenario, not seen in the run). Repaired since (the word is kept per picture, not per person) and pinned by a scenario, but not
+measured again on a thin line; the SDK's own closing took under 0.1 s.
+
+**A round starts with the big picture small**; `keep` is asked for after 10 clean seconds. So there is a usual rate to compare
+with. It does not prove that the line carries the large size: a line that carries only the small ones breaks once when the
+large one is asked for.
+
+**Measured** (a computer, one run each, 2300 kbit/s needed, then only 1000, a queue of 0.2 s that drops what does not fit):
+
+| | The voice was broken for |
+|---|---|
+| As on our pages today: the service steps down, nobody lets a picture go | the whole rest of the run (95 s), 30-80 % lost |
+| The steps of the table alone | about 30 s |
+| Every picture let go, then five small ones back | 15 s, and 4 s more when the five came back; clean with three |
+
+The runs differ in more than the rule (the second one had a much busier computer and did not close pictures), so read the
+seconds as a direction. That three come back at the first time, not five, was changed after the run: only tests prove it.
+
+The time-lapse missed nothing. Between two pictures of the finish there were at most 102 ms, 370 ms and 334 ms in the three
+runs (over 300 ms: never, once, three times); the cause of the longer ones is not known. What a round's page hears today
+(`connectionQualityChanged`) never said "poor"; the SDK's `mediaScoreUpdate` of each participant told the loss, every 7 s. **The reading every second exists
+only on the measuring page** (it has the browser's connections); a round's page needs a way of its own before this rule works there.
 
 **Read signs only from pictures that are wanted.** One that was just let go stands still as well, and each step down would
 cause the next one (`SignReader` in `call_measurement_peers.js`).

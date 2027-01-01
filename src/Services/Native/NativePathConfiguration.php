@@ -146,6 +146,15 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * Android only, otherwise the same: puzzle chess (docs/features/puzzle-chess.md "The apps' whole screen"). Back stops its
+     * clocks before it leaves. The iPhone's ✕ on a page over the whole screen does not ask the page (ModalClose.swift), so
+     * there it stays an ordinary page until an app is out whose ✕ does.
+     */
+    public const array ANDROID_FULL_SCREEN_ROUTES = [
+        'puzzle_chess',
+    ];
+
+    /**
      * Pages with a layout of their own that keeps its one look: the year's story, paper and the organisers' guide. No
      * dark sheet there and nothing told to the shell - the address says it (property `look`).
      */
@@ -169,7 +178,8 @@ final readonly class NativePathConfiguration
     public const string ANDROID_SEARCH_URI = 'hotwire://fragment/search';
 
     /**
-     * Every page shown as a modal (base.html.twig renders them without the web header in the apps).
+     * Every page both apps show as a modal (base.html.twig renders them without the web header in the apps). Whether a page is one
+     * in the app that asks says isModal().
      */
     public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::FEED_SETTINGS_ROUTES, ...self::QA_FORM_ROUTES, ...self::REACTIONS_SHEET_ROUTES, ...self::PREDICTION_SHEET_ROUTES, ...self::SHARE_SHEET_ROUTES, ...self::SEARCH_SCREEN_ROUTES, ...self::FULL_SCREEN_STORY_ROUTES];
 
@@ -546,6 +556,12 @@ final readonly class NativePathConfiguration
     ) {
     }
 
+    public static function isModal(string $route, Platform $platform): bool
+    {
+        return in_array($route, self::ALL_MODAL_ROUTES, true)
+            || ($platform === Platform::Android && in_array($route, self::ANDROID_FULL_SCREEN_ROUTES, true));
+    }
+
     /**
      * @return array{settings: object, rules: list<array{patterns: list<string>, properties: array<string, bool|string>}>}
      */
@@ -594,6 +610,7 @@ final readonly class NativePathConfiguration
                         ? ['context' => 'modal', 'pull_to_refresh_enabled' => false, 'uri' => self::ANDROID_DEFAULT_URI]
                         : ['context' => 'modal', 'pull_to_refresh_enabled' => false, 'modal_style' => 'full', 'modal_dismiss_gesture_enabled' => false],
                 ],
+                ...($android ? [['patterns' => $this->exactPatternsFor(self::ANDROID_FULL_SCREEN_ROUTES), 'properties' => ['context' => 'modal', 'pull_to_refresh_enabled' => false, 'uri' => self::ANDROID_DEFAULT_URI]]] : []),
                 // iOS swaps the root without an animation (`animated: false`): a sign-out from the menu sheet on another
                 // tab lands at Home right after the auth-state restart already replaced Home's root, and the landing can
                 // be routed twice - animated root replacements overlapping on Home's navigation controller left its

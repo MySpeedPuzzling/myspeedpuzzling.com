@@ -73,7 +73,14 @@
 
 // Somebody's logo, often on a see-through ground: a dark one could not be read in the dark look. Never a puzzle or a person
 :is(.pick-row--brand, .pick-row--event) .pick-row__picture:has(> img) {
+  padding: 3px;
   background: $logo-ground;
+}
+
+// Whole to its last letter: a wide logo lost the corners of its first and last one
+:is(.pick-row--brand, .pick-row--event) .pick-row__picture > img {
+  max-height: 38px;
+  border-radius: 0;
 }
 
 .pick-row__picture--sign {
@@ -145,7 +152,7 @@
     height: 28px;
 
     > img {
-      max-height: 28px;
+      max-height: 22px;
     }
   }
 

@@ -113,12 +113,22 @@
         font-size: .75rem;
     }
 
-    // The medal of the leaderboard, inside the line
+    // The medal of the leaderboard, inside the line: 20 px, and as large as its number in large letters. In a browser by the
+    // root, which is 16, 17 and 18 px; in the apps by what they tell (_letter_size.html.twig)
     .lb-rank-podium {
-        width: 20px;
-        height: 20px;
+        --medal: max(20px, 1.25rem);
+        width: calc(var(--medal) * var(--letters, 1));
+        height: calc(var(--medal) * var(--letters, 1));
         font-size: .8125rem;
-        line-height: 20px;
+        line-height: calc(var(--medal) * var(--line-letters, 1));
+
+        @media (min-width: 768px) {
+            --medal: max(20px, calc(1.25rem / 1.0625));
+        }
+
+        @media (min-width: 1200px) {
+            --medal: max(20px, calc(1.25rem / 1.125));
+        }
     }
 
     // Kudos: the gold and its glow are in components/_karma.scss

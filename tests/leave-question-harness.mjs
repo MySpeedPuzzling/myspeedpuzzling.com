@@ -579,6 +579,111 @@ const scenarios = {
             await quiet();
         }
     },
+    async 'the window: a link that fills it with something else asks, one out of it is left to the visit'() {
+        await inWindow();
+        element().insertAdjacentHTML('beforeend', '<a id="cancel" href="/en/result">Cancel</a><a id="out" href="/en/fields" data-turbo-frame="_top">My fields</a>');
+        document.body.insertAdjacentHTML('beforeend', '<a id="beside" href="/en/other">Another page</a>');
+        assert.equal(click(field('cancel')).defaultPrevented, false, 'nothing changed');
+        type('12');
+        for (const other of ['out', 'beside']) {
+            assert.equal(click(field(other)).defaultPrevented, false, `${other}: asked at the visit`);
+        }
+        await quiet();
+        let followed = 0;
+        field('modal-frame').addEventListener('click', ({ target }) => setTimeout(() => { followed += target.id === 'cancel' ? 1 : 0; }));
+        assert.equal(click(field('cancel')).defaultPrevented, true);
+        await shown();
+        await answer('keep');
+        assert.equal(field('price').value, '12');
+        assert.equal(click(field('cancel')).defaultPrevented, true, 'asked again');
+        await shown();
+        assert.equal(followed, 2, 'the two taps');
+        await answer('discard');
+        await aMoment();
+        assert.equal(followed, 3, 'the link is followed, once');
+        assert.equal(shared().classList.contains('show'), true, 'the window stays for what comes into it');
+    },
+    async 'a window that is a <dialog>: Escape, × and the apps\' Back ask, Back closes the open question first'() {
+        document.body.className = '';
+        document.body.innerHTML = `<dialog class="modal" id="dialog" open><div data-controller="leave-question">${QUESTION}${FORM}<input type="file" id="file"></div></dialog>`;
+        await until(() => element().hasAttribute('data-native-leave-guard-held-value'), 'the script');
+        const dialog = field('dialog');
+        dialog.close = () => dialog.removeAttribute('open');
+        const asksToClose = (name, on = dialog) => {
+            const event = new CustomEvent(name, { cancelable: true, bubbles: on !== dialog });
+            on.dispatchEvent(event);
+
+            return event.defaultPrevented;
+        };
+
+        assert.equal(asksToClose('cancel'), false, 'nothing changed');
+        type('12');
+        assert.equal(asksToClose('cancel', field('file')), false, 'the list of files');
+        const escape = async () => {
+            const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+            (question() ?? field('price')).dispatchEvent(event);
+            await until(() => question() === null || question().getAttribute('aria-modal') === 'true', 'asked or closed');
+            await aMoment();
+
+            return event.defaultPrevented;
+        };
+        for (const turn of [1, 2, 3, 4]) {
+            assert.equal(await escape(), true, `Escape ${turn}: never the browser's own, it closes at the second one`);
+            await until(() => (question() !== null) === (turn % 2 === 1), `Escape ${turn}`);
+        }
+        for (const name of ['cancel', 'msp:close-dialog']) {
+            assert.equal(asksToClose(name), true, name);
+            await shown();
+            await answer('keep');
+        }
+        assert.equal(asksToClose('msp:close-dialog'), true);
+        await shown();
+        assert.equal(asksToClose('msp:close-dialog'), true, 'Back again');
+        await until(() => question() === null, 'the question gone');
+        assert.equal(dialog.hasAttribute('open'), true, 'the window stays');
+        asksToClose('cancel');
+        await shown();
+        await answer('discard');
+        assert.equal(dialog.hasAttribute('open'), false);
+    },
+    async '"Your copy": the photos in it save at once and are no change, the typed words, the number outside the form and a caption are'() {
+        document.body.className = '';
+        document.body.innerHTML = `<div data-controller="leave-question" data-leave-question-form-value="form">${QUESTION}
+            <input id="copies" name="copies" form="form" value="1">
+            <section id="photos"><form id="photo" method="post" action="/photo"><input type="hidden" name="_token" value="a"><input type="file" name="photo"></form>
+                <form id="caption-form" method="post" action="/caption"><input id="caption" name="caption" value="Box" data-leave-question-saved="Box"></form></section>
+            ${FORM}</div>`;
+        await until(() => element().hasAttribute('data-native-leave-guard-held-value'), 'the script');
+        const held = () => element().getAttribute('data-native-leave-guard-held-value');
+
+        say(field('photos'), 'focusin');
+        field('photo').insertAdjacentHTML('beforebegin', '<form method="post" action="/move"><input type="hidden" name="direction" value="left"></form>');
+        field('photo').querySelector('[name="_token"]').value = 'b';
+        click(field('photos'));
+        await aMoment();
+        assert.equal(held(), 'false', 'a photo came');
+        assert.equal(visit().defaultPrevented, false);
+
+        type('2', 'copies');
+        assert.equal(held(), 'true', 'the number of copies');
+        say(field('photo'), 'turbo:submit-start');
+        say(field('photo'), 'turbo:submit-end', { success: true, fetchResponse: { redirected: false } });
+        assert.equal(held(), 'true', 'a saved photo saves nothing else');
+        type('1', 'copies');
+        assert.equal(held(), 'false', 'as it was');
+
+        type('The box', 'caption');
+        assert.equal(visit().defaultPrevented, true, 'a caption nobody saved');
+        await shown();
+        await answer('keep');
+        field('caption-form').outerHTML = '<form id="caption-form" method="post" action="/caption"><input id="caption" name="caption" value="The box" data-leave-question-saved="The box"></form>';
+        assert.equal(visit().defaultPrevented, false, 'the saved one came in');
+
+        type('12');
+        say(field('form'), 'turbo:submit-start');
+        say(field('form'), 'turbo:submit-end', { success: true, fetchResponse: { redirected: false } });
+        assert.equal(visit().defaultPrevented, false, 'its own Save');
+    },
     async 'a double tap on the way out does not answer the question'() {
         await inWindow();
         type('12');

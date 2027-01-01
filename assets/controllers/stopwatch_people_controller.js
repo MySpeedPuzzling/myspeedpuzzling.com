@@ -9,7 +9,7 @@ import { playerFace } from '../player_face.js';
  * written. The ticked boxes are what is sent, a team's holds its people too: the server keeps everybody once.
  */
 export default class extends Controller {
-    static targets = ['query', 'team', 'person', 'section', 'people', 'found', 'more', 'full', 'problem', 'line'];
+    static targets = ['kind', 'query', 'team', 'person', 'section', 'people', 'found', 'more', 'full', 'problem', 'line'];
     static values = { searchUrl: String, room: Number, me: String, texts: Object };
 
     static WAIT = 250;
@@ -59,7 +59,19 @@ export default class extends Controller {
             this.boxOf(team).disabled = !this.boxOf(team).checked && new Set([...chosen, ...this.valuesOf(team)]).size > this.roomValue;
         });
         this.fullTarget.hidden = !isFull;
-        this.sendButtons().forEach(button => { button.disabled = chosen.size === 0; });
+        // Each their own time: they come by themselves, with the code
+        const isEach = this.kindTargets.some(kind => kind.checked && kind.value === 'each');
+        this.sendButtons().forEach(button => {
+            button.disabled = chosen.size === 0 && !isEach;
+
+            if (this.hasKindTarget) {
+                button.textContent = isEach ? this.textsValue.showCode : this.textsValue.add;
+            }
+        });
+        // What it means to have no account: a name in the common result, or a clock somebody else stops
+        this.personTargets.filter(person => 'guest' in person.dataset).forEach(person => {
+            person.querySelector('[data-swp="meta"]').textContent = isEach ? this.textsValue.guestNoteEach : this.textsValue.guestNote;
+        });
     }
 
     chosen() {
@@ -194,6 +206,11 @@ export default class extends Controller {
 
     add(person, keyed) {
         const line = this.newLine(person, person.guest ? this.textsValue.guestNote : '');
+
+        if (person.guest) {
+            line.dataset.guest = '';
+        }
+
         this.peopleTarget.prepend(line);
         this.queryTarget.value = '';
         this.typed();

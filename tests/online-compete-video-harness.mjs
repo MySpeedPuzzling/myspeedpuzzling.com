@@ -51,7 +51,9 @@ import {
     AUDIO_RESUME_GRACE_MS, AUDIO_STOPPED_MS,
     framesOf,
     LEAVE_WAIT_MS,
+    LINE_CHECK_MS,
     LOUNGE_CAMERA_SIZE,
+    LARGE_NO_PICTURE_MS,
     NO_PICTURE_GROWTH,
     NO_PICTURE_MS,
     NO_PICTURE_TRIES,
@@ -60,6 +62,8 @@ import {
     PICTURE_LASTS_MS,
     RoomLink,
 } from '../assets/online/compete_video_runtime.js';
+import { CLEAN_SECONDS, HEAVY_SECONDS, STEP_AFTER_MS } from '../assets/online/voices_first.js';
+import { LARGE_AFTER_MS, SUBSCRIPTIONS_A_MINUTE } from '../assets/online/standing_picture.js';
 import { UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 import { REJOIN_NEEDED } from '../assets/online/realtimekit_session.js';
 import { CompeteVideoPage, TALKING_RELEASE_MS } from '../assets/online/compete_video_page.js';
@@ -217,8 +221,9 @@ function remotePublication(sid, { muted = false } = {}) {
         isMuted: muted,
         dimensions: null,
         track: { volume: null, setVolume(volume) { this.volume = volume; } },
-        setSubscribed(value) {
+        setSubscribed(value, options) {
             this.isDesired = value;
+            this.atOnce = options?.atOnce === true;
         },
         setVideoDimensions(dimensions) {
             this.dimensions = dimensions;
@@ -384,7 +389,80 @@ function tokenServer(answers = {}) {
     return { requestToken, requests };
 }
 
-function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, failFirst = 0, microphone = null, audioContext = null, createVoiceActivity = undefined } = {}) {
+// In the hall, and the line: `line(seconds, voice, pictures)` loses so much of 100 packets a second of each
+async function thinLine(video, rooms, timers, plan = { ...HALL_CAMERA, camera: new FakeTrack(), publish: false }) {
+    video.apply(plan);
+    await settle();
+    const session = rooms.sessions.at(-1);
+    const counts = { voice: [0, 0], received: [0, 0] };
+    let reads = 0;
+    session.received = async () => {
+        reads++;
+
+        return Object.entries(counts).map(([kind, [packetsLost, packetsReceived]]) => ({ id: kind, kind, counters: { packetsLost, packetsReceived } }));
+    };
+
+    return {
+        session,
+        reads: () => reads,
+        line: async (seconds, voice, pictures) => {
+            for (let second = 0; second < seconds; second++) {
+                [['voice', voice], ['received', pictures]].forEach(([kind, lost]) => {
+                    counts[kind][0] += lost;
+                    counts[kind][1] += 100 - lost;
+                });
+                await timers.advance(LINE_CHECK_MS);
+                await settle();
+            }
+        },
+    };
+}
+
+/** One other person's camera, large in the lounge; seconds(n, pictures): n seconds with so many new pictures each */
+async function largeTile({ tells = true, ...options } = {}) {
+    const { video, rooms, timers } = runtime(options);
+    const { session, line } = await thinLine(video, rooms, timers);
+    const person = participantCamera(OTHER, 'P');
+    const again = Object.assign([], { now: timers.now });
+    person.camera.resubscribe = async () => { again.push(timers.now()); };
+    let drawn = () => {};
+    const element = Object.assign(new FakeElement('video'), { frames: 0, getVideoPlaybackQuality() { return { totalVideoFrames: this.frames }; } });
+
+    if (tells) {
+        element.requestVideoFrameCallback = (fn) => { drawn = fn; return 1; };
+    }
+
+    const sync = async () => { session.setList([moderator(), person]); await settle(); };
+    const tile = async (high) => {
+        video.lounge({ cameras: ['h:*', `p:${OTHER}`], tiles: [{ key: 'one', identity: `p:${OTHER}`, element, high }] });
+        await settle();
+    };
+    const pictures = (count) => {
+        element.frames += count;
+        Array.from({ length: count }).forEach(() => drawn());
+    };
+    await sync();
+    await tile(true);
+
+    return {
+        video, person, again, tile, sync,
+        seconds: async (count, each) => {
+            for (let second = 0; second < count; second++) {
+                pictures(each);
+                await timers.advance(PICTURE_CHECK_MS);
+                await settle();
+            }
+        },
+        line: async (count, voice, lost, each) => {
+            for (let second = 0; second < count; second++) {
+                pictures(each);
+                await line(1, voice, lost);
+            }
+        },
+    };
+}
+
+function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, failFirst = 0, microphone = null, audioContext = null, createVoiceActivity = undefined, voicesFirst = false, nextDraw = (fn) => fn() } = {}) {
     const rooms = fakeRooms({ failFirst });
     const server = tokenServer(answers);
     const timers = fakeTimers();
@@ -414,12 +492,14 @@ function runtime({ isVisible = () => true, isPhone = () => true, answers = {}, f
         random: () => 0.5,
         isVisible,
         isPhone,
+        nextDraw,
         onChange: () => {
             events.changes += 1;
         },
         onStudio: (event) => events.studio.push(event),
         onOwnConnection: () => events.own.push(video.ownConnection()),
         serverNow: () => START + timers.now() + 0.4,
+        voicesFirst,
         ...(createVoiceActivity === undefined ? {} : { createVoiceActivity }),
     });
 
@@ -2941,6 +3021,11 @@ const scenarios = {
         now = step(on('waiting', { seeEachOther: true }));
         assert.equal(now.applied.strip, true);
         assert.equal(page.shown.get('videoStrip'), true, 'the strip once it has a camera');
+        assert.equal(page.shown.get('videoStripAway'), false);
+        page.snapshot.picturesAway = true;
+        step(on('waiting', { seeEachOther: true }));
+        assert.equal(page.shown.get('videoStripAway'), true, 'why names stand where pictures were');
+        page.snapshot.picturesAway = false;
         now = step(on('waiting', { seeEachOther: false }));
         assert.equal(now.applied.strip, false);
         assert.equal(page.shown.get('videoStrip'), false);
@@ -3171,6 +3256,268 @@ const scenarios = {
         video.lounge({});
         await settle();
         assert.ok(received().every((value) => value === false));
+    },
+
+    async 'voices first: the strip lets its cameras go on a line that loses both, names stand on the cards, and they come back in parts'() {
+        const { video, rooms, timers, containers } = runtime({ voicesFirst: true });
+        const { session, line } = await thinLine(video, rooms, timers);
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack(), publish: false, strip: true });
+        const people = Array.from({ length: 12 }, (_, i) => participantCamera(`018d0050-0000-0000-0000-0000000003${String(i).padStart(2, '0')}`, `P${String(i).padStart(2, '0')}`));
+        people[0].country = 'cz';
+        session.setList([moderator(), ...people]);
+        await settle();
+        const received = () => people.filter((person) => person.camera.isDesired).length;
+        const cards = () => containers.strip.children.filter((tile) => tile.classList.contains('is-without-picture'));
+        const nameOf = (tile) => tile.children[1].textContent;
+        await line(30, 0, 0);
+        assert.deepEqual([received(), cards().length, video.snapshot().picturesAway], [12, 0, false]);
+        assert.equal(nameOf(containers.strip.children[0]), 'P00');
+
+        await line(HEAVY_SECONDS, 40, 30);
+        assert.deepEqual([received(), cards().length, video.snapshot().picturesAway], [0, 12, true]);
+        assert.ok(people.every((person) => person.camera.atOnce), 'the line is free now, not in 10-15 s');
+        assert.equal(nameOf(containers.strip.children[0]), '\u{1F1E8}\u{1F1FF} P00');
+        session.setList([moderator(), ...people]);
+        await settle();
+        assert.equal(received(), 0, 'the room reported again changes nothing');
+
+        await line(CLEAN_SECONDS, 0, 0);
+        assert.deepEqual([received(), cards().length], [2, 10]);
+        await line(STEP_AFTER_MS / 1000, 0, 0);
+        assert.equal(received(), 8);
+        await line(STEP_AFTER_MS / 1000, 0, 0);
+        assert.deepEqual([received(), cards().length, video.snapshot().picturesAway], [12, 0, false]);
+        assert.equal(nameOf(containers.strip.children[0]), 'P00');
+    },
+
+    async 'voices first: the lounge lets its tiles go and asks for none of them again meanwhile; who stands on the stage stays'() {
+        const { video, rooms, timers } = runtime({ voicesFirst: true });
+        const { session, line } = await thinLine(video, rooms, timers);
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack(), publish: false });
+        const ids = [OTHER, '018d0050-0000-0000-0000-000000000204', '018d0050-0000-0000-0000-000000000205'];
+        const people = ids.map((id, i) => participantCamera(id, `P${i}`));
+        let again = 0;
+        people.forEach((person) => {
+            person.camera.resubscribe = async () => { again++; };
+        });
+        const elements = ids.map(() => Object.assign(new FakeElement('video'), { frames: 0, getVideoPlaybackQuality() { return { totalVideoFrames: this.frames++ }; } }));
+        session.setList([moderator(), ...people]);
+        await settle();
+        video.stage({ cameras: [`p:${ids[2]}`], live: true, container: new FakeElement('div') });
+        video.lounge({ cameras: ['h:*', ...ids.map((id) => `p:${id}`)], tiles: ids.map((id, i) => ({ key: `participant:${id}`, identity: `p:${id}`, element: elements[i], high: i === 0 })) });
+        await settle();
+        await line(5, 0, 0);
+        assert.deepEqual(people.map((person) => person.camera.dimensions), [SPOTLIGHT_LAYER, STRIP_LAYER, SPOTLIGHT_LAYER]);
+        await line(HEAVY_SECONDS, 40, 30);
+        assert.deepEqual(people.map((person) => person.camera.isDesired), [false, false, true]);
+        assert.deepEqual([video.loungeStatus().picturesAway, video.loungeStatus().withoutPicture], [true, [`p:${ids[0]}`, `p:${ids[1]}`]]);
+        elements.forEach((element) => { element.getVideoPlaybackQuality = () => ({ totalVideoFrames: 7 }); });
+        elements[2].getVideoPlaybackQuality = function () { return { totalVideoFrames: this.frames++ }; };
+        await line(40, 40, 0);
+        assert.equal(again, 0);
+        // The next page of the lounge meanwhile: a card at once, never asked for
+        const late = participantCamera('018d0050-0000-0000-0000-000000000206', 'P3');
+        const tile = (id, i) => ({ key: `participant:${id}`, identity: `p:${id}`, element: elements[i] ?? new FakeElement('video'), high: i === 0 });
+        session.setList([moderator(), ...people, late]);
+        video.lounge({ cameras: ['h:*', ...ids.map((id) => `p:${id}`), late.identity], tiles: [tile(ids[0], 0), tile(late.identity.slice(2), 3)] });
+        await settle();
+        assert.deepEqual([late.camera.isDesired, video.loungeStatus().withoutPicture], [false, [`p:${ids[0]}`, late.identity]]);
+        video.lounge({ cameras: ['h:*', ...ids.map((id) => `p:${id}`)], tiles: ids.map(tile) });
+        await settle();
+        await line(CLEAN_SECONDS, 0, 0);
+        assert.deepEqual([people[0].camera.isDesired, people[0].camera.dimensions, people[1].camera.isDesired], [true, STRIP_LAYER, false], 'the large one first, and small');
+    },
+
+    async 'voices first: a second screen lets the host\'s camera go, takes it back small, then large; off, nothing is read and nothing let go'() {
+        const { video, rooms, timers, containers } = runtime({ voicesFirst: true });
+        const { session, line } = await thinLine(video, rooms, timers, { ...HALL_CAMERA, hall: 'screen', camera: null, publish: false, hostVideo: true });
+        const host = moderator({ camera: remotePublication('cam-host') });
+        session.setList([host]);
+        await settle();
+        await line(5, 0, 0);
+        assert.deepEqual([host.camera.isDesired, host.camera.dimensions], [true, null], 'on a good line no size is said, as before');
+        await line(HEAVY_SECONDS, 40, 30);
+        assert.deepEqual([host.camera.isDesired, containers.host.children.length, containers.host.children[0].classList.contains('is-without-picture')], [false, 1, true]);
+        await line(CLEAN_SECONDS, 0, 0);
+        assert.deepEqual([host.camera.isDesired, host.camera.dimensions], [true, STRIP_LAYER]);
+        await line(600, 0, 0);
+        assert.equal(host.camera.dimensions, SPOTLIGHT_LAYER);
+        await line(HEAVY_SECONDS, 40, 30);
+        assert.equal(host.camera.isDesired, false);
+
+        const off = runtime();
+        const other = await thinLine(off.video, off.rooms, off.timers);
+        const camera = participantCamera(OTHER, 'P');
+        off.video.apply({ ...HALL_CAMERA, camera: new FakeTrack(), publish: false, strip: true });
+        other.session.setList([moderator(), camera]);
+        await settle();
+        await other.line(30, 40, 30);
+        assert.deepEqual([other.reads(), camera.camera.isDesired, off.video.snapshot().picturesAway], [0, true, false]);
+    },
+
+    async 'voices first: pictures that break alone, a voice that breaks alone and a round without live video change nothing'() {
+        const { video, rooms, timers } = runtime({ voicesFirst: true });
+        const { session, line, reads } = await thinLine(video, rooms, timers);
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack(), publish: false, strip: true });
+        const person = participantCamera(OTHER, 'P');
+        session.setList([moderator(), person]);
+        await settle();
+        const same = () => [person.camera.isDesired, person.camera.dimensions, video.snapshot().picturesAway];
+        await line(60, 0, 80);
+        assert.deepEqual(same(), [true, STRIP_LAYER, false], 'only the pictures');
+        await line(60, 80, 0);
+        assert.deepEqual(same(), [true, STRIP_LAYER, false], 'only the voice: its own sender');
+
+        // The round's video turned off: out of the hall, nothing is read any more
+        const before = reads();
+        video.apply({ ...HALL_CAMERA, hall: null, camera: null, publish: false });
+        await settle();
+        await timers.advance(60_000);
+        assert.ok(reads() <= before + 1);
+
+        // ... or never on: no room, no reading, nothing said
+        const without = runtime({ voicesFirst: true });
+        without.video.apply({ ...HALL_CAMERA, hall: null, camera: null, publish: false });
+        await without.timers.advance(60_000);
+        assert.deepEqual([without.rooms.sessions.length, without.video.snapshot().picturesAway, without.video.loungeStatus().picturesAway], [0, false, false]);
+    },
+
+    async 'voices first: the last voice leaves while the pictures are let go - nothing is received then, and they come back'() {
+        const { video, rooms, timers } = runtime({ voicesFirst: true });
+        const { session, line } = await thinLine(video, rooms, timers);
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack(), publish: false, strip: true });
+        const person = participantCamera(OTHER, 'P');
+        session.setList([moderator(), person]);
+        await settle();
+        await line(5, 50, 50);
+        assert.equal(person.camera.isDesired, false);
+        session.received = async () => [];
+        await timers.advance(120_000);
+        await settle();
+        assert.equal(person.camera.isDesired, true);
+    },
+
+    async 'a tile scrolled out of sight is not without a picture: WebKit\'s own count stands there, the other one goes on'() {
+        const { video, rooms, timers } = runtime();
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack(), publish: false });
+        await settle();
+        const person = participantCamera(OTHER, 'P');
+        let again = 0;
+        person.camera.resubscribe = async () => { again++; };
+        let drawn = () => {};
+        const element = Object.assign(new FakeElement('video'), {
+            getVideoPlaybackQuality: () => ({ totalVideoFrames: 40 }),
+            requestVideoFrameCallback: (fn) => { drawn = fn; return 1; },
+            cancelVideoFrameCallback: () => { drawn = () => {}; },
+        });
+        rooms.sessions[0].setList([moderator(), person]);
+        await settle();
+        video.lounge({ cameras: ['h:*', `p:${OTHER}`], tiles: [{ key: 'one', identity: `p:${OTHER}`, element, high: false }] });
+        await settle();
+
+        for (let second = 0; second < 60; second++) {
+            drawn();
+            await timers.advance(PICTURE_CHECK_MS);
+            await settle();
+        }
+
+        assert.deepEqual([again, video.loungeStatus().withoutPicture], [0, []]);
+    },
+
+    async 'the large tile stands still: small first, nothing subscribed to again; large again after it moved for a while'() {
+        const { tile, person, again, seconds, sync } = await largeTile();
+        await seconds(10, 20);
+        assert.deepEqual([person.camera.dimensions, again.length], [SPOTLIGHT_LAYER, 0]);
+        await seconds(4, 0);
+        assert.deepEqual([person.camera.dimensions, again.length], [STRIP_LAYER, 0], 'small, the same subscription');
+        await sync();
+        assert.equal(person.camera.dimensions, STRIP_LAYER, 'the next change of the room does not make it large again');
+        await seconds(LARGE_AFTER_MS / 1000 - 1, 20);
+        assert.equal(person.camera.dimensions, STRIP_LAYER);
+        await seconds(3, 20);
+        assert.deepEqual([person.camera.dimensions, again.length], [SPOTLIGHT_LAYER, 0]);
+
+        // That one stood still as well: the wait for the next large one doubles
+        await seconds(4, 0);
+        await seconds(LARGE_AFTER_MS / 1000 + 5, 20);
+        assert.equal(person.camera.dimensions, STRIP_LAYER);
+        await seconds(LARGE_AFTER_MS / 1000, 20);
+        assert.equal(person.camera.dimensions, SPOTLIGHT_LAYER);
+
+        // Small again by a tap: watched as the others are
+        await seconds(4, 0);
+        await tile(false);
+        assert.equal(person.camera.dimensions, STRIP_LAYER);
+        await tile(true);
+        assert.equal(person.camera.dimensions, SPOTLIGHT_LAYER, 'opened anew');
+    },
+
+    async 'the large tile: small brings nothing - subscribed to again, three times a minute at most, then the name alone until it moves'() {
+        const { video, tile, again, seconds } = await largeTile();
+        await seconds(10, 20);
+        const stopped = again.now();
+        await seconds(6, 0);
+        assert.equal(again.length, 0, 'the small size has its time');
+        await seconds(3, 0);
+        assert.equal(again.length, 1);
+        await seconds(LARGE_NO_PICTURE_MS / 1000 - 12, 0);
+        assert.deepEqual(video.loungeStatus().withoutPicture, []);
+        await seconds(6, 0);
+        assert.deepEqual(video.loungeStatus().withoutPicture, [`p:${OTHER}`]);
+        assert.ok(again.filter((at) => at - stopped < 60_000).length <= SUBSCRIPTIONS_A_MINUTE);
+        const tried = again.length;
+        await seconds(180, 0);
+        assert.equal(again.length, tried, 'never more');
+
+        // Closed and opened by a tap: asked for once more, the name stays until a picture comes
+        await tile(false);
+        await seconds(60, 0);
+        assert.equal(again.length, tried);
+        await tile(true);
+        await seconds(10, 0);
+        assert.deepEqual([again.length, video.loungeStatus().withoutPicture], [tried + 1, [`p:${OTHER}`]]);
+        await seconds(3, 20);
+        assert.deepEqual(video.loungeStatus().withoutPicture, []);
+    },
+
+    async 'the large tile: nothing is asked for while nobody could see it, for the Stage, for a browser that does not tell its pictures, or while it is let go for the voices'() {
+        const shown = { drawn: true, visible: true };
+        const covered = await largeTile({ isVisible: () => shown.visible, nextDraw: (fn) => shown.drawn && fn() });
+        await covered.seconds(5, 20);
+        shown.drawn = false;
+        await covered.seconds(60, 0);
+        shown.drawn = true;
+        await covered.seconds(2, 20);
+        shown.visible = false;
+        await covered.seconds(60, 0);
+        shown.visible = true;
+        covered.person.camera.isMuted = true;
+        await covered.seconds(60, 0);
+        assert.deepEqual([covered.person.camera.dimensions, covered.again.length], [SPOTLIGHT_LAYER, 0]);
+
+        const silent = await largeTile({ tells: false });
+        await silent.seconds(5, 20);
+        await silent.seconds(5, 0);
+        assert.deepEqual([silent.person.camera.dimensions, silent.again.length], [SPOTLIGHT_LAYER, 0], 'as before');
+        await silent.seconds(3, 0);
+        assert.equal(silent.again.length, 1, 'as every other tile: after 6 s');
+
+        const onStage = await largeTile();
+        onStage.video.stage({ cameras: [`p:${OTHER}`], live: true, container: new FakeElement('div') });
+        await settle();
+        await onStage.seconds(5, 20);
+        await onStage.seconds(5, 0);
+        assert.equal(onStage.person.camera.dimensions, SPOTLIGHT_LAYER);
+
+        const thin = await largeTile({ voicesFirst: true });
+        await thin.line(5, 0, 0, 20);
+        await thin.line(HEAVY_SECONDS, 40, 30, 20);
+        assert.equal(thin.person.camera.isDesired, false);
+        await thin.line(4, 40, 0, 0);
+        assert.deepEqual([thin.person.camera.isDesired, thin.again.length], [false, 0]);
+        // Back small for the voices, and it moves: the large one waits for the line, not for the picture
+        await thin.line(CLEAN_SECONDS + 40, 0, 0, 20);
+        assert.deepEqual([thin.person.camera.isDesired, thin.person.camera.dimensions], [true, STRIP_LAYER]);
     },
 
     async 'a tile without a picture (the walk: 6 of ~200 empty for 36-261 s): subscribed to again after 6 s, 3 times with a growing wait, then the name alone - until a frame comes'() {

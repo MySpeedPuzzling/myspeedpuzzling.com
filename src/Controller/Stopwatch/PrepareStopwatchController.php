@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\PrepareStopwatch;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\StopwatchPeopleWindow;
 use SpeedPuzzling\Web\Services\StopwatchTogether;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -53,7 +54,8 @@ final class PrepareStopwatchController extends AbstractController
             $stopwatchId->toString(),
             url: $this->generateUrl('stopwatch_people_new', array_filter(['puzzle' => $puzzleId])),
             backUrl: $puzzleId !== null ? $this->generateUrl('stopwatch_puzzle', ['puzzleId' => $puzzleId]) : $this->generateUrl('stopwatch'),
-            message: static fn (array $people): PrepareStopwatch => new PrepareStopwatch($stopwatchId, $user->getUserIdentifier(), $puzzleId, $people),
+            messages: static fn (array $people, StopwatchKind $kind): array => [new PrepareStopwatch($stopwatchId, $user->getUserIdentifier(), $puzzleId, $people, $kind)],
+            kind: StopwatchKind::Own,
         );
     }
 }

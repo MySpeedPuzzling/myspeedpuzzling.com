@@ -34,6 +34,11 @@ paths:
   - "docs/features/event-calendar.md"
   - "src/**/*RoundCard*"
   - "src/**/RoundStopwatchChanged.php"
+  - "src/**/*WholeTeam*"
+  - "src/**/*TeamPlace*"
+  - "templates/whole_team/**"
+  - "templates/_whole_team_fields.html.twig"
+  - "assets/controllers/whole_team_end_controller.js"
 ---
 
 # Registration of an event
@@ -109,6 +114,10 @@ Docs: `docs/features/mobile-apps/lock-screen.md` "A round" (what it says), `push
 - The names of a waiting team are on its registration only, shown to nobody but the organisers and the captain.
 - A payment of a team is `RoundPayment::$isOfTeam`; everybody in it "has paid". The setting changes only through `WholeTeamRounds`.
 - A new way in or out joins the steps of `WholeTeamSequencesTest` too.
+- **Whose link a captain sees**: only of a person with a `competition_team_place` row of this registration, and only until an account took the
+  place (`GetOwnWholeTeams::linkOf()`, `WholeTeams::writtenDown()`). Never by name, never on the card itself - one link, in its own window.
+- Every step of the people asks `WholeTeams` first and is a window of `WholeTeamWindow` (`WholeTeamStep`). The opened link changes nothing by GET.
+- Teammates read who pays, never how or how much. A picked name says "Asked in their bell" whether they were told or not.
 
 ## "Allow registration without an account" (`competition.registration_without_account`, off by default)
 

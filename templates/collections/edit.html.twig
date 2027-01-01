@@ -12,8 +12,10 @@
             {% include '_return_back_button.html.twig' %}
             {{ include('_page_head.html.twig', {title: 'collections.edit.title'|trans({'%name%': collection.name})}, with_context = false) }}
 
-            <div class="card">
+            {% import '_leave_question.html.twig' as leave_question %}
+            <div class="card" {{ leave_question.guard(true) }}>
                 <div class="card-body">
+                    {{ leave_question.window() }}
                     {{ form_start(form, {action: app.request.requestUri}) }}
                     {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
 

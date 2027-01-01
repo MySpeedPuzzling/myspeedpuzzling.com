@@ -42,6 +42,7 @@ readonly final class GuestRegistrationChecks
         private RoundRegistrations $roundRegistrations,
         private ClockInterface $clock,
         private RegistrationOwnQuestions $ownQuestions,
+        private WholeTeams $wholeTeams,
     ) {
     }
 
@@ -68,7 +69,7 @@ readonly final class GuestRegistrationChecks
 
         return $mistakes
             + $this->mistakesInRounds($competition, $form)
-            + RegistrationAnswersMissing::messagesOf($competition->registrationQuestions()->missingIn($form->answers()), $own->refusals);
+            + RegistrationAnswersMissing::messagesOf($competition->registrationQuestions()->missingIn($form->answers()), $own->refusals, $this->wholeTeams->readAll($competition, $form->roundIds, $form->teams, null)->refusals);
     }
 
     /**

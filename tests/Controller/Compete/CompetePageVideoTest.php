@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Controller\Compete\CompetePageController;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -24,6 +25,7 @@ use Symfony\Component\DomCrawler\Crawler;
 final class CompetePageVideoTest extends WebTestCase
 {
     use LiveVideoTesting;
+    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
     private const string PAGE = '/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS;
@@ -86,6 +88,10 @@ final class CompetePageVideoTest extends WebTestCase
             'watch' => '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/watch',
         ], $video['urls'] ?? null);
         self::assertSame(CompetePageController::STUDIO_INVITE_PLACEHOLDER, $video['placeholder'] ?? null);
+        self::assertTrue($video['voicesFirst'] ?? null, 'on unless ONLINE_VOICES_FIRST turns it off');
+        // compete.scss hides the strip of the waiting page for a visible `compete-strip-empty` in it
+        self::assertCount(0, $crawler->filter('.compete-strip-empty[data-compete-show="videoStripAway"]'));
+        self::assertCount(1, $crawler->filter('.compete-strip [data-compete-show="videoStripAway"]'));
 
         // The containers the runtime fills, the buttons it disables
         foreach (['audio', 'strip', 'host', 'studio', 'inviteJoin', 'inviteDecline'] as $part) {
@@ -143,6 +149,16 @@ final class CompetePageVideoTest extends WebTestCase
         self::assertSame('Video on', $texts['video_status_live'] ?? null);
         self::assertSame('Your time in the studio is over - thanks!', $texts['video_outcome_moved_on'] ?? null);
         self::assertSame(['message' => '1 other participant|%count% other participants', 'locale' => 'en'], $texts['video_strip_title'] ?? null);
+    }
+
+    public function testVoicesFirstIsTurnedOffByTheEnvironment(): void
+    {
+        $this->overrideFeatureFlagEnv('ONLINE_VOICES_FIRST', false);
+
+        $video = json_decode((string) new Crawler($this->page())->filter('.compete')->attr('data-compete-video-value'), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertIsArray($video);
+        self::assertFalse($video['voicesFirst'] ?? null);
     }
 
     /**

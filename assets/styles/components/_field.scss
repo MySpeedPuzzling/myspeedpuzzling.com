@@ -262,6 +262,10 @@ a.field-label-aside {
 // A switch, a tick or a circle with its words (_choice.html.twig): the control on the left, the whole line is the target.
 // The lists of the settings that save at once keep their switch on the right (settings/_rows.html.twig)
 .field-choice {
+  // A line of the words: 24px, and as much higher as large letters are. In a browser by the root, which is 16, 17 and 18px; in the
+  // apps by what they tell (_letter_size.html.twig). The control goes down with the middle of the first line
+  --choice-line: max(24px, 1.5rem);
+  --choice-down: calc((var(--choice-line) * var(--letters, 1) - 24px) / 2);
   position: relative;
   display: flex;
   align-items: flex-start;
@@ -270,12 +274,20 @@ a.field-label-aside {
   margin: 0;
   padding: .625rem 0;
 
+  @media (min-width: 768px) {
+    --choice-line: max(24px, calc(1.5rem / 1.0625));
+  }
+
+  @media (min-width: 1200px) {
+    --choice-line: max(24px, calc(1.5rem / 1.125));
+  }
+
   > .form-check-input {
     flex: none;
     float: none;
     width: 24px;
     height: 24px;
-    margin: 0;
+    margin: var(--choice-down) 0 0;
     border-width: 1.5px;
 
     &[type='checkbox'] {
@@ -288,13 +300,13 @@ a.field-label-aside {
     min-width: 0;
   }
 
-  // A block: the middle of its first line is the middle of the control, 12px from the top
+  // A block: the middle of its first line is the middle of the control, 12px from the top at normal letters
   .form-check-label {
     display: block;
     margin: 0;
     color: $field-ink;
     font-size: $font-size-base;
-    line-height: 24px;
+    line-height: calc(var(--choice-line) * var(--line-letters, 1));
     cursor: pointer;
 
     // The space around the words belongs to the line
@@ -356,7 +368,7 @@ a.field-label-aside {
   @include transition($form-switch-transition);
   width: 46px;
   height: 28px;
-  margin-top: -2px;
+  margin-top: calc(var(--choice-down) - 2px);
   border: 0;
   background-color: $form-switch-bg;
   background-position: left center;
@@ -386,7 +398,7 @@ a.field-label-aside {
 .field-choice--ios.field-choice--switch > .form-check-input {
   width: 51px;
   height: 31px;
-  margin-top: -3.5px;
+  margin-top: calc(var(--choice-down) - 3.5px);
   background-size: 31px 31px;
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 31 31'%3e%3ccircle cx='15.5' cy='15.5' r='13.5' fill='%23fff'/%3e%3c/svg%3e") !important;
 }
@@ -398,7 +410,7 @@ a.field-label-aside {
   position: relative;
   width: 52px;
   height: 32px;
-  margin-top: -4px;
+  margin-top: calc(var(--choice-down) - 4px);
   background-color: $card;
   background-image: none !important;
   box-shadow: inset 0 0 0 2px $field-edge;
@@ -638,6 +650,12 @@ $form-end-on-a-page: ':where(:not(#{$form-end-later}))';
   flex-flow: column nowrap;
   align-items: stretch;
   gap: .375rem;
+
+  // In a low window the rule above is the button's width in a row. Here it would be its height
+  > .form-end-main {
+    flex: none;
+    max-width: none;
+  }
 
   .form-end-cancel.btn {
     --#{$prefix}btn-border-color: transparent;

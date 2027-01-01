@@ -11,8 +11,11 @@
 {# At the cap there are no fields: the lock's few lines are a low window on Android too #}
 {% set fullscreen = is_android() and not lock.isLocked() %}
 {% set submit_label = must_confirm ? 'gallery.private_warning.confirm'|trans : (editing ? 'gallery.form.save'|trans : 'gallery.form.create'|trans) %}
+{% set asks = editing and not lock.isLocked() %}
+{% import '_leave_question.html.twig' as leave_question %}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="" data-modal-scrollable {{ fullscreen ? 'data-modal-fullscreen' }} data-testid="gallery-form-modal">
+    <div data-modal-size="" data-modal-scrollable {{ fullscreen ? 'data-modal-fullscreen' }} data-testid="gallery-form-modal"{% if asks %} {{ leave_question.guard() }}{% endif %}>
+        {% if asks %}{{ leave_question.window() }}{% endif %}
         {% if lock.isLocked() %}
             <div class="modal-header">
                 <h5 class="modal-title">{{ 'gallery.form.new_title'|trans }}</h5>

@@ -727,7 +727,7 @@ $cmp-bleed: 1rem;
 
     &__row {
         display: grid;
-        grid-template-columns: 16px 22px minmax(0, 1fr);
+        grid-template-columns: var(--place, 16px) 22px minmax(0, 1fr);
         align-items: start;
         gap: .5rem;
         padding: .4375rem .375rem;
@@ -741,9 +741,14 @@ $cmp-bleed: 1rem;
 
     &__pos {
         font-size: .75rem;
-        line-height: 22px;
+        line-height: calc(22px * var(--line-letters, 1));
         color: $cmp-muted;
         text-align: center;
+    }
+
+    // In the middle of the name's line, which grows with the letters in the apps
+    .cmp-avatar {
+        margin-top: calc(10px * (var(--letters, 1) - 1));
     }
 
     // The name takes what is left (ellipsis), never the time or the gap: the gap column fits "+01:02:05" (56.5 px in
@@ -783,11 +788,103 @@ $cmp-bleed: 1rem;
     // The smallest phones: the names get the room of the pictures, as in the league table
     @container cmp-rank (max-width: 280px) {
         &__row {
-            grid-template-columns: 16px minmax(0, 1fr);
+            grid-template-columns: var(--place, 16px) minmax(0, 1fr);
         }
 
         .cmp-avatar {
             display: none;
+        }
+    }
+}
+
+// Large letters on a phone: the name has a line of its own beside the place and the flag, and a second one where it needs it. Under it
+// the time, how far behind at the end of its line, then the day and the signs. As in the lists of times (_times.scss).
+// 320 px have 262 px = 16.375rem here at normal letters. The apps say how large their letters are: from 115 % at 390 px, 130 % at 412 px
+$cmp-two-lines: 16.3rem;
+$cmp-two-lines-apps: 18.2rem;
+// The words of the head have no room beside the picture any more
+$cmp-two-storeys: 14rem;
+
+.cmp-rank {
+    @include large-letters($cmp-two-lines, cmp-rank, $cmp-two-lines-apps) {
+        .cmp-rank__row {
+            --place: calc(.875rem * var(--letters, 1)); // two digits
+            column-gap: 8px;
+            padding-inline: 6px;
+        }
+
+        .cmp-rank__pos {
+            line-height: 1.75; // the name's line: 1.5 x .875rem
+        }
+
+        .cmp-avatar {
+            margin-top: max(0px, calc((1.3125rem * var(--letters, 1) - 22px) / 2));
+        }
+
+        .cmp-rank__top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0 .5rem;
+        }
+
+        .cmp-rank__name {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            flex: 1 0 100%;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+    }
+}
+
+.cmp-puzzle-card {
+    @include large-letters-container(cmp-card);
+
+    // "3 of 3 solved" under the brand
+    @include large-letters($cmp-two-lines, cmp-card, $cmp-two-lines-apps) {
+        .cmp-puzzle {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            row-gap: 0;
+        }
+
+        .cmp-puzzle__image {
+            grid-row: 1 / 3;
+            align-self: start;
+        }
+
+        .cmp-puzzle__text {
+            align-self: end;
+        }
+
+        .cmp-puzzle__solved {
+            grid-column: 2;
+        }
+    }
+
+    // Two storeys, as a puzzle's row (_puzzle-row.scss): the picture with "3 of 3 solved", the words below at the whole width
+    @include large-letters($cmp-two-storeys, cmp-card) {
+        .cmp-puzzle__image {
+            grid-row: 1;
+        }
+
+        .cmp-puzzle__solved {
+            grid-row: 1;
+            align-self: center;
+            white-space: normal;
+        }
+
+        .cmp-puzzle__text {
+            grid-row: 2;
+            grid-column: 1 / -1;
+            margin-top: .375rem;
+        }
+
+        .cmp-puzzle__name {
+            -webkit-line-clamp: none;
+            overflow-wrap: anywhere;
         }
     }
 }

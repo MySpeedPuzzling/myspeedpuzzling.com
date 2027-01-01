@@ -59,7 +59,7 @@ final class AssetFailureScriptTest extends WebTestCase
             'rendered' => self::RENDERED_AT,
             'webdriver' => false,
         ], $broken['beacons'][0]['payload']);
-        self::assertSame([['url' => self::CSS, 'cache' => 'reload']], $broken['refetches']);
+        self::assertSame(array_fill(0, 2, ['url' => self::CSS, 'cache' => 'reload']), $broken['refetches'], 'Asked twice before a reload');
         self::assertSame(
             ['static-v7 https://myspeedpuzzling.com/build/app.css', 'images-v7 https://myspeedpuzzling.com/build/app.css'],
             $broken['cacheDeletes'],
@@ -143,6 +143,94 @@ final class AssetFailureScriptTest extends WebTestCase
     }
 
     /**
+     * Safari and the iPhone app stop what a page still fetches the moment the next page is asked for, and refuse every
+     * fetch until it is there. A reload then cancelled the page just opened: "The page could not be loaded" in the app.
+     */
+    public function testAPageLeftForTheNextOneNeverReloadsAndKeepsItsAttempts(): void
+    {
+        [$left, $laterBroken] = $this->loadsOf('left for the next page');
+
+        self::assertSame(0, $left['reloads']);
+        self::assertSame([], $left['beacons'], 'The visitor went on, nothing is broken');
+        self::assertFalse($left['historyMarked']);
+        self::assertSame(
+            ['static-v7 ' . self::CSS, 'images-v7 ' . self::CSS],
+            $left['cacheDeletes'],
+            'Without an answer only the failed file goes: the rest may be all the visitor has',
+        );
+
+        self::assertSame(1, $laterBroken['reloads'], 'A file that is really broken later in the session still heals');
+        self::assertFalse($laterBroken['beacons'][0]['payload']['retry']);
+    }
+
+    /**
+     * The app's web view thinks for a moment before the next page may start. The old page's files are stopped by then, a fetch
+     * still goes through and no event says that the page is being left: a reload after the first answer showed the old page
+     * where the next one was asked for.
+     */
+    public function testOneAnswerBeforeTheNextPageStartsIsNoReasonToReload(): void
+    {
+        [$left, $laterBroken] = $this->loadsOf('answered once, then the next page starts');
+
+        self::assertSame(0, $left['reloads']);
+        self::assertSame([], $left['beacons']);
+        self::assertFalse($left['historyMarked']);
+        self::assertSame(['static-v7 ' . self::CSS, 'images-v7 ' . self::CSS], $left['cacheDeletes']);
+
+        self::assertSame(1, $laterBroken['reloads']);
+        self::assertFalse($laterBroken['beacons'][0]['payload']['retry']);
+    }
+
+    public function testAnAnswerThatComesAfterThePageWasLeftChangesNothing(): void
+    {
+        [$load] = $this->loadsOf('left while the file is on its way');
+
+        self::assertCount(1, $load['refetches']);
+        self::assertSame(0, $load['reloads']);
+        self::assertSame([], $load['beacons']);
+    }
+
+    public function testAPageThatComesBackFromTheBackForwardCacheAsksAgainBeforeItReloads(): void
+    {
+        [$load] = $this->loadsOf('back from the back/forward cache');
+
+        self::assertSame(1, $load['reloads']);
+        self::assertSame('intact', $load['beacons'][0]['payload']['refetch']);
+    }
+
+    public function testAVisitorWhoStaysAfterAllStillGetsTheRepair(): void
+    {
+        [$load] = $this->loadsOf('a download, the page stays');
+
+        self::assertSame(1, $load['reloads']);
+    }
+
+    public function testALineThatComesBackIsAnsweredWithOneReload(): void
+    {
+        [$load] = $this->loadsOf('line gone for a moment');
+
+        self::assertCount(3, $load['refetches']);
+        self::assertSame(1, $load['reloads']);
+        self::assertCount(1, $load['beacons']);
+        self::assertSame('intact', $load['beacons'][0]['payload']['refetch']);
+    }
+
+    public function testWithoutALineItAsksAFewTimesNeverReloadsAndSaysItOnce(): void
+    {
+        [$first, $second] = $this->loadsOf('network down');
+
+        foreach ([$first, $second] as $load) {
+            self::assertCount(4, $load['refetches']);
+            self::assertSame(0, $load['reloads']);
+            self::assertFalse($load['historyMarked']);
+        }
+
+        self::assertCount(1, $first['beacons']);
+        self::assertTrue($first['beacons'][0]['payload']['healing'], 'Its outcome is open: not a warning');
+        self::assertSame([], $second['beacons']);
+    }
+
+    /**
      * One Chrome reloaded 95 times in 22 seconds on 2026-09-16: its
      * sessionStorage did not survive the reload, so the attempt cap never
      * counted. The mark on the history entry has to stop that on its own.
@@ -205,6 +293,7 @@ final class AssetFailureScriptTest extends WebTestCase
         $healthy = ['via' => 'navigate', 'stylesheets' => [self::CSS]];
         $broken = ['via' => 'navigate', 'stylesheets' => [self::CSS], 'failing' => [$brokenCss]];
         $brokenAgain = ['via' => 'reload', 'stylesheets' => [self::CSS], 'failing' => [$brokenCss]];
+        $unreachable = ['status' => 0];
         $scenario = ['controlled' => true, 'webdriver' => false, 'storage' => 'persistent', 'renderedAt' => self::RENDERED_AT, 'network' => self::NETWORK];
 
         $node = new ExecutableFinder()->find('node');
@@ -229,7 +318,25 @@ final class AssetFailureScriptTest extends WebTestCase
                     'failing' => [['url' => self::CSS, 'via' => 'both', 'integrity' => 'sha384-' . base64_encode(hash('sha384', 'what the build produced', true))]],
                 ]]],
                 ['name' => 'asset gone', ...$scenario, 'network' => [self::CSS => ['status' => 404, 'body' => '']], 'loads' => [$broken]],
-                ['name' => 'network down', ...$scenario, 'network' => [], 'loads' => [$broken]],
+                ['name' => 'network down', ...$scenario, 'network' => [], 'loads' => [$broken, $broken]],
+                ['name' => 'line gone for a moment', ...$scenario, 'network' => [self::CSS => [$unreachable, self::NETWORK[self::CSS]]], 'loads' => [$broken]],
+                ['name' => 'left for the next page', ...$scenario, 'cached' => [self::CSS], 'network' => [...self::NETWORK, self::CSS => [$unreachable, self::NETWORK[self::CSS]]], 'loads' => [
+                    [...$broken, 'events' => [['type' => 'pagehide', 'afterRefetches' => 1]]],
+                    [...$broken, 'failing' => [['url' => self::JS, 'via' => 'error']]],
+                ]],
+                ['name' => 'answered once, then the next page starts', ...$scenario, 'cached' => [self::CSS], 'network' => [...self::NETWORK, self::CSS => [self::NETWORK[self::CSS], $unreachable]], 'loads' => [
+                    [...$broken, 'events' => [['type' => 'pagehide', 'afterRefetches' => 2]]],
+                    [...$broken, 'failing' => [['url' => self::JS, 'via' => 'error']]],
+                ]],
+                ['name' => 'left while the file is on its way', ...$scenario, 'network' => [self::CSS => [[...self::NETWORK[self::CSS], 'after' => 40]]], 'loads' => [
+                    [...$broken, 'events' => [['type' => 'pagehide', 'afterRefetches' => 1]]],
+                ]],
+                ['name' => 'back from the back/forward cache', ...$scenario, 'network' => [self::CSS => [$unreachable, self::NETWORK[self::CSS]]], 'loads' => [
+                    [...$broken, 'events' => [['type' => 'pagehide', 'afterRefetches' => 1], ['type' => 'pageshow', 'persisted' => true, 'after' => 30]]],
+                ]],
+                ['name' => 'a download, the page stays', ...$scenario, 'network' => [self::CSS => [[...self::NETWORK[self::CSS], 'after' => 40], self::NETWORK[self::CSS]]], 'loads' => [
+                    [...$broken, 'events' => [['type' => 'beforeunload', 'afterRefetches' => 1]]],
+                ]],
                 ['name' => 'stalled network', ...$scenario, 'network' => [self::CSS => ['status' => 'stalled']], 'loads' => [$broken]],
                 ['name' => 'lazy chunk without SRI hash', ...$scenario, 'loads' => [['via' => 'navigate', 'failing' => [['url' => self::CHUNK, 'via' => 'error']]]]],
                 ['name' => 'sessionStorage lost on reload', ...$scenario, 'storage' => 'wiped on reload', 'loads' => [$broken, $brokenAgain, $brokenAgain]],

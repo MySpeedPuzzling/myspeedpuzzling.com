@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\StopwatchNews;
-use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -34,7 +33,7 @@ readonly final class RemoveStopwatchPersonHandler
         $player = $this->playerRepository->getByUserIdCreateIfNotExists($message->userId);
         $stopwatch = $this->stopwatchRepository->getForPeople($message->stopwatchId->toString());
 
-        if ($stopwatch->isOwnedBy($player) === false || $stopwatch->status === StopwatchStatus::Finished) {
+        if ($stopwatch->isOwnedBy($player) === false || $stopwatch->takesPeople($this->clock->now()) === false) {
             throw new StopwatchNotFound();
         }
 
@@ -48,6 +47,10 @@ readonly final class RemoveStopwatchPersonHandler
         // A name cannot come back by itself
         if ($person->player === null) {
             $this->stopwatchPersonRepository->delete($person);
+
+            if ($stopwatch->isShared()) {
+                $this->stopwatchNews->tell($stopwatch, $this->stopwatchPersonRepository->withThoseGone($stopwatch), except: $player);
+            }
 
             return;
         }

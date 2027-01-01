@@ -4,11 +4,13 @@
 
     - competition_id, attendance (EventAttendance), registration (EventRegistration, of somebody registered)
     With a round that began only what is ahead can be given back (RoundRegistrations::keepWhatBegan()): the rounds' own button does it.
+    An online event keeps its words until 28 February 2027 (docs/TODO.md).
     At an online event the card does not lead to "Your registration" yet (RegistrationPageIsLinked) the box stays and says so.
 #}
 {# Its answer takes the place of "Your registration", which is empty from then on: Back never goes there #}
 {# The way out beside the "Yes" #}
-{% set inline_confirm %}{% if registration.isPageLinked %} data-controller="inline-confirm" data-action="keydown.esc->inline-confirm#cancel"{% endif %}{% endset %}
+{# `data-leave-narrow`: less room in the button with large letters (_registration-rounds.scss), not at an online event #}
+{% set inline_confirm %}{% if not registration.isOnline %} data-leave-narrow{% endif %}{% if registration.isPageLinked %} data-controller="inline-confirm" data-action="keydown.esc->inline-confirm#cancel"{% endif %}{% endset %}
 {% set keep %}{% if registration.isPageLinked %} <button type="button" class="btn btn-quiet" hidden data-inline-confirm-target="cancel" data-action="inline-confirm#cancel">{{ 'competition_registration.card.leave_confirm.keep'|trans }}</button>{% endif %}{% endset %}
 {% if registration.choice %}
     {% set choice = registration.choice %}
@@ -18,17 +20,22 @@
         <a href="{{ path('choose_registration_rounds', {competitionId: competition_id}) }}" class="btn {{ choice.mine is empty ? 'btn-primary' : 'btn-outline-primary' }} me-1 mb-1" data-registration-action>{{ ('round_registration.card.' ~ (choice.mine is empty ? 'choose' : (choice.canAdd(registration.isOpen) ? 'add_or_change' : 'change')))|trans }}</a>
     {% endif %}
     {% if attendance.canChangeParticipant %}
-        <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-outline-secondary me-1 mb-1">{{ 'round_registration.card.change_name'|trans }}</a>
+        <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-outline-secondary me-1 mb-1">{{ ('round_registration.card.' ~ (registration.isOnline ? 'change_name' : 'change_my_name'))|trans }}</a>
     {% endif %}
     {% set began = choice.hasRoundsOver %}
     {% set leave_kind = not registration.playerSelfJoined ? 'listed' : (registration.isPaid ? 'paid' : (registration.isWaitlisted ? 'waitlisted' : 'reserved')) %}
     {# Letting go of a name on the organiser's list gives back no round that began: always there #}
-    {% if not began or leave_kind == 'listed' or (choice.hasRoundsAhead and not registration.isPageLinked) %}
+    {% set whole_team_round = choice.onlyWholeTeamRoundId %}
+    {% if whole_team_round %}
+        {# Their only round is the one of a pair or team: what becomes of it is asked in a window #}
+        <a href="{{ path('my_whole_team', {competitionId: competition_id, roundId: whole_team_round, do: 'end'}) }}" class="btn btn-delete mb-1" data-turbo-frame="modal-frame" data-registration-leave="whole_team">{{ 'competition_registration.card.cancel'|trans }}</a>
+    {% elseif not began or leave_kind == 'listed' or (choice.hasRoundsAhead and not registration.isPageLinked) %}
     <details class="d-inline-block align-top" data-registration-leave="{{ leave_kind }}"{{ inline_confirm }}>
         <summary class="btn btn-delete mb-1" data-inline-confirm-target="summary">{{ (leave_kind == 'waitlisted' ? 'competition_registration.card.leave_waitlist' : (leave_kind == 'listed' ? 'competition.join.leave' : 'competition_registration.card.cancel'))|trans }}</summary>
         <div class="grey-tile mt-2 small">
             <p class="mb-2">{{ ('round_registration.card.leave.' ~ (began and leave_kind != 'listed' ? (choice.hasPaidRoundsAhead ? 'began_paid' : 'began') : leave_kind == 'listed' and registration.isPaid ? 'listed_paid' : leave_kind))|trans }}</p>
             {% set together = choice.organisersRounds|filter(round => round.category.value != 'solo') %}
+            {% if choice.leadsAWholeTeam %}<p class="mb-2" data-leave-whole-team>{{ 'whole_team.end.with_everything'|trans }}</p>{% endif %}
             {% if registration.isPageLinked and registration.playerSelfJoined and together %}
                 <p class="mb-2" data-leave-includes>{{ 'round_registration.card.leave.includes'|trans({'%rounds%': together|map(round => round_name(round.name, round.generatedName))|join(', ')}) }}</p>
             {% endif %}

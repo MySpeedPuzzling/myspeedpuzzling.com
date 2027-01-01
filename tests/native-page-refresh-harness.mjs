@@ -40,7 +40,8 @@ registerHooks({
             return { url: `${stimulusUrl}?generation=${generation}`, format: 'module', shortCircuit: true };
         }
 
-        const resolved = nextResolve(specifier, context);
+        // The one library of vendor/, for the app's own scripts too
+        const resolved = nextResolve(specifier === '@symfony/ux-live-component' ? new URL('../vendor/symfony/ux-live-component/assets/dist/live_controller.js', import.meta.url).href : specifier, context);
         if (resolved.url.startsWith('file:') && !resolved.url.includes('?') && freshModules.some((prefix) => resolved.url.startsWith(prefix))) {
             return { ...resolved, url: `${resolved.url}?generation=${generation}` };
         }
@@ -124,6 +125,14 @@ const liveRoot = (version, { props = '{"category":"solo","@checksum":"c1"}', pic
     + (grid ? `<div id="grid" data-skip-morph><img id="grid-pic" class="lazy-img" loading="lazy" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" onload="this.classList.add('loaded')"><span>completed ${version}</span></div>` : '')
     + `<img id="pic" class="lazy-img" loading="lazy" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" onload="this.classList.add('loaded')">`
     + `</div>`;
+// A list whose "Show more" puts the next rows in by script and tells the component its size (a player's results)
+const growingList = (version, limit, kind = 'solo') => `<div data-controller="puzzle-load-more"><table><tbody data-puzzle-load-more-target="grid">`
+    + `${growingRows(version, 1, limit, kind)}</tbody></table><div data-skip-morph data-puzzle-load-more-target="footer">`
+    + `<button type="button" id="grow" data-action="puzzle-load-more#load" data-puzzle-load-more-target="button" data-next-url="/en/rows?list=${kind}">`
+    + `<span data-show-more-label>Show 2 more</span></button><span data-show-more-count>${limit} of 40</span></div>`
+    + `<div hidden data-skip-morph data-puzzle-load-more-target="kept"></div></div>`;
+const growingRows = (version, from, to, kind = 'solo') => Array.from({ length: to - from + 1 }, (_, i) => `<tr id="${kind}-${from + i}"><td>${from + i} ${version}</td></tr>`).join('');
+const growingProps = (limit, kind = 'solo') => `{"category":"${kind}","limit":${limit},"@checksum":"${kind}${limit}"}`;
 const livePage = (version, options = {}) => `<!DOCTYPE html><html><head><title>Puzzle</title>`
     + `<meta name="turbo-cache-control" content="no-preview"><meta name="msp-page-cache" content="refresh">`
     + `<meta name="msp-native-auth" content="in" data-msp-viewer="p1"></head>`
@@ -168,7 +177,7 @@ async function run(input) {
 
     const START = input.start ?? 'b';
     const pageOptions = { notices: input.notices ?? null, flash: input.flash ?? false, launcher: input.launcher ?? null, hold: input.hold ?? false, pill: input.pill ?? null };
-    const firstPage = { times: () => `<!DOCTYPE html><html><head><title>Times</title></head><body><main>${timesPage()}</main></body></html>`, board: () => boardPage('v1'), a: () => (input.notices !== undefined ? otherPage('faq v1', 'no-preview').replace('<main>', `<main><div id="msp-account-notices">${input.notices}</div>`) : otherPage('faq v1', 'no-preview')), c: () => cPage(input.notices ?? null), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false, list: input.list ?? '', grid: input.grid ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '', ...pageOptions }));
+    const firstPage = { times: () => `<!DOCTYPE html><html><head><title>Times</title></head><body><main>${timesPage()}</main></body></html>`, board: () => boardPage('v1'), a: () => (input.notices !== undefined ? otherPage('faq v1', 'no-preview').replace('<main>', `<main><div id="msp-account-notices">${input.notices}</div>`) : otherPage('faq v1', 'no-preview')), c: () => cPage(input.notices ?? null), live: () => (input.scenario === 'grown-list' ? livePage('v1', { props: growingProps(2), list: growingList('v1', 2) }) : livePage('v1', { picker: input.picker ?? false, second: input.second ?? false, list: input.list ?? '', grid: input.grid ?? false })) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '', ...pageOptions }));
     const dom = new JSDOM(firstPage(), { url: 'https://msp.test/en/puzzle/1', pretendToBeVisual: true });
     const w = dom.window;
     previousWindow = w;
@@ -251,7 +260,7 @@ async function run(input) {
             if (START === 'times') {
                 return new Response(drawnAnew(target.pathname, sent), { status: 200, headers: { 'Content-Type': 'application/vnd.live-component+html' } });
             }
-            const { status, body } = componentAnswer();
+            const { status, body } = componentAnswer(sent);
             return new Response(body, { status, headers: { 'Content-Type': status === 200 ? 'application/vnd.live-component+html' : 'text/html' } });
         }
         if (/^\/native\/[a-z]{2}\/account-notices$/.test(target.pathname)) {
@@ -288,7 +297,7 @@ async function run(input) {
         if (input.holdDuringGet && target.pathname === '/en/puzzle/1' && !String(accept ?? '').includes('turbo-stream')) {
             w.document.getElementById('times')?.insertAdjacentHTML('beforeend', '<span hidden data-msp-refresh-hold="1"></span>');
         }
-        const { status, body, redirected = false, type = 'text/html; charset=utf-8' } = answer(target.pathname);
+        const { status, body, redirected = false, type = 'text/html; charset=utf-8' } = answer(target.pathname, target.searchParams);
         const response = new Response(body, { status, headers: { 'Content-Type': type } });
         if (redirected) {
             Object.defineProperty(response, 'redirected', { value: true });
@@ -379,6 +388,7 @@ async function run(input) {
         live = await import('../vendor/symfony/ux-live-component/assets/dist/live_controller.js');
         const application = Application.start();
         application.register('live', live.default);
+        application.register('puzzle-load-more', (await import('../assets/controllers/puzzle_load_more_controller.js')).default);
         if (START === 'board' || START === 'times') {
             // `app: false`: the web (no hold - the web has no page cache)
             w.isNativeApp = input.app !== false;
@@ -1001,6 +1011,80 @@ async function run(input) {
             await settle(300);
             const after = $('#grid-pic');
             out.grid = { replaced: after !== null && after !== before, loaded: after?.classList.contains('loaded') ?? null, text: $('#grid span')?.textContent ?? null };
+            break;
+        }
+        // Rows put in by "Show more", then the same list drawn again, the page left and come back to, and another list
+        case 'grown-list': {
+            const said = [];
+            const quiet = [];
+            componentAnswer = (sent) => {
+                const { props, updated } = JSON.parse(sent);
+                const { category, limit } = { ...props, ...updated };
+                const shown = category === props.category ? limit : 2;
+                said.push(updated);
+                quiet.push($('#live-1').hasAttribute('data-msp-quiet-render'));
+
+                return { status: 200, body: liveRoot('v3', { props: growingProps(shown, category), list: growingList('v3', shown, category) }) };
+            };
+            answer = (path, query) => {
+                if (path !== '/en/rows') {
+                    return { status: 200, body: path === '/en/puzzle/1' ? livePage('v2', { props: growingProps(2), list: growingList('v2', 2) }) : otherPage(`${path} fetched`) };
+                }
+                const from = Number(query.get('offset'));
+
+                return { status: 200, type: 'application/json', body: JSON.stringify({
+                    html: growingRows('v1', from + 1, from + 2),
+                    hasMore: true,
+                    nextUrl: '/en/rows?list=solo',
+                    buttonLabel: 'Show 2 more',
+                    countLabel: `${from + 2} of 40`,
+                    keptRows: `{"of":"results","list":"solo","rows":${from + 2}}`,
+                    grown: { limit: from + 2 },
+                }) };
+            };
+            // 100 px a row, and a page cannot be scrolled further than it is long
+            const rows = () => [...w.document.querySelectorAll('[data-puzzle-load-more-target="grid"] > tr')];
+            let y = 0;
+            const place = () => (y = Math.min(y, 1000 + 100 * rows().length - 700));
+            Object.defineProperty(w, 'scrollY', { get: place, configurable: true });
+            Object.defineProperty(w, 'pageYOffset', { get: place, configurable: true });
+            w.scrollBy = (x, dy) => {
+                y += dy;
+            };
+            w.document.elementFromPoint = () => w.document.getElementById('solo-5') ?? w.document.getElementById('solo-2');
+            w.Element.prototype.getClientRects = function () {
+                return this.isConnected ? [{}] : [];
+            };
+            w.Element.prototype.getBoundingClientRect = function () {
+                const row = rows().indexOf(this);
+                const top = row >= 0 || this.id === 'anchor' ? 900 + 100 * (row >= 0 ? row : rows().length) - place() : -place();
+                return { top, bottom: top + 20, left: 0, right: 100, width: 100, height: 20, x: 0, y: top };
+            };
+            const look = () => ({ rows: rows().map((row) => row.textContent), sent: said.splice(0), y: place() });
+            await settle(50);
+            $('#grow').click();
+            await settle(100);
+            const grown = look();
+            const component = await clock.runUntil(live.getComponent($('#live-1')));
+            await clock.runUntil(component.render());
+            await settle(100);
+            const drawnAgain = look();
+            $('#det').setAttribute('open', '');
+            $('#grow').click();
+            await settle(100);
+            said.splice(0);
+            quiet.splice(0);
+            await leave();
+            y = 900;
+            await back();
+            await settle(300);
+            const cameBack = { ...look(), quiet: [...quiet], open: $('#det').hasAttribute('open'), text: text() };
+            const again = await clock.runUntil(live.getComponent($('#live-1')));
+            again.set('category', 'pair');
+            await clock.runUntil(again.render());
+            await settle(100);
+            const filtered = look();
+            out.growing = { grown, drawnAgain, cameBack, filtered };
             break;
         }
         // The puzzle list's mark of appended pages is a child of the grid: any re-render of the component by the library (a

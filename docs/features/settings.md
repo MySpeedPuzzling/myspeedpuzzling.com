@@ -30,7 +30,9 @@ the apps have their own Back (`web-back`).
   `Services/SettingsAutosave` (header `X-Settings-Autosave` → `{"saved": true}`; without JavaScript the same form posts and
   redirects). `changed[]` names what was flipped: Features changes only that and keeps the rest as stored, so a page opened
   before a change on the phone does not undo it; the kinds of phone
-  notifications do the same (`PushSettings::change()`: a kind that is missing stays as it is). "✓ Saved" stands next to the switch, only the ✓ where the name leaves no room (the rows below never move); a failure
+  notifications do the same (`PushSettings::change()`: a kind that is missing stays as it is). "✓ Saved" stands
+  behind the name; where that leaves no room only the ✓, right before the switch, in a place every switch row keeps free - so no row
+  ever moves. A failure
   puts the switch back and says so under it until a save works. Screen readers hear both from an invisible line
   (`settings/_saved_line.html.twig`). A control without a row says "Saved" in the page's floating message, its failure stands at the end
   of the form, because that message leaves by itself.

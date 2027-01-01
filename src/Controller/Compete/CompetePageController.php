@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Repository\GuestRegistrationRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageSettingsRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\VoicesFirstSettings;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCards;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
@@ -90,6 +91,7 @@ final class CompetePageController extends AbstractController
         private readonly GuestRegistrationRepository $guestRegistrationRepository,
         private readonly NameTagQrCode $qrCode,
         private readonly LiveVideoSettings $liveVideoSettings,
+        private readonly VoicesFirstSettings $voicesFirstSettings,
         private readonly OnlineRoundResultsLink $onlineRoundResultsLink,
         private readonly OnlineDetectorAssets $onlineDetectorAssets,
         private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
@@ -212,7 +214,7 @@ final class CompetePageController extends AbstractController
      * The page's live video (contract phase-1b.md stream VP) - null without a media server: the page has no video
      * parts then. The round's own switch ("video", "see each other", "studio") comes with the state, live.
      *
-     * @return null|array{urls: array{token: string, people: string, watch: null|string}, placeholder: string}
+     * @return null|array{urls: array{token: string, people: string, watch: null|string}, placeholder: string, voicesFirst: bool}
      */
     private function videoConfig(string $token, OnlineAccessContext $context): null|array
     {
@@ -228,6 +230,7 @@ final class CompetePageController extends AbstractController
                 'watch' => $context->round === null ? null : $this->generateUrl('online_watch', ['roundId' => $context->round->id->toString()]),
             ],
             'placeholder' => self::STUDIO_INVITE_PLACEHOLDER,
+            'voicesFirst' => $this->voicesFirstSettings->isOn(),
         ];
     }
 

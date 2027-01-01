@@ -85,6 +85,8 @@ use SpeedPuzzling\Web\Repository\ResultMediaRepository;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
+use SpeedPuzzling\Web\Services\WholeTeamNotifications;
+use SpeedPuzzling\Web\Services\WholeTeams;
 use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
@@ -130,6 +132,8 @@ final class DeletePlayerHandler
         private readonly ParticipantLinksOfDeletedAccount $participantLinksOfDeletedAccount,
         private readonly CompetitionParticipantRepository $participantRepository,
         private readonly RoundRegistrations $roundRegistrations,
+        private readonly WholeTeams $wholeTeams,
+        private readonly WholeTeamNotifications $wholeTeamNotifications,
         private readonly GetParticipantOnlineMedia $getParticipantOnlineMedia,
         private readonly OnlineCheckInRequestRepository $onlineCheckInRequestRepository,
         private readonly OnlineMessageRepository $onlineMessageRepository,
@@ -276,11 +280,24 @@ final class DeletePlayerHandler
         }
 
         // Rounds they chose themselves on a name of an organiser's list go with them - while the rows still say who they are
-        $this->roundRegistrations->releaseOwnChoicesOf($this->participantRepository->choosingTheirRounds($player));
+        $participants = $this->participantRepository->choosingTheirRounds($player);
+
+        // Before anything of theirs ends, or the teams they look after would go on with somebody who is told nothing
+        foreach ($participants as $participant) {
+            foreach ($this->wholeTeams->nextCaptainsWithout($participant) as [$team, $next]) {
+                $this->roundRegistrations->handTeamOver($team, $next);
+
+                if ($this->wholeTeams->isAhead($team->round)) {
+                    $this->wholeTeamNotifications->handedOver($team, $participant, $next, isAccountGoing: true);
+                }
+            }
+        }
+
+        $this->roundRegistrations->releaseOwnChoicesOf($participants);
         $this->entityManager->flush();
-        $this->roundRegistrations->accountIsGoing($player);
+        $withTheirName = $this->roundRegistrations->accountIsGoing($player);
         $this->entityManager->flush();
-        $erasedParticipantIds = $this->participantLinksOfDeletedAccount->release($playerId);
+        $erasedParticipantIds = $this->participantLinksOfDeletedAccount->release($playerId, $withTheirName);
         $this->anonymizeBulkSimpleFks($playerId);
         // The address lives on the account row, which goes below - read it while it is still there
         $email = $this->playerAccountEmail->ofPlayer($player);

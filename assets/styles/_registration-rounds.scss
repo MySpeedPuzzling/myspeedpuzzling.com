@@ -26,6 +26,22 @@
     }
 }
 
+// The ground of a ticked round reaches 12px further, so its box and its words do not stand on the edge
+.rr-months--roomy .rr-row:has(.rr-tick:checked) {
+    position: relative;
+    isolation: isolate;
+    background: none;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0 -12px;
+        z-index: -1;
+        border-radius: inherit;
+        background: rgba($primary, .05);
+    }
+}
+
 .rr-month-ticked {
     margin-right: .5rem;
 }
@@ -236,6 +252,72 @@ html.native-keyboard-up .rr-bar-ground::before {
     .rr-bar > .rr-bar-text,
     .rr-bar > .btn {
         flex: 1 0 100%;
+    }
+}
+
+// Large letters: the month has its line for itself, what stands beside it goes under it. Larger still: a round's words under its tick
+// and day, and in the bar the button under the words. 320 px are 20rem at normal letters. Online events keep theirs (`--roomy`)
+.rr-months--roomy {
+    @include large-letters-container(rr-months);
+
+    > .fold > .fold-line {
+        @include large-letters(19.9rem, rr-months, $screen: 19.9rem) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            row-gap: 0;
+
+            .fold-count {
+                grid-row: 2;
+                grid-column: 1 / -1;
+            }
+        }
+    }
+
+    .rr-row {
+        @include large-letters(15rem, rr-months, $screen: 15rem) {
+            grid-template-columns: auto minmax(0, 1fr);
+
+            > .rr-tick,
+            > .mng-day {
+                grid-row: 1;
+                justify-self: start;
+            }
+
+            > .rr-main,
+            > .rr-state,
+            > .rr-giving {
+                grid-row: auto;
+                grid-column: 1 / -1;
+            }
+        }
+    }
+}
+
+@media (max-width: 575.98px) {
+    form:has(.rr-months--roomy) .rr-bar > :is(.rr-bar-text, .btn) {
+        @include any-large-letters {
+            flex: 1 0 100%;
+        }
+    }
+
+    // "Cancel registration", its question and the buttons beside it stay inside their card: the longest word with the buttons' own
+    // room is wider than that
+    [data-leave-narrow] .btn,
+    div:has(> [data-leave-narrow]) > .btn {
+        @include any-large-letters {
+            padding-inline: .5rem;
+        }
+    }
+}
+
+// ...in a browser also the card's own room is large: the question takes some of it
+@media (max-width: 19.98rem) {
+    [data-leave-narrow] {
+        max-width: 100%;
+
+        > .grey-tile {
+            margin-inline: -1rem;
+        }
     }
 }
 
@@ -610,6 +692,7 @@ html.native-keyboard-up .rr-bar-ground::before {
     gap: 0 .5rem;
 
     .field-choice {
+        --choice-down: 0px; // the middle by itself
         align-items: center;
         min-height: 44px;
     }
@@ -872,4 +955,72 @@ html.native-keyboard-up .rr-bar-ground::before {
 
 .own-answers-row {
     min-height: 44px;
+}
+
+// Somebody's own pair or team where one person registers the whole one (whole_team/_card.html.twig)
+.whole-team-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 .5rem;
+    overflow-wrap: anywhere;
+}
+
+.whole-team-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: .875rem;
+    color: $text-soft;
+}
+
+.whole-team-people {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    // The button beside the name, on a small phone or with large letters below it, always at the right end
+    > li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .25rem .75rem;
+        min-height: 44px;
+        padding: .5rem 0;
+
+        > .btn {
+            margin-left: auto;
+        }
+    }
+
+    > li + li {
+        border-top: 1px solid $line;
+    }
+}
+
+.whole-team-who {
+    flex: 1 1 8rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.whole-team-state {
+    display: block;
+    font-size: .875rem;
+    color: $text-soft;
+}
+
+.whole-team-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+    margin-top: .5rem;
+
+    > .link-button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
 }

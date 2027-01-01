@@ -163,6 +163,35 @@ final class ImportAddingTest extends KernelTestCase
         self::assertSame([$import->id->toString(), 'results.xlsx', 3, 0, 0], [$notifications[0]->importId, $notifications[0]->importFileName, $notifications[0]->importRowsAdded, $notifications[0]->importRowsAlreadyYours, $notifications[0]->importRowsNotAdded]);
     }
 
+    /**
+     * "Solved without the box" of a row stays with its result: with a time and without one, alone and together, also
+     * of a row that is an owned puzzle too. A result the player has already is never changed for what the file says.
+     */
+    public function testAResultSolvedWithoutTheBoxPictureIsAddedAsThatAndOneOnTheProfileStaysAsItIs(): void
+    {
+        $player = $this->seedPairingPlayer('unboxed');
+        $puzzle = $this->seedCataloguePuzzle('Zq Unboxed Harbour', 1000, $this->seedBrand('Zqunboxed'));
+        $typed = $this->typedResult($player, $puzzle, '2024-03-06', 7000);
+
+        [$import, $sheet] = $this->importOf($player);
+        $row = fn (string $day, null|int $seconds, array $more, DataImportRowKind $kind = DataImportRowKind::Result): string => $this->resultRow($import, $sheet, 'Zq Unboxed Harbour', 1000, 'Zqunboxed', $day, $seconds, $more, $kind);
+        $row('2024-03-01', 7100, ['withoutBox' => true]);
+        $row('2024-03-02', null, ['withoutBox' => true], DataImportRowKind::Both);
+        $row('2024-03-03', 7300, ['withoutBox' => true, 'type' => 'duo', 'people' => ['Anna']]);
+        $row('2024-03-04', 7400, ['withoutBox' => false]);
+        $row('2024-03-05', 7500, []);
+        $onProfile = $row('2024-03-06', 7000, ['withoutBox' => true]);
+        $this->pair($import);
+
+        $this->addAndWork($import, $player);
+
+        self::assertSame(
+            [['2024-03-01', 7100, true], ['2024-03-02', null, true], ['2024-03-03', 7300, true], ['2024-03-04', 7400, false], ['2024-03-05', 7500, false], ['2024-03-06', 7000, false]],
+            array_map(static fn (array $result): array => [substr(self::text($result['finished_at']), 0, 10), $result['seconds_to_solve'], $result['unboxed']], $this->resultsOf($player, $puzzle)),
+        );
+        self::assertSame(['already_yours', $typed], [$this->rowNow($onProfile)['state'], $this->rowNow($onProfile)['already_yours_solving_time_id']]);
+    }
+
     public function testOwnedWishListAndBothRowsBecomeItemsOfThePlayer(): void
     {
         $player = $this->seedPairingPlayer('collector');

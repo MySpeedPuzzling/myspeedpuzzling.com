@@ -41,7 +41,7 @@ trait ImportAddingScenario
     /**
      * A row with a result, keyed as the parser keys it.
      *
-     * @param array<string, mixed> $more type, people, firstTry, comment, custom, notes, alreadyOnMsp, occurrence
+     * @param array<string, mixed> $more type, people, firstTry, withoutBox, comment, custom, notes, alreadyOnMsp, occurrence
      */
     private function resultRow(
         DataImport $import,
@@ -330,7 +330,7 @@ trait ImportAddingScenario
     private function resultsOf(Player|string $player, null|string $puzzleId = null): array
     {
         return $this->pairingDatabase()->fetchAllAssociative(
-            'SELECT id, puzzle_id, seconds_to_solve, finished_at, finished_at_precision, tracked_at, puzzling_type, first_attempt, comment, created_via, team, suspicious FROM puzzle_solving_time WHERE player_id = :playerId AND (CAST(:puzzleId AS UUID) IS NULL OR puzzle_id = :puzzleId) ORDER BY finished_at, seconds_to_solve',
+            'SELECT id, puzzle_id, seconds_to_solve, finished_at, finished_at_precision, tracked_at, puzzling_type, first_attempt, unboxed, comment, created_via, team, suspicious FROM puzzle_solving_time WHERE player_id = :playerId AND (CAST(:puzzleId AS UUID) IS NULL OR puzzle_id = :puzzleId) ORDER BY finished_at, seconds_to_solve',
             ['playerId' => is_string($player) ? $player : $player->id->toString(), 'puzzleId' => $puzzleId],
         );
     }

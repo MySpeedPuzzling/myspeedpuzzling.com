@@ -4462,6 +4462,11 @@ looked at. To try on a phone (390 px) and a desktop, with an import that has all
 - [ ] `source_row_id` is stored but not used yet: reading a newer version of a file must match rows by it first
   (README "Keys, exactly") - the versions stage.
 - [ ] A puzzle name in a second "Name" column loses to the first one and is not offered as "solved with".
+- [ ] A ready-made "one of a list" field takes only our own stored words (`new`, `wood` ...): "Brand new" of Puzzle
+  Tracker's `Puzzle type`, or "Wooden" of a `Material` column, is counted as left out and the player gets an empty field
+  (`WriteImportRowCustomValuesHandler`). Read the words seen in real files; then `Material` can be taken from Puzzle Tracker too.
+- [ ] `unlisted_result` has no column for "without the box" (read from the row when it is paired): add one with the next
+  migration there, before "Forget the spreadsheet's content" can clear `data_import_row.parsed`.
 
 ## Data import - reading the file (stage 3b, `docs/features/data-import/reading.md`)
 

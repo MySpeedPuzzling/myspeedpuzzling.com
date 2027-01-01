@@ -141,6 +141,7 @@
                             {%- set facts = [('data_import.add.type.' ~ result.type)|trans] -%}
                             {%- if result.people is not empty %}{% set facts = facts|merge(['data_import.columns.row.with'|trans({'%people%': result.people|join(', ')})]) %}{% endif -%}
                             {%- if result.firstAttempt %}{% set facts = facts|merge(['unlisted_puzzles.detail.first_try'|trans]) %}{% endif -%}
+                            {%- if result.withoutBox %}{% set facts = facts|merge(['data_import.add.unboxed'|trans]) %}{% endif -%}
                             {{ facts|join(' · ') }}
                         </span>
                         {% if result.comment is not null %}<span class="d-block fs-sm text-break">{{ result.comment }}</span>{% endif %}

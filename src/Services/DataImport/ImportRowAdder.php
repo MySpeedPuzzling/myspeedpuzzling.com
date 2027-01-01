@@ -439,6 +439,7 @@ readonly final class ImportRowAdder
             type: $said['type'],
             people: $said['people'],
             firstTry: is_bool($row->parsed['firstTry'] ?? null) ? $row->parsed['firstTry'] : null,
+            withoutBox: ($row->parsed['withoutBox'] ?? null) === true,
             comment: $comment,
             position: $row->rowNumber,
             saidAlreadyOnProfile: ($row->parsed['alreadyOnMsp'] ?? null) === true,

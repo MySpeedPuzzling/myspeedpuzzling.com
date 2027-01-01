@@ -16928,6 +16928,7 @@ data_import:
         daily_limit: "Añadimos como máximo %limit% resultados al día. Hoy: %today%. Los otros %later% se pueden añadir mañana - no se pierde nada."
         with_guests: "con %people%"
         first_try: "primer intento"
+        unboxed: "sin caja"
         button: "Añadir %number% a mi perfil"
         button_keep: "Guardar %number% solo para mí"
         button_part: "Añadir ahora %number% de %total%: el resto mañana"

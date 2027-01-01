@@ -46,7 +46,7 @@ final class UnlistedPuzzlesPagesTest extends WebTestCase
         $this->seedBrand('Zqpages');
         $unlistedId = $this->seedUnlisted($owner, 'Zqpages', [
             ['Zq Pages Quokka Harbour', 750, '2024-01-02', 2000],
-            ['Zq Pages Quokka Harbour', 750, '2024-01-05', null],
+            ['Zq Pages Quokka Harbour', 750, '2024-01-05', null, ['withoutBox' => true]],
             ['Zq Pages Wombat Meadow', 500, '2024-02-02', 3000],
         ], owned: ['Zq Pages Quokka Harbour'], wished: ['Zq Pages Numbat Dream'])['Zq Pages Quokka Harbour'];
 
@@ -74,6 +74,8 @@ final class UnlistedPuzzlesPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('Zq Pages Quokka Harbour', self::spaced($crawler->filter('h1')->text()));
         self::assertCount(2, $crawler->filter('[data-testid="unlisted-result"][data-unlisted="true"]'));
+        // What its row said about the box picture stands beside the kind
+        self::assertSame([false, true], $crawler->filter('[data-testid="unlisted-result"]')->each(static fn (Crawler $result): bool => str_contains(self::spaced($result->text()), 'solo · unboxed')));
         self::assertCount(1, $crawler->filter('[data-testid="unlisted-mark"][data-kind="owned"]'));
         self::assertStringContainsString('results.xlsx', $crawler->filter('[data-testid="unlisted-source"]')->text());
         self::assertCount(1, $crawler->filter('[data-testid="unlisted-pair"]'));
@@ -307,7 +309,7 @@ final class UnlistedPuzzlesPagesTest extends WebTestCase
     /**
      * An import of the player whose rows are kept as unlisted puzzles and added - by the real handlers.
      *
-     * @param list<array{string, int, string, null|int}> $results name, pieces, day, seconds
+     * @param list<array{0: string, 1: int, 2: string, 3: null|int, 4?: array<string, mixed>}> $results name, pieces, day, seconds, more of `parsed`
      * @param list<string> $owned
      * @param list<string> $wished
      *
@@ -318,8 +320,9 @@ final class UnlistedPuzzlesPagesTest extends WebTestCase
         [$import, $sheet] = $this->importOf($owner);
         $names = [];
 
-        foreach ($results as [$name, $pieces, $day, $seconds]) {
-            $this->resultRow($import, $sheet, $name, $pieces, $brand, $day, $seconds);
+        foreach ($results as $result) {
+            [$name, $pieces, $day, $seconds] = $result;
+            $this->resultRow($import, $sheet, $name, $pieces, $brand, $day, $seconds, $result[4] ?? []);
             $names[$name] = $pieces;
         }
 

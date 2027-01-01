@@ -1,7 +1,7 @@
 {#
     One row of an import as the "Add" screens list it (docs/features/data-import/adding-screens.md): the catalogue
     puzzle it was paired with - picture, name, brand, pieces - and what the row says: time, day, solo / pair / team
-    with the people as guests, first try, in the shared compact puzzle row (no link: the row stands beside ticks
+    with the people as guests, first try, unboxed, in the shared compact puzzle row (no link: the row stands beside ticks
     and buttons). Everything the row says is the player's own text: escaped, never part of a URL.
     Variables: row (ImportAddRow).
 #}
@@ -23,6 +23,7 @@
 {%- if said.kind in ['result', 'both'] and row.type is not null %}{% set facts = facts|merge([('data_import.add.type.' ~ row.type)|trans]) %}{% endif -%}
 {%- if said.people is not empty %}{% set facts = facts|merge(['data_import.add.with_guests'|trans({'%people%': said.people|join(', ')})]) %}{% endif -%}
 {%- if row.firstTry %}{% set facts = facts|merge(['data_import.add.first_try'|trans]) %}{% endif -%}
+{%- if row.withoutBox %}{% set facts = facts|merge(['data_import.add.unboxed'|trans]) %}{% endif -%}
 {%- if said.kind == 'owned' %}{% set facts = facts|merge(['data_import.columns.row.kind.owned'|trans]) %}{% endif -%}
 {%- if said.kind == 'both' %}{% set facts = facts|merge(['data_import.columns.row.kind.owned'|trans]) %}{% endif -%}
 {%- if said.kind in ['owned', 'both'] and said.copies is not null and said.copies > 1 %}{% set facts = facts|merge(['your_copy.copies_count'|trans({'%count%': said.copies})]) %}{% endif -%}

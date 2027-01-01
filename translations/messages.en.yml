@@ -17182,6 +17182,7 @@ data_import:
         daily_limit: "We add up to %limit% results a day. Today: %today%. The other %later% can be added tomorrow - nothing is lost."
         with_guests: "with %people%"
         first_try: "first try"
+        unboxed: "unboxed"
         button: "Add %number% to my profile"
         button_keep: "Keep %number% just for me"
         button_part: "Add %number% of %total% now - the rest tomorrow"

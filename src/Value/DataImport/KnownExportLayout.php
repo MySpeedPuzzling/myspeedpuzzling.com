@@ -272,6 +272,13 @@ final readonly class KnownExportLayout
                 ...array_fill_keys(['sell price', 'forsaljningspris', 'prix de vente'], []),
                 ...array_fill_keys(['artist', 'konstnar', 'artiste'], []),
                 'pieces per min ppm' => [],
+                // Not columns of the app but fields a player made there ("create custom fields") - listed once seen in
+                // a real file, when one meaning fits whoever made them. "Solve Type" is not here on purpose: it can hold
+                // words that decide what a result is (speed, pair, competition), so the player is asked
+                'unboxed relax' => ['field' => ImportField::SolvedWithoutBox],
+                // Nothing of ours holds a shape; our own "Material" takes none of the words seen ("Wooden")
+                'shape' => [],
+                'material' => [],
             ],
             DataImportSheetKind::Results,
             DataImportRowMeaning::ByColumn,

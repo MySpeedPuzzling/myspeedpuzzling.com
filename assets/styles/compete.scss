@@ -4317,6 +4317,9 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 // a 16:9 picture (results, a shared screen) may still differ. Without live video no stage camera comes: a short card
 .compete-lobby-top__placeholder {
     display: grid;
+    // Never wider than its place: a long name makes the card tall, and its 16:9 shape then asked for the width to match -
+    // the whole row of a computer, with no room left for the countdown
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
     min-height: 9rem;
     padding: 0.75rem;
@@ -4332,6 +4335,7 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     &::before {
         content: '';
         grid-area: 1 / 1;
+        min-width: 0;
         aspect-ratio: 16 / 9;
     }
 }
@@ -4382,7 +4386,12 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     color: var(--compete-text);
     font-size: 1.125rem;
     font-weight: 700;
+    // It may have 250 letters: three lines at most
+    display: -webkit-box;
+    overflow: hidden;
     overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
 }
 
 .compete-lobby-top .compete-live-stage {
@@ -4442,6 +4451,74 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     display: none;
 }
 
+// The own picture on the top's corner: the name in the middle as long as it stands clear of it, else right under it
+.compete-stage:has(> .compete-camera:not([hidden])) {
+    .compete-lobby-top__words {
+        display: grid;
+        grid-template-rows: minmax(calc(var(--compete-own-picture, min(30vw, 9rem)) * 9 / 16 + 0.5rem), 1fr) auto auto minmax(0, 1fr);
+        justify-items: center;
+        gap: 0;
+    }
+
+    .compete-lobby-top__logo {
+        grid-row: 2;
+        margin-bottom: 0.5rem;
+    }
+
+    .compete-lobby-top__name {
+        grid-row: 3;
+    }
+}
+
+// A phone held sideways: the top stands beside the screen, as the camera does on the others - at full width it left the
+// countdown no room at all
+@media (orientation: landscape) and (max-height: 34rem) and (max-width: 61.99rem) {
+    .compete[data-screen='waiting']:not([data-device-mode='camera']) .compete-stage {
+        align-items: flex-start;
+    }
+
+    .compete[data-screen='waiting']:not([data-device-mode='camera']) .compete-lobby-top {
+        flex: 0 0 40%;
+        width: 40%;
+    }
+
+    .compete[data-screen='waiting']:not([data-device-mode='camera']):not(:has(.compete-lobby-setup:not([hidden]) .compete-todo:is([data-compete-todo='camera'], [data-compete-todo='emptyMat']):not([hidden]):not([data-level='ok']))) .compete-camera {
+        right: calc(60% + 0.75rem);
+        width: 14%;
+    }
+
+    .compete-lobby-top {
+        --compete-own-picture: 14vw;
+    }
+
+    .compete-lobby-top__name {
+        font-size: 1rem;
+        line-height: 1.3;
+    }
+
+    .compete-lobby-top__logo {
+        max-height: 3rem;
+    }
+
+    // A to-do still open while a stage is on air: both pictures in the first row, the screen under them
+    .compete[data-screen='waiting']:has(.compete-live-stage:not([hidden])):has(.compete-lobby-setup:not([hidden]) .compete-todo:is([data-compete-todo='camera'], [data-compete-todo='emptyMat']):not([hidden]):not([data-level='ok'])) {
+        .compete-stage {
+            flex-wrap: wrap;
+        }
+
+        .compete-lobby-top,
+        .compete-camera {
+            flex: 0 0 50%;
+            width: 50%;
+            aspect-ratio: 16 / 9;
+        }
+
+        .compete-main {
+            flex-basis: 100%;
+        }
+    }
+}
+
 @media (min-width: 62rem) {
     // Two columns: the stage left, the screen right
     .compete[data-screen='waiting']:not([data-device-mode='camera']) .compete-stage {
@@ -4451,6 +4528,9 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
 
     .compete[data-screen='waiting']:not([data-device-mode='camera']) .compete-lobby-top {
         flex: 0 0 56%;
+        --compete-own-picture: min(22vw, 14rem);
+
+        min-width: 0;
         padding: 1.25rem 0 1.25rem 1.25rem;
     }
 

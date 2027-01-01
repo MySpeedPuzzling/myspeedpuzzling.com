@@ -775,7 +775,7 @@ SQL, ['importId' => $import->id->toString(), 'sheetId' => $sheet->id->toString()
         // Night Owl counts the typed one only
         self::assertSame(1, self::getContainer()->get(GetPlayerStatsSnapshot::class)->forPlayer($player->id->toString())->nightOwlSolves);
         // ... and so does the hour-of-day chart
-        $hours = self::getContainer()->get(GetPlayerActivityCalendar::class)->hourOfDayBucketsInMonth($player->id->toString(), 2026, 10);
+        $hours = self::getContainer()->get(GetPlayerActivityCalendar::class)->hourOfDayBucketsInMonth($player->id->toString(), 2026, 10, new \DateTimeZone('UTC'));
         self::assertSame(1, array_sum($hours));
         self::assertSame(1, $hours[23]);
     }

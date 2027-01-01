@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Component;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayerActivityCalendar;
 use SpeedPuzzling\Web\Query\GetPlayerMonths;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Query\GetPlayerTimezone;
 use SpeedPuzzling\Web\Results\ActivityCalendarDay;
 use SpeedPuzzling\Web\Results\ActivityCalendarStreak;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
@@ -74,9 +76,6 @@ final class ActivityCalendar
     /** @var array<int, int> 0 = Mon .. 6 = Sun */
     public array $dowBuckets = [];
 
-    /** @var array<int, int> 0..23 */
-    public array $hourBuckets = [];
-
     public ActivityCalendarStreak $streak;
 
     /** @var list<SolvedPuzzle> */
@@ -92,11 +91,13 @@ final class ActivityCalendar
      */
     public null|array $difficultyTiers = null;
 
+    /** Null while neither the player's time zone nor their country is known: nobody can say which hours they were */
     public null|Chart $hourOfDayChart = null;
 
     public function __construct(
         readonly private GetPlayerActivityCalendar $getPlayerActivityCalendar,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
+        readonly private GetPlayerTimezone $getPlayerTimezone,
         readonly private ActivityCalendarStreakCalculator $streakCalculator,
         readonly private ChartBuilderInterface $chartBuilder,
         readonly private ClockInterface $clock,
@@ -134,10 +135,13 @@ final class ActivityCalendar
         }
 
         $activeDays = $this->getPlayerActivityCalendar->activeDaysInMonth($playerId, $year, $month);
-        $this->streak = $this->streakCalculator->calculate($activeDays);
+        // The player's own clock, whoever looks: when they log and whether their streak runs. Private, so never a property
+        $playersZone = $this->getPlayerTimezone->of($playerId);
+        $this->streak = $this->streakCalculator->calculateAt($activeDays, $this->clock->now()->setTimezone($playersZone ?? new DateTimeZone('UTC')));
         $this->dowBuckets = $this->getPlayerActivityCalendar->dayOfWeekBucketsInMonth($playerId, $year, $month);
-        $this->hourBuckets = $this->getPlayerActivityCalendar->hourOfDayBucketsInMonth($playerId, $year, $month);
-        $this->hourOfDayChart = $this->buildHourOfDayChart($this->hourBuckets);
+        $this->hourOfDayChart = $playersZone === null
+            ? null
+            : $this->buildHourOfDayChart($this->getPlayerActivityCalendar->hourOfDayBucketsInMonth($playerId, $year, $month, $playersZone));
 
         // One reading for both lists: a chosen day is taken out of its month
         $results = $this->loadMonthResults();

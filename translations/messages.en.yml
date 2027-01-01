@@ -13816,6 +13816,7 @@ compete:
         strip_show: "Show"
         strip_empty: "No other cameras yet."
         strip_after_round: "This round is without the box picture, so you see each other once it is over."
+        pictures_away: "Weak connection: the other cameras are paused so you can hear the voices."
         hosts_only: "You have solved %round% offline. Only the hosts see your camera until that round is over."
         second_offer: "Use as a second screen"
         second_offer_hint: "The round's clock and the host on this device - Finished stays on the phone with the camera."

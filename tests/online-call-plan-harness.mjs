@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
     BigSpeaker, CallPictures, CLEAN_SECONDS, GIVES_BACK_AFTER_MS, HEAVY_SECONDS, LARGE_AGAIN_AFTER_HEAVY_MS, LOOK_EVERY_MS, PLACE_KEPT_MS, SIGNS, STARTS_LARGE_AFTER_SECONDS, STAYS_BIG_MS, StepLadder,
 } from '../assets/online/call_plan.js';
-import { lostBetween, SignReader } from '../assets/online/call_measurement_peers.js';
+import { SignReader } from '../assets/online/call_measurement_peers.js';
+import { lostBetween } from '../assets/online/voices_first.js';
 import { LEVEL_EVERY_MS, VoiceActivity } from '../assets/online/voice_activity.js';
 
 const results = {};

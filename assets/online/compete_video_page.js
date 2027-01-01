@@ -68,8 +68,9 @@ export class CompeteVideoPage {
      * @param {function(object): object} [options.createVideo]   new ParticipantVideo(options) - replaced in tests
      * @param {function(): void} [options.onOwnConnection]  ownConnection() is another one now: worth a heartbeat at once
      * @param {object} [options.timers]            {set, clear}
+     * @param {boolean} [options.voicesFirst]      compete_video_runtime.js
      */
-    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, onOwnConnection = () => {}, createVideo = (options) => new ParticipantVideo(options), timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) }, talkingCamera = null }) {
+    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, onOwnConnection = () => {}, createVideo = (options) => new ParticipantVideo(options), timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) }, talkingCamera = null, voicesFirst = false }) {
         this.api = api;
         this.deviceId = deviceId;
         this.storage = storage;
@@ -158,6 +159,7 @@ export class CompeteVideoPage {
             onStudio: (event) => this.dispatch(event),
             onOwnConnection,
             serverNow,
+            voicesFirst,
         });
     }
 
@@ -942,6 +944,10 @@ export class CompeteVideoPage {
         // yet" was one more box saying "nothing here", against the ready count above it. What is sent stays the plan's
         shown('videoStrip', strip.shown && snapshot.cameras > 0);
         shown('videoStripTiles', strip.tiles);
+        // Their cards show names now: why, once, in the place of their number
+        const isAway = strip.tiles && snapshot.picturesAway === true;
+        shown('videoStripAway', isAway);
+        shown('videoStripTitle', !isAway);
         // A round without the box picture that is not over: once this person has finished, why nobody is there yet - then
         // that alone, never "No other cameras yet" beside it
         const afterRound = strip.shown && this.people.camerasAfterRound === true && ['finished', 'after'].includes(input.screen);
@@ -990,6 +996,7 @@ export class CompeteVideoPage {
         if (input.screen === 'second_screen') {
             field('videoSecondLine', secondScreenLine(input.view, t));
             shown('videoSecondNoHost', snapshot.hostTiles === 0);
+            shown('videoSecondAway', snapshot.hostTiles > 0 && snapshot.picturesAway === true && !strip.tiles);
             shown('videoWatchLink', input.state?.round?.settings?.studio === true);
         }
     }

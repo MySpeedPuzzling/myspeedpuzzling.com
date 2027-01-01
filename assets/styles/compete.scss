@@ -2514,6 +2514,33 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     }
 }
 
+// Let go for the voices (voices_first.js): the name is the card, as in the Lounge (&__tile.is-without-picture)
+.compete-video-tile.is-without-picture {
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--compete-border);
+    background: var(--compete-bg);
+
+    video {
+        display: none;
+    }
+
+    // Two lines: a phone held sideways has low cards
+    .compete-video-tile-name {
+        position: static;
+        display: -webkit-box;
+        max-width: 100%;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        background: none;
+        color: var(--compete-text);
+        font-size: 0.8125rem;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
 // On air: the studio takes the place of the round's screens (the round's state stays as it is underneath)
 .compete:is([data-studio='joining'], [data-studio='on_air'], [data-studio='leaving']) .compete-screens {
     display: none;
@@ -2738,6 +2765,11 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         width: 8.5rem;
         scroll-snap-align: start;
     }
+}
+
+// Why names stand where pictures were. Not `-empty`: the waiting page hides the whole strip for that one
+.compete-strip-away {
+    margin: 0;
 }
 
 .compete-strip-empty {
@@ -3476,6 +3508,7 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     }
 
     &__tiles-empty,
+    &__tiles-away,
     &__page {
         color: var(--compete-muted);
     }

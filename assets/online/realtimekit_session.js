@@ -62,9 +62,10 @@
 import { hostPerson } from './host_voices.js';
 import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from './live_sources.js';
 import { unnamedTrack } from './realtimekit_navigator.js';
-import { closeSubscription, forgetPeer, newSubscription, sendLayers, wantLayer } from './realtimekit_layers.js';
+import { closeSubscription, forgetPeer, newSubscription, readReceived, sendLayers, wantLayer } from './realtimekit_layers.js';
 import { onTrackRelease } from './track_copies.js';
 import { ConnectionQuality, RECOVER_MS } from './connection_quality.js';
+import { receivedOf } from './voices_first.js';
 
 // A poor connection is asked again this long after it was told (nothing else may come to say it is good again)
 const QUALITY_RECHECK_MS = RECOVER_MS + 500;
@@ -1625,6 +1626,14 @@ export async function joinRoom({
             }
 
             return entry.publication;
+        },
+
+        // The voices and some of the pictures received, as the browser counts them (voices_first.js) - null: nothing to read
+        async received() {
+            const peer = peersNow()[0];
+            const report = peer === undefined ? null : await readReceived(peer.id);
+
+            return report === null ? null : receivedOf(report);
         },
 
         async leave() {

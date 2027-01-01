@@ -13566,6 +13566,7 @@ compete:
         strip_show: "Afficher"
         strip_empty: "Pas encore d'autres caméras."
         strip_after_round: "Cette manche se joue sans l'image de la boîte : vous vous verrez quand elle sera terminée."
+        pictures_away: "Connexion faible : les caméras des autres sont en pause pour que vous entendiez les voix."
         hosts_only: "Vous avez fait %round% hors ligne. Jusqu'à la fin de cette manche, seuls les organisateurs voient votre caméra."
         second_offer: "Utiliser comme second écran"
         second_offer_hint: "Le chronomètre de la manche et l'hôte sur cet appareil – « Terminé » reste sur le téléphone qui filme votre puzzle."

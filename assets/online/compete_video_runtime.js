@@ -30,7 +30,10 @@ import { isUnreachable } from './video_reach.js';
 import { BACK_BY_ITSELF_MS } from './puzzler_away.js';
 import { isMobileDevice } from './mobile_device.js';
 import { streamAnalysers } from './lounge_sound.js';
+import { flagOf } from './people.js';
+import { pictureCounter } from './standing_picture.js';
 import { VoiceActivity } from './voice_activity.js';
+import { lostBetween, VoicesFirst } from './voices_first.js';
 import { joinPublicRoom } from './stage_public_room.js';
 import {
     CLIENT_INITIATED,
@@ -86,6 +89,8 @@ const CONNECTION_QUALITY_CHANGED = 'connectionQualityChanged';
 const AUDIO_PLAYBACK_CHANGED = 'audioPlaybackChanged';
 // A lounge voice among the voices measured (followVoices()) - never mistaken for one of the stage
 const LOUNGE_VOICE = 'lounge ';
+// The line is looked at this often while pictures of others are wanted (voices_first.js)
+export const LINE_CHECK_MS = 1000;
 
 /**
  * A device's connection to one room of the round: the token of `compete_api_video_token`, joinRoom(), tried again
@@ -449,6 +454,8 @@ export class ParticipantVideo {
         onOwnConnection = () => {},
         serverNow = now,
         isPhone = () => isMobileDevice(),
+        // Voices before pictures on a line that is too thin (voices_first.js, feature_flags.md "ONLINE_VOICES_FIRST")
+        voicesFirst = false,
         // Who of the stage's hosts speaks (voice_activity.js) - measured in the page's own voice context, read at every
         // measure: the one a tap unlocked later (iOS) is the one measured in
         createVoiceActivity = (onSpeaking) => new VoiceActivity({
@@ -488,6 +495,8 @@ export class ParticipantVideo {
         this.onStudio = onStudio;
         this.onOwnConnection = onOwnConnection;
         this.serverNow = serverNow;
+        // Of the whole page, not of one connection: what the line did not carry twice is not asked for again by a reconnect
+        this.voicesFirst = voicesFirst ? new VoicesFirst() : null;
         // The page hidden on a phone (pageAway()): every microphone stopped; the lounge's held after a long while away
         // until a tap. Made while the page is hidden (the video's chunk came late): away from the start
         this.away = !this.isVisible() && isPhone();
@@ -588,6 +597,11 @@ export class ParticipantVideo {
             cameraLimit: null,
             loungeTiles: new Map(),
             loungeCams: new Map(),
+            // Voices first: whose camera may be received now (pictures()), the next look at the line, what was counted last
+            pictures: null,
+            madeSmall: new Set(),
+            lineTimer: null,
+            lineCounts: null,
             tileStepTimer: null,
             // The next look at the tiles' pictures (watchPictures())
             pictureTimer: null,
@@ -1053,6 +1067,8 @@ export class ParticipantVideo {
         // The lounge's tiles (F2): identity → tile - their cameras are never unsubscribed by the strip's rules below
         const loungeWanted = new Map((this.plan.loungeTiles ?? []).map((tile) => [tile.identity, tile]));
 
+        hall.pictures = this.pictures(hall);
+
         const stage = this.plan.stage;
         const receives = this.receivesHosts();
         const voices = receives ? hostVoices(hall.people.moderators, this.stageVoices()) : new Map();
@@ -1076,7 +1092,7 @@ export class ParticipantVideo {
                 this.ensureTile(hall, key, moderator, moderator.camera, session, this.stageContainer);
             } else if (moderator.camera) {
                 if (this.plan.hostVideo) {
-                    subscribe(moderator.camera);
+                    this.receivePicture(hall, moderator.identity, moderator.camera, null);
                     const key = `${moderator.identity}:camera`;
                     wanted.add(key);
                     this.ensureTile(hall, key, moderator, moderator.camera, session, this.containers.host);
@@ -1120,8 +1136,7 @@ export class ParticipantVideo {
 
         for (const person of hall.people.cameras) {
             if (this.plan.strip) {
-                subscribe(person.camera);
-                sized(person.camera, STRIP_LAYER);
+                this.receivePicture(hall, person.identity, person.camera, STRIP_LAYER);
 
                 const key = `${person.identity}:camera`;
                 wanted.add(key);
@@ -1177,6 +1192,12 @@ export class ParticipantVideo {
         }
 
         this.dropUnwanted(hall, wanted);
+
+        for (const [key, tile] of hall.tiles) {
+            tile.element.classList?.toggle('is-without-picture', hall.pictures.away.has(key.replace(/:camera$/, '')));
+        }
+
+        this.watchLine(hall);
         this.followVoices(voices, guests, talkers);
         this.syncVolume(hall, true);
     }
@@ -1308,6 +1329,84 @@ export class ParticipantVideo {
     }
 
     /**
+     * Voices first: whose camera the strip, a second screen and the lounge would show, and who of them is let go while the
+     * line is too thin. The stage is not among them: nobody on it is ever let go here
+     *
+     * @returns {{wanted: {large: boolean, small: number}, isLarge: 'none'|'small'|'large', large: Set<string>, away: Set<string>}}
+     */
+    pictures(hall) {
+        const onStage = (identity) => this.isOnStage(identity) || this.isStagePuzzle(identity);
+        const sending = new Set([...(hall.people.allCameras ?? []), ...hall.people.moderators].filter((entry) => entry.camera).map((entry) => entry.identity));
+        const lounge = (this.plan.loungeTiles ?? []).filter((tile) => sending.has(tile.identity) && !onStage(tile.identity));
+        const large = new Set([
+            ...(this.plan.hostVideo ? hall.people.moderators.filter((entry) => entry.camera && !onStage(entry.identity)).map((entry) => entry.identity) : []),
+            ...lounge.filter((tile) => tile.high).map((tile) => tile.identity),
+        ]);
+        // The lounge first: the person opened it
+        const small = [...new Set([
+            ...lounge.map((tile) => tile.identity),
+            ...(this.plan.strip ? hall.people.cameras.map((person) => person.identity).filter((identity) => !onStage(identity)) : []),
+        ])].filter((identity) => !large.has(identity));
+        const wanted = { large: large.size > 0, small: small.length };
+        const view = this.voicesFirst?.view(wanted) ?? { large: 'large', small: Infinity };
+
+        return { wanted, isLarge: view.large, large, away: new Set([...(view.large === 'none' ? large : []), ...small.slice(view.small)]) };
+    }
+
+    /**
+     * A camera for a tile, unless it is let go for the voices: then it stops coming at once, its tile shows the name
+     *
+     * @param {{width: number, height: number}|null} layer  null = no size said, as long as the line is good
+     */
+    receivePicture(hall, identity, publication, layer) {
+        if (hall.pictures.away.has(identity)) {
+            unsubscribe(publication, { atOnce: true });
+
+            return;
+        }
+
+        subscribe(publication);
+
+        if (hall.pictures.large.has(identity) && hall.pictures.isLarge === 'small') {
+            sized(publication, STRIP_LAYER);
+            hall.madeSmall.add(identity);
+        } else if (layer !== null || hall.madeSmall.delete(identity)) {
+            sized(publication, layer ?? SPOTLIGHT_LAYER);
+        }
+    }
+
+    /**
+     * Every second while pictures are wanted: do the voices still arrive whole (voices_first.js)
+     */
+    watchLine(hall) {
+        const isWanted = () => hall.pictures.wanted.large || hall.pictures.wanted.small > 0;
+
+        if (this.voicesFirst === null || hall.lineTimer !== null || !isWanted() || typeof hall.session?.received !== 'function') {
+            return;
+        }
+
+        hall.lineTimer = this.timers.set(async () => {
+            const isHere = () => this.hall === hall && hall.session !== null && !this.closed;
+            const counts = isHere() && this.isVisible() && hall.status === 'connected' ? await hall.session.received().catch(() => null) : null;
+            hall.lineTimer = null;
+
+            if (!isHere()) {
+                return;
+            }
+
+            const lost = counts === null || hall.lineCounts === null ? null : lostBetween(hall.lineCounts, counts);
+            hall.lineCounts = counts;
+
+            if (this.voicesFirst.second(lost, hall.pictures.wanted, this.now())) {
+                this.syncHallSubscriptions(hall);
+                this.changed();
+            }
+
+            this.watchLine(hall);
+        }, LINE_CHECK_MS);
+    }
+
+    /**
      * The lounge's tiles (F2, venue-parts.md §4 "As built: F2"): exactly the cameras of the tiles the lounge shows now are
      * received - each at the small layer (STRIP_LAYER, 320 × 180, ≤ 150 kbit/s), the spotlight (`high`) at the top one -
      * and played in the tile's own element; every other camera received for the lounge before is let go at once. A page
@@ -1350,9 +1449,8 @@ export class ParticipantVideo {
                 hall.tileStepAdded++;
             }
 
-            subscribe(publication);
             // One camera, one layer: a host on the stage stays large, however small their tile here is
-            sized(publication, tile.high || this.isOnStage(identity) ? SPOTLIGHT_LAYER : STRIP_LAYER);
+            this.receivePicture(hall, identity, publication, tile.high || this.isOnStage(identity) ? SPOTLIGHT_LAYER : STRIP_LAYER);
 
             hall.loungeCams.set(identity, publication);
             keep.add(tile.key);
@@ -1420,6 +1518,8 @@ export class ParticipantVideo {
             // watchPictures(): the frames counted last, since when nothing moved, since when it moves, how often it was
             // subscribed to again, whether the page shows the name instead
             frames: framesOf(tile.element),
+            drawn: pictureCounter(tile.element),
+            drawnBefore: 0,
             stillSinceMs: this.now(),
             movingSinceMs: null,
             again: 0,
@@ -1465,8 +1565,12 @@ export class ParticipantVideo {
     checkPicture(tile, watching) {
         const nowMs = this.now();
         const frames = framesOf(tile.element);
-        const moved = frames !== tile.frames && frames !== 0;
+        const drawn = tile.drawn?.count ?? 0;
+        // Either count: WebKit's own one stands while the tile is scrolled out of sight (measured), the other one may stand
+        // while a window covers the page
+        const moved = (frames !== tile.frames && frames !== 0) || drawn !== tile.drawnBefore;
         tile.frames = frames;
+        tile.drawnBefore = drawn;
 
         if (moved) {
             tile.stillSinceMs = nowMs;
@@ -1483,7 +1587,8 @@ export class ParticipantVideo {
             return told;
         }
 
-        if (!watching || tile.publication.isMuted === true) {
+        // Let go for the voices: nobody waits for a picture, and asking again would fill the line
+        if (!watching || tile.publication.isMuted === true || tile.publication.isDesired === false) {
             tile.stillSinceMs = nowMs;
 
             return false;
@@ -1521,6 +1626,8 @@ export class ParticipantVideo {
 
     // The tile's element is the panel's: only the track goes
     detachLoungeTile(attached) {
+        attached.drawn?.stop();
+
         try {
             attached.detach?.();
         } catch (e) {
@@ -1867,7 +1974,9 @@ export class ParticipantVideo {
             tableModerators: this.hall.table !== null && this.hall.session !== null ? this.hall.people.moderators.length : 0,
             cameraShown: this.showsCameraNow(this.hall) && this.hall.published !== null,
             // Whose picture did not come (watchPictures()): their tiles show the name alone
-            withoutPicture: [...this.hall.loungeTiles.values()].filter((tile) => tile.withoutPicture).map((tile) => tile.identity),
+            // ... and who is let go for the voices (pictures())
+            withoutPicture: [...this.hall.loungeTiles.values()].filter((tile) => tile.withoutPicture || this.hall.pictures?.away.has(tile.identity)).map((tile) => tile.identity),
+            picturesAway: (this.hall.pictures?.away.size ?? 0) > 0,
             hearing: this.hall.loungeMics.size,
             audioBlocked: this.audioBlocked(),
         };
@@ -2397,10 +2506,13 @@ export class ParticipantVideo {
 
     ensureTile(room, key, entry, publication, session, container) {
         const existing = room.tiles.get(key);
+        // Without the picture the name is a card in its place: with the flag, as in the lounge
+        const flag = room.pictures?.away.has(entry.identity) === true ? flagOf(entry.country) : '';
+        const shownName = `${flag}${flag === '' ? '' : ' '}${entry.name ?? ''}`;
 
         if (existing !== undefined && existing.publication === publication) {
-            if (existing.name.textContent !== (entry.name ?? '')) {
-                existing.name.textContent = entry.name ?? '';
+            if (existing.name.textContent !== shownName) {
+                existing.name.textContent = shownName;
             }
 
             return;
@@ -2427,7 +2539,7 @@ export class ParticipantVideo {
         video.setAttribute?.('disablepictureinpicture', '');
         const name = this.createElement('span');
         name.className = 'compete-video-tile-name';
-        name.textContent = entry.name ?? '';
+        name.textContent = shownName;
         element.append(video, name);
         container.append(element);
 
@@ -2570,6 +2682,8 @@ export class ParticipantVideo {
             hostLost: hosts.lost,
             moderators: this.hall.people.moderators.length,
             cameras: this.hall.people.cameras.length,
+            // Somebody's picture is let go so that the voices arrive whole
+            picturesAway: (this.hall.pictures?.away.size ?? 0) > 0,
             // No names yet, or the read fails with none known: never "0 other participants" then
             namesLoading: this.people !== null && this.people.state?.() !== 'ready' && this.hall.people.cameras.length === 0,
             strip: [...this.hall.tiles.keys()].filter((key) => !this.hall.people.moderators.some((m) => key.startsWith(`${m.identity}:`))).length,
@@ -2679,10 +2793,10 @@ function sized(publication, layer) {
     }
 }
 
-function unsubscribe(publication) {
+function unsubscribe(publication, options) {
     try {
         if (publication && publication.isDesired === true) {
-            publication.setSubscribed?.(false);
+            publication.setSubscribed?.(false, options);
         }
     } catch (e) {
         // Asked again with the next change

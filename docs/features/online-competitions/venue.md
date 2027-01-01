@@ -145,10 +145,21 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   **What counts as a new picture** is `requestVideoFrameCallback` alone: in WebKit `totalVideoFrames` stops while the video
   is scrolled out of sight, and the clock of a live stream goes on under a picture that stands (both measured). A browser
   without it is told nothing, as before. Not yet: the Stage, a host's picture on the participants' pages, the broadcast
-  and watch pages; the lounge's tiles have their own `watchPictures()`.
+  and watch pages; the lounge's tiles have their own `watchPictures()`, which takes
+  either count as a sign of life: WebKit's own one made it subscribe again for tiles scrolled out of sight.
 - **Subscribing again**: `unsubscribe` keeps the subscription 10-15 s, so off and on gives the same (broken) one back.
   `publication.resubscribe()` closes it first: a new picture after 1.7 s. `setSubscribed(false, { atOnce: true })` closes it too
-  (only the measuring page so far; on a thin line once free within 3 s, once only after 11 s: `call-while-puzzling.md`).
+  (the measuring page, and the pictures let go below; repaired after the measured runs, where it did nothing:
+  `call-while-puzzling.md`).
+- **Voices first** (`assets/online/voices_first.js`, the participant's page, `ONLINE_VOICES_FIRST`): on a line too thin for
+  both, the voices never got clean while pictures went on (measured with a computer). So once a second, while others'
+  cameras are wanted, the page reads what was lost of every voice and of four pictures. Voices over 20 % **and** pictures
+  over 5 % for 3 s: the cameras of the strip, the Lounge and a second screen's host are let go at once, names with flags
+  stand on their cards and one line says why, on the strip in the place of their number. A voice that breaks alone comes broken from its own sender: nobody's pictures
+  go. After 5 clean seconds (or nobody talks) the large one comes back small, then 2, 8 and all small ones with a clean
+  minute between, the large size after 10 clean minutes. The second fall from the same pictures keeps them away for
+  10 minutes without a heavy loss, then they are tried once more; every further fall from them doubles the wait. Never touched: the Stage, the page's own camera, anything while solving (no camera is received
+  then). `watchPictures()` asks for nothing meanwhile. The limits are measured with one computer, not with phones.
 - **How we get in**: none of this is public, so the build puts four calls into the SDK
   (`assets/build/realtimekit-navigator-loader.js` `withOurCalls()`). **An SDK changed at any of these places stops the
   build**; `OnlineRealtimeKitSdkScriptTest` runs the real one with them. Measure again after every SDK update.

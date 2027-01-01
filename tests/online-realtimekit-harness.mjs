@@ -22,7 +22,7 @@ import {
     publishedBy,
     voiceAllowed,
 } from '../assets/online/realtimekit_session.js';
-import { addSender, keepRoom, simulcastLayer, simulcastOf } from '../assets/online/realtimekit_layers.js';
+import { addSender, askForLargest, keepRoom, simulcastLayer, simulcastOf } from '../assets/online/realtimekit_layers.js';
 import { joinRoom as joinAnyRoom, keyOptions, SESSION_METHODS, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE, withPeople } from '../assets/online/live_session.js';
 import { noAnswer, PeopleDirectory } from '../assets/online/people.js';
 import { STALE_ANSWER_MS } from '../assets/online/paced_reader.js';
@@ -1570,6 +1570,11 @@ const scenarios = {
         list[0].camera.setVideoDimensions({ width: 1280, height: 720 });
         assert.deepEqual(room.switched, [[['consumer-1'], 1]], 'the spotlight, at once');
         assert.deepEqual(simulcastLayer(1), large);
+        // A room where cameras go out in three sizes: the large one has another name, the small one not
+        askForLargest('f');
+        assert.deepEqual([simulcastLayer(1), simulcastLayer('keep').preferredRid, simulcastLayer(0)], [{ ...large, preferredRid: 'f' }, 'f', small]);
+        await joined();
+        assert.deepEqual(simulcastLayer(1), large, 'a page of a round');
         list[0].camera.setVideoDimensions({ width: 320, height: 180 });
         assert.deepEqual(room.switched.at(-1), [['consumer-1'], 0]);
         assert.deepEqual(simulcastLayer(0), small);

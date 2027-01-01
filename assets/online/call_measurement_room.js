@@ -2,6 +2,7 @@
  * What both sides of the call's measuring page share: asking the server (`/admin/call/run`) and joining the run's meeting
  * through the site's own session (live_session.js), so the pictures travel exactly as in a round.
  */
+import { hasMiddleSize } from './call_measurement.js';
 import { joinRoom, keyOptions } from './live_session.js';
 
 export class MeasurementApi {
@@ -61,15 +62,22 @@ async function sdkWith(codec) {
     };
 }
 
-export function joinMeasurement({ key, codec, puzzleCamera, audioContext, middleSize = false }) {
+/**
+ * `large`: this one sends a large picture (the phone, the host) - in a run with three sizes also the middle one. The made-up
+ * puzzlers' small pictures stay as they are, but ask as everybody in the run does
+ */
+export function joinMeasurement({ key, run, puzzleCamera, audioContext, large }) {
+    const threeSizes = hasMiddleSize(run.mode);
+
     return joinRoom({
         ...keyOptions(key),
         people: EVERYBODY_KNOWN,
         showUnnamed: true,
         puzzleCamera,
-        middleSize,
+        middleSize: large && threeSizes,
+        largestSize: threeSizes ? 'f' : 'h',
         roomOptions: audioContext ? { webAudioMix: { audioContext } } : {},
         connectOptions: { autoSubscribe: false },
-        loadClient: () => sdkWith(codec),
+        loadClient: () => sdkWith(run.codec),
     });
 }

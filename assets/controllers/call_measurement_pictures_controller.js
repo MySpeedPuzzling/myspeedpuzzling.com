@@ -101,7 +101,7 @@ export default class extends Controller {
         const isHost = index === 0;
         const { key } = await this.api.ask({ do: 'key', run: this.run.id, as: isHost ? 'host' : 'picture' });
         const before = this.hook.peers.length;
-        const session = await joinMeasurement({ key, codec: this.run.codec, puzzleCamera: !isHost, audioContext: this.audioContext, middleSize: isHost && hasMiddleSize(this.run.mode) });
+        const session = await joinMeasurement({ key, run: this.run, puzzleCamera: !isHost, audioContext: this.audioContext, large: isHost });
         const picture = isHost
             ? madeUpPicture({ width: 1280, height: 720, fps: 24, seed: 1 })
             : madeUpPicture({ width: 640, height: 360, fps: 20, seed: index + 1 });
@@ -172,7 +172,7 @@ export default class extends Controller {
             return { judge: null, source: null };
         }
 
-        const { groups } = await readPeers(host.peers);
+        const { groups } = await readPeers(host.peers, { middleSize: hasMiddleSize(this.run.mode) });
         const at = Date.now();
         const read = (group, counter) => {
             if (group === undefined) {

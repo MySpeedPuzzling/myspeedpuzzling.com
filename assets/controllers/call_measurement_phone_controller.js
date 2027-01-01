@@ -233,7 +233,7 @@ export default class extends Controller {
         this.hook ??= hookPeers();
         const { key } = await this.api.ask({ do: 'key', run: this.run.id, as: 'phone' });
         this.identity = key.identity;
-        const session = await joinMeasurement({ key, codec: this.run.codec, puzzleCamera: true, audioContext: this.audioContext, middleSize: hasMiddleSize(this.run.mode) });
+        const session = await joinMeasurement({ key, run: this.run, puzzleCamera: true, audioContext: this.audioContext, large: true });
         this.session = session;
         this.voices?.stop();
         this.voices = new VoiceActivity({ createAnalysers: () => streamAnalysers({ context: () => this.audioContext }) });

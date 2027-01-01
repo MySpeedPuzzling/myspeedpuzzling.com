@@ -308,8 +308,11 @@ export function startMeeting(module, token, { puzzleCamera = false, middleSize =
  * @param {function(): number} [options.now]       the clock of `sinceMs` (the page's)
  * @param {object} [options.roomOptions]           `webAudioMix.audioContext` = the page's context the voices play in
  * @param {MediaStreamTrack|null} [options.publishTrack]  the page's camera, published at once (a clone of it)
- * @param {boolean} [options.middleSize]           our camera goes out in a third size between the two, and a large picture
- *                                                is asked for by its name there. Not for a page of a round yet
+ * @param {boolean} [options.middleSize]           our camera goes out in a third size between the two. Not for a page of a
+ *                                                round yet
+ * @param {'h'|'f'} [options.largestSize]          the name a large picture is asked for by: `f` in a room where cameras go
+ *                                                out in three sizes. One for the whole page: everybody who joins from it
+ *                                                says the same
  * @param {boolean} [options.puzzleCamera]         what is published is a participant's puzzle camera: up to 150 at once, a
  *   smaller bitrate than a host's or the studio's (cameraLayers())
  * @param {object} [options.connectOptions]        `autoSubscribe: false` = only what the page asks for
@@ -329,6 +332,7 @@ export async function joinRoom({
     publishTrack = null,
     puzzleCamera = false,
     middleSize = false,
+    largestSize = 'h',
     connectOptions = {},
     loadClient = loadSdk,
     reconnectGiveUpMs = DEFAULT_RECONNECT_GIVE_UP_MS,
@@ -336,7 +340,7 @@ export async function joinRoom({
 }) {
     const module = await loadClient();
     const meeting = await startMeeting(module, token, { puzzleCamera, middleSize });
-    askForLargest(middleSize ? 'f' : 'h');
+    askForLargest(largestSize);
 
     const autoSubscribe = connectOptions?.autoSubscribe !== false;
     let voices = Array.isArray(initialVoices) ? [...initialVoices] : [];

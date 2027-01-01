@@ -635,16 +635,14 @@ sending:
     "stop_label": "Arrêter « %title% »"
     "delete_label": "Supprimer « %title% »"
   "sync":
-    "offline": "Vous êtes hors ligne. Vos appuis sont enregistrés sur ce téléphone et envoyés dès que vous êtes de nouveau en ligne."
-    "offline_device": "Vous êtes hors ligne. Vos appuis sont enregistrés sur cet appareil et envoyés dès que vous êtes de nouveau en ligne."
+    "offline": "Vous êtes hors ligne. Vos appuis sont enregistrés sur cet appareil et envoyés dès que vous êtes de nouveau en ligne."
     "offline_idle": "Vous êtes hors ligne. Le chronomètre continue : vos appuis seront envoyés dès que vous serez de nouveau en ligne."
     "waiting": "Pas encore envoyé – prochain essai dans %seconds% s."
     "sending": "Envoi au serveur…"
     "saved": "Enregistré"
     "try_now": "Réessayer"
     "dropped": "Le serveur n'a pas accepté une modification. Rechargez la page pour voir ce qu'il a."
-    "finish_waits": "Votre temps est en sécurité sur ce téléphone. Pour l'ajouter, il faut une connexion – réessayez dans un instant."
-    "finish_waits_device": "Votre temps est en sécurité sur cet appareil. Pour l'ajouter, il faut une connexion – réessayez dans un instant."
+    "finish_waits": "Votre temps est en sécurité sur cet appareil. Pour l'ajouter, il faut une connexion – réessayez dans un instant."
     "not_sent": "Pas encore envoyé."
     "needs_connection": "Il faut une connexion pour cela – réessayez quand vous serez de nouveau en ligne."
   "switch":
@@ -1488,7 +1486,7 @@ competition_referees:
     "default_label": "Montrer mes nouvelles photos"
     "older_confirm": "Montrer 1 photo plus ancienne aux autres ? Vous pourrez la masquer à nouveau sur son résultat.|Montrer les %count% photos plus anciennes aux autres ? Vous pourrez les masquer à nouveau sur chaque résultat."
     "older_shown": "Les photos d'1 résultat sont maintenant visibles par les autres.|Les photos de %count% résultats sont maintenant visibles par les autres."
-  notify_followed_times_help: "Désactivé = rien sur le téléphone non plus. Ils restent visibles sur Accueil, sous « Abonnements »."
+  notify_followed_times_help: "Désactivé = rien sur votre appareil non plus. Ils restent visibles sur Accueil, sous « Abonnements »."
   notify_faster_feed_help: "Désactivé = pas de carte sur Accueil non plus."
   ask_me_questions: "Me poser des questions sur les puzzles que j'ai terminés"
   ask_me_questions_help: "Nous envoyons une question sur un puzzle que vous avez terminé à quelques joueurs qui l'ont terminé - deux par semaine au maximum."
@@ -2825,7 +2823,7 @@ competition_referees:
   "camera_why": "La caméra lit seulement le code-barres de la boîte - aucune image n'est enregistrée ni envoyée."
   "camera_problem":
     "denied_title": "La caméra n'est pas autorisée"
-    "denied_app": "Pour scanner des codes-barres, autorisez MySpeedPuzzling à utiliser la caméra dans les réglages de votre téléphone."
+    "denied_app": "Pour scanner des codes-barres, autorisez MySpeedPuzzling à utiliser la caméra dans les réglages de votre appareil."
     "denied_web": "Pour scanner des codes-barres, autorisez ce site à utiliser la caméra dans les réglages de votre navigateur, puis réessayez."
     "failed_title": "La caméra n'a pas démarré"
     "failed_text": "Une autre application l'utilise peut-être. Fermez-la et réessayez."
@@ -9173,7 +9171,7 @@ edition:
   "in_app":
     "title": "Vous êtes dans le navigateur de %app%"
     "google": "La connexion avec Google ne fonctionne pas ici."
-    "open_elsewhere": "La connexion fonctionne mieux dans le navigateur de votre téléphone."
+    "open_elsewhere": "La connexion fonctionne mieux dans le navigateur de votre appareil."
     "ios_hint": "Touchez ••• (en haut à droite), puis « Ouvrir dans le navigateur externe »."
     "open_android": "Ouvrir dans Chrome"
     "copy": "Copier le lien"
@@ -9266,7 +9264,7 @@ email_preferences:
     feature_request_emails_description: "Un e-mail quand une suggestion de fonctionnalité est réalisée ou refusée."
     frequency_label: "À quelle fréquence au maximum ?"
     save_button: "Enregistrer mes préférences"
-    more_hint: "Vous cherchez plus ? Tous les réglages des notifications - dans l'app, sur le téléphone et par e-mail - sont sur une seule page."
+    more_hint: "Vous cherchez plus ? Tous les réglages des notifications - dans l'app, sur votre appareil et par e-mail - sont sur une seule page."
     more_link: "Ouvrir les réglages des notifications"
 
 account_activity:
@@ -12035,7 +12033,7 @@ participants_sheet_people:
     "all_countries": "Tous les pays"
     "more_countries": "Plus de pays…"
     "guessed": "Déduit de votre navigateur"
-    "guessed_app": "Déduit de votre téléphone"
+    "guessed_app": "Déduit de votre appareil"
   "sheet":
     "title": "Pays"
     "search_placeholder": "Rechercher un pays"
@@ -14842,7 +14840,7 @@ player_timezone:
     help: "Permet à MySpeedPuzzling d'afficher vos temps selon votre heure locale. Vous seul(e) le voyez."
     placeholder: "Choisissez votre fuseau horaire"
     detected: "Détecté par votre navigateur - il sera enregistré quand vous enregistrerez votre profil."
-    detected_app: "Détecté par votre téléphone - il sera enregistré quand vous enregistrerez votre profil."
+    detected_app: "Détecté par votre appareil - il sera enregistré quand vous enregistrerez votre profil."
     region:
         europe: "Europe"
         america: "Amériques"
@@ -16230,7 +16228,7 @@ quiet_notice:
     yes: "Prévenez-moi la prochaine fois"
     no: "Non merci"
     done: "C'est fait, nous vous préviendrons."
-    done_phone_off: "C'est fait. Sur ce téléphone, les notifications sont encore désactivées."
+    done_phone_off: "C'est fait. Sur cet appareil, les notifications sont encore désactivées."
     settings: "Paramètres"
     turn_on: "Les activer"
     failed: "Cela n'a pas fonctionné. Veuillez recharger la page."
@@ -17996,7 +17994,7 @@ import_guide:
     first:
         file:
             title: "Un fichier"
-            text: "Un fichier Excel (.xlsx) ou CSV depuis votre téléphone ou votre ordinateur."
+            text: "Un fichier Excel (.xlsx) ou CSV depuis votre appareil."
         google:
             title: "Un lien Google Sheets"
             text: "Partagez la feuille avec toute personne disposant du lien et collez le lien - pratique sur un téléphone."
@@ -19109,9 +19107,9 @@ competitor_page:
         confirm: "Proposer"
         cancel: "Continuer"
         sending: "%time% - envoi…"
-        offline: "%time% - enregistré sur ce téléphone, il sera envoyé dès que vous serez en ligne."
-        sign_in_again: "%time% - reconnectez-vous pour l'envoyer. Il reste enregistré sur ce téléphone."
-        reload: "%time% - rechargez cette page pour l'envoyer. Il reste enregistré sur ce téléphone."
+        offline: "%time% - enregistré sur cet appareil, il sera envoyé dès que vous serez en ligne."
+        sign_in_again: "%time% - reconnectez-vous pour l'envoyer. Il reste enregistré sur cet appareil."
+        reload: "%time% - rechargez cette page pour l'envoyer. Il reste enregistré sur cet appareil."
         pending: "%time% - en attente de l'arbitre"
         undo: "Annuler"
         withdrawing: "Retrait de votre temps…"
@@ -19688,7 +19686,7 @@ time_proposal:
         entry_not_in_round: "Ce concurrent n'est pas dans cette manche."
         not_your_entry: "Seul le concurrent connecté avec son propre profil peut proposer un temps pour ce concurrent."
         linked_after_start: "Votre profil a été lié à ce concurrent après le début de la manche, vous ne pouvez donc pas proposer de temps dans cette manche. Demandez à un arbitre de saisir votre temps."
-        clock_ahead: "L'heure de ce téléphone est décalée - votre temps n'a pas été envoyé. Rechargez la page et touchez à nouveau le bouton."
+        clock_ahead: "L'heure de cet appareil est décalée - votre temps n'a pas été envoyé. Rechargez la page et touchez à nouveau le bouton."
         not_running: "La manche n'est pas en cours - rien à arrêter."
         times_up: "La limite de temps est dépassée - un arbitre enregistrera votre résultat."
         too_late: "Cette proposition de temps est arrivée trop longtemps après la fin de la manche - un arbitre enregistre votre résultat."
@@ -21378,7 +21376,7 @@ native_app:
             import: "Importer"
     # The apps' photo fields: no "drag and drop" on a phone
     forms:
-        drop_photo: "Prenez une photo ou choisissez-en une sur votre téléphone"
+        drop_photo: "Prenez une photo ou choisissez-en une sur votre appareil"
         choose_photo: "Choisir une photo"
     # The apps' notifications page with nothing in it
     # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
@@ -21448,7 +21446,7 @@ native_app:
                 help: "Vos modifications proposées, signalements de doublons et nouvelles pour les modérateurs"
             followed:
                 label: "Nouveaux temps des personnes que vous suivez"
-                help: "Une notification sur le téléphone pour chaque temps ajouté - cela peut faire beaucoup"
+                help: "Une notification sur votre appareil pour chaque temps ajouté - cela peut faire beaucoup"
             reactions:
                 label: "Réactions"
                 help: "Applaudissements sur vos résultats"
@@ -21485,31 +21483,31 @@ native_app:
         settings:
             expired: "Le formulaire a expiré. Veuillez réessayer."
         card:
-            title: "Notifications sur ce téléphone"
-            text: "Nouveaux messages, réponses à vos demandes et vos résultats, directement sur votre téléphone. Vous choisissez quoi."
+            title: "Notifications sur cet appareil"
+            text: "Nouveaux messages, réponses à vos demandes et vos résultats, directement sur votre appareil. Vous choisissez quoi."
             enable: "Activer les notifications"
             failed: "Impossible d'activer les notifications. Veuillez réessayer."
-            update_app: "Mettez à jour l'application MySpeedPuzzling pour recevoir des notifications sur ce téléphone."
+            update_app: "Mettez à jour l'application MySpeedPuzzling pour recevoir des notifications sur cet appareil."
         phones:
-            title: "Téléphones qui reçoivent les notifications"
-            empty: "Aucun téléphone ne reçoit encore vos notifications."
-            ios: "iPhone"
+            title: "Appareils qui reçoivent les notifications"
+            empty: "Aucun appareil ne reçoit encore vos notifications."
+            ios: "iOS"
             android: "Android"
             app_version: "appli %version%"
-            this_phone: "Ce téléphone"
+            this_phone: "Cet appareil"
             last_registered: "Dernier enregistrement le %date%"
             remove: "Retirer"
-            remove_question: "Retirer ce téléphone ? Il ne recevra plus de notifications tant que vous n'y rouvrez pas l'application."
-            removed: "Le téléphone a été retiré et ne recevra plus de notifications."
+            remove_question: "Retirer cet appareil ? Il ne recevra plus de notifications tant que vous n'y rouvrez pas l'application."
+            removed: "L'appareil a été retiré et ne recevra plus de notifications."
         ask:
             allow: "Autoriser les notifications"
             not_now: "Pas maintenant"
             chat_sent:
                 title: "Vous voulez savoir quand on vous répond ?"
-                text: "Autorisez les notifications et votre téléphone vous prévient dès qu’un nouveau message arrive."
+                text: "Autorisez les notifications et votre appareil vous prévient dès qu’un nouveau message arrive."
             conversation_opened:
                 title: "Ne manquez aucun message"
-                text: "Autorisez les notifications et les nouveaux messages s’affichent directement sur votre téléphone."
+                text: "Autorisez les notifications et les nouveaux messages s’affichent directement sur votre appareil."
             result_saved:
                 title: "On vous prévient quand un ami ajoute une résolution"
                 text: "Autorisez les notifications pour savoir quand un puzzleur que vous suivez ajoute une résolution. Vous pouvez le changer à tout moment dans Réglages des notifications."
@@ -25481,15 +25479,15 @@ notification_settings:
     topics: "Thèmes"
     switched_off: "Désactivé"
     always_on: "Toujours activé"
-    off_in_bell: "Désactivé plus haut pour la cloche, donc rien n'arrive sur le téléphone non plus."
+    off_in_bell: "Désactivé plus haut pour la cloche, donc rien n'arrive sur votre appareil non plus."
     footer: "Les messages, les demandes et les événements arrivent toujours sous la cloche."
     way:
         bell: "Cloche"
-        phone: "Téléphone"
+        phone: "Appareil"
         email: "E-mail"
     way_on:
         bell: "Sous la cloche"
-        phone: "Sur votre téléphone"
+        phone: "Sur votre appareil"
         email: "Par e-mail"
     phone_help:
         reactions: "Au maximum une fois toutes les 3 heures."
@@ -25530,15 +25528,15 @@ notification_settings:
             help: "Chronomètre en cours, votre meilleur temps"
             help_with_competitions: "Chronomètre en cours, vos compétitions, votre meilleur temps"
     lock_screen:
-        forbidden: "Votre téléphone ne permet pas à l'application d'afficher ceci. Vous pouvez l'autoriser dans les réglages du téléphone."
+        forbidden: "Votre appareil ne permet pas à l'application d'afficher ceci. Vous pouvez l'autoriser dans les réglages de l'appareil."
     phone:
-        state_label: "Notifications du téléphone"
+        state_label: "Notifications sur cet appareil"
         allowed: "Autorisées"
         turn_on: "Activer"
-        open_settings: "Ouvrir les réglages du téléphone"
-        granted_note: "Choisissez dans chaque thème ce que ce téléphone vous signale."
+        open_settings: "Ouvrir les réglages de l'appareil"
+        granted_note: "Choisissez dans chaque thème ce que cet appareil vous signale."
         undetermined_note: "Pas activées. Vous verrez quand même tout sous la cloche, avec le nombre affiché."
-        denied_note: "Les notifications du téléphone sont désactivées. Vous verrez quand même tout sous la cloche, avec le nombre affiché."
+        denied_note: "Les notifications sur cet appareil sont désactivées. Vous verrez quand même tout sous la cloche, avec le nombre affiché."
         web_text: "Les notifications du téléphone viennent de l'application MySpeedPuzzling pour iPhone et Android : activez-les dans l'application."
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
@@ -26347,7 +26345,7 @@ settings:
         private_messages_off: "Profil privé, messages désactivés"
         features_on: "Série, rating, XP, commentaires"
         features_off: "1 désactivée|%count% désactivées"
-        notifications: "Dans l'application, sur votre téléphone, par e-mail"
+        notifications: "Dans l'application, sur votre appareil, par e-mail"
         fields: "Vos propres notes sur les résultats et les puzzles"
         developers: "Jetons et applications"
         help: "Aide et mentions légales"
@@ -28697,7 +28695,7 @@ two_factor:
         lead: "Après la connexion sur un nouvel appareil, vous saisissez aussi un code d'une application de votre téléphone. Votre mot de passe seul ne suffit plus pour entrer."
         lead_admin: "Votre compte peut ouvrir les pages d'administration : il lui faut une deuxième étape, un code d'une application de votre téléphone."
         scan: "Scannez ceci avec une application d'authentification (Google Authenticator, 1Password, Mots de passe d'Apple…) :"
-        key: "Vous êtes sur ce téléphone ? Copiez la clé dans l'application :"
+        key: "L'application est sur cet appareil ? Copiez-y la clé :"
         copy: "Copier la clé"
         copied: "Copiée"
         password: "Votre mot de passe actuel"

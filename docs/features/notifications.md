@@ -37,7 +37,7 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   screen estate and seems impossible to hide"): the title, ⚙ (→ Notification settings, below) and the list. No status
   banner about the phone ever: granted and denied show nothing here - the state and the way to the phone's settings
   live on Notification settings. The one exception is a **one-time offer** in the apps that can push
-  ("Get notified on this phone", Turn on / Not now - push-notifications.md "The offer on the notifications page").
+  ("Get notified on this device", Turn on / Not now - push-notifications.md "The offer on the notifications page").
   The empty state is the same calm one on every platform (bell, "No notifications yet", Find puzzlers).
 
 ## Two lists (2026-12-28)
@@ -189,7 +189,7 @@ counted as seen, and what was open was closed. Looks at the page close together 
   one number in localStorage (each tab of the app is its own web view), for this sitting only. Back leads to the same line,
   or to the next one when it is gone. The page opened anew does so only when nothing came in; else it starts at the top, or
   what is new would be out of sight. News the website's dropdown showed first counts too: its id is greater than any kept.
-  Whether the offer "Get notified on this phone" stood above the list is kept too, so the list has its height from the first
+  Whether the offer "Get notified on this device" stood above the list is kept too, so the list has its height from the first
   picture on (`mobile-apps/push-notifications.md` "The offer").
 - Another device and a private window have a sitting of their own. The dropdown takes no part in it.
 

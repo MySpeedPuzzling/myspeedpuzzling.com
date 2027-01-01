@@ -22,10 +22,10 @@ let statusExchange = null; // {page, data: null|object, waiting: [callback]}
  * installation as the player's phone (`registered`) and the token is what this player last sent from it (localStorage), so
  * the silent `sync` on every page costs nothing once registered.
  *
- * Four modes: `card` (the one-time "Get notified on this phone" offer on the notifications page: shown only while the
+ * Four modes: `card` (the one-time "Get notified on this device" offer on the notifications page: shown only while the
  * permission is `undetermined` and this installation never said "Not now"; granted or denied shows nothing, "failed" only
  * right after its own "Turn on"), `settings` (the state row of Settings → Notifications and, until the player has a phone, of
- * its topics: Allowed / Off in phone settings / Turn on; asks `status` again when the page is shown again - back from the
+ * its topics: Allowed / Off in device settings / Turn on; asks `status` again when the page is shown again - back from the
  * phone's settings), `sync`
  * (the layout of every page of a signed-in player: keeps a rotated token fresh, shows nothing) and `ask` (the soft ask,
  * push/_soft_ask.html.twig: a sheet at a meaningful moment - after a chat message was sent, in a conversation with the

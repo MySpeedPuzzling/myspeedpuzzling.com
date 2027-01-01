@@ -242,7 +242,7 @@ final class ResultBoxPhotoTest extends WebTestCase
         // Its own photo: no "drag and drop" where there is no mouse - both words are there, the styles show one
         $words = $crawler->filter('input[name="puzzle_add_form[puzzlePhoto]"]')->closest('.file-drop-area')?->filter('.file-drop-message');
         self::assertSame('Drag and drop a file here to upload', $words?->filter('.drop-words-mouse')->text());
-        self::assertSame('Take a photo or pick one from your phone', $words->filter('.drop-words-touch')->text());
+        self::assertSame('Take a photo or pick one from your device', $words->filter('.drop-words-touch')->text());
         self::assertSame($words->filter('.drop-words-touch')->text(), $words->attr('data-touch-words'));
 
         // As if a photo picked for a known puzzle was still there

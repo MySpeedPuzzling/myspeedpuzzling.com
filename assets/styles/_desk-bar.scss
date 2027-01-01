@@ -211,6 +211,46 @@ $desk-field: $fill;
         margin-left: 2px;
     }
 
+    // Only the words enlarged, which no query sees (top-bar.md "Large letters"): the word grows by what the face and the room under it
+    // give, half each, so the whole ring stays in the bar with its 4 px above and the words stand on one line. At normal letters nothing
+    // gives: the face has its 26 px, where the middle of the bar puts it. Not on the pages of online events until March 2027
+    @supports (aspect-ratio: 1) {
+        .desk-word--me:not(.desk-word--me-plain):where(body:not(.links-as-before, .desk-as-before) *) {
+            --me-gap: clamp(1px, 28px - var(--word-line), 4px);
+            --me-air: max((65px - var(--icon) - var(--me-gap) - var(--word-line)) / 2, 34px - var(--icon));
+
+            justify-content: flex-start;
+            padding-top: var(--me-air);
+
+            &::after {
+                content: "";
+                flex: 0 2.6 calc(var(--me-air) - .1px);
+                margin-top: calc(-1 * var(--me-gap));
+            }
+
+            > .desk-face {
+                flex: 0 1 26px;
+                height: auto;
+                min-height: 16px;
+                aspect-ratio: 1;
+
+                .xp-avatar-ring,
+                .lb-avatar {
+                    display: block;
+                    width: 100%;
+                    height: 100%;
+                }
+
+                // A letter in a face that gets smaller does not grow
+                .lb-avatar-initial {
+                    font-size: min(calc(var(--letter) * 13), 15px);
+                    -webkit-text-size-adjust: 100%;
+                    text-size-adjust: 100%;
+                }
+            }
+        }
+    }
+
     // Nobody knows who is here: an icon without a ring, so the gap of the other words
     .desk-word--me-plain {
         gap: 3px;

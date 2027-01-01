@@ -222,7 +222,9 @@ that would otherwise be forgotten. Newest section on top.
   missing (4.)") and on a line of its own. Once is enough, in the line of rounds
 - [ ] A public standing by stages: "Qualified for …" starts a few pixels further right than "Stage 1: …"
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `footer-large-letters` (`_footer.scss`) goes: until then the footer
-  of an online event's page is wider than a tablet's window with large letters
+  of an online event's page is wider than a tablet's window with large letters. The same for `footer-by-its-words` beside it, for the phone's
+  strip in `app.scss` (`min-width: 18.76rem`) and for the face in the bar (`.desk-word--me` in `_desk-bar.scss`), there also without
+  `.desk-as-before`: until then a page of an online event is too wide where only the words are enlarged
 - [ ] After 28 February 2027: `body:not(.links-as-before)` around `.btn-xs` in `assets/styles/app.scss` goes: small buttons grow with the
   reader's letters on the pages of online events too
 - [ ] After 28 February 2027: `:not(.links-as-before, .desk-as-before)` and `:where(:not(.competitor-list-search *))` in `_search-field.scss` go:

@@ -361,6 +361,47 @@ final class AddFormWhoSeesTest extends WebTestCase
         self::assertSame(4040, $this->solve()['seconds_to_solve']);
     }
 
+    public function testThePuzzleSavedWithoutItsSolveGetsItWithTheNextSaveAndIsNamedAfterANewName(): void
+    {
+        $browser = $this->signedIn();
+        [$ids] = $this->post($browser, ['puzzle_for' => 'me'], self::SPEED, withPhoto: false);
+
+        // As if the second step had failed: the puzzle is there, its solve is not
+        $solveIsGone = fn (): int|string => $this->database()->executeStatement('DELETE FROM unlisted_result WHERE unlisted_puzzle_id = :id', ['id' => $ids['new_puzzle_id']]);
+        $solveIsGone();
+        $this->post($browser, ['puzzle_for' => 'me', ...$ids], self::SPEED, withPhoto: false);
+        self::assertResponseRedirects('/en/unlisted-puzzles/' . $ids['new_puzzle_id']);
+        self::assertSame(4040, $this->solve()['seconds_to_solve']);
+
+        $solveIsGone();
+        $this->post($browser, ['puzzle_for' => 'me', ...$ids], [...self::SPEED, 'puzzle' => 'Zq Orchard in Rain'], withPhoto: false);
+        self::assertResponseRedirects();
+        $page = $browser->followRedirect();
+        self::assertStringContainsString('Zq Orchard in Rain', $page->filter('h1')->text());
+        self::assertStringContainsString('01:07:20', $page->filter('[data-testid="unlisted-result"]')->text());
+        self::assertStringContainsString('“' . self::NAME . '” is still one of your unlisted puzzles too.', $page->filter('body')->text());
+    }
+
+    public function testNothingThatJudgesAPublicResultStopsAPrivateSolve(): void
+    {
+        $browser = $this->signedIn();
+        // 500 pieces in a minute, the same twice as a first try, and the upload of a pale photo that is long gone
+        $fast = [...self::SPEED, 'timeHours' => '0', 'timeMinutes' => '1', 'timeSeconds' => '0', 'firstAttempt' => '1'];
+        $gone = ['photo_stash' => ['finishedPuzzlesPhoto' => '018d0000-0000-7000-8000-00000000dead']];
+
+        [, $page] = $this->post($browser, $gone, $fast);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Your photo could not be kept this time', $page->filter('.result-form')->text(), 'With "Everybody" the player has to hear it');
+
+        foreach (['12.07.2026', '13.07.2026'] as $day) {
+            $this->post($browser, ['puzzle_for' => 'me', ...$gone], [...$fast, 'finishedAt' => $day]);
+            self::assertResponseRedirects();
+        }
+
+        self::assertSame(1, $this->unlisted());
+        self::assertSame(2, $this->database()->fetchOne('SELECT COUNT(*) FROM unlisted_result result JOIN unlisted_puzzle puzzle ON puzzle.id = result.unlisted_puzzle_id WHERE puzzle.name = :name AND seconds_to_solve = 60 AND first_attempt', ['name' => self::NAME]));
+    }
+
     public function testTheTimeOfAStopwatchIsRefusedAndNothingIsLost(): void
     {
         $browser = $this->signedIn();

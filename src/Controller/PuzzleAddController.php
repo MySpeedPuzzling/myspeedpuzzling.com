@@ -481,7 +481,8 @@ final class PuzzleAddController extends AbstractController
             $initialMode = $data->mode->value;
         }
 
-        $this->formPhotoStash->reportLost($addTimeForm, $restoredPhotos, alsoAtTheTop: true);
+        // A private solve has no photo of the finished puzzle: one that is gone stops nothing
+        $this->formPhotoStash->reportLost($addTimeForm, $isForThePlayerAlone ? array_diff_key($restoredPhotos, ['finishedPuzzlesPhoto' => null]) : $restoredPhotos, alsoAtTheTop: true);
         // What the browser read from each photo before it shrank it (docs/features/upload-image-metadata.md)
         $browserPhotoMetadata = $this->formPhotoStash->browserMetadata($request, $restoredPhotos, $userProfile->playerId);
         $data->puzzlePhotoBrowserMetadata = $browserPhotoMetadata['puzzlePhoto'] ?? null;

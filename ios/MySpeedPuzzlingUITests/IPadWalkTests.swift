@@ -210,6 +210,51 @@ final class IPadWalkTests: XCTestCase {
         shot("08-back-settled")
     }
 
+    /// Puzzles opened and left before it is there, ten times: the next page has to come (_asset_self_heal.html.twig)
+    @MainActor func test12LeftAtOnce() {
+        let next = ["add-a-result", "statistics", "settings", "events"]
+        var failed: [String] = []
+        for round in 0..<10 {
+            let name = next[round % next.count]
+            let seconds = [0.3, 0.6, 0.9, 1.2, 1.5][round % 5]
+            launch(Self.pages.first { $0.name == name }!.path, leavingAfter: seconds)
+            sleep(30)
+            if app.staticTexts["The page could not be loaded"].exists { failed.append("\(round) \(name) \(seconds)") }
+            shot("12-at-once-\(round)-\(name)")
+            app.terminate()
+        }
+        print("WALK could not be loaded: \(failed.count) of 10 \(failed)")
+    }
+
+    /// Back on the page that was left before it was there: its search and its filters work
+    @MainActor func test13BackOnAPageLeftAtOnce() {
+        for (round, seconds) in [0.3, 0.3, 0.3, 0.9, 1.5].enumerated() {
+            launch("/en/puzzle-add/018d0003-0000-0000-0000-000000000001", leavingAfter: seconds)
+            sleep(30)
+            shot("13-\(round)-left")
+            app.navigationBars.buttons.firstMatch.tap()
+            sleep(1)
+            shot("13-\(round)-back-at-once")
+            sleep(8)
+            shot("13-\(round)-back")
+            let fields = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "elementType IN {45, 49}"))
+            if fields.firstMatch.waitForExistence(timeout: 5) {
+                fields.firstMatch.tap()
+                fields.firstMatch.typeText("Puzzle 12")
+                sleep(5)
+                shot("13-\(round)-searched")
+                fields.firstMatch.typeText("\n")
+                sleep(3)
+            } else {
+                print("WALK \(round): no search field")
+            }
+            print("WALK \(round): filters \(tapFilters() ? "tapped" : "not there")")
+            sleep(4)
+            shot("13-\(round)-filters")
+            app.terminate()
+        }
+    }
+
     // MARK: -
 
     private static let player = "018d0000-0000-0000-0000-000000000005"
@@ -224,6 +269,31 @@ final class IPadWalkTests: XCTestCase {
         ("sign-in", "/login"), ("faq", "/en/faq"),
     ]
 
+    /// Puzzles opened, and nothing more: a file of it that fails (taken away by the script) is fetched again by itself
+    @MainActor func test15StayedOn() {
+        app.launchEnvironment = ["MSP_SHOT_TAB": "1"]
+        app.launch()
+        app.launchEnvironment = [:]
+        sleep(12)
+        shot("15-stayed-early")
+        sleep(35)
+        shot("15-stayed-late")
+    }
+
+    /// The phone's letters are set from outside (`xcrun simctl ui <udid> content_size …`)
+    @MainActor func test14LargeLetters() {
+        for (name, path) in [("times", Self.puzzle), ("records", "/en/records")] {
+            open(path)
+            shot("14-\(name)-top")
+            for part in 1...2 {
+                app.webViews.firstMatch.swipeUp(velocity: .slow)
+                sleep(2)
+                shot("14-\(name)-\(part)")
+            }
+            app.terminate()
+        }
+    }
+
     /// MSP_WALK_PAGES="statistics,settings" walks only these; all without it
     private func wanted(_ page: String) -> Bool {
         let only = (environment["MSP_WALK_PAGES"] ?? "").split(separator: ",")
@@ -237,6 +307,12 @@ final class IPadWalkTests: XCTestCase {
         app.launchEnvironment = ["MSP_SHOT_TAB": "1", "MSP_SHOT_URL": (environment["MSP_WALK_SITE"] ?? "") + path, "MSP_SHOT_JS": noToolbar + ";" + (environment["MSP_WALK_JS"] ?? "")]
         app.launch()
         sleep(26)
+        app.launchEnvironment = [:]
+    }
+
+    @MainActor private func launch(_ path: String, leavingAfter seconds: Double) {
+        app.launchEnvironment = ["MSP_SHOT_TAB": "1", "MSP_SHOT_URL": (environment["MSP_WALK_SITE"] ?? "") + path, "MSP_SHOT_LEAVE": "\(seconds)"]
+        app.launch()
         app.launchEnvironment = [:]
     }
 

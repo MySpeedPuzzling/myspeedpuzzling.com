@@ -50,6 +50,7 @@ readonly final class PrepareStopwatchHandler
             }
 
             $stopwatch = new Stopwatch($message->stopwatchId, $player, $puzzle);
+            $stopwatch->isPlayedAs($message->kind);
         } elseif ($stopwatch->isOwnedBy($player) === false || $stopwatch->status === StopwatchStatus::Finished) {
             // The window makes the id. Sent twice it finds its own stopwatch, never somebody else's nor one whose result is saved
             throw new StopwatchNotFound();

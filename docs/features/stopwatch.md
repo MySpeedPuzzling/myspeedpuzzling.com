@@ -202,8 +202,7 @@ On the stopwatch's page (`stopwatch.html.twig`, `stopwatch_people/_row.html.twig
 
 ### Joining
 
-`StopwatchKind::Each`: everybody puzzles for themselves on their own phone, with one common start ("Own pace" below). The server can do
-all of it; no page makes such a stopwatch or shows its code yet.
+`StopwatchKind::Each`: everybody puzzles for themselves on their own phone, with one common start ("Own pace" below).
 
 - **The code** (`StopwatchJoinCode`): 32 hex characters made from a random nonce of the stopwatch and the app's secret; the database has
   the nonce and the SHA-256. Valid for 30 minutes, shown again it is the same one for another 30 (`ShowStopwatchJoinCode`). Taking a
@@ -270,3 +269,44 @@ inside the first, with a save, a reminder and a card of its own.
 - **Names in it:** a private player is another puzzler, for the owner their code as in the owner's own list. A private owner is named without
   face and profile, as before joining. Blocked by the viewer (`HiddenPlayers`) = another puzzler for the viewer; the other one is told nothing.
   A guest is the name the owner typed, and everybody who joined reads it.
+
+#### Its pages
+
+- **The choice** stands first in the window "Who is solving with you?" (`_kinds.html.twig`), before the first Start only: "Together" or "Each
+  their own time", a line of explanation under each. Plain choice rows and no switch, so a third kind is one more row. With "Each" nobody has to be
+  chosen: the button says "Show the code".
+- **The code** (`StopwatchCodeController`, `stopwatch_code_controller.js`) is under the clock until the start. Showing it makes it valid, so
+  that is a POST: the page sends it by itself, again after 20 minutes while somebody looks at it, and its button stays when it did not get
+  through. An old token is a 422 and the sign-in page no code: both leave the button, and a tap loads the page anew. Its place has its size before it is there. Only the picture, dark on white in the dark look too: no link and no address in words,
+  because a long press in the apps would share it. For who comes late it is in the window behind the row, also once the owner has saved.
+- **Get ready, 3, 2, 1** lies over the digits, which keep their place. There is nothing to stop until it is over, also not by a second tap or a
+  key. The outbox item has `lead`, this phone's own knowledge of the four seconds; the request is that of every Start. The card on the
+  lock screen is told when the clock begins, not at the tap.
+- **The row under the clock** (`_party.html.twig`) says who is in, who is done and who still puzzles. Who stops reads the list with everybody's
+  time in its place; the window "Who is solving" behind the row says "done" without a time to somebody who still puzzles, or it
+  would tell them what they have to beat. No place numbers: it is no competition, only the first one reads "fastest". "Undo" stands under the
+  name, so the times stay under each other; with large letters the time and the button go there too, and names keep their words whole. The
+  owner's two ways (show the code, add or remove somebody) are under the list and in the window, each a finger high.
+- **How it stays fresh** (`stopwatch_party_controller.js`): the same question as the waiting page (`stopwatch_party.js`), slower, every 10 s without
+  the live connection and about every minute with it, because nobody waits at 0:00 for it. A new mark draws the frame again, morphed. It
+  only listens: nothing that happens on another phone starts, stops or changes this clock or is told to its card. One exception, somebody set
+  everybody back to 0:00: then this part is over, and the page waits for the next start.
+- **"Ida is done"** (`stopwatch_person_done_controller.js`) reads the clock first and goes through an outbox of its own (`doneOutbox()`), so a tap about
+  somebody else never stands in front of the player's own and, refused, never touches their clock. It waits for a Start still on its way.
+  The moment of the common start stays on the element (`beganAt()`): Turbo's Back shows an old line again, and how long ago it was is old too.
+- **"Started by mistake? Back to 0:00 for everybody"** is there for the owner in the first minute. It asks the server at once and is never kept
+  for later: once the others puzzle, it must not reach them. Without an answer the next tap sends the same new id, so a second try is no
+  second stopwatch.
+- **Gone** (404): somebody who joined goes on alone with their own clock. The owner's own one is the shared one: its card hears `over` and the
+  page says that it is no longer there, also on their second device.
+- **Reset without a connection** leaves a fresh stopwatch of their own on the page: no countdown, no list, no "everybody" in its words
+  (`_partWithTheOthers()`), or the phone would count four seconds that the server does not know.
+- **Saved**, the page has no clock any more (`party_saved.html.twig`): the list, and the way to the own result. A result does not know its
+  stopwatch, so the link is the newest one of that puzzle since the start (`GetResultSavedFromStopwatch`).
+- **On the page of a fresh stopwatch** a row "2 of 3 are done" leads back to the list while anybody puzzles, for 24 hours
+  (`GetStopwatchParty::goingOnWithout()`): one statement, there only and only with the switch on.
+- **Joining a running one** the page shows the clock as it would be theirs, before "Join": it counts from the same start.
+- **A session that ended** answers the question with the sign-in page, which `fetch` can follow to a page with 200. That is no "not started
+  yet": the phone goes on asking, more slowly, and after the third time in a row it says so with a way to sign in, until it is answered
+  again (`onSignedOut` of `stopwatch_party.js`).
+- **"This stopwatch is no longer there."** is the one sentence for deleted, taken off the list, a block and never there. It must not tell which.

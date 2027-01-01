@@ -36,6 +36,10 @@ readonly final class StopwatchDetail
         // When one that never ran was prepared, null when its id does not say
         public null|DateTimeInterface $preparedAt = null,
         public StopwatchKind $kind = StopwatchKind::Own,
+        // Everybody at their own pace: the stopwatch they all started with (the owner's own one), null for any other
+        public null|string $partyId = null,
+        // Their place on its list, null for its owner
+        public null|string $partyPersonId = null,
     ) {
         $interval = $totalSeconds;
 
@@ -91,6 +95,8 @@ readonly final class StopwatchDetail
      *     lap_count?: int,
      *     prepared_at?: null|string,
      *     kind: string,
+     *     party_id?: null|string,
+     *     party_person_id?: null|string,
      * } $row
      */
     public static function fromDatabaseRow(array $row, DateTimeImmutable $now): self
@@ -130,6 +136,8 @@ readonly final class StopwatchDetail
             lapCount: $row['lap_count'] ?? 0,
             preparedAt: isset($row['prepared_at']) ? new DateTimeImmutable($row['prepared_at']) : null,
             kind: StopwatchKind::from($row['kind']),
+            partyId: $row['party_id'] ?? null,
+            partyPersonId: $row['party_person_id'] ?? null,
         );
     }
 }

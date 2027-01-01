@@ -226,7 +226,7 @@ Tests: `ListOverKeyboardScriptTest`, `NativeKeyboardKeepScriptTest`, `ListsToKey
 | `cancel` | the way out, it changes nothing: `{href}` a link, `{attributes: {'data-bs-dismiss': 'modal'}}` a button; `words` instead of "Cancel". On a page of the apps a link is left out by itself; `stays: true` keeps it |
 | `delete` | `{words, form}`: sends the small `<form id="…">` that stands after this one and asks first (`data-turbo-confirm`). `{words, href, attributes}`: a link or a window that asks. `{markup}`: something ready |
 | `form` or `wrong` | after a refused form: "2 things are missing. Go to the first one" above the button |
-| `class`, `attributes` | of the block; `form-end-column` keeps three answers of a small window under each other on a computer too. A Cancel alone under something that stands in the middle (an offer of the membership) takes it as well: it stays in the middle, as plain words |
+| `class`, `attributes` | of the block; `form-end-column` keeps three answers of a small window under each other on a computer too, and in a low window (a phone with the largest letters is one), where each has its own height and the whole width. A Cancel alone under something that stands in the middle (an offer of the membership) takes it as well: it stays in the middle, as plain words |
 
 "Go to the first one" never leaves the page (`jump_link_controller.js` `field`, `showField()` in `assets/first_wrong_field.js`): the
 name above the field is in sight, a fold opens, the focus goes into the field, no list and no calendar opens over the words. A field

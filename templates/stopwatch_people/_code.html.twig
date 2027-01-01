@@ -1,0 +1,17 @@
+{#
+    The code for the others. The form sends itself once it is on the page and again before the half hour is over
+    (stopwatch_code_controller.js); without a script, or when it did not get through, its button does. stopwatch_id
+#}
+<div class="swp-code" data-controller="stopwatch-code" data-testid="stopwatch-code">
+    <form method="post" action="{{ path('stopwatch_code', {stopwatchId: stopwatch_id}) }}" data-turbo-frame="stopwatch-code" data-stopwatch-code-target="form" data-action="turbo:submit-end->stopwatch-code#answered">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\StopwatchPeopleWindow::CSRF_TOKEN_ID')) }}">
+        <div class="swp-code__place">
+            <turbo-frame id="stopwatch-code" data-stopwatch-code-target="frame"></turbo-frame>
+            <button type="submit" class="btn btn-outline-secondary swp-code__again" data-stopwatch-code-target="button">{{ 'stopwatch_people.code.show'|trans }}</button>
+        </div>
+    </form>
+    <div class="swp-code__words">
+        <p class="swp-code__first">{{ 'stopwatch_people.code.scan'|trans }}</p>
+        <p class="swp-code__more">{{ 'stopwatch_people.code.no_phone'|trans }} <a class="link-button link-button--quiet" href="{{ path('stopwatch_people_add', {stopwatchId: stopwatch_id}) }}" rel="nofollow" data-turbo-frame="modal-frame" data-turbo-prefetch="false">{{ 'stopwatch_people.code.add_name'|trans }}</a></p>
+    </div>
+</div>

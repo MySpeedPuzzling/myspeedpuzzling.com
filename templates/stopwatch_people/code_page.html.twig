@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'stopwatch_people.code.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_page_head.html.twig', {title: 'stopwatch_people.code.title'|trans}, with_context: false) }}
+    <div class="swp-page pb-4">
+        {% if picture is not null %}
+            <div class="swp-code__place">{{ include('stopwatch_people/code_frame.html.twig', {picture: picture}, with_context = false) }}</div>
+            <p class="swp-code__first text-center">{{ 'stopwatch_people.code.scan'|trans }}</p>
+        {% else %}
+            {{ include('stopwatch_people/_code.html.twig', {stopwatch_id: stopwatch_id}, with_context = false) }}
+        {% endif %}
+        {{ include('form/_end.html.twig', {cancel: {href: path('stopwatch', {stopwatchId: stopwatch_id}), words: 'forms.back'|trans}}, with_context: false) }}
+    </div>
+{% endblock %}

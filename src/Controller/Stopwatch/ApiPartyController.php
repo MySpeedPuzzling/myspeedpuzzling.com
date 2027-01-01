@@ -17,7 +17,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * Has it started? For every phone in it, with the live topic (which only says "ask now") or without one, every few seconds. So it
- * reads one row by its key and renders nothing. Who joined adds `?person=` and is led on after "Back to 0:00". Not in it, taken out, deleted, never there: all the same 404
+ * reads one row by its key and renders nothing. Who joined adds `?person=` and is led on after "Back to 0:00". Not in it, taken out,
+ * deleted, never there: all the same 404
  */
 final class ApiPartyController extends AbstractController
 {

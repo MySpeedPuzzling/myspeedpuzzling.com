@@ -1,0 +1,40 @@
+{#
+    Everybody, each with their own time. While the player still puzzles it says who is done and no time.
+    party (StopwatchParty)
+#}
+{%- set shows_times = party.amIDone -%}
+{%- set first = party.members|first -%}
+<ul class="swp-list" data-testid="stopwatch-party-list">
+    {%- for member in party.list -%}
+        {%- set is_ours = party.isMine and member.personId is not null and party.hasStarted -%}
+        {%- set is_done = member.pace.value == 'done' -%}
+        {%- set name = member.isViewer ? 'copuzzler_picker.you'|trans : member.name ?? 'stopwatch_people.party.somebody'|trans -%}
+        <li class="swp-line"
+            {%- if is_ours %} data-controller="stopwatch-person-done" data-stopwatch-person-done-url-value="{{ path('api_stopwatch_person_done', {stopwatchId: party.stopwatchId, personId: member.personId}) }}" data-stopwatch-person-done-person-value="{{ member.personId }}" data-stopwatch-person-done-runs-for-value="{{ party.runsForMilliseconds - party.beginsInMilliseconds }}" data-stopwatch-person-done-shows-time-value="{{ shows_times ? 'true' : 'false' }}"{% endif %}>
+            <div class="swp-row swp-row--pace">
+                {{ include('stopwatch_people/_face.html.twig', {person: {isGuest: member.isGuest, label: name, playerId: member.playerId, avatar: member.avatar, countryCode: member.countryCode, isHidden: member.isHidden}, size: 44}, with_context = false) }}
+                <span class="swp-row__words">
+                    <span class="swp-row__name">{{ name }}</span>
+                    {%- if shows_times and is_done and loop.first and party.doneCount > 1 -%}
+                        <span class="swp-row__meta{{ is_ours ? ' swp-row__meta--inline' }}">{{ 'stopwatch_people.party.fastest'|trans }}</span>
+                    {%- elseif not member.hasJoined -%}
+                        <span class="swp-row__meta{{ is_ours ? ' swp-row__meta--inline' }}">{{ (party.hasStarted or member.isGuest ? 'stopwatch_people.party.no_phone' : 'stopwatch_people.party.not_joined')|trans }}</span>
+                    {%- endif -%}
+                    {%- if is_ours -%}
+                        <button type="button" class="link-button link-button--quiet stopwatch-hit swp-undo{{ is_done ? '' : ' d-none' }}" data-stopwatch-person-done-target="done" data-action="stopwatch-person-done#undo" aria-label="{{ 'stopwatch_people.party.undo_label'|trans({'%name%': name}) }}">{{ 'stopwatch_people.party.undo'|trans }}</button>
+                    {%- endif -%}
+                </span>
+                {%- if is_ours -%}
+                    <span class="swp-pace{{ is_done ? '' : ' d-none' }}" data-stopwatch-person-done-target="done">
+                        <span class="{{ shows_times ? 'swp-pace__time' }}" data-stopwatch-person-done-target="time">{% if shows_times %}{{ is_done ? (member.milliseconds // 1000)|plainTime }}{% else %}<i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'stopwatch_people.party.done'|trans }}{% endif %}</span>
+                    </span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm swp-is-done{{ is_done ? ' d-none' }}" data-stopwatch-person-done-target="button" data-action="stopwatch-person-done#done">{{ 'stopwatch_people.party.is_done'|trans({'%names%': name, '%count%': 1}) }}</button>
+                {%- elseif is_done and shows_times -%}
+                    <span class="swp-pace swp-pace__time">{{ (member.milliseconds // 1000)|plainTime }}</span>
+                {%- elseif party.hasStarted -%}
+                    <span class="swp-pace">{% if is_done %}<i class="bi bi-check-lg me-1" aria-hidden="true"></i>{% endif %}{{ ('stopwatch_people.party.' ~ (is_done ? 'done' : (member.pace.value == 'no_time' ? 'no_time' : 'puzzling')))|trans }}</span>
+                {%- endif -%}
+            </div>
+        </li>
+    {%- endfor -%}
+</ul>

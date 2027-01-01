@@ -7,9 +7,12 @@ namespace SpeedPuzzling\Web\Controller\Stopwatch;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Message\AddStopwatchPeople;
+use SpeedPuzzling\Web\Message\ChooseStopwatchKind;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\StopwatchPeopleWindow;
 use SpeedPuzzling\Web\Services\StopwatchTogether;
+use SpeedPuzzling\Web\Value\StopwatchKind;
+use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,7 +48,9 @@ final class AddStopwatchPeopleController extends AbstractController
             throw new StopwatchNotFound();
         }
 
-        $this->window->assertCanChangePeople($stopwatchId, $player);
+        $stopwatch = $this->window->assertCanChangePeople($stopwatchId, $player);
+        $id = Uuid::fromString($stopwatchId);
+        $userId = $user->getUserIdentifier();
 
         return $this->window->choose(
             $request,
@@ -53,7 +58,11 @@ final class AddStopwatchPeopleController extends AbstractController
             $stopwatchId,
             url: $this->generateUrl('stopwatch_people_add', ['stopwatchId' => $stopwatchId]),
             backUrl: $this->generateUrl('stopwatch', ['stopwatchId' => $stopwatchId]),
-            message: static fn (array $people): AddStopwatchPeople => new AddStopwatchPeople(Uuid::fromString($stopwatchId), $user->getUserIdentifier(), $people),
+            messages: static fn (array $people, StopwatchKind $kind): array => array_values(array_filter([
+                $stopwatch->status === StopwatchStatus::NotStarted && $kind !== $stopwatch->kind ? new ChooseStopwatchKind($id, $userId, $kind) : null,
+                $people !== [] ? new AddStopwatchPeople($id, $userId, $people) : null,
+            ])),
+            kind: $stopwatch->status === StopwatchStatus::NotStarted ? $stopwatch->kind : null,
         );
     }
 }

@@ -1,0 +1,13 @@
+{#
+    The place of the others under somebody's own clock. The script asks whether anything changed and draws it again
+    (stopwatch_party_controller.js). stopwatch (StopwatchDetail: their own one), party (StopwatchParty), timezone, saved
+#}
+{%- set saved = saved|default(false) -%}
+<div class="swp-under-clock"
+    data-controller="stopwatch-party"
+    data-stopwatch-party-own-value="{{ stopwatch.stopwatchId }}"
+    data-stopwatch-party-id-value="{{ party.stopwatchId }}"
+    data-stopwatch-party-ask-url-value="{{ path('api_stopwatch_party', {stopwatchId: party.stopwatchId}|merge(stopwatch.partyPersonId is not null ? {person: stopwatch.partyPersonId} : {})) }}"
+    data-page-url="{{ path('stopwatch', {stopwatchId: '__STOPWATCH_ID__'}) }}"
+    data-action="stopwatch-party:over->stopwatch#partyIsOver stopwatch-party:gone->stopwatch#partyIsGone"
+>{{ include('stopwatch_people/party_frame.html.twig', {party: party, timezone: timezone, saved: saved, src: path('stopwatch_party', {stopwatchId: party.stopwatchId}|merge(saved ? {saved: 1} : {}))}, with_context = false) }}</div>

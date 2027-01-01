@@ -72,7 +72,7 @@ final class UnlistedDataCoverageTest extends TestCase
 
         'Controller/OnlyAPuzzle/NewOnlyAPuzzleController.php' => 'The signed-in player keeps a puzzle for themselves ("Only a puzzle"): writes theirs through AddUnlistedPuzzle, remembers the yes / no of THEIR OWN menu - reads nobody\'s.',
 
-        'Controller/PuzzleAddController.php' => 'The add form, "Only me" for a new puzzle: the signed-in player keeps theirs through AddUnlistedPuzzle (AddFormWhoSees) and is sent to their own page of one they matched before - reads nobody\'s.',
+        'Controller/PuzzleAddController.php' => 'The add form, "Only me" for a new puzzle: the signed-in player keeps theirs, with its solve, through AddUnlistedPuzzle and AddUnlistedSolve (AddFormWhoSees) and is sent to their own page of one they matched before - reads nobody\'s.',
 
         // The handlers
         'MessageHandler/ForgetPicturesOfMatchedPuzzlesHandler.php' => 'Daily clean-up: drops the private picture of a puzzle whose match can not be taken back any more - shows nothing, returns a number.',

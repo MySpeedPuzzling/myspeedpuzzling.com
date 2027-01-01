@@ -194,8 +194,8 @@ add form, below). It is **a mark, never a `collection_item`**:
 
 ### On the add form
 
-"Add as a new puzzle" of "Puzzle to Collection" looks like putting one's own puzzle into one's own collection, while it goes into
-the public puzzle database. So one quiet line under its name asks **"Who can see this puzzle?"**, "Everybody" chosen, "Only me"
+"Add as a new puzzle" looks like putting one's own puzzle into one's own collection or results, while it goes into the public
+puzzle database. So in every mode one quiet line under its name asks **"Who can see this puzzle?"**, "Everybody" chosen, "Only me"
 beside it (`puzzle_add/_who_sees.html.twig`, `Services\AddFormWhoSees`, `who_sees_puzzle_controller.js`).
 
 - **Everybody pays nothing for the rare case** (Jan): no star, no refusal without an answer, and no field appears, disappears or
@@ -203,12 +203,20 @@ beside it (`puzzle_add/_who_sees.html.twig`, `Services\AddFormWhoSees`, `who_see
 - **Only the exact value `puzzle_for=me` is "Only me".** No answer, another one or a page from before = Everybody, as always. An
   existing puzzle has nothing to answer: the value sent along with it means nothing.
 - **"Only me" never becomes public by itself.** It leaves `PuzzleAddController` before `AddPuzzle`, saved or refused (422,
-  everything typed and the photo kept): with a result (Speed, Relax),
-  with the switch off, and when the same form was saved for everybody before (Back).
+  everything typed and the photo kept): with the time of a stopwatch, with the switch off, and when the same form was saved for
+  everybody before (Back).
 - **What it needs:** a name and a brand (the picker asks for the brand first). At pieces and photo "optional" stands for the star
   (`PuzzleAddFormType` option `only_for_me`). A brand from the list is kept as its name, none is ever made.
-- **With a result** a notice stands in the question's place, with both ways out. A refused save says it there and nowhere else; the
-  page opens at it (`AddFormWhoSeesState::$refused`, `autofocus`: without JavaScript too).
+- **In Speed and Relax** it saves the puzzle with its solve (`AddFormWhoSees::saveSolved()`: `AddUnlistedPuzzle` put nowhere, then
+  `AddUnlistedSolve`, "A solve by hand" below) and the puzzle's own page opens. Speed still needs a time, Relax has none. The people of
+  the picker are kept as the names it showed, nobody is told. The same solve again, or a puzzle matched before, is refused on the
+  form with words, and the second names the puzzle to choose: nothing typed is lost.
+- **What a solve has no room for** (event, unboxed, team name, more photos, own fields, "didn't finish", "don't show this result
+  yet") goes pale and `inert` like the artists. It is sent along and means nothing, a mistake in it stops nothing
+  (`leaveOutWhatHasNoRoom()`). The puzzle keeps its one picture, the photo of the box. While an existing puzzle is chosen nothing is pale.
+- **The save form of a stopwatch** asks in "Puzzle to Collection" only: a stopwatch is finished with a puzzle of the database. In the
+  other modes a notice stands in the question's place, with both ways out. A refused save says it there and nowhere else; the page
+  opens at it (`AddFormWhoSeesState::$refused`, `autofocus`: without JavaScript too).
 - **Under the barcode** it says that the puzzle can be found with it later: the daily look suggests the puzzle of the database that
   has the same barcode and pieces, its own page also offers one when the pieces are not known.
 - **Artists, other names and the name's language** have no place on an unlisted puzzle: `inert` and pale, what was typed stays and

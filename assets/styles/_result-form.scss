@@ -180,6 +180,16 @@
   }
 }
 
+// With a solve "Only me" says more than with a collection
+.who-words-solve,
+.result-form:has([data-puzzle-add-form-target='collectionSection'].d-none) .who-words-collection {
+  display: none;
+}
+
+.result-form:has([data-puzzle-add-form-target='collectionSection'].d-none) .who-words-solve {
+  display: inline;
+}
+
 .who-words-me,
 .result-form[data-puzzle-for='me'] .who-words-all {
   visibility: hidden;

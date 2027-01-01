@@ -1,10 +1,11 @@
 {#
     "Who can see this puzzle?" under the name of a new one (docs/features/data-import/unlisted-puzzles.md "On the add form").
-    Everybody is chosen: "Only me" is rare, nobody else pays for it with a tap. Asked in "Puzzle to Collection" only; taken along
-    to another mode "Only me" becomes the notice below (who_sees_puzzle_controller.js, refused by Services\AddFormWhoSees).
+    Everybody is chosen: "Only me" is rare, nobody else pays for it with a tap. The time of a stopwatch needs a puzzle of the
+    database: its form asks in "Puzzle to Collection" only, and "Only me" taken along to another mode becomes the notice below
+    (who_sees_puzzle_controller.js, refused by Services\AddFormWhoSees).
 
-    Inputs: only_me (bool), asked (bool: the form opens in "Puzzle to Collection"), refused (bool: saved with a result, the page
-    opens at the notice - `autofocus` does it without JavaScript too)
+    Inputs: only_me (bool), asked (bool: the form opens in a mode that asks), refused (bool: saved with the time of a stopwatch,
+    the page opens at the notice - `autofocus` does it without JavaScript too)
 #}
 <div class="field who-sees {{ asked ? '' : 'd-none' }}" data-who-sees-puzzle-target="question" data-testid="who-sees-puzzle">
     <div class="who-sees-line">
@@ -20,7 +21,7 @@
             ],
         }, with_context = false) }}
     </div>
-    <div class="form-text who-words"><span class="who-words-all" id="puzzle-for-everybody-help">{{ 'add_form_who.everybody_help'|trans }}</span><span class="who-words-me" id="puzzle-for-me-help">{{ 'add_form_who.only_me_help'|trans }}</span></div>
+    <div class="form-text who-words"><span class="who-words-all" id="puzzle-for-everybody-help">{{ 'add_form_who.everybody_help'|trans }}</span><span class="who-words-me" id="puzzle-for-me-help"><span class="who-words-collection">{{ 'add_form_who.only_me_help'|trans }}</span><span class="who-words-solve">{{ 'add_form_who.only_me_solve_help'|trans }}</span></span></div>
 </div>
 <div class="field {{ only_me and not asked ? '' : 'd-none' }}" data-who-sees-puzzle-target="notice" data-testid="who-sees-puzzle-no-result" aria-live="polite"{% if refused %} tabindex="-1" autofocus data-wrong-place{% endif %}>
     {% embed '_notice.html.twig' with {kind: 'waiting', inside: true, text: 'add_form_who.no_result'|trans} only %}

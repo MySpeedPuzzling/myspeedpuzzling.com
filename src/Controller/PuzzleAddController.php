@@ -97,6 +97,7 @@ use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use SpeedPuzzling\Web\Value\TeamComposition;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedSolveOutcome;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
@@ -464,6 +465,13 @@ final class PuzzleAddController extends AbstractController
             $activePuzzle = null;
         }
 
+        // "Who can see this puzzle?" - "Only me": what such a solve has no room for is sent along and means nothing
+        $isForThePlayerAlone = $addTimeForm->isSubmitted() && $this->addFormWhoSees->isForThePlayerAlone($request, $data);
+
+        if ($isForThePlayerAlone) {
+            $this->addFormWhoSees->leaveOutWhatHasNoRoom($addTimeForm, $data);
+        }
+
         // A refused submit opens in the mode it was sent in - else the switch showed Speed puzzling over a form sent as
         // "Puzzle to collection", its error (e.g. no collection chosen) hidden with the collection section (player
         // report 2026-11-12)
@@ -680,7 +688,8 @@ final class PuzzleAddController extends AbstractController
         $hiddenUntilCheck = null;
         $hiddenError = null;
 
-        if ($addTimeForm->isSubmitted() && $data->mode !== PuzzleAddMode::Collection && $this->addFormHiddenUntil->isRequested($request)) {
+        // (not of a result only the player sees: there is nobody to hide it from)
+        if ($isForThePlayerAlone === false && $addTimeForm->isSubmitted() && $data->mode !== PuzzleAddMode::Collection && $this->addFormHiddenUntil->isRequested($request)) {
             $hiddenUntilCheck = $this->addFormHiddenUntil->check(
                 $request,
                 $userProfile->playerId,
@@ -694,23 +703,26 @@ final class PuzzleAddController extends AbstractController
             if ($hiddenUntilCheck->error !== null) {
                 $addTimeForm->addError(new FormError($this->translator->trans($hiddenUntilCheck->error)));
             }
-        } elseif ($addTimeForm->isSubmitted() && $data->mode !== PuzzleAddMode::Collection && $this->addFormHiddenUntil->isRequestedWhileSwitchedOff($request)) {
+        } elseif ($isForThePlayerAlone === false && $addTimeForm->isSubmitted() && $data->mode !== PuzzleAddMode::Collection && $this->addFormHiddenUntil->isRequestedWhileSwitchedOff($request)) {
             $addTimeForm->addError(new FormError($this->translator->trans('hidden_results.form.error.switched_off')));
         }
 
         // "Who can see this puzzle?" - "Only me" (docs/features/data-import/unlisted-puzzles.md "On the add form"): a way of its
         // own that ends here, saved or refused. It never reaches AddPuzzle below, which shows a puzzle to everybody
-        $isForThePlayerAlone = $addTimeForm->isSubmitted() && $this->addFormWhoSees->isForThePlayerAlone($request, $data);
         $onlyMeRefusal = null;
 
         if ($isForThePlayerAlone) {
-            $onlyMeRefusal = $this->addFormWhoSees->refusal($data->mode, $newPuzzleId);
+            $onlyMeRefusal = $this->addFormWhoSees->refusal($data->mode, $newPuzzleId, $activeStopwatch !== null);
 
             if ($onlyMeRefusal !== null) {
                 $addTimeForm->addError(new FormError($this->translator->trans($onlyMeRefusal)));
             }
 
-            $response = $addTimeForm->isValid() ? $this->keepForThePlayerAlone($addTimeForm, $data, $newPuzzleId, $userProfile->playerId, $collections) : null;
+            $response = match (true) {
+                $addTimeForm->isValid() === false => null,
+                $data->mode === PuzzleAddMode::Collection => $this->keepForThePlayerAlone($addTimeForm, $data, $newPuzzleId, $userProfile->playerId, $collections),
+                default => $this->keepSolvedForThePlayerAlone($addTimeForm, $data, $newPuzzleId, $timeId, $userProfile->playerId, $groupPlayers, $request->request->has('no_remember_date')),
+            };
 
             if ($response !== null) {
                 return $response;
@@ -975,7 +987,7 @@ final class PuzzleAddController extends AbstractController
             'add_form_same_box' => $this->addFormSameBox->forForm($request),
             // "Who can see this puzzle?" of a new puzzle - null while switched off (not rendered)
             // (nor for another result: it moves to a puzzle of the database only)
-            'who_sees' => $wayBackToResult === null ? $this->addFormWhoSees->forForm($request, $onlyMeRefusal) : null,
+            'who_sees' => $wayBackToResult === null ? $this->addFormWhoSees->forForm($request, $onlyMeRefusal, $activeStopwatch !== null) : null,
             // "I didn't finish within the time limit" - null when the form never asks it (unfinished-results-plan.md)
             'unfinished' => $unfinishedState,
             // The picked puzzle's option, so a refused save shows it by name until its brand's list has come
@@ -1459,6 +1471,70 @@ final class PuzzleAddController extends AbstractController
         }
 
         return $this->toCollection($targetCollectionId, $playerId);
+    }
+
+    /**
+     * "Only me" in Speed Puzzling and Relax: the puzzle and its solve become the player's own unlisted ones, and the puzzle's own
+     * page opens. Null: refused, like keepForThePlayerAlone().
+     *
+     * @param FormInterface<PuzzleAddFormData> $form
+     * @param array<string> $groupPlayers
+     */
+    private function keepSolvedForThePlayerAlone(
+        FormInterface $form,
+        PuzzleAddFormData $data,
+        UuidInterface &$newPuzzleId,
+        UuidInterface $solveId,
+        string $playerId,
+        array $groupPlayers,
+        bool $withoutDate,
+    ): null|Response {
+        $solve = $this->addFormWhoSees->solveOf($form, $data, $groupPlayers, $withoutDate);
+
+        if ($solve === null) {
+            return null;
+        }
+
+        try {
+            $solved = $this->addFormWhoSees->saveSolved($data, $solve, $newPuzzleId, $solveId, $playerId);
+        } catch (CopyPhotoUnreadable) {
+            $form->get('puzzlePhoto')->addError(new FormError($this->translator->trans('copy_photos.error.unreadable')));
+
+            return null;
+        } catch (UnlistedPuzzleNotFound) {
+            // The id is user input and somebody else's: with a fresh one the next submit goes through
+            $newPuzzleId = Uuid::uuid7();
+            $form->addError(new FormError($this->translator->trans('unlisted_puzzles.catalogue.failed')));
+
+            return null;
+        } catch (MessengerException $exception) {
+            $this->logger->error('A solve of the add form could not be kept for its player alone.', ['exception' => $exception]);
+            $form->addError(new FormError($this->translator->trans('unlisted_puzzles.catalogue.failed')));
+
+            return null;
+        }
+
+        $refused = match ($solved->outcome) {
+            // Theirs, and matched with a puzzle of the database by now: that one takes the solve
+            UnlistedSolveOutcome::Matched => $this->translator->trans('add_form_who.error.matched', ['%puzzle%' => $solved->matchedPuzzleName ?? '']),
+            UnlistedSolveOutcome::AtWork => $this->translator->trans('unlisted_puzzles.flash.already_running'),
+            UnlistedSolveOutcome::AlreadyThere => $this->translator->trans('unlisted_puzzles.solve.already_there'),
+            UnlistedSolveOutcome::Done => null,
+        };
+
+        if ($refused !== null) {
+            $form->addError(new FormError($refused));
+
+            return null;
+        }
+
+        $this->addFlash('success', $this->translator->trans('unlisted_puzzles.flash.solve_saved'));
+
+        if ($solved->stillThereName !== null) {
+            $this->addFlash('info', $this->translator->trans('add_form_who.still_unlisted', ['%puzzle%' => $solved->stillThereName]));
+        }
+
+        return $this->redirectToRoute('unlisted_puzzle', ['unlistedPuzzleId' => $solved->unlistedPuzzleId]);
     }
 
     /**

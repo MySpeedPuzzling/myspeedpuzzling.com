@@ -7,7 +7,7 @@
     standalone: "When to show this result", a page of its own - no switch, and no stars because everything there is needed.
 #}
 {% set hidden_mark = standalone|default(false) ? 'none' : 'needed' %}
-<div class="hidden-until" data-testid="hidden-until"
+<div class="hidden-until" data-testid="hidden-until"{{ who_off|default('')|raw }}
      data-controller="hidden-until"
      data-hidden-until-rounds-url-value="{{ path('hidden_until_rounds') }}"
      data-hidden-until-texts-value="{{ {loading: 'hidden_results.form.rounds_loading'|trans, none: 'hidden_results.form.rounds_none'|trans, failed: 'hidden_results.form.rounds_failed'|trans, noMatch: 'hidden_results.form.rounds_no_match'|trans, choose: 'hidden_results.form.round_choose'|trans, missing: 'hidden_results.form.error.nothing_chosen'|trans}|json_encode|e('html_attr') }}">

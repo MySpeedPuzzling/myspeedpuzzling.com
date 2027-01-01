@@ -88,11 +88,18 @@
         {% endif %}
     {% endif %}
     {# "Who can see this puzzle?" of a new puzzle (puzzle_add/_who_sees.html.twig): the answer stands on the form, the styles follow it #}
+    {% set who_off = '' %}
     {% if who_sees|default(null) is not null %}
         {% set form_start_options = form_start_options|merge({attr: form_start_options.attr|merge({
             'data-controller': form_start_options.attr['data-controller'] ~ ' who-sees-puzzle',
-            'data-puzzle-for': who_sees.onlyMe ? 'me' : 'everybody',
+            'data-puzzle-for': who_sees.onlyMe and not hide_new_puzzle|default(false) ? 'me' : 'everybody',
         })}) %}
+        {# What a solve only the player sees has no room for. Not with the time of a stopwatch, which is refused #}
+        {% if who_sees.forCollectionOnly %}
+            {% set form_start_options = form_start_options|merge({attr: form_start_options.attr|merge({'data-who-sees-puzzle-collection-only-value': 'true'})}) %}
+        {% else %}
+            {% set who_off = ' data-who-sees-puzzle-target="off"' %}
+        {% endif %}
     {% endif %}
     {# Each photo uploads in the background the moment it is picked; Save sends its token (docs/features/photo-uploads/README.md) #}
     {% if direct_photo_uploads|default(false) %}
@@ -138,7 +145,7 @@
             <input type="hidden" name="context" value="{{ return_context }}">
         {% endif %}
 
-        {# "Only me" with a result is refused in the notice where the question stands, with its two ways out - said once (puzzle_add/_who_sees.html.twig) #}
+        {# "Only me" with the time of a stopwatch is refused in the notice where the question stands, with its two ways out - said once (puzzle_add/_who_sees.html.twig) #}
         {{ form_errors(solving_time_form, who_sees|default(null) is not null and who_sees.refused ? {errors: solving_time_form.vars.errors|filter(error => error.message != 'add_form_who.no_result'|trans)} : {}) }}
 
         {# Hidden mode field - controlled by Stimulus (only for add form) #}
@@ -380,7 +387,7 @@
                         {# Add form only - the edit form moves a result to an existing puzzle, never to a new one #}
                         {% if solving_time_form.puzzlePiecesCount is defined %}
                         <div data-time-form-autocomplete-target="newPuzzle" class="{{ hide_new_puzzle|default(false) ? 'd-none' }}">
-                            {% if who_sees|default(null) is not null %}{{ include('puzzle_add/_who_sees.html.twig', {only_me: who_sees.onlyMe, refused: who_sees.refused, asked: initial_mode|default('speed_puzzling') == 'collection'}, with_context = false) }}{% endif %}
+                            {% if who_sees|default(null) is not null %}{{ include('puzzle_add/_who_sees.html.twig', {only_me: who_sees.onlyMe, refused: who_sees.refused, asked: not who_sees.forCollectionOnly or initial_mode|default('speed_puzzling') == 'collection'}, with_context = false) }}{% endif %}
                             {% set who_needed = who_sees|default(null) is not null ? {'data-who-sees-puzzle-target': 'needed'} : {} %}
                             {{ form_row(solving_time_form.puzzlePiecesCount, {'attr': {'data-ppm-validator-target': 'puzzlePiecesCount'}|merge(who_needed)}|merge(who_needed ? {field_mark: 'changes'} : {})) }}
 
@@ -618,19 +625,19 @@
                     </div>
 
                     {# Unboxed - Speed Puzzling + Relax #}
-                    <div data-puzzle-add-form-target="unboxedSection">
+                    <div data-puzzle-add-form-target="unboxedSection"{{ who_off|raw }}>
                         {{ form_row(solving_time_form.unboxed, {'label_attr': {'class': 'checkbox-switch'}, 'result_pill': 'unboxed'}) }}
-                    </div>{% if hidden_until|default(null) is not null %}{{ include('hidden_results/_add_form_field.html.twig') }}{% endif %}
+                    </div>{% if hidden_until|default(null) is not null %}{{ include('hidden_results/_add_form_field.html.twig', {who_off: who_off}) }}{% endif %}
                 </div>
 
                 {# Group players section (Speed + Relax only) #}
                 <div class="result-form-part" data-puzzle-add-form-target="groupSection">
                     <h2 class="field-group-title">{{ 'puzzle_add.part.who'|trans }}</h2>
-                    {{ include('_copuzzler_picker.html.twig') }}
+                    {{ include('_copuzzler_picker.html.twig', {who_off: who_off}) }}
                 </div>
 
                 {# Competition section (Speed Puzzling only) #}
-                <div data-puzzle-add-form-target="competitionSection">
+                <div data-puzzle-add-form-target="competitionSection"{{ who_off|raw }}>
                     {% set competition_filled = solving_time_form.competition.vars.value is not empty %}
                     <div data-controller="toggle">
                         <button type="button" class="btn btn-outline-primary w-100 lone-button-in-apps mb-3 {{ competition_filled ? 'hidden' }}" data-action="click->toggle#toggle" data-toggle-target-param="competition">
@@ -661,7 +668,7 @@
                             {{ include('_unfinished_result_fields.html.twig') }}
                         </div>
                     </div>
-                </div>{{ my_fields_invite|default(false) or my_fields|default(null) is not null ? include('my_fields/_add_form_area.html.twig') : '' }}
+                </div>{{ my_fields_invite|default(false) or my_fields|default(null) is not null ? include('my_fields/_add_form_area.html.twig', {who_off: who_off}) : '' }}
 
                 {# Comment and photo section (Speed + Relax only) #}
                 <div class="field-group result-form-part" data-puzzle-add-form-target="commonSection">
@@ -670,12 +677,12 @@
 
                     {# Up to 5 photos (docs/features/result-photos.md) - null while switched off: the one photo field below #}
                     {% if result_photos|default(null) is not null %}
-                    {{ include('result_photos/_photo_pair.html.twig') }}
+                    {{ include('result_photos/_photo_pair.html.twig', {who_off: who_off}) }}
                     {% else %}
                     {{ form_label(solving_time_form.finishedPuzzlesPhoto) }}
 
                     {% set kept_photo = kept_photos.finishedPuzzlesPhoto ?? null %}
-                    <div class="file-drop-area" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
+                    <div class="file-drop-area"{{ who_off|raw }} data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
                         <div class="file-drop-icon">
                             {% if kept_photo is not null %}
                                 {{ include('photo_stash/_kept_photo_preview.html.twig', {photo: kept_photo}) }}

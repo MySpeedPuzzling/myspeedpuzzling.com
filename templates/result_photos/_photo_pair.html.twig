@@ -4,9 +4,9 @@
     before. box_photo_controller.js puts `has-box` on the pair; without it nothing of the second field shows.
 #}
 {% if box_photo|default(null) is null %}
-{{ include('result_photos/_form_row.html.twig') }}
+{% if who_off|default('') %}<div{{ who_off|raw }}>{% endif %}{{ include('result_photos/_form_row.html.twig') }}{% if who_off|default('') %}</div>{% endif %}
 {% else %}
-<div class="photo-pair">
+<div class="photo-pair"{{ who_off|default('')|raw }}>
     {{ include('result_photos/_form_row.html.twig', {beside: true}) }}
     {{ include('result_photos/_box_field.html.twig') }}
 </div>

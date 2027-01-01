@@ -644,7 +644,7 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 
 ## "Who can see this puzzle?" in the add form (`ONLY_ME_IN_ADD_FORM`)
 
-- **Feature:** a new puzzle in "Puzzle to Collection" can be kept for the player alone
+- **Feature:** a new puzzle can be kept for the player alone, in a collection or with a solve
   (`docs/features/data-import/unlisted-puzzles.md` "On the add form").
 - **Flag:** env var `ONLY_ME_IN_ADD_FORM` → parameter `onlyMeInAddForm` (`config/services.php`, default `1` as an `env(...)`
   parameter), read by `AddFormWhoSees`.

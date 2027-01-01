@@ -28,12 +28,15 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
 const { Application } = await import(stimulusUrl);
 const { default: WhoSeesPuzzleController } = await import('../assets/controllers/who_sees_puzzle_controller.js');
 
-// As puzzle_add.html.twig, _solving_time_form.html.twig and puzzle_add/_who_sees.html.twig render them, `?mode=collection`
+// As puzzle_add.html.twig, _solving_time_form.html.twig and puzzle_add/_who_sees.html.twig render them for a stopwatch (the one
+// form that asks in a collection only), `?mode=collection`
 document.body.innerHTML = `
     <div>${['speed_puzzling', 'relax', 'collection'].map((mode) => `<input type="radio" name="form-mode" value="${mode}"${mode === 'collection' ? ' checked' : ''}>`).join('')}</div>
-    <form data-controller="who-sees-puzzle" data-puzzle-for="everybody">
-        <div data-who-sees-puzzle-target="question">
-            <input type="radio" name="puzzle_for" value="everybody" checked><input type="radio" name="puzzle_for" value="me">
+    <form data-controller="who-sees-puzzle" data-who-sees-puzzle-collection-only-value="true" data-puzzle-for="everybody">
+        <div id="new-puzzle" data-time-form-autocomplete-target="newPuzzle">
+            <div data-who-sees-puzzle-target="question">
+                <input type="radio" name="puzzle_for" value="everybody" checked><input type="radio" name="puzzle_for" value="me">
+            </div>
         </div>
         <div class="d-none" data-who-sees-puzzle-target="notice">
             <button type="button" id="back" data-action="who-sees-puzzle#backToCollection"></button>
@@ -98,7 +101,27 @@ form.querySelector('[value="me"]').checked = true;
 radio('form-mode', 'relax').click();
 facts.leftAlone = form.dataset.puzzleFor;
 
-// Refused with a result: the page comes back at the notice, once
+// Every other form asks in each mode
+form.dataset.whoSeesPuzzleCollectionOnlyValue = 'false';
+place.append(form);
+await soon();
+radio('form-mode', 'collection').click();
+pick('puzzle_for', 'me');
+facts.onlyMeWithASolve = pick('form-mode', 'relax');
+
+// An existing puzzle is picked instead and given up again: time_form_autocomplete_controller.js hides and shows the block
+const newPuzzle = document.getElementById('new-puzzle');
+newPuzzle.classList.add('d-none');
+await soon();
+facts.existingPuzzle = state();
+newPuzzle.classList.remove('d-none');
+await soon();
+facts.newPuzzleAgain = state();
+form.remove();
+await soon();
+form.dataset.whoSeesPuzzleCollectionOnlyValue = 'true';
+
+// Refused with the time of a stopwatch: the page comes back at the notice, once
 radio('form-mode', 'relax').checked = true;
 const notice = form.querySelector('[data-who-sees-puzzle-target="notice"]');
 notice.setAttribute('autofocus', '');

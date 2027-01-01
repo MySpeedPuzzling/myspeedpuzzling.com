@@ -2,16 +2,17 @@ import { Controller } from '@hotwired/stimulus';
 import { scrollBelowHeader } from '../first_wrong_field.js';
 
 /*
- * "Who can see this puzzle?" of a new puzzle in "Puzzle to Collection" (docs/features/data-import/unlisted-puzzles.md "On the add
- * form"). On the <form>, beside the controllers that know nothing about it. No field appears, disappears or moves with the
+ * "Who can see this puzzle?" of a new puzzle (docs/features/data-import/unlisted-puzzles.md "On the add form"). On the <form>, beside the controllers that know nothing about it. No field appears, disappears or moves with the
  * answer: the form gets `data-puzzle-for`, and _result-form.scss changes the words and stars in their places. What a private
- * puzzle has no room for (artists, other names) is `inert`: what was typed there stays, is sent and comes back with the answer.
+ * puzzle and its solve have no room for (artists, an event, more photos) is `inert`: what was typed there stays, is sent and comes
+ * back with the answer. Nothing is while an existing puzzle is chosen: the answer is not on the screen then and means nothing.
  *
- * The question itself is asked in "Puzzle to Collection" only. "Only me" taken along to Speed Puzzling or Relax shows a notice in
- * its place: the server refuses such a save (Services\AddFormWhoSees).
+ * With the time of a stopwatch the question is asked in "Puzzle to Collection" only: "Only me" taken along to another mode shows a
+ * notice in its place, the server refuses such a save (Services\AddFormWhoSees).
  */
 export default class extends Controller {
     static targets = ['question', 'notice', 'off', 'needed'];
+    static values = { collectionOnly: Boolean };
 
     connect() {
         // The switch of the modes stands outside the form; puzzle-add-form has written the mode when this hears of it
@@ -22,6 +23,15 @@ export default class extends Controller {
         };
 
         document.addEventListener('change', this.onChange);
+
+        // The fields of a new puzzle come and go with what is picked above them (time_form_autocomplete_controller.js)
+        this.newPuzzle = this.hasQuestionTarget ? this.questionTarget.closest('[data-time-form-autocomplete-target~="newPuzzle"]') : null;
+
+        if (this.newPuzzle) {
+            this.observer = new MutationObserver(() => this.show());
+            this.observer.observe(this.newPuzzle, { attributes: true, attributeFilter: ['class'] });
+        }
+
         // Also after a reload or Back: the browser may have brought another answer than the page was drawn with
         this.show();
 
@@ -42,6 +52,7 @@ export default class extends Controller {
     disconnect() {
         cancelAnimationFrame(this.frame);
         document.removeEventListener('change', this.onChange);
+        this.observer?.disconnect();
     }
 
     showToEverybody() {
@@ -65,12 +76,13 @@ export default class extends Controller {
     }
 
     show() {
-        const onlyMe = this.element.querySelector('[name="puzzle_for"]:checked')?.value === 'me';
-        const inCollection = document.querySelector('[name="form-mode"]:checked')?.value === 'collection';
+        const isNew = !this.newPuzzle?.classList.contains('d-none');
+        const onlyMe = isNew && this.element.querySelector('[name="puzzle_for"]:checked')?.value === 'me';
+        const asked = !this.collectionOnlyValue || document.querySelector('[name="form-mode"]:checked')?.value === 'collection';
 
         this.element.dataset.puzzleFor = onlyMe ? 'me' : 'everybody';
-        this.questionTargets.forEach((question) => question.classList.toggle('d-none', !inCollection));
-        this.noticeTargets.forEach((notice) => notice.classList.toggle('d-none', inCollection || !onlyMe));
+        this.questionTargets.forEach((question) => question.classList.toggle('d-none', !asked));
+        this.noticeTargets.forEach((notice) => notice.classList.toggle('d-none', asked || !onlyMe));
         this.offTargets.forEach((field) => { field.inert = onlyMe; });
         this.neededTargets.forEach((field) => field.setAttribute('aria-required', onlyMe ? 'false' : 'true'));
     }

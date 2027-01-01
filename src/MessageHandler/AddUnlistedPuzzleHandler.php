@@ -112,15 +112,21 @@ readonly final class AddUnlistedPuzzleHandler
             alreadyThere: $known !== null && $known !== $sentBefore,
             movedFrom: $movedFrom,
             matchedBefore: $matchedBefore,
-            stillThere: $message->place === null || $matchedBefore || $sentBefore === $unlistedPuzzle ? null : $this->stillThere($sentBefore, $message->place),
+            matchedPuzzleId: $known?->pairedPuzzleId?->toString(),
+            stillThere: $matchedBefore || $sentBefore === $unlistedPuzzle ? null : $this->stillThere($sentBefore, $message->place),
         );
     }
 
-    private function stillThere(null|UnlistedPuzzle $sentBefore, UnlistedCollectionPlace $place): null|UnlistedPuzzleStillThere
+    private function stillThere(null|UnlistedPuzzle $sentBefore, null|UnlistedCollectionPlace $place): null|UnlistedPuzzleStillThere
     {
-        $mark = $sentBefore === null ? null : $this->unlistedRepository->ownershipOf($sentBefore, UnlistedOwnershipKind::InCollection);
+        // Put nowhere: it is still one of the player's unlisted puzzles
+        if ($sentBefore === null || $place === null) {
+            return $sentBefore === null ? null : new UnlistedPuzzleStillThere($sentBefore->id->toString(), $sentBefore->name);
+        }
 
-        return $sentBefore !== null && $mark?->isUnlisted() === true && $mark->collection?->id->toString() === $place->collectionId
+        $mark = $this->unlistedRepository->ownershipOf($sentBefore, UnlistedOwnershipKind::InCollection);
+
+        return $mark?->isUnlisted() === true && $mark->collection?->id->toString() === $place->collectionId
             ? new UnlistedPuzzleStillThere($sentBefore->id->toString(), $sentBefore->name)
             : null;
     }

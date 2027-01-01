@@ -348,6 +348,9 @@ changing behaviour; update both when behaviour changes.
     still"): `console_grid.js orderHeld()` / `heldOrder()` while the pointer is over the grid or the spotlight, touched
     ≤ 3 s, the spotlight open or a stage act waiting; a click on a tile moved < 700 ms ago does nothing; a filter =
     `releaseOrder()`.
+  - Its opened (large) picture says "Picture frozen for 8 s" instead of "Live" when it stands, keeps the last picture and
+    asks for the small size, then a new subscription (`standing_picture.js`, venue.md §2.1). New pictures are counted by
+    `requestVideoFrameCallback` only, never `totalVideoFrames`.
   - Spectators (S): (stub - S)
   - Broadcast (B) (§3 "As built: B"): director `online_broadcast` (+ `/state`, `/act`; off = one notice, acts 409
     `broadcast_off`; `online_studio` = 302 to it while on, else the Stage; the Stage's tab "Broadcast" only while on). Its hosts/guests = the Stage's minus `overlays.hidden`

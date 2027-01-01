@@ -14184,6 +14184,7 @@ online_rounds:
             playing: "En directo"
             spotlight: "Ver en grande la cámara de %name%"
         spotlight:
+            standing: "Imagen congelada desde hace %seconds% s"
             title: "Primer plano"
             close: "Cerrar el primer plano"
             previous: "Cámara anterior"

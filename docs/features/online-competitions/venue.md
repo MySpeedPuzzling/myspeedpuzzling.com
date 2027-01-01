@@ -125,12 +125,27 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   `priorityOrdering: asciibetical` = "the server may pick by its own bandwidth guess". `none` = "keep what I asked for".
 - **What we do** (`assets/online/realtimekit_layers.js`): a small tile (asked height ≤ 180 px) asks for `q` with `none`,
   the spotlight for `h` with `asciibetical` - on a thin line it steps down to 320 × 180 instead of freezing and taking the
-  voices' bandwidth. A camera nobody gave a size (console, studio, watch page) is asked for as the SDK does.
+  voices' bandwidth. A camera nobody gave a size (console, studio, watch page) is asked for as the SDK does. That is the
+  VIEWER's line; for the sender's see "A large picture that stands still" below.
 - **Bitrate**: the SDK has a bitrate per layer only for the whole meeting (`overrides.simulcastConfig.encodings`), so the
   running sender gets its own through `RTCRtpSender.setParameters()` (`cameraLayers()`): `q` 180 px / 150 kbit/s, `h` by
   what the camera is for - the lounge 450 kbit/s, a participant's puzzle camera in the hall 900 kbit/s (`joinRoom()`'s
   `puzzleCamera`: up to 150 of them), **a host's and the studio's (it may be broadcast) 2.5 Mbit/s at 1080p, 1.5 Mbit/s at
   720p**, 900 kbit/s below. The last two are limits set in code, not measured on the service yet.
+- **A large picture that stands still** (`assets/online/standing_picture.js`, the control room's spotlight, 1 January 2027):
+  when the SENDER's line is weak, its browser stops `h`, and the viewer of `h` may keep a picture that stands still although
+  `q` goes out all the time (measured with a computer: 0.2 pictures a second for about a minute; cause not known). A puzzle
+  that stands still looks live, so the spotlight says it: after 3 s with fewer than 3 new pictures "Picture frozen for 8 s"
+  stands in the place of "Live" and the picture loses its colours (the corner alone is easy to miss), both gone by
+  themselves once it moves. It asks for `q` first (nothing blinks, no work for the
+  phone); if that brings nothing in 4 s it subscribes again (then after 6, 9, 13.5 … 30 s, at most 3 times a minute over
+  all pictures opened). After 10 good seconds `h` again; each `h` that stood still doubles that wait, up to 160 s. The last
+  picture is drawn over the video until a new one is there, never black. Camera off, page hidden or not
+  drawn for 2 s (another window covers it), nobody looked for 2 s (the page slept), room gone = not standing.
+  **What counts as a new picture** is `requestVideoFrameCallback` alone: in WebKit `totalVideoFrames` stops while the video
+  is scrolled out of sight, and the clock of a live stream goes on under a picture that stands (both measured). A browser
+  without it is told nothing, as before. Not yet: the Stage, a host's picture on the participants' pages, the broadcast
+  and watch pages; the lounge's tiles have their own `watchPictures()`.
 - **Subscribing again**: `unsubscribe` keeps the subscription 10-15 s, so off and on gives the same (broken) one back.
   `publication.resubscribe()` closes it first: a new picture after 1.7 s. `setSubscribed(false, { atOnce: true })` closes it too
   (only the measuring page so far; on a thin line once free within 3 s, once only after 11 s: `call-while-puzzling.md`).

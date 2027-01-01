@@ -4,7 +4,8 @@
     _critical.html.twig; it leaves while somebody types (assets/phone_bar.js).
 
     The script stands right behind it, before anything is drawn: nothing moves while the page loads. The bar keeps out of the
-    browser's own text size and grows its words itself, as far as all five still fit beside each other.
+    browser's own text size and grows its words itself, as far as all five still fit beside each other. Where the browser enlarges the
+    whole page (200 % leave 195 of 390 px) not even the normal ones fit: there they get smaller, the marks only when they have to.
 #}
 {%- import 'phone_bar/_marks.html.twig' as marks -%}
 {%- set lit = phone_bar_place() -%}
@@ -44,11 +45,18 @@
         };
         // 100 px at normal letters. At 1.4 the words are as high as the bar has room
         var size = Math.min(1.4, letter.getBoundingClientRect().height / 100);
+        bar.style.removeProperty('--phone-bar-marks');
         for (; size > 1; size -= .05) {
             bar.style.setProperty('--phone-bar-letters', size.toFixed(2));
             if (fits()) { return; }
         }
         bar.style.removeProperty('--phone-bar-letters');
+        if (bar.scrollWidth <= bar.clientWidth) { return; }
+        // Five marks of 30 px and 6 px beside each, the bar's own 6 px
+        bar.style.setProperty('--phone-bar-marks', Math.min(1, Math.floor((bar.clientWidth - 6) / 1.8) / 100));
+        for (size = .95; size > .1 && bar.scrollWidth > bar.clientWidth; size *= .95) {
+            bar.style.setProperty('--phone-bar-letters', size.toFixed(3));
+        }
     };
     window.fitPhoneBar();
 </script>

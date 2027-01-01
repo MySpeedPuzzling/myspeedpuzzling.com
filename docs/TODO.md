@@ -113,6 +113,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Hardening: the web containers run as root with Docker's default capabilities - a user of their own, `cap_drop`
 - [ ] Hardening: npm, git and other build tools are in the production image (most findings with a fix are in npm's packages)
 - [ ] Hardening: a Content Security Policy (none on the home page)
+- [ ] `sentry-cli` in the image (pinned 4.8.0) prints a warning about its v3 syntax at every call, so in every cron run wrapped in
+  `sentry-cli monitors run`: take over the v4 syntax in the crontabs (https://cli.sentry.dev/migrating-from-v3/ is what it points to)
 
 ## Online rounds without the box picture (`docs/features/online-competitions/venue-parts.md` §7 "A round without the box picture", 2026-12-29)
 
@@ -222,7 +224,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: that rule on the pages of online events too, and `.messages-number-exact` goes (`_own-icons.scss`,
   `messaging/_unread_badge.html.twig`): until then they show the number of messages from 100 on as it is, not "99+"
 - [ ] Very long words break without a hyphen with large letters (`hyphens: auto` with the right `lang`, if it is cheap). First the names of rounds
-  on "Choose your rounds": "Mannschaftswettbewer / b" at 390 px from 130 % on. Then a puzzle's name on the comparison's cards at 200 %
+  on "Choose your rounds": "Mannschaftswettbewer / b" at 390 px from 130 % on. Then a puzzle's name on the comparison's cards
+  and in its wide table at 200 %: "Schmetterli / ngswiese", "Weihnachts / marktzaube / r" at 390 px. In every language, not only in German
 - [ ] "Choose your rounds" in the apps: the tick (`.rr-tick`) stays 22 px while the letters double. It could grow a little with them, as in a
   browser; the whole row stays the place to tap
 - [ ] After 28 February 2027: with `--roomy` on the months of every event the month head, the round's words and the bar with "Save" get
@@ -269,6 +272,12 @@ that would otherwise be forgotten. Newest section on top.
       the name goes to a second line (`.offer-top` in `assets/styles/_offer-card.scss`).
 - [ ] Letters twice as large on a phone: a window's buttons over the whole width, one under the other, as with normal letters. Every
       window with a form's end in its foot (`form/_end.html.twig`).
+- [ ] A league's own pages (`.lg-grid`, `.lg-week-ranking` in `_league.scss`): the pinned column of names keeps its width in the apps while the
+      letters grow, and a name ends after two lines. Read in the styles, not looked at yet. The embed stays as it is
+- [ ] A filter's line in its sheet at 200 % letters: the value "Alle" is cut to "Al…", and at 320 px or with a browser's own large letters the
+      arrow leaves the card on the right. The value goes under the line's name, left and whole, the arrow stays at the right end (`filters/_part.html.twig`)
+- [ ] "Choose your rounds" at 200 % letters: the card with "Save" takes about a quarter of the screen. While nothing is changed yet, the sentence
+      alone without the pale button gives more room, but nothing may jump under the finger at the first tick
 - [ ] The wide table of results (from 992 px, `_result-row.scss`) needs a layout of its own for large letters, for example the phone's rows.
       Until then an iPad lying down at 200 %: the number of comments touches the date, a player's comments' sign lies on the place ("#10")
       and long names of people and puzzles are cut there from 115 %. On an iPad standing up at 200 % PPM touches the day by 5 px
@@ -295,6 +304,8 @@ that would otherwise be forgotten. Newest section on top.
 ## The website's bar on a phone (`docs/design-system/phone-bar.md`, 2026-12-28)
 - [ ] `PHONE_BAR_WEB` to `everybody`, a few weeks later the switch and the old header below 576 px go
 - [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet
+- [ ] The website's page enlarged to 250 % and more in the browser: the bar keeps its full height, half of it empty. Its height, the page's room
+  above it (`--page-bar`, `--page-end`, `_critical.html.twig`) and the marks would have to shrink together, every place still 44 px high on the glass
 
 ## Me after iOS ended the pages (`docs/features/mobile-apps/native-chrome.md` "Me always opens the menu", 2026-12-28)
 

@@ -9,8 +9,8 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * The website's bar on a phone leaves while the keyboard is up (assets/phone_bar.js, docs/design-system/phone-bar.md):
- * tests/phone-bar-harness.mjs. Every scenario must report "ok".
+ * The website's bar on a phone leaves while the keyboard is up (assets/phone_bar.js, docs/design-system/phone-bar.md), and its five
+ * places fit beside each other on a narrow page (templates/phone_bar/_bar.html.twig): tests/phone-bar-harness.mjs. Every scenario must report "ok".
  */
 final class PhoneBarScriptTest extends TestCase
 {
@@ -26,7 +26,7 @@ final class PhoneBarScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertCount(6, $results);
+        self::assertCount(10, $results);
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

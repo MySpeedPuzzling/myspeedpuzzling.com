@@ -2,6 +2,7 @@
 // for tests/PuzzleChessScriptTest.php.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { isPlayable, isShownTo, limitsOf, newGame, standingOf, withEntry } from '../assets/puzzle_chess/game.js';
 import { forgetGame, keepGame, KEY, readGame } from '../assets/puzzle_chess/kept_game.js';
 import { askForCopy } from '../assets/puzzle_chess/offline_copy.js';
@@ -26,7 +27,15 @@ const texts = {
 };
 const shown = (standing, { going = 0, begins = null, isTossed = false, hasKeys = false } = {}) => faces(standing, going, { names: ['Anna', 'Tom'], begins, isTossed, hasKeys, texts });
 
+// Read by tests/Value/PuzzleChessStandingTest.php too: the page and the server say the same about every one of them
+const games = JSON.parse(readFileSync(new URL('./puzzle-chess-games.json', import.meta.url), 'utf8'));
+
 const scenarios = {
+    'the games the server knows as well': () => {
+        for (const [name, { limits, entries, standing }] of Object.entries(games)) {
+            assert.deepEqual(standingOf({ limits, entries }), standing, name);
+        }
+    },
     'less time wins, and the last piece counts': () => {
         const game = list([start(0), turn(0, 10), turn(1, 15), pause(6), finish]);
         assert.deepEqual([game.used, game.pieces, game.winner, game.state], [[s(16), s(15)], [2, 1], 1, 'finished']);

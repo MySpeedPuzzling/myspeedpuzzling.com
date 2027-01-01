@@ -1260,6 +1260,7 @@ sending:
     "player_rank": "パズルでのあなたの順位"
     "puzzle_total_solved": "パズルの総完成回数"
     "msp_rating": "MSPレーティングに反映されるかどうか、反映されない場合はその理由"
+    "puzzle_chess": "保存したパズルチェスの対局（最後に別のリストとして。CSVには含まれません）"
   "results":
     "heading": "記録"
   "library":
@@ -11617,6 +11618,7 @@ participants_sheet_delete_name:
     table_spot: "テーブルの席（%where%）"
     guest_link_request: "%where% さんからのゲスト確認"
     stopwatch: "%where% さんのストップウォッチ"
+    puzzle_chess: "%where% さんが保存したパズルチェスの対局"
     championship_list: "大会の旧リスト"
 
 participants_sheet_people:

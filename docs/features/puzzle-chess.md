@@ -4,13 +4,14 @@ Two people, one puzzle, one phone between them. A piece each, in turns; each hal
 whoever needed less time wins. Without an account too. Route `puzzle_chess` (`/en/puzzle-chess`), behind `PUZZLE_CHESS`
 ([feature_flags.md](feature_flags.md)), linked from nowhere, `noindex`.
 
-Built: part 1, one phone. Later: the saved game (part 2, until then nothing says "Save"), perhaps two phones (part 3).
+Built: part 1, one phone, and the server's side of part 2, the saved game: no page uses it yet, so nothing says "Save". Next: saving from the page,
+"Our games" and the page of one game. Perhaps later: two phones (part 3).
 
 ## Where things are
 
 | File | Does |
 |---|---|
-| `src/Controller/PuzzleChessController.php`, `src/Services/PuzzleChessFeature.php` | the page and who has it. The server keeps nothing |
+| `src/Controller/PuzzleChessController.php`, `src/Services/PuzzleChessFeature.php` | the page and who has it |
 | `templates/puzzle_chess/page.html.twig`, `_page.html.twig` | who plays, the limit, the texts the script fills in |
 | `templates/puzzle_chess/_game.html.twig` | the game over the whole screen |
 | `assets/puzzle_chess/game.js` | the rules: a list of entries and what follows from it. No page, no clock |
@@ -18,9 +19,13 @@ Built: part 1, one phone. Later: the saved game (part 2, until then nothing says
 | `assets/puzzle_chess/kept_game.js` | the game on the phone |
 | `assets/puzzle_chess/words.js` | what stands on the halves |
 | `assets/controllers/puzzle_chess_controller.js` | puts the four together |
+| `src/Controller/SavePuzzleChessGameController.php`, `src/Value/PuzzleChess/` | the saved game, below. `PuzzleChessStanding` = the rules once more, in PHP |
+| `src/Query/GetPuzzleChessGames.php` | a player's kept games, as they may see them |
 | `src/Controller/PuzzleChessCopyController.php`, `templates/puzzle_chess/copy.html.twig`, `assets/puzzle_chess_copy.js` | the page without a signal |
 
-Tests: `PuzzleChessScriptTest` (rules, clock, words, storage), `PuzzleChessTest` (switch, and the whole game on the real page).
+Tests: `PuzzleChessScriptTest` (rules, clock, words, storage), `PuzzleChessTest` (switch, and the whole game on the real page),
+`PuzzleChessStandingTest` (the rules in PHP against the script's), `SavePuzzleChessGameControllerTest`, `PuzzleChessGameHandlersTest`,
+`GetPuzzleChessGamesTest`, `PuzzleChessReadersCoverageTest`.
 
 ## The list
 
@@ -144,3 +149,44 @@ So it waits for a ✕ that asks, and then only apps that have it may get the ent
   cached for everybody (`NativeConfigurationCache`).
 - The pages can. Links to the game carry a mark in the address from that version on, and the iPhone's list opens only the marked address over the
   whole screen (as `NativePathConfiguration::AFTER_FORM`). The other way is a second list, `ios_v2.json`, that the new app asks for.
+
+## The saved game
+
+`puzzle_chess_game` has the taps and the limits as the phone sent them (`record`), the winner and both times worked out of them once, the puzzle and
+who kept it. `puzzle_chess_player` has the people, up to 15: an account or a typed name. A side with nobody is one row without either, and "another
+puzzler" is words of the page, never stored.
+
+**The rules stand twice**, in `game.js` and in `PuzzleChessStanding`, because the server believes no result it did not work out. Both tests read
+`tests/puzzle-chess-games.json`, and 600 random games (the same ones every time) go through both. Change one, add a game there, change the other.
+
+**`POST /api/puzzle-chess`** takes the game as it lies on the phone, whole:
+
+| Answer | Means |
+|---|---|
+| 200, `puzzleLeftOut` | kept, also when it was kept before. `puzzleLeftOut`: without its puzzle, which is gone or a secret for this player |
+| 409 | another game has this id. Nothing else is said about it |
+| 422, `reason` | it can never be kept as it is: not over, a tap that cannot be, older than 30 days, longer than the database can count (24 days) |
+| 429, or the way to the sign-in | later. The game stays on the phone. `fetch` follows that way and ends with a page and 200, so the phone believes `ok: true` alone |
+| 404 | `PUZZLE_CHESS` is off for them, asked before the sign-in |
+
+- The same game = the same player, limits and taps. Names and the puzzle are not compared, they may have changed here since. Compared before the
+  game's age, so a phone that lay in a drawer still gets its answer.
+- How long they played comes from the taps alone. The phone's clock says only which day it was, and a day in the future is held at now.
+- An account deleted since the game stays as the name the phone had for it.
+
+**Who reads it:** the people who played, nobody else, and a stranger gets the same 404 for a game and for none. Nothing of it is in the feed, a
+profile, statistics, records, the rating, a recap, an e-mail, the search or the API (`PuzzleChessReadersCoverageTest` lists the readers). A private
+player and somebody the reader blocked have no name and no id there; oneself is always there by name. A secret puzzle is asked per reader.
+
+**Who goes:** whoever kept a game deletes it for everybody; the others leave it ("Remove from my games") and stay as a name, a private player without
+one. A deleted account does the same. Without anybody who has an account the game goes. A merged puzzle takes its games along, the revert brings them back.
+A name is found and deleted for good through the internal API (`internal-api.md` "A person's name"); it cannot be hidden there, only its people read it.
+
+**"Add the puzzle to our solved ones"** (`AddChessPuzzleToSolved`) makes one result without a time for everybody who played, by whoever taps first,
+through the add form's own `AddPuzzleTracking`. Once per game; the result deleted, again. Typed names lose a comma and a "#" at the start on this way,
+there they would mean two people and an account. Not for a game with nobody else to write down: a pair's result needs a second person. Not while the
+puzzle is a secret (again), without saying why. Two typed
+names that are the same fall together there, as in the form.
+
+**In the player's own download** the games are a list after the results (`data-export.md` "Puzzle chess"). Our own
+`.xlsx` brought back into the data import: their sheet is known and left out (`KnownExportLayout`), it would pass for puzzles they own.

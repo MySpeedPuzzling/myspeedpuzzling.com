@@ -12,7 +12,7 @@ paths:
 
 # Puzzle chess
 
-`docs/features/puzzle-chess.md` has it all. Part 1 (one phone) is built, behind `PUZZLE_CHESS`; the server keeps nothing.
+`docs/features/puzzle-chess.md` has it all. Behind `PUZZLE_CHESS`: part 1 (one phone), and of part 2 the server's side (no page uses it yet).
 
 - A game is **a list of entries that only grows** (`assets/puzzle_chess/game.js`), also "take back". Everything shown is worked out from it,
   never stored beside it. Times are sums of `tookMs`, never differences of moments. Another format = another `v`.
@@ -25,3 +25,7 @@ paths:
   Signed out, a game an account started on this phone stays open on purpose: a session that ends must not take the game away.
 - Without a signal (website): the service worker's copy `puzzle_chess_copy` holds nothing of a person and is there only while the switch is
   `everybody`. What the page needs goes into `_page.html.twig`; its script has no lazy file (`PuzzleChessCopyTest`).
+- **The rules stand twice** (`game.js`, `PuzzleChessStanding`): a change goes into both and into `tests/puzzle-chess-games.json`, which both tests read.
+- `POST /api/puzzle-chess`: the same game again = the same answer, anything else under a known id = 409 without a word, 422 = never as it is.
+- A kept game is for who played it: nothing of it anywhere else (`PuzzleChessReadersCoverageTest`). A private or blocked person has no name and no id.
+- `AddPuzzleTracking` reads "," as two people and "#" as an account: typed names go through `AddChessPuzzleToSolvedHandler::othersAsInputs()`.

@@ -36,6 +36,9 @@ readonly final class RegistrationRound
         public array $divisions,
         // What the name says when we made it ourselves (RoundNames)
         public null|GeneratedRoundName $generatedName = null,
+        // One person registers the whole pair or team, which takes so many places of the event - $capacity, $taken and $waiting
+        // are pairs or teams then. Null = people
+        public null|int $teamPlaces = null,
     ) {
     }
 

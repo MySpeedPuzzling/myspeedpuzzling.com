@@ -38,6 +38,11 @@ use SpeedPuzzling\Web\Message\TakeEntryOutOfRound;
 use SpeedPuzzling\Web\Message\UndoParticipantCheckIn;
 use SpeedPuzzling\Web\Message\UnmarkParticipantPaid;
 use SpeedPuzzling\Web\Message\UpdateOnlineVenue;
+use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
+use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Query\GetEventAttendance;
+use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
+use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportPlanner;
@@ -45,6 +50,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\RoundRegistration\SequencePerson;
+use SpeedPuzzling\Web\Tests\RoundRegistration\SequenceRecord;
 use SpeedPuzzling\Web\Tests\RoundRegistration\SequenceStep;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
@@ -67,7 +73,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 /**
  * Orders of steps nobody thought of: the real messages in fixed-seed sequences on one event, and after every step the
  * promises of docs/features/competitions-management/registration.md "What always holds". A failure prints the sequence.
- * More of them than CI plays: ROUND_REGISTRATION_SEEDS=1-300.
+ * More of them than CI plays: ROUND_REGISTRATION_SEEDS=1-300. To compare two versions of the code: SequenceRecord.
  */
 final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
 {
@@ -122,6 +128,7 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
         $this->setTheScene();
         $this->switchTo($this->number(0, 1) === 1);
         $before = $this->people();
+        $record = SequenceRecord::asked(($takesGuests ? 'guests-' : 'seed-') . $seed);
 
         for ($i = 0; $i < self::STEPS; $i++) {
             // The container's own clock (config/services_test.php), new with every kernel
@@ -137,6 +144,7 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
             $refused = $this->play($step->message);
             $this->story[] = $step->said . ($refused !== null ? ' - refused: ' . $refused : '');
             $after = $this->people();
+            $this->record($record, $after, $mails);
 
             if ($refused !== null) {
                 self::assertEquals($before, $after, $this->tell('A refused step changed something'));
@@ -150,6 +158,38 @@ final class RoundRegistrationSequencesTest extends RoundRegistrationTestCase
             $this->checkMails($after, $mails);
             $this->checkAddresses();
             $before = $after;
+        }
+
+        $record?->write();
+    }
+
+    /**
+     * What was done, what the database holds, what the pages read of it, and what was sent
+     *
+     * @param array<string, SequencePerson> $people
+     */
+    private function record(null|SequenceRecord $record, array $people, int $mailsBefore): void
+    {
+        if ($record === null) {
+            return;
+        }
+
+        $container = self::getContainer();
+        $record->add('STEP', array_last($this->story));
+        $record->add('people', $people);
+        $record->add('rounds', $container->get(GetRegistrationRounds::class)->ofCompetition(self::EVENT));
+        $record->add('event', $container->get(CountCompetitionRegistrations::class)->of(self::EVENT));
+        $record->add('registrations', $container->get(GetRoundRegistrations::class)->ofCompetition(self::EVENT));
+        $record->add('sheet', $container->get(GetParticipantsSheetState::class)->forCompetition(self::EVENT, null));
+
+        $event = $container->get(GetCompetitionEvents::class)->byId(self::EVENT);
+
+        foreach ([...self::PLAYERS, 'a visitor' => null] as $name => $playerId) {
+            $record->add('page of ' . $name, $container->get(GetEventAttendance::class)->forEvent($event, $playerId, true, withClaimMatch: true));
+        }
+
+        foreach (array_slice(self::getMailerMessages(), $mailsBefore) as $mail) {
+            $record->add('mail', $mail instanceof TemplatedEmail ? [$mail->getTo()[0]->getAddress(), $mail->getSubject(), $mail->getHtmlTemplate(), $mail->getHtmlBody()] : $mail->toString());
         }
     }
 

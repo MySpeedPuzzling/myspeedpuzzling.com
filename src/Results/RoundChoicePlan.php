@@ -28,7 +28,14 @@ readonly final class RoundChoicePlan
         public int $waitsCount = 0,
         // Rounds they had before stay theirs beside the added ones - over or ahead, a place or a wait
         public bool $keepsOthers = false,
+        /** @var list<string> of the cancelled ones: they give the whole pair or team back */
+        public array $wholeTeamRoundIds = [],
     ) {
+    }
+
+    public function isOfWholeTeam(string $roundId): bool
+    {
+        return in_array($roundId, $this->wholeTeamRoundIds, true);
     }
 
     public function leavesNothing(): bool

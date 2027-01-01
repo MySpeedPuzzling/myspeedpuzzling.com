@@ -91,6 +91,7 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
         'competition_round_registration' => self::HAPPENED,
         'competition_round_spotlight' => self::HAPPENED,
         'competition_team' => self::HAPPENED,
+        'competition_team_registration' => self::HAPPENED,
         'competition_time_proposal' => self::HAPPENED,
         // What each of its people was last told of its time, place and their table
         'event_as_told' => self::HAPPENED,
@@ -144,7 +145,7 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
         'competition_round' => [
             'name', 'minutes_limit', 'badge_background_color', 'badge_text_color', 'category', 'slug', 'timezone', 'table_numbers_off',
             'reveal_delay_minutes', 'team_size', 'start_time_known', 'stopwatch_reveal_delay_minutes', 'day_known', 'table_labels',
-            'unboxed', 'registration_capacity', 'registration_left_out', 'generated_name',
+            'unboxed', 'registration_capacity', 'registration_left_out', 'registers_whole_teams', 'generated_name',
         ],
         'competition_standing' => [
             'category', 'name', 'slug', 'position', 'mode', 'unfinished_penalty_seconds_per_piece', 'order_rule', 'missing_rule',
@@ -250,7 +251,7 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
             'name' => 'Teams', 'minutes_limit' => 77, 'badge_background_color' => '#112233', 'badge_text_color' => '#445566', 'category' => 'team',
             'slug' => 'teams-one', 'timezone' => 'Pacific/Fiji', 'table_numbers_off' => true, 'reveal_delay_minutes' => 7, 'team_size' => 5,
             'start_time_known' => false, 'stopwatch_reveal_delay_minutes' => 3, 'day_known' => false, 'table_labels' => '["A1", "A2"]',
-            'unboxed' => true, 'registration_capacity' => 12, 'registration_left_out' => true,
+            'unboxed' => true, 'registration_capacity' => 12, 'registration_left_out' => true, 'registers_whole_teams' => true,
             'generated_name' => '{"kind": "category", "category": "team", "numbers": [2]}',
         ],
         'competition_standing' => [

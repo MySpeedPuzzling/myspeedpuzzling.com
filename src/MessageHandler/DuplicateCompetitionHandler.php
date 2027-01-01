@@ -304,6 +304,8 @@ readonly final class DuplicateCompetitionHandler
 
         // The round's places where people choose their rounds (registration.md "Per round")
         $roundCopy->changeRegistrationPlaces($round->registrationCapacity, $round->registrationLeftOut);
+        // The number counts teams with it
+        $roundCopy->changeWholeTeams($round->registersWholeTeams);
 
         // The hall's table names (table-labels-and-plates.md) are setup like the round's settings - never who sits where
         $roundCopy->changeTableLabels($round->tableLabels());

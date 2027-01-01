@@ -30,6 +30,15 @@ readonly final class GetApprovalRows
         $going = CompetitionParticipantGoing::sql('cp');
         $entryHasResult = OfficialResultsGuard::sqlEntryHoldsOfficialData('cpr');
         $teamHasResult = OfficialResultsGuard::sqlEntryHoldsOfficialData('ct');
+        $freeTeamPlaces = TeamPlaces::sqlFree('c.id');
+        $takenInRound = TeamPlaces::sqlTakenIn('cr', <<<SQL
+(
+    SELECT COUNT(*)
+    FROM competition_participant_round cpr
+    INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
+    WHERE cpr.round_id = cr.id AND {$going}
+)
+SQL);
 
         return new ApprovalRows(
             people: $this->rows(
@@ -74,23 +83,28 @@ SQL,
             ),
             spots: $this->rows(
                 <<<SQL
-SELECT cr.id, cr.registration_capacity AS capacity, (
-    SELECT COUNT(*)
-    FROM competition_participant_round cpr
-    INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
-    WHERE cpr.round_id = cr.id AND {$going}
-) AS taken
+SELECT cr.id, cr.registration_capacity AS capacity, {$takenInRound} AS taken
 FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
 WHERE cr.competition_id = :competitionId AND c.registration_managed AND c.registration_by_round
 UNION ALL
 SELECT c.id, c.capacity AS capacity, (
     SELECT COUNT(*) FROM competition_participant cp WHERE cp.competition_id = c.id AND {$going}
-) AS taken
+) + {$freeTeamPlaces} AS taken
 FROM competition c
 WHERE c.id = :competitionId AND c.registration_managed
 SQL,
                 ['competitionId' => $competitionId],
+            ),
+            teams: $this->rows(
+                <<<SQL
+SELECT ctr.id, ctr.captain_id, ctr.team_id, ctr.paid_at
+FROM competition_team_registration ctr
+WHERE ctr.captain_id IN (:participantIds)
+    OR ctr.team_id IN (SELECT theirs.team_id FROM competition_participant_round theirs WHERE theirs.participant_id IN (:participantIds))
+SQL,
+                ['participantIds' => $participantIds],
+                $types,
             ),
         );
     }

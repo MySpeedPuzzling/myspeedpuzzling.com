@@ -120,7 +120,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   behind the row for who is late. [stopwatch.md](../../features/stopwatch.md#own-pace)
 - **The invitation stands first on the shelf** (ours, 1 January), before the own stopwatches: somebody waits for the answer, and the row is
   gone once it is given. No heading of its own: the sentence says whose stopwatch it is, and it is never cut. Turned down: an own
-  running stopwatch before it.
+  running stopwatch before it. Under 360 px its "Open" is the arrow alone: beside the word the German sentence stood in five lines, and the
+  whole row is the link. The other rows have short names and keep the word.
 - **Its switch is in Privacy, "Who can contact you"** (ours): what others may do is there, what reaches the phone is in Notifications. It says
   "notification", because the switch above it is about messages. [stopwatch.md](../../features/stopwatch.md#the-invitation)
 

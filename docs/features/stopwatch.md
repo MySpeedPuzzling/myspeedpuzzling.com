@@ -325,7 +325,8 @@ push and on the shelf of their own stopwatch page. All three lead to the page wi
   stopwatch, reads the person again and only then asks every rule, so two tries of the job are one line and one push. It locks the stopwatch
   before the person, in the order of "Back to 0:00", or the two could wait for each other.
 - **Silent, and the owner never learns why:** a block either way, the switch below, an audience of `STOPWATCH_TOGETHER` the receiver is not in, a
-  limit. Nothing on the owner's pages differs (`StopwatchInvitationPagesTest`).
+  limit. Each leaves the same rows behind, an empty `invited_at` and no notification
+  (`StopwatchInvitationTest`), and nothing on the owner's pages differs (`StopwatchInvitationPagesTest`, with the switch and with a block).
 - **The switch** "Others can start a stopwatch with me" (`player.allow_stopwatch_invitations`, on by default) is in Settings → Privacy → "Who can
   contact you", not with the notifications: it is about what others may do. It rules the message, not the list, and says so. A page that was open
   before the switch came cannot turn it off (`changed[]`). The phone alone: the kind "Puzzling together" of the phone notifications.

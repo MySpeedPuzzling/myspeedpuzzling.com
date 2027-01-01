@@ -70,11 +70,14 @@ final class StopwatchInvitationPagesTest extends WebTestCase
         $silent = [
             'told' => null,
             'switched off' => 'UPDATE player SET allow_stopwatch_invitations = false WHERE id = :eva AND :owner <> :eva',
+            // Alone: with the switch still off it would prove nothing
             'blocked' => "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES ('018d0000-0000-0000-0000-00000000f001', :eva, :owner, '2026-01-01', 'self')",
         ];
         $seen = [];
 
         foreach ($silent as $case => $statement) {
+            $this->database()->executeStatement('UPDATE player SET allow_stopwatch_invitations = true WHERE id = ?', [self::EVA]);
+
             if ($statement !== null) {
                 $this->database()->executeStatement($statement, ['eva' => self::EVA, 'owner' => self::OWNER]);
             }

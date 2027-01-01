@@ -52,6 +52,36 @@ final class EventDayHintScriptTest extends TestCase
         self::assertNull($plain['text']);
     }
 
+    /**
+     * The real flatpickr. Over New Year its month list is rebuilt, which the device's own picker on a phone does not have: "Use"
+     * threw there and the result kept the wrong day (January 2027)
+     */
+    public function testUseSetsTheDayInAnotherYearToo(): void
+    {
+        ['realPicker' => $real] = $this->scenarios(['realPicker']);
+        self::assertCount(8, $real);
+
+        foreach (array_keys($real) as $case) {
+            $used = self::part($real, (string) $case);
+            $refused = str_contains((string) $case, 'refused');
+            $phone = str_starts_with((string) $case, 'phone');
+
+            self::assertSame([], $used['thrown'], (string) $case);
+            self::assertSame($refused ? '01.01.2027' : '24.10.2026', $used['date'], (string) $case);
+            self::assertSame(match (true) {
+                $phone => $refused ? '2027-01-01' : '2026-10-24',
+                default => $refused ? '1 Jan 2027' : '24 Oct 2026',
+            }, $used['shown'], $case . ': what the player sees');
+            self::assertSame($phone ? null : ($refused ? 'January 2027' : 'October 2026'), $used['calendar'], $case . ': the month the calendar opens on');
+            self::assertSame($phone ? null : true, $used['clearable'], $case . ': our × stands by a day');
+            self::assertSame(['change' => 1, 'input' => 1], $used['fired'], $case . ': the other checks hear it once');
+            // The refused day is the day asked about already
+            self::assertSame($refused ? 1 : 2, $used['calls'], (string) $case);
+            self::assertNull($used['text'], $case . ': the question does not come back');
+            self::assertSame(0, $used['submits'], (string) $case);
+        }
+    }
+
     public function testKeepMyDateHidesItForThisEventPuzzleAndDay(): void
     {
         ['keep' => $keep] = $this->scenarios(['keep']);

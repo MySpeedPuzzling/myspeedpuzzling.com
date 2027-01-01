@@ -58,7 +58,8 @@ readonly final class RegistrationQuestion
     }
 
     /**
-     * Its rounds as they count: a pair round the organiser made a solo one since has no pairs to ask about
+     * Its rounds as they count: a pair round the organiser made a solo one since has no pairs to ask about, and where one person
+     * registers the whole pair or team they say who it is anyway
      *
      * @param list<RegistrationQuestionRound> $rounds
      *
@@ -68,7 +69,7 @@ readonly final class RegistrationQuestion
     {
         return array_values(array_filter(
             $rounds,
-            static fn (RegistrationQuestionRound $round): bool => $kind !== RegistrationQuestionKind::PairOrTeam || $round->category !== RoundCategory::Solo,
+            static fn (RegistrationQuestionRound $round): bool => $kind !== RegistrationQuestionKind::PairOrTeam || ($round->category !== RoundCategory::Solo && $round->registersWholeTeams === false),
         ));
     }
 

@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
 use SpeedPuzzling\Web\Exceptions\OfficialResultsProtected;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
 use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\FormData\EventWizardRoundStartFormData;
 use SpeedPuzzling\Web\FormData\EventWizardRoundStartsFormData;
 use SpeedPuzzling\Web\FormData\EventWizardScheduleFormData;
@@ -671,7 +672,7 @@ final class EventWizardStructureController extends AbstractController
             return $this->translator->trans($protected->translationKey());
         }
 
-        $online = EventWizardRefusal::find($failure, OnlineTimingInUse::class);
+        $online = EventWizardRefusal::find($failure, OnlineTimingInUse::class) ?? EventWizardRefusal::find($failure, WholeTeamsRegistered::class);
         if ($online !== null) {
             return $this->translator->trans($online->translationKey(), $online->translationParameters());
         }

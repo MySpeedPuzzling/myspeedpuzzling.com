@@ -41,18 +41,22 @@ import { IN, OUT, TEAM_SIZE_MAX, TEAM_SIZE_MIN, cleanName, cleanTeamName, hasOff
 import { newClientId } from '../../official_results_api.js';
 import { answerWish, onWishMouseDown, wishesHtml } from '../round/team_wishes.js';
 import { namelessTeam } from '../registration_answers.js';
+import { freePlaces, isWholeTeamRound, wholeTeam } from '../whole_teams.js';
 import { openTogether, togetherHtml } from '../round/put_together_window.js';
 import {
     feedback,
     flagHtml,
     focusKey,
     focusTool,
+    isAnybodyRegistered,
     keepOrder,
+    keeperOf,
     matchPreview,
     memberSlots,
     newPersonLine,
     nameCollator,
     pageStorage,
+    paidBadgeHtml,
     personOptions,
     previewResults,
     qualifiedCount,
@@ -544,6 +548,12 @@ export class TeamRoundView {
             autoHighlight: 'exact',
             className: 'sheet-col-member sheet-col-extra',
         });
+
+        // One person registers the whole pair or team: who looks after it, and that it is paid
+        if (isWholeTeamRound(round)) {
+            columns.push({ key: 'keeper', label: this.t('whole_col'), kind: 'readonly', width: 230, className: 'sheet-col-keeper' });
+        }
+
         columns.push({ key: 'size', label: this.t('col_size'), kind: 'readonly', width: 155, className: 'sheet-col-size' });
         // A round that uses divisions (shared-puzzles-and-divisions.md §3.4): the pair's/team's - every other round's
         // columns stay
@@ -755,10 +765,14 @@ export class TeamRoundView {
             const personId = this.slotsOf(team.id)[this.memberIndex(col)] ?? null;
 
             if (personId === null) {
-                return { text: '', copy: '', className: 'sheet-col-member' };
+                return this.freeCell(team.id, this.memberIndex(col));
             }
 
             return this.memberCell(personId);
+        }
+
+        if (col === 'keeper') {
+            return this.keeperCell(team.id);
         }
 
         if (col === 'size') {
@@ -830,6 +844,24 @@ export class TeamRoundView {
             copy: person?.name ?? '',
             marker: this.context.markerFor(`place:${personId}:${this.roundId}`),
             className: 'sheet-col-member',
+        };
+    }
+
+    /** An empty member cell - of a pair or team registered as a whole with a quiet word that the place is theirs */
+    freeCell(teamId, index) {
+        const empty = { text: '', copy: '', className: 'sheet-col-member' };
+
+        return index < (wholeTeam(this.model, teamId)?.places ?? 0) ? { ...empty, html: `<span class="sheet-muted">${escapeHtml(this.t('whole_free_cell'))}</span>` } : empty;
+    }
+
+    keeperCell(teamId) {
+        const { text, paid } = keeperOf(this.model, teamId, this.texts);
+
+        return {
+            text: [text, paid].filter(Boolean).join(' · '),
+            html: `${escapeHtml(text)}${paid ? ` ${paidBadgeHtml(paid)}` : ''}`,
+            readonly: true,
+            className: 'sheet-col-keeper',
         };
     }
 
@@ -1629,6 +1661,7 @@ export class TeamRoundView {
         const problems = this.model.problems(this.roundId);
         const teams = this.model.teamsOf(this.roundId).length;
         const people = this.model.peopleIn(this.roundId).length;
+        const free = freePlaces(this.model, this.roundId);
         // An active filter stays - with "Show all" - while it matches nothing (D-M2: never a trap without a way out)
         const filters = [
             ['incomplete', problems.incomplete, this.tc(this.duo() ? 'filter_incomplete_pair' : 'filter_incomplete_team', problems.incomplete), true],
@@ -1639,17 +1672,18 @@ export class TeamRoundView {
         const filterHtml = filters.map(([key, , text, warn]) => `<button type="button" class="btn btn-sm sheet-round-filter${this.filter === key ? ' active' : ''}" data-filter="${key}" aria-pressed="${this.filter === key ? 'true' : 'false'}">${warn ? '<i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ' : ''}${escapeHtml(text)}</button>`).join('');
         const clearFilter = this.filter !== null ? `<button type="button" class="link-button link-button--quiet ms-2" data-filter="">${escapeHtml(this.t('filter_clear'))}</button>` : '';
         const sizeMarker = this.context.markerFor(`round:${this.roundId}:teamSize`);
+        const sizeStays = isAnybodyRegistered(this.model, round);
         const teamSize = round.category === 'team' ? `<label class="sheet-round-size">${escapeHtml(this.t('team_size_label'))}
-                <select class="form-select form-select-sm" data-team-size aria-describedby="sheet-team-size-hint-${escapeHtml(this.roundId)}">
+                <select class="form-select form-select-sm" data-team-size aria-describedby="sheet-team-size-hint-${escapeHtml(this.roundId)}"${sizeStays ? ' disabled' : ''}>
                     <option value=""${round.teamSize === null ? ' selected' : ''}>${escapeHtml(this.t('team_size_not_set'))}</option>
                     ${Array.from({ length: TEAM_SIZE_MAX - TEAM_SIZE_MIN + 1 }, (_, index) => index + TEAM_SIZE_MIN).map((size) => `<option value="${size}"${round.teamSize === size ? ' selected' : ''}>${size}</option>`).join('')}
-                </select></label><span class="sheet-round-hint small" id="sheet-team-size-hint-${escapeHtml(this.roundId)}">${escapeHtml(round.teamSize === null ? this.t('team_size_guess', { size: this.model.usualTeamSize(this.roundId) }) : '')}</span>${markerHtml(sizeMarker)}` : '';
+                </select></label><span class="sheet-round-hint small" id="sheet-team-size-hint-${escapeHtml(this.roundId)}">${escapeHtml(sizeStays ? this.t('whole_size_stays') : round.teamSize === null ? this.t('team_size_guess', { size: this.model.usualTeamSize(this.roundId) }) : '')}</span>${markerHtml(sizeMarker)}` : '';
         const links = this.linksHtml(round);
         const qualified = qualifiedCount(this.entries());
         const html = `<div class="sheet-round-summary">
                 <span class="sheet-round-swatch" style="background-color:${escapeHtml(safeColor(round.color))}" aria-hidden="true"></span>
                 <strong>${escapeHtml(round.name)}</strong>
-                <span>${escapeHtml(this.core.tc(this.duo() ? 'tab_count_pairs' : 'tab_count_teams', teams))} · ${escapeHtml(this.core.tc('tab_count_people', people))}${qualified > 0 ? ` · ${escapeHtml(this.tc('qualified_count', qualified))}` : ''}</span>
+                <span>${escapeHtml(this.core.tc(this.duo() ? 'tab_count_pairs' : 'tab_count_teams', teams))} · ${escapeHtml(this.core.tc('tab_count_people', people))}${free > 0 ? ` · ${escapeHtml(this.tc('whole_free', free))}` : ''}${qualified > 0 ? ` · ${escapeHtml(this.tc('qualified_count', qualified))}` : ''}</span>
             </div>
             ${filterHtml || clearFilter ? `<div class="sheet-round-filters" role="group" aria-label="${escapeHtml(this.t('filters_label'))}">${filterHtml}${clearFilter}</div>` : ''}
             ${teamSize ? `<div class="sheet-round-size-wrap">${teamSize}</div>` : ''}

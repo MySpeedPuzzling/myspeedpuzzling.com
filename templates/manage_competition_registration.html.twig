@@ -52,6 +52,8 @@
                 {% if counts.spotsTaken > 0 %}
                     {{ include('organizer/_form_fact.html.twig', {words: 'competition_registration.settings.going_count_warning'|trans({'%count%': counts.spotsTaken}), attributes: {class: ['mng-switched-on'], 'data-registration-going-count': counts.spotsTaken}}, with_context: false) }}
                 {% endif %}
+            {% elseif competition.registrationByRound and rounds|filter(round => round.registersWholeTeams and round.isSomebodyIn) is not empty %}
+                {{ include('organizer/_form_fact.html.twig', {words: 'whole_team.settings.registered.not_by_round'|trans({'%rounds%': rounds|filter(round => round.registersWholeTeams and round.isSomebodyIn)|map(round => round.name)|join(', ')}), attributes: {class: ['mng-switched-off'], 'data-whole-teams-registered': ''}}, with_context: false) }}
             {% elseif waits > 0 %}
                 {{ include('organizer/_form_fact.html.twig', {words: 'round_registration.settings.registration_off_warning'|trans({'%count%': waits}), attributes: {class: ['mng-switched-off'], 'data-registration-round-waits': waits}}, with_context: false) }}
             {% elseif counts.waitlisted > 0 %}

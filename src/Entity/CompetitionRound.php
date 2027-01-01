@@ -36,6 +36,7 @@ use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\TableLabels;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
+use SpeedPuzzling\Web\Value\WholeTeamPlaces;
 
 #[Entity]
 #[UniqueConstraint(name: 'competition_round_slug_unique', columns: ['competition_id', 'slug'])]
@@ -293,6 +294,20 @@ class CompetitionRound implements EntityWithEvents
         }
 
         $this->registersWholeTeams = $registersWholeTeams;
+    }
+
+    /**
+     * Its pairs or teams lost their size, or the event is online now: people register for themselves, and the number of places
+     * counts them again
+     *
+     * @param int $teamSize the size its places were counted in
+     */
+    public function stopRegisteringWholeTeams(int $teamSize): void
+    {
+        if ($this->registersWholeTeams) {
+            $this->registersWholeTeams = false;
+            $this->registrationCapacity = WholeTeamPlaces::inPeople($this->registrationCapacity, $teamSize);
+        }
     }
 
     /** Whether somebody may still take or give back a place by themselves (RoundStartWindow) */

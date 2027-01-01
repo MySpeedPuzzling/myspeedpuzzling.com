@@ -16,6 +16,8 @@ readonly final class RegistrationQuestionRound
         public RoundCategory $category,
         // Null: nobody said how many a team has, or it has none
         public null|int $expectedTeamSize,
+        // One person registers the whole pair or team there (registration.md), so who plays with whom is asked already
+        public bool $registersWholeTeams = false,
     ) {
     }
 

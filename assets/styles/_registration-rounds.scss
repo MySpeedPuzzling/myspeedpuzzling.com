@@ -168,6 +168,13 @@
     color: $text-soft;
 }
 
+// Who is in a registered pair or team, under its name
+.rr-team-people {
+    margin: 0;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+}
+
 .rr-state {
     display: flex;
     flex: none;
@@ -394,6 +401,60 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
+// "One person registers the whole team" stands right under "Can be chosen": one tick under the other, its words under those.
+// Its help never decides how wide the columns are
+.rr-setting-team {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    min-width: 0;
+
+    > .field-choice {
+        margin-bottom: 0;
+    }
+}
+
+.rr-setting-said {
+    margin: .25rem 0 .5rem;
+    // Under the words of its tick
+    padding-left: calc(24px + .75rem);
+    font-size: .875rem;
+    color: $text;
+
+    &:empty {
+        margin: 0;
+    }
+}
+
+// An event in person: where there is little room (the narrowest phones, large letters) the number has a line of its own, with
+// what it counts. "Spots", "pairs" and "teams" take the same room, so that the numbers stand under each other.
+// The whole card is the container, never the list itself: Chromium loses the list when "Same number" above it goes away
+.rr-choice--roomy {
+    @include container-with-menus(rr-rounds);
+}
+
+.rr-setting--roomy {
+    > .rr-setting-places > [aria-hidden] {
+        display: inline;
+        min-width: 2.75rem;
+    }
+
+    @include large-letters(18.3rem, rr-rounds, $screen: 22.4rem) {
+        > .rr-setting-offered {
+            grid-column: 1 / -1;
+        }
+
+        > .rr-setting-places {
+            grid-row: 3;
+            grid-column: 1 / -1;
+            justify-content: flex-start;
+        }
+
+        > .rr-setting-team {
+            grid-row: 4;
+        }
+    }
+}
+
 .rr-setting-months {
     margin-top: .75rem;
     border-top: 1px solid $line;
@@ -418,6 +479,13 @@ html.native-keyboard-up .rr-bar-ground::before {
         grid-column: 4;
     }
 
+    .rr-setting-team {
+        grid-row: 2;
+        grid-column: 3 / -1;
+        width: 0;
+        min-width: 100%;
+    }
+
     .rr-setting > .rr-main {
         grid-column: 2;
     }
@@ -430,8 +498,55 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
+// Large letters on a phone: the month's count, and larger still a round's words, go under what they stood beside. 15.7rem is less
+// than the card has on a phone of 320 px at normal letters
+.rr-choice--roomy {
+    .rr-setting-months > .fold > .fold-line {
+        @include large-letters(15.7rem, rr-rounds, $screen: 19.8rem) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            row-gap: 0;
+
+            .fold-count {
+                grid-row: 2;
+                grid-column: 1 / -1;
+            }
+        }
+    }
+
+    .rr-setting > * {
+        @include large-letters(10rem, rr-rounds, $screen: 14.1rem) {
+            grid-row: auto;
+            grid-column: 1 / -1;
+        }
+    }
+
+    .rr-setting > .mng-day {
+        @include large-letters(10rem, rr-rounds, $screen: 14.1rem) {
+            justify-self: start;
+        }
+    }
+
+    .rr-same {
+        @include large-letters(15.7rem, rr-rounds, $screen: 19.8rem) {
+            > .field {
+                width: 100%;
+            }
+
+            .field-label {
+                flex-wrap: wrap;
+                white-space: normal;
+            }
+        }
+    }
+}
+
 .rr-setting:has(.rr-setting-offered input:not(:checked)) .rr-setting-places {
     visibility: hidden;
+}
+
+.rr-setting:has(.rr-setting-offered input:not(:checked)) .rr-setting-team {
+    display: none;
 }
 
 .rr-same {
@@ -615,10 +730,19 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
+.gr-team {
+    margin-top: 1rem;
+}
+
 // The same in the form without an account, where the rounds have a box of their own
 @media (max-width: 767.98px) {
     .gr-rounds .rr-months:last-child {
         margin-bottom: calc(-1.25rem - 1px);
+    }
+
+    // The card of the pair or team stands below the list's line, not over it
+    .gr-team {
+        margin-top: calc(2.25rem + 1px);
     }
 }
 

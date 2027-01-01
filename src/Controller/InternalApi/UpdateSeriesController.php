@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\PublishCompetitionSeries;
 use SpeedPuzzling\Web\Message\UnpublishCompetitionSeries;
 use SpeedPuzzling\Web\Query\GetAdminOrganizations;
 use SpeedPuzzling\Web\Query\GetAdminSeries;
+use SpeedPuzzling\Web\Query\GetSeriesEditionIds;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -48,6 +49,7 @@ final class UpdateSeriesController extends AbstractController
         private readonly PlayerRepository $playerRepository,
         #[Autowire(env: 'INTERNAL_API_REVIEWER_PLAYER_ID')]
         private readonly string $reviewerPlayerId,
+        private readonly GetSeriesEditionIds $getSeriesEditionIds,
     ) {
     }
 
@@ -122,6 +124,7 @@ final class UpdateSeriesController extends AbstractController
                 eligibility: $data->eligibility,
                 schedule: $data->schedule,
                 eventTypes: EventTypes::of($data->eventTypes),
+                editionsGoingOnline: $data->isOnline === true ? $this->getSeriesEditionIds->ofInPerson($series->id->toString()) : [],
                 slug: $slug !== $series->slug ? $slug : null,
             ));
         }

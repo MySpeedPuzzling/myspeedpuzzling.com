@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use League\Flysystem\Filesystem;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionSlugTaken;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\EventDateShift;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -30,6 +32,7 @@ readonly final class EditCompetitionHandler
         private CompetitionSlugGenerator $slugGenerator,
         private GetRoundsUsingOnlineTiming $getRoundsUsingOnlineTiming,
         private EventDateShift $eventDateShift,
+        private WholeTeamRounds $wholeTeamRounds,
     ) {
     }
 
@@ -37,6 +40,7 @@ readonly final class EditCompetitionHandler
      * @throws CompetitionSlugTaken
      * @throws InvalidCompetitionSlug
      * @throws OnlineTimingInUse a one-time event with a round using online timing changed to in person
+     * @throws WholeTeamsRegistered a one-time event with a pair or team registered as a whole changed to online
      */
     public function __invoke(EditCompetition $message): void
     {
@@ -65,6 +69,10 @@ readonly final class EditCompetitionHandler
             }
 
             $slug = $message->slug;
+        }
+
+        if ($competition->series === null && $competition->isOnline === false && $message->isOnline) {
+            $this->wholeTeamRounds->endAt([$competition]);
         }
 
         // "Use the series' logo instead": only the column - the stored-files clean-up decides about the file

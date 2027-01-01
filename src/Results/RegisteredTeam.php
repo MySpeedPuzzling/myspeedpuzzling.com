@@ -25,6 +25,8 @@ readonly final class RegisteredTeam
         public array $payments,
         /** @var list<string> while it waits: who else the captain wrote down */
         public array $teammates = [],
+        // ... and the name they gave it
+        public null|string $name = null,
     ) {
         $this->ownPayments = array_values(array_filter($payments, static fn (RoundPayment $payment): bool => $payment->isOfTeam));
     }

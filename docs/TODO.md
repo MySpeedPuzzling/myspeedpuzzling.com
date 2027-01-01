@@ -25,6 +25,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Before `everybody`, on the sandbox: the page without a signal on a real iPhone and Android phone (open, play, reload, play on)
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
 
+## One person registers the whole team, the organiser's side (`docs/features/competitions-management/registration.md`, 2027-01-01)
+
+- [ ] The question about a waiting team names its people with "and" before the last one, by the language ("with Mia Frost and Noa Birch")
+- [ ] After 28 February 2027: on a phone, in the form without an account, the organiser's own questions lie 5 px over the line under the
+  rounds (`templates/guest_registration/form.html.twig`). The card of a pair or team has its room already (`.gr-team`)
+- [ ] Check-in: is "Show QR" still needed once somebody is here? In German at 320 px it breaks beside "Undo"
+- [ ] Check-in with large letters: the round's name is cut in its field; in a round without the setting a name breaks beside "Undo"
+
 ## Reminders of rounds and events (`docs/features/event-reminders.md`, 2026-12-30)
 
 - [ ] After 28 February 2027: online events are reminded of by themselves from 1 March (`GetDueEventReminders::ONLINE_EVENTS_FROM`).
@@ -3342,9 +3350,9 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 
 - [x] Whether the organisers get a line in the bell or an e-mail when somebody is asked for on a free place ("Add"): neither, the number stands on the event's Overview and on the round's tab
 - [x] "Put together" for pairs and teams from the names people gave
-- [x] One person registers the whole pair or team: the data, the rules, the counts, the payment of the team (no page offers the setting yet)
+- [x] One person registers the whole pair or team: the data, the rules, the counts, the payment of the team
 - [x] One person registers the whole pair or team: the captain's pages (the form with and without an account, a link for each teammate, leaving, handing the team over)
-- [ ] One person registers the whole pair or team: the organiser's side (the setting, the sheet's words with the two questions - whose the team's payment is when its last person is taken out, the whole team or only its captain when a waiting one is put in -, e-mails, both APIs, the organiser guide)
+- [x] One person registers the whole pair or team: the organiser's side (the setting, the round's page, the check-in, the sheet with its questions, the export, the organiser guide)
 - [x] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
 - [x] In the sheet's column whom somebody wants to puzzle with is empty once they are in the pair or team of that round; on "Your registration" it may stay
 - [x] The dashed frame of "Use “Sar” as written" is hardly visible: the grey of the field's frame
@@ -3372,7 +3380,7 @@ The rest:
 - [x] Whoever is in a pair or team sees it on "Your registration" and changes its name
 - [ ] A named player gets a line in the bell with "This is not me"
 - [ ] One e-mail to people registered before a question was added, sent by the organiser
-- [ ] One person registers the whole pair or team at once (the captain), with names still to be filled in
+- [x] One person registers the whole pair or team at once (the captain), with names still to be filled in
 - [x] "Your registration" is linked at every event that manages registration
 - [ ] After 28 February 2027: also at online events that ask no questions of their own - `RegistrationPageIsLinked` goes, with its four uses (one is the bell's line about somebody who left a pair or team) and the "online" cases of `testWhereTheCardYourEventsAndTheMailLeadToThePage`
 - [x] Somebody leaves a pair or team: the others read it in the bell, and the personal link shows the pair or team

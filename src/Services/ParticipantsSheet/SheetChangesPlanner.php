@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Services\ParticipantLinking\RoundsGoingAlong;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\Plan\SheetPlan;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\Plan\SheetPlanRun;
 use SpeedPuzzling\Web\Services\RegistrationAnswersForOrganisers;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use SpeedPuzzling\Web\Value\LinkRequestStatus;
 use SpeedPuzzling\Web\Value\SheetChange;
 use SpeedPuzzling\Web\Value\SheetChangeGroup;
@@ -39,6 +40,7 @@ readonly final class SheetChangesPlanner
         private GetRoundsUnderAnotherName $getRoundsUnderAnotherName,
         private RoundsGoingAlong $roundsGoingAlong,
         private GetTeamWishes $getTeamWishes,
+        private WholeTeamRounds $wholeTeamRounds,
     ) {
     }
 
@@ -67,6 +69,7 @@ readonly final class SheetChangesPlanner
         $requestIds = [];
         $namesAnswers = false;
         $namesWishes = false;
+        $namesTeamSizes = false;
 
         foreach ($groups as $group) {
             foreach ($group->changes as $change) {
@@ -75,6 +78,7 @@ readonly final class SheetChangesPlanner
                 }
 
                 $namesWishes = $namesWishes || $change->op === SheetChangeOp::TeamWish;
+                $namesTeamSizes = $namesTeamSizes || $change->op === SheetChangeOp::TeamSize;
                 $namesAnswers = $namesAnswers || $change->op === SheetChangeOp::Answer;
 
                 if ($change->op === SheetChangeOp::Player && is_string($change->to)) {
@@ -122,6 +126,7 @@ readonly final class SheetChangesPlanner
             requests: $this->withWhatGoesAlong($competitionId, $this->requests($competitionId, array_keys($requestIds)), $playerIds),
             ownAnswers: $ownAnswers,
             waitsIn: $waitsIn,
+            roundsOfWholeTeams: $namesTeamSizes ? $this->wholeTeamRounds->lockedAt($competitionId) : [],
             askedFor: $namesWishes ? $this->getTeamWishes->atEvent($competitionId) : [],
         );
 

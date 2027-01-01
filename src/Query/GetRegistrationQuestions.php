@@ -77,7 +77,7 @@ readonly final class GetRegistrationQuestions
 SELECT q.id, q.kind, q.preset, q.label, q.help, q.is_required, q.may_stay_open, q.options, q.max_people, q.max_number, q.asks_team_name, q.asks_people,
     q.only_chosen_rounds, q.put_aside_at IS NOT NULL AS is_aside, q.created_at,
     (
-        SELECT COALESCE(json_agg(json_build_object('id', cr.id, 'name', cr.name, 'generated_name', cr.generated_name, 'category', cr.category, 'team_size', cr.team_size) ORDER BY cr.starts_at, cr.id), '[]')
+        SELECT COALESCE(json_agg(json_build_object('id', cr.id, 'name', cr.name, 'generated_name', cr.generated_name, 'category', cr.category, 'team_size', cr.team_size, 'whole_teams', cr.registers_whole_teams) ORDER BY cr.starts_at, cr.id), '[]')
         FROM competition_registration_question_round qr
         INNER JOIN competition_round cr ON cr.id = qr.round_id
         WHERE qr.question_id = q.id
@@ -115,7 +115,7 @@ SQL,
     {
         return $this->roundsWhere(
             <<<SQL
-cr.category <> 'solo' AND NOT EXISTS (
+cr.category <> 'solo' AND NOT cr.registers_whole_teams AND NOT EXISTS (
     SELECT 1
     FROM competition_registration_question_round qr
     INNER JOIN competition_registration_question q ON q.id = qr.question_id
@@ -134,7 +134,7 @@ SQL,
         /** @var string $rounds */
         $rounds = $this->database->fetchOne(
             <<<SQL
-SELECT COALESCE(json_agg(json_build_object('id', cr.id, 'name', cr.name, 'generated_name', cr.generated_name, 'category', cr.category, 'team_size', cr.team_size) ORDER BY cr.starts_at, cr.id), '[]')
+SELECT COALESCE(json_agg(json_build_object('id', cr.id, 'name', cr.name, 'generated_name', cr.generated_name, 'category', cr.category, 'team_size', cr.team_size, 'whole_teams', cr.registers_whole_teams) ORDER BY cr.starts_at, cr.id), '[]')
 FROM competition_round cr
 WHERE cr.competition_id = :competitionId AND {$condition}
 SQL,
@@ -227,7 +227,8 @@ SQL,
         /** @var list<array{id: string, label: string, aside?: bool}> $options */
         $options = json_decode($row['options'], true, flags: JSON_THROW_ON_ERROR);
         $kind = RegistrationQuestionKind::from($row['kind']);
-        $rounds = RegistrationQuestion::roundsThatCount($kind, self::rounds($row['rounds']));
+        $chosen = self::rounds($row['rounds']);
+        $rounds = RegistrationQuestion::roundsThatCount($kind, $chosen);
 
         return new RegistrationQuestionAsked(new RegistrationQuestion(
             id: $row['id'],
@@ -245,7 +246,7 @@ SQL,
             preset: $row['preset'] !== null ? RegistrationQuestionPreset::from($row['preset']) : null,
             mayStayOpen: $row['may_stay_open'],
             maxNumber: $row['max_number'],
-        ), $rounds, new DateTimeImmutable($row['created_at']));
+        ), $rounds, new DateTimeImmutable($row['created_at']), $rounds === [] && array_any($chosen, static fn (RegistrationQuestionRound $round): bool => $round->registersWholeTeams));
     }
 
     /**
@@ -253,7 +254,7 @@ SQL,
      */
     private static function rounds(string $json): array
     {
-        /** @var list<array{id: string, name: string, generated_name: null|array<mixed>, category: string, team_size: null|int}> $rounds */
+        /** @var list<array{id: string, name: string, generated_name: null|array<mixed>, category: string, team_size: null|int, whole_teams: bool}> $rounds */
         $rounds = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
 
         return array_map(static function (array $round): RegistrationQuestionRound {
@@ -265,6 +266,7 @@ SQL,
                 GeneratedRoundName::fromStored($round['generated_name']),
                 $category,
                 $category->expectedTeamSize($round['team_size']),
+                $round['whole_teams'],
             );
         }, $rounds);
     }

@@ -1,5 +1,8 @@
 ---
 paths:
+  - "templates/stopwatch_people/**"
+  - "assets/controllers/stopwatch_people_controller.js"
+  - "assets/styles/_stopwatch-people.scss"
   - "src/**/*Stopwatch*"
   - "src/Controller/Stopwatch/**"
   - "templates/stopwatch.html.twig"
@@ -30,7 +33,8 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   `StopwatchAccessTest`. A stopwatch may have no lap (`not_started`): a query never drops it, Start starts it.
 - **Running screen stays compact** (Jan): time, members' rank/milestones, one small "Which puzzle?" link. After Stop a
   quiet line, never a pop-up. **The block above the clock is always there and always 4rem** - never show, hide
-  or resize anything above the clock or its button on a tap (the button must not move under the thumb).
+  or resize anything above the clock or its button on a tap (the button must not move under the thumb). With large letters and
+  up to 328 px it is as tall as its words, the same in every state: what is hidden keeps its place (`stopwatch-header-in-lines`).
 - **Shelf**: other unsaved stopwatches with picture, title, time, last activity, round Continue / Stop (a running row
   stops at the tap, `_pauseRowAt()`), grey Delete; buttons named after their stopwatch; running first; >30 days
   under "Older". `?new=1` = a fresh stopwatch while another runs; `/puzzle-stopwatch/{id}` redirects only to a stopwatch
@@ -40,6 +44,12 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   Material dialog in the Android app (`is_android()`). Under its search "Not in the database yet? Name the stopwatch"
   closes it and opens the name field in the same tap (`nameInstead()`) - no puzzle, the save form adds one.
 - The list names/pictures a stopwatch's puzzle only when `SecretPuzzleAccess` lets the viewer see it.
+- **Together** (`STOPWATCH_TOGETHER` = admins, docs "Together"): `stopwatch_person` = who solves with the owner, read as the
+  add form reads its people (`StopwatchPeople` over `PuzzlersGrouping`, never a parser of its own); windows `StopwatchPeopleWindow`;
+  "Back to 0:00" = a new id with the same people. The list is the owner's alone; a later block takes nobody off it. A player taken
+  out keeps a hidden row: read `GetStopwatchPeople`, or say `gone_at IS NULL` (`StopwatchPeopleGoneCoverageTest`).
+  The page: Start uses the prepared id (never a new one), people = no rank and no best time, everything new only with the switch on
+  or people in the list.
 - **Precision is the first rule** (Jan): every tap reads `Date.now()` as its first statement and changes the screen
   at once; never `await` anything between a tap and the clock. All taps go through the outbox
   (`stopwatch_sync.js`: stored first, sent in order, `lap` + page-made start id make repeats no-ops, `shownTotalMs` /
@@ -47,6 +57,10 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   moment for both. Pinned by `StopwatchSyncScriptTest` - extend the harness for any change to timing or sending.
 - **Still running** (12 hours, once, 8-22 by the player's clock, never older than 30 hours): `GetForgottenStopwatches`,
   `RemindOfRunningStopwatches`, docs/features/stopwatch.md "Still running".
+- **`/s/<token>`** (`stopwatch_join`) and joining (docs "Joining"): the token is a secret, never in a message, a log or a live
+  update; the apps know the address from 1.6.0. Every refusal has the words of a code that never was; a new reason goes into
+  `GetStopwatchToJoin` and `JoinStopwatchHandler` both. Whoever changes a shared stopwatch tells the others through `StopwatchNews`
+  (ids only), after `isShared()`.
 - **The card on the apps' lock screen** (1.6.0, docs/features/mobile-apps/lock-screen.md): after every change `_tell(cause, …)` once the tap is in the
   outbox - a new way to change a stopwatch calls it too. Never wait for the app; a noted tap goes through `_doNotedTap()`. Pinned by `LiveCardScriptTest`.
 - **Other phones' cards** (push-notifications.md "Lock screen cards"): every method of `Stopwatch` that changes it records `StopwatchChanged`, a new

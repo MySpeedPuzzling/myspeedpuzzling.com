@@ -38,7 +38,7 @@
         data-stopwatch-label-sync-not-sent-value="{{ 'stopwatch.sync.not_sent'|trans }}"
         data-stopwatch-label-needs-connection-value="{{ 'stopwatch.sync.needs_connection'|trans }}"
         data-stopwatch-page-url-template-value="{{ path('stopwatch', {stopwatchId: '__STOPWATCH_ID__'}) }}"
-        data-stopwatch-fallback-title-value="{{ active_puzzle is not null ? active_puzzle.puzzleName : 'stopwatch.untitled'|trans({'%date%': (active_stopwatch is not null ? (active_stopwatch.firstStart ?? active_stopwatch.lastStart) : now())|format_date('medium')}) }}"
+        data-stopwatch-fallback-title-value="{{ active_puzzle is not null ? active_puzzle.puzzleName : 'stopwatch.untitled'|trans({'%date%': (active_stopwatch is not null ? active_stopwatch.day() : now())|format_date('medium')}) }}"
         data-stopwatch-label-paused-value="{{ 'stopwatch.status.paused'|trans }}"
         data-stopwatch-label-switch-one-value="{{ 'stopwatch.switch.title'|trans({'%title%': '%title%'}) }}"
         data-stopwatch-label-switch-many-value="{{ 'stopwatch.switch.title_many'|trans({'%count%': '%count%'}) }}"
@@ -50,6 +50,21 @@
         data-stopwatch-label-switch-pause-start-value="{{ 'stopwatch.switch.pause_start'|trans }}"
         data-stopwatch-label-switch-keep-value="{{ 'stopwatch.switch.keep'|trans }}"
         data-stopwatch-label-switch-keep-many-value="{{ 'stopwatch.switch.keep_many'|trans }}"
+        {%- if together or not is_alone %}
+
+        data-stopwatch-puzzle-before-start-value="{{ together ? 'true' : 'false' }}"
+        data-stopwatch-puzzle-url-template-value="{{ path('stopwatch_puzzle', {puzzleId: '__PUZZLE_ID__', new: 1}) }}"
+        data-stopwatch-new-url-value="{{ path('stopwatch', {new: 1}) }}"
+        data-stopwatch-last-end-value="{{ active_stopwatch is not null and active_stopwatch.lastEnd is not null ? active_stopwatch.lastEnd|date('Y-m-d\\TH:i:s.vP') : '' }}"
+        data-stopwatch-when-texts-value="{{ {
+            result: 'stopwatch.people.in_result'|trans,
+            started: 'stopwatch.people.started_at'|trans({'%time%': '%time%'}),
+            continued: 'stopwatch.people.continued_at'|trans({'%time%': '%time%'}),
+            stopped: 'stopwatch.people.stopped_at'|trans({'%time%': '%time%'}),
+            stoppedOn: 'stopwatch.people.stopped_on'|trans({'%date%': '%date%'}),
+        }|json_encode }}"
+        {%- endif %}
+
     >
         {# Toolbar row #}
         <div class="stopwatch-toolbar d-flex align-items-center justify-content-between py-2">
@@ -66,7 +81,8 @@
 
         {# The stopwatch's title (docs/features/stopwatch.md): its own name, else its puzzle's, else the day it started - a tap renames it #}
         {% set stopwatch_status = active_stopwatch is not null ? active_stopwatch.status.value : '' %}
-        {% set stopwatch_started_on = active_stopwatch is not null ? (active_stopwatch.firstStart ?? active_stopwatch.lastStart) : now() %}
+        {% set has_run = stopwatch_status not in ['', 'not_started'] %}
+        {% set stopwatch_started_on = active_stopwatch is not null ? active_stopwatch.day() : now() %}
         {% set stopwatch_title = active_stopwatch is not null and active_stopwatch.name is not null
             ? active_stopwatch.name
             : (active_puzzle is not null ? active_puzzle.puzzleName : 'stopwatch.untitled'|trans({'%date%': stopwatch_started_on|format_date('medium')})) %}
@@ -77,7 +93,7 @@
             the title the stopwatch will have (no pencil until it exists); the second line is which puzzle - a small link
             while the clock runs, a line of its own after Stop.
         #}
-        <div class="stopwatch-header d-flex align-items-center gap-3 py-2{{ active_stopwatch is null ? ' is-fresh' : '' }}" data-stopwatch-target="header">
+        <div class="stopwatch-header d-flex align-items-center gap-3 py-2{{ has_run ? '' : ' is-fresh' }}" data-stopwatch-target="header">
             {% if active_puzzle is not null %}
                 <a href="{{ path('puzzle_detail', {puzzleId: active_puzzle.puzzleId, return: app.request.uri, return_title: 'stopwatch.meta.title'|trans}) }}" class="flex-shrink-0">
                     <img class="rounded-2 stopwatch-puzzle-thumb"
@@ -88,7 +104,7 @@
             {% endif %}
             <div class="flex-grow-1 min-width-0">
                 <h2 class="stopwatch-title-heading" data-stopwatch-target="nameDisplay">
-                    <button type="button" class="stopwatch-title" data-action="stopwatch#editName"{% if active_stopwatch is null %} tabindex="-1"{% endif %}>
+                    <button type="button" class="stopwatch-title" data-action="stopwatch#editName"{% if not has_run %} tabindex="-1"{% endif %}>
                         <span class="stopwatch-title-text" data-stopwatch-target="titleText">{{ stopwatch_title }}</span>
                         {{ own_icon('edit', 'line', 'bi stopwatch-title-icon') }}
                         <span class="visually-hidden">{{ 'stopwatch.rename_suffix'|trans }}</span>
@@ -104,13 +120,13 @@
                     maxlength="100"
                     enterkeyhint="done"
                 >
-                <div class="stopwatch-subline">
+                <div class="stopwatch-subline{{ active_puzzle is null ? ' stopwatch-subline--ask' }}">
                     {% if active_puzzle is not null %}
                         {# The puzzle's words shorten, "· Change" always stays whole #}
-                        <span class="text-truncate">{% if active_stopwatch is not null and active_stopwatch.name is not null %}{{ active_puzzle.puzzleName }} &middot; {% endif %}{{ active_puzzle.manufacturerName }} &middot; {{ 'pieces_count'|trans({ '%count%': active_puzzle.piecesCount })|raw }}</span>
-                        <span class="flex-shrink-0{{ active_stopwatch is null ? ' d-none' : '' }}" data-stopwatch-target="puzzleChange">&nbsp;&middot; <button type="button" class="link-button link-button--quiet stopwatch-puzzle-change" data-action="stopwatch#openPuzzlePicker">{{ 'stopwatch.puzzle.change'|trans }}</button></span>
+                        <span class="text-truncate stopwatch-puzzle-facts">{% if active_stopwatch is not null and active_stopwatch.name is not null %}{{ active_puzzle.puzzleName }} &middot; {% endif %}{{ active_puzzle.manufacturerName }} &middot; {{ 'pieces_count'|trans({ '%count%': active_puzzle.piecesCount })|raw }}</span>
+                        <span class="flex-shrink-0{{ has_run or together ? '' : ' d-none' }}" data-stopwatch-target="puzzleChange"><span class="stopwatch-dot">&nbsp;&middot; </span><button type="button" class="link-button link-button--quiet stopwatch-puzzle-change" data-action="stopwatch#openPuzzlePicker">{{ 'stopwatch.puzzle.change'|trans }}</button></span>
                     {% else %}
-                        <button type="button" class="link-button link-button--quiet stopwatch-pick-compact{{ stopwatch_status != 'running' ? ' d-none' : '' }}" data-stopwatch-target="pickCompact" data-action="stopwatch#openPuzzlePicker">
+                        <button type="button" class="link-button link-button--quiet stopwatch-pick-compact{{ stopwatch_status == 'running' or (together and not has_run) ? '' : ' d-none' }}" data-stopwatch-target="pickCompact" data-action="stopwatch#openPuzzlePicker">
                             {{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'stopwatch.puzzle.pick_short'|trans }}
                         </button>
                         <button type="button" class="stopwatch-puzzle-ask stopwatch-hit{{ stopwatch_status != 'paused' ? ' d-none' : '' }}" data-stopwatch-target="puzzleAsk" data-action="stopwatch#openPuzzlePicker">
@@ -122,7 +138,7 @@
         </div>
 
         {# Card wraps timer + buttons #}
-        <div class="card mt-2">
+        <div class="card mt-2 stopwatch-timer-card">
             <div class="card-body text-center">
                 {# Timer display #}
                 <div class="stopwatch-timer-wrap py-3">
@@ -136,7 +152,7 @@
                 {# Action buttons - fixed height to prevent layout shift #}
                 <div class="stopwatch-actions pb-2">
                     <button type="button"
-                        class="btn btn-success btn-lg {{ active_stopwatch is not null ? 'd-none' : '' }}"
+                        class="btn btn-success btn-lg {{ has_run ? 'd-none' : '' }}"
                         data-stopwatch-target="startBtn"
                         data-action="stopwatch#start"
                     >
@@ -164,6 +180,21 @@
                         >
                             <i class="bi bi-play me-1" aria-hidden="true"></i> {{ 'stopwatch.continue'|trans }}
                         </button>
+                        {%- if not is_alone %}
+
+                        {# For several people everything but the time stays: the puzzle, the name and who is in it #}
+                        <button type="button"
+                            class="btn btn-delete stopwatch-reset-link"
+                            data-action="stopwatch#backToZero"
+                            data-stopwatch-confirm-param="{{ 'stopwatch.people.back_to_zero_confirm'|trans }}"
+                            data-turbo-confirm="{{ 'stopwatch.people.back_to_zero_confirm'|trans }}"
+                            data-native-confirm-style="destructive"
+                            data-native-confirm-button="{{ 'stopwatch.people.back_to_zero'|trans }}"
+                        >
+                            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> {{ 'stopwatch.people.back_to_zero'|trans }}
+                        </button>
+                        {%- else %}
+
                         <button type="button"
                             class="btn btn-delete stopwatch-reset-link"
                             data-action="stopwatch#reset"
@@ -176,6 +207,8 @@
                         >
                             <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> {{ 'stopwatch.reset'|trans }}
                         </button>
+                        {%- endif %}
+
                     </div>
                 </div>
 
@@ -203,7 +236,35 @@
             </div>
         </div>
 
-        {% if logged_user.profile.activeMembership %}
+        {% if together or not is_alone %}
+            {# Who solves with the player: the window behind it changes the row while it is open (stopwatch_people/people_window) #}
+            <div class="swp-under-clock" id="stopwatch-people-row" data-stopwatch-target="people">
+                {{- include('stopwatch_people/_row.html.twig', {
+                    stopwatch: active_stopwatch,
+                    people: active_stopwatch is not null ? people[active_stopwatch.stopwatchId]|default([]) : [],
+                    puzzle_id: active_puzzle is not null ? active_puzzle.puzzleId : null,
+                    timezone: logged_user.profile.timezone,
+                }, with_context = false) -}}
+            </div>
+        {% endif %}
+
+        {% if together or not is_alone or stopwatch_status == 'not_started' %}
+            <div class="swp-prepared{{ stopwatch_status == 'not_started' ? '' : ' d-none' }}" data-stopwatch-target="prepared">
+                <span>{{ 'stopwatch.people.start_any_day'|trans }}</span>
+                <button type="button" class="link-button link-button--quiet"
+                    data-action="stopwatch#reset"
+                    data-stopwatch-confirm-param="{{ 'stopwatch.people.delete_confirm'|trans }}"
+                    data-stopwatch-then-param="{{ path('stopwatch') }}"
+                    data-turbo-confirm="{{ 'stopwatch.people.delete_confirm'|trans }}"
+                    data-native-confirm-style="destructive"
+                    data-native-confirm-button="{{ 'delete'|trans }}"
+                >{{ 'delete'|trans }}</button>
+            </div>
+        {% endif %}
+
+        {% if not is_alone %}
+            {# The rank, the best time and the names to catch up with are solo times #}
+        {% elseif logged_user.profile.activeMembership %}
             {# Live rank #}
             {% if solo_times|length > 0 %}
                 <div class="text-center mt-3" style="min-height: 1.5rem;">
@@ -248,7 +309,7 @@
                     <div class="card">
                         <ul class="list-group list-group-flush">
                             {% for stopwatch in recent_stopwatches %}
-                                {{ _self.shelf_row(stopwatch, hidden_puzzle_ids) }}
+                                {{ _self.shelf_row(stopwatch, hidden_puzzle_ids, people[stopwatch.stopwatchId]|default([])) }}
                             {% endfor %}
                             {% if active_stopwatch is not null %}
                                 {# One more puzzle side by side: the list's last row #}
@@ -270,7 +331,7 @@
                         <div class="card">
                             <ul class="list-group list-group-flush">
                                 {% for stopwatch in older_stopwatches %}
-                                    {{ shelf_row(stopwatch, hidden_puzzle_ids) }}
+                                    {{ shelf_row(stopwatch, hidden_puzzle_ids, people[stopwatch.stopwatchId]|default([])) }}
                                 {% endfor %}
                             </ul>
                         </div>
@@ -316,10 +377,10 @@
                            raises the keyboard only for a focus inside the tap) #}
                         <div class="stopwatch-name-instead mt-3">
                             <span class="small text-muted">{{ 'stopwatch.puzzle.not_found'|trans }}</span>
-                            <span class="small"><button type="button" class="link-button link-button--quiet" data-action="stopwatch#nameInstead">{{ 'stopwatch.puzzle.name_instead'|trans }}</button></span>
+                            <span class="small{{ has_run or not together ? '' : ' d-none' }}" data-stopwatch-target="nameInstead"><button type="button" class="link-button link-button--quiet" data-action="stopwatch#nameInstead">{{ 'stopwatch.puzzle.name_instead'|trans }}</button></span>
                             <p class="small text-muted mt-1 mb-0">{{ 'stopwatch.puzzle.not_found_later'|trans }}</p>
                         </div>
-                        {% if active_puzzle is not null and active_stopwatch is not null %}
+                        {% if active_puzzle is not null and (together or active_stopwatch is not null) %}
                             <p class="small mt-3 mb-0"><button type="button" class="link-button link-button--quiet" data-action="stopwatch#removePuzzle">{{ 'stopwatch.puzzle.remove'|trans }}</button></p>
                         {% endif %}
                     </div>
@@ -349,19 +410,22 @@
 
 {% endblock %}
 
-{% macro shelf_row(stopwatch, hidden_puzzle_ids) %}
+{% macro shelf_row(stopwatch, hidden_puzzle_ids, people) %}
     {% set shows_puzzle = stopwatch.puzzleId is not null and hidden_puzzle_ids[stopwatch.puzzleId] is not defined %}
-    {% set row_title = stopwatch.name ?? (shows_puzzle ? stopwatch.puzzleName : 'stopwatch.untitled'|trans({'%date%': (stopwatch.firstStart ?? stopwatch.lastStart)|format_date('medium')})) %}
+    {% set row_title = stopwatch.name ?? (shows_puzzle ? stopwatch.puzzleName : 'stopwatch.untitled'|trans({'%date%': stopwatch.day()|format_date('medium')})) %}
     {% set running = stopwatch.status.value == 'running' %}
-    <li class="list-group-item stopwatch-shelf-row d-flex align-items-center gap-3 py-3 pe-2"
+    {% set prepared = stopwatch.status.value == 'not_started' %}
+    <li class="list-group-item stopwatch-shelf-row{{ people is not empty ? ' stopwatch-shelf-row--with' }} d-flex align-items-center gap-3 py-3 pe-2"
         data-stopwatch-shelf-id="{{ stopwatch.stopwatchId }}"
         data-stopwatch-shelf-title="{{ row_title }}"
         data-stopwatch-shelf-running="{{ running ? '1' : '0' }}"
+        {%- if prepared %} data-stopwatch-shelf-prepared{% endif %}
+
         data-stopwatch-shelf-lap-count="{{ stopwatch.lapCount }}"
         data-stopwatch-shelf-total-ms="{{ stopwatch.totalMilliseconds }}"
         data-stopwatch-shelf-last-start="{{ stopwatch.lastStart|date('Y-m-d\\TH:i:s.vP') }}"
     >
-        <a href="{{ path('stopwatch', {stopwatchId: stopwatch.stopwatchId}) }}" class="d-flex align-items-center gap-3 flex-grow-1 text-decoration-none text-body min-width-0">
+        <a href="{{ path('stopwatch', {stopwatchId: stopwatch.stopwatchId}) }}" class="d-flex align-items-center gap-3 flex-grow-1 text-decoration-none text-body min-width-0{{ people is not empty ? ' stretched-link' }}">
             {% if shows_puzzle %}
                 {# A puzzle without a picture: the placeholder, as in the header #}
                 <img class="rounded-2 stopwatch-puzzle-thumb" src="{{ stopwatch.puzzleImage is not null ? stopwatch.puzzleImage|thumbnail('puzzle_small') : asset('img/placeholder-puzzle.jpg') }}" alt="" loading="lazy" decoding="async">
@@ -370,14 +434,20 @@
             {% endif %}
             <span class="min-width-0 flex-grow-1">
                 <span class="stopwatch-shelf-title">{{ row_title }}</span>
-                <span class="stopwatch-other-time">{{ stopwatch.interval|puzzlingTime }}</span>
-                <span class="stopwatch-shelf-status{{ running ? ' is-running' : '' }}" data-stopwatch-shelf-status>{{ running ? 'stopwatch.status.running'|trans : stopwatch.lastActivity()|ago }}</span>
+                <span class="stopwatch-other-time{{ prepared ? ' d-none' }}">{{ stopwatch.interval|puzzlingTime }}</span>
+                <span class="stopwatch-shelf-status{{ running ? ' is-running' : '' }}" data-stopwatch-shelf-status>{{ running ? 'stopwatch.status.running'|trans : (prepared ? 'stopwatch.people.prepared'|trans : stopwatch.lastActivity()|ago) }}</span>
             </span>
         </a>
         <span class="d-flex align-items-center flex-shrink-0">
+            {%- if prepared %}
+
+            {# Never started from here: it opens with its people, and Start is there #}
+            <a href="{{ path('stopwatch', {stopwatchId: stopwatch.stopwatchId}) }}" class="stopwatch-shelf-open" data-stopwatch-shelf-open aria-label="{{ 'stopwatch.people.open_label'|trans({'%title%': row_title}) }}">{{ 'stopwatch.people.open'|trans }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+            {%- endif %}
+
             {# Both rendered: the one that fits shows, and swaps when the row is stopped or continued from this page #}
             <button type="button"
-                class="btn btn-outline-primary stopwatch-round-btn{{ running ? ' d-none' : '' }}"
+                class="btn btn-outline-primary stopwatch-round-btn{{ running or prepared ? ' d-none' : '' }}"
                 data-stopwatch-shelf-continue
                 data-action="stopwatch#continueOther"
                 data-stopwatch-stopwatch-id-param="{{ stopwatch.stopwatchId }}"
@@ -398,6 +468,8 @@
             <button type="button"
                 class="btn stopwatch-round-btn stopwatch-shelf-delete"
                 data-action="stopwatch#deleteOther"
+                {%- if prepared %} data-stopwatch-confirm-param="{{ 'stopwatch.people.delete_confirm'|trans }}"{% endif %}
+
                 data-stopwatch-stopwatch-id-param="{{ stopwatch.stopwatchId }}"
                 aria-label="{{ 'stopwatch.shelf.delete_label'|trans({'%title%': row_title}) }}"
                 title="{{ 'stopwatch.shelf.delete_label'|trans({'%title%': row_title}) }}"
@@ -405,5 +477,11 @@
                 <i class="bi bi-trash" aria-hidden="true"></i>
             </button>
         </span>
+        {%- if people is not empty %}
+
+        {# Under the title and the buttons, so the names have the row's whole width #}
+        {{ include('stopwatch_people/_with.html.twig', {people: people, class: 'stopwatch-shelf-with'}, with_context = false) }}
+        {%- endif %}
+
     </li>
 {% endmacro %}

@@ -151,8 +151,9 @@ where the server builds it, `assets/pick_row.js` where a script does (`PickRowPa
   linking a guest, lending. Face, name, under it the code and, where the server sends it, the town. A private player the viewer may not see
   has the hat and glasses, no photo, no flag, no town. In the field stays name and code on one line.
 - **A brand or an artist in a filter** is `filterOptionRow()` (`assets/filter_option_row.js`): the option brings `name`, `count` and `logo` beside
-  its `text`, the select says `kind` and what is counted (puzzles, offers). Where a page does not know the logo (somebody's solved puzzles, a
-  player's own lists) the sign of a brand stands there. A chosen brand stays plain text, in the field and in the pill.
+  its `text`, the select says `kind` and what is counted (puzzles, offers). A list that knows its brands only by name (somebody's solved puzzles,
+  a player's own lists) takes the logo from `brand_logos()`: every logo stands in the page, from about
+  500 brands with a logo on the list asks for its own brands only. A chosen brand stays plain text, in the field and in the pill.
 - `FoundRowsScriptTest` fails on a script that draws a found player by hand and on a filter that does not say its kind. Rows of their own on
   purpose: "Add somebody" of Compare (level and "added") and "who is in your pair" of the registration (buttons in the page, no list).
 - What was typed is **bold**, in every list of the site. No pink ground: that is the colour of something to tap or of trouble.
@@ -174,6 +175,10 @@ page's head with its words above it and an × beside them (`closeList()`: what w
 field is left the page is back where it was, unless somebody has scrolled or writes in another field already. From Brand the cursor
 goes on to Puzzle, and that one comes up in the same way: only for this step the focus does not scroll (`focusNextField()`), as Safari would move
 the page for it a second time and leave Puzzle too low.
+
+Safari on an iPhone: a page moved while the keyboard is still leaving has its head drawn at the top, but the head takes the taps of a strip further
+down, until the page is moved again (a tap on Brand opened Home). So once the keyboard has gone the page moves by one pixel and back
+(`settle()` in `assets/list_over_keyboard.js`): nobody sees it, nothing is put into the page, and a page that somebody has scrolled since stays where it is.
 
 - **It ends inside a row**, a third to a half of it showing, whatever the rows' height (`listHeight()` in `assets/list_end.js`). So the end of the
   list moves a little while somebody types.

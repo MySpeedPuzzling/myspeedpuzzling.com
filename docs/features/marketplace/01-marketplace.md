@@ -69,7 +69,15 @@ templates/components/MarketplaceListing.html.twig
 - On mount, read query parameters from the request to restore filter state
 - URL is updated via Stimulus controller that syncs LiveProp changes to `history.replaceState()`
 - Debounced text search (300ms) to avoid excessive re-renders
-- Pagination with "Load more" button or traditional pagination (consistent with existing patterns)
+- "Show more" brings only the next 21 offers (`marketplace_offers`, 2026-12-31), so a tap costs the same however long the list is
+  by then. The answer is made by the component itself from the filters in the address (`MarketplaceListing::openNextOffers()`,
+  `marketplace/_offers.html.twig`), so it knows no rule of its own; `puzzle_load_more_controller.js` puts the offers under the
+  shown ones, leaves out what stands there already (an offer that moved a place, the event's divider) and starts after the
+  offers that are there and those that came again: new ones at the top move the rest down, and a tap never brings nothing. The
+  address names its list (`list`); when the viewer has another one by now (signed out in another tab) the answer is 409 and the
+  component draws its own list. Any render of the component - a filter, the order, the search - takes them away with the list.
+  Back brings as many as were shown (`data-kept-rows`, up to 200) with the page's first answer
+  (`MarketplaceOffersTest`: page after page is the list asked for at once; `PuzzleLoadMoreScriptTest`)
 
 **Query**: New `GetMarketplaceListings` query class
 
@@ -143,7 +151,9 @@ As built (`marketplace/_listing_card.html.twig`, styles `_offer-card.scss`), fro
 - **Cards side by side (from 768 px) stay even:** the event and the comment are one line each and only there when the offer has
   them. The event's name is cut, the words around it and the days are not; the whole text is in the `title`. "Show more" stands at
   the end of the comment's line - `offer_comment_controller.js` adds it to a comment of up to 80 characters that does not fit - and
-  opening it may make that card taller. On a phone both wrap.
+  opening it may make that card taller. On a phone both wrap. The script measures all cards that came together in one round (every
+  width is read before anything changes, `OfferCommentScriptTest`) and nothing at all on a phone: card by card the browser worked
+  out the whole page again for each of them, and "Show all" stood still.
 - **Two cards in a row from 768 px, three from 992 px, fewer with large letters**: under 62rem of the reader's own letters two,
   under 40rem one (`_offer-card.scss`, the grey shapes too). Else a card at 200 % holds about ten letters in a line.
 - **On a phone (below 576 px) the offers run edge to edge** (DESIGN.md "The Edge to Edge Rule", mixin `list-edge-to-edge` with

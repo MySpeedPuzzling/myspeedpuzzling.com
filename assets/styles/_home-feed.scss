@@ -561,9 +561,39 @@ $hf-chips-fade: 28px;
 
 // --- The list and the cards --------------------------------------------------------------------------------------------
 
+// Large letters: a name never breaks inside a word unless the word is longer than its line. Where the time beside it would take that
+// room it goes under the name. The limit is what a word of 20 letters, the picture and the time need, from one step larger on
+$hf-few-words: 21.25rem;
+
+// The list goes from edge to edge on a phone, so a browser without container queries is asked for less than 320 px have at normal letters
+@mixin hf-few-words {
+    @include large-letters($hf-few-words, hf-list, $screen: 19.98rem) {
+        @content;
+    }
+}
+
+// The same on a narrow phone at normal letters
+@mixin hf-few-words-or-narrow {
+    @media (max-width: 359.98px) {
+        @content;
+    }
+
+    @include hf-few-words {
+        @content;
+    }
+}
+
 // One rhythm (Jan 2026-12-09, "it should be compact"): 8 px between cards, 12 px inside them, 4-6 px between a card's
 // lines - the old Recent activity list's density, as cards
 .hf-list {
+    @include large-letters-container(hf-list);
+
+    // A browser with large letters on a wider screen: rem in a media query is the reader's own letter size, so none of these is true at
+    // normal letters
+    @media (min-width: 360px) and (max-width: 22.48rem), (min-width: 576px) and (max-width: 35.98rem), (min-width: 768px) and (max-width: 47.98rem), (min-width: 1200px) and (max-width: 74.98rem) {
+        @include container-with-menus(hf-list);
+    }
+
     display: flex;
     flex-direction: column;
     gap: .5rem;
@@ -617,8 +647,8 @@ $hf-chips-fade: 28px;
     min-width: 0;
     margin-bottom: .125rem;
 
-    // On a narrow phone "28 min ⋯" goes to its own line when the longest word of a name has no room beside it
-    @media (max-width: 359.98px) {
+    // "28 min ⋯" goes to its own line when the longest word of a name has no room beside it
+    @include hf-few-words-or-narrow {
         flex-wrap: wrap;
         row-gap: 0;
 
@@ -737,6 +767,15 @@ $hf-chips-fade: 28px;
     .hf-puzzle-name {
         flex: 1 1 auto;
         min-width: 0;
+    }
+
+    @include hf-few-words {
+        flex-wrap: wrap;
+        row-gap: 0;
+
+        .hf-puzzle-name {
+            flex-basis: 100%;
+        }
     }
 }
 
@@ -957,6 +996,14 @@ $hf-chips-fade: 28px;
     }
 }
 
+// Its 44 px stay while a browser's rem grows with the letters: the line keeps the height of its words, and 4 px of air above them on a
+// line of its own
+@mixin hf-when-under-the-name {
+    @include hf-few-words {
+        margin-block: calc(.61rem - 18px) min(0px, .61rem - 22px);
+    }
+}
+
 .hf-head-end {
     display: flex;
     flex: none;
@@ -964,6 +1011,8 @@ $hf-chips-fade: 28px;
     gap: .125rem;
     // The 44 px ⋯ hangs into the card's padding: it never makes the name line taller
     margin: -.75rem -.625rem -.75rem auto;
+
+    @include hf-when-under-the-name;
 }
 
 // The reactions row (phase 3, _result-social.scss .has-reactions); empty = no room
@@ -1188,6 +1237,32 @@ $hf-chips-fade: 28px;
     .hf-name {
         font-size: .875rem;
     }
+
+    // The picture and the words fill the first line, the time stands under the words - and under the applause, whose 44 px stay while a
+    // browser's rem grows
+    @include hf-few-words {
+        flex-wrap: wrap;
+        row-gap: calc(1rem - 16px);
+
+        > .hf-compact-main {
+            flex-basis: 100%;
+        }
+
+        > .hf-compact-time {
+            margin-left: 0;
+            text-align: left;
+        }
+
+        &.hf-compact-with-thumb {
+            > .hf-compact-main {
+                flex-basis: calc(100% - 41px - .625rem);
+            }
+
+            > .hf-compact-time {
+                margin-left: calc(40px + .625rem);
+            }
+        }
+    }
 }
 
 .hf-compact-thumb {
@@ -1211,6 +1286,15 @@ $hf-chips-fade: 28px;
 .hf-compact-list[aria-hidden] .placeholder {
     background-color: $shape-bar;
     opacity: 1;
+}
+
+// The line of the time that is still to come
+.hf-compact-list[aria-hidden] > .hf-compact::after {
+    @include hf-few-words {
+        flex: 0 0 100%;
+        font-size: .9375rem;
+        content: "\a0";
+    }
 }
 
 .hf-compact-placeholder-thumb {
@@ -1541,15 +1625,26 @@ $hf-chips-fade: 28px;
 
 .hf-next {
     display: flex;
-    justify-content: center;
+    // "This takes longer than usual. Try again" stands under the button
+    flex-direction: column;
+    align-items: center;
     min-height: 1px;
 }
 
 // The next page's place is held from the start (the skeleton's height), so nothing below the list moves when the
 // skeleton or the page arrives; the next page is asked for 1.5 screens ahead, so it is usually in before it is seen.
 // The skeleton fades in only after 300 ms of waiting - never a pop
-.hf-next:not([data-manual="true"]) {
+// Also when "Show more" takes the place of the shapes: nothing moves
+.hf-next:not([data-manual="true"]),
+.hf-next.has-room {
     min-height: 112px;
+}
+.hf-show-more {
+    // Like .show-more-button: room for the ring, and it stays beside the words when they break in large letters
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 2rem;
 }
 
 .hf-skeleton {
@@ -2053,31 +2148,39 @@ $hf-chips-fade: 28px;
     // "15 min ⋯": the 44 px target hangs out on every side, its dots end where the time ends
     .hf-head-end {
         margin: -.75rem -.875rem -.75rem 0;
+
+        @include hf-when-under-the-name;
     }
 }
 
-// A narrow phone: the picture and the text, then the time, the own time and when on one line under it
-@media (max-width: 359.98px) {
-    .hf-list > .hf-card-row > .hf-line-text {
-        grid-column: 2 / -1;
-    }
-
-    .hf-list > .hf-card-row > .hf-line-end {
-        flex-flow: row wrap;
-        grid-row: auto;
-        grid-column: 2 / -1;
-        align-items: center;
-        gap: .25rem .5rem;
-        margin-top: .25rem;
-
-        .hf-line-times {
-            flex-flow: row wrap;
-            align-items: baseline;
-            gap: .125rem .5rem;
+// Few words fit: the picture and the text, then the time, the own time and when on one line under it
+.hf-list > .hf-card-row {
+    @include hf-few-words-or-narrow {
+        > .hf-line-text {
+            grid-column: 2 / -1;
         }
 
-        .hf-head-end {
-            margin-left: auto;
+        > .hf-line-end {
+            flex-flow: row wrap;
+            grid-row: auto;
+            grid-column: 2 / -1;
+            align-items: center;
+            gap: .25rem .5rem;
+            margin-top: .25rem;
+
+            .hf-line-times {
+                flex-flow: row wrap;
+                align-items: baseline;
+                gap: .125rem .5rem;
+            }
+
+            .hf-head-end {
+                margin-left: auto;
+            }
+        }
+
+        &.hf-card-busy > .post-footer {
+            grid-row: auto;
         }
     }
 }
@@ -2239,6 +2342,17 @@ $hf-moment-beside: 576px;
     @media (min-width: $hf-moment-beside) {
         margin-bottom: .5rem;
     }
+
+    // "4 h ⋯" goes to its own line when the longest word of "Personal best" has no room beside it. The gap holds the icon too: the browser
+    // leaves its width out when it asks how narrow the title can be
+    @include hf-few-words {
+        flex-wrap: wrap;
+        gap: 0 44px;
+
+        > .hf-moment-title {
+            flex: 1 1 min-content;
+        }
+    }
 }
 
 .hf-moment-title {
@@ -2298,6 +2412,20 @@ $hf-moment-beside: 576px;
         font-size: 1.625rem;
         font-weight: $font-weight-medium;
         line-height: 1;
+    }
+}
+
+// Few words fit: the time under the name and on the left, like on every other card
+.hf-moment-line {
+    @include hf-few-words {
+        > .hf-moment-text {
+            flex-basis: 100%;
+        }
+
+        > .hf-moment-result {
+            align-items: flex-start;
+            margin-left: 0;
+        }
     }
 }
 

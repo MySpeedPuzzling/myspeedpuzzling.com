@@ -1,0 +1,13 @@
+{#
+    "With Eva and Tom" on at most two lines. What does not fit is counted, "With Eva, Tom and 3 more": no name is ever cut
+    (names_fit_controller.js takes the longest of the ready texts that fits).
+    people (list<StopwatchPersonOnList>, not empty), class (string)
+#}
+{%- set names = people|map(person => person.label) -%}
+{%- set texts = ['stopwatch.people.with'|trans({'%names%': names|names_in_words})] -%}
+{%- if names|length > 1 -%}
+    {%- for shown in range(names|length - 1, 1) -%}
+        {%- set texts = texts|merge(['stopwatch.people.with_more'|trans({'%names%': names|slice(0, shown)|join(app.request.locale == 'ja' ? '、' : ', '), '%count%': names|length - shown})]) -%}
+    {%- endfor -%}
+{%- endif -%}
+<span class="swp-names {{ class }}" data-controller="names-fit" data-names-fit-texts-value="{{ texts|json_encode }}">{{ texts|first }}</span>

@@ -69,14 +69,14 @@ readonly final class RoundPlacesToGive
         return new TranslatableMessage('round_registration.manage.' . $question . ($isFirst ? '' : '_first'), [
             '%name%' => $person->name,
             '%first%' => $nameOfFirst,
-            '%taken%' => $isRoundFull ? $this->round->taken : $this->event->spotsTaken,
+            '%taken%' => $isRoundFull ? $this->round->taken : $this->event->placesTaken(),
             '%capacity%' => $isRoundFull ? $this->round->capacity : $this->eventCapacity,
         ]);
     }
 
-    /** Somebody going already has the event's spot */
+    /** Somebody going already has the event's spot - the others of a whole pair or team need theirs */
     private function isEventFullFor(RoundRegistrant $person): bool
     {
-        return $person->hasNoSpot && $this->event->isFull($this->eventCapacity);
+        return $person->spotsNeeded() > 0 && $this->event->hasRoomFor($this->eventCapacity, $person->spotsNeeded()) === false;
     }
 }

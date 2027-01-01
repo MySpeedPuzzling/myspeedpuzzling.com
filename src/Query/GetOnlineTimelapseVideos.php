@@ -26,7 +26,7 @@ readonly final class GetOnlineTimelapseVideos
     private const string SELECT = <<<'SQL'
 SELECT v.id AS video_id, v.status, v.duration_ms, v.shared_at, v.finished_at,
        m.store, m.object_key,
-       cp.id AS participant_id, cp.name AS participant_name, cp.player_id AS owner_player_id,
+       cp.id AS participant_id, cp.name AS participant_name, cp.name_hidden_at IS NOT NULL AS name_hidden, c.participant_names, cp.player_id AS owner_player_id,
        r.id AS round_id, r.name AS round_name, c.id AS competition_id, c.name AS competition_name
 FROM online_timelapse_video v
 INNER JOIN online_entry oe ON oe.id = v.online_entry_id
@@ -49,6 +49,7 @@ SQL;
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
         private PrivateProfileAccess $privateProfileAccess,
+        private GetPublicParticipantNames $getPublicParticipantNames,
     ) {
     }
 
@@ -63,7 +64,7 @@ SQL;
 
         $row = $this->database->fetchAssociative(self::SELECT . ' WHERE v.id = :id', ['id' => strtolower($videoId)]);
 
-        return is_array($row) ? self::view($row, owner: true) : null;
+        return is_array($row) ? $this->view($row, owner: true) : null;
     }
 
     /**
@@ -80,7 +81,7 @@ SQL;
             ['entry' => strtolower($entryId)],
         );
 
-        return is_array($row) ? self::view($row, owner: true) : null;
+        return is_array($row) ? $this->view($row, owner: true) : null;
     }
 
     /**
@@ -98,7 +99,7 @@ SQL;
             ['player' => strtolower($playerId), 'round' => strtolower($roundId), 'ready' => OnlineTimelapseVideoStatus::Ready->value],
         );
 
-        return is_array($row) ? self::view($row, owner: true) : null;
+        return is_array($row) ? $this->view($row, owner: true) : null;
     }
 
     /**
@@ -115,7 +116,7 @@ SQL;
             ['id' => strtolower($videoId), 'ready' => OnlineTimelapseVideoStatus::Ready->value, ...self::viewerParameter($viewerPlayerId)],
         );
 
-        return is_array($row) ? self::view($row, owner: false) : null;
+        return is_array($row) ? $this->view($row, owner: false) : null;
     }
 
     /**
@@ -130,11 +131,11 @@ SQL;
         }
 
         $rows = $this->database->fetchAllAssociative(
-            self::SELECT . ' WHERE r.id = :round AND ' . $this->othersMayWatch($viewerPlayerId) . ' ORDER BY cp.name, v.id',
+            self::SELECT . ' WHERE r.id = :round AND ' . $this->othersMayWatch($viewerPlayerId) . ' ORDER BY ' . GetPublicParticipantNames::sqlOrder('cp') . ', v.id',
             ['round' => strtolower($roundId), 'ready' => OnlineTimelapseVideoStatus::Ready->value, ...self::viewerParameter($viewerPlayerId)],
         );
 
-        return array_map(static fn (array $row): OnlineTimelapseVideoView => self::view($row, owner: false), $rows);
+        return array_map(fn (array $row): OnlineTimelapseVideoView => $this->view($row, owner: false), $rows);
     }
 
     private function othersMayWatch(null|string $viewerPlayerId): string
@@ -164,7 +165,7 @@ SQL;
     /**
      * @param array<string, mixed> $row
      */
-    private static function view(array $row, bool $owner): OnlineTimelapseVideoView
+    private function view(array $row, bool $owner): OnlineTimelapseVideoView
     {
         return new OnlineTimelapseVideoView(
             videoId: self::string($row['video_id']),
@@ -175,7 +176,10 @@ SQL;
             sharedAt: is_string($row['shared_at']) ? new DateTimeImmutable($row['shared_at']) : null,
             readyAt: is_string($row['finished_at']) && $row['status'] === OnlineTimelapseVideoStatus::Ready->value ? new DateTimeImmutable($row['finished_at']) : null,
             participantId: self::string($row['participant_id']),
-            participantName: self::string($row['participant_name']),
+            // The owner's own video says their own name, somebody else's what the event's public pages say
+            participantName: $owner ? self::string($row['participant_name']) : $this->getPublicParticipantNames
+                ->forEvent(self::string($row['competition_id']), is_string($row['participant_names']) ? $row['participant_names'] : null)
+                ->name(self::string($row['participant_name']), $row['name_hidden'] === true),
             roundId: self::string($row['round_id']),
             roundName: self::string($row['round_name']),
             competitionId: self::string($row['competition_id']),

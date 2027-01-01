@@ -60,11 +60,11 @@ readonly final class SubmitPuzzleMergeRequestHandler
             }
         }
 
-        // Ensure source puzzle is included in the list
-        $allPuzzleIds = array_unique(array_merge(
+        // Ensure source puzzle is included in the list - a list without gaps, or the column holds a JSON object
+        $allPuzzleIds = array_values(array_unique(array_merge(
             [$message->sourcePuzzleId],
             $message->duplicatePuzzleIds,
-        ));
+        )));
 
         // Validate that there's at least one actual duplicate (not just source itself)
         if (count($allPuzzleIds) < 2) {

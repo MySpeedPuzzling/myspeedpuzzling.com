@@ -12,6 +12,11 @@ final class MercureTopicCollector implements ResetInterface
     /** @var list<string> */
     private array $topics = [];
 
+    public function __construct(
+        private readonly StopwatchTogether $stopwatchTogether,
+    ) {
+    }
+
     public function addTopic(string $topic): void
     {
         if (!in_array($topic, $this->topics, true)) {
@@ -37,6 +42,11 @@ final class MercureTopicCollector implements ResetInterface
             // import: a topic of one page would be dropped whenever another request rewrites the subscribe cookie
             ImportProgress::topicOf($playerId),
         ];
+
+        // Only for whom the switch is on: every topic makes the cookie of every signed-in page longer
+        if ($this->stopwatchTogether->isOn()) {
+            $baseTopics[] = StopwatchNews::topicOf($playerId);
+        }
 
         $allTopics = $baseTopics;
         foreach ($this->topics as $topic) {

@@ -31,7 +31,7 @@ enum IncomingLinks {
               // Never the app's own machinery (the sign-in hand-off, tab start URLs) from outside
               !incoming.percentEncodedPath.hasPrefix("/native/"),
               // A Debug build opens production's links on its own site: never a link carrying a secret there (sign-in,
-              // address confirmation, password reset, account deletion - it would travel to another host, maybe over
+              // address confirmation, password reset, account deletion, a stopwatch's code - it would travel to another host, maybe over
               // plain http)
               host == baseURL.host?.lowercased() || !carriesSecret(path: incoming.percentEncodedPath),
               var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
@@ -45,10 +45,10 @@ enum IncomingLinks {
         return components.url
     }
 
-    /// The e-mailed links whose URL is the secret itself (NativeAppLinks::ROUTES on the server)
+    /// The links whose URL is the secret itself: the e-mailed ones, a shared stopwatch's code (NativeAppLinks::ROUTES on the server)
     static func carriesSecret(path: String) -> Bool {
         path.hasPrefix("/login-link/") || path == "/verify-email" || path.hasPrefix("/password-reset/")
-            || path.hasPrefix("/delete-account/")
+            || path.hasPrefix("/delete-account/") || path.hasPrefix("/s/")
     }
 
     static func shortcutURL(type: String, baseURL: URL) -> URL? {

@@ -13,7 +13,10 @@ use SpeedPuzzling\Web\Services\Push\ApnsClient;
 use SpeedPuzzling\Web\Services\Push\FcmClient;
 use SpeedPuzzling\Web\Services\Push\IconNumber;
 use SpeedPuzzling\Web\Services\Push\PushDeliveryResult;
+use SpeedPuzzling\Web\Value\DayHours;
 use SpeedPuzzling\Web\Value\PushPlatform;
+use SpeedPuzzling\Web\Value\QuietNotice;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -47,6 +50,11 @@ readonly final class DeliverPushHandler
         }
 
         $expiresAt = $message->createdAt->modify('+' . $message->message->category->maxAgeSeconds() . ' seconds');
+
+        // A quiet notice rings nobody at night: not a phone that is switched on then either
+        if (QuietNotice::tryFrom($message->message->category->value) !== null) {
+            $expiresAt = min($expiresAt, DayHours::endOf($message->createdAt, TimezoneIdentifier::daysOf($device->player->timezone, $device->player->country)));
+        }
 
         if ($expiresAt <= $this->clock->now()) {
             $this->logger->info('Push dropped: too late', ['device' => $message->deviceId, 'category' => $message->message->category->value]);

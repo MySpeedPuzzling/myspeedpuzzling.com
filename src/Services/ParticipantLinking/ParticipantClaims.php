@@ -63,6 +63,12 @@ readonly final class ParticipantClaims
             return ClaimOutcome::AlreadyYours;
         }
 
+        // Hidden from the public (hidden-names.md): nobody finds out whose name it is by asking for it - the organisers' own
+        // link still connects the person
+        if ($participant->nameHiddenAt !== null) {
+            return ClaimOutcome::AskOrganiser;
+        }
+
         $competitionId = $competition->id->toString();
         $refusals = $this->getRefusedParticipantLinks->forClaim($competitionId, $participant->id->toString(), $player->id->toString());
 

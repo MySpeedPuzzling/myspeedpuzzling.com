@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\LiveCard\SaysRoundCards;
+use SpeedPuzzling\Web\Message\PrepareStopwatch;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
@@ -40,6 +42,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
+use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
+use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -79,6 +83,7 @@ use SpeedPuzzling\Web\Message\GrantModeratorRole;
  */
 final class PrivateProfileCanaryTest extends WebTestCase
 {
+    use SaysRoundCards;
     use WithRankingData;
 
     use InteractsWithLiveComponents;
@@ -92,6 +97,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     use TimesBoardSnapshotSwitch;
     use LeaderboardSeeding;
     use OverridesFeatureFlagEnv;
+    use StopwatchesToJoin;
     use InsightsLadderSeeding;
     use HomeFeedSeeding;
     use LiveVideoTesting;
@@ -1052,12 +1058,22 @@ final class PrivateProfileCanaryTest extends WebTestCase
             foreach (
                 [
                 '/en/marketplace',
+                '/en/marketplace-offers?offset=0',
                 '/en/lend-borrow-history/' . $viewerId,
                 '/en/sold-swapped-history/' . $viewerId,
                 '/en/manage-event-referees/' . $event,
                 ] as $url
             ) {
                 $content = $this->get($browser, $url);
+
+                // The next offers come as the HTML in an answer for a script
+                if (str_contains($url, '-offers')) {
+                    $answer = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
+                    self::assertIsArray($answer);
+                    self::assertIsString($answer['html']);
+                    $content = $answer['html'];
+                }
+
                 self::assertStringContainsString(self::OWNER_NAME, $content, "No canary: {$url} does not name her to {$who}.");
 
                 if ($who === 'friend') {
@@ -5502,6 +5518,108 @@ final class PrivateProfileCanaryTest extends WebTestCase
                     self::assertStringContainsStringIgnoringCase(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), "No canary: {$who}, the data of {$url}");
                 }
             }
+        }
+    }
+
+    /**
+     * The card of a round on the lock screen, read by whoever holds the partner's phone
+     */
+    public function testTheCardOfARoundNeverNamesHer(): void
+    {
+        self::createClient();
+        $this->pairInARound(PlayerFixture::PLAYER_REGULAR, self::OWNER, self::OWNER_NAME);
+        $said = $this->everythingTheRoundCardSaysTo(PlayerFixture::PLAYER_REGULAR);
+
+        self::assertStringNotContainsString(self::OWNER_NAME, $said);
+        self::assertStringNotContainsString(self::OWNER, $said);
+    }
+
+    /**
+     * The people of a stopwatch (docs/features/stopwatch.md "Together"): who prepares one with her reads her code, hat and glasses,
+     * in the list and in what the window offers - the friend her name
+     */
+    public function testThePeopleOfAStopwatchNameHerForTheFriendOnly(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $database = self::getContainer()->get(Connection::class);
+            $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+            self::assertIsString($code);
+
+            foreach ([...self::STRANGERS, 'friend' => self::FRIEND] as $who => $viewer) {
+                $userId = $database->fetchOne('SELECT user_id FROM player WHERE id = :id', ['id' => $viewer]);
+                self::assertIsString($userId);
+                $stopwatchId = Uuid::uuid7();
+                self::getContainer()->get(MessageBusInterface::class)->dispatch(new PrepareStopwatch($stopwatchId, $userId, null, ['#' . $code]));
+                $database->executeStatement('UPDATE player SET favorite_players = :people WHERE id = :id', ['people' => json_encode([self::OWNER]), 'id' => $viewer]);
+                TestingLogin::asPlayer($browser, $viewer);
+
+                foreach (
+                    [
+                        'the list' => '/en/stopwatch-people/' . $stopwatchId,
+                        'the window' => '/en/stopwatch-people/new',
+                        'under the clock' => '/en/stopwatch/' . $stopwatchId,
+                        'among the other stopwatches' => '/en/stopwatch?new=1',
+                    ] as $surface => $address
+                ) {
+                    $html = $this->get($browser, $address);
+                    self::assertStringContainsString($who === 'friend' ? self::OWNER_NAME : '#' . strtoupper($code), $html, "{$surface}, {$who}: she is not there - no canary.");
+
+                    if ($who !== 'friend') {
+                        self::assertStringNotContainsString(self::OWNER_NAME, $html, "{$surface}, {$who}");
+                        self::assertStringNotContainsString(self::OWNER, $html, "{$surface}, {$who}: her id");
+                    }
+                }
+
+                // The line under the saved result
+                $timeId = Uuid::uuid7();
+                self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddPuzzleSolvingTime(timeId: $timeId, userId: $userId, puzzleId: PuzzleFixture::PUZZLE_1500_01, competitionId: null, time: '03:21:0' . strlen((string) $who) % 10, comment: null, finishedPuzzlesPhoto: null, groupPlayers: ['#' . $code], finishedAt: null, firstAttempt: false, unboxed: false, createdVia: SolvingTimeSource::Stopwatch));
+                $line = $browser->request('GET', '/en/time-added/' . $timeId)->filter('[data-testid="result-counts-for"]')->text();
+                self::assertStringContainsString($who === 'friend' ? self::OWNER_NAME : 'Hidden Puzzler', $line, 'as among the people of the result right above');
+                self::assertStringNotContainsString($who === 'friend' ? 'Hidden Puzzler' : strtoupper($code), $line);
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * A stopwatch to join (docs/features/stopwatch.md "Joining"): she shows the code herself, so it says who starts - without her face
+     * and her id. On the list of somebody else nobody is named
+     */
+    public function testHerStopwatchToJoinShowsNoFace(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $database = self::getContainer()->get(Connection::class);
+            $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+            self::assertIsString($code);
+            $database->executeStatement("UPDATE player SET avatar = 'avatars/her-face.jpg' WHERE id = :id", ['id' => self::OWNER]);
+            [, $hers] = $this->stopwatchToJoin(self::OWNER);
+            [, $amongOthers] = $this->stopwatchToJoin(PlayerFixture::PLAYER_REGULAR, ['#' . $code]);
+
+            foreach ([...self::STRANGERS, 'friend' => self::FRIEND] as $who => $viewer) {
+                TestingLogin::asPlayer($browser, $viewer);
+                $html = $this->get($browser, '/s/' . $hers);
+                self::assertStringContainsString(self::OWNER_NAME, $html, $who);
+                self::assertSame($who === 'friend', str_contains($html, 'her-face'), $who);
+
+                if ($who !== 'friend') {
+                    self::assertStringNotContainsString(self::OWNER, $html, $who);
+                }
+
+                $html = $this->get($browser, '/s/' . $amongOthers);
+                self::assertStringContainsString('2 at the table', $html, "{$who}: she is not on it - no canary.");
+                self::assertStringNotContainsString(self::OWNER_NAME, $html, $who);
+                self::assertStringNotContainsString('#' . strtoupper($code), $html, $who);
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
         }
     }
 }

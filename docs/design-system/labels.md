@@ -117,6 +117,8 @@ A label is white inside on every ground, so its words read the same on a white c
 coral row that is yours: grey 7.4 : 1, coral 5.2 : 1. A grey number has no ground of its own and still has 5.4 : 1 on the
 grey page and 5.3 : 1 on the coral row. The dark theme of an embedded standing turns the label dark (`standing_embed.scss`).
 
+The room of a font's glyph (the tick) is a least width, never a fixed one: the app's large letters draw it larger and it stood on the word.
+
 A long text wraps inside its label. "New" never does, and neither does a label that stands alone in a table's cell.
 
 A page may only place a label (a margin, a corner). One exception: the "New" on the compare icon of a player's header is a

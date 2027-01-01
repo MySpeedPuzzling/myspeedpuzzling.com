@@ -26,6 +26,8 @@ readonly final class NotificationTopicOverview
         public array $ways,
         // Reactions and comments are named in the line under "Your puzzling" - not to somebody who switched them off
         public bool $hidesReactionsOrComments,
+        // The line under "On the lock screen" names the competitions only while there are cards of them
+        public bool $hasCompetitionCards,
     ) {
     }
 
@@ -53,6 +55,7 @@ readonly final class NotificationTopicOverview
                 )),
                 $topic === NotificationTopic::Puzzling
                     && (!in_array(NotificationKind::Reactions, $kinds, true) || !in_array(NotificationKind::Comments, $kinds, true)),
+                in_array(NotificationKind::LockScreenCompetitions, $ofTopic, true),
             );
         }
 
@@ -85,6 +88,9 @@ readonly final class NotificationTopicOverview
         return match ($field) {
             'notifyFollowedTimes' => $stored->notifyFollowedTimes,
             'notifyFaster' => $stored->notifyFaster,
+            'notifyWishlistOffers' => $stored->notifyWishlistOffers,
+            'notifyMonthReady' => $stored->notifyMonthReady,
+            'notifyYearAgo' => $stored->notifyYearAgo,
             'notifyReactions' => $stored->notifyReactions,
             'notifyComments' => $stored->notifyComments,
             'notifyCommentReplies' => $stored->notifyCommentReplies,

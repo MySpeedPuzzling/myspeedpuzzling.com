@@ -488,6 +488,17 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
+## Puzzle chess (`PUZZLE_CHESS`)
+
+- **Feature:** two people, one puzzle, one phone between them, each half with its own clock (`docs/features/puzzle-chess.md`)
+- **Flag:** env var → parameter `puzzleChess` (`config/services.php`, **no `.env` line**) → `PuzzleChessFeature::isOn()`. Values `nobody` |
+  `admins` | `everybody` (`SideMenuAudience`); any other word = `nobody`. One switch for the website and both apps
+- **Default: `admins`.** Everybody else gets a 404. The page is linked from nowhere yet and `noindex`
+- **Kill switch:** `nobody`. A game kept on a phone stays there and is not shown. The page's copy for a moment without a signal exists only with
+  `everybody` and goes with the next 404 of the page
+- **Before `everybody`:** a game on a real iPhone and a real Android phone, in the browser and in the app; a link to it; whether it stays `noindex`
+- **Remove when:** a few weeks after on for everybody
+
 ## The list under a field goes down to the keyboard (`LISTS_TO_KEYBOARD`)
 
 - **Feature:** on a phone a tap into Brand, Puzzle, Artist, Event or another field with a list brings the field to the top, its list goes down to
@@ -501,6 +512,18 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Kill switch:** `nobody`; the next page has the lists of before
 - **Before `everybody`:** a walk of the add form on a real iPhone (Safari and app) and a real Android phone (Chrome and app)
 - **Remove when:** a few weeks after on for everybody, with `listEnd()` and the 320 px in `native_keyboard_fields_controller.js`
+
+## A stopwatch for several people (`STOPWATCH_TOGETHER`)
+
+- **Feature:** a stopwatch is prepared with the people it is for, and more can be added to it (`docs/features/stopwatch.md` "Together").
+  With it on, the stopwatch's page offers people and the puzzle before Start
+- **Flag:** env var → parameter `stopwatchTogether` (`config/services.php`, **no `.env` line**) → `StopwatchTogether::isOn()`. Values
+  `nobody` | `admins` | `everybody`; any other word = `nobody`
+- **Default: `admins`.** For everybody else `/stopwatch-people/new` and `/stopwatch-people/{id}/add` answer 404, and the page is as
+  before, except for a stopwatch that has people already: it keeps its row, "Back to 0:00" and the people in the save form
+- **Kill switch:** `nobody`. Nobody is added any more; a list that exists is still shown, people can be taken off it, and "Back to 0:00"
+  keeps it. No join code opens anything (`isOnForSomebody()`), who has joined stays in
+- **Remove when:** a few weeks after on for everybody
 
 ## The website's bar on a phone (`PHONE_BAR_WEB`)
 
@@ -646,7 +669,8 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## Pushes to the lock screen cards (`LIVE_CARD_PUSHES`)
 
 - **What it gates:** what our server sends to the cards on a phone's lock screen (`docs/features/mobile-apps/push-notifications.md` "Lock
-  screen cards"): a stopwatch changed on another device, and the end of an iPhone's card two hours after a Stop.
+  screen cards", "The card of a round"): a stopwatch changed on another device, the end of an iPhone's card two hours after a Stop, and
+  everything about the card of a competition round, its switch "Your competitions" in the settings and the card on the pages included.
 - **Flag:** env var `LIVE_CARD_PUSHES`, **default `0`** (`.env`), read by `Services\LiveCard\LiveCardPushSwitch`.
 - **Off:** nothing is queued or sent. The page still tells its own app about every tap, phones still register their cards' tokens, so
   switching on needs no waiting. A stopped card can stay on an iPhone for up to 8 hours.
@@ -827,12 +851,14 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Owner:** Jan (online venue, the call while puzzling).
 - **Feature:** `/admin/call` (the filming phone) and `/admin/call/pictures` (a computer of ours that sends made-up moving
   pictures): how many pictures of others a phone can receive while it films, takes its regular pictures, records the
-  time-lapse and looks for raised hands. Our own tool, linked from nowhere, English only.
+  time-lapse and looks for raised hands. Our own tool, linked from nowhere, English only. A finished run's numbers go by
+  themselves into `call_measurement_result` (`/admin/call/result`; what the server did not take waits on the phone) and are
+  listed at `/admin/call/results`: nothing of the camera, and not who measured.
 - **Flag:** env var `ONLINE_CALL_MEASUREMENT` (`.env` `0`), read in one place: `CallMeasurementSettings::isOn()` = the
   switch **and** live video configured.
 - **Default:** **OFF** everywhere. Meant for the sandbox during a walk; a run connects 11 people, billed by the minute.
 - **Off means:** every address of it answers 404, for admins too. Nothing else changes.
-- **Remove when:** the limits of the call are settled and measured - then the switch, the pages and `CallMeasurement*` go.
+- **Remove when:** the limits of the call are settled and measured - then the switch, the pages, `CallMeasurement*` and the table go.
 
 ## The apps are public (`APP_PUBLIC_SINCE_IOS`, `APP_PUBLIC_SINCE_ANDROID`)
 
@@ -890,16 +916,16 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## A big wishlist with a part of its rows (`WISHLIST_WINDOW`)
 
 - **Feature:** the same for the wishlist of the player themself, from 300 puzzles on (`docs/design-system/long-lists.md` "The wishlist the same way")
-- **Switch:** `WishlistWindow::rowsOf()` - `WISHLIST_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. A guest and a visitor have every row in the page whatever it says
+- **Switch:** `WishlistWindow::rowsOf()` - `WISHLIST_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. Only the owner's own page asks it; everybody else's page asks `VISITOR_LISTS_WINDOW`
 - **Why a switch of its own:** as `SOLVED_WINDOW`; it is the only one of these lists that says who could lend a puzzle
-- **Status: admins** (30 December 2026). `wishlist_data` and `wishlist_rows` answer the owner alone, switch or not; `wishlist_print` prints everybody's own list
+- **Status: admins** (30 December 2026). `wishlist_data`, `wishlist_rows` and `wishlist_print` are there for whoever may open the page, switch or not
 - **Kill switch:** `WISHLIST_WINDOW=nobody`; the next page has every row again
 - **Remove when:** it has been open for everybody for a few weeks
 
-## Somebody else's big solved and unsolved puzzles with a part of their rows (`VISITOR_LISTS_WINDOW`)
+## Somebody else's big solved and unsolved puzzles and wishlist with a part of their rows (`VISITOR_LISTS_WINDOW`)
 
-- **Feature:** the pages "Solved puzzles" and "Unsolved puzzles" for everybody but their owner - guests and players - from 300 rows on (`docs/design-system/long-lists.md` "Somebody else's solved and unsolved puzzles"). The wishlist is to follow by the same switch; until then a visitor's wishlist has every row
-- **Switch:** `SolvedWindow::rowsOf()` and `UnsolvedWindow::rowsOf()` - `VISITOR_LISTS_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. It says who looks, not whose list it is
+- **Feature:** the pages "Solved puzzles", "Unsolved puzzles" and the wishlist for everybody but their owner - guests and players - from 300 rows on (`docs/design-system/long-lists.md` "Somebody else's solved and unsolved puzzles", "Somebody else's wishlist")
+- **Switch:** `SolvedWindow::rowsOf()`, `UnsolvedWindow::rowsOf()` and `WishlistWindow::rowsOf()` - `VISITOR_LISTS_WINDOW` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`. It says who looks, not whose list it is
 - **Why one switch for these lists, and one of its own:** they are the same page and are looked at together; a guest's page may be kept by a cache for everybody and is what search engines read, so it does not go along with the owner's switches
 - **Status: admins** (30 December 2026)
 - **Kill switch:** `VISITOR_LISTS_WINDOW=nobody`; the next page has every row again (a guest's within a minute)

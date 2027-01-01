@@ -69,4 +69,4 @@ export const keepClearOfSystemBar = (element) => {
 };
 
 /** Safari keeps a download among the files, not the photos: there "Save Image" is in the share window */
-export const isAppleTouch = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+export { isAppleTouch } from '../apple_touch.js';

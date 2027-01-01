@@ -215,6 +215,8 @@
 @import "add-as-new";
 @import "country-typeahead";
 @import "copuzzler-picker";
+@import "stopwatch-people";
+@import "stopwatch-join";
 // The add-time event picker's series option, preview line and edition list (docs/features/events-page/high-frequency-series.md)
 @import "series-picker";
 @import "moderation";
@@ -323,6 +325,8 @@
 @import "result-page";
 @import "result-picture";
 @import "month-recap";
+// Two people, one phone between them (docs/features/puzzle-chess.md)
+@import "puzzle-chess";
 // The recap's prediction card: window bar, basis, "Why?", next try (docs/features/insights/README.md §3)
 @import "recap-prediction";
 @import "range-bar";
@@ -957,6 +961,45 @@ td.rank {
             }
         }
     }
+}
+
+// The number of messages and of the bell with larger letters: it stands on the bottom of its button, which is always inside the bar,
+// and grows to 24 px, so its sign can still be seen. At the usual size nothing here counts (320 px are 20rem, 400 px 25rem)
+@media (max-width: 19.98rem), (min-width: 400px) and (max-width: 24.998rem) {
+    :where(body:not(.links-as-before)) .navbar-toolbar .navbar-tool-label {
+        --number: min(1.25rem, 24px);
+
+        top: auto;
+        right: -4px;
+        bottom: 0;
+        width: var(--number);
+        height: var(--number);
+        font-size: min(#{$navbar-tool-label-font-size}, 14px);
+        line-height: var(--number);
+
+        // "99+"
+        &.navbar-tool-label-wide {
+            right: -8px;
+            width: auto;
+            min-width: var(--number);
+            padding: 0 5px;
+            border-radius: 12px;
+        }
+
+        &.navbar-tool-label-dot.navbar-tool-label-dot {
+            top: auto;
+            bottom: 3px;
+            width: min(.6875rem, 14px);
+            height: min(.6875rem, 14px);
+        }
+    }
+}
+
+// Some of the header's signs are letters of an icon font, others are drawings. Where a browser makes only words larger, the letters
+// grew, sank out of the bar and lay on the page's title, the drawings stayed. The buttons do not grow there, so nothing in them does
+:where(body:not(.links-as-before)) .navbar-toolbar .navbar-tool-icon-box {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
 // The bell's dropdown (templates/notifications/_dropdown.html.twig): the newest notifications, scrolling inside.

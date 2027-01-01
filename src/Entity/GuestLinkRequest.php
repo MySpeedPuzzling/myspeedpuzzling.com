@@ -52,10 +52,10 @@ class GuestLinkRequest
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public Player $target,
         // Member key of the guest ("g:" + normalised name) in the requester's pairs/teams
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::STRING)]
         public string $guestKey,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::STRING)]
         public string $guestName,
         #[Immutable]
@@ -86,6 +86,15 @@ class GuestLinkRequest
     public function isPending(): bool
     {
         return $this->resolvedAt === null;
+    }
+
+    /**
+     * The guest's name was deleted for good (hidden-names.md "Deleting a name") - the request follows the pair or team
+     */
+    public function deleteName(string $deletedName, string $guestKey): void
+    {
+        $this->guestName = $deletedName;
+        $this->guestKey = $guestKey;
     }
 
     public function resolve(bool $accepted, DateTimeImmutable $at): void

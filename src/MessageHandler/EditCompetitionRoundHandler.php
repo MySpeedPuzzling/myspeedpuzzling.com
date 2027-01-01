@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps;
@@ -15,6 +16,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantRules;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleFormatRefused;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
@@ -62,6 +64,7 @@ readonly final class EditCompetitionRoundHandler
         private NextRoundTaps $nextRoundTaps,
         private LoggerInterface $logger,
         private RoundNames $roundNames,
+        private WholeTeamRounds $wholeTeamRounds,
     ) {
     }
 
@@ -72,6 +75,7 @@ readonly final class EditCompetitionRoundHandler
      * @throws CompetitionRoundNotFound a round of another event
      * @throws SecretPuzzlesWouldBeRevealed
      * @throws OfficialResultsProtected
+     * @throws WholeTeamsRegistered
      * @throws OnlineTimingInUse a round using online timing with somebody in it changed to another category
      * @throws RoundPuzzleFormatRefused `pick` with K outside 1..N, on a round using online timing, or breaking an
      *                                  entry's per-puzzle record
@@ -161,6 +165,9 @@ readonly final class EditCompetitionRoundHandler
             throw new \InvalidArgumentException('A team size is 2 to 20 people.');
         }
 
+        // What a registered pair or team is stays as it is while one is registered
+        $this->wholeTeamRounds->assertTeamMayChange($round, $category, $teamSize);
+
         // The round's automatic reveal (start + delay) moved earlier lets its secret puzzles out earlier than planned -
         // only on a yes for exactly that list (SecretRevealPreview), checked again here, after the locks. A later moment
         // never reveals anything early.
@@ -234,6 +241,7 @@ readonly final class EditCompetitionRoundHandler
 
         // Null for a solo or pair round (a pair always has 2)
         $round->changeTeamSize($teamSize);
+        $this->wholeTeamRounds->followTeam($round);
 
         if ($message->puzzleFormat !== null) {
             $round->changePuzzleFormat($message->puzzleFormat, $message->puzzlesToSolve);

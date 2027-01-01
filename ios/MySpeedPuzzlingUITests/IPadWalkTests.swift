@@ -36,6 +36,11 @@ final class IPadWalkTests: XCTestCase {
             open("/en/messages")
             bothWays("00-guest-sign-in-to-continue")
             app.terminate()
+            for (name, path) in [("sign-in", "/login"), ("create-account", "/register")] {
+                open(path)
+                bothWays("00-guest-\(name)")
+                app.terminate()
+            }
             app.launchEnvironment = [:]
             app.launch()
         }
@@ -219,13 +224,13 @@ final class IPadWalkTests: XCTestCase {
         ("sign-in", "/login"), ("faq", "/en/faq"),
     ]
 
-    /// StoreShots: a tab after 5 s, the page 4 s later
+    /// StoreShots: a tab after 5 s, the page once that one fetches nothing more
     @MainActor private func open(_ path: String) {
         // Symfony's black bar covers the foot of the page: folded for this page and, remembered, for the later ones
         let noToolbar = "localStorage.setItem('symfony/profiler/toolbar/displayState','none');document.querySelectorAll('.sf-toolbar').forEach(function(e){e.remove()})"
         app.launchEnvironment = ["MSP_SHOT_TAB": "1", "MSP_SHOT_URL": (environment["MSP_WALK_SITE"] ?? "") + path, "MSP_SHOT_JS": noToolbar + ";" + (environment["MSP_WALK_JS"] ?? "")]
         app.launch()
-        sleep(22)
+        sleep(26)
         app.launchEnvironment = [:]
     }
 

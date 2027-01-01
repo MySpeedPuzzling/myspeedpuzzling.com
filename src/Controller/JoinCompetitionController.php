@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Query\GetParticipantClaimPolicy;
 use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
+use SpeedPuzzling\Web\Results\NotConnectedCompetitionParticipant;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\RegistrationQuestionForm;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
@@ -190,7 +191,7 @@ final class JoinCompetitionController extends AbstractController
             'competition_url' => $competitionUrl,
             'profile' => $profile,
             'profile_country' => CountryCode::fromCode($profile->country),
-            'not_connected_participants' => $this->getCompetitionParticipants->getNotConnectedParticipants($competitionId),
+            'not_connected_participants' => $this->namesToPick($competitionId),
             'is_self_joined' => $this->getCompetitionParticipants->isPlayerSelfJoined($competitionId, $profile->playerId),
             'matching_participant_id' => $matchingParticipantId,
             'same_name_count' => $sameNameCount,
@@ -214,6 +215,19 @@ final class JoinCompetitionController extends AbstractController
             : [];
 
         return EventTitle::forCompetition($competition, null, $rounds, $this->clock->now())->isPast;
+    }
+
+    /**
+     * The names of the list somebody may be - never one the organisers hid (hidden-names.md)
+     *
+     * @return list<NotConnectedCompetitionParticipant>
+     */
+    private function namesToPick(string $competitionId): array
+    {
+        return array_values(array_filter(
+            $this->getCompetitionParticipants->getNotConnectedParticipants($competitionId),
+            static fn (NotConnectedCompetitionParticipant $participant): bool => $participant->isNameHidden === false,
+        ));
     }
 
     /**
@@ -364,7 +378,7 @@ final class JoinCompetitionController extends AbstractController
     ): Response {
         $competitionId = $competition->id;
         $isConnected = count($this->getCompetitionParticipants->getPlayerConnections($competitionId, $profile->playerId)) > 0;
-        $notConnected = $this->getCompetitionParticipants->getNotConnectedParticipants($competitionId);
+        $notConnected = $this->namesToPick($competitionId);
 
         if ($isConnected && $notConnected === []) {
             // Registered (or on the list) already and nobody left on the list to switch to

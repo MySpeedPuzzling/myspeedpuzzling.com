@@ -27,6 +27,12 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '10 minutes',
             ],
+            // JoinStopwatchControllerTest has a factory of its own
+            'stopwatch_join_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
             'online_pair_site' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,
@@ -121,6 +127,11 @@ return App::config([
                 'interval' => '24 hours',
             ],
             'comment_edit_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'push_added_with_you' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,
                 'interval' => '10 minutes',

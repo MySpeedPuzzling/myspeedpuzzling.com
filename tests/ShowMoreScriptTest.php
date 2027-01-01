@@ -33,6 +33,21 @@ final class ShowMoreScriptTest extends TestCase
     }
 
     /**
+     * A leaderboard says what came and moves the focus by itself (leaderboards/_window_announcer.html.twig): only the page stands still
+     */
+    public function testALeaderboardOnlyKeepsItsPlace(): void
+    {
+        $node = new ExecutableFinder()->find('node');
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/show-more-harness.mjs']);
+        $process->setInput(json_encode(['tap' => 'button', 'quiet' => true], JSON_THROW_ON_ERROR));
+        $process->mustRun();
+
+        self::assertSame(['focus' => '', 'ring' => null, 'y' => 700, 'said' => null], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    /**
      * The other rows are in the page already: "Show 17 more" opens them and the focus goes to the first of them
      */
     public function testAShortListOpensTheRestOfItself(): void

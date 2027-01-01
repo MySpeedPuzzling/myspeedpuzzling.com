@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\StopwatchFixture;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -17,8 +18,21 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class StopwatchAccessTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     private const string RUNNING = StopwatchFixture::STOPWATCH_RUNNING;
     private const string PAUSED = StopwatchFixture::STOPWATCH_PAUSED;
+
+    protected function setUp(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+        parent::tearDown();
+    }
 
     public function testTheOwner(): void
     {
@@ -34,6 +48,16 @@ final class StopwatchAccessTest extends WebTestCase
             'page' => '200',
             'save form' => '200',
             'old reset link' => '302 /en/stopwatch/' . self::RUNNING,
+            'people' => '200',
+            'add people' => '200',
+            'add people, sent' => '422',
+            // Nobody is on it: the page of the stopwatch
+            'remove somebody' => '303 /en/stopwatch/' . self::RUNNING,
+            // Not onto itself
+            'back to zero' => '404',
+            // Theirs, and of one phone: nothing to join or leave, a tap only leads on
+            'join' => '303 /en/stopwatch/' . self::RUNNING,
+            'leave' => '303 /en/stopwatch',
             'reset' => '200',
             'old reset' => '302 /en/puzzle-stopwatch/' . PuzzleFixture::PUZZLE_500_01,
         ], $this->answers($browser));
@@ -56,8 +80,16 @@ final class StopwatchAccessTest extends WebTestCase
             'page' => '302 /en/stopwatch',
             'save form' => '404',
             'old reset link' => '302 /en/stopwatch/' . self::RUNNING,
-            'reset' => '500',
-            'old reset' => '500',
+            'people' => '404',
+            'add people' => '404',
+            'add people, sent' => '404',
+            'remove somebody' => '404',
+            'back to zero' => '404',
+            // As one that never was: its address leads on to their own
+            'join' => '303 /en/stopwatch/' . self::RUNNING,
+            'leave' => '303 /en/stopwatch',
+            'reset' => '404',
+            'old reset' => '404',
         ], $this->answers($browser));
         self::assertSame($before, $this->stored());
     }
@@ -104,6 +136,7 @@ final class StopwatchAccessTest extends WebTestCase
     {
         $api = '/api/stopwatch/';
         $page = '/en/stopwatch/';
+        $people = '/en/stopwatch-people/' . self::RUNNING;
 
         return [
             'start again' => $this->ask($browser, 'POST', $api . 'start', '{"stopwatchId": "' . self::RUNNING . '"}'),
@@ -114,14 +147,26 @@ final class StopwatchAccessTest extends WebTestCase
             'page' => $this->ask($browser, 'GET', $page . self::RUNNING),
             'save form' => $this->ask($browser, 'GET', '/en/save-stopwatch/' . self::RUNNING),
             'old reset link' => $this->ask($browser, 'GET', $page . self::RUNNING . '/reset'),
+            'people' => $this->ask($browser, 'GET', $people),
+            'add people' => $this->ask($browser, 'GET', $people . '/add'),
+            'add people, sent' => $this->ask($browser, 'POST', $people . '/add'),
+            'remove somebody' => $this->ask($browser, 'POST', $people . '/' . self::PAUSED . '/remove'),
+            'back to zero' => $this->ask($browser, 'POST', $api . self::RUNNING . '/back-to-zero', '{"newStopwatchId": "' . self::RUNNING . '"}'),
+            'join' => $this->ask($browser, 'POST', '/en/stopwatch-join/' . self::RUNNING, token: true),
+            'leave' => $this->ask($browser, 'POST', '/en/stopwatch-leave/' . self::RUNNING, token: true),
             'reset' => $this->ask($browser, 'POST', $api . self::RUNNING . '/reset'),
             'old reset' => $this->ask($browser, 'POST', $page . self::PAUSED . '/reset'),
         ];
     }
 
-    private function ask(KernelBrowser $browser, string $method, string $address, string $body = ''): string
+    private function ask(KernelBrowser $browser, string $method, string $address, string $body = '', bool $token = false): string
     {
-        $browser->request($method, $address, server: ['CONTENT_TYPE' => 'application/json'], content: $body);
+        if ($token) {
+            $browser->request($method, $address, ['_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        } else {
+            $browser->request($method, $address, server: ['CONTENT_TYPE' => 'application/json'], content: $body);
+        }
+
         $response = $browser->getResponse();
         $target = $response->headers->get('Location');
 

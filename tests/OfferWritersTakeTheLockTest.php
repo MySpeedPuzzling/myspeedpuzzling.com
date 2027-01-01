@@ -22,6 +22,7 @@ final class OfferWritersTakeTheLockTest extends TestCase
         'MessageHandler/RemoveCollectionItemAtOnceHandler.php' => self::ONLY_READS,
         'MessageHandler/ReportContentHandler.php' => self::ONLY_READS,
         'MessageHandler/StartConversationHandler.php' => self::ONLY_READS,
+        'MessageHandler/TellWishlistOffersHandler.php' => self::ONLY_READS,
         'MessageHandler/UndoPuzzleAddedToCollectionHandler.php' => self::ONLY_READS,
         'Services/ListingReservation.php' => self::CALLED_BY_WRITERS,
         'Services/SellSwap/OffersLeaveList.php' => self::CALLED_BY_WRITERS,

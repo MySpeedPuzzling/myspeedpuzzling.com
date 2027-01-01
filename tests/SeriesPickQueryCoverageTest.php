@@ -29,6 +29,7 @@ final class SeriesPickQueryCoverageTest extends TestCase
         'MessageHandler/ReweighFeedEventsHandler.php' => self::NOT_A_TIMES_EVENT . ' Only whether a time was at an event (weight 1), as FeedFactsCalculator: an edition link; a series pick alone does not count.',
         'MessageHandler/RecalculateFeedPlacesHandler.php' => self::NOT_A_TIMES_EVENT . ' Only whether a time was at an event (weight 1), as FeedFactsCalculator: an edition link; a series pick alone does not count.',
         'Services/HomeFeed/FeedFactsCalculator.php' => self::NOT_A_TIMES_EVENT . ' Only whether a time was at an event (weight 1): an edition link; a series pick alone does not count.',
+        'Query/GetPlacesOfName.php' => self::NOT_A_TIMES_EVENT,
         'Query/GetYearRecapFacts.php' => 'Puzzled\'s "events attended" (docs/features/puzzled-2026.md) lists the editions and one-time events a player had results at, by competition id - a series pick names no edition to show; it does count as "at an event" in the habits (YearRecapPersonResults reads competition_series_id).',
         'Query/GetRelayResultRound.php' => 'An imported relay result is always linked to its one-time event and round explicitly - never a series pick (solo-and-relays.md §2).',
         'MessageHandler/DeleteCompetitionHandler.php' => self::RELEASES_ON_DELETE,

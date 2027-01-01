@@ -67,6 +67,16 @@ final readonly class RememberedFilters
     }
 
     /**
+     * What an address of the list says, for its next rows (Controller\Marketplace\MarketplaceOffersController)
+     *
+     * @param array<mixed> $query
+     */
+    public static function ofAddress(array $query): self
+    {
+        return new self(http_build_query($query), null, [], false, '', 0, null, $query);
+    }
+
+    /**
      * Another player signed in meanwhile, in another tab: the page still handed over the filters of the one before
      */
     public function isOf(string $playerId): bool

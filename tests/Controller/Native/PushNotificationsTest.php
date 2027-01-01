@@ -295,7 +295,7 @@ final class PushNotificationsTest extends WebTestCase
         self::assertCount(0, $browser->request('GET', '/en/notification-settings/puzzlers')->filter('[name^="categories"]'), 'no phone, no switches of it');
 
         $this->register($browser, self::iosDevice());
-        // Everything on but the followed players' times and "faster"
+        // Everything on but the followed players' times, "faster" and what waits for a yes (docs/features/quiet-notices.md)
         $on = [];
 
         foreach (['events', 'puzzling', 'puzzles', 'puzzlers'] as $topic) {
@@ -305,9 +305,12 @@ final class PushNotificationsTest extends WebTestCase
             self::assertCount(0, $crawler->filter('[data-testid="push-card"]'), 'never the notifications page\'s offer');
         }
 
-        self::assertCount(count(PushCategory::cases()) - 2, $on);
+        self::assertCount(count(PushCategory::cases()) - 5, $on);
         self::assertNotContains('categories[followed]', $on);
         self::assertNotContains('categories[faster]', $on);
+        self::assertNotContains('categories[wishlist_offers]', $on);
+        self::assertNotContains('categories[month_ready]', $on);
+        self::assertNotContains('categories[year_ago]', $on);
 
         $form = $crawler->filter('form[name="notification_topic"]')->form();
         $marketplace = $form['categories[marketplace]'];

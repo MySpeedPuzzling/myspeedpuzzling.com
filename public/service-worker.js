@@ -52,6 +52,31 @@ const LIVE_ENTRY_PATHS = [
     [new RegExp('^(?:/(en|cs|es|ja|fr|de))?/live/' + LIVE_UUID + '/e/' + LIVE_UUID + '/?$', 'i'), 1],
 ];
 
+const LIVE_ENTRY_COPY = { name: 'live-shell', cache: LIVE_SHELL_CACHE, records: LIVE_SHELL_RECORD_PREFIX, path: liveShellPath, goesWithThePage: false };
+
+// ─── Puzzle chess offline copy ─────────────────────────────────────
+// docs/features/puzzle-chess.md "Without a signal". The same way as the live entry's: the page asks for its copy
+// (`puzzle-chess-copy:prepare`), which holds nothing of anybody; the game itself lies in the page's localStorage. It is
+// there only while PUZZLE_CHESS is `everybody`: a 404 of the page or of the copy takes the stored one away again.
+const PUZZLE_CHESS_COPY = {
+    name: 'puzzle-chess-copy',
+    cache: 'puzzle-chess-copy-' + CACHE_VERSION,
+    records: '/__puzzle-chess-copy/',
+    path: (locale) => (locale === 'cs' ? '' : '/' + locale) + '/puzzle-chess-copy',
+    goesWithThePage: true,
+};
+// Every path of the route `puzzle_chess`, as an address has it (ServiceWorkerPuzzleChessCopyTest)
+const PUZZLE_CHESS_PATHS = {
+    '/puzzle-sachy': 'cs',
+    '/en/puzzle-chess': 'en',
+    '/es/ajedrez-de-puzzles': 'es',
+    '/ja/%E3%83%91%E3%82%BA%E3%83%AB%E3%83%81%E3%82%A7%E3%82%B9': 'ja',
+    '/fr/echecs-puzzle': 'fr',
+    '/de/puzzle-schach': 'de',
+};
+
+const OFFLINE_COPIES = [LIVE_ENTRY_COPY, PUZZLE_CHESS_COPY];
+
 // Self-hosted fonts to precache on install (instant on repeat visits)
 const FONT_URLS = [
     '/fonts/rubik/rubik-latin.woff2',
@@ -80,9 +105,10 @@ const ICON_FONT_KEY_PREFIXES = [
 // fixed it, so this keeps everyday visitors downloading only `app`), and `analytics_studio` (the commentators' per-round
 // page - docs/features/competitions-management/analytics-studio.md), and `standing_embed` (a standing inside an <iframe> on
 // an organiser's website - real events L3), and `puzzled_story` (the Puzzled 2026 story, opened by its owner a few times a year), and `online_program` (the
-// Broadcast's program page for OBS - one or two devices of an event's organiser), and `dark` and `dark-coral` (the dark
+// Broadcast's program page for OBS - one or two devices of an event's organiser), and `puzzle_chess_copy` (stored with
+// that page's offline copy, by who opens it), and `dark` and `dark-coral` (the dark
 // look: only a page that links one of them needs it, and the browser loads it then).
-const PRECACHE_SKIP_ENTRIES = ['display', 'live_entry', 'live_entry_native', 'compete', 'online_rounds', 'online_watch', 'analytics_studio', 'standing_embed', 'puzzled_story', 'online_program', 'dark', 'dark-coral'];
+const PRECACHE_SKIP_ENTRIES = ['display', 'live_entry', 'live_entry_native', 'compete', 'online_rounds', 'online_watch', 'analytics_studio', 'standing_embed', 'puzzled_story', 'online_program', 'puzzle_chess_copy', 'dark', 'dark-coral'];
 
 // Patterns that should never be cached (network-only)
 const NETWORK_ONLY_PATHS = [
@@ -185,15 +211,21 @@ async function enableNavigationPreload() {
 self.addEventListener('message', (event) => {
     const data = event.data;
 
-    if (data === null || typeof data !== 'object' || data.type !== 'live-shell:prepare' || !LIVE_SHELL_LOCALES.includes(data.locale)) {
+    if (data === null || typeof data !== 'object' || !LIVE_SHELL_LOCALES.includes(data.locale)) {
         return;
     }
 
-    event.waitUntil(prepareLiveShell(data.locale, data.scanner === true).then((record) => {
+    const copy = OFFLINE_COPIES.find(({ name }) => data.type === name + ':prepare');
+
+    if (copy === undefined) {
+        return;
+    }
+
+    event.waitUntil(prepareOfflineCopy(copy, data.locale, data.scanner === true).then((record) => {
         if (event.source && typeof event.source.postMessage === 'function') {
             event.source.postMessage(record === null
-                ? { type: 'live-shell:failed', locale: data.locale }
-                : { type: 'live-shell:ready', locale: data.locale, storedAt: record.storedAt });
+                ? { type: copy.name + ':failed', locale: data.locale }
+                : { type: copy.name + ':ready', locale: data.locale, storedAt: record.storedAt });
         }
     }));
 });
@@ -254,7 +286,13 @@ self.addEventListener('fetch', (event) => {
         // The live result entry: its stored offline copy when the network fails or is too slow (toolkit C6)
         const liveEntry = liveEntryRoute(url.pathname);
         if (liveEntry !== null) {
-            event.respondWith(liveEntryNavigation(event, request, liveEntry.locale));
+            event.respondWith(navigationWithCopy(event, request, LIVE_ENTRY_COPY, liveEntry.locale));
+            return;
+        }
+
+        const puzzleChessLocale = PUZZLE_CHESS_PATHS[url.pathname];
+        if (puzzleChessLocale !== undefined) {
+            event.respondWith(navigationWithCopy(event, request, PUZZLE_CHESS_COPY, puzzleChessLocale));
             return;
         }
 
@@ -446,7 +484,7 @@ async function staleWhileRevalidate(request, cacheName) {
     return cached || fetchPromise;
 }
 
-// ─── Live result entry offline copy (toolkit C6) ────────────────────
+// ─── Offline copies: the live result entry (toolkit C6), puzzle chess ─
 
 // {locale: 'cs'|…|null} for a live entry path (null = a printed tag path without a locale), else null
 function liveEntryRoute(pathname) {
@@ -470,7 +508,7 @@ function liveShellPath(locale) {
 // (after the one retry of networkFirstNavigation(); none when the device knows it is offline) or says nothing for
 // LIVE_ENTRY_TIMEOUT_MS. Whatever the network answers is passed through untouched (a sign-in redirect stays one).
 // Without a stored copy: as any other page - waiting for a slow network, the offline page when it fails.
-async function liveEntryNavigation(event, request, locale) {
+async function navigationWithCopy(event, request, copy, locale) {
     const FAILED = {};
     const TIMED_OUT = {};
     let retried = false;
@@ -512,18 +550,22 @@ async function liveEntryNavigation(event, request, locale) {
     clearTimeout(timer);
 
     if (outcome !== FAILED && outcome !== TIMED_OUT) {
-        return outcome;
+        return withoutCopyOfNoPage(event, copy, outcome);
     }
 
-    const shell = await storedLiveShell(locale);
-    if (shell !== null) {
-        return shell;
+    const stored = await storedCopy(copy, locale);
+    if (stored !== null) {
+        if (copy.goesWithThePage) {
+            // An answer that comes too late still counts for the next time
+            event.waitUntil(network.then((answer) => { withoutCopyOfNoPage(event, copy, answer); }));
+        }
+        return stored;
     }
 
     if (outcome === TIMED_OUT) {
         outcome = await network;
         if (outcome !== FAILED) {
-            return outcome;
+            return withoutCopyOfNoPage(event, copy, outcome);
         }
     }
 
@@ -534,18 +576,27 @@ async function liveEntryNavigation(event, request, locale) {
     return offlinePage();
 }
 
+// The page is there no more: neither is its copy (all languages)
+function withoutCopyOfNoPage(event, copy, answer) {
+    if (copy.goesWithThePage && answer.status === 404) {
+        event.waitUntil(caches.delete(copy.cache));
+    }
+
+    return answer;
+}
+
 // The copy of the locale asked for; else (a tag path without a locale, or a locale never prepared here) the copy this
 // device stored last - a working page in another language beats the offline page
-async function storedLiveShell(locale) {
+async function storedCopy(copy, locale) {
     try {
-        const cache = await caches.open(LIVE_SHELL_CACHE);
-        let stored = locale === null ? undefined : await cache.match(liveShellPath(locale));
+        const cache = await caches.open(copy.cache);
+        let stored = locale === null ? undefined : await cache.match(copy.path(locale));
 
         if (stored === undefined) {
-            const records = await liveShellRecords(cache);
+            const records = await copyRecords(copy, cache);
             records.sort((a, b) => b.storedAt - a.storedAt);
             if (records.length > 0) {
-                stored = await cache.match(liveShellPath(records[0].locale));
+                stored = await cache.match(copy.path(records[0].locale));
             }
         }
 
@@ -566,10 +617,10 @@ async function storedLiveShell(locale) {
     }
 }
 
-async function liveShellRecords(cache) {
+async function copyRecords(copy, cache) {
     const records = [];
     for (const key of await cache.keys()) {
-        if (!new URL(key.url).pathname.startsWith(LIVE_SHELL_RECORD_PREFIX)) continue;
+        if (!new URL(key.url).pathname.startsWith(copy.records)) continue;
         try {
             const record = await (await cache.match(key)).json();
             if (record && LIVE_SHELL_LOCALES.includes(record.locale) && Array.isArray(record.assets)) {
@@ -586,10 +637,15 @@ async function liveShellRecords(cache) {
 // them are there - the copy itself + its record: a stored copy never points at a file the device lacks. The copy is
 // the same for everybody (no cookies sent, a stateless route); anything else than a plain 200 HTML answer is refused.
 // The scanner's decoder files are stored too when the page asks (best effort, never blocks the copy).
-async function prepareLiveShell(locale, scanner) {
+async function prepareOfflineCopy(copy, locale, scanner) {
     try {
-        const path = liveShellPath(locale);
+        const path = copy.path(locale);
         const response = await fetch(path, { cache: 'no-cache', credentials: 'omit', redirect: 'error' });
+
+        if (copy.goesWithThePage && response.status === 404) {
+            await caches.delete(copy.cache);
+            return null;
+        }
 
         // (Set-Cookie is never readable in a browser - credentials: 'omit' keeps cookies out; the check is for the record)
         if (response.status !== 200 || response.redirected || !isHtmlResponse(response) || response.headers.get('Set-Cookie') !== null) {
@@ -616,9 +672,9 @@ async function prepareLiveShell(locale, scanner) {
         }
 
         const record = { locale, assets, storedAt: Date.now() };
-        const cache = await caches.open(LIVE_SHELL_CACHE);
+        const cache = await caches.open(copy.cache);
         await cache.put(path, new Response(body, { headers: { 'Content-Type': response.headers.get('Content-Type') || 'text/html; charset=UTF-8' } }));
-        await cache.put(LIVE_SHELL_RECORD_PREFIX + locale + '.json', new Response(JSON.stringify(record), { headers: { 'Content-Type': 'application/json' } }));
+        await cache.put(copy.records + locale + '.json', new Response(JSON.stringify(record), { headers: { 'Content-Type': 'application/json' } }));
 
         if (scanner) {
             for (const file of SCANNER_URLS) {
@@ -692,10 +748,12 @@ async function pruneStaticCache() {
         // A failed/empty asset list must never wipe the whole cache
         if (valid.size === 0) return false;
 
-        // The files of every stored live entry copy stay while the copy does (it may be older than this build)
-        for (const record of await liveShellRecords(await caches.open(LIVE_SHELL_CACHE))) {
-            for (const asset of record.assets) {
-                valid.add(new URL(asset, self.location.origin).pathname);
+        // The files of every stored offline copy stay while the copy does (it may be older than this build)
+        for (const copy of OFFLINE_COPIES) {
+            for (const record of await copyRecords(copy, await caches.open(copy.cache))) {
+                for (const asset of record.assets) {
+                    valid.add(new URL(asset, self.location.origin).pathname);
+                }
             }
         }
 

@@ -36,6 +36,7 @@ final class CoPuzzlerPickerTest extends WebTestCase
         self::assertCount(3, $crawler->filter('.copuzzler-switch [role="radio"]'));
         self::assertCount(0, $crawler->filter('input[name="group_players[]"]'));
         self::assertNotNull($crawler->filter('.copuzzler-card')->attr('hidden'));
+        self::assertSame('15', $crawler->filter('.copuzzler-picker')->attr('data-copuzzler-picker-max-value'));
 
         // Nothing in the picker may submit the form it lives in
         $buttonTypes = $crawler->filter('.copuzzler-picker button')->each(static fn(Crawler $button): null|string => $button->attr('type'));

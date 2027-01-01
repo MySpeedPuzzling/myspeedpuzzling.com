@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use Symfony\Component\DomCrawler\Crawler;
+use SpeedPuzzling\Web\Services\LiveCard\RoundCards;
 use SpeedPuzzling\Web\Services\LiveCard\StopwatchCards;
 use SpeedPuzzling\Web\Entity\Stopwatch;
 use SpeedPuzzling\Web\Entity\Puzzle;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Query\GetCollectionsSharedWithViewer;
 use SpeedPuzzling\Web\Query\GetLentPuzzles;
 use SpeedPuzzling\Web\Query\GetPlayerCollectionsWithCounts;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Query\GetRoundCard;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetWishListItems;
@@ -50,6 +52,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class SecretPuzzleListsCanaryTest extends WebTestCase
 {
+    use ToldOfferSeeding;
+
     private const string OWNER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string VISITOR = PlayerFixture::PLAYER_ADMIN;
     private const string LIBRARIAN = PlayerFixture::PLAYER_REGULAR;
@@ -94,18 +98,14 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
                 }
             }
 
-            // What the page of a big list fetches, and the list on paper. The wishlist's are its owner's alone (Services\WishlistWindow)
+            // What the page of a big list fetches, and the list on paper
             $this->assertRows(CollectionListAnswers::everything($browser, '/en/unsolved-puzzles/' . self::OWNER, array_keys(self::WORDS)), $viewer === self::OWNER, true, "what the unsolved puzzles fetch for {$who}");
-            $wishes = CollectionListAnswers::everything($browser, '/en/wish-list/' . self::OWNER, array_keys(self::WORDS));
+            $this->assertRows(CollectionListAnswers::everything($browser, '/en/wish-list/' . self::OWNER, array_keys(self::WORDS)), $viewer === self::OWNER, true, "what the wishlist fetches for {$who}");
 
             if ($viewer === self::OWNER) {
-                $this->assertRows($wishes, true, true, 'what the wishlist fetches');
-
                 foreach (['/en/unsolved-puzzles-print', '/en/wish-list-print'] as $print) {
                     $this->assertRows($this->page($browser, $print), true, false, $print);
                 }
-            } else {
-                self::assertSame('', $wishes, "the wishlist for {$who}");
             }
         }
 
@@ -274,6 +274,7 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
         foreach (['a guest' => null, 'another player' => self::VISITOR, 'the seller' => self::OWNER] as $who => $viewer) {
             $this->signIn($browser, $viewer);
             $this->assertRows($this->page($browser, '/en/marketplace?sort=newest'), $viewer === self::OWNER, false, "the marketplace for {$who}");
+            $this->assertRows($this->page($browser, '/en/marketplace-offers?sort=newest&offset=0'), $viewer === self::OWNER, false, "the marketplace's next offers for {$who}");
         }
 
         // The page of one offer, where a buyer writes to the seller
@@ -349,6 +350,30 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
                 self::assertSame($isShown === false, str_contains($content, 'Secret puzzle'), "{$url} for {$who}: the request is not told of.");
             }
         }
+    }
+
+    /**
+     * "From your wishlist" in the bell (docs/features/quiet-notices.md)
+     */
+    public function testNoLineOfTheBellIsAboutTheOfferOfAHiddenPuzzle(): void
+    {
+        $browser = self::createClient();
+        $this->seedLists();
+        $database = $this->database();
+        $database->executeStatement('UPDATE player SET country = NULL WHERE id = ?', [self::VISITOR]);
+
+        foreach (array_keys(self::WORDS) as $puzzle) {
+            $database->insert('wish_list_item', ['id' => Uuid::uuid7()->toString(), 'player_id' => self::VISITOR, 'puzzle_id' => $puzzle, 'added_at' => '2026-01-01 12:00:00']);
+            $listing = $database->fetchOne('SELECT id FROM sell_swap_list_item WHERE player_id = ? AND puzzle_id = ?', [self::OWNER, $puzzle]);
+            self::assertIsString($listing);
+            self::seedToldOffer(self::VISITOR, $listing);
+        }
+
+        TestingLogin::asPlayer($browser, self::VISITOR);
+        $content = $this->page($browser, '/en/notifications');
+        self::assertStringContainsString(self::WORDS[self::OPEN][0], $content, 'No canary.');
+        self::assertStringNotContainsString(self::WORDS[self::WHOLE][0], $content);
+        self::assertStringNotContainsString(self::WHOLE, $content);
     }
 
     public function testNoNumberOfOffersCountsAHiddenPuzzle(): void
@@ -443,6 +468,28 @@ final class SecretPuzzleListsCanaryTest extends WebTestCase
                 self::assertStringNotContainsString(self::WORDS[self::WHOLE][0], $said, $where);
             }
             self::assertSame($puzzleId === self::OPEN, str_contains($push, self::WORDS[self::OPEN][0]), 'the control');
+        }
+    }
+
+    /**
+     * The card of a competition round is read by the whole hall: it never names what is solved there, revealed or not
+     */
+    public function testTheCardOfARoundNamesNoPuzzle(): void
+    {
+        self::createClient();
+        $this->seedPuzzles();
+        $this->hideInARound();
+        $this->database()->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = ? WHERE id = ?", [TestClock::now()->format('Y-m-d H:i:s'), CompetitionRoundFixture::ROUND_WJPC_FINAL]);
+        $getRoundCard = self::getContainer()->get(GetRoundCard::class);
+        $facts = $getRoundCard->facts(CompetitionRoundFixture::ROUND_WJPC_FINAL);
+        $people = $getRoundCard->people(CompetitionRoundFixture::ROUND_WJPC_FINAL);
+        self::assertNotNull($facts);
+        self::assertNotSame([], $people);
+
+        foreach ($people as $person) {
+            $card = self::getContainer()->get(RoundCards::class)->compose($facts, $person, null, 1);
+            self::assertNotNull($card);
+            self::assertStringNotContainsString(self::WORDS[self::WHOLE][0], (string) json_encode($card));
         }
     }
 

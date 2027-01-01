@@ -74,6 +74,11 @@ final class WishedPuzzleTest extends KernelTestCase
         self::assertCount(17, array_filter($expected));
         self::assertEquals($expected, $asValues);
 
+        // The table to join says the same
+        $wish = WishedPuzzle::pairs();
+        $asTable = $database->fetchFirstColumn("SELECT DISTINCT wish.puzzle_id FROM {$wish} wish WHERE wish.player_id = ? AND wish.wished_at IS NOT NULL", [$player]);
+        self::assertEqualsCanonicalizing(array_keys(array_filter($expected)), $asTable);
+
         $statuses = self::getContainer()->get(GetUserPuzzleStatuses::class)->byPlayerId($player);
 
         foreach ($expected as $puzzle => $isWished) {

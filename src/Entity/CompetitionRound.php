@@ -21,6 +21,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Doctrine\GeneratedRoundNameDoctrineType;
 use SpeedPuzzling\Web\Events\CompetitionRoundsChanged;
 use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
+use SpeedPuzzling\Web\Events\RoundStopwatchChanged;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleFormatRefused;
 use SpeedPuzzling\Web\Exceptions\RoundStopwatchRefused;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
@@ -99,7 +100,8 @@ class CompetitionRound implements EntityWithEvents
 
     /**
      * The round's own number of places where people choose their rounds (docs/features/competitions-management/
-     * registration.md "Per round") - people, not pairs or teams; null = no limit besides the event's.
+     * registration.md "Per round") - people, or pairs/teams where one person registers the whole one ($registersWholeTeams);
+     * null = no limit besides the event's.
      */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(nullable: true)]
@@ -109,6 +111,15 @@ class CompetitionRound implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(options: ['default' => false])]
     public bool $registrationLeftOut = false;
+
+    /**
+     * One person registers the whole pair or team, which takes all its places at once (docs/features/competitions-management/
+     * registration.md "One person registers the whole pair or team"). Changed only while nobody has a place in the round or
+     * waits for one (WholeTeamRounds) - so nobody's registration ever changes its meaning.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $registersWholeTeams = false;
 
     /**
      * What $name says when we made it ourselves (the event wizard) - players' pages then say it in the reader's language.
@@ -269,6 +280,19 @@ class CompetitionRound implements EntityWithEvents
     {
         $this->registrationCapacity = $capacity;
         $this->registrationLeftOut = $leftOut;
+    }
+
+    /**
+     * The caller sees to it that nobody is registered (WholeTeamRounds) and gives the number of places anew: it counts teams
+     * now, or people again.
+     */
+    public function changeWholeTeams(bool $registersWholeTeams): void
+    {
+        if ($registersWholeTeams && $this->expectedTeamSize() === null) {
+            throw new \InvalidArgumentException('Only a pair, or a team of a known size, is registered as a whole.');
+        }
+
+        $this->registersWholeTeams = $registersWholeTeams;
     }
 
     /** Whether somebody may still take or give back a place by themselves (RoundStartWindow) */
@@ -698,6 +722,7 @@ class CompetitionRound implements EntityWithEvents
         }
         $this->stopwatchStatus = RoundStopwatchStatus::RUNNING;
         $this->stopwatchStoppedAt = null;
+        $this->recordThat(new RoundStopwatchChanged($this->id));
     }
 
     /**
@@ -737,6 +762,7 @@ class CompetitionRound implements EntityWithEvents
         $this->stopwatchFirstStartedAt = $startsAt;
         $this->stopwatchStatus = RoundStopwatchStatus::SCHEDULED;
         $this->stopwatchStoppedAt = null;
+        $this->recordThat(new RoundStopwatchChanged($this->id));
     }
 
     /**
@@ -796,6 +822,7 @@ class CompetitionRound implements EntityWithEvents
 
         $this->stopwatchStatus = RoundStopwatchStatus::STOPPED;
         $this->stopwatchStoppedAt = $storedEnd;
+        $this->recordThat(new RoundStopwatchChanged($this->id));
     }
 
     public function resetStopwatch(): void
@@ -804,6 +831,7 @@ class CompetitionRound implements EntityWithEvents
         $this->stopwatchFirstStartedAt = null;
         $this->stopwatchStatus = null;
         $this->stopwatchStoppedAt = null;
+        $this->recordThat(new RoundStopwatchChanged($this->id));
     }
 
     /**

@@ -46,6 +46,13 @@ return App::config([
                 'limit' => 3000,
                 'interval' => '10 minutes',
             ],
+            // The code of a shared stopwatch (docs/features/stopwatch.md "Joining"): only codes that open nothing count. Against
+            // noise, nobody guesses 128 random bits: a whole club behind one address may scan a code that just ran out
+            'stopwatch_join_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 300,
+                'interval' => '10 minutes',
+            ],
             'online_join_email' => [
                 'policy' => 'sliding_window',
                 'limit' => 5,
@@ -354,6 +361,13 @@ return App::config([
             'comment_edit_per_player' => [
                 'policy' => 'sliding_window',
                 'limit' => 30,
+                'interval' => '10 minutes',
+            ],
+            // Somebody adds several results with the same partner in a row: one push in 10 minutes per receiver and saver, the bell
+            // has them all (push-notifications.md "A result added with you")
+            'push_added_with_you' => [
+                'policy' => 'fixed_window',
+                'limit' => 1,
                 'interval' => '10 minutes',
             ],
             // A comment push at most every 10 minutes per receiver and result (the bell row carries the rest) ...

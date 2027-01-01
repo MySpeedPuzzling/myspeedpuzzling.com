@@ -359,6 +359,25 @@ class OnlineCheckInRequest
         }
     }
 
+    /**
+     * A person's name was deleted for good (hidden-names.md "Deleting a name"): it goes from what was typed at the door
+     *
+     * @param \Closure(string): string $withoutName the text with the name replaced
+     * @param null|string $theirs what stands in the place of the name - of a check-in that is theirs, whatever they typed
+     */
+    public function deleteName(\Closure $withoutName, null|string $theirs): void
+    {
+        $this->typedName = $theirs ?? $withoutName($this->typedName);
+        $this->insteadOfName = $this->insteadOfName !== null ? $withoutName($this->insteadOfName) : null;
+        $this->teams = array_map(static function (VenueTeam $team) use ($withoutName): array {
+            $kept = $team->toArray();
+            $kept['name'] = $kept['name'] !== null ? $withoutName($kept['name']) : null;
+            $kept['members'] = array_map(static fn (array $member): array => [...$member, 'name' => $withoutName($member['name'])], $kept['members']);
+
+            return $kept;
+        }, $this->teams());
+    }
+
     private static function madeBy(null|CompetitionParticipant $participant, Player $player): bool
     {
         return $participant !== null && $participant->source === ParticipantSource::SelfJoined && $participant->isConnectedTo($player);

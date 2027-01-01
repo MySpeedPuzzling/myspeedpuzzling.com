@@ -145,7 +145,7 @@ final class OnlineTokenSentryScrubberTest extends TestCase
      */
     public function testAnAccountLinksEventIsScrubbedEverywhere(): void
     {
-        foreach (['/delete-account/', '/password-reset/'] as $path) {
+        foreach (['/delete-account/', '/password-reset/', '/s/'] as $path) {
             $token = bin2hex(random_bytes(32));
             $event = Event::createEvent();
             $event->setRequest([

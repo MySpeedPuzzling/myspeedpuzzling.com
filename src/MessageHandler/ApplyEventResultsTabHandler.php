@@ -37,6 +37,7 @@ use SpeedPuzzling\Web\Repository\PuzzleRedirectRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\RelayResultRepository;
+use SpeedPuzzling\Web\Services\DeletedNames\DeletedNamesInResultsSheet;
 use SpeedPuzzling\Web\Services\PuzzlingTeamResolver;
 use SpeedPuzzling\Web\Value\EventResultsImport\AppliedEventResultsTab;
 use SpeedPuzzling\Web\Value\EventResultsImport\EventTabProblem;
@@ -81,6 +82,7 @@ readonly final class ApplyEventResultsTabHandler
         private ClockInterface $clock,
         private LoggerInterface $logger,
         private UnfinishedResultsFollowRoundLimit $unfinishedResultsFollowRoundLimit,
+        private DeletedNamesInResultsSheet $deletedNames,
     ) {
     }
 
@@ -98,6 +100,10 @@ readonly final class ApplyEventResultsTabHandler
         // Applied after this read was made (somebody imported a newer check meanwhile) - what they published stays
         if ($message->readAt !== null && $tab?->appliedAt !== null && $tab->appliedAt > $message->readAt) {
             return AppliedEventResultsTab::stale($tab->competition?->id->toString());
+        }
+
+        if ($tab !== null) {
+            $parsed = $this->deletedNames->replaced($parsed, array_map(static fn (array $results): null|string => $results[0]->name, $this->importedResultRepository->ofTab($tab)));
         }
 
         $problems = $parsed->problems;
@@ -462,7 +468,8 @@ readonly final class ApplyEventResultsTabHandler
 
         $teamSize = self::teamSize($parsed);
 
-        if ($round->teamSize !== $teamSize && $round->category === RoundCategory::Team) {
+        // Where one person registers the whole team its size is what they registered, not what the results have
+        if ($round->teamSize !== $teamSize && $round->category === RoundCategory::Team && $round->registersWholeTeams === false) {
             $round->changeTeamSize($teamSize);
         }
     }

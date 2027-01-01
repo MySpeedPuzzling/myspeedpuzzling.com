@@ -20,6 +20,8 @@ use SpeedPuzzling\Web\Results\ParticipantImportPlan;
 use SpeedPuzzling\Web\Results\ParticipantImportRoundSummary;
 use SpeedPuzzling\Web\Results\ParticipantImportUnknownRound;
 use SpeedPuzzling\Web\Services\CompetitionParticipantExporter;
+use SpeedPuzzling\Web\Services\DeletedNames\DeletedNameKey;
+use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportApplier;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportPlanner;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantImportOperations;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -33,6 +35,7 @@ use SpeedPuzzling\Web\Value\ParticipantImportMode;
 use SpeedPuzzling\Web\Value\ParticipantImportRowAction;
 use SpeedPuzzling\Web\Value\ParticipantImportRowData;
 use SpeedPuzzling\Web\Value\ParticipantImportRows;
+use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -85,6 +88,50 @@ final class ParticipantImportPlannerTest extends KernelTestCase
         $this->participant('Casey Later', []);
         $this->entityManager->flush();
         self::assertNotSame($first->fingerprint, $this->planner->plan(self::EVENT, $rows, ParticipantImportMode::Update)->fingerprint);
+    }
+
+    public function testAFileWithANameThatWasDeletedKeepsThePersonAndNeverTheName(): void
+    {
+        $alex = $this->participant('Alex Example', [self::SOLO]);
+        $alex->deleteName('Hidden Puzzler 4F2A', self::getContainer()->get(DeletedNameKey::class)->of('Alex Example'), new DateTimeImmutable('2026-01-01'));
+        $this->entityManager->flush();
+
+        $plan = $this->planner->plan(self::EVENT, $this->rows([
+            self::row(2, 'Example, Alex', country: 'us', externalId: 'alex@example.com', roundNames: 'Solo Round, Team Round', team: 'Alex Example & Blake Newcomer'),
+            self::row(3, 'Blake Newcomer', roundNames: 'Team Round', team: 'Alex Example & Blake Newcomer'),
+        ], roundsMapped: true), ParticipantImportMode::Sync);
+
+        self::assertTrue($plan->canBeApplied());
+        self::assertSame($alex->id->toString(), $plan->rows[0]->participantId);
+        self::assertStringNotContainsStringIgnoringCase('alex', print_r($plan->operations, true));
+        self::assertStringContainsString('deleted on request', implode(' ', $this->texts($plan->rows[0]->messages)));
+
+        self::getContainer()->get(ParticipantImportApplier::class)->applyOperations(self::EVENT, self::operations($plan), ParticipantLinkMethod::Import, null);
+        $this->entityManager->flush();
+        self::assertSame(
+            [['name' => 'Hidden Puzzler 4F2A', 'country' => null, 'external_id' => null]],
+            $this->database->fetchAllAssociative("SELECT name, country, external_id FROM competition_participant WHERE competition_id = :id AND (name ILIKE '%alex%' OR name LIKE 'Hidden%')", ['id' => self::EVENT]),
+        );
+        self::assertSame(['Hidden Puzzler 4F2A & Blake Newcomer'], $this->database->fetchFirstColumn('SELECT DISTINCT ct.name FROM competition_team ct WHERE ct.round_id = :id AND ct.name IS NOT NULL', ['id' => self::TEAM]));
+    }
+
+    public function testAnExternalIdMadeOfADeletedNameDoesNotComeBackAndANamesakeIsLeftAlone(): void
+    {
+        $deleted = $this->participant('Alex', [self::SOLO]);
+        $deleted->updateExternalId('alex-us');
+        $deleted->deleteName('Hidden Puzzler 4F2A', self::getContainer()->get(DeletedNameKey::class)->of('Alex'), new DateTimeImmutable('2026-01-01'));
+        $namesake = $this->participant('Alex', [self::SOLO]);
+        $namesake->updateExternalId('A17');
+        $this->entityManager->flush();
+        self::assertNull($deleted->externalId);
+
+        $plan = $this->planner->plan(self::EVENT, $this->rows([
+            self::row(2, 'Alex', externalId: 'A17', roundNames: 'Solo Round'),
+            self::row(3, 'Alex', externalId: 'alex-us', roundNames: 'Solo Round'),
+        ]), ParticipantImportMode::Sync);
+
+        self::assertSame([$namesake->id->toString(), $deleted->id->toString()], array_column($plan->rows, 'participantId'));
+        self::assertStringNotContainsStringIgnoringCase('alex', print_r($plan->operations, true));
     }
 
     public function testUpdateOnlyListsWhatFullSyncWouldRemoveAndKeepsIt(): void

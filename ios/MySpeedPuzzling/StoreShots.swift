@@ -43,9 +43,17 @@ enum StoreShots {
         }
     }
 
+    /// The tab's own page, complete, and nothing more fetched for two seconds
     private static func settled(_ web: WKWebView) async {
-        for _ in 0..<30 where await evaluate("document.readyState==='complete'", in: web) as? Bool != true { await pause(1) }
-        await pause(2)
+        let fetched = "document.readyState==='complete' && location.protocol.startsWith('http') && !location.pathname.startsWith('/native/') ? performance.getEntriesByType('resource').length : -1"
+        var before = -1
+        var quiet = 0
+        for _ in 0..<60 where quiet < 2 {
+            await pause(1)
+            let now = await evaluate(fetched, in: web) as? Int ?? -1
+            quiet = now >= 0 && now == before ? quiet + 1 : 0
+            before = now
+        }
     }
 
     private static func shoot(_ web: WKWebView) async {

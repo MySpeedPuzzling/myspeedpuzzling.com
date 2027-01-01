@@ -42,6 +42,7 @@ final class RegistrationAnswersCoverageTest extends TestCase
         'src/Services/ParticipantsSheet/Undo/ApprovalUndo.php' => 'an approval taken back: which questions the row that ended had answered goes into the receipt, never an answer; they go back to that row',
         'src/MessageHandler/EraseParticipantEmailsHandler.php' => 'deletes them 60 days after the event',
         'src/Query/GetEventsWithParticipantEmails.php' => 'which events have any to delete',
+        'src/Query/GetPlacesOfName.php' => 'where a name to be deleted for good is stored, somebody named in an answer among them: for an admin, nothing else of the answer',
         'src/Query/GetRegistrationPhones.php' => 'whose are to be deleted at an event that lost its date',
         'src/Services/ParticipantLinking/ParticipantLinksOfDeletedAccount.php' => 'deletes them with the account',
         'src/Services/Sentry/GenericObjectSerializer.php' => 'withholds them from Sentry',
@@ -100,6 +101,7 @@ final class RegistrationAnswersCoverageTest extends TestCase
         'src/Value/GuestRegistrationForm.php' => 'what the form without an account sent',
         'src/Services/GuestRegistrationChecks.php' => 'checks them before anything is sent',
         'src/Services/GuestRegistrationMemo.php' => 'the form as it was, for the page after it, until the link dies',
+        'src/Services/DeletedNames/StoredNames.php' => 'deletes the name of somebody named in an answer, on their request',
     ];
 
     private const string TOUCHES = '/competition_registration_change|CompetitionRegistrationChange\b|CompetitionRegistrationLook|(?<!takes)Changed(?:Registration)?Answer|RegistrationAnswers(?:ForOrganisers|OfEvent)|ParticipantsSheetAnswer|->answersAt\(|competition_registration_answer|competition_registration_named_puzzler|\bown_answers\b|CompetitionRegistrationAnswer\b|CompetitionRegistrationNamedPuzzler\b|own(?:Registration)?Answers?(?:Of|To)?\b/i';

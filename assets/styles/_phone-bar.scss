@@ -3,6 +3,7 @@
 // rules stand in phone_bar/_critical.html.twig as well: what moves here moves there.
 //
 // Places are in px. The words grow with the reader's letters as far as all five fit (window.fitPhoneBar), the marks do not.
+// Words and marks get smaller only on a page so narrow that the five do not fit: enlarged by the browser.
 
 $phone-bar-height: 56px;
 $phone-bar-ground: $card !default;
@@ -98,7 +99,7 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
         gap: 1px;
         min-width: max-content;
         // No word touches the ground of the place beside it
-        padding: 0 3px;
+        padding: 0 calc(3px * var(--phone-bar-marks, 1));
         color: $text;
         text-decoration: none;
         touch-action: manipulation;
@@ -149,6 +150,7 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
         align-items: center;
         justify-content: center;
         height: 30px;
+        zoom: var(--phone-bar-marks, 1);
 
         svg {
             display: block;

@@ -18,6 +18,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   about 150 px.
 - **The settings** had a dark pill of their own for "Saved" until 30 December. "Saved" stands beside its switch, so the pill was only the
   way out for a switch without a row: now that is this message. A failure is never said here: it must stay until a save works.
+- **The ✓ after a switch has a place of its own** (1 January): where "✓ Saved" has no room behind the name, the ✓ stands right before
+  the switch, in a place every switch row keeps free. Before, it stood behind the name: under a name of two lines it took a line of
+  its own, so the row grew for two seconds and the next switch moved away under the finger. Turned down: the ✓ always kept on the
+  last word's line, because with a full line both of them move to a new one.
 
 ### Closing a message (28 December)
 

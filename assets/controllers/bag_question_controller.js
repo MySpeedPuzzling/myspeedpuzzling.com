@@ -37,6 +37,17 @@ export default class extends Controller {
         this.request?.abort();
         this.markPhoto(false);
         this.element.replaceChildren();
+        const other = this.otherPlaceAsking(puzzleId);
+
+        if (other !== null) {
+            // "Change" puts the list in the card's place with the same puzzle in it: the question comes along, answered as it is
+            if (this.urlValue && other.closest('.hidden') !== null) {
+                this.element.replaceChildren(...other.childNodes);
+                this.show();
+            }
+
+            return;
+        }
 
         if (!this.urlValue || !UUID.test(puzzleId) || !(piecesCount >= this.minPiecesValue)) {
             return;
@@ -122,6 +133,13 @@ export default class extends Controller {
 
         this.form?.querySelectorAll('label[for$="_finishedPuzzlesPhoto"]').forEach((label) => label.classList.toggle('required', needed));
         this.form?.querySelectorAll('[data-bag-photo]').forEach((words) => { words.hidden = !needed; });
+    }
+
+    /** Never the same question twice in one form: two answers would be sent */
+    otherPlaceAsking(puzzleId) {
+        const asking = [...this.form.querySelectorAll('[name="bag_of"]')].find((input) => puzzleId !== '' && input.value.toLowerCase() === puzzleId);
+
+        return asking?.closest('[data-controller~="bag-question"]') ?? null;
     }
 
     askedFor() {

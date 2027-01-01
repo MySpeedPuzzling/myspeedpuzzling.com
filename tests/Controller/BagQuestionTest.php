@@ -284,6 +284,27 @@ final class BagQuestionTest extends WebTestCase
         self::assertSame(self::BAG_B, $this->puzzleOf($timeId));
     }
 
+    public function testTheIdOfAnotherPuzzleIsNeverTheNewBag(): void
+    {
+        $browser = $this->browser();
+        $this->savedOn($browser, []);
+        $timeId = basename((string) $browser->getResponse()->headers->get('Location'));
+        $page = $browser->request('GET', '/en/edit-time/' . $timeId);
+        $this->database()->executeStatement("UPDATE puzzle SET added_by_user_id = :other, approved = false, hide_until = '2999-01-01' WHERE id = :id", ['other' => PlayerFixture::PLAYER_ADMIN, 'id' => PuzzleFixture::PUZZLE_1000_01]);
+        $this->database()->executeStatement('UPDATE puzzle SET added_by_user_id = :me WHERE id = :id', ['me' => PlayerFixture::PLAYER_REGULAR, 'id' => PuzzleFixture::PUZZLE_1000_02]);
+
+        foreach (['C' => PuzzleFixture::PUZZLE_1000_01, 'D' => PuzzleFixture::PUZZLE_1000_02] as $label => $taken) {
+            $before = $this->database()->fetchAssociative('SELECT * FROM puzzle WHERE id = :id', ['id' => $taken]);
+            $this->edit($browser, $page, $timeId, ['bag_of' => self::WHOLE, 'bag_answer' => 'bag', 'bag' => 'new', 'bag_label' => $label, 'bag_pieces' => '3000', 'bag_puzzle_id' => $taken], photo: true);
+            self::assertResponseRedirects();
+            $bagId = $this->puzzleOf($timeId);
+            self::assertNotSame($taken, $bagId, $label);
+            self::assertStringEndsWith(', Bag ' . $label, (string) $this->database()->fetchOne('SELECT name FROM puzzle WHERE id = :id', ['id' => $bagId]));
+            self::assertSame($before, $this->database()->fetchAssociative('SELECT * FROM puzzle WHERE id = :id', ['id' => $taken]));
+            $this->database()->executeStatement('UPDATE puzzle_solving_time SET puzzle_id = :whole WHERE id = :id', ['whole' => self::WHOLE, 'id' => $timeId]);
+        }
+    }
+
     private function browser(null|string $setting = null): KernelBrowser
     {
         if ($setting !== null) {

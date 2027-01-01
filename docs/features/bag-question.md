@@ -30,7 +30,10 @@ On for everybody; the switch `BAG_QUESTION` (`feature_flags.md`) is the way back
 - `AddFormBags` changes the request before the Symfony form reads it: the puzzle in it becomes the bag. Every check, message and
   handler after that sees a result on an ordinary puzzle; the form's handlers know nothing of bags.
 - Edit time takes existing puzzles only, so the controller dispatches the same `AddPuzzle` first and then the edit. The form
-  carries the id of the new bag (`bag_puzzle_id`): sent twice, it is added once and the result only moves.
+  carries the id of the new bag (`bag_puzzle_id`): sent twice, it is added once and the result only moves. An id that
+  belongs to another puzzle is not used, the bag gets a fresh one (`IsIdFreeForNewBag`).
+- The form has two places for the question: under the card of the chosen puzzle, and under the list. "Change" puts the list in the
+  card's place, and the question moves there with its answers, so only one is ever sent.
 - A refused form shows the whole again with the answer under it (`PuzzleAddFormType::showWholeOfBag()`).
 - `assets/picked_bag.js` tells the other scripts of the form which puzzle and how many pieces they judge (pace, first try).
 - The name of a bag in the catalogue is "Whole, Bag C" (`PuzzleBagName`).

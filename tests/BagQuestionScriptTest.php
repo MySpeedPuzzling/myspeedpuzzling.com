@@ -37,9 +37,15 @@ final class BagQuestionScriptTest extends TestCase
 
         // The question belongs to one puzzle and goes with it; only a big one picked from the list is asked about
         self::assertSame([['card', true]], $facts['samePuzzle']);
+        self::assertSame([['picker', true]], $facts['changeOpened'], 'one question in the form, where it is seen');
+        self::assertSame([$facts['newBag'], 'G', 2], $facts['answerCameAlong']);
+        self::assertSame(0, $facts['askedSoFar']);
+        self::assertSame([...self::START, 'bag' => 'id-c', 'pieces' => 2500, 'row' => ['Bag C', '2500 pieces', null], 'mistake' => false], $facts['tappedThere']);
+        self::assertSame([['picker', true]], $facts['saidAgain']);
         self::assertSame([], $facts['smallPuzzle']);
         self::assertSame([['picker', true]], $facts['bigPuzzle']);
+        self::assertSame([['picker', true]], $facts['firstPuzzleAgain'], 'the card is gone, the list asks');
         self::assertSame([], $facts['noPuzzle']);
-        self::assertCount(1, (array) $facts['asked']);
+        self::assertCount(2, (array) $facts['asked']);
     }
 }

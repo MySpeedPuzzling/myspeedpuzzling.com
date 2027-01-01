@@ -9,6 +9,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\AddPuzzle;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
+use SpeedPuzzling\Web\Query\IsIdFreeForNewBag;
 use SpeedPuzzling\Web\Results\BagAnswer;
 use SpeedPuzzling\Web\Results\BagQuestion;
 use SpeedPuzzling\Web\Results\NewBag;
@@ -48,6 +49,7 @@ readonly final class AddFormBags
         private GetPuzzleOverview $getPuzzleOverview,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private MessageBusInterface $messageBus,
+        private IsIdFreeForNewBag $isIdFreeForNewBag,
     ) {
     }
 
@@ -96,10 +98,17 @@ readonly final class AddFormBags
     }
 
     /**
-     * Sent again, the bag is there already and nothing is created (AddPuzzleHandler)
+     * Sent again, the bag is there already and nothing is created (AddPuzzleHandler). The id is user input: under one of another
+     * puzzle nothing would be created either, and the result would move to that puzzle
+     *
+     * @return UuidInterface The id the bag has
      */
-    public function addNewBag(NewBag $newBag, UuidInterface $puzzleId, string $userId, UploadedFile $photo, null|UploadedImageMetadata $photoMetadata): void
+    public function addNewBag(NewBag $newBag, UuidInterface $puzzleId, string $playerId, string $userId, UploadedFile $photo, null|UploadedImageMetadata $photoMetadata): UuidInterface
     {
+        if ($this->isIdFreeForNewBag->check($puzzleId->toString(), $newBag->name, $playerId) === false) {
+            $puzzleId = Uuid::uuid7();
+        }
+
         $this->messageBus->dispatch(new AddPuzzle(
             puzzleId: $puzzleId,
             userId: $userId,
@@ -112,6 +121,8 @@ readonly final class AddFormBags
             puzzlePhotoBrowserMetadata: $photoMetadata,
             nameLanguage: $newBag->nameLanguage,
         ));
+
+        return $puzzleId;
     }
 
     private function applyTo(Request $request, string $formName, string $playerId, bool $knowsWhole = true): null|BagAnswer

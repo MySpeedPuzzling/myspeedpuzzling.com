@@ -371,7 +371,7 @@ final class EditTimeController extends AbstractController
             try {
                 if ($bagAnswer?->newBag !== null && $newBagPhoto !== null) {
                     try {
-                        $this->addFormBags->addNewBag($bagAnswer->newBag, $newBagId, $user->getUserIdentifier(), $newBagPhoto, $data->finishedPuzzlesPhotoBrowserMetadata);
+                        $newBagId = $this->addFormBags->addNewBag($bagAnswer->newBag, $newBagId, $player->playerId, $user->getUserIdentifier(), $newBagPhoto, $data->finishedPuzzlesPhotoBrowserMetadata);
                     } finally {
                         // A file of its own, which a worker process would keep for good
                         unlink($newBagPhoto->getPathname());

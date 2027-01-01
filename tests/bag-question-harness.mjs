@@ -49,7 +49,7 @@ const question = (whole) => `
 
 document.body.innerHTML = `
     <form>
-        <div id="card" data-controller="bag-question">${question(WHOLE)}</div>
+        <div id="chosen"><div id="card" data-controller="bag-question">${question(WHOLE)}</div></div>
         <input data-time-form-autocomplete-target="puzzle" value="${WHOLE}">
         <div id="picker" data-controller="bag-question" data-bag-question-url-value="/en/bag-question/__PUZZLE__" data-bag-question-min-pieces-value="6000"></div>
         <label for="form_finishedPuzzlesPhoto"><span class="field-label-text">Photo</span> <span class="field-optional">optional</span></label>
@@ -106,9 +106,20 @@ facts.typedKnown = state();
 pick('bag', 'new');
 facts.whole = pick('bag_answer', 'whole');
 
-facts.samePuzzle = await puzzle(WHOLE, null);
+facts.samePuzzle = await puzzle(WHOLE, 9000);
+// "Change": the list takes the card's place and says the same puzzle, with what was answered
+pick('bag_answer', 'bag');
+pick('bag', 'new');
+target('label').value = 'G';
+find('#chosen').classList.add('hidden');
+facts.changeOpened = await puzzle(WHOLE, 9000);
+facts.answerCameAlong = [state(), target('label').value, form.querySelectorAll('[name="bag_answer"]').length];
+facts.askedSoFar = asked.length;
+facts.tappedThere = pick('bag', 'id-c');
+facts.saidAgain = await puzzle(WHOLE, 9000);
 facts.smallPuzzle = await puzzle(OTHER, 1000);
 facts.bigPuzzle = await puzzle(OTHER, 9000);
+facts.firstPuzzleAgain = await puzzle(WHOLE, 9000);
 facts.noPuzzle = await puzzle('', null);
 facts.asked = asked;
 

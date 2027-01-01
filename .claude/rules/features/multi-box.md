@@ -131,7 +131,9 @@ The result form (add and edit) asks it from 6,000 pieces; design of record `docs
 - **The server decides again whether a puzzle is asked about** (`BagQuestions`): without it a sent form could add a "bag" to any puzzle.
 - **How many bags there are is said only when their pieces add up to the whole** (`BagQuestion::inside()` is null until then).
 - A secret bag, or one with a hidden picture, is not among the tiles and is refused by its id too.
-- Edit time sends the id of the new bag (`bag_puzzle_id`): sent twice, it is added once.
+- Edit time sends the id of the new bag (`bag_puzzle_id`): sent twice, it is added once. It is user input: under the id of any other
+  puzzle the bag gets a fresh one (`IsIdFreeForNewBag`).
+- **One question in the form, never two**: the card's moves into the list when "Change" opens it (`otherPlaceAsking()`).
 - A new bag needs a photo. The star on the photo's label and the line that everybody sees it (`data-bag-photo`) come and go together in
   `markPhoto()`. The form has two places for the question, and the empty one must not touch them.
 - A script of the form that judges pieces or the puzzle asks `picked_bag.js`, not the form's puzzle field.

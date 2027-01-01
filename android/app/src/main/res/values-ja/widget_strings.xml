@@ -32,6 +32,7 @@
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">クイック追加</string>
     <string name="quick_add_widget_description">ワンタップで記録を追加。横に広げるとストップウォッチとスキャンも使えます。</string>
+    <string name="quick_add_widget_add_alone">追加</string>
     <!-- "People you follow" in the widget picker -->
     <string name="following_widget_name">フォロー中の人</string>
     <string name="following_widget_description">フォロー中の人の最新の記録。</string>

@@ -32,6 +32,7 @@
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">Añadir rápido</string>
     <string name="quick_add_widget_description">Añade una resolución con un toque. Hazlo más ancho y tendrás también el cronómetro y el escáner.</string>
+    <string name="quick_add_widget_add_alone">Añadir</string>
     <!-- "People you follow" in the widget picker -->
     <string name="following_widget_name">Personas que sigues</string>
     <string name="following_widget_description">Los resultados más recientes de las personas que sigues.</string>

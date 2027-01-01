@@ -473,6 +473,12 @@ SQL,
             ['survivor' => $survivingTeamId, 'teamId' => $teamId],
         );
 
+        // "Estimates for" follows too, or the lists would quietly go back to "Just me" (ON DELETE SET NULL)
+        $this->connection->executeStatement(
+            'UPDATE player SET estimates_line_up_team_id = :survivor WHERE estimates_line_up_team_id = :teamId',
+            ['survivor' => $survivingTeamId, 'teamId' => $teamId],
+        );
+
         $this->connection->executeStatement('DELETE FROM puzzling_team WHERE id = :teamId', ['teamId' => $teamId]);
     }
 }

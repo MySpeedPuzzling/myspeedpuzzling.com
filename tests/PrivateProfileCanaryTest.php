@@ -921,6 +921,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
             'insights, set up a team' => ['/en/insights/pairs-and-teams/people', ['HTTP_TURBO_FRAME' => 'insights-line-up-people']],
             'insights, a team with her code' => ['/en/insights/pairs-and-teams/people?with[]=PLAYER2', ['HTTP_TURBO_FRAME' => 'insights-line-up-result']],
             'estimates for' => ['/en/estimates-for?puzzle=' . PuzzleFixture::PUZZLE_500_02, ['HTTP_TURBO_FRAME' => 'estimates-for']],
+            'estimates for, all of them' => ['/en/estimates-for?all=1&puzzle=' . PuzzleFixture::PUZZLE_500_02, ['HTTP_TURBO_FRAME' => 'estimates-for']],
             'list with the pair stored' => ['/en/wish-list/' . $viewer, []],
         ];
 
@@ -940,7 +941,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'viewer' => $viewer],
         );
 
-        foreach (['card', 'chooser', 'estimates for', 'list with the pair stored'] as $name) {
+        foreach (['card', 'chooser', 'estimates for', 'estimates for, all of them', 'list with the pair stored'] as $name) {
             [$url, $server] = $pages[$name];
             $browser->request('GET', $url, server: $server);
             self::assertStringContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), "{$name}: the friend sees her name");

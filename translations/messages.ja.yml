@@ -15038,6 +15038,8 @@ insights:
             you_and: "あなた + %names%"
             control: "予想の対象：%who%"
             none: "ペアやチームはまだありません。"
+            show_all: "すべてのペアとチームを表示（%count%）"
+            find: "人またはチームを探す"
         a11y:
             line: "%names%と組んだときの予想"
     meta_title: "あなたのインサイト"

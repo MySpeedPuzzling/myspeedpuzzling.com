@@ -263,6 +263,12 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   Read with the profile's row (`PlayerProfile::$estimatesLineUp`, JSON column) - +0 statements.
   The control on the lists and the Picker's "Who's solving?" look like the filters beside them (`.filter-pill` in `.filter-pills`;
   a long team name goes on in the next line). The rows of both lists are one partial, `insights/line_up/_choice_row.html.twig`.
+  **More than 8 (2027-01-01):** the last row is "Show all your pairs and teams (N)" - `?all=1` swaps every one of them into the
+  same frame (in the apps too: the page's content is in the `estimates-for` frame, the forms aim at `_top`), with Back and
+  "Find a person or team", which leaves the ones with that person or name. Exactly 9: the ninth instead of that row. The chosen
+  one from further down stands right under "Just me". No times there, also when it was opened from a puzzle's row: a range
+  for hundreds of them was never measured. The stored line-up **follows a merge** of two teams
+  (`PuzzlingTeamMemberConversion::mergeInto()`) as the comparison does.
 - **Puzzle page card** (`EstimateCardBuilder`, `templates/insights/estimate/_card.html.twig` in
   `<turbo-frame id="estimate-card">`): Solo · Pair · Team (the page's one switch above the card, a form into the frame,
   `puzzle_estimate_card`, `no-store` - `../insights/estimates.md` "One switch"), the line-up chip opens the chooser, "N together · measured" (N = the line-up's own count, as in the

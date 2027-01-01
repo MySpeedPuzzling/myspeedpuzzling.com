@@ -15047,6 +15047,8 @@ insights:
             you_and: "Du + %names%"
             control: "Schätzungen für: %who%"
             none: "Noch keine Paare oder Teams."
+            show_all: "Alle deine Paare und Teams zeigen (%count%)"
+            find: "Person oder Team suchen"
         a11y:
             line: "Schätzung für dich mit %names%"
     meta_title: "Deine Einblicke"

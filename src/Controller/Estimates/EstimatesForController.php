@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\PersonalEstimate;
 use SpeedPuzzling\Web\Services\Insights\ResolveLineUpEstimates;
 use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
 use SpeedPuzzling\Web\Services\Insights\ViewerLineUps;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\LineUp;
@@ -22,6 +23,10 @@ use Symfony\Component\Routing\Attribute\Route;
  * "Estimates for" (docs/features/pair-team-predictions/README.md D4): Solo and each of the viewer's line-ups - with a
  * puzzle (`?puzzle=`, a list line's sheet) each with its own range for it - the current one ticked; choosing one
  * stores it (ChangeEstimatesLineUpController) and the list shows that line-up's times.
+ *
+ * The first MAX_ROWS of the picker's order, the rest behind "Show all your pairs and teams (N)": `?all=1` swaps every one
+ * of them into the same place, with a field to find a person and without times (a puzzle's range for hundreds of line-ups
+ * was never measured).
  *
  * The apps open it as a native sheet (NativePathConfiguration::PREDICTION_SHEET_ROUTES; choosing answers
  * /refresh_historical_location, the list below reloads); the web loads it into a frame - the line-up sheet from the
@@ -41,6 +46,7 @@ final class EstimatesForController extends AbstractController
         readonly private ViewerLineUps $viewerLineUps,
         readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
         readonly private ResolveLineUpEstimates $resolveLineUpEstimates,
+        readonly private PlatformDetector $platformDetector,
     ) {
     }
 
@@ -63,13 +69,20 @@ final class EstimatesForController extends AbstractController
         $choices = $this->viewerLineUps->forViewer($viewer);
         $current = $viewer->estimatesLineUp;
         /** @var list<LineUp> $lineUps */
-        $lineUps = array_slice($choices->lineUps, 0, PuzzleLineUpChooserController::MAX_ROWS);
+        $lineUps = $choices->lineUps;
+        $count = count($lineUps);
+        $all = $request->query->getBoolean('all');
 
-        // The stored one is always offered, even when it is archived or further down the order
-        if ($current !== null && $choices->byTeamId($current->teamId) === null) {
+        // A row for "Show all" in the place of a single one more would save nothing
+        if ($all === false && $count > PuzzleLineUpChooserController::MAX_ROWS + 1) {
+            $lineUps = array_slice($lineUps, 0, PuzzleLineUpChooserController::MAX_ROWS);
+        }
+
+        // The stored one is always offered, even when it is archived or further down the order - right under "Just me", so
+        // that the list never opens without its tick in sight
+        if ($current !== null && !in_array($current->teamId, array_map(static fn (LineUp $lineUp): null|string => $lineUp->teamId, $lineUps), true)) {
             array_unshift($lineUps, $current);
-        } elseif ($current !== null && !in_array($current->teamId, array_map(static fn (LineUp $lineUp): null|string => $lineUp->teamId, $lineUps), true)) {
-            $lineUps[] = $current;
+            $count += $choices->byTeamId($current->teamId) === null ? 1 : 0;
         }
 
         /** @var null|PersonalEstimate $soloEstimate */
@@ -77,13 +90,14 @@ final class EstimatesForController extends AbstractController
         /** @var array<int, null|LineUpEstimate> $estimates */
         $estimates = [];
 
-        if ($puzzleId !== null) {
+        if ($puzzleId !== null && $all === false) {
             $soloEstimate = $this->resolvePersonalEstimates->forViewer($viewer, [$puzzleId])?->of($puzzleId);
             $estimates = $this->resolveLineUpEstimates->forLineUps($viewer, $lineUps, $puzzleId);
         }
 
         $frame = $request->headers->get('Turbo-Frame');
-        $inFrame = $frame === self::FRAME_ID || $frame === self::SHEET_FRAME_ID;
+        // The apps' native sheet swaps the list and all of them in place, in the same frame of its own page
+        $inFrame = $frame === self::SHEET_FRAME_ID || ($frame === self::FRAME_ID && $this->platformDetector->isNativeApp() === false);
         $return = ReturnUrl::tryFrom($request->query->getString('return'));
 
         $response = $this->render($inFrame ? 'insights/line_up/_estimates_for_frame.html.twig' : 'insights/line_up/estimates_for.html.twig', [
@@ -94,7 +108,11 @@ final class EstimatesForController extends AbstractController
             'estimates' => $estimates,
             'return_path' => $return?->path,
             'in_frame' => $inFrame,
-            'frame_id' => $frame,
+            'frame_id' => $inFrame ? $frame : self::FRAME_ID,
+            'all' => $all,
+            'count' => $count,
+            // Reached from the list, whose place it took - not a page opened on its own
+            'is_step' => $frame !== null,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
 

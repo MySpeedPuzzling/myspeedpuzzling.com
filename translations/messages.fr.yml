@@ -15042,6 +15042,8 @@ insights:
             you_and: "Vous + %names%"
             control: "Estimations pour : %who%"
             none: "Pas encore de duo ni d'équipe."
+            show_all: "Voir tous vos duos et équipes (%count%)"
+            find: "Trouver une personne ou une équipe"
         a11y:
             line: "estimation pour vous avec %names%"
     meta_title: "Vos analyses"

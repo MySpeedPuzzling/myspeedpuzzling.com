@@ -305,10 +305,7 @@ that would otherwise be forgotten. Newest section on top.
       window with a form's end in its foot (`form/_end.html.twig`).
 - [ ] "Choose your rounds" at 200 % letters: the card with "Save" takes about a quarter of the screen. While nothing is changed yet, the sentence
       alone without the pale button gives more room, but nothing may jump under the finger at the first tick
-- [ ] The wide table of results (from 992 px, `_result-row.scss`) needs a layout of its own for large letters, for example the phone's rows.
-      Until then an iPad lying down at 200 %: the number of comments touches the date, a player's comments' sign lies on the place ("#10")
-      and long names of people and puzzles are cut there from 115 %. On an iPad standing up at 200 % PPM touches the day by 5 px.
-      Worst in a player's results (seen in the iPad app, 1 January 2027): the day lies under the time and the pills' words stand out of them
+- [ ] An iPad standing up at 200 %: in a player's results PPM touches the day by 5 px
 - [ ] An iPad standing up at 200 %: in a player's results an applause of three digits ("120") touches the bubble beside it (`_result-social.scss`)
 - [ ] The iPad app standing up: a filter sheet in the middle of the screen ends above the glass bar with square corners, the strip under it is
       the dimmed page (`filter-sheet-from-the-bottom`, `.bottom-edge`). Round them or let the sheet go on behind the bar: a question of looks

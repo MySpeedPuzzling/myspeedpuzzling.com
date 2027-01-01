@@ -351,6 +351,8 @@ changing behaviour; update both when behaviour changes.
   - Its opened (large) picture says "Picture frozen for 8 s" instead of "Live" when it stands, keeps the last picture and
     asks for the small size, then a new subscription (`standing_picture.js`, venue.md §2.1). New pictures are counted by
     `requestVideoFrameCallback` only, never `totalVideoFrames`.
+  - **Voices first** (`voices_first.js`, `ONLINE_VOICES_FIRST`, venue.md §2.1): voices and pictures both losing packets = the strip, the
+    Lounge and a second screen let the other cameras go (cards with names, one line), back in parts. Never the Stage.
   - Spectators (S): (stub - S)
   - Broadcast (B) (§3 "As built: B"): director `online_broadcast` (+ `/state`, `/act`; off = one notice, acts 409
     `broadcast_off`; `online_studio` = 302 to it while on, else the Stage; the Stage's tab "Broadcast" only while on). Its hosts/guests = the Stage's minus `overlays.hidden`

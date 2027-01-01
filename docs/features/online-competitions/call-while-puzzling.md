@@ -49,8 +49,9 @@ others come back small; if it happens again, one step less. The large picture co
 (`LARGE_AGAIN_AFTER_HEAVY_MS`), never while somebody in view is finishing; if the voices break after that, it stays small to the
 end of the round. Nobody talks while the pictures are gone: they come back after the 5 seconds, no voice can break. A slow thin line with few losses keeps the order of the table.
 For it the SDK is asked to close the picture (`setSubscribed(false, { atOnce: true })`): one that is only unsubscribed comes for
-another 10-15 s. **Not proved yet that this works every time**: after one cut the line was free within about 3 s, after the other
-only after 11 s.
+another 10-15 s. **In the measured runs this did not work**: the word "at once" was gone when the picture was let go. Asking for the same
+person's voice right after took it back (read in the code and shown by a scenario, not seen in the run). Repaired since (the word is kept per picture, not per person) and pinned by a scenario, but not
+measured again on a thin line; the SDK's own closing took under 0.1 s.
 
 **A round starts with the big picture small**; `keep` is asked for after 10 clean seconds. So there is a usual rate to compare
 with. It does not prove that the line carries the large size: a line that carries only the small ones breaks once when the

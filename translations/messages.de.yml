@@ -13571,6 +13571,7 @@ compete:
         strip_show: "Einblenden"
         strip_empty: "Noch keine anderen Kameras."
         strip_after_round: "In dieser Runde gibt es kein Schachtelbild. Deshalb seht ihr einander erst, wenn sie vorbei ist."
+        pictures_away: "Schwache Verbindung: Die Kameras der anderen pausieren, damit du die Stimmen hörst."
         hosts_only: "Du hast %round% offline gepuzzelt. Bis diese Runde vorbei ist, sehen nur die Veranstalter deine Kamera."
         second_offer: "Als zweiten Bildschirm verwenden"
         second_offer_hint: "Die Uhr der Runde und der Gastgeber auf diesem Gerät – „Fertig“ bleibt auf dem Handy mit der Kamera."

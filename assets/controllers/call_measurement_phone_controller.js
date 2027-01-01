@@ -2,7 +2,8 @@
 import { Controller } from '@hotwired/stimulus';
 import { MeasurementLog, TYPED, measurementPlan, resultText, resultToSave, stepAt } from '../online/call_measurement.js';
 import { ResultOutbox } from '../online/call_measurement_outbox.js';
-import { hookPeers, limitSending, lostBetween, readPeers, SignReader } from '../online/call_measurement_peers.js';
+import { hookPeers, limitSending, readPeers, SignReader } from '../online/call_measurement_peers.js';
+import { lostBetween } from '../online/voices_first.js';
 import { MeasurementApi, joinMeasurement } from '../online/call_measurement_room.js';
 import { CallPictures, StepLadder } from '../online/call_plan.js';
 import { Camera } from '../online/camera.js';

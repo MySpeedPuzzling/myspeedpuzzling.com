@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
     BigSpeaker, CallPictures, CLEAN_SECONDS, GIVES_BACK_AFTER_MS, HEAVY_SECONDS, LARGE_AGAIN_AFTER_HEAVY_MS, LOOK_EVERY_MS, PLACE_KEPT_MS, SIGNS, STARTS_LARGE_AFTER_SECONDS, STAYS_BIG_MS, StepLadder,
 } from '../assets/online/call_plan.js';
-import { lostBetween, SignReader } from '../assets/online/call_measurement_peers.js';
+import { SignReader } from '../assets/online/call_measurement_peers.js';
+import { lostBetween } from '../assets/online/voices_first.js';
 import { LEVEL_EVERY_MS, VoiceActivity } from '../assets/online/voice_activity.js';
 
 const results = {};
@@ -319,8 +320,8 @@ await scenario('while every picture is let go nothing is judged by the pictures'
 await scenario('lost of a second: the voices and the pictures apart, too few packets say nothing', () => {
     const group = (id, kind, packetsLost, packetsReceived) => ({ id, kind, counters: { packetsLost, packetsReceived } });
     const before = [group('v', 'voice', 5, 100), group('p', 'received', 0, 0)];
-    assert.deepEqual(lostBetween(before, [group('v', 'voice', 30, 125), group('p', 'received', 10, 90), group('new', 'received', 900, 0)]), { voice: 50, pictures: 10 });
-    assert.deepEqual(lostBetween(before, [group('v', 'voice', 5, 104)]), { voice: null, pictures: null });
+    assert.deepEqual(lostBetween(before, [group('v', 'voice', 30, 125), group('p', 'received', 10, 90), group('new', 'received', 900, 0)]), { voice: 50, pictures: 10, everyPicture: 10, picturesRead: 1 });
+    assert.deepEqual(lostBetween(before, [group('v', 'voice', 5, 104)]), { voice: null, pictures: null, everyPicture: null, picturesRead: 0 });
 });
 
 // ---- readings of the connection

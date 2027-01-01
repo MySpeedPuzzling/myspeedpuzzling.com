@@ -16,7 +16,6 @@ import {
     CHECK_MS,
     CHECK_SPREAD_MS,
     createLoungePanel,
-    flagOf,
     HIDDEN_KEY,
     MAX_TEXT,
     PAGE_TILES_NARROW,
@@ -31,6 +30,7 @@ import {
     voiceView,
     VOICES_COUNTED_FROM,
 } from '../assets/online/lounge_panel.js';
+import { flagOf } from '../assets/online/people.js';
 import { createLoungeTalkPanel, hearUrl, VIDEO_CHECK_MS } from '../assets/online/lounge_talk_panel.js';
 import { POLL_MS } from '../assets/online/stage_panel.js';
 import { SETTINGS } from '../assets/online/round_settings.js';

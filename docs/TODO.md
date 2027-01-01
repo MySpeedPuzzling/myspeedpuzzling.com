@@ -570,7 +570,9 @@ On both phones with an app 1.4.0:
 
 ## A country's main time zone (`docs/features/player-timezone.md`, 2026-12-26)
 - [ ] `ImportedResult::zoneOf()` and `SantaClausAchievement` ask `CountryCode::defaultTimezone()`, which answers Prague for a country it does not name (Greenland): use `TimezoneIdentifier::mainOf()` as Home does.
-- [ ] The streak reads UTC's day (`ActivityCalendarStreakCalculator`), the calendar's marked day is the viewer's: on an American evening that day can hold a result while the flame still says "not today".
+- [ ] The week of the activity digest is Prague's and it goes out on Monday at 07:01: a result of a late Sunday evening in Los Angeles, logged after it, and one of a Monday morning in New Zealand, logged before the week began in Prague, are in no digest (`PlayerPeriodActivityReader`).
+- [ ] A result without a day counts on UTC's day of its logging (`COALESCE(finished_at, tracked_at)`): weekend, quarters and streak of the achievements, XP, the pace chart, the year of "Puzzled". Around midnight that is another day than the player's. Nothing already given or frozen changes with it.
+- [ ] API v1 answers a result's day as midnight in UTC (`2026-12-31T00:00:00+00:00`): a program in America that turns it into local time shows the day before. Say in the API's documentation that it is a day.
 
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
 - [ ] Letters at 200 % on a phone: the tier sign of a name on two lines stands at the right edge, far from it. Right after the name's last word, for every player

@@ -139,6 +139,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetPendingReferral' => 'Own data: whose link the player opened or whose code they typed, shown to them only. Hidden, they would credit a player they can neither see nor remove.',
         'GetPlayerIdsForSitemap' => self::BACKGROUND,
         'GetPlayerProfile' => 'Is the gate: byId() answers PlayerNotFound for a hidden player.',
+        'GetPlayerTimezone' => 'One named player\'s clock, to count with on a page that GetPlayerProfile::byId() already gated; never printed (docs/features/player-timezone.md).',
         'GetPlayersPerCountry' => 'Countries and counts only (sitemap, country filters, the country page\'s robots rule) - no player identity; the country page lists people through GetPlayersDirectory.',
         'GetPlayerStatistics' => self::OWN_DATA,
         'GetPlayerStatsSnapshot' => self::OWN_DATA,

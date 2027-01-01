@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * Everything SuspiciousTimeClassifier needs to judge one solo time. The scan builds it from
+ * Everything SuspiciousTimeClassifier needs to judge one time. The scan builds it from
  * Query\GetSuspiciousTimeCandidates + Query\GetPlayerPaces, the form from the live prediction
  * (Services\SuspiciousTimes\SingleTimeSuspicionCheck). The evidence is added for raised times only.
  */
 readonly final class SuspicionInput
 {
     /**
-     * Pair/team results carry no personal expectation (prediction, baseline and pace are null) - they are judged by
-     * the community's slow floor only.
+     * Pair/team results carry the group model's prediction at most - baseline, difficulty and pace are one person's and
+     * null for them.
      */
     public function __construct(
         public int $piecesCount,
@@ -31,12 +31,39 @@ readonly final class SuspicionInput
         public null|SuspicionEvidence $evidence = null,
         // A personal prediction: the time of the attempt it was built on (prediction_last_time_seconds)
         public null|int $previousAttemptSeconds = null,
-        // An earlier attempt of the puzzle has a pending or marked slow case
+        // An earlier attempt of the puzzle - a pair/team: any earlier result of the same people - has a pending or
+        // marked slow case
         public bool $previousAttemptRaisedSlow = false,
         // A moderator's bar for the puzzle (suspicious_time_puzzle_confirmation.slow_threshold, for its current piece
         // count): a slow time is raised only from this many times its expectation
         public null|float $slowThreshold = null,
+        // Pair/team only: the daily run has predicted this entry - predictedSeconds is its answer, null = no prediction
+        // possible. False = not yet (a new or just edited result, the form): only the slow floor judges it
+        public bool $groupPredictionMade = false,
+        // Pair/team only: enough other pairs/teams were about as fast on the same puzzle
+        // (SuspiciousTimeClassifier::AS_FAST_MIN_OTHER_LINE_UPS)
+        public bool $otherLineUpsAsFast = false,
     ) {
+    }
+
+    public function withOtherLineUpsAsFast(): self
+    {
+        return new self(
+            piecesCount: $this->piecesCount,
+            seconds: $this->seconds,
+            puzzlingType: $this->puzzlingType,
+            predictedSeconds: $this->predictedSeconds,
+            baselineSeconds: $this->baselineSeconds,
+            difficultyScore: $this->difficultyScore,
+            paceFactor: $this->paceFactor,
+            references: $this->references,
+            evidence: $this->evidence,
+            previousAttemptSeconds: $this->previousAttemptSeconds,
+            previousAttemptRaisedSlow: $this->previousAttemptRaisedSlow,
+            slowThreshold: $this->slowThreshold,
+            groupPredictionMade: $this->groupPredictionMade,
+            otherLineUpsAsFast: true,
+        );
     }
 
     public function withEvidence(SuspicionEvidence $evidence): self
@@ -54,6 +81,8 @@ readonly final class SuspicionInput
             previousAttemptSeconds: $this->previousAttemptSeconds,
             previousAttemptRaisedSlow: $this->previousAttemptRaisedSlow,
             slowThreshold: $this->slowThreshold,
+            groupPredictionMade: $this->groupPredictionMade,
+            otherLineUpsAsFast: $this->otherLineUpsAsFast,
         );
     }
 
@@ -73,6 +102,8 @@ readonly final class SuspicionInput
             references: $this->references,
             evidence: $this->evidence,
             slowThreshold: $this->slowThreshold,
+            groupPredictionMade: $this->groupPredictionMade,
+            otherLineUpsAsFast: $this->otherLineUpsAsFast,
         );
     }
 

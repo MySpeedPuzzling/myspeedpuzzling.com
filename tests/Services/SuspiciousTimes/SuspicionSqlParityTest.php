@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\SuspiciousTimes;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
 use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
 use SpeedPuzzling\Web\Value\SuspicionPiecesRange;
@@ -50,6 +51,29 @@ final class SuspicionSqlParityTest extends KernelTestCase
 
         self::assertArrayHasKey('solo', $types);
         self::assertArrayHasKey('duo', $types);
+    }
+
+    public function testAGroupPredictionsFingerprintIsTheSameInSqlAndPhp(): void
+    {
+        self::bootKernel();
+        $database = self::getContainer()->get(Connection::class);
+
+        /** @var list<array{puzzling_team_id: string, puzzle_id: string, pieces_count: int|string, solved_ts: float|int|string, first_attempt: bool, unboxed: bool, open: string, secret: string}> $rows */
+        $rows = $database->fetchAllAssociative(
+            'SELECT pst.puzzling_team_id, pst.puzzle_id, p.pieces_count, EXTRACT(EPOCH FROM COALESCE(pst.finished_at, pst.tracked_at)) AS solved_ts, pst.first_attempt, pst.unboxed,
+                ' . GroupPredictionModel::fingerprintSql('pst', 'p', false) . ' AS open, ' . GroupPredictionModel::fingerprintSql('pst', 'p', true) . " AS secret
+             FROM puzzle_solving_time pst INNER JOIN puzzle p ON p.id = pst.puzzle_id
+             WHERE pst.puzzling_type <> 'solo' AND pst.puzzling_team_id IS NOT NULL",
+        );
+
+        self::assertGreaterThan(5, count($rows));
+
+        foreach ($rows as $row) {
+            $of = static fn (bool $secret): string => GroupPredictionModel::fingerprint($row['puzzling_team_id'], $row['puzzle_id'], (int) $row['pieces_count'], (float) $row['solved_ts'], $row['first_attempt'], $row['unboxed'], $secret);
+
+            self::assertSame($of(false), $row['open']);
+            self::assertSame($of(true), $row['secret']);
+        }
     }
 
     public function testPiecesRangeIsTheSameInSqlAndPhp(): void

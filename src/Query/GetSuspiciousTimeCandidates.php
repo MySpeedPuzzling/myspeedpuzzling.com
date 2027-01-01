@@ -10,8 +10,10 @@ use Doctrine\DBAL\Exception as DBALException;
 use Generator;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\SuspicionCandidate;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
+use SpeedPuzzling\Web\Value\PredictorKind;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 use SpeedPuzzling\Web\Value\ShownPredictionModel;
 use SpeedPuzzling\Web\Value\SuspicionCheckOutcome;
@@ -22,9 +24,10 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
  * The times the suspicious time scan checks (docs/features/suspicious-time-review.md, "Checks and versions"):
  * without a check, checked by another detector version, a different entry since (fingerprint), checked before a
  * moderator last set the puzzle's slow threshold, or no_data and solved recently enough to be judged once the player
- * has a level - but never a time a person decided about (a marked or trusted case) while its fingerprint is unchanged.
+ * has a level, or a pair/team result predicted since (an old result added today too) - but never a time a person decided about (a marked or trusted case) while its fingerprint is unchanged.
  * Optionally one puzzle only (right after its slow threshold changed): every time of it nobody decided about. Flagged times are not classified - the flag reconciliation
- * handles them. Results with a time only; pair/team results too (judged by the slow floor only).
+ * handles them. Results with a time only; pair/team results too, under their own detector version
+ * (SuspiciousTimeClassifier::versionSql()).
  *
  * Each solo candidate carries what the classifier needs except the pace: the stored prediction (predictable = true)
  * of the statistical model - the shown columns, or, where the shown prediction is the candidate model's
@@ -35,6 +38,13 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
  * puzzle's current piece count. Only for a time far faster than a personal prediction: whether an earlier
  * attempt of the puzzle has a pending or marked slow case (the prediction may be inflated by it) - a lookup for a few
  * hundred rows, CASE evaluates it for no other.
+ *
+ * A pair/team candidate carries the group model's prediction (predictor `group` of the shown model version) and whether
+ * it was made at all for this very entry: the daily run writes a row for every pair/team result, also "not
+ * predictable", and the fingerprint next to it (group_prediction_input) says for which entry. A new result has none
+ * before that run, an edited one an outdated one - neither is "no prediction possible". Its people have a slow case
+ * when any earlier result of the same puzzling team has one: the group model carries a line-up's own history over to
+ * other puzzles.
  *
  * Streamed: the first run checks every result with a time (~510k on a copy of production), so the rows come through a
  * server-side cursor in pages and leave in batches of whole players - the pace fallback reads one player's results
@@ -53,12 +63,12 @@ readonly final class GetSuspiciousTimeCandidates
     /**
      * @return Generator<int, list<SuspicionCandidate>> batches of whole players, at least $batchSize times each (but the last)
      */
-    public function batches(int $version, DateTimeImmutable $noDataSince, int $batchSize, null|string $onlyPuzzleId = null): Generator
+    public function batches(DateTimeImmutable $noDataSince, int $batchSize, null|string $onlyPuzzleId = null): Generator
     {
         $batch = [];
         $lastPlayerId = null;
 
-        foreach ($this->rows($version, $noDataSince, $onlyPuzzleId) as $row) {
+        foreach ($this->rows($noDataSince, $onlyPuzzleId) as $row) {
             $candidate = self::candidate($row);
 
             if (count($batch) >= $batchSize && $candidate->playerId !== $lastPlayerId) {
@@ -108,7 +118,7 @@ SQL;
     /**
      * @return Generator<int, array<string, mixed>>
      */
-    private function rows(int $version, DateTimeImmutable $noDataSince, null|string $onlyPuzzleId): Generator
+    private function rows(DateTimeImmutable $noDataSince, null|string $onlyPuzzleId): Generator
     {
         if ($onlyPuzzleId !== null && !Uuid::isValid($onlyPuzzleId)) {
             return;
@@ -126,6 +136,11 @@ SQL;
         ));
         $slow = $this->database->quote(SuspicionDirection::Slow->value);
         $fastFrom = SuspiciousTimeClassifier::PREDICTION_RAISE_RATIO;
+        $version = SuspiciousTimeClassifier::versionSql('pst');
+        $groupVersion = GroupPredictionModel::MODEL_VERSION;
+        $group = $this->database->quote(PredictorKind::Group->value);
+        // The stored row was made for this very entry - whether or not the puzzle was secret then
+        $groupPredictionMade = 'group_input.fingerprint IN (' . GroupPredictionModel::fingerprintSql('pst', 'p', false) . ', ' . GroupPredictionModel::fingerprintSql('pst', 'p', true) . ')';
         // Inlined: a cursor declaration takes no bind parameters - an int and a formatted date, nothing a player typed
         $since = $this->database->quote($noDataSince->format('Y-m-d H:i:s'));
         // The statistical model's prediction of the time: the shown columns, unless the shown one is the candidate's
@@ -145,6 +160,7 @@ SQL;
         OR c.fingerprint <> {$fingerprint}
         OR c.checked_at <= conf.confirmed_at
         OR (c.outcome = {$noData} AND COALESCE(pst.finished_at, pst.tracked_at) >= {$since})
+        OR (c.outcome = {$noData} AND pst.puzzling_type <> 'solo' AND group_input.written_at >= c.checked_at)
     )
 SQL;
 
@@ -157,7 +173,12 @@ SELECT
     pst.seconds_to_solve,
     pst.puzzling_type,
     EXTRACT(EPOCH FROM COALESCE(pst.finished_at, pst.tracked_at))::bigint AS solved_at,
-    CASE WHEN pst.puzzling_type = 'solo' AND {$predictable} = true AND stp.difficulty_source IS DISTINCT FROM 'shrunk' AND stp.pace_source IS DISTINCT FROM 'scaled_500' THEN {$predicted} END AS predicted_seconds,
+    CASE
+        WHEN pst.puzzling_type <> 'solo' THEN CASE WHEN group_prediction.predictable AND {$groupPredictionMade} THEN group_prediction.predicted_seconds END
+        WHEN {$predictable} = true AND stp.difficulty_source IS DISTINCT FROM 'shrunk' AND stp.pace_source IS DISTINCT FROM 'scaled_500' THEN {$predicted}
+    END AS predicted_seconds,
+    pst.puzzling_type <> 'solo' AND group_prediction.time_id IS NOT NULL AND COALESCE({$groupPredictionMade}, false) AS group_prediction_made,
+    pst.puzzling_team_id,
     CASE WHEN pst.puzzling_type = 'solo' AND {$predictable} = true THEN pst.prediction_last_time_seconds END AS previous_attempt_seconds,
     CASE
         WHEN pst.puzzling_type = 'solo' AND {$predictable} = true AND pst.prediction_last_time_seconds IS NOT NULL
@@ -169,6 +190,18 @@ SELECT
             WHERE earlier.player_id = pst.player_id
                 AND earlier.puzzle_id = pst.puzzle_id
                 AND earlier.puzzling_type = 'solo'
+                AND earlier.id <> pst.id
+                AND (COALESCE(earlier.finished_at, earlier.tracked_at), earlier.tracked_at) < (COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at)
+                AND earlier_case.direction = {$slow}
+                AND earlier_case.status IN ({$openStatuses})
+        )
+        WHEN pst.puzzling_type <> 'solo' AND group_prediction.predictable
+            AND group_prediction.predicted_seconds >= {$fastFrom} * pst.seconds_to_solve
+        THEN EXISTS (
+            SELECT 1
+            FROM puzzle_solving_time earlier
+            INNER JOIN suspicious_time_case earlier_case ON earlier_case.time_id = earlier.id
+            WHERE earlier.puzzling_team_id = pst.puzzling_team_id
                 AND earlier.id <> pst.id
                 AND (COALESCE(earlier.finished_at, earlier.tracked_at), earlier.tracked_at) < (COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at)
                 AND earlier_case.direction = {$slow}
@@ -193,6 +226,9 @@ LEFT JOIN suspicious_time_puzzle_confirmation conf ON conf.puzzle_id = pst.puzzl
 -- on a few indices shrunk toward a prior or on the 500-piece pace scaled to a thin size (prediction model v3,
 -- solving_time_prediction.difficulty_source / pace_source) is no expectation for the verification
 LEFT JOIN solving_time_prediction stp ON stp.time_id = pst.id AND stp.predictor = 'statistical' AND stp.model_version = {$statisticalVersion}
+-- Pairs and teams: what the group model expected of these people as of the solve, one row per result once the daily run saw it
+LEFT JOIN solving_time_prediction group_prediction ON group_prediction.time_id = pst.id AND group_prediction.predictor = {$group} AND group_prediction.model_version = {$groupVersion}
+LEFT JOIN group_prediction_input group_input ON group_input.time_id = pst.id
 WHERE pst.seconds_to_solve > 0
     AND pst.suspicious = false
     -- An imported event result nobody has claimed yet is nobody's to judge (docs/features/event-results-import/README.md)
@@ -249,7 +285,7 @@ SQL;
      */
     private static function candidate(array $row): SuspicionCandidate
     {
-        /** @var array{time_id: string, player_id: string, puzzle_id: string, pieces_count: int|string, seconds_to_solve: int|string, puzzling_type: string, solved_at: int|string, predicted_seconds: null|int|string, previous_attempt_seconds: null|int|string, previous_attempt_raised_slow: bool, baseline_seconds: null|int|string, difficulty_score: null|float|string, slow_threshold: null|float|string, fingerprint: string, case_id: null|string, case_status: null|string} $row */
+        /** @var array{time_id: string, player_id: string, puzzle_id: string, pieces_count: int|string, seconds_to_solve: int|string, puzzling_type: string, solved_at: int|string, predicted_seconds: null|int|string, previous_attempt_seconds: null|int|string, previous_attempt_raised_slow: bool, group_prediction_made: bool, puzzling_team_id: null|string, baseline_seconds: null|int|string, difficulty_score: null|float|string, slow_threshold: null|float|string, fingerprint: string, case_id: null|string, case_status: null|string} $row */
 
         return new SuspicionCandidate(
             timeId: $row['time_id'],
@@ -268,6 +304,8 @@ SQL;
             caseId: $row['case_id'],
             caseStatus: $row['case_status'] === null ? null : SuspiciousTimeCaseStatus::from($row['case_status']),
             slowThreshold: $row['slow_threshold'] === null ? null : (float) $row['slow_threshold'],
+            groupPredictionMade: $row['group_prediction_made'],
+            puzzlingTeamId: $row['puzzling_team_id'],
         );
     }
 }

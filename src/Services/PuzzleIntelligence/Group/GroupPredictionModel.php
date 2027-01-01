@@ -115,6 +115,22 @@ final class GroupPredictionModel
         return md5(implode('|', [self::FINGERPRINT_FORMAT, $teamId, $puzzleId, $pieces, sprintf('%.0f', $solved), (int) $first, (int) $unboxed, (int) $secret]));
     }
 
+    /**
+     * fingerprint() as an SQL expression over a puzzle_solving_time and a puzzle alias, for a puzzle that is or is not
+     * secret - the caller says which, or asks for both. Null for a solo result. SuspicionSqlParityTest keeps the two
+     * equal.
+     */
+    public static function fingerprintSql(string $timeAlias, string $puzzleAlias, bool $secret): string
+    {
+        return sprintf(
+            "md5('%1\$d|' || %2\$s.puzzling_team_id || '|' || %2\$s.puzzle_id || '|' || %3\$s.pieces_count || '|' || ROUND(EXTRACT(EPOCH FROM COALESCE(%2\$s.finished_at, %2\$s.tracked_at))) || '|' || %2\$s.first_attempt::int || '|' || %2\$s.unboxed::int || '|%4\$d')",
+            self::FINGERPRINT_FORMAT,
+            $timeAlias,
+            $puzzleAlias,
+            (int) $secret,
+        );
+    }
+
     public static function experienceBucket(int $earlier): string
     {
         return match (true) {

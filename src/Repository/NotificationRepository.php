@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use SpeedPuzzling\Web\Entity\Stopwatch;
 use DateTimeImmutable;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
@@ -313,6 +314,20 @@ readonly final class NotificationRepository
             ->getResult();
 
         return $unread;
+    }
+
+    /**
+     * "Eva wants to puzzle with you", read or not
+     *
+     * @return list<Notification>
+     */
+    public function invitationsTo(Stopwatch $stopwatch, null|Player $player = null): array
+    {
+        return $this->entityManager->getRepository(Notification::class)->findBy([
+            'targetStopwatch' => $stopwatch,
+            'type' => NotificationType::StopwatchTogether,
+            ...($player === null ? [] : ['player' => $player]),
+        ]);
     }
 
     /**

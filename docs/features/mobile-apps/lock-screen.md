@@ -139,6 +139,10 @@ The page knows from the user agent whether the app has `live-card`; older apps a
 
 - **Several stopwatches run**: the card shows the one started or continued last on this phone. It ends: the card goes, no other one jumps in.
 - **Stopped**: the card says so for 2 hours, then it goes (Android `setTimeoutAfter`; iPhone: a delayed message on our server).
+- **Locked while the start counts down** (a stopwatch with others begins four seconds after the tap): a page behind a locked screen cannot
+  bring a card, Android drops what it says and the iPhone refuses a new one. The page says `started` once when it is seen again, not at
+  every look: a card swiped away stays away. Who joined and slept through the start gets it the same way, from the page that waited
+  (`carryStart()` in `stopwatch_sync.js`). `opened` would not do: it never replaces another stopwatch's card.
 - **Started on another device**: no card until its page is opened in the app. Our server starts no stopwatch's card by a push, but the
   iPhone app takes such a push for either kind.
 - **Locked during the 4 seconds of a shared start** (seen on both simulators, 2027-01-01): the page says `started` when the clock begins, and a

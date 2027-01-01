@@ -199,7 +199,8 @@
 
 // Somebody types into a list to choose from and the keyboard leaves little: the buttons step aside until something is chosen, so
 // what exists is seen above "Add as new" (docs/design-system/windows.md "A list over the keyboard")
-$window-list-typed-in: '.modal-body .ts-wrapper.focus.dropdown-active';
+// A search whose rows stand in the window itself has `window-list-search` around its field, its script says when it is typed in
+$window-list-typed-in: '.modal-body .ts-wrapper.focus.dropdown-active, .modal-body .window-list-search.is-typed-in';
 
 // A phone on its side has a low window without the keyboard too: there only while the keyboard is up (under 300px)
 @media (pointer: coarse) and (max-width: 575.98px), (pointer: coarse) and (min-height: 430.02px), (pointer: coarse) and (max-height: 299.98px) {
@@ -295,6 +296,12 @@ $window-list-typed-in: '.modal-body .ts-wrapper.focus.dropdown-active';
         }
     }
 
+    // The Android app's pages that go down under the phone's three buttons, in a WebView that does not say how high those are
+    // (result_picture/_room_for_the_bar.html.twig): "Done" lay under them, and a tap on it left the app
+    .windows-over-bar .modal-dialog:not(.modal-question) > .modal-content {
+        padding-bottom: 3rem;
+    }
+
     .modal.fade .modal-dialog:not([class*='modal-fullscreen'], .modal-question) {
         transform: translateY(2rem);
     }
@@ -319,6 +326,13 @@ $window-list-typed-in: '.modal-body .ts-wrapper.focus.dropdown-active';
         :is(#dynamic-modal-container, .modal) > .modal-dialog.modal-sheet-sm-down {
             height: calc(100dvh - 12px - var(--window-keyboard-room, 0px));
         }
+    }
+}
+
+// The same pages on a tablet: a window in the middle of what is left above the buttons
+@media (min-width: 576px) {
+    .windows-over-bar .modal {
+        padding-bottom: 3rem;
     }
 }
 

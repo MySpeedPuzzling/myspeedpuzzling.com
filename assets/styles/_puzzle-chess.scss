@@ -147,13 +147,14 @@
 
 .puzzle-chess-game {
     --middle: 84px;
+    --under: env(safe-area-inset-bottom, 0px); // the phone's own edge, no room for anything
 
     position: fixed;
     inset: 0;
     z-index: $zindex-floating-message + 10; // nothing from elsewhere lies on the halves
     display: grid;
     grid-template: "second" minmax(0, 1fr) "middle" minmax(var(--middle), auto) "first" minmax(0, 1fr) / minmax(0, 1fr);
-    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) var(--under) env(safe-area-inset-left, 0);
     overflow: hidden;
     overscroll-behavior: none;
     background: $page;
@@ -182,9 +183,12 @@
 }
 
 // An Android WebView before 144 does not say how high the phone's three buttons are (result_picture/_room_for_the_bar.html.twig)
-.puzzle-chess.is-over-bar,
-.puzzle-chess.is-over-bar .puzzle-chess-game {
+.puzzle-chess.is-over-bar {
     padding-bottom: 3rem;
+
+    .puzzle-chess-game {
+        --under: 3rem;
+    }
 }
 
 // Nobody scrolls the page behind it
@@ -504,11 +508,11 @@
 
 .puzzle-chess-window {
     position: absolute;
-    top: 50%;
+    top: calc(50% - var(--under) / 2);
     left: 50%;
     z-index: 2;
     width: min(20rem, 100% - 2rem);
-    max-height: calc(100% - 2rem);
+    max-height: calc(100% - 2rem - var(--under));
     padding: 1.25rem;
     overflow-y: auto;
     border-radius: $window-radius;

@@ -107,12 +107,19 @@ final class RegistrationSentryScrubberTest extends WebTestCase
             $checked++;
         }
 
+        // The internal API's questions about the name of one person have no language and no name of their own
+        foreach (['find', 'hide', 'delete'] as $action) {
+            $event = Event::createEvent();
+            $event->setRequest(['url' => 'https://myspeedpuzzling.com/internal-api/person-names/' . $action, 'method' => 'POST', 'data' => ['name' => self::TYPED]]);
+            self::assertStringNotContainsString(self::TYPED, self::sent($beforeSend($event, null)), $action);
+        }
+
         self::assertSame(43, $checked, 'Seven forms in six languages, and what the organisers type into their sheet');
     }
 
     public function testOtherPagesKeepTheirBody(): void
     {
-        foreach (['/en/marketplace', '/en/registrations-by-round/x', '/en/events/registration'] as $path) {
+        foreach (['/en/marketplace', '/internal-api/puzzles', '/en/registrations-by-round/x', '/en/events/registration'] as $path) {
             $event = Event::createEvent();
             $event->setRequest(['url' => 'https://myspeedpuzzling.com' . $path, 'data' => ['search' => 'cats']]);
 

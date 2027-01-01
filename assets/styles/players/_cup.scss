@@ -56,7 +56,9 @@
         display: flex;
         align-items: center;
         gap: .4375rem;
-        max-width: 9.5rem;
+        // Whole, on one line while the bar can spare the room, else on two
+        width: max-content;
+        max-width: min(calc(16rem * var(--letters, 1)), 45vw);
         color: inherit;
         font-weight: $font-weight-normal;
     }
@@ -80,9 +82,10 @@
 
 .players-cup-country-name {
     min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    padding-block: .25rem; // between two lines and the next country's
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .players-cup-bar {
@@ -135,6 +138,99 @@ td.players-cup-value {
 // The viewer's / the scope's country below the leaders: a dashed line, places are left out there
 .players-cup-table > tbody:not(:last-child) > tr:last-child > * {
     border-bottom: 1px dashed $pale;
+}
+
+// Large letters: beside bar and number "Vereinigte Staaten" and "Vereinigtes Königreich" are both "Vereini…". So the country has the
+// first line, whole, the bar and the number stand under it. 320 px have 18rem here at normal letters
+.players-cup-boards {
+    @include large-letters-container(players-cup);
+}
+
+.players-cup-table {
+    @include large-letters(17.5rem, players-cup) {
+        --place: calc(1.25rem * var(--letters, 1));
+        display: block;
+
+        > thead,
+        > tbody {
+            display: block;
+        }
+
+        > * > tr {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            column-gap: 12px;
+            padding: .5rem var(--small-table-side);
+            border-bottom: 1px solid $border-color;
+
+            > :nth-child(n) {
+                padding: 0;
+                border: 0;
+                background: none;
+            }
+        }
+
+        > :last-child > tr:last-child {
+            border-bottom: 0;
+        }
+
+        > tbody:not(:last-child) > tr:last-child {
+            border-bottom: 1px dashed $pale;
+        }
+
+        > thead > tr > :nth-child(-n + 2) {
+            @include visually-hidden;
+        }
+
+        > thead .players-cup-value {
+            width: 100%;
+        }
+
+        // On the line the country's name begins
+        .players-cup-position {
+            flex: none;
+            align-self: flex-start;
+            width: var(--place);
+            font-size: inherit;
+        }
+
+        .players-cup-country {
+            flex: 1;
+            min-width: calc(100% - var(--place) - 12px);
+            white-space: normal;
+
+            a {
+                align-items: flex-start;
+                width: auto;
+                max-width: none;
+                min-height: 0;
+            }
+
+            .fi {
+                margin-top: calc((1.40625rem * var(--letters, 1) - 1em) / 2); // in the middle of the first line
+            }
+        }
+
+        .players-cup-country-name {
+            padding-block: 0;
+            line-height: inherit;
+        }
+
+        .players-cup-bar {
+            flex: 1;
+            margin-left: calc(var(--place) + 12px);
+        }
+
+        td.players-cup-value {
+            width: auto;
+            white-space: normal;
+        }
+
+        .small-table-lit {
+            background: rgba($primary, .08);
+        }
+    }
 }
 
 .players-cup-note {

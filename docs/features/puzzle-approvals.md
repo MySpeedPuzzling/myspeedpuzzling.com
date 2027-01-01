@@ -368,6 +368,11 @@ Collapsible (Jan, same day: "way too big"): a `<details>` with the collapsible-h
 (docs/features/hint-dismissing.md) - open until the reviewer clicks "Got it", stored per player as
 `HintType::ModerationVerifyTraps`; from then on only the red summary line shows, a click opens it again.
 
+**"This may be one bag of a bigger puzzle"** (2027-01-01) stands under the traps of a change request that more than doubles the
+pieces of a puzzle people have results on (`PuzzleChangeRequestOverview::mayBeOneBagOfABiggerPuzzle()`). Big puzzles come in bags,
+and a bag is a puzzle of its own: turned into the whole one, it would count every solved bag as the whole. Always open, never
+folded with the traps. The moderator looks at the picture; when it is a bag, the whole puzzle is added as a new one.
+
 ### Who has results on more than one
 
 Asked by Simona (2026-12): "what if the same person has a time on both puzzles?" The review answers it before anybody

@@ -1,0 +1,15 @@
+{# A good code, opened by who has joined with it: scanned once more, or reached by Back. A page of its own and no way on by itself #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'stopwatch_people.join.already_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_one_thing.html.twig', {
+        icon: 'time',
+        title: 'stopwatch_people.join.already_title'|trans,
+        text: 'stopwatch_people.join.already_text'|trans,
+        button: {url: path('stopwatch', {stopwatchId: stopwatch_id}), label: 'stopwatch_people.join.already_open'|trans},
+        test_id: 'stopwatch-joined-already',
+    }) }}
+{% endblock %}

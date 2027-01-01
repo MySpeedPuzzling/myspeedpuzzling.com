@@ -1,0 +1,14 @@
+{#
+    What a yes to "May other puzzlers see your camera while you puzzle?" means, and the two answers
+    (call-while-puzzling.md "Who is shown"; assets/online/calls_consent.js). Read before every yes: in the to-do of Get ready
+    and the lobby (_todo_row.html.twig) and in the line afterwards (_calls_line.html.twig). In a pair or team round the own
+    people see the camera either way, so the words say it (`data-calls-team`, painted by CallsLine).
+    Variables: act (the attribute its buttons are heard by), prefix (before their answers)
+#}
+<p>{{ 'compete.calls.explain'|trans }}</p>
+<div class="compete-todo__buttons compete-calls-answers">
+    <button type="button" class="btn btn-outline-secondary" {{ act }}="{{ prefix }}yes">{{ 'compete.calls.yes'|trans }}</button>
+    <button type="button" class="btn btn-outline-secondary" {{ act }}="{{ prefix }}no"><span data-calls-team="0">{{ 'compete.calls.only_hosts'|trans }}</span><span data-calls-team="1" hidden>{{ 'compete.calls.only_hosts_team'|trans }}</span></button>
+</div>
+<p class="compete-todo__problem" data-calls-note role="alert" hidden>{{ 'online_timelapse.switch.failed'|trans }}</p>
+<p class="compete-calls-later">{{ 'compete.calls.later'|trans }}</p>

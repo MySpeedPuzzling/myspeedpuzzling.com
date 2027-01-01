@@ -1,0 +1,47 @@
+{#
+    A pair or team registered as a whole at the check-in (CompetitionCheckIn): its line with its payment, its people, the places
+    nobody is known for. Somebody without one is only their own row. Variables: this, line (WholeTeamLine).
+#}
+{% set people = this.peopleOf(line) %}
+{% set kind = this.wholeTeamKind.value %}
+{% if line.team %}
+    {% set title = line.name ?? (line.captain ? ('whole_team.manage.of.' ~ kind)|trans({'%name%': line.captain.name}) : line.names|join(', ')) %}
+    <li class="checkin-row checkin-team" id="check-in-team-{{ line.team.teamId }}">
+        <div class="checkin-who">
+            <p class="checkin-name">{{ title }}</p>
+            {% if not line.isPaid %}
+                <div class="checkin-facts">
+                    <span>
+                        {% if this.feeDue %}<span class="checkin-due">{{ 'competition_registration.check_in.not_paid'|trans }}</span>{% endif %}
+                        <button type="button" class="mng-quiet" data-action="live#action" data-live-action-param="markPaid" data-live-participant-id-param="{{ line.person.participantId }}" aria-label="{{ 'competition_registration.manage.mark_paid'|trans }}: {{ title }}">{{ 'competition_registration.manage.mark_paid'|trans }}</button>
+                    </span>
+                </div>
+            {% endif %}
+        </div>
+        {% if line.people|length > 1 and line.peopleHere < line.people|length %}<button type="button" class="btn btn-outline-secondary flex-shrink-0" data-action="live#action" data-live-action-param="checkInTeam" data-live-team-id-param="{{ line.team.teamId }}">{{ 'whole_team.manage.everybody_here'|trans }}<span class="visually-hidden">: {{ title }}</span></button>{% endif %}
+    </li>
+{% endif %}
+{% for participant in people %}
+    {{ include('event_manage/_check_in_person.html.twig', {this: this, participant: participant, in_team: line.team is not null}, with_context: false) }}
+{% endfor %}
+{% if line.freePlaces > 0 and this.showsFreePlaces %}
+    {% set writing = this.writingFor == line.team.teamId %}
+    {% for number in (line.people|length + 1)..line.team.places %}
+        <li class="checkin-row" data-check-in-free-place>
+            {% if writing and loop.first %}
+                <form class="checkin-write" data-action="submit->live#action:prevent" data-live-action-param="writeDown">
+                    {{ include('form/_label.html.twig', {words: 'whole_team.manage.name_of_place'|trans({'%number%': number}), for: 'check-in-name'}, with_context: false) }}
+                    <input type="text" class="form-control{{ this.isNameRefused ? ' is-invalid' }}" id="check-in-name" data-model="norender|writtenName" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\RegistrationQuestion::PERSON_NAME_MAX_LENGTH') }}" autocomplete="off" autocapitalize="words" autofocus{% if this.isNameRefused %} aria-invalid="true" aria-describedby="check-in-name-error"{% endif %}>
+                    {% if this.isNameRefused %}{{ include('form/_error.html.twig', {words: 'whole_team.not_any_more'|trans, id: 'check-in-name-error'}, with_context: false) }}{% endif %}
+                    <div class="checkin-write-buttons">
+                        <button type="submit" class="btn btn-primary">{{ 'whole_team.manage.add_name'|trans }}</button>
+                        <button type="button" class="mng-quiet" data-action="live#action" data-live-action-param="writeFor">{{ 'organizer.cancel'|trans }}</button>
+                    </div>
+                </form>
+            {% else %}
+                <div class="checkin-who"><p class="checkin-sub">{{ 'whole_team.manage.place_free'|trans({'%number%': number}) }}</p></div>
+                {% if loop.first %}<button type="button" class="btn btn-outline-secondary flex-shrink-0" data-action="live#action" data-live-action-param="writeFor" data-live-team-id-param="{{ line.team.teamId }}">{{ 'whole_team.manage.write_name'|trans }}<span class="visually-hidden">: {{ title }}</span></button>{% endif %}
+            {% endif %}
+        </li>
+    {% endfor %}
+{% endif %}

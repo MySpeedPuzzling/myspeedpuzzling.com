@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Query;
 
+use DateTimeZone;
+use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetPlayerActivityCalendar;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class GetPlayerActivityCalendarTest extends KernelTestCase
@@ -102,6 +107,7 @@ final class GetPlayerActivityCalendarTest extends KernelTestCase
             PlayerFixture::PLAYER_REGULAR,
             (int) $now->format('Y'),
             (int) $now->format('m'),
+            new DateTimeZone('UTC'),
         );
 
         self::assertCount(24, $buckets);
@@ -132,10 +138,73 @@ final class GetPlayerActivityCalendarTest extends KernelTestCase
                 PlayerFixture::PLAYER_REGULAR,
                 (int) $m->format('Y'),
                 (int) $m->format('m'),
+                new DateTimeZone('UTC'),
             ));
         }
 
         self::assertGreaterThanOrEqual($dowTotal, $hourTotal);
+    }
+
+    /**
+     * @return iterable<string, array{string, int, int, list<string>, array<int, int>}> zone, year, month, moments in UTC, hour => results
+     */
+    public static function momentsOnAPlayersClock(): iterable
+    {
+        // The clocks go back at 02:00 on the month's first day: 01:30 comes twice, and the month ends an hour later than it began
+        yield 'Los Angeles' => ['America/Los_Angeles', 2015, 11, [
+            '2015-11-01 06:59:59', // still October there
+            '2015-11-01 07:00:00',
+            '2015-11-01 08:30:00',
+            '2015-11-01 09:30:00',
+            '2015-11-01 10:30:00',
+            '2015-12-01 07:59:59',
+            '2015-12-01 08:00:00', // December
+        ], [0 => 1, 1 => 2, 2 => 1, 23 => 1]];
+        // The clocks go forward at 02:00 on the 27th: nobody logs anything between two and three
+        yield 'Auckland' => ['Pacific/Auckland', 2015, 9, [
+            '2015-08-31 11:59:59', // still August there
+            '2015-08-31 12:00:00',
+            '2015-09-26 13:30:00',
+            '2015-09-26 14:30:00',
+            '2015-09-30 10:59:59',
+            '2015-09-30 11:00:00', // October
+        ], [0 => 1, 1 => 1, 3 => 1, 23 => 1]];
+        yield 'India, half an hour off' => ['Asia/Kolkata', 2015, 9, ['2015-09-10 18:29:59', '2015-09-10 18:30:00'], [0 => 1, 23 => 1]];
+        yield 'New Year\'s Eve in Toronto' => ['America/Toronto', 2015, 12, ['2016-01-01 04:30:00', '2016-01-01 05:00:00'], [23 => 1]];
+        yield 'New Year in Toronto' => ['America/Toronto', 2016, 1, ['2016-01-01 04:30:00', '2016-01-01 05:00:00'], [0 => 1]];
+    }
+
+    /**
+     * @param list<string> $moments
+     * @param array<int, int> $expected
+     */
+    #[DataProvider('momentsOnAPlayersClock')]
+    public function testTheHoursAndTheirMonthAreOfThePlayersClock(string $zone, int $year, int $month, array $moments, array $expected): void
+    {
+        foreach ($moments as $moment) {
+            $this->logged($moment, substr($moment, 0, 10));
+        }
+
+        $buckets = $this->query->hourOfDayBucketsInMonth(PlayerFixture::PLAYER_REGULAR, $year, $month, new DateTimeZone($zone));
+
+        self::assertSame($expected, array_filter($buckets));
+        self::assertCount(24, $buckets);
+    }
+
+    /**
+     * Solved at 23:30 on New Year's Eve in Toronto, when it is 2027 in UTC: the day is the player's own as they wrote it and no
+     * time zone moves it - not in the grid, not among the weekdays, not in the year
+     */
+    public function testTheDayOfAResultIsNeverConverted(): void
+    {
+        $this->logged('2016-01-01 04:30:00', '2015-12-31');
+
+        self::assertSame(['2015-12-31'], $this->query->activeDaysInMonth(PlayerFixture::PLAYER_REGULAR, 2015, 12));
+        self::assertSame(['2015-12-31'], array_keys($this->query->perDayInMonth(PlayerFixture::PLAYER_REGULAR, 2015, 12)));
+        self::assertSame(['2015-12-31'], $this->query->activeDaysInYear(PlayerFixture::PLAYER_REGULAR, 2015));
+        self::assertSame([3 => 1], array_filter($this->query->dayOfWeekBucketsInMonth(PlayerFixture::PLAYER_REGULAR, 2015, 12)), 'a Thursday');
+        self::assertSame([], $this->query->activeDaysInMonth(PlayerFixture::PLAYER_REGULAR, 2016, 1));
+        self::assertSame([], $this->query->activeDaysInYear(PlayerFixture::PLAYER_REGULAR, 2016));
     }
 
     public function testPerDayInMonthReturnsOnlyRequestedMonth(): void
@@ -196,6 +265,15 @@ final class GetPlayerActivityCalendarTest extends KernelTestCase
         $days = $this->query->perDayInMonth(PlayerFixture::PLAYER_REGULAR, 2999, 1);
 
         self::assertSame([], $days);
+    }
+
+    private function logged(string $at, string $solvedOn): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, unboxed, suspicious, puzzlers_count, puzzling_type)'
+                . " VALUES (:id, :player, :puzzle, 3600, :at, :day, true, false, false, false, 1, 'solo')",
+            ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'at' => $at, 'day' => $solvedOn],
+        );
     }
 
     /**

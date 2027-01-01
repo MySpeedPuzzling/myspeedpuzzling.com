@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nette\Utils\Json;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\DeletedNames\NamePlace;
 use SpeedPuzzling\Web\Results\DeletedNames\PlacesOfName;
 use SpeedPuzzling\Web\Services\DeletedNames\DeletedNameKey;
@@ -37,23 +39,64 @@ readonly final class GetPlacesOfName
         $participantId = strtolower($participantId);
         $name = $this->deletedNameKey->finder($deletedNameKey);
 
+        return $this->places($this->participants($participantId, $name), [$participantId], $name);
+    }
+
+    /**
+     * Of a name somebody asks about, without a participant to start from. Nobody here knows who of that name it is, so a
+     * participant is never "certainly theirs"; what is tied to one of them by id is, even when it is spelled differently there.
+     */
+    public function ofName(string $deletedNameKey): PlacesOfName
+    {
+        $name = $this->deletedNameKey->finder($deletedNameKey);
+        $participants = $this->participants(null, $name);
+
+        return $this->places($participants, array_column($participants, 'id'), $name);
+    }
+
+    /**
+     * The events where the name was deleted before: their rows have only its hash, so ofName() does not find them
+     *
+     * @return list<array{participantId: string, event: string, deletedAt: string}>
+     */
+    public function deletedBefore(string $deletedNameKey): array
+    {
+        /** @var list<array{participantId: string, event: string, deletedAt: string}> $rows */
+        $rows = $this->database->fetchAllAssociative(<<<SQL
+SELECT cp.id AS "participantId", CASE WHEN cs.id IS NULL THEN c.name ELSE cs.name || ' - ' || c.name END AS event, cp.name_deleted_at AS "deletedAt"
+FROM competition_participant cp
+INNER JOIN competition c ON c.id = cp.competition_id
+LEFT JOIN competition_series cs ON cs.id = c.series_id
+WHERE cp.name_deleted_at IS NOT NULL AND cp.deleted_name_key = :key
+ORDER BY cp.name_deleted_at, cp.id
+SQL, ['key' => $deletedNameKey]);
+
+        return $rows;
+    }
+
+    /**
+     * @param list<NamePlace> $participants
+     * @param list<string> $participantIds whose ties count as certainly theirs
+     */
+    private function places(array $participants, array $participantIds, NameInText $name): PlacesOfName
+    {
         $places = [
-            ...$this->participants($participantId, $name),
-            ...$this->teams($participantId, $name),
-            ...$this->waitingTeams($participantId, $name),
-            ...$this->writtenDownByUnconfirmedGuests($participantId, $name),
+            ...$participants,
+            ...$this->teams($participantIds, $name),
+            ...$this->waitingTeams($participantIds, $name),
+            ...$this->writtenDownByUnconfirmedGuests($participantIds, $name),
             ...$this->importedResults($name),
             ...$this->partnersOnResults($name),
-            ...$this->unofficialResults($participantId, $name),
-            ...$this->rankings($participantId, $name),
-            ...$this->checkIns($participantId, $name),
-            ...$this->others($participantId, $name),
+            ...$this->unofficialResults($participantIds, $name),
+            ...$this->rankings($participantIds, $name),
+            ...$this->checkIns($participantIds, $name),
+            ...$this->others($participantIds, $name),
         ];
 
         return new PlacesOfName(
             $places,
             $this->accounts($name),
-            $this->isInPageText($participantId, $name),
+            array_any($participantIds, fn (string $participantId): bool => $this->isInPageText($participantId, $name)),
             $this->isOneWord($places, $name),
         );
     }
@@ -79,15 +122,15 @@ readonly final class GetPlacesOfName
     /**
      * @return list<NamePlace>
      */
-    private function participants(string $participantId, NameInText $name): array
+    private function participants(null|string $participantId, NameInText $name): array
     {
-        /** @var list<array{id: string, name: string, competition_id: string, event: string}> $rows */
+        /** @var list<array{id: string, name: string, competition_id: string, event: string, is_hidden: bool, is_removed: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
-SELECT cp.id, cp.name, cp.competition_id, CASE WHEN cs.id IS NULL THEN c.name ELSE cs.name || ' - ' || c.name END AS event
+SELECT cp.id, cp.name, cp.competition_id, cp.name_hidden_at IS NOT NULL AS is_hidden, cp.deleted_at IS NOT NULL AS is_removed, CASE WHEN cs.id IS NULL THEN c.name ELSE cs.name || ' - ' || c.name END AS event
 FROM competition_participant cp
 INNER JOIN competition c ON c.id = cp.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id
-ORDER BY cp.id <> :participantId, c.date_from DESC NULLS LAST, cp.id
+ORDER BY cp.id IS DISTINCT FROM :participantId, c.date_from DESC NULLS LAST, cp.id
 SQL, ['participantId' => $participantId]);
 
         $places = [];
@@ -95,7 +138,7 @@ SQL, ['participantId' => $participantId]);
             $isTheirs = strtolower($row['id']) === $participantId;
 
             if ($isTheirs || $name->isIn($row['name'])) {
-                $places[] = new NamePlace(NamePlaceKind::Participant, strtolower($row['id']), $row['name'], $row['event'], $isTheirs, strtolower($row['competition_id']));
+                $places[] = new NamePlace(NamePlaceKind::Participant, strtolower($row['id']), $row['name'], $row['event'], $isTheirs, strtolower($row['competition_id']), isHidden: $row['is_hidden'], isRemoved: $row['is_removed']);
             }
         }
 
@@ -103,20 +146,22 @@ SQL, ['participantId' => $participantId]);
     }
 
     /**
+     * @param list<string> $participantIds
+     *
      * @return list<NamePlace>
      */
-    private function teams(string $participantId, NameInText $name): array
+    private function teams(array $participantIds, NameInText $name): array
     {
         /** @var list<array{id: string, name: string, competition_id: string, event: string, has_them: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT ct.id, ct.name, cr.competition_id, c.name || ', ' || cr.name AS event,
-    EXISTS (SELECT 1 FROM competition_participant_round cpr WHERE cpr.team_id = ct.id AND cpr.participant_id = :participantId) AS has_them
+    EXISTS (SELECT 1 FROM competition_participant_round cpr WHERE cpr.team_id = ct.id AND cpr.participant_id IN (:participantIds)) AS has_them
 FROM competition_team ct
 INNER JOIN competition_round cr ON cr.id = ct.round_id
 INNER JOIN competition c ON c.id = cr.competition_id
 WHERE ct.name IS NOT NULL
 ORDER BY ct.id
-SQL, ['participantId' => $participantId]);
+SQL, ...self::idsParameter($participantIds));
 
         $places = [];
         foreach ($rows as $row) {
@@ -131,9 +176,11 @@ SQL, ['participantId' => $participantId]);
     /**
      * What one person wrote down of a pair or team that waits for its places: nobody of it is on the event's list yet
      *
+     * @param list<string> $participantIds
+     *
      * @return list<NamePlace>
      */
-    private function waitingTeams(string $participantId, NameInText $name): array
+    private function waitingTeams(array $participantIds, NameInText $name): array
     {
         /** @var list<array{id: string, team_name: null|string, teammates: string, captain_id: null|string, competition_id: string, event: string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
@@ -152,7 +199,7 @@ SQL);
             $found = array_find([...array_column($teammates, 'name'), $row['team_name']], $name->isIn(...));
 
             if ($found !== null) {
-                $places[] = new NamePlace(NamePlaceKind::WaitingTeam, strtolower($row['id']), $found, $row['event'], $row['captain_id'] !== null && strtolower($row['captain_id']) === $participantId, strtolower($row['competition_id']));
+                $places[] = new NamePlace(NamePlaceKind::WaitingTeam, strtolower($row['id']), $found, $row['event'], $row['captain_id'] !== null && in_array(strtolower($row['captain_id']), $participantIds, true), strtolower($row['competition_id']));
             }
         }
 
@@ -163,18 +210,20 @@ SQL);
      * Whom somebody without an account wrote down, in a pair or team or as an answer, and has not confirmed yet: the confirmation would
      * take the name along. Their own registration goes as a whole (NamePlaceKind::GuestRegistration)
      *
+     * @param list<string> $participantIds
+     *
      * @return list<NamePlace>
      */
-    private function writtenDownByUnconfirmedGuests(string $participantId, NameInText $name): array
+    private function writtenDownByUnconfirmedGuests(array $participantIds, NameInText $name): array
     {
         /** @var list<array{id: string, name: string, teams: null|string, own_answers: null|string, competition_id: string, event: string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT g.id, g.name, g.teams, g.own_answers, g.competition_id, c.name AS event
 FROM guest_registration g
 INNER JOIN competition c ON c.id = g.competition_id
-WHERE (g.teams IS NOT NULL OR g.own_answers IS NOT NULL) AND g.participant_id IS DISTINCT FROM :participantId
+WHERE (g.teams IS NOT NULL OR g.own_answers IS NOT NULL) AND (g.participant_id IS NULL OR g.participant_id NOT IN (:participantIds))
 ORDER BY g.id
-SQL, ['participantId' => $participantId]);
+SQL, ...self::idsParameter($participantIds));
 
         $places = [];
         foreach ($rows as $row) {
@@ -272,9 +321,11 @@ SQL, ['teamId' => $guest['team_id']]);
     }
 
     /**
+     * @param list<string> $participantIds
+     *
      * @return list<NamePlace>
      */
-    private function unofficialResults(string $participantId, NameInText $name): array
+    private function unofficialResults(array $participantIds, NameInText $name): array
     {
         /** @var list<array{id: string, names: string, participant_id: null|string, competition_id: string, event: string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
@@ -291,7 +342,7 @@ SQL);
             $names = Json::decode($row['names'], forceArrays: true);
 
             if (array_any($names, $name->isIn(...))) {
-                $places[] = new NamePlace(NamePlaceKind::UnofficialResult, strtolower($row['id']), implode(', ', $names), $row['event'], $row['participant_id'] !== null && strtolower($row['participant_id']) === $participantId, strtolower($row['competition_id']));
+                $places[] = new NamePlace(NamePlaceKind::UnofficialResult, strtolower($row['id']), implode(', ', $names), $row['event'], $row['participant_id'] !== null && in_array(strtolower($row['participant_id']), $participantIds, true), strtolower($row['competition_id']));
             }
         }
 
@@ -301,15 +352,17 @@ SQL);
     /**
      * A ranking over time is one place: its lines, its people and what the organiser said about them
      *
+     * @param list<string> $participantIds
+     *
      * @return list<NamePlace>
      */
-    private function rankings(string $participantId, NameInText $name): array
+    private function rankings(array $participantIds, NameInText $name): array
     {
         /** @var list<array{league_id: string, league: string, name: null|string, is_theirs: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT named.league_id, l.name AS league, named.name, named.is_theirs
 FROM (
-    SELECT rp.league_id, rp.name, COALESCE(cpr.participant_id = :participantId, false) AS is_theirs
+    SELECT rp.league_id, rp.name, COALESCE(cpr.participant_id IN (:participantIds), false) AS is_theirs
     FROM league_ranking_point rp LEFT JOIN competition_participant_round cpr ON cpr.id = rp.entry_id
     UNION ALL SELECT league_id, name, false FROM league_ranking_person
     UNION ALL SELECT league_id, shown_name, false FROM league_ranking_person WHERE shown_name IS NOT NULL
@@ -318,7 +371,7 @@ FROM (
 ) named
 INNER JOIN league l ON l.id = named.league_id
 ORDER BY l.id, named.is_theirs DESC, named.name
-SQL, ['participantId' => $participantId]);
+SQL, ...self::idsParameter($participantIds));
 
         $places = [];
         foreach ($rows as $row) {
@@ -333,9 +386,11 @@ SQL, ['participantId' => $participantId]);
     }
 
     /**
+     * @param list<string> $participantIds
+     *
      * @return list<NamePlace>
      */
-    private function checkIns(string $participantId, NameInText $name): array
+    private function checkIns(array $participantIds, NameInText $name): array
     {
         /** @var list<array{id: string, typed_name: string, instead_of_name: null|string, teams: string, participant_id: null|string, competition_id: string, event: string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
@@ -347,7 +402,7 @@ SQL);
 
         $places = [];
         foreach ($rows as $row) {
-            $isTheirs = $row['participant_id'] !== null && strtolower($row['participant_id']) === $participantId;
+            $isTheirs = $row['participant_id'] !== null && in_array(strtolower($row['participant_id']), $participantIds, true);
             /** @var list<array{name?: null|string, members?: list<array{name?: null|string}>}> $teams */
             $teams = Json::decode($row['teams'], forceArrays: true);
             $texts = [$row['typed_name'], $row['instead_of_name']];
@@ -367,9 +422,11 @@ SQL);
     /**
      * Places of one name each
      *
+     * @param list<string> $participantIds
+     *
      * @return list<NamePlace>
      */
-    private function others(string $participantId, NameInText $name): array
+    private function others(array $participantIds, NameInText $name): array
     {
         $statements = [
             NamePlaceKind::LeagueEntrant->value => <<<SQL
@@ -377,7 +434,7 @@ SELECT e.id, e.name, l.name AS place, NULL AS competition_id, e.league_id, false
 FROM league_entrant e INNER JOIN league l ON l.id = e.league_id ORDER BY e.id
 SQL,
             NamePlaceKind::GuestRegistration->value => <<<SQL
-SELECT g.id, g.name, c.name AS place, g.competition_id, NULL AS league_id, COALESCE(g.participant_id = :participantId, false) AS is_theirs
+SELECT g.id, g.name, c.name AS place, g.competition_id, NULL AS league_id, COALESCE(g.participant_id IN (:participantIds), false) AS is_theirs
 FROM guest_registration g INNER JOIN competition c ON c.id = g.competition_id ORDER BY g.id
 SQL,
             NamePlaceKind::NamedAtRegistration->value => <<<SQL
@@ -388,14 +445,14 @@ INNER JOIN competition_participant cp ON cp.id = a.participant_id
 INNER JOIN competition c ON c.id = cp.competition_id ORDER BY n.id
 SQL,
             NamePlaceKind::AskedForInTeam->value => <<<SQL
-SELECT w.id, w.name, c.name AS place, c.id AS competition_id, NULL AS league_id, COALESCE(w.added_as_id = :participantId, false) AS is_theirs
+SELECT w.id, w.name, c.name AS place, c.id AS competition_id, NULL AS league_id, COALESCE(w.added_as_id IN (:participantIds), false) AS is_theirs
 FROM competition_team_wish w
 INNER JOIN competition_team ct ON ct.id = w.team_id
 INNER JOIN competition_round cr ON cr.id = ct.round_id
 INNER JOIN competition c ON c.id = cr.competition_id ORDER BY w.id
 SQL,
             NamePlaceKind::AdvanceRequest->value => <<<SQL
-SELECT r.id, r.typed_name AS name, c.name AS place, c.id AS competition_id, NULL AS league_id, COALESCE(r.participant_id = :participantId, false) AS is_theirs
+SELECT r.id, r.typed_name AS name, c.name AS place, c.id AS competition_id, NULL AS league_id, COALESCE(r.participant_id IN (:participantIds), false) AS is_theirs
 FROM online_advance_request r
 INNER JOIN competition_round cr ON cr.id = r.round_id
 INNER JOIN competition c ON c.id = cr.competition_id ORDER BY r.id
@@ -421,6 +478,13 @@ INNER JOIN player p ON p.id = s.player_id
 /* Whoever is gone from it as well - their row keeps the name: gone_at IS NULL or not */
 WHERE sp.guest_name IS NOT NULL ORDER BY sp.id
 SQL,
+            NamePlaceKind::PuzzleChess->value => <<<SQL
+SELECT played.id, played.guest_name AS name, COALESCE(p.name, '#' || UPPER(p.code), '-') AS place, NULL AS competition_id, NULL AS league_id, false AS is_theirs
+FROM puzzle_chess_player played
+INNER JOIN puzzle_chess_game g ON g.id = played.game_id
+LEFT JOIN player p ON p.id = g.saved_by_id
+WHERE played.guest_name IS NOT NULL ORDER BY played.id
+SQL,
             NamePlaceKind::ChampionshipList->value => <<<SQL
 SELECT w.id, w.name, '' AS place, NULL AS competition_id, NULL AS league_id, false AS is_theirs
 FROM wjpc_participant w ORDER BY w.id
@@ -430,7 +494,9 @@ SQL,
         $places = [];
         foreach ($statements as $kind => $statement) {
             /** @var list<array{id: string, name: string, place: string, competition_id: null|string, league_id: null|string, is_theirs: bool}> $rows */
-            $rows = $this->database->fetchAllAssociative($statement, str_contains($statement, ':participantId') ? ['participantId' => $participantId] : []);
+            $rows = str_contains($statement, ':participantIds')
+                ? $this->database->fetchAllAssociative($statement, ...self::idsParameter($participantIds))
+                : $this->database->fetchAllAssociative($statement);
 
             foreach ($rows as $row) {
                 if ($row['is_theirs'] || $name->isIn($row['name'])) {
@@ -474,5 +540,16 @@ WHERE cp.id = :participantId
 SQL, ['participantId' => $participantId]);
 
         return is_array($row) && $name->isIn($row['name']) && mb_stripos((string) $row['texts'], $row['name']) !== false;
+    }
+
+    /**
+     * @param list<string> $participantIds
+     *
+     * @return array{array{participantIds: non-empty-list<string>}, array{participantIds: ArrayParameterType::STRING}}
+     */
+    private static function idsParameter(array $participantIds): array
+    {
+        // IN () is no SQL: nobody has the nil id
+        return [['participantIds' => $participantIds === [] ? [Uuid::NIL] : $participantIds], ['participantIds' => ArrayParameterType::STRING]];
     }
 }

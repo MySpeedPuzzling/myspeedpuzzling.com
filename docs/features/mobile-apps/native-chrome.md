@@ -627,6 +627,10 @@ asks too, with the page's own window - one question everywhere, no texts in the 
 - **A sheet and a full-screen page ask too** (iPhone and iPad, from 1.6.0): their first page has no Back, only the ✕, which closed
   it without asking. While `held`, the ✕ asks the same question, and a sheet pulled down springs back and asks. With a card open
   over the page both close that card first, as Back does. Android asked there already: its ← and system Back go the same way.
+  **So no more pages that can lose something become a sheet or open over the whole screen on the iPhone for an app without this**
+  (1.5.0 and older, #2525): there they stay ordinary pages, where Back asks. The server has one list for every iPhone app
+  (`/native/path-configuration/ios_v1.json`), and it counts over the list an app brings along: a rule for 1.6.0 and newer needs a
+  way of its own to them, never a line in that list while older ones are in use.
 - **Never a dead Back**: the page says `asked` at once. Without it the shell leaves after a second (the page's process ended,
   it hangs); a new visit or an error screen releases Back on Android at once. A question nobody answered never stays
   waiting (`giveUp`), else it would swallow every later Back.
@@ -779,6 +783,27 @@ at 01:51:00; the same again with the profile at 02:09:44 after the deploy of 02:
 2. `LostPage`, the safety net for any cause: a web screen in front without the web view for 1.5 s loads its page again
    (at most 3 times) and sends the Sentry warning `Screen lost its page` - such a report means a cause layer 1 does not
    know. It asks only after a screen appeared or lost the web view.
+
+**A page under the one iOS ended** (from 1.6.0; 12 of 18 such reports of 1.4.0): iOS ends a tab's web process while the
+app is away, and on the return Hotwire makes a new session for the tab (`Navigator.recreateWebView`) but gives it only the top
+page. The pages below kept the old session: shown by Back, or by Me going back to its menu, they started no visit and stood
+as a picture until layer 2 loaded them 1.5 s later. Now such a page gets its tab's (or sheet's) live session before Hotwire hears that it
+appears (`RevealedPage.reattach`), and Hotwire loads it as for any Back. Two cases need a word more:
+- the top page was loaded again in a hidden tab and went before anybody saw it (a tap on Me from another tab): the new session
+  has shown no page yet and Hotwire starts no visit, so the app starts it;
+- a pop to the first page leaves Hotwire's "shown by its tab" on it (`appearReason`), with which it tells the session nothing:
+  such a page now counts as shown by Back.
+
+Only a page that lost its session and has no web view: one that is there is never loaded over, it may hold typed words. Words typed on a
+page below before iOS ended the process are gone with it, as before, unless the page keeps a draft. The page loaded anew says itself whether
+Back has to ask (`leave-guard`). Tested through Hotwire's own session (`RevealedPageTests`) and walked on a
+simulator (2027-01-01): Back, the swipe (also let go half way), two pages deep, Me hidden and in front, a sheet, typed words. Android was
+not looked at for this.
+
+**To see the fault on a simulator** (two walks before had not): a page that ends while the app is suspended is not enough, WebKit tells it just
+before the return and Hotwire only reloads. The session is replaced when the page of a *hidden* tab ends while the app is in use
+(`WebProcessWatch` `whenShown` tells Hotwire nothing) and the app then leaves and comes back - likely the everyday case - or when the page ends
+just as the app comes back. Log category `LostPage`, no Xcode and no UI test attached.
 
 The stuck-screen watchdog now also counts a page's later loads (crash-reporting.md). **Upgrading Hotwire**: with #270
 released, layer 1 can go (`RevealedPageTests` fails when the messages are renamed); #278's `dismiss` change needs its own
@@ -1126,7 +1151,7 @@ likes it as it is (2026-12-27).
     both leave the visible tab blank (seen on the emulator).
   The add form and its handlers are unchanged. Shells without the properties (1.0.0) push the recap over the form, as
   before.
-  - **iOS: `add_form` is on the blank form only** (`blankPatternsFor`, 2026-12-16; Android keeps it on every add form). For
+  - **iOS: `add_form` is on the blank form only** (`blankPatternsFor`, 2026-12-16; Android has it on the form of one puzzle too). For
     a form of one puzzle (`/en/puzzle-add/{id}`: search → puzzle → Add time inside the Add tab, or a result page's "the
     same puzzle") `AddFlow.swift` called `clearAll` (which loads the root) and routed the form in the same moment. The
     two loads collided, and that puzzle's form stayed as the tab's first screen: no Back, and a re-tap only scrolled,
@@ -1134,6 +1159,11 @@ likes it as it is (2026-12-27).
     to where it was opened), and a first screen that is not the blank form starts the tab over on a re-tap. Served by the
     website, so installed builds get it at their next start. The price: result → same puzzle → result stacks in the Add
     tab. A proper sequence in the shell (push once the root has loaded) needs a new property name.
+  - **Android: not on a form that only its query fills in** (`?competition=`, `?series=`, `?team=`, `?box_with=`, `?mode=collection`;
+    2027-01-01). `AddFlow.kt` empties the Add tab and then puts back only a form of one puzzle (`isForOnePuzzle`), so these opened as the
+    blank form: "Add the next puzzle" after a box, "Add puzzle" of a collection, "Add my time" of an event. Now they are pushed like
+    any page, as on the iPhone. Served by the website, so installed builds get it at their next start. The same price: Back from the
+    second result leads to the first one.
 
 ## WP17 - Haptics
 

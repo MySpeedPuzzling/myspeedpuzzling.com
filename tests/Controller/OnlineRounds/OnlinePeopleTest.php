@@ -126,6 +126,27 @@ final class OnlinePeopleTest extends WebTestCase
         self::assertNull($people[self::NORA]['video']);
     }
 
+    /**
+     * The number somebody only listens with (a round without Live video) is told to nobody: nothing can come from it, and
+     * the number of their camera must not be taken for it, whichever was made first
+     */
+    public function testTheNumberSomebodyListensWithIsNobodys(): void
+    {
+        $this->start();
+        $liveVideo = fn (bool $on) => $this->database->executeStatement('UPDATE online_round SET video_enabled = :on WHERE round_id = :round', ['on' => $on ? 'true' : 'false', 'round' => self::ROUND]);
+        $liveVideo(false);
+        $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        self::assertStringStartsWith('l:', self::string(self::json($this->browser)['identity']));
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(self::EVENT);
+        self::assertNull(self::people($this->asOlivia())[self::ARTHUR]['video']);
+
+        $liveVideo(true);
+        $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        $number = self::string(self::json($this->browser)['identity']);
+        self::assertStringStartsWith('p:', $number);
+        self::assertSame($number, self::people($this->asOlivia())[self::ARTHUR]['video']);
+    }
+
     public function testAPrivateProfileIsTheOrganisersNameAndNothingElseForWhoMayNotSeeIt(): void
     {
         $this->start();

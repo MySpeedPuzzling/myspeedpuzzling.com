@@ -916,10 +916,16 @@ readonly final class ColumnMapping
         return trim((string) preg_replace('/\s+/u', ' ', $header));
     }
 
-    /** An answer to one of the organiser's own registration questions, as the export writes it: known, never read back */
+    /**
+     * An answer to one of the organiser's own registration questions, or who looks after a pair or team registered as a whole,
+     * as the export writes it: known, never read back
+     */
     public static function isAnswer(string $header): bool
     {
-        return str_starts_with(self::normaliseHeader($header), CompetitionParticipantExporter::QUESTION_COLUMN_PREFIX);
+        return array_any(
+            [CompetitionParticipantExporter::QUESTION_COLUMN_PREFIX, CompetitionParticipantExporter::WHOLE_TEAM_COLUMN_PREFIX],
+            static fn (string $prefix): bool => str_starts_with(self::normaliseHeader($header), $prefix),
+        );
     }
 
     /**

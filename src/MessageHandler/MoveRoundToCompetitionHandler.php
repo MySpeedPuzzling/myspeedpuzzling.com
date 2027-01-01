@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\Restructuring\EventUrlRedirects;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use SpeedPuzzling\Web\Value\EventUrlPath;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\RoundNotMovableReason;
@@ -62,6 +63,7 @@ readonly final class MoveRoundToCompetitionHandler
         private CompetitionSlugGenerator $slugGenerator,
         private EventUrlRedirects $eventUrlRedirects,
         private OnlineRoundRepository $onlineRoundRepository,
+        private WholeTeamRounds $wholeTeamRounds,
         private CompetitionRoundDivisionRepository $roundDivisionRepository,
         private LiveVideoRoomRepository $liveVideoRoomRepository,
         private CompetitionRoundRegistrationRepository $roundRegistrationRepository,
@@ -143,10 +145,9 @@ readonly final class MoveRoundToCompetitionHandler
         // Nobody waits for it or paid for it (refused above) - what is noted of people taken out of it stays with neither event
         $this->roundRegistrations->forgetRound($round);
 
-        if ($round->registersWholeTeams && EventIsOnline::of($target)) {
-            // Nobody registers a whole team at an online event - and the number of places counted teams
-            $round->changeWholeTeams(false);
-            $round->changeRegistrationPlaces(null, $round->registrationLeftOut);
+        if (EventIsOnline::of($target)) {
+            // Nobody registers a whole team at an online event
+            $this->wholeTeamRounds->end($round);
         }
 
         $round->moveToCompetition($target, $this->freeSlug($round, $target));

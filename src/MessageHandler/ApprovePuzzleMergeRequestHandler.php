@@ -64,6 +64,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
 use SpeedPuzzling\Web\Repository\PuzzleBoxSeparationRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
+use SpeedPuzzling\Web\Repository\PuzzleChessGameRepository;
 use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
@@ -115,6 +116,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
         private ArtistResolver $artistResolver,
         private PuzzleBoxRepository $puzzleBoxRepository,
         private PuzzleBoxSeparationRepository $puzzleBoxSeparationRepository,
+        private PuzzleChessGameRepository $puzzleChessGameRepository,
         private MergedPuzzlesInOffers $mergedPuzzlesInOffers,
         private MergedPuzzlePictures $mergedPuzzlePictures,
         private PuzzlePictureStorage $puzzlePictureStorage,
@@ -616,6 +618,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'competitionRoundPuzzles' => ['moved' => [], 'droppedAsDuplicate' => [], 'unboxedSet' => []],
             'conversations' => [],
             'stopwatches' => [],
+            'puzzleChessGames' => [],
             'changeRequests' => [],
             'borrowRequestItems' => ['moved' => [], 'droppedAsDuplicate' => []],
             'listingRequestItems' => [],
@@ -927,6 +930,11 @@ readonly final class ApprovePuzzleMergeRequestHandler
             foreach ($stopwatches as $stopwatch) {
                 $stopwatch->puzzle = $survivorPuzzle;
                 $inventory['stopwatches'][] = $stopwatch->id->toString();
+            }
+
+            foreach ($this->puzzleChessGameRepository->withPuzzle($puzzleToMerge) as $chessGame) {
+                $chessGame->puzzleMergedInto($survivorPuzzle);
+                $inventory['puzzleChessGames'][] = $chessGame->id->toString();
             }
 
             // Change requests are about the same puzzle - the survivor now. Every one, decided or not: a pending one

@@ -25,6 +25,9 @@ use SpeedPuzzling\Web\Value\OnlineEventType;
  */
 #[Entity]
 #[Index(columns: ['online_entry_id', 'client_ms'])]
+// The answers alone, for the people directory read every 3 s (OnlineCallsAnswers) - else it reads every event of an entry. The
+// predicate is written the way PostgreSQL gives it back: Doctrine compares it as text
+#[Index(name: 'online_entry_event_consent', columns: ['online_entry_id'], options: ['where' => "((type)::text = 'consent.given'::text)"])]
 class OnlineEntryEvent
 {
     /**

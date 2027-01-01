@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Component\PuzzleTimes;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -25,7 +26,14 @@ final class PuzzleTimesChartViewTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
     use LeaderboardSeeding;
+    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+        parent::tearDown();
+    }
 
     public function testMembersStartOnTheDistributionWithItsButtonPressed(): void
     {
@@ -74,8 +82,10 @@ final class PuzzleTimesChartViewTest extends WebTestCase
         self::assertSame('distribution', $this->storedView(PlayerFixture::PLAYER_WITH_STRIPE));
     }
 
+    /** With rows in steps the other chart starts from the top (PuzzleTimesRowsTest): this goes with PUZZLE_TIMES_IN_STEPS */
     public function testSwitchingLeavesTheTableAsItIs(): void
     {
+        $this->overrideFeatureFlagEnvValue('PUZZLE_TIMES_IN_STEPS', 'nobody');
         $client = self::createClient();
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->seedSoloSolvers(PuzzleFixture::PUZZLE_1000_04, 250);

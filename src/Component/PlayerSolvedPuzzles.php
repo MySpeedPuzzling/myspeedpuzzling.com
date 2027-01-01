@@ -65,8 +65,14 @@ final class PlayerSolvedPuzzles
 
     private const array SORTS = ['fastest', 'slowest', 'newest', 'oldest', 'fastest_ppm', 'slowest_ppm'];
 
-    /** The order of a list nobody ordered: what was solved last. An address that names an order keeps it */
-    private const string DEFAULT_SORT = 'newest';
+    /**
+     * The order of a list nobody ordered: the best times, as people look for them here. What was solved last stands on the profile.
+     * An address that names an order keeps it
+     */
+    private const string DEFAULT_SORT = 'fastest';
+
+    /** For a link to what was just added (an import, official times) */
+    public const string LATEST_FIRST = 'newest';
 
     // The player's rank on each puzzle's leaderboard - solo results only, free like the rank chips (feature request #292)
     public const array PLACING_SORTS = ['best_rank', 'worst_rank', 'best_share', 'worst_share'];
@@ -359,6 +365,12 @@ final class PlayerSolvedPuzzles
             $this->collection = $kept->collection;
             $this->own = $kept->ownFields;
             $this->openedList = $kept->asLastTime ? $kept->list : '';
+
+            // A page from before January 2027 was newest first without a word of it in its address. The list's own key says it
+            // (keepTheShownRowsOfTheSameList()), and populate() checks it
+            if ($this->sortBy === self::DEFAULT_SORT) {
+                $this->sortBy = explode('|', $kept->list)[1] ?? self::DEFAULT_SORT;
+            }
         } else {
             $this->remembered = $this->requestedKeptRows->remembered('results');
         }

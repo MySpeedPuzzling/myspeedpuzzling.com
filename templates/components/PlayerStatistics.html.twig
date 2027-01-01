@@ -160,10 +160,10 @@
 
     {# The owner's finished month as pictures to share (docs/features/month-recap.md) - also where the card about it comes back #}
     {% if this.isOwner and period.kind == 'month' %}
-        {% set recap_month = month_recap_link(period.from) %}
-        {% if recap_month is not null %}
+        {% set recap = month_recap_link(period.from) %}
+        {% if recap is not null %}
             <div class="pstats-recap">
-                <a class="pstats-recap__link" href="{{ path('month_recap', {month: recap_month}) }}" data-testid="month-recap-link"><i class="bi bi-images" aria-hidden="true"></i>{{ 'month_recap.from_statistics'|trans }}</a>
+                {{ include('month_recap/_share_button.html.twig', {recap: recap}, with_context = false) }}
                 {% if month_recap_left_in_peace() %}
                     <form class="pstats-recap__off" method="post" action="{{ path('show_month_recap_cards_again') }}" data-testid="month-card-off">
                         {{ 'month_recap.off.text'|trans }}
@@ -200,7 +200,7 @@
             : {pills: [], locked: true}, with_context = false) }}
     </div>
     {% if is_member %}
-        {{ include('player_statistics/_filters.html.twig', {report: report, pills: pills, own_counts: this.ownCounts, from: this.from, to: this.to, today: this.now|date('Y-m-d')}, with_context = false) }}
+        {{ include('player_statistics/_filters.html.twig', {report: report, pills: pills, own_counts: this.ownCounts, from: this.from, to: this.to, today: this.now|date('Y-m-d', false)}, with_context = false) }}
     {% endif %}
     </div>
     {% endif %}
@@ -221,7 +221,7 @@
                     icon: 'stats',
                     title: 'nothing_here.period.title'|trans,
                     text: this.isOwner ? 'nothing_here.period.text'|trans : null,
-                    button: this.isOwner ? {url: path('puzzle_add'), label: 'my_activity.add_time'|trans, icon: 'time'} : null,
+                    button: this.isOwner ? {url: path('puzzle_add'), label: 'my_activity.add_time'|trans, icon: 'plus'} : null,
                     quiet: this.isOwner and period.kind != 'all' ? {
                         label: 'nothing_here.period.show_all'|trans,
                         attributes: {'data-action': 'live#action', 'data-live-action-param': 'showPeriod', 'data-live-kind-param': 'all'},

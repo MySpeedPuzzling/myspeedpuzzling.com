@@ -423,7 +423,7 @@ $puzzle-head-gap: .75rem;
     scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + .75rem);
 }
 
-// Add time · Stopwatch · ⋯ - always one row. The main button takes what is left; a label longer than that takes a second
+// Add a solve · Stopwatch · ⋯ - one row. The main button takes what is left; a label longer than that takes a second
 // line inside the button instead of running out of it
 .puzzle-head-actions {
     --puzzle-head-button: 44px;
@@ -448,33 +448,36 @@ $puzzle-head-gap: .75rem;
         min-width: 0;
         padding-inline: 1.125rem;
 
+        // Less room at the sides, so that the plus stands right before the first word and not on a line of its own
         @include any-large-letters {
             @include button-of-two-lines;
+
+            padding-inline: .25rem;
         }
     }
 
     // A phone: the icon alone, its name for screen readers and as the tooltip
     > .puzzle-head-stopwatch {
         flex: 0 0 var(--puzzle-head-button);
+        // Beside two lines of the main button it stays the circle it is
+        align-self: center;
         padding-inline: 0;
 
         > .own-icon {
+            margin-top: 0;
             font-size: 1.25rem;
         }
 
-        // Beside two lines of the main button it stays the circle it is
         @include drawing-in-a-circle;
-
-        @include any-large-letters {
-            align-self: center;
-        }
     }
 
     .puzzle-head-stopwatch-word {
         @include visually-hidden;
     }
 
+    // As high as its button: a line of large letters is higher, and the button stood lower than the stopwatch
     > .more-menu {
+        display: flex;
         align-self: center;
 
         > .more-btn {
@@ -483,18 +486,20 @@ $puzzle-head-gap: .75rem;
         }
     }
 
-    // A 320 px phone: the plus makes room for the longest words
+    // A 320 px phone: less room at the sides, the longest label (French) still takes two lines
     @media (max-width: 359.98px) {
+        // "resolución" at 200 % is wider than what the two round buttons leave: they go under it
+        @include any-large-letters {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
         > .puzzle-head-add {
             padding-inline: .625rem;
 
-            // "hinzufügen" at 200 %
             @include any-large-letters {
+                flex-basis: 100%;
                 padding-inline: .25rem;
-            }
-
-            > i {
-                display: none;
             }
         }
     }
@@ -528,11 +533,16 @@ $puzzle-head-gap: .75rem;
     .puzzle-head-actions:not(.puzzle-head-actions-long) {
         @include puzzle-head-stopwatch-with-its-word;
 
-        // "Add solving" and "Stopwatch" on one line in the 340 px column
+        // "Add a solve" and "Stopwatch" on one line in the 340 px column
         > .puzzle-head-add,
         > .puzzle-head-stopwatch {
             padding-inline: .5rem;
         }
+    }
+
+    // The longest label (French) with its plus on one line
+    .puzzle-head-actions-long > .puzzle-head-add {
+        padding-inline: .5rem;
     }
 }
 

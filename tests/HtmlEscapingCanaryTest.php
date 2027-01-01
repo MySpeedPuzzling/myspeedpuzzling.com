@@ -1845,4 +1845,35 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             $this->restoreFeatureFlagEnv();
         }
     }
+
+    /**
+     * "Eva wants to puzzle with you", in the bell and on the shelf
+     */
+    public function testAnInvitationToAStopwatch(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $database = self::getContainer()->get(Connection::class);
+            $database->executeStatement('UPDATE player SET name = ? WHERE id = ?', ['Zoe ' . self::PAYLOAD, PlayerFixture::PLAYER_REGULAR]);
+            $database->executeStatement('UPDATE puzzle SET name = ? WHERE id = ?', ['Lake ' . self::PAYLOAD, PuzzleFixture::PUZZLE_500_02]);
+            $code = $database->fetchOne('SELECT code FROM player WHERE id = ?', [PlayerFixture::PLAYER_WITH_STRIPE]);
+            self::assertIsString($code);
+            $this->stopwatchToJoin(PlayerFixture::PLAYER_REGULAR, ['#' . $code], PuzzleFixture::PUZZLE_500_02);
+            $this->sendInvitations();
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+            foreach (['/en/notifications', '/en/stopwatch?new=1'] as $address) {
+                $browser->request('GET', $address);
+                $content = (string) $browser->getResponse()->getContent();
+                $this->assertEscaped($content, $address);
+                self::assertStringContainsString('Zoe ' . self::ESCAPED . ' wants to puzzle with you', $content, $address);
+                self::assertStringContainsString('Lake ' . self::ESCAPED, $content, $address);
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
 }

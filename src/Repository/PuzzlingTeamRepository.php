@@ -131,6 +131,11 @@ readonly final class PuzzlingTeamRepository
         return $ids;
     }
 
+    public function findByCompositionKey(string $compositionKey): null|PuzzlingTeam
+    {
+        return $this->entityManager->getRepository(PuzzlingTeam::class)->findOneBy(['compositionKey' => $compositionKey]);
+    }
+
     public function hasResults(PuzzlingTeam $team): bool
     {
         return $this->entityManager->getConnection()->fetchOne(

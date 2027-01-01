@@ -44,7 +44,7 @@ readonly final class WholeTeamRounds
             throw new InvalidRegistrationSettings('Whole pairs or teams need an event in person and a known size');
         }
 
-        $this->assertNobodyIsIn([$round]);
+        $this->assertNobodyIsIn([$round], WholeTeamsRegistered::ROUND);
     }
 
     /**
@@ -55,19 +55,45 @@ readonly final class WholeTeamRounds
     public function assertTeamMayChange(CompetitionRound $round, RoundCategory $category, null|int $teamSize): void
     {
         if ($round->registersWholeTeams && $category->expectedTeamSize($teamSize) !== $round->expectedTeamSize()) {
-            $this->assertNobodyIsIn([$round]);
+            $this->assertNobodyIsIn([$round], WholeTeamsRegistered::ROUND);
         }
     }
 
     /**
-     * After the kind of round or the size changed: without a size there are no whole teams, and the number of places counted
-     * teams - it is asked for again
+     * After the kind of round or the size changed: without a size there are no whole teams
+     *
+     * @param null|int $sizeBefore how many people a team had
      */
-    public function followTeam(CompetitionRound $round): void
+    public function followTeam(CompetitionRound $round, null|int $sizeBefore): void
     {
-        if ($round->registersWholeTeams && $round->expectedTeamSize() === null) {
-            $round->changeWholeTeams(false);
-            $round->changeRegistrationPlaces(null, $round->registrationLeftOut);
+        if ($sizeBefore !== null && $round->expectedTeamSize() === null) {
+            $round->stopRegisteringWholeTeams($sizeBefore);
+        }
+    }
+
+    /**
+     * Before events become online ones, where nobody registers a whole team
+     *
+     * @param array<Competition> $competitions
+     *
+     * @throws WholeTeamsRegistered
+     */
+    public function endAt(array $competitions): void
+    {
+        $rounds = array_merge(...array_map($this->roundRepository->registeringWholeTeams(...), array_values($competitions)));
+        $this->assertNobodyIsIn($rounds, WholeTeamsRegistered::EVENT_ONLINE);
+
+        foreach ($rounds as $round) {
+            $this->end($round);
+        }
+    }
+
+    public function end(CompetitionRound $round): void
+    {
+        $teamSize = $round->expectedTeamSize();
+
+        if ($teamSize !== null) {
+            $round->stopRegisteringWholeTeams($teamSize);
         }
     }
 
@@ -78,15 +104,26 @@ readonly final class WholeTeamRounds
      */
     public function assertNobodyIsRegisteredAt(Competition $competition): void
     {
-        $this->assertNobodyIsIn($this->roundRepository->registeringWholeTeams($competition));
+        $this->assertNobodyIsIn($this->roundRepository->registeringWholeTeams($competition), WholeTeamsRegistered::NOT_BY_ROUND);
+    }
+
+    /**
+     * @return array<string, true> ids of the event's rounds with a pair or team registered as a whole: their size stays
+     */
+    public function lockedAt(string $competitionId): array
+    {
+        $locked = array_filter($this->roundRepository->registeringWholeTeams($competitionId), $this->isSomebodyIn(...));
+
+        return array_fill_keys(array_map(static fn (CompetitionRound $round): string => $round->id->toString(), $locked), true);
     }
 
     /**
      * @param list<CompetitionRound> $rounds
+     * @param WholeTeamsRegistered::* $reason
      *
      * @throws WholeTeamsRegistered
      */
-    private function assertNobodyIsIn(array $rounds): void
+    private function assertNobodyIsIn(array $rounds, string $reason): void
     {
         $names = [];
 
@@ -97,7 +134,7 @@ readonly final class WholeTeamRounds
         }
 
         if ($names !== []) {
-            throw new WholeTeamsRegistered($names);
+            throw new WholeTeamsRegistered($reason, $names);
         }
     }
 

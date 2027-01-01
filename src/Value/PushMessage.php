@@ -17,6 +17,8 @@ readonly final class PushMessage
         public string $body,
         public string $path,
         public string $threadId,
+        /** Where the tap opens when that is not the category's own tab */
+        public null|string $ownTab = null,
     ) {
     }
 
@@ -47,11 +49,13 @@ readonly final class PushMessage
             body: $this->body,
             path: $path . $separator . self::OPEN_MARKER . '=' . rawurlencode($sentPushId) . $fragment,
             threadId: $this->threadId,
+            // One that waited in the queue while this version came out has no such property yet: reading it would throw
+            ownTab: isset($this->ownTab) ? $this->ownTab : null,
         );
     }
 
     public function tab(): string
     {
-        return $this->category->tab();
+        return $this->ownTab ?? $this->category->tab();
     }
 }

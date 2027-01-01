@@ -127,6 +127,7 @@ final class MoveCompetitionRoundController extends AbstractController
                 ])));
             } else {
                 try {
+                    $registeredWholeTeams = $round->registersWholeTeams;
                     $this->messageBus->dispatch(new MoveRoundToCompetition(
                         roundId: $round->id->toString(),
                         competitionId: $competitionId,
@@ -143,6 +144,10 @@ final class MoveCompetitionRoundController extends AbstractController
                     $this->addFlash('success', $this->translator->trans('restructure.move_round.flash.moved', [
                         '%round%' => $round->name,
                     ]));
+
+                    if ($registeredWholeTeams && $this->competitionRoundRepository->get($roundId)->registersWholeTeams === false) {
+                        $this->addFlash('info', $this->translator->trans('whole_team.settings.ended_online', ['%round%' => $round->name]));
+                    }
 
                     return $this->redirectToRoute('manage_competition_rounds', ['competitionId' => $targetId]);
                 } catch (RoundNotMovable $exception) {

@@ -384,6 +384,7 @@ with an answer folds and the next one opens; a tapped line opens itself. **None 
 | Line | Answers | Kept |
 |---|---|---|
 | Camera | works by itself (frame, switch camera) | - |
+| "May other puzzlers see your camera while you puzzle?", only in a round with `settings.callsWhilePuzzling` | "Yes, show it" / "Only the hosts" (a pair or team: "Only the hosts and my team") | server (`calls_consent.js`, call-while-puzzling.md "The question on the page") |
 | "Can you hear us?" | a test sound, then "I hear it" / "I hear nothing" (what to try on this device, "Try again") | `progress.heard` on the device: true, false, null = not asked |
 | Photo of the empty mat, optional | "Take the photo" | as before |
 | "A time-lapse of your puzzle?" | "Yes, make one" / "No thanks", nothing chosen in advance | yes: server; no: on the device, by participant (`timelapse_consent.js`) |
@@ -402,9 +403,9 @@ with an answer folds and the next one opens; a tapped line opens itself. **None 
   After "I hear nothing" nobody is told, so nothing is promised: the same tips and "Try again".
 - **Who can watch the camera** stands above the list and says only what is true for the round shown (`compete_flow.js`
   `cameraWatchers()`, texts `compete.checklist.watched_*`): the hosts; with "Participants see each other" also the others,
-  before the start (the strip) and once they have finished (the wall). A third sentence, "also while they puzzle", is only
-  for a round whose state says `settings.callsWhilePuzzling` - no round does yet. The change that brings that setting must
-  ask again whoever agreed before it was on (before the start, never in the middle of a run: the photos are the evidence).
+  before the start (the strip) and once they have finished (the wall). A round with `settings.callsWhilePuzzling` says
+  "also while you puzzle" and asks everybody, also whoever agreed before it was on: before the start, never in the middle of a
+  run (the photos are the evidence).
 - The tip names the charger and Do Not Disturb.
 - The hosts' pages (control room, Stage) keep their screen on (`hosts_awake.js`).
 - Tests: `OnlineReadyTodosScriptTest` + `online-ready-todos-harness.mjs`.
@@ -2005,7 +2006,8 @@ round has puzzles waiting for it.
 A simple-timer round (`camera_mode` none) has no puzzle camera, and `changeSettings()` still forces its `video_enabled`
 off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `videoEnabled || cameraMode === None`.
 
-- **Server: who reads `hasHall()`** (everything else stays on `videoEnabled`): the hall key (`LiveVideoKeys::mayBeInTheHall()`,
+- **Server: who reads `hasHall()`** (everything else stays on `videoEnabled`; since 2026-12-31 the two hall keys, the phone's
+  `settings.hall` and the spectators' gate ask `hostsCanBeHeard()` instead - the next section): the hall key (`LiveVideoKeys::mayBeInTheHall()`,
   `ApiVideoTokenController`, the hosts' `OnlineVideoTokenController` - the old studio stays `videoEnabled` only, 409
   `video_unavailable`), the venue's `me.video` / `me.roundVideo`, `LoungeModerationView` (the Cameras section, the
   microphones, "Ask to the stage"), `OnlineStageWatchGate` (spectators) and the event page's "Watch live"
@@ -2093,6 +2095,49 @@ off. It gets a **hall for talking** all the same: `OnlineRound::hasHall()` = `vi
   `cameraOff` (56 ms after the tap) and a Bring 1.8 s later is refused; the own tile "You" shows (mirrored) with the
   empty line hidden; the camera stays through the round's stop (finished → after); "Turn my camera off" ends the track. Not walked: a refused permission (the harness covers it), a
   real iPhone or Android.
+
+### As built: hosts are heard in every round (2026-12-31, branch `online-stage-hall`)
+
+**The fault.** A round with the camera required for the proof photos and "Live video" off had no hall (`hasHall()` false), so
+the server answered the host's key 409 `video_unavailable`. The Stage page still showed "Go live", counted the host as on the
+stage (`join` was sent without a connection) and said nothing but small words beside the sign: "Not live", however often
+they tapped. The puzzlers of such a round had no way to hear a host either.
+
+**The rule.** A camera for photos, or Live video off, says something about the puzzlers' cameras and nothing about the
+hosts. Two questions, two methods of `OnlineRound`:
+
+| | `hostsCanBeHeard()` | `hasHall()` (unchanged) |
+|---|---|---|
+| True | every online round | Live video on, or a simple timer |
+| Decides | the hosts' key, the puzzlers' hall key, the phone's `settings.hall`, "Watch the stage" (`OnlineStageWatchGate`) | the Lounge's microphones and cameras, hands, moderation, coming on the stage, "Watch live" on the event page |
+
+`puzzlersOnlyListen()` = the first without the second. Live video off for the whole site (`LiveVideoSettings`) still refuses
+everybody. The studio stays `videoEnabled` only.
+
+- **A key that sends nothing.** Such a round's puzzlers get `RealtimeKitKeys::listenerKey()`: the role `viewer`, which has no camera and
+  no microphone at RealtimeKit, under a number of its own `l:{random}` - one per person and event day, a second
+  `LiveVideoMember` row beside the `p:` one. Two rows because a participant keeps the role it was made with, whatever key is
+  asked for later: with one, a person who listened in the first round could not film in the second. `l:` and not `s:`, because
+  `s:` people are nobody's and stay when a meeting is cleared. A ban finds both rows; `OnlinePeople` and the advance run read
+  `puzzler` rows only, so the number is told to nobody. A `p:` key made earlier the same day, in a round with Live
+  video, keeps its rights until it expires; the page sends nothing either way.
+- **The phone** (`compete_video_basics.js onlyListens()` = `settings.hall` without `video`, and `camera` is not `none`;
+  `compete_video.js listeningPlan()`): the simple timer's rules for the Stage alone. No connection before a tap: "Hear the
+  hosts" while solving, "Watch the stage here" on the other screens - after Done too, because no Lounge with a picture brings the
+  Stage there. Only the device holding the entry. The plan carries `listen`, and the runtime publishes nothing with it
+  (`mayPublish()`), whatever else the plan says. The puzzle camera is never handed over. "Video on" is not said: it would read
+  as their camera. The Lounge stays a chat.
+- **Two rounds of one day with different settings**, or Live video switched during a round: the phone leaves the hall and
+  asks for the other kind of key (`listen` changed).
+- **"See each other" stored as on while Live video is off** shows no strip (`stripPlan()` asks `videoOn()`).
+- **The hosts' page** asks for the key of the day's round now, not of the first (`StageHostView`, `BroadcastHostView`
+  `tokenUrl`): the round's end decides how long the key lasts. The hall is the day's either way.
+- **`join` only once the page is in the video** (`online_stage_controller.js` `awaited`, `joinStage()`): the host and the
+  server agree. A refusal after the tap closes camera and microphone, says "That did not work. Try again." and brings "Go
+  live" back; every tap asks anew (`RoomLink.retryNow()`). A server that cannot be reached is not a refusal: the page keeps
+  trying and joins by itself.
+
+**Not built, on purpose:** an own camera in the Lounge and coming on the stage in such a round (docs/TODO.md).
 
 ### As built: S - Spectators (2026-12-24, branch `online-stage-watch`)
 
@@ -4474,6 +4519,8 @@ is decided; `DuplicatedOnlineRoundTest` fails for a new column until it is in `c
 | `publishes_itself`, `unofficial_days` | same | settings of the round |
 | `asks_ready` | same | the "I'm ready" step on or off (`ready-step.md`) |
 | `extra_minutes` | same | extra time after the limit (`extra-time.md`) |
+| `calls_while_puzzling` | same | the others' cameras while people puzzle (`call-while-puzzling.md`) |
+| `calls_while_puzzling_since` | its own | the moment of the copy: everybody is asked anew |
 | `detection_mode`, `unfinished_measure`, `missing_piece_rule` | same | settings of the round |
 | `video_enabled`, `participants_see_each_other`, `studio_enabled`, `recording_enabled` | same | who sees whom |
 | `join_closes` | same | a preference; it counts once the copy has a join link |

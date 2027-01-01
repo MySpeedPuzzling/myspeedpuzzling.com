@@ -39,6 +39,9 @@ paths:
   - "templates/whole_team/**"
   - "templates/_whole_team_fields.html.twig"
   - "assets/controllers/whole_team_end_controller.js"
+  - "assets/participants_sheet/whole_team*.js"
+  - "templates/event_manage/_round_teams.html.twig"
+  - "templates/event_manage/_check_in_team.html.twig"
 ---
 
 # Registration of an event
@@ -105,7 +108,7 @@ Docs: `docs/features/mobile-apps/lock-screen.md` "A round" (what it says), `push
   or one being given back, the bar says what the button does ("Not saved yet: …" once registered) and holds the question about a paid round; leaving after a tick of their own asks (`_leave_question.html.twig`), ticks from an e-mail's link are no change, a first choice asks nothing. Words on these pages:
   "places", never "spots".
 
-## One person registers the whole pair or team (`competition_round.registers_whole_teams`, off by default, offered on no page yet)
+## One person registers the whole pair or team (`competition_round.registers_whole_teams`, off by default)
 
 - Doc section of that name. The round's limit then counts teams, the event's limit people with the seats nobody sits on yet: take
   every count from `CompetitionRegistrationCounts` / `RegistrationRound` / `TeamPlaces`, never `COUNT(*)` of entries.
@@ -117,6 +120,10 @@ Docs: `docs/features/mobile-apps/lock-screen.md` "A round" (what it says), `push
 - **Whose link a captain sees**: only of a person with a `competition_team_place` row of this registration, and only until an account took the
   place (`GetOwnWholeTeams::linkOf()`, `WholeTeams::writtenDown()`). Never by name, never on the card itself - one link, in its own window.
 - Every step of the people asks `WholeTeams` first and is a window of `WholeTeamWindow` (`WholeTeamStep`). The opened link changes nothing by GET.
+- **The organiser's pages branch once** on `registersWholeTeams` into partials of their own; no other event gets a word, a key or a
+  pixel of it. A number of places never becomes "no limit" by itself (`WholeTeamPlaces`). Lines of teams: `WholeTeamLine`.
+- The sheet asks before a change touches a registered team (`whole_teams.js`), by the server's own rules: change `findCaptain()` and
+  `nextCaptain()` together (`WholeTeamOrganiserControllerTest`).
 - Teammates read who pays, never how or how much. A picked name says "Asked in their bell" whether they were told or not.
 
 ## "Allow registration without an account" (`competition.registration_without_account`, off by default)

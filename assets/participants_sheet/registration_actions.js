@@ -186,8 +186,9 @@ export function waitlistPositions(people) {
  *
  * @param {object[]} people
  * @param {number|null} capacity
+ * @param {number} freePlaces of pairs and teams registered as a whole: taken, but nobody yet (whole_teams.js)
  */
-export function registrationCounts(people, capacity = null) {
+export function registrationCounts(people, capacity = null, freePlaces = 0) {
     const counts = { reserved: 0, paid: 0, waitlisted: 0, taken: 0, checkedIn: 0, capacity: Number.isInteger(capacity) ? capacity : null, free: null, over: false };
 
     for (const person of people) {
@@ -208,7 +209,7 @@ export function registrationCounts(people, capacity = null) {
         }
     }
 
-    counts.taken = counts.reserved + counts.paid;
+    counts.taken = counts.reserved + counts.paid + freePlaces;
 
     if (counts.capacity !== null) {
         counts.free = Math.max(0, counts.capacity - counts.taken);

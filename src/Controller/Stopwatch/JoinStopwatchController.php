@@ -67,9 +67,13 @@ final class JoinStopwatchController extends AbstractController
             return $this->page->deadCode();
         }
 
-        // Their own, or joined before: straight to it
-        if ($stopwatch->isOwner || $stopwatch->isJoined) {
+        if ($stopwatch->isOwner) {
             return $this->redirectToRoute('stopwatch', ['stopwatchId' => $stopwatch->stopwatchId]);
+        }
+
+        // Never sent on: an app asks for this address again on Back, and the same stopwatch would come back
+        if ($stopwatch->isJoined) {
+            return $this->page->joinedAlready($stopwatch);
         }
 
         return $this->page->show($stopwatch, $token);

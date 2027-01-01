@@ -432,7 +432,8 @@ SELECT
     p.added_at as puzzle_added_at,
     added_by.id as puzzle_added_by_id,
     added_by.name as puzzle_added_by_name,
-    added_by.code as puzzle_added_by_code
+    added_by.code as puzzle_added_by_code,
+    COALESCE(statistics.solved_times_count, 0) AS puzzle_results
 FROM puzzle_change_request pcr
 JOIN puzzle p ON p.id = pcr.puzzle_id
 LEFT JOIN manufacturer pm ON pm.id = p.manufacturer_id
@@ -441,6 +442,7 @@ LEFT JOIN player reviewer ON reviewer.id = pcr.reviewed_by_id
 LEFT JOIN manufacturer proposed_m ON proposed_m.id = pcr.proposed_manufacturer_id
 LEFT JOIN manufacturer original_m ON original_m.id = pcr.original_manufacturer_id
 LEFT JOIN player added_by ON added_by.id = p.added_by_user_id
+LEFT JOIN puzzle_statistics statistics ON statistics.puzzle_id = p.id
 WHERE pcr.id = :id
     AND {$notSecret}
 SQL;

@@ -11,11 +11,14 @@ import { resultText } from '../participants_sheet/sheet_results.js';
 import { recordChips } from '../official_results_desk_puzzles.js';
 import { replacedEntries, replaceQuestion, ReplaceTexts } from '../official_results_replace.js';
 import { openReplaceDialog } from '../replace_results_dialog.js';
+import { openWholeTeamQuestion } from '../participants_sheet/whole_team_window.js';
+import { wholeTeamQuestion, wholeTeamsTouched } from '../participants_sheet/whole_teams.js';
 import { windowHtml } from '../window_html.js';
 import { SheetLive } from '../participants_sheet/sheet_live.js';
 import { SheetGrid, escapeHtml } from '../participants_sheet/sheet_grid.js';
 import { iconHtml } from '../participants_sheet/sheet_icon.js';
 import { PreviewDialog } from '../participants_sheet/preview_dialog.js';
+import { performRegistrationAction } from '../participants_sheet/registration_actions.js';
 import { setStart } from '../participants_sheet/changed_answers.js';
 import { SheetToasts } from '../participants_sheet/sheet_toasts.js';
 import createPeopleView from '../participants_sheet/views/people_view.js';
@@ -816,17 +819,22 @@ export default class extends Controller {
      * @param {{origin?: string, quiet?: boolean, anchor?: {row: string, col: string}|Element}} [options] origin = the
      *        tab it was made on (the problems panel and "Show" jump there); quiet = the caller shows a refusal itself;
      *        anchor = where a refusal's message points (default: the focused element of a dialog, else the active cell)
-     *        confirmed = the organiser already said yes to the saved results it replaces
+     *        confirmed = the organiser already said yes to the saved results it replaces; wholeTeams = and to what it does to
+     *        a pair or team registered as a whole
      * @returns {{performed: boolean, errors: Array, asking?: true}} `asking` = nothing done yet, the question is open
      */
-    act(action, { origin = this.currentTab, quiet = false, anchor = undefined, confirmed = false } = {}) {
+    act(action, { origin = this.currentTab, quiet = false, anchor = undefined, confirmed = false, wholeTeams = false } = {}) {
         const asked = action;
         // A result on a `pick` round takes the per-puzzle record along (competition toolkit A4): never a
         // `puzzles_mismatch` dead end - a record that cannot fit is cleared, said here, and the undo brings it back
         const picked = withPickRecords(action, this.model, (roundId) => this.queue.results(roundId));
         action = picked.action;
 
-        if (!confirmed && this.askBeforeReplacing(action, () => this.act(asked, { origin, confirmed: true }))) {
+        if (!confirmed && this.askBeforeReplacing(action, () => this.act(asked, { origin, confirmed: true, wholeTeams }))) {
+            return { performed: false, errors: [], asking: true };
+        }
+
+        if (!wholeTeams && this.askAboutWholeTeams(action, () => this.act(asked, { origin, confirmed, wholeTeams: true }))) {
             return { performed: false, errors: [], asking: true };
         }
 
@@ -922,6 +930,69 @@ export default class extends Controller {
         }, 0);
 
         return true;
+    }
+
+    /**
+     * A pair or team registered as a whole never ends, and nobody passes one they wait with, without the organiser knowing it
+     * (whole_teams.js; registration.md "One person registers the whole pair or team"). An undo or a redo is not asked again.
+     *
+     * @param {function(): void} perform the same action, answered
+     * @returns {boolean} the question is asked
+     */
+    askAboutWholeTeams(action, perform) {
+        if (action.kind === 'undo' || action.kind === 'redo') {
+            return false;
+        }
+
+        const texts = this.texts.round;
+        const asked = wholeTeamQuestion(this.model, wholeTeamsTouched(this.model, (action.groups ?? []).flatMap((group) => group.changes)), {
+            t: (key, params) => texts.t(key, params),
+            label: (teamId) => this.model.team(teamId)?.name ?? this.model.membersOf(teamId).map((person) => person.name).join(', '),
+        });
+
+        if (asked === null) {
+            return false;
+        }
+
+        const question = { dialog: null };
+        this.replaceQuestions.add(question);
+
+        // After the grid's own key or paste handling ended: it still moves the focus on
+        setTimeout(() => {
+            if (!this.replaceQuestions.has(question)) {
+                return;
+            }
+
+            const before = document.activeElement;
+            question.dialog = openWholeTeamQuestion(asked, { host: this.element, cancel: this.texts.core.t('preview_cancel') });
+            question.dialog.result.then((answer) => {
+                // (The page gone meanwhile: nothing is done)
+                if (!this.replaceQuestions.delete(question)) {
+                    return;
+                }
+
+                if (before?.isConnected) {
+                    before.focus({ preventScroll: true });
+                }
+
+                if (answer === 'team') {
+                    this.giveTeamItsPlaces(asked.touched[0]);
+                } else if (answer !== null) {
+                    perform();
+                }
+            });
+        }, 0);
+
+        return true;
+    }
+
+    /** "Give the whole team its places" in place of what was typed: its people and its name come with the state fetched then */
+    async giveTeamItsPlaces({ person, roundId }) {
+        const answer = await performRegistrationAction(this.viewContext({ kind: 'round', round: this.model.round(roundId) }), person.id, 'promote', { round: roundId });
+
+        if (answer.ok) {
+            await this.queue.refetch();
+        }
     }
 
     /** The question's words: the round (or rounds), that they are public, the first few old → new. */

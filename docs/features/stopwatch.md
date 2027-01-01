@@ -157,7 +157,7 @@ with the page's id twice = one stopwatch, 409 for another player, a lost Stop/Co
 
 ## Together
 
-A stopwatch for several people is there for admins (switch `STOPWATCH_TOGETHER`):
+A stopwatch for several people is there for everybody since 2027-01-01 (switch `STOPWATCH_TOGETHER`):
 
 - **The list** (`stopwatch_person`): a player or a guest by name, in the order they were added. The owner has no row. It is read exactly
   as the add form reads its people (`PuzzlersGrouping`: "#CODE", a name, "Anna, Ben" are two), and as many
@@ -175,7 +175,8 @@ A stopwatch for several people is there for admins (switch `STOPWATCH_TOGETHER`)
   never ran, with the same puzzle, name and people. A new id, so a tap of the old one still in the outbox changes nothing.
 - **Two windows** (`StopwatchPeopleWindow`, `templates/stopwatch_people/`): "Who is solving with you?" with the teams and people the
   add form's picker offers (`StopwatchPeopleSuggestions`; a pair is its one person, nothing archived) and the players' search
-  (`stopwatch_people_controller.js`), and "Who is solving" with a × for everybody but the player.
+  (`stopwatch_people_controller.js`), and "Who is solving" with a × for everybody but the player. On a phone the found rows stand over the
+  keyboard (`docs/design-system/windows.md` "A list over the keyboard"), and "… is not added yet" comes only for a press of the button.
 - **Who sees what:** only the owner sees the list, who joins sees how many they are. A private player is their code, hat and glasses; a blocked one is not offered. Who
   was on the list before a block stays there: the owner put them there, and a result being edited keeps them too.
 
@@ -217,14 +218,26 @@ On the stopwatch's page (`stopwatch.html.twig`, `stopwatch_people/_row.html.twig
   next one must open. Good ones do not count.
 - **A tap that comes too late** (the owner deleted it, or took them off): "Join" leads to the stopwatch's address, which decides what
   they see, "Leave" to their own stopwatch. Never a bare 404.
+- **"Join", "Not with me" and "Leave this stopwatch" (also in the window) replace the page in the history** (`data-turbo-action="replace"`): afterwards the code's
+  address and, once they have left, the stopwatch's own send the person on, so the first Back showed the same page again (two phones, 1 January
+  2027). The apps take it the same way.
+- **Somebody who has joined and opens the code's address again** (scanned once more, or Back: an app asks for the address anew) gets "You are in
+  already" with a button, and is never sent on by itself. The owner's own code still leads to their stopwatch.
+- **Large letters:** the digits keep the card's width on every page of a stopwatch (`assets/stopwatch_text_zoom.js`), and without a puzzle
+  the line of "Which puzzle?" keeps its place before the start, so the clock stands where it will run.
 - **"Not with me" and "Leave this stopwatch"** (`LeaveStopwatch`): the code lets them in again. A full list takes only who is on it.
 - **Names:** the owner is named also with a private profile (showing the code is their choice), without face and id. Of the others
   only the number. "Somebody you blocked is in this stopwatch" goes by the viewer's own blocks; that somebody blocked them is not said.
 - **Signed out**, a good code asks to sign in and names nobody. Somebody blocked or taken out can learn from it that the code itself is
   good, never why it does not open for them. Accepted: "Sign in" on every dead code would mislead everybody else.
+  A browser on Android adds one sentence: the app before 1.6.0 leaves the code to the browser, where its sign-in does not count
+  (`is_android_browser()`).
 - **Live** (`StopwatchNews`): the player's topic `/stopwatches/<player id>`, sent after the answer to the owner and who joined, with
   the stopwatch's id and nothing else. The page asks the server again (`stopwatch_waiting_controller.js`), also when a phone wakes up.
-  One topic for each player, because the subscribe cookie is written anew by every page; only for whom the switch is on.
+  From the tap on "Leave this stopwatch" it asks nothing and hears no answer any more, until that did not get through: the answer would be a
+  404, and its page says "no longer there" to somebody who just left.
+  One topic for each player, because the subscribe cookie is written anew by every page; only for whom the switch is on, and not on
+  the pages of online events until 28 February 2027.
 - **Before any page shows a code**, a condition and not a wish: the waiting page of somebody without the live topic asks by itself
   (`GET /api/stopwatch/{id}/party`, "Own pace"). While the switch says `admins`, whoever is no admin has no topic and would miss the start.
 - **Joining one that runs** is possible for 12 hours after the start, also when the owner has saved their time by then
@@ -278,10 +291,12 @@ inside the first, with a save, a reminder and a card of its own.
 - **The code** (`StopwatchCodeController`, `stopwatch_code_controller.js`) is under the clock until the start. Showing it makes it valid, so
   that is a POST: the page sends it by itself, again after 20 minutes while somebody looks at it, and its button stays when it did not get
   through. An old token is a 422 and the sign-in page no code: both leave the button, and a tap loads the page anew. Its place has its size before it is there. Only the picture, dark on white in the dark look too: no link and no address in words,
-  because a long press in the apps would share it. For who comes late it is in the window behind the row, also once the owner has saved.
+  because a long press in the apps would share it. On a phone it is 207 px wide, so that it stands whole above the apps' tab bar at 390 x 844;
+  the squares have whole dots there (`_stopwatch-people.scss`). For who comes late it is in the window behind the row, also once the owner has saved.
 - **Get ready, 3, 2, 1** lies over the digits, which keep their place. There is nothing to stop until it is over, also not by a second tap or a
   key. The outbox item has `lead`, this phone's own knowledge of the four seconds; the request is that of every Start. The card on the
-  lock screen is told when the clock begins, not at the tap.
+  lock screen is told when the clock begins, not at the tap; with the phone locked then, at the first look at the page
+  (`docs/features/mobile-apps/lock-screen.md` "Rules for the cases nobody asks about").
 - **The row under the clock** (`_party.html.twig`) says who is in, who is done and who still puzzles. Who stops reads the list with everybody's
   time in its place; the window "Who is solving" behind the row says "done" without a time to somebody who still puzzles, or it
   would tell them what they have to beat. No place numbers: it is no competition, only the first one reads "fastest". "Undo" stands under the
@@ -310,3 +325,35 @@ inside the first, with a save, a reminder and a card of its own.
   yet": the phone goes on asking, more slowly, and after the third time in a row it says so with a way to sign in, until it is answered
   again (`onSignedOut` of `stopwatch_party.js`).
 - **"This stopwatch is no longer there."** is the one sentence for deleted, taken off the list, a block and never there. It must not tell which.
+
+### The invitation
+
+Somebody puts a player on a stopwatch where everybody has a clock, and the player hears of it: "Eva wants to puzzle with you", in the bell, as a
+push and on the shelf of their own stopwatch page. All three lead to the page with "Join".
+
+- **Who is told:** a player on the list, once `kind` = each. A name without an account is only a name. In "Together" (one phone) there is nothing
+  to join, so nobody is told; changed to "Each their own time", they are. Starting, stopping and joining tell nobody anything.
+- **One message per person and stopwatch, for ever** (`stopwatch_person.invited_at`). Taken off and added again, the kind changed back and
+  forth or "Back to 0:00" for everybody (which moves the line in the bell to the new id) send no second one. The reason: each of these is the
+  owner's to repeat as often as they like, and for the other person it would be the same news again. Added again, the row on the shelf is back.
+- **A tap never waits for it.** `StopwatchInvitations::send()` puts `InviteToStopwatch` into the queue after the transaction. Its handler locks the
+  stopwatch, reads the person again and only then asks every rule, so two tries of the job are one line and one push. It locks the stopwatch
+  before the person, in the order of "Back to 0:00", or the two could wait for each other.
+- **Silent, and the owner never learns why:** a block either way, the switch below, an audience of `STOPWATCH_TOGETHER` the receiver is not in, a
+  limit. Each leaves the same rows behind, an empty `invited_at` and no notification
+  (`StopwatchInvitationTest`), and nothing on the owner's pages differs (`StopwatchInvitationPagesTest`, with the switch and with a block).
+- **The switch** "Others can start a stopwatch with me" (`player.allow_stopwatch_invitations`, on by default) is in Settings → Privacy → "Who can
+  contact you", not with the notifications: it is about what others may do. It rules the message, not the list, and says so. A page that was open
+  before the switch came cannot turn it off (`changed[]`). The phone alone: the kind "Puzzling together" of the phone notifications.
+- **Limits** (`stopwatch_invitations_pair` 5 and `stopwatch_invitations_sender` 30 in a day): counted in the rate limiter's cache and not from the
+  rows, or "prepare, invite, delete, again" would be endless messages to one person. A message that was stopped uses up a number too, so
+  what is left tells the sender nothing.
+- **The push asks again at the moment it goes out** (`PushOnNotificationCreated`): deleted, taken off, joined, blocked or switched off in between =
+  none. It stands on a locked screen, so it says the owner's name and the puzzle and nothing else.
+- **As long as the page it opens** (`StopwatchJoinRules`, the one place for the rule): the line in the bell goes when the page would say "no longer
+  there", 12 hours after the start at the latest. Joining marks it read.
+- **On the shelf** (`GetStopwatchInvitations::ofPlayer()`), on the page of a fresh stopwatch only and only with the switch on: one statement. The
+  invitations stand first, the newest on top, until they are answered with "Join" or "Not with me", or for two weeks: a prepared stopwatch may
+  never be started, and somebody else's forgotten plan does not stand on a person's page for ever. Its page and the line in the bell stay.
+- **A private player** who invites is named, with hat and glasses and without a link: they ask themselves. **A secret puzzle** looks like no puzzle
+  chosen.

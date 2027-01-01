@@ -94,6 +94,13 @@ On a phone the keyboard leaves a window with a list to choose from little room. 
   Only on a touch screen, only where the keyboard leaves the window at most 26rem and only while the list is open (`_window.scss`,
   `low-window`). The exception to "the buttons are always in view", because there they hid the very rows somebody was looking for,
   and before something is chosen there is nothing to press them for. The × stays.
+- **A search whose rows stand in the window itself** ("Who is solving with you?") follows the same rule: the template puts
+  `window-list-search` around the search field and its script says `is-typed-in` while it has the focus, then the buttons step aside.
+  Where the keyboard leaves no room for four rows under the field, also in a window that keeps its buttons, the script puts the field at
+  the top of the fields as soon as the keyboard is there and gives the form free room at its end: the field stays where it is from the
+  first letter on, however few are found (`liftField()` in `stopwatch_people_controller.js`). Both end together with the keyboard, so the
+  window moves once. Three rows are whole, two and a half on the smallest phones. A tap on a row keeps the keyboard until it is done:
+  otherwise the buttons came back first and the row moved away under the finger. Once somebody is chosen the keyboard goes.
 - **The field goes to the top, the list takes the rest,** down to the end of the fields and never behind the buttons
   (`fit()` in `native_keyboard_fields_controller.js`, in the apps).
 - **A row that exists is whole:** 44px on a touch screen, its words in the middle. "Add as a new …" begins under it. Only a list

@@ -151,10 +151,11 @@ class Notification implements EntityWithEvents
         #[JoinColumn(onDelete: 'CASCADE')]
         #[Immutable]
         public null|PuzzleBoxSuggestion $targetBoxSuggestion = null,
-        // StopwatchStillRunning: the reader's own stopwatch (docs/features/stopwatch.md "Still running")
+        // StopwatchStillRunning: the reader's own stopwatch (docs/features/stopwatch.md "Still running"). StopwatchTogether: the one
+        // the reader is invited to, somebody else's
         #[ManyToOne]
         #[JoinColumn(onDelete: 'CASCADE')]
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         public null|Stopwatch $targetStopwatch = null,
     ) {
         // The phone's push (docs/features/mobile-apps/push-notifications.md) - after the flush, asynchronously
@@ -168,6 +169,15 @@ class Notification implements EntityWithEvents
     public function readBy(DateTimeImmutable $now): void
     {
         $this->readAt ??= $now;
+    }
+
+    /**
+     * "Back to 0:00" goes on with a new stopwatch: the invitation is to that one now. Nothing new happened, so no push and no change
+     * of whether it was read
+     */
+    public function goesOnWith(Stopwatch $stopwatch): void
+    {
+        $this->targetStopwatch = $stopwatch;
     }
 
     /**

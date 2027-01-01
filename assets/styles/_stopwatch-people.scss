@@ -547,6 +547,18 @@ label.swp-row {
         color: $text;
     }
 
+    // Under the clock on a phone: whole above the apps' bar at 390 x 844 without scrolling. 191.33 px for the 41 squares of our
+    // address (37 and the white edge) are 4 2/3 px each, 14 whole dots on an iPhone. Another width draws them blurred
+    @media (max-width: 767.98px) {
+        .stopwatch-page & {
+            margin-top: .5rem;
+
+            .swp-code__place {
+                width: 207.33px;
+            }
+        }
+    }
+
     // Beside it on a computer
     @media (min-width: 768px) {
         .stopwatch-page & {

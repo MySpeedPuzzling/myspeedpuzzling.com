@@ -1,6 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { RoomLink } from '../online/console_room.js';
+import { REFUSED, RoomLink } from '../online/console_room.js';
 import { PeopleDirectory, readPeople } from '../online/people.js';
 import { HostPublisher } from '../online/host_publisher.js';
 import { drawLoungeSound, LoungeSound, soundWanted, storeChoice, storedChoice } from '../online/lounge_sound.js';
@@ -50,7 +50,7 @@ import { joinPublicRoom } from '../online/stage_public_room.js';
  *   who: this page is shared on a screen), "Hold Space to talk" while muted, "Still live?" after a silent minute. The
  *   control room's tap brings this tab to the front with that button focused (stage_tab.js).
  * - **The host's own camera, microphone and screen** (host_publisher.js, the studio's too) in the day's hall
- *   (RoomLink, `online_video_token` of the day's first round, room `hall`) - RealtimeKit only. The microphone of a
+ *   (RoomLink, `online_video_token` of the day's round now, room `hall`) - RealtimeKit only. The microphone of a
  *   host who is not on the stage (not live, "Hide me") is muted at once, whatever this page published; every compete
  *   page stops playing them too (host_voices.js). A beat every BEAT_MS says this host is here, with camera / screen - a host who goes falls back on the
  *   pages within a beat (StagePresence, StageOnAir).
@@ -183,6 +183,8 @@ export default class extends Controller {
         this.goingLive = false;
         this.starting = false;
         this.linkStatus = null;
+        // "Go live" tapped, the page not in the video yet: `{join, memory}` - on the stage only once it is (joinStage())
+        this.awaited = null;
         this.voice = new OwnVoice({ heard: heardOn() === this.dayValue });
         this.othersTalkedAt = null;
         // Space held: the microphone open though muted
@@ -484,9 +486,14 @@ export default class extends Controller {
         // The day's round now: its puzzle as its puzzlers see it (StageHostView `puzzle`, the public rule)
         this.puzzle?.took(state);
 
-        // The tokens are per day's first round: the hall is joined once the page knows it - not after the host's Leave
-        if (this.videoValue && this.link === undefined && !this.leftStage && typeof state.tokenUrl === 'string') {
-            this.joinHall(state.tokenUrl);
+        // The hall is joined once the page knows whose key to ask for - not after the host's Leave. The day's round now may
+        // be another one by the time a new key is needed
+        if (this.videoValue && typeof state.tokenUrl === 'string') {
+            if (this.link === undefined && !this.leftStage) {
+                this.joinHall(state.tokenUrl);
+            } else if (this.link) {
+                this.link.tokenUrl = state.tokenUrl;
+            }
         }
 
         // Off air, or off the stage: this host's microphone closes at once; on air again: open unless they muted themselves
@@ -663,6 +670,7 @@ export default class extends Controller {
         forget();
         this.left();
         this.leftStage = true;
+        this.awaited = null;
         this.hidden = false;
         this.spaceOpen = false;
         this.selfMuted = false;
@@ -710,9 +718,14 @@ export default class extends Controller {
         } else {
             this.hidden = false;
             await this.publisher.hold(false);
+            this.awaited = { join: true, memory: null };
+            this.link?.retryNow();
             this.beat();
             this.render();
-            await this.actOnce('join');
+
+            if (this.inRoom) {
+                await this.joinStage();
+            }
         }
 
         this.render();
@@ -755,9 +768,50 @@ export default class extends Controller {
                 this.sound?.setLink(status);
                 this.linkStatus = status;
                 this.renderLink();
+
+                if (REFUSED.includes(status)) {
+                    this.videoRefused();
+                }
             },
         });
         this.link.connect();
+    }
+
+    /**
+     * The server gives this host no key (live video switched off for the whole site, signed out, no longer a host): nobody
+     * can hear them and the page asks no more by itself. So nothing of theirs stays open behind a bar that says "live
+     * video" - camera and microphone go off, the page says that it did not work, and "Go live" is there again: every tap
+     * asks anew. Before a tap nothing is open and the words beside the sign are enough
+     */
+    async videoRefused() {
+        if (!this.isOnAir()) {
+            return;
+        }
+
+        const { memory } = this.awaited ?? { memory: null };
+        this.awaited = null;
+        this.goingLive = false;
+        this.memory ??= memory;
+        this.left();
+        await this.publisher.stopAll();
+        // Signed out, no longer a host: their own words say what to do
+        this.showError(this.linkStatus === 'unavailable' ? 'error_failed' : this.linkStatus);
+        this.guard.sync();
+        this.render();
+    }
+
+    /**
+     * On the stage, now that this page is in the video: a `join` told before would have the server count a host whom
+     * nobody can hear
+     */
+    async joinStage() {
+        const join = this.awaited?.join === true;
+        this.awaited = null;
+
+        if (join && this.state?.me?.onAir !== true && !(await this.actOnce('join'))) {
+            // Refused: the page says why, nothing is on its way any more
+            this.goingLive = false;
+        }
     }
 
     /**
@@ -794,6 +848,11 @@ export default class extends Controller {
         // Published again after a drop: the other pages hear of it now, not with the next beat
         this.beat();
         this.render();
+
+        // "Go live" was tapped before the page was in
+        if (this.inRoom && this.awaited !== null) {
+            this.joinStage().then(() => this.render());
+        }
     }
 
     lost() {
@@ -957,6 +1016,8 @@ export default class extends Controller {
             return;
         }
 
+        // Every tap asks again where the page had given up, or waits for its next try
+        this.link.retryNow();
         await this.publisher.hold(this.hidden);
         // The browser may ask the host now: the sign says so once it takes longer than a known device needs
         this.askingAt = Date.now();
@@ -974,6 +1035,8 @@ export default class extends Controller {
             this.showError(`error_${started.error}`);
         } else {
             this.showError(null);
+            // Joining the stage is going live - once the page is in the video (joined())
+            this.awaited = { join, memory: this.memory };
             this.memory = null;
             this.goingLive = !this.hidden;
             this.syncMicrophone();
@@ -981,10 +1044,11 @@ export default class extends Controller {
             // Names are there once the microphone is allowed: the speaker's for the echo hint
             this.readOutputLabel();
             this.beat();
-            // Joining the stage is going live
-            if (join && this.state?.me?.onAir !== true && !(await this.actOnce('join'))) {
-                // Refused: the page says why, nothing is on its way any more
-                this.goingLive = false;
+
+            if (this.inRoom) {
+                await this.joinStage();
+            } else if (REFUSED.includes(this.linkStatus)) {
+                await this.videoRefused();
             }
         }
 

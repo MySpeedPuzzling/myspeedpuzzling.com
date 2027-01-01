@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
@@ -225,16 +226,22 @@ SQL;
     }
 
     /**
-     * @return array<int, int> Keys 0-23 (UTC hour of tracked_at), values = tracking count within the given month. All 24 keys present.
+     * `tracked_at` is a moment in UTC: its hour and its month are read on the player's own clock - by the zone's name, so a
+     * day of changing clocks is right too. In PHP: Postgres has a list of zones of its own and fails on one it does not know.
+     *
+     * @param DateTimeZone $zone of the player the calendar is about (GetPlayerTimezone), not of who looks at it
+     * @return array<int, int> Keys 0-23 (hour of tracked_at in the zone), values = tracking count within the given month there. All 24 keys present.
      * @throws PlayerNotFound
      */
-    public function hourOfDayBucketsInMonth(string $playerId, int $year, int $month): array
+    public function hourOfDayBucketsInMonth(string $playerId, int $year, int $month, DateTimeZone $zone): array
     {
         if (Uuid::isValid($playerId) === false) {
             throw new PlayerNotFound();
         }
 
-        [$monthStart, $monthEnd] = $this->monthBounds($year, $month);
+        $utc = new DateTimeZone('UTC');
+        $monthStart = new DateTimeImmutable(sprintf('%04d-%02d-01 00:00:00', $year, $month), $zone);
+        $nextMonthStart = new DateTimeImmutable(sprintf('%04d-%02d-01 00:00:00 +1 month', $year, $month), $zone);
 
         // `tracked_at` (auto-set at insert) is the honest "when did the user log this?" signal;
         // the hour portion of `finished_at` is unreliable because the UI only lets users pick a date.
@@ -245,13 +252,11 @@ SQL;
         // An unfinished result is not a solve (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
         $query = <<<SQL
-SELECT
-    EXTRACT(HOUR FROM tracked_at)::int AS hour_of_day,
-    COUNT(*) AS solve_count
+SELECT tracked_at
 FROM puzzle_solving_time
 WHERE
-    tracked_at >= :dateFrom
-    AND tracked_at <= :dateTo
+    tracked_at >= :from
+    AND tracked_at < :until
     AND suspicious = false
     AND (created_via IS NULL OR created_via NOT IN ('spreadsheet_import', 'bulk', 'official_entry'))
     AND {$countsAsSolve}
@@ -259,20 +264,19 @@ WHERE
         player_id = :playerId
         OR (team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID)))
     )
-GROUP BY hour_of_day
 SQL;
 
-        /** @var list<array{hour_of_day: int, solve_count: int|string}> $rows */
-        $rows = $this->database->executeQuery($query, [
+        /** @var list<string> $moments */
+        $moments = $this->database->executeQuery($query, [
             'playerId' => $playerId,
-            'dateFrom' => $monthStart->format('Y-m-d H:i:s'),
-            'dateTo' => $monthEnd->format('Y-m-d H:i:s'),
-        ])->fetchAllAssociative();
+            'from' => $monthStart->setTimezone($utc)->format('Y-m-d H:i:s'),
+            'until' => $nextMonthStart->setTimezone($utc)->format('Y-m-d H:i:s'),
+        ])->fetchFirstColumn();
 
         $buckets = array_fill(0, 24, 0);
 
-        foreach ($rows as $row) {
-            $buckets[(int) $row['hour_of_day']] = (int) $row['solve_count'];
+        foreach ($moments as $moment) {
+            $buckets[(int) new DateTimeImmutable($moment, $utc)->setTimezone($zone)->format('G')]++;
         }
 
         return $buckets;

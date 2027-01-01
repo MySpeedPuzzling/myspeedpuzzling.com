@@ -36,7 +36,8 @@ final class ParticipantsSheetCoreTextsTest extends KernelTestCase
         $used = [];
 
         $files = [
-            ...glob(__DIR__ . '/../assets/participants_sheet/*.js') ?: [],
+            // The questions about whole pairs and teams are given the round texts (ParticipantsSheetRoundTextsTest)
+            ...array_filter(glob(__DIR__ . '/../assets/participants_sheet/*.js') ?: [], static fn (string $file): bool => basename($file) !== 'whole_teams.js'),
             ...glob(__DIR__ . '/../assets/participants_sheet/views/people_view.js') ?: [],
             __DIR__ . '/../assets/controllers/participants_sheet_controller.js',
         ];

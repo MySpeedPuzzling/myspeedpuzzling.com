@@ -197,8 +197,8 @@ final class PairsAndTeamsControllerTest extends WebTestCase
         self::assertStringContainsString('No time together yet', $card->text());
         self::assertCount(1, $card->filter('form[action$="/delete"]'));
 
-        // "Add a time": the form opens with the team chosen
-        $crawler = $browser->click($card->selectLink('Add a time')->link());
+        // "Add a solve": the form opens with the team chosen
+        $crawler = $browser->click($card->selectLink('Add a solve')->link());
         $this->assertResponseIsSuccessful();
         self::assertSame(
             ['#ADMIN', 'Grandma'],
@@ -362,6 +362,19 @@ final class PairsAndTeamsControllerTest extends WebTestCase
         $this->assertResponseRedirects();
         $browser->followRedirect();
         $this->assertSelectorTextContains('body', 'use at most 250 characters');
+    }
+
+    public function testAPairThatCanNotBePutTogetherAheadIsToldWithoutWhoOrWhy(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $browser->request('POST', '/en/pairs-and-teams/new', ['_token' => $this->token($browser), 'group_players' => ['#player2']]);
+
+        $this->assertResponseRedirects();
+        $browser->followRedirect();
+        $this->assertSelectorTextContains('body', "You can't put this pair or team together ahead. Add a solve with them and it shows up here by itself.");
+        $this->assertSelectorTextNotContains('body', '#PLAYER2');
     }
 
     public function testRenameNotificationIsListedWithWhoDidIt(): void

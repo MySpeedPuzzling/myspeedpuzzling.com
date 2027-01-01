@@ -747,7 +747,7 @@
       "kind": "button",
       "refersTo": "button-primary",
       "description": "The one solid coral button of a screen, for what most people came to do.",
-      "html": "<button type=\"button\" class=\"ds-main\">Add a time</button>",
+      "html": "<button type=\"button\" class=\"ds-main\">Add a solve</button>",
       "css": ".ds-main{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #fe696a;border-radius:1.75rem;background:#fe696a;color:#fff;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-main:hover,.ds-main:focus-visible{background:#fe4042;border-color:#fe4042}.ds-main:active{background:#fe4042;border-color:#fe4042}.ds-main:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}"
     },
     {

@@ -43,7 +43,7 @@ readonly final class RegistrationQuestionRounds
      */
     public function forPairsAndTeams(array $rounds): array
     {
-        return array_map(static fn (CompetitionRound $round): bool => $round->category !== RoundCategory::Solo, $rounds);
+        return array_map(static fn (CompetitionRound $round): bool => $round->category !== RoundCategory::Solo && $round->registersWholeTeams === false, $rounds);
     }
 
     /**

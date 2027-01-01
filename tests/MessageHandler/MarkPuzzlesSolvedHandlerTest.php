@@ -188,7 +188,7 @@ final class MarkPuzzlesSolvedHandlerTest extends KernelTestCase
     {
         $this->database->executeStatement("UPDATE player SET timezone = 'UTC' WHERE id = :id", ['id' => self::PLAYER]);
         $nightOwls = self::getContainer()->get(GetPlayerStatsSnapshot::class)->forPlayer(self::PLAYER)->nightOwlSolves;
-        $hours = array_sum(self::getContainer()->get(GetPlayerActivityCalendar::class)->hourOfDayBucketsInMonth(self::PLAYER, 2026, 10));
+        $hours = array_sum(self::getContainer()->get(GetPlayerActivityCalendar::class)->hourOfDayBucketsInMonth(self::PLAYER, 2026, 10, new \DateTimeZone('UTC')));
         $pulse = self::getContainer()->get(GetCommunityPulse::class)->lastDay()->solved;
 
         // Marked today without a date, and one marked as solved today at 23:30 - logged when marked, not when solved
@@ -201,7 +201,7 @@ final class MarkPuzzlesSolvedHandlerTest extends KernelTestCase
         );
 
         self::assertSame($nightOwls, self::getContainer()->get(GetPlayerStatsSnapshot::class)->forPlayer(self::PLAYER)->nightOwlSolves);
-        self::assertSame($hours, array_sum(self::getContainer()->get(GetPlayerActivityCalendar::class)->hourOfDayBucketsInMonth(self::PLAYER, 2026, 10)));
+        self::assertSame($hours, array_sum(self::getContainer()->get(GetPlayerActivityCalendar::class)->hourOfDayBucketsInMonth(self::PLAYER, 2026, 10, new \DateTimeZone('UTC'))));
 
         $this->database->executeStatement(
             'UPDATE puzzle_solving_time SET tracked_at = :now WHERE puzzle_id IN (:a, :b)',

@@ -223,7 +223,7 @@ final class PuzzleAddControllerTest extends WebTestCase
     {
         return [
             'live standalone competition' => [CompetitionFixture::COMPETITION_RECURRING_ONLINE, CompetitionFixture::COMPETITION_RECURRING_ONLINE],
-            // An edition page's "Add my time" stays an explicit edition
+            // An edition page's "Add a solve" stays an explicit edition
             'edition of an approved series' => [EventsPageFixture::EDITION_SPRINT_SEASON, 'edition:' . EventsPageFixture::EDITION_SPRINT_SEASON],
         ];
     }

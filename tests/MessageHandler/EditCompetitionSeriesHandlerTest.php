@@ -88,6 +88,7 @@ final class EditCompetitionSeriesHandlerTest extends KernelTestCase
             eligibility: $eligibility,
             schedule: $schedule,
             eventTypes: null,
+            editionsGoingOnline: [],
             slug: $slug,
         );
     }

@@ -395,7 +395,7 @@ final class PushComposerTest extends KernelTestCase
 
         $message = $composer->forFollowedTime($name, $code, 'Night Sky', 'en');
 
-        self::assertStringStartsWith($player . ' added a time', $message->body);
+        self::assertStringStartsWith($player . ' added a solve', $message->body);
     }
 
     public function testABellPushNamesAPlayerWithoutANameByTheirCode(): void

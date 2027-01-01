@@ -21,6 +21,7 @@ import { IN, OUT, cleanTeamName, hasOfficialData, nameKey, parsePlace, roundTabl
 import { keepMineInEditor, openEditor, savedMeanwhile } from '../../official_results_pending_changes.js';
 import { refusalDetails } from '../sheet_changes.js';
 import { namelessTeam } from '../registration_answers.js';
+import { isWholeTeamRound, wholeTeam } from '../whole_teams.js';
 import { searchFieldHtml } from '../sheet_search.js';
 import { buildAction } from '../sheet_changes.js';
 import {
@@ -204,6 +205,33 @@ export function whereInRound(model, personId, roundId, texts) {
     return { kind: 'out', teamId: null, text: texts.t('where_out') };
 }
 
+// ---------------------------------------------------------------- pairs and teams registered as a whole
+
+/** Who looks after it, its free places and that it is paid, in words - all empty where that is not how people register */
+export function keeperOf(model, teamId, texts) {
+    const whole = wholeTeam(model, teamId);
+
+    if (whole === null) {
+        return { text: '', sentence: '', free: '', paid: '' };
+    }
+
+    const name = whole.known && whole.captainId !== null ? model.person(whole.captainId)?.name ?? '' : '';
+
+    return {
+        text: name || (whole.known ? texts.t('whole_you') : ''),
+        sentence: name ? texts.t('whole_looks_after', { name }) : (whole.known ? texts.t('whole_organisers') : ''),
+        free: whole.free > 0 ? texts.tc('whole_free', whole.free) : '',
+        paid: whole.paid ? texts.t('whole_is_paid') : '',
+    };
+}
+
+export const paidBadgeHtml = (words) => `<span class="sheet-badge sheet-badge-paid">${escapeHtml(words)}</span>`;
+
+/** Somebody has a place or waits: what a pair or team of the round is stays as it is */
+export function isAnybodyRegistered(model, round) {
+    return isWholeTeamRound(round) && model.people().some((person) => person.registration?.rounds?.some((entry) => entry.round === round.id) === true);
+}
+
 // ---------------------------------------------------------------- sizes (O7)
 
 /**
@@ -227,6 +255,9 @@ export function sizeInfo(model, teamId, texts) {
             text = duo ? texts.t('size_incomplete_pair') : texts.t('size_incomplete_team', { count: size.count, expected: size.expected });
             hint = duo ? texts.t('size_incomplete_pair_hint') : texts.t('size_incomplete_team_hint', { missing: size.expected - size.count });
             warn = true;
+            break;
+        case 'places_free':
+            text = texts.t('size_complete', { count: size.count, expected: size.expected });
             break;
         case 'too_many':
             text = texts.t(duo ? 'size_too_many_pair' : 'size_too_many_team', { count: size.count, expected: size.expected });

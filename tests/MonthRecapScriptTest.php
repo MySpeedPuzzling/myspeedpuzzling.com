@@ -177,7 +177,7 @@ final class MonthRecapScriptTest extends TestCase
     {
         $files = ['myspeedpuzzling-2026-12-01-cover.jpg', 'myspeedpuzzling-2026-12-02-numbers.jpg', 'myspeedpuzzling-2026-12-03-favourite.jpg', 'myspeedpuzzling-2026-12-04-tough.jpg'];
         $told = [['/shared', 'token']];
-        self::assertSame(['share 4', [$files], [], $told, []], self::out('phone', 'main', 'shared', 'downloads', 'posts', 'messages'));
+        self::assertSame(['share 4', [$files], [], $told, ['success: stays']], self::out('phone', 'main', 'shared', 'downloads', 'posts', 'messages'));
         self::assertSame([[], [], ['info: ready']], self::out('phoneTooLate', 'downloads', 'posts', 'messages'));
         self::assertSame([[], [], []], self::out('phoneChangedTheirMind', 'downloads', 'posts', 'messages'));
         self::assertSame(['save 4', [], ['myspeedpuzzling-2026-12.zip', $files[0]], $told], self::out('computer', 'main', 'shared', 'downloads', 'posts'));
@@ -217,7 +217,7 @@ final class MonthRecapScriptTest extends TestCase
 
         self::assertSame(['share 4', false, true], self::out('app-completed', 'main', 'one', 'save'), 'all of them, saved or shared');
         self::assertSame([0, false], self::scenario('app-completed')['open'], 'the window is open: nothing is known yet, the button is free');
-        self::assertSame([$shared, $told, [], true, false], $app('completed'));
+        self::assertSame([$shared, $told, ['success: stays'], true, false], $app('completed'), 'the card leaves Home: where the month stays');
         self::assertSame([$shared, [], [], false, false], $app('cancelled'), 'they changed their mind: the card stays, not a word');
         self::assertSame([$shared, [], [], false, false], $app('android'), 'Android never says what came of it: the card stays, not a word');
         self::assertSame([$shared, [], ['danger: failed'], false, false], $app('failed'));

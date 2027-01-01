@@ -477,6 +477,10 @@ final readonly class NativePathConfiguration
      * the Add tab and pushed the form in the same moment, the two loads collided and that puzzle stayed the tab's first
      * screen - no Back, and a tap on Add only scrolled (2026-12-16, native-chrome.md "The add flow"). Without the property
      * the form is pushed like any page, and a tab already stuck on one starts over when Add is tapped.
+     *
+     * Android's shell waits for the emptied tab, so a form for one puzzle keeps it there. But it puts only that one back on
+     * top: a form opened for something its query names (`?competition=…`, `?box_with=…`) came out blank in the Add tab.
+     * Those go without it on both, pushed like any page (2027-01-01).
      */
     public const array FORM_RESULT_ROUTES = [
         'added_time_recap',
@@ -622,7 +626,7 @@ final readonly class NativePathConfiguration
                 ['patterns' => $this->exactPatternsFor(self::FORM_RESULT_ROUTES), 'properties' => ['form_result' => true]],
                 ['patterns' => $this->exactPatternsFor(self::FORM_LEADS_TO_ROUTES, array_fill_keys(self::FORM_LEADS_TO_ROUTES, http_build_query(self::AFTER_FORM))), 'properties' => ['form_result' => true, 'query_string_presentation' => 'replace']],
                 ['patterns' => $this->plainPatternsFor(self::FORM_LEADS_TO_ROUTES), 'properties' => ['query_string_presentation' => 'replace']],
-                ['patterns' => $android ? $this->patternsFor(self::ADD_FORM_ROUTES) : $this->blankPatternsFor(self::ADD_FORM_ROUTES), 'properties' => ['add_form' => true]],
+                ['patterns' => $this->blankPatternsFor(self::ADD_FORM_ROUTES, orForOne: $android), 'properties' => ['add_form' => true]],
                 [
                     'patterns' => [
                         ...$this->exactPatternsFor([...self::EXTERNAL_ROUTES, ...self::DOWNLOAD_ROUTES, ...self::BROWSER_HANDOFF_ROUTES]),
@@ -767,9 +771,10 @@ final readonly class NativePathConfiguration
      * opened for something (`/en/puzzle-add`, never `/en/puzzle-add/{puzzleId}` or `/en/puzzle-add?competition=…`).
      *
      * @param list<string> $routeNames canonical names - every locale of a localized route is included
+     * @param bool $orForOne also `/en/puzzle-add/{puzzleId}`, whatever its query
      * @return list<string>
      */
-    private function blankPatternsFor(array $routeNames): array
+    private function blankPatternsFor(array $routeNames, bool $orForOne = false): array
     {
         $patterns = [];
 
@@ -783,7 +788,7 @@ final readonly class NativePathConfiguration
             $path = rtrim($route->compile()->getStaticPrefix(), '/');
 
             foreach ([$path, implode('/', array_map(rawurlencode(...), explode('/', $path)))] as $variant) {
-                $patterns[] = '^' . self::escape($variant) . '/?$';
+                $patterns[] = '^' . self::escape($variant) . ($orForOne ? '(?:/?|/[^/?]+(?:\?.*)?)$' : '/?$');
             }
         }
 

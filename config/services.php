@@ -284,7 +284,7 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('visitorListsWindow', '%env(string:VISITOR_LISTS_WINDOW)%');
 
     // One puzzle's times: a tap brings only its new rows (docs/features/feature_flags.md "PUZZLE_TIMES_IN_STEPS")
-    $parameters->set('env(PUZZLE_TIMES_IN_STEPS)', 'admins');
+    $parameters->set('env(PUZZLE_TIMES_IN_STEPS)', 'everybody');
     $parameters->set('puzzleTimesInSteps', '%env(string:PUZZLE_TIMES_IN_STEPS)%');
 
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per
@@ -296,7 +296,7 @@ return static function (ContainerConfigurator $configurator): void {
 
     // A stopwatch for several people (docs/features/feature_flags.md "STOPWATCH_TOGETHER"): nobody | admins | everybody, any other
     // word = nobody
-    $parameters->set('env(STOPWATCH_TOGETHER)', 'admins');
+    $parameters->set('env(STOPWATCH_TOGETHER)', 'everybody');
     $parameters->set('stopwatchTogether', '%env(string:STOPWATCH_TOGETHER)%');
 
     // The website's bar with the five places on a phone (docs/features/feature_flags.md "PHONE_BAR_WEB"): nobody | admins |

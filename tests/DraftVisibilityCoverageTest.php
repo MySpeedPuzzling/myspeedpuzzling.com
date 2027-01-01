@@ -122,6 +122,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetTeamWishes.php' => self::ORGANISER,
         'Query/GetRoundResultEntries.php' => self::ORGANISER . ' Reads only the competition\'s competitor pages / QR tag mode settings (team line-up ids, competition toolkit P1).',
         'Query/GetRoundsWithPublishedOfficialResults.php' => self::NOTIFICATION,
+        'Query/GetSeriesEditionIds.php' => 'The ids of a series\' editions for the locks EditCompetitionSeries takes when the series becomes an online one: every edition, published or not, because pairs and teams can be registered at each of them - no id leaves the server.',
         'Query/GetStoredFileReferences.php' => self::WRITE,
         'Query/GetSuspiciousTimeCaseDetail.php' => self::VIA_SOLVING_TIMES,
         'Query/GetOwnPaidRegistration.php' => 'Did this player pay for this ONE event themselves (registration.md) - asked by the claim handlers and the claim page, which gate the event first; answers yes or no, lists no event.',

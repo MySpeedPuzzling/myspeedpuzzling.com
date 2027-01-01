@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormData;
 
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Value\OnlineCallsWhilePuzzling;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
@@ -42,6 +43,9 @@ final class OnlineRoundSettingsFormData
     public bool $videoEnabled = false;
 
     public bool $participantsSeeEachOther = false;
+
+    // The others' cameras while people puzzle (call-while-puzzling.md) - null: the page had no such field, the round's stays
+    public null|OnlineCallsWhilePuzzling $callsWhilePuzzling = null;
 
     // The round publishes its results by itself at the end (venue-parts.md §2 "Publishing")
     public bool $publishesItself = false;
@@ -117,6 +121,7 @@ final class OnlineRoundSettingsFormData
         $data->missingPieceRule = $onlineRound->missingPieceRule;
         $data->videoEnabled = $onlineRound->videoEnabled;
         $data->participantsSeeEachOther = $onlineRound->participantsSeeEachOther;
+        $data->callsWhilePuzzling = $onlineRound->callsWhilePuzzling;
         $data->publishesItself = $onlineRound->publishesItself;
         $data->asksReady = $onlineRound->asksReady;
         $data->allowsLateTimes = $onlineRound->unofficialDays > 0;

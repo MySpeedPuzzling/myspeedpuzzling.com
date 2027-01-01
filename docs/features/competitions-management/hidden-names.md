@@ -56,6 +56,7 @@ undone.** Time, place, rounds and team mates stay.
    ticked; what belongs to a namesake is unticked. **A name of one word** ("Anna", "Anna K.") is many people's: only what is
    certainly theirs is ticked, the rest is listed unticked (`PlacesOfName::$isOneWord`). The person's own row and what is tied to it cannot be unticked. Below the
    list stands what only a person can deal with: a player account of that name, the event page's own text.
+   The internal API starts from a name alone (`GetPlacesOfName::ofName()`): exactly the places asked for go, nothing by itself.
 3. `DeletePersonName` (locks of every event and ranking among the places) looks again and deletes through `StoredNames`, one
    way per `NamePlaceKind`. It is not one of the sheet's changes: no receipt, no Undo.
 
@@ -96,6 +97,24 @@ files, notes, whom they lent a puzzle to), and the organiser's own spreadsheet. 
 **Copies outside the database**: the guests' answers of standings and leagues start anew (`HiddenNamesLiveUpdates`,
 `LeagueLiveUpdates`); every other cached answer ends by itself within the hour, an uploaded participants file and the memo
 of an unconfirmed registration within 24 hours, a drawn share picture within 48.
+
+## Answering a request
+
+The internal API finds a name and hides or deletes it (`docs/features/internal-api.md` "A person's name"), the participants sheet does the
+same for one person at a time. Every real one needs Jan's yes for the exact places.
+
+- **Hide first** (Jan, 2027-01-01: the organiser should keep the names in their sheets). It takes the name off the public pages and can be
+  undone. The organiser's list is their own record, which we only keep for them.
+- **Delete** when the person asks for more than that, or answers that hiding is not enough. Also the only way for a place that cannot be hidden
+  (a result from a sheet, a partner somebody typed, a list of ranking points).
+- **The reply says what was really done.** After hiding, never "deleted", "we hold no other data" or "it goes from the backups":
+
+  > We have removed your client's name from the public page: [address]. It now says "Hidden Puzzler" there, in every language. The page itself
+  > stays online because it holds the results of other people. The event's organiser still has the name in their own list of
+  > participants, which the public cannot see. If your client wants it deleted there too, tell us and we will do it.
+
+- Tell the organiser, without saying who asked through whom, and that they still see the name (hidden) or do not (deleted).
+- Answer within a month. A service sends one request per language of the page: each gets its own reply.
 
 ## Not covered
 

@@ -58,7 +58,8 @@ form only. A new setting goes to the page of its topic, never back to Edit profi
   typed text has a Save; `changed[]` = only the flipped switch changes (Features). One line of help per row, the long text behind ⓘ (`more`).
 - **Notifications: topics first** (`docs/features/notifications.md` "Settings"): no switch on the first page, a topic's page has a card per kind with
   bell, phone and e-mail together. A new push category or field of `MessagingSettingsFormType` gets its place in `NotificationKind` (off by default =
-  last in its topic); a kind not built yet is not shown. What others may see or do goes to Privacy.
+  last in its topic); a kind not built yet is not shown. What others may see or do goes to Privacy
+  ("Others can start a stopwatch with me": there although it rules a notification).
 - **Private profile** asks before it is turned on; after an ended membership it asks before it is turned off (no way back).
   The server never turns it on without a membership, always allows off (`PrivacySettingsController`).
 - **Link to a setting with its row's id** (`path('settings_features')#feature-ranking`, `settings_privacy#private-profile`):

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Services\StopwatchInvitations;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Exceptions\TooManyStopwatchPeople;
@@ -24,6 +25,7 @@ readonly final class AddStopwatchPeopleHandler
         private StopwatchPeople $stopwatchPeople,
         private StopwatchPersonRepository $stopwatchPersonRepository,
         private StopwatchNews $stopwatchNews,
+        private StopwatchInvitations $stopwatchInvitations,
         private ClockInterface $clock,
     ) {
     }
@@ -43,7 +45,7 @@ readonly final class AddStopwatchPeopleHandler
             throw new StopwatchNotFound();
         }
 
-        $this->stopwatchPeople->add($stopwatch, $player, $message->people);
+        $this->stopwatchInvitations->send($stopwatch, $this->stopwatchPeople->add($stopwatch, $player, $message->people));
 
         if ($stopwatch->isShared()) {
             // Who joined before: the new ones are no more than names yet

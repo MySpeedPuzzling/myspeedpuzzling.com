@@ -51,6 +51,8 @@ readonly final class EditMessagingSettings
         public null|bool $notifyWishlistOffers = null,
         public null|bool $notifyMonthReady = null,
         public null|bool $notifyYearAgo = null,
+        /** Null = not on the form, keep the stored preference (docs/features/stopwatch.md "The invitation") */
+        public null|bool $allowStopwatchInvitations = null,
     ) {
     }
 }

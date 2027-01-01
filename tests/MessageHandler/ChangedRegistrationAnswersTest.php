@@ -197,7 +197,7 @@ final class ChangedRegistrationAnswersTest extends RoundRegistrationTestCase
      */
     private function changed(): array
     {
-        return array_column($this->read()->list, 'questionId');
+        return array_values(array_filter(array_column($this->read()->list, 'questionId'), is_string(...)));
     }
 
     private function version(): string

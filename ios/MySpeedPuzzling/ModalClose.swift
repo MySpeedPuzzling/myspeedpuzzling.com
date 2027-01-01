@@ -49,6 +49,9 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
 
     /// How Hotwire held this screen when it appeared last, for the lost-page report
     private var holdAtAppear: RevealedPage.Hold?
+    /// It was given the live session again and its page has not rendered since - kept over a cancelled swipe back, after which
+    /// it appears as `live`
+    private var reattachment: RevealedPage.Reattachment?
 
     /// A page that counts as loaded and has nothing in it (EmptyPage.swift)
     private lazy var emptyPage = EmptyPageWatch(
@@ -80,8 +83,9 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
 
     override func viewWillAppear(_ animated: Bool) {
         holdAtAppear = RevealedPage.hold(of: self)
+        reattachment = RevealedPage.reattach(self, hold: holdAtAppear) ?? reattachment
         // The template, never the path itself: paths carry tokens
-        LostPage.logger.debug("appears \(DiagnosticsScrubber.pathTemplate(of: self.initialVisitableURL), privacy: .public): \(self.holdAtAppear?.rawValue ?? "-", privacy: .public), reason \(String(describing: self.appearReason), privacy: .public)")
+        LostPage.logger.debug("appears \(DiagnosticsScrubber.pathTemplate(of: self.initialVisitableURL), privacy: .public): \(self.reattachment?.rawValue ?? self.holdAtAppear?.rawValue ?? "-", privacy: .public), reason \(String(describing: self.appearReason), privacy: .public)")
         super.viewWillAppear(animated)
         pageLook.wear()
         pageLook.coverOldPicture()
@@ -200,7 +204,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
     private func loadLostPage() {
         guard let session = RevealedPage.session(of: self) else { return }
         let path = DiagnosticsScrubber.pathTemplate(of: currentVisitableURL)
-        let hold = holdAtAppear?.rawValue ?? "unknown"
+        let hold = reattachment?.rawValue ?? holdAtAppear?.rawValue ?? "unknown"
         LostPage.logger.warning("lost its page, loads again: \(path, privacy: .public), held: \(hold, privacy: .public)")
         CrashReporting.reportLostPage(path: path, hold: hold)
         session.visit(self, reload: true)
@@ -315,6 +319,10 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         NotificationCenter.default.post(name: Self.didRender, object: self)
         stuckWatch.finish()
         lostPage.rendered()
+        if reattachment != nil {
+            reattachment = nil
+            holdAtAppear = RevealedPage.hold(of: self)
+        }
         emptyPage.shown()
         CrashReporting.visit("rendered", url: currentVisitableURL)
 

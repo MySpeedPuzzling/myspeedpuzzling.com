@@ -16,10 +16,24 @@ readonly final class ActivityCalendarStreakCalculator
     }
 
     /**
+     * The streak on a page, by the clock of the player it belongs to. A result that says their tomorrow is of today: before
+     * 27 December 2026 the form offered UTC's day in an American evening, and a traveller's phone may be a day ahead of home
+     *
+     * @param list<string> $activeDays Unique 'Y-m-d' strings of days the player was active. Order-insensitive.
+     * @param DateTimeImmutable $now in the player's time zone
+     */
+    public function calculateAt(array $activeDays, DateTimeImmutable $now): ActivityCalendarStreak
+    {
+        $tomorrow = $now->modify('+1 day')->format('Y-m-d');
+
+        return $this->calculate($activeDays, new DateTimeImmutable(in_array($tomorrow, $activeDays, true) ? $tomorrow : $now->format('Y-m-d')));
+    }
+
+    /**
      * @param list<string> $activeDays Unique 'Y-m-d' strings of days the player was active. Order-insensitive.
      * @param null|DateTimeImmutable $today The day a streak has to reach (or the day before it) to be running - null =
-     *                                      the clock's (UTC), as on every page; the apps' widget passes the player's
-     *                                      own day. A result carries the player's day, and far east that is already
+     *                                      the clock's (UTC); the calendar (calculateAt()) and the apps' widget pass the
+     *                                      player's own day. A result carries the player's day, and far east that is already
      *                                      UTC's tomorrow: without a given day a streak that reached it is running too
      */
     public function calculate(array $activeDays, null|DateTimeImmutable $today = null): ActivityCalendarStreak

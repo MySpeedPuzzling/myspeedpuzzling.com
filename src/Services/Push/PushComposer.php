@@ -412,6 +412,14 @@ final readonly class PushComposer
                 $this->trans('stopwatch.still_running.' . ($n->stopwatch?->name === null ? 'unnamed' : 'named'), ['%name%' => $n->stopwatch->name ?? '']),
                 $n->stopwatch !== null ? $this->path('stopwatch', ['stopwatchId' => $n->stopwatch->id]) : $notifications,
             ],
+            // On a locked screen: who and which puzzle, nothing else of it
+            NotificationType::StopwatchTogether => [
+                $this->trans('stopwatch_people.invitation.' . ($n->stopwatchInvitation?->puzzleName === null ? 'asks' : 'asks_puzzle'), [
+                    '%name%' => $n->stopwatchInvitation->ownerName ?? '',
+                    '%puzzle%' => $n->stopwatchInvitation->puzzleName ?? '',
+                ]),
+                $n->stopwatchInvitation !== null ? $this->path('stopwatch', ['stopwatchId' => $n->stopwatchInvitation->stopwatchId]) : $notifications,
+            ],
             NotificationType::WishlistOffers => [
                 $this->trans('quiet_notice.wishlist_offers.line.' . ($n->wishlistOffers?->words() ?? 'several'), ['%puzzle%' => $n->wishlistOffers->name ?? '', '%count%' => $n->wishlistOffers->count ?? 0]),
                 match ($n->wishlistOffers?->count) {
@@ -469,6 +477,8 @@ final readonly class PushComposer
                 NotificationType::PuzzleQuestionAsked, NotificationType::PuzzleQuestionAnswered, NotificationType::PuzzleAnswerHelpful => 'qa-' . ($n->qaQuestionId ?? $notificationId),
                 default => 'notification-' . $notificationId,
             },
+            // Where the apps keep every stopwatch
+            ownTab: $type === NotificationType::StopwatchTogether ? 'add' : null,
         );
     }
 

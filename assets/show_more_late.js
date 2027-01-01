@@ -65,17 +65,8 @@ export function installShowMoreLate(doc = document) {
  * @returns {HTMLElement} the line; whoever asked for it takes it away
  */
 export function wordsUnder(button, text, onAgain) {
-    const doc = button.ownerDocument;
-    const words = doc.createElement('p');
-    words.className = 'ls-words show-more-late';
-    words.append(text);
-
-    const tryAgain = doc.createElement('button');
-    tryAgain.type = 'button';
-    tryAgain.className = 'ls-again';
-    tryAgain.textContent = doc.getElementById('toast-container')?.dataset.againText ?? '';
-    tryAgain.addEventListener('click', onAgain);
-    words.append(tryAgain);
+    const words = wordsWithAgain(button.ownerDocument, text, onAgain);
+    words.classList.add('show-more-late');
     button.after(words);
     announce(text);
 
@@ -83,6 +74,25 @@ export function wordsUnder(button, text, onAgain) {
     if (isSeen(button)) {
         words.scrollIntoView({ block: 'nearest' });
     }
+
+    return words;
+}
+
+/**
+ * The same line, for who puts it in place of a list. With `show-more-late` the apps' kept copies lose it (native_page_cache.js):
+ * for a line whose button would do nothing there
+ */
+export function wordsWithAgain(doc, text, onAgain = null) {
+    const words = doc.createElement('p');
+    words.className = 'ls-words';
+    words.append(text);
+
+    const tryAgain = doc.createElement('button');
+    tryAgain.type = 'button';
+    tryAgain.className = 'ls-again';
+    tryAgain.textContent = doc.getElementById('toast-container')?.dataset.againText ?? '';
+    onAgain && tryAgain.addEventListener('click', onAgain);
+    words.append(tryAgain);
 
     return words;
 }

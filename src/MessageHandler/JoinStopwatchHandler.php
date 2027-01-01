@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Services\StopwatchInvitations;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\StopwatchPerson;
@@ -31,6 +32,7 @@ readonly final class JoinStopwatchHandler
         private StopwatchRepository $stopwatchRepository,
         private StopwatchPersonRepository $stopwatchPersonRepository,
         private GetUserBlocks $getUserBlocks,
+        private StopwatchInvitations $stopwatchInvitations,
         private StopwatchNews $stopwatchNews,
         private StopwatchCommonStart $stopwatchCommonStart,
         private ClockInterface $clock,
@@ -88,6 +90,11 @@ readonly final class JoinStopwatchHandler
         }
 
         $person->joins($now);
+
+        // Answered: the line stays, as read
+        foreach ($this->stopwatchInvitations->ofPerson($person) as $invitation) {
+            $invitation->readBy($now);
+        }
 
         if ($hasStarted) {
             $this->stopwatchCommonStart->forLatecomer($person);

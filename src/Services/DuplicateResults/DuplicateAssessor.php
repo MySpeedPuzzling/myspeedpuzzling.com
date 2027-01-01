@@ -17,13 +17,11 @@ use SpeedPuzzling\Web\Value\FirstTryEntry;
  */
 readonly final class DuplicateAssessor
 {
-    // The zone the site shows dates in (twig.date.timezone) - "today" means the player's today
-    private const string TIME_ZONE = 'Europe/Prague';
-
     /**
      * @param list<FirstTryTime> $times every result of the puzzle a visible person of the new result took part in,
      *                                  oldest first, the edited one left out
      * @param list<string> $members the visible registered people of the new result
+     * @param DateTimeZone $zone of whoever fills in the form (ReadersClock) - "saved today" is their today, by the clock the notice prints
      */
     public function assess(
         FirstTryEntry $entry,
@@ -32,10 +30,11 @@ readonly final class DuplicateAssessor
         array $members,
         DateTimeImmutable $solvedAt,
         DateTimeImmutable $now,
+        DateTimeZone $zone,
     ): DuplicateAssessment {
         $viewer = strtolower($entry->actorPlayerId);
         $day = $solvedAt->format('Y-m-d');
-        $today = $now->setTimezone(new DateTimeZone(self::TIME_ZONE))->format('Y-m-d');
+        $today = $now->setTimezone($zone)->format('Y-m-d');
         $sameDay = [];
         $otherDay = [];
 
@@ -44,7 +43,7 @@ readonly final class DuplicateAssessor
                 continue;
             }
 
-            $line = $this->line($time, $members, $viewer, $today);
+            $line = $this->line($time, $members, $viewer, $today, $zone);
 
             if ($line === null) {
                 continue;
@@ -68,9 +67,9 @@ readonly final class DuplicateAssessor
     /**
      * @param list<string> $members
      */
-    private function line(FirstTryTime $time, array $members, string $viewer, string $today): null|DuplicateNoticeLine
+    private function line(FirstTryTime $time, array $members, string $viewer, string $today, DateTimeZone $zone): null|DuplicateNoticeLine
     {
-        $savedToday = $time->trackedAt->setTimezone(new DateTimeZone(self::TIME_ZONE))->format('Y-m-d') === $today;
+        $savedToday = $time->trackedAt->setTimezone($zone)->format('Y-m-d') === $today;
 
         if ($time->isTrackedBy($viewer)) {
             $with = [];

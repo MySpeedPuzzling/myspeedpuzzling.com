@@ -10,6 +10,7 @@ registration_privacy_tick_without_text: "Füge zuerst deinen Text oder einen Lin
 competition_duration_too_long: "Die Veranstaltung darf nicht länger als %limit% Tage dauern. Bitte gib die tatsächlichen Veranstaltungsdaten ein."
 competition_round_badge_color_invalid: "Gib eine Farbe wie #1e88e5 ein oder lass das Feld leer, dann wird automatisch eine gewählt."
 competition_round_reveal_delay_range: "Gib ganze Minuten von {{ min }} bis {{ max }} ein."
+online_round_calls_locked: "Die Runde hat begonnen, und die Teilnehmer wurden vorher gefragt. Du kannst nur noch wählen, was gleich viel oder weniger zeigt. Es wurde nichts gespeichert."
 finished_at_required_for_speed: "Datum der Fertigstellung ist für Speed Puzzling erforderlich."
 duplicate_puzzle_or_url_required: "Wähle ein doppeltes Puzzle aus oder gib eine Puzzle-URL ein."
 ean_invalid: "„%code%“ ist kein gültiger EAN- oder UPC-Code. Übernimm die Ziffern unter dem Strichcode auf der Schachtel - ein Code pro Feld."

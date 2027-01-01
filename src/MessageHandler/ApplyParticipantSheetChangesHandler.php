@@ -145,8 +145,9 @@ readonly final class ApplyParticipantSheetChangesHandler
         foreach ($plan->teamSizes as $roundId => $teamSize) {
             // Validated by the planner (TEAM_SIZE_MIN..TEAM_SIZE_MAX or null, team rounds of this event only)
             $round = $this->roundRepository->get($roundId);
+            $teamSizeBefore = $round->expectedTeamSize();
             $round->changeTeamSize($teamSize);
-            $this->wholeTeamRounds->followTeam($round);
+            $this->wholeTeamRounds->followTeam($round, $teamSizeBefore);
         }
 
         // The version after this write needs the write in the database - inside the middleware's transaction, still

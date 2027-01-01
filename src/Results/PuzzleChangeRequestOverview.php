@@ -114,6 +114,8 @@ readonly final class PuzzleChangeRequestOverview
         public ProposedPicturePlace $proposedImagePlace = ProposedPicturePlace::Main,
         // It says that the box picture of now is wrong, without a new one - which one it means never leaves the server
         public bool $saysBoxPictureWrong = false,
+        // Filled on the detail page only (GetPuzzleChangeRequests::byId())
+        public int $puzzleResults = 0,
     ) {
     }
 
@@ -220,6 +222,7 @@ readonly final class PuzzleChangeRequestOverview
             saysBoxPictureWrong: ($row['says_box_picture_wrong'] ?? false) === true,
             proposedArtists: ChangeRequestArtists::fromJson($row['proposed_artists'] ?? null),
             originalArtists: ChangeRequestArtists::fromJson($row['original_artists'] ?? null),
+            puzzleResults: is_int($row['puzzle_results'] ?? null) ? $row['puzzle_results'] : 0,
         );
     }
 
@@ -594,6 +597,17 @@ readonly final class PuzzleChangeRequestOverview
     public function hasPiecesCountChange(): bool
     {
         return $this->proposedChanges()->changes(PuzzleProposalField::PiecesCount);
+    }
+
+    /**
+     * "6000, not 1500" for a puzzle people have solved: they may have solved one bag of it, and the whole would take
+     * their results over (docs/features/puzzle-approvals.md "Verify before you merge").
+     */
+    public function mayBeOneBagOfABiggerPuzzle(): bool
+    {
+        return $this->hasPiecesCountChange()
+            && $this->proposedPiecesCount > 2 * $this->puzzlePiecesCount
+            && $this->puzzleResults > 0;
     }
 
     public function hasEanChange(): bool

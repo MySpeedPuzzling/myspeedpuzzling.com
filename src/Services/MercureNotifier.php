@@ -92,9 +92,7 @@ final class MercureNotifier implements ResetInterface
             return;
         }
 
-        $recipientId = ($conversation->initiator->id->toString() === $senderId)
-            ? $conversation->recipient->id->toString()
-            : $conversation->initiator->id->toString();
+        $reader = $conversation->initiator->id->toString() === $senderId ? $conversation->recipient : $conversation->initiator;
 
         $messageView = new MessageView(
             messageId: $chatMessage->id->toString(),
@@ -111,10 +109,12 @@ final class MercureNotifier implements ResetInterface
 
         $html = $this->twig->render('messaging/_new_message_stream.html.twig', [
             'message' => $messageView,
+            // Rendered on a worker, where nobody is signed in: the clock is the one of who gets it
+            'reader_zone' => ReadersClock::of($reader->timezone, $reader->country),
         ]);
 
         $this->publish(new Update(
-            '/messages/' . $conversation->id->toString() . '/user/' . $recipientId,
+            '/messages/' . $conversation->id->toString() . '/user/' . $reader->id->toString(),
             $html,
             private: true,
         ));
@@ -175,11 +175,12 @@ final class MercureNotifier implements ResetInterface
                 puzzle: $puzzle,
             );
 
-            // One player's action tells both: the words and the links are in the language of the one who reads them
+            // One player's action tells both: the words, the links and the day are of the one who reads them
             $html = $this->localeSwitcher->runWithLocale(
                 ListmonkNewsletterLists::normalizeLocale($viewer->locale),
                 fn (): string => $this->twig->render('messaging/_new_message_stream.html.twig', [
                     'message' => $messageView,
+                    'reader_zone' => ReadersClock::of($viewer->timezone, $viewer->country),
                 ]),
             );
 

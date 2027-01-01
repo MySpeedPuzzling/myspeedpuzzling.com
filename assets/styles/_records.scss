@@ -47,7 +47,7 @@
 }
 
 .records-chip-input {
-    width: 4.5rem;
+    width: calc(4.5rem * max(1, var(--letters, 1))); // in the apps only the words grow
     // 44 px to the finger, over the edge of its pill
     height: 44px;
     margin-block: -5px;

@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Entity\HiddenResult;
 use SpeedPuzzling\Web\Entity\PreviouslyOwnedPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
+use SpeedPuzzling\Web\Entity\PuzzleChessGame;
 use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\SellSwapListItem;
@@ -624,6 +625,16 @@ readonly final class RevertPuzzleMergeRequestHandler
             }
 
             $stopwatch->puzzle = $restored;
+
+            return true;
+        });
+
+        $movedBack['puzzleChessGames'] = $this->each(PuzzleChessGame::class, self::movedIds($migrated, 'puzzleChessGames'), static function (PuzzleChessGame $chessGame) use ($onSurvivor, $restored): bool {
+            if ($onSurvivor($chessGame->puzzle) === false) {
+                return false;
+            }
+
+            $chessGame->puzzleMergedInto($restored);
 
             return true;
         });

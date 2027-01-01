@@ -52,9 +52,11 @@ final class ResolveAnnouncementModal implements ResetInterface
         'edit_profile', 'edit_player_code', 'settings', 'settings_privacy', 'settings_features', 'push_notification_settings', 'notification_settings_topic', 'settings_security', 'settings_two_factor', 'two_factor_challenge',
         'settings_appearance', 'settings_developers', 'settings_connected_apps', 'settings_delete_account', 'puzzle_add', 'legacy_add_time', 'edit_time', 'delete_time', 'added_time_recap',
         'added_tracking_recap', 'xp_launch_reveal', 'badge_reveals',
-        'puzzle_chess', 'stopwatch', 'stopwatch_puzzle', 'finish_stopwatch', 'round_stopwatch', 'manage_round_stopwatch',
+        // A clock runs or is about to. Every page of a stopwatch and of puzzle chess has to stand here (AnnouncementModalTest)
+        'puzzle_chess', 'puzzle_chess_copy', 'stopwatch', 'stopwatch_puzzle', 'finish_stopwatch', 'round_stopwatch', 'manage_round_stopwatch',
+        'stopwatch_join', 'stopwatch_code', 'stopwatch_party', 'stopwatch_people', 'stopwatch_people_add', 'stopwatch_people_new',
         'participants_sheet', 'results_desk', 'round_seating', 'live_results', 'competition_results_overview',
-        'competition_check_in', 'competition_name_tags', 'registrations_by_round', 'choose_registration_rounds', 'my_registration',
+        'competition_check_in', 'competition_name_tags', 'registrations_by_round', 'put_into_whole_team', 'choose_registration_rounds', 'my_registration',
         // Online competitions: the organiser's set-up (docs/features/online-competitions/)
         'online_round_settings', 'online_links',
         // Online competitions: the participant's page - a camera and a running clock

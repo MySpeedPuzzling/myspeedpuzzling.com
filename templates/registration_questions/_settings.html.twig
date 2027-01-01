@@ -23,7 +23,7 @@
                                 <div class="mng-row-title">{{ words }}</div>
                                 <ul class="mng-facts mng-facts--small">
                                     <li>{{ (question.kind.hasOptions ? 'registration_question.settings.' ~ question.kind.value : 'registration_question.kind.' ~ question.kind.value)|trans }}</li>
-                                    <li>{% if not question.onlyChosenRounds %}{{ 'registration_question.settings.everybody'|trans }}{% elseif one.rounds is empty %}{{ 'registration_question.settings.nobody'|trans }}{% else %}{{ one.rounds|map(round => round_name(round.name, round.generatedName))|join(', ') }}{% endif %}</li>
+                                    <li>{% if not question.onlyChosenRounds %}{{ 'registration_question.settings.everybody'|trans }}{% elseif one.rounds is empty %}{{ (one.isReplacedByWholeTeams ? 'whole_team.settings.question_replaced' : 'registration_question.settings.nobody')|trans }}{% else %}{{ one.rounds|map(round => round_name(round.name, round.generatedName))|join(', ') }}{% endif %}</li>
                                     {% if question.isRequired %}<li>{{ 'registration_question.form.required'|trans }}</li>{% endif %}
                                 </ul>
                             </div>

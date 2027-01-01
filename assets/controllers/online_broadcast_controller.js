@@ -201,8 +201,13 @@ export default class extends Controller {
         }
 
         // The hall once the page knows its key - the preview receives, nothing is published before a shared screen
-        if (this.videoValue && this.link === undefined && typeof state.tokenUrl === 'string') {
-            this.joinHall(state.tokenUrl);
+        if (this.videoValue && typeof state.tokenUrl === 'string') {
+            if (this.link === undefined) {
+                this.joinHall(state.tokenUrl);
+            } else {
+                // The day's round now may be another one by the time a new key is needed
+                this.link.tokenUrl = state.tokenUrl;
+            }
         }
 
         this.render();
@@ -306,6 +311,7 @@ export default class extends Controller {
     async shareNow(replace) {
         // The picker first (it needs this click), the beat, then the broadcast's share; refused = the screen goes down
         this.wentAway = false;
+        this.link?.retryNow();
         const outcome = await shareScreen(this.publisher, () => this.act('share', { replace }), async () => {
             if (this.publisher.has('screen')) {
                 await this.beat();
@@ -347,6 +353,8 @@ export default class extends Controller {
     }
 
     goLive() {
+        // The broadcast itself needs no video of this page; its preview and a shared screen do - asked again with the tap
+        this.link?.retryNow();
         goLiveAct(this);
     }
 

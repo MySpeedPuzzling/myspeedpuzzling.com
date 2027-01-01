@@ -11,6 +11,10 @@
  * The colours are those the page has: in the dark look the ground of the page and of what stands at the lower edge is read, so
  * no dark colour is written here. In the light look both count as white, also on a grey page.
  *
+ * On an iPad WebKit looks at the upper edge no more once a finger has touched the page (WebKit's `canSampleTopFixedContainerEdge()`;
+ * the iPhone looks always), so the app paints that strip itself: every colour of the box at the top also goes to its message
+ * handler `mspTopStrip` (apps 1.6.0, only on an iPad), and an empty word when the box is gone.
+ *
  * This only reads what is on the screen and never opens, closes or dims anything. Without it - an older iOS, an error -
  * the strips are as before: `.bottom-edge` (_window.scss) and WebKit's own choice at the top.
  */
@@ -164,10 +168,19 @@ export class WindowStrips {
     };
 
     takeAway() {
+        if (this.host !== null) {
+            this.tellTheApp('');
+        }
+
         this.host?.remove();
         this.host = null;
         this.under = null;
         this.shown = '';
+    }
+
+    /** `colour`: `rgb(…)`, or an empty word for "as WebKit has it" */
+    tellTheApp(colour) {
+        this.win.webkit?.messageHandlers?.mspTopStrip?.postMessage(colour);
     }
 
     /** Only what is drawn: a list in a bar that hides is still in the page, and so is its shade */
@@ -349,6 +362,7 @@ export class WindowStrips {
             this.host.attachShadow({ mode: 'open' });
         }
 
+        this.tellTheApp(colours[0]);
         this.host.shadowRoot.replaceChildren(...colours.map((colour, index) => {
             const box = this.doc.createElement('div');
             box.setAttribute('part', `strip ${index === 0 ? 'top' : 'bottom'}`);

@@ -92,6 +92,14 @@ final class NativeWindowStripsScriptTest extends TestCase
         self::assertSame(['across' => [self::DIMMED, self::WHITE], 'middle' => [self::DIMMED, self::DIMMED]], $wide, 'An iPad: the strip was white from edge to edge under a sheet of 640 px');
     }
 
+    /** Told in every frame of the fade, and told when it is over: a strip the app goes on painting would lie over the page */
+    public function testAnIPadsAppHearsEveryColourOfTheStripAtTheTop(): void
+    {
+        [$iPad] = $this->scenarios(['anIPadsAppIsTold']);
+
+        self::assertSame(['told' => [self::HALF, self::DIMMED, self::WHITE, '']], $iPad);
+    }
+
     public function testNoBoxIsEverLeftBehind(): void
     {
         [$leftovers] = $this->scenarios(['leftovers']);

@@ -261,7 +261,7 @@ more from 1.3.1 on; a fix in the apps reaches new versions only, 1.0.0-1.3.0 go 
 
   | `screen.hold` | Means |
   |---|---|
-  | `replaced` | Hotwire replaced the session after iOS ended the page (`Navigator.recreateWebView`), the screens under the top one still belonged to the old one. 12 of the first 18 reports of 1.4.0. Repaired in 1.6.0 (native-chrome.md "Back after a deploy"): from there on only a screen that still had a web view |
+  | `replaced` | Hotwire replaced the session after iOS ended the page (`Navigator.recreateWebView`), the screens under the top one still belonged to the old one. 12 of 18 reports of 1.4.0. Repaired in 1.6.0 (native-chrome.md "Back after a deploy"): from there on only a screen that still had a web view |
   | `replaced, re-attached` | From 1.6.0: it got the live session, Hotwire was to load it, and it was lost all the same: the repair does not hold |
   | `replaced, re-attached, loaded by the app` | The same, where the session had shown no page yet and the app started the visit |
   | `live without a page` | The session has shown no page yet |

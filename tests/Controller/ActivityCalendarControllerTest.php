@@ -158,7 +158,7 @@ final class ActivityCalendarControllerTest extends WebTestCase
         self::assertCount(7, $page->filter('.activity-calendar-heat-cell'), 'The weekdays need no clock');
         self::assertStringNotContainsString('Pacific/Auckland', (string) $browser->getResponse()->getContent());
 
-        $charts = $page->filter('canvas');
+        $charts = $page->filter('canvas[data-symfony--ux-chartjs--chart-view-value]');
         self::assertSame($hour !== null, str_contains($page->text(), 'Tracking rhythm'));
 
         if ($hour === null) {

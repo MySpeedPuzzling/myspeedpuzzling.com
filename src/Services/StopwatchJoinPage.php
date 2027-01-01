@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Results\StopwatchToJoin;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,6 +22,7 @@ readonly final class StopwatchJoinPage
         private SecretPuzzleAccess $secretPuzzleAccess,
         private UrlGeneratorInterface $urlGenerator,
         private Environment $twig,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -37,6 +39,8 @@ readonly final class StopwatchJoinPage
             'join_url' => $code !== null
                 ? $this->urlGenerator->generate('stopwatch_join_by_code', ['token' => $code])
                 : $this->urlGenerator->generate('stopwatch_join_from_list', ['stopwatchId' => $stopwatch->stopwatchId]),
+            // Less than 0 while it is counted down to
+            'runs_for' => $stopwatch->startsAt === null ? null : (int) $this->clock->now()->format('Uv') - (int) $stopwatch->startsAt->format('Uv'),
         ]);
     }
 

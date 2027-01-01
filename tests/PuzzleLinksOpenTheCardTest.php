@@ -111,6 +111,7 @@ final class PuzzleLinksOpenTheCardTest extends TestCase
             'previously_owned/_entry.html.twig',
             'previously_owned/index.html.twig',
             'stopwatch.html.twig',
+            'stopwatch_people/party_saved.html.twig',
             'unlisted_puzzles/_row_added.html.twig',
             'unlisted_puzzles/detail.html.twig',
         ],

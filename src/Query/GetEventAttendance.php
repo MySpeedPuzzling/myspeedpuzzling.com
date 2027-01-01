@@ -442,6 +442,7 @@ SQL;
                 : null,
             answersCanChange: $event->registrationQuestions->takesChangedAnswers($this->clock->now(), $event->dateFrom, $event->dateTo, $timezone),
             isPageLinked: RegistrationPageIsLinked::at($event->asksOwnRegistrationQuestions(), $row['is_online']),
+            isOnline: $row['is_online'],
         );
 
         return new EventAttendance(

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\GetNamedTeammates;
+use SpeedPuzzling\Web\Query\GetOwnWholeTeams;
 use SpeedPuzzling\Web\Query\GetPersonsTeams;
 use SpeedPuzzling\Web\Query\GetRegistrationRounds;
 use SpeedPuzzling\Web\Results\RegistrationChangeWindow;
@@ -24,6 +25,7 @@ use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\OrganisersContactUrl;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\WholeTeamPages;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -63,6 +65,8 @@ final class MyRegistrationController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ParticipantsSheetLiveUpdates $sheetLiveUpdates,
         private readonly OwnEventCalendars $ownEventCalendars,
+        private readonly GetOwnWholeTeams $getOwnWholeTeams,
+        private readonly WholeTeamPages $wholeTeamPages,
     ) {
     }
 
@@ -138,6 +142,8 @@ final class MyRegistrationController extends AbstractController
             'change' => RegistrationChangeWindow::of($registration, $competition, $rounds, $this->clock->now()),
             'first_round' => array_first($rounds),
             'teams' => $this->getPersonsTeams->ofPlayer($competitionId, $profile->playerId),
+            'whole_teams' => $registration->choice?->hasWholeTeams() === true ? $this->getOwnWholeTeams->ofPlayer($competitionId, $profile->playerId) : [],
+            'whole_team_page' => $this->wholeTeamPages->ofAccount($competitionId, $profile->playerId),
             'answers' => $answers,
             'contact_url' => $this->organisersContactUrl->of($competition),
             'known_contact_url' => $this->organisersContactUrl->known($competition),

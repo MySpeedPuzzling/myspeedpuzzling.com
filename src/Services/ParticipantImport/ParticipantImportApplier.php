@@ -343,6 +343,8 @@ readonly final class ParticipantImportApplier
 
         $ownAnswers = $competition->registrationHasOwnQuestions ? self::ownAnswersGoingAlong($operations, $existing) : [];
 
+        $namesOfTheOrganisers = [];
+
         foreach ($operations->participants as $operation) {
             if (str_starts_with($operation['key'], 'new:')) {
                 $participant = new CompetitionParticipant(
@@ -361,6 +363,11 @@ readonly final class ParticipantImportApplier
                 $this->entityManager->persist($participant);
             } else {
                 $participant = $existing[$operation['key']];
+
+                // Written down by the captain of a pair or team: from now on the name is the organisers'
+                if ($participant->source === ParticipantSource::TeamRegistration && ($participant->name !== $operation['name'] || $operation['markAsImported'])) {
+                    $namesOfTheOrganisers[] = $participant;
+                }
 
                 if ($participant->name !== $operation['name']) {
                     $participant->updateName($operation['name']);
@@ -433,6 +440,8 @@ readonly final class ParticipantImportApplier
 
             $participants[$operation['key']] = $participant;
         }
+
+        $this->roundRegistrations->namesAreCorrected($namesOfTheOrganisers, $now);
 
         foreach ($ownAnswers as $along) {
             $along['to']->takeOwnAnswers($along['answers'], $along['there']);

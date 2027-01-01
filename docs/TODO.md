@@ -201,11 +201,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] On the iPad (not on the iPhone) a line height with a unit stays while its words grow (`--line-letters`). Done for the lists of times, the
-  forecast and the month card on Home. Still to look at: the names under "Popular" on `/puzzle` (`.popular-event-name`, two lines of 19 px
-  that cut what is over), the medal in the profile's standing (`.player-standing-value .lb-rank-podium`, 20 px), the sign on a picked photo
-  (`.result-photos-edit`), the heads of the fields on a result's page (`.rp-field__head`), the day in the history (`.history-day`) and the
-  places on the comparison (`__pos`); after 28 February 2027 the lists of events (`times-list-event`) and the medal of a public standing
-  (`_event-rounds.scss`, `--medal`)
+  forecast, the month card on Home, the notifications, the names under "Popular" on `/puzzle`, the medal in the profile's standing and the
+  places on the comparison; the page crumbs, the heads of the fields on a result's page, the day in the history and the sign on a picked
+  photo need nothing. Left: the answers in forms (`.form-check-label`, 24 px: in a browser with large letters too); after 28 February 2027
+  the lists of events (`times-list-event`) and the medal of a public standing (`_event-rounds.scss`, `--medal`)
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
   `@media (max-width: 18.75rem)`), in the number of messages and the bell and in `.navbar-tool-icon-box` below them: until then the header
@@ -756,8 +755,10 @@ On both phones with an app 1.4.0:
       desktop Chrome.
 
 - [ ] Together (docs "Together", `STOPWATCH_TOGETHER` = admins): a walk on real phones, then everybody.
-- [ ] Joining (docs "Joining"): choosing "each on their own", showing the code, the common start on every phone, the others' names.
-      Condition: no page shows a code before the waiting page of somebody without the live topic can ask by itself.
+- [ ] Each at their own pace (docs "Its pages"): the code's page walked inside both apps before the switch is for everybody, and a
+      countdown with the phone locked in its four seconds.
+- [ ] After its first weeks of real use: measure the statements that read `stopwatch_person` once more (`GetStopwatch`,
+      `GetStopwatchParty`, `GetStopwatchToJoin`). They were measured while the table was empty, so their joins are proven by shape only.
 - Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
   list of the other stopwatches shows it.
 
@@ -3294,6 +3295,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 
 ## Managed registration (`docs/features/competitions-management/registration.md`)
 
+- [ ] After 28 February 2027: online events get the ticked round's 12 px and "Change my name" too: `.rr-months--roomy` with `is_online` in
+  `_registration_rounds_choice.html.twig`, and `EventRegistration::$isOnline` with the words "Change name" in `_registration_actions.html.twig`.
 - [x] Registration status / paid / checked-in as optional columns of the participants spreadsheet's People tab
       (participants-spreadsheet.md D10) - the import reads nothing from the export's registration columns today.
 - [ ] Notify maintainers about a new registration, a cancelled *paid* registration (refund talk) and a listed name
@@ -3325,7 +3328,7 @@ Built: tables, rules, messages, the forms with "I don't know yet", "Your registr
 - [x] Whether the organisers get a line in the bell or an e-mail when somebody is asked for on a free place ("Add"): neither, the number stands on the event's Overview and on the round's tab
 - [x] "Put together" for pairs and teams from the names people gave
 - [x] One person registers the whole pair or team: the data, the rules, the counts, the payment of the team (no page offers the setting yet)
-- [ ] One person registers the whole pair or team: the captain's pages (the form with and without an account, a link for each teammate, leaving, handing the team over)
+- [x] One person registers the whole pair or team: the captain's pages (the form with and without an account, a link for each teammate, leaving, handing the team over)
 - [ ] One person registers the whole pair or team: the organiser's side (the setting, the sheet's words with the two questions - whose the team's payment is when its last person is taken out, the whole team or only its captain when a waiting one is put in -, e-mails, both APIs, the organiser guide)
 - [x] In the sheet and in the counts somebody the organisers put in a pair or team already is not "Not answered yet", and a name the organisers change there is the one in the question's column too
 - [x] In the sheet's column whom somebody wants to puzzle with is empty once they are in the pair or team of that round; on "Your registration" it may stay

@@ -18,7 +18,7 @@ grows to 24 px at most (it lay on the page's title). Where a browser makes only 
 size: some signs are letters of an icon font, others drawings, and only the letters grew.
 
 **The whole page enlarged in a phone's browser** leaves a window of fewer pixels (200 % of 390 px: 195). Under 300 px the logo and the ☰ give their
-air to the buttons, and sign, face and number get smaller with their button. A button is 23 px wide in 195 px, that is 46 px on the screen; 16 px in
+air to the buttons, and sign, face and number get smaller with their button. Under 20 px the arrow at the face goes. A button is 23 px wide in 195 px, that is 46 px on the screen; 16 px in
 160 px, 32 px on the screen. The header with the phone bar has fewer buttons: 34 px and 23 px there, 68 px and 45 px on the screen.
 
 | Part | File |
@@ -100,7 +100,8 @@ The bar gives things up one after the other, only as many as it has to:
 3. a size of the letters and some space (from 992 px before any word goes, so at normal letters a computer keeps all its words);
 4. Marketplace, then the stopwatch - for a guest the languages, which are then at the foot of More as a player's always are;
 5. Community, the very last. Home, Puzzles, search, Add, messages, bell and Me stay, and so do a guest's Sign in and Create an account;
-6. the header of before (`html.desk-off`), for letters so large that even that is too wide. So its parts stay in `base.html.twig`.
+6. the header of before (`html.desk-off`), for letters so large that even that is too wide. So its parts stay in `base.html.twig`. The strip above it takes
+   a second line then, each sign with its words; the languages stay at the end of the first.
 
 An upright tablet of 768 px misses Events and Leaderboards, one of 600 px Marketplace as well. A moved word is in the page twice and shown
 once, so a screen reader and the keyboard meet it once.
@@ -108,6 +109,12 @@ once, so a screen reader and the keyboard meet it once.
 **`fitDeskBar` measures right after the header, before anything is drawn.** The browser holds the first picture back for it: the `rel="expect"` link in
 `_critical.html.twig` waits for `#desk-fitted`, right behind the header and that script. Without the link a frame came now and then between the styles
 and the script, and search, Add and Me jumped. What it found stays on `<html>` for the next page Turbo brings; it asks again when the window turns.
+
+**Letters made larger on an open page** tell no script: no window changes its size. So `desk_menu_controller.js` keeps one word nobody sees in the
+header and watches its width and the bar's (`ResizeObserver`). The word is in no step of the bar, so what the bar gives up never asks again: one
+change, one answer, before the next picture is drawn. Nothing of it on the pages of online events until 28 February 2027.
+Where that brings back the header of before, a browser notes "ResizeObserver loop completed with undelivered notifications": the header is higher then,
+and the observer of its height (`header_height_controller.js`) hears of it one frame later. Nothing is lost, so the note stays.
 
 *What the waiting costs*, measured on the computer's and a tablet's widths against the bar without it, on a page of text and on one with a big picture:
 the first picture comes a frame or two later (more on a slow device), the largest part of the page does not, it even comes a little sooner, because

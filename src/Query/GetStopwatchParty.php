@@ -6,9 +6,12 @@ namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Results\StopwatchParty;
+use SpeedPuzzling\Web\Results\StopwatchPartyGoingOn;
 use SpeedPuzzling\Web\Results\StopwatchPartyMember;
 use SpeedPuzzling\Web\Results\StopwatchPartyState;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
@@ -88,6 +91,27 @@ SQL,
             startsAtMs: $row['started_at'] === null ? null : (int) self::moment($row['started_at'])->format('Uv'),
             ownStopwatchId: $row['own_stopwatch_id'],
             mark: $row['mark'],
+        );
+    }
+
+    /**
+     * Both together, for the list under somebody's clock. The mark is read first: a change in between is drawn once more, never missed
+     */
+    public function ofPlayer(string $stopwatchId, string $playerId, string $userId): null|StopwatchParty
+    {
+        $state = $this->state($stopwatchId, $userId);
+        $members = $state === null ? [] : $this->members($stopwatchId, $playerId);
+
+        if ($state === null || $members === []) {
+            return null;
+        }
+
+        return new StopwatchParty(
+            stopwatchId: $state->stopwatchId,
+            mark: $state->mark,
+            startsAtMs: $state->startsAtMs,
+            nowMs: (int) $this->clock->now()->format('Uv'),
+            members: $members,
         );
     }
 
@@ -180,6 +204,8 @@ SQL,
                 playerId: $isFaceless ? null : $row['player_id'],
                 countryCode: $isFaceless ? null : $row['player_country'],
                 avatar: $isFaceless ? null : $row['player_avatar'],
+                isGuest: $row['player_code'] === null,
+                isHidden: $isFaceless,
                 isOwner: $isOwner,
                 isViewer: $isViewer,
                 hasJoined: $row['has_joined'],
@@ -193,6 +219,76 @@ SQL,
         usort($members, static fn (StopwatchPartyMember $one, StopwatchPartyMember $other): int => ($one->milliseconds ?? PHP_INT_MAX) <=> ($other->milliseconds ?? PHP_INT_MAX));
 
         return $members;
+    }
+
+    /**
+     * Those whose own part is saved while others still puzzle: nothing else on the stopwatch page would lead back to the list. At most a
+     * day after the start, as long as anybody waits for anybody
+     *
+     * @return list<StopwatchPartyGoingOn>
+     */
+    public function goingOnWithout(string $playerId): array
+    {
+        $isBlocked = self::isBlockedWithOwner(':playerId');
+
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+SELECT
+    own.id AS stopwatch_id,
+    own.name,
+    own.puzzle_id,
+    puzzle.name AS puzzle_name,
+    CASE WHEN puzzle.hide_image_until > :now THEN NULL ELSE puzzle.image END AS puzzle_image,
+    1 + others.everybody AS everybody,
+    CASE WHEN shared.status IN (:stopped) THEN 1 ELSE 0 END + others.done AS done
+FROM stopwatch own
+LEFT JOIN stopwatch_person me ON me.own_stopwatch_id = own.id AND me.joined_at IS NOT NULL AND me.gone_at IS NULL
+INNER JOIN stopwatch shared ON shared.id = CASE WHEN own.kind = :each THEN own.id ELSE me.stopwatch_id END
+LEFT JOIN puzzle ON puzzle.id = own.puzzle_id
+CROSS JOIN LATERAL (
+    SELECT
+        COUNT(*) AS everybody,
+        COUNT(*) FILTER (WHERE CASE WHEN person.joined_at IS NULL THEN person.done_after_milliseconds IS NOT NULL ELSE clock.status IN (:stopped) END) AS done
+    FROM stopwatch_person person
+    LEFT JOIN stopwatch clock ON clock.id = person.own_stopwatch_id
+    WHERE person.stopwatch_id = shared.id AND person.gone_at IS NULL
+) others
+WHERE own.player_id = :playerId
+    AND own.status = :finished
+    AND own.countdown_seconds > 0
+    AND (own.laps->0->>'start')::timestamp > :startedAfter
+    AND NOT {$isBlocked}
+ORDER BY own.id DESC
+SQL,
+            [
+                'playerId' => $playerId,
+                'each' => StopwatchKind::Each->value,
+                'finished' => StopwatchStatus::Finished->value,
+                'stopped' => [StopwatchStatus::Paused->value, StopwatchStatus::Finished->value],
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+                'startedAfter' => $this->clock->now()->modify('-' . self::HOURS_TO_FINISH . ' hours')->format('Y-m-d H:i:s.v'),
+            ],
+            ['stopped' => ArrayParameterType::STRING],
+        );
+
+        $goingOn = [];
+
+        foreach ($rows as $row) {
+            /** @var array{stopwatch_id: string, name: null|string, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, everybody: int, done: int} $row */
+            if ($row['done'] < $row['everybody']) {
+                $goingOn[] = new StopwatchPartyGoingOn(
+                    stopwatchId: $row['stopwatch_id'],
+                    name: $row['name'],
+                    puzzleId: $row['puzzle_id'],
+                    puzzleName: $row['puzzle_name'],
+                    puzzleImage: $row['puzzle_image'],
+                    done: $row['done'],
+                    everybody: $row['everybody'],
+                );
+            }
+        }
+
+        return $goingOn;
     }
 
     private function pace(null|DateTimeImmutable $startedAt, null|int $milliseconds): StopwatchPartyPace

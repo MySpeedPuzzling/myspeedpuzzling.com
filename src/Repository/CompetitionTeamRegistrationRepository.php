@@ -18,6 +18,7 @@ readonly final class CompetitionTeamRegistrationRepository
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private CompetitionTeamPlaceRepository $placeRepository,
     ) {
     }
 
@@ -28,6 +29,11 @@ readonly final class CompetitionTeamRegistrationRepository
 
     public function delete(CompetitionTeamRegistration $registration): void
     {
+        // The database deletes them too; here so that none already read is written again without its registration
+        foreach ($this->placeRepository->ofRegistration($registration) as $place) {
+            $this->placeRepository->delete($place);
+        }
+
         $this->entityManager->remove($registration);
     }
 

@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Results\StopwatchDetail;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 
 readonly final class GetStopwatch
@@ -51,7 +52,15 @@ SELECT
   (laps->(jsonb_array_length(laps::jsonb) - 1)->>'start')::timestamp AS last_start_time,
   (laps->(jsonb_array_length(laps::jsonb) - 1)->>'end')::timestamp AS last_end_time,
   -- A prepared one gets its id when it is made
-  uuid_extract_timestamp(stopwatch.id) AT TIME ZONE 'UTC' AS prepared_at
+  uuid_extract_timestamp(stopwatch.id) AT TIME ZONE 'UTC' AS prepared_at,
+  -- Only a clock with a common start is anybody's own in a stopwatch of several (Stopwatch::hasCommonStart())
+  CASE
+    WHEN stopwatch.kind = :each THEN stopwatch.id
+    WHEN stopwatch.countdown_seconds > 0 THEN (SELECT person.stopwatch_id FROM stopwatch_person person WHERE person.own_stopwatch_id = stopwatch.id AND person.joined_at IS NOT NULL AND person.gone_at IS NULL)
+  END AS party_id,
+  CASE
+    WHEN stopwatch.countdown_seconds > 0 THEN (SELECT person.id FROM stopwatch_person person WHERE person.own_stopwatch_id = stopwatch.id AND person.joined_at IS NOT NULL AND person.gone_at IS NULL)
+  END AS party_person_id
 FROM
   stopwatch
   LEFT JOIN puzzle ON puzzle.id = stopwatch.puzzle_id
@@ -82,11 +91,14 @@ SQL;
          *     stopwatch_name: null|string,
          *     prepared_at: null|string,
          *     kind: string,
+         *     party_id: null|string,
+         *     party_person_id: null|string,
          * } $row
          */
         $row = $this->database
             ->executeQuery($query, [
                 'stopwatchId' => $stopwatchId,
+                'each' => StopwatchKind::Each->value,
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             ] + ($ofPlayerId !== null ? ['ofPlayerId' => $ofPlayerId] : []))
             ->fetchAssociative();
@@ -171,7 +183,7 @@ SQL;
              *     lap_count: int,
              *     stopwatch_name: null|string,
              *     prepared_at: null|string,
-         *     kind: string,
+             *     kind: string,
              * } $row
              */
 

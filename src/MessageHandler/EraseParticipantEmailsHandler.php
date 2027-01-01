@@ -99,6 +99,13 @@ readonly final class EraseParticipantEmailsHandler
             ['ids' => ArrayParameterType::STRING],
         );
 
+        // ... whose place in a pair or team was written down by its captain, and which account was picked with the name
+        $erased += (int) $this->database->executeStatement(
+            'DELETE FROM competition_team_place WHERE participant_id IN (SELECT id FROM competition_participant WHERE competition_id IN (:ids))',
+            ['ids' => $ended],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
         // ... and who was told of it, or said "This is not me"
         $erased += (int) $this->database->executeStatement(
             'DELETE FROM competition_registration_name_declined WHERE competition_id IN (:ids)',
@@ -181,6 +188,11 @@ SQL,
         );
         $answers += (int) $this->database->executeStatement(
             'DELETE FROM competition_team_registration WHERE team_id IS NULL AND captain_id IN (:ids)',
+            ['ids' => $participants],
+            ['ids' => ArrayParameterType::STRING],
+        );
+        $answers += (int) $this->database->executeStatement(
+            'DELETE FROM competition_team_place WHERE participant_id IN (:ids)',
             ['ids' => $participants],
             ['ids' => ArrayParameterType::STRING],
         );

@@ -24,7 +24,7 @@ installVirtualClock(clock);
 const mouse = 'pointerenter->desk-menu#enter pointerleave->desk-menu#leave';
 const menu = (id) => `<button type="button" id="word-${id}" aria-expanded="false" aria-controls="desk-${id}" data-desk-menu-target="word" data-action="${mouse} desk-menu#toggle">${id}</button>`
     + `<div class="desk-panel" id="desk-${id}" data-desk-menu-target="panel" data-action="${mouse} click->desk-menu#chosen"><a href="#1" id="${id}-1">1</a><a href="#2" id="${id}-2">2</a></div>`;
-const html = `<!doctype html><html><body><header data-controller="desk-menu">${menu('more')}${menu('me')}<a id="bell" href="#" data-bs-toggle="dropdown">bell</a></header><main><input id="field"></main></body></html>`;
+const html = `<!doctype html><html><body><header data-controller="desk-menu">${menu('more')}${menu('me')}<a id="bell" href="#" data-bs-toggle="dropdown">bell</a><div class="navbar"><div class="container" id="bar"></div></div></header><main><input id="field"></main></body></html>`;
 
 let window = null;
 let application = null;
@@ -34,7 +34,41 @@ let fits = 0;
 
 const $ = (id) => window.document.getElementById(id);
 
-async function freshPage({ moved = true } = {}) {
+// Two widths of a page with a layout, and an observer that tells like a browser's: after a change, before the page is drawn, and
+// again for what its own answer changed
+let widths = null;
+let observer = null;
+const observers = new Set();
+
+function layout() {
+    widths = { letters: 100, bar: 700 };
+    observer = null;
+    observers.clear();
+    window.Element.prototype.getBoundingClientRect = function () {
+        return { width: this.id === 'bar' ? widths.bar : this.hasAttribute('data-desk-letters') ? widths.letters : 0 };
+    };
+    window.ResizeObserver = class {
+        constructor(callback) { this.callback = callback; this.seen = new Map(); observer = this; observers.add(this); }
+        observe(element) { this.seen.set(element, null); }
+        disconnect() { this.seen.clear(); observers.delete(this); }
+    };
+}
+
+/** How often the observer was told until nothing changed any more */
+function draw() {
+    for (let rounds = 0; rounds < 10; rounds += 1) {
+        const changed = [...observer.seen].filter(([element, width]) => element.getBoundingClientRect().width !== width);
+        if (changed.length === 0) {
+            return rounds;
+        }
+        changed.forEach(([element]) => observer.seen.set(element, element.getBoundingClientRect().width));
+        observer.callback();
+    }
+
+    return 'never';
+}
+
+async function freshPage({ moved = true, drawn = false, online = false } = {}) {
     application?.stop();
     window?.close();
     clock.reset();
@@ -49,6 +83,10 @@ async function freshPage({ moved = true } = {}) {
     window.matchMedia = () => ({ matches: wide });
     window.Element.prototype.getClientRects = () => (wide ? [{}] : []);
     bell = { hide: () => $('bell').classList.remove('show') };
+    if (drawn) {
+        layout();
+    }
+    window.document.body.classList.toggle('links-as-before', online);
     window.bootstrap = { Dropdown: { getInstance: (toggle) => (toggle === $('bell') ? bell : null) } };
 
     const { Application } = await import('@hotwired/stimulus');
@@ -290,6 +328,58 @@ const scenarios = {
         window.dispatchEvent(new window.Event('resize'));
 
         return { connected, fits, wider, narrow: opened() };
+    },
+    async theLettersGrowOnAnOpenPage() {
+        await freshPage({ drawn: true });
+        const asked = async (change) => {
+            const before = fits;
+            change();
+            const rounds = draw();
+
+            return [fits - before, rounds];
+        };
+        const first = await asked(() => {});
+        const same = await asked(() => {});
+        const letters = await asked(() => { widths.letters = 130; });
+        // A step of the bar changes the bar itself: one answer, no second one
+        const fit = window.fitDeskBar;
+        window.fitDeskBar = () => { fit(); widths.bar -= 20; };
+        const room = await asked(() => { widths.bar = 600; });
+        window.fitDeskBar = fit;
+        const lessThanAPixel = await asked(() => { widths.letters += .3; });
+        const hidden = await asked(() => { widths = { letters: 0, bar: 0 }; });
+        const shownAgain = await asked(() => { widths = { letters: 130, bar: 580 }; });
+        wide = false;
+        const phone = await asked(() => { widths.letters = 200; });
+        const word = window.document.querySelector('[data-desk-letters]') !== null;
+        const header = window.document.querySelector('header');
+        header.remove();
+        await clock.advance(1);
+
+        return { first, same, letters, room, lessThanAPixel, hidden, shownAgain, phone, word, left: [observer.seen.size, header.querySelectorAll('[data-desk-letters]').length] };
+    },
+    async aKeptCopyComesBack() {
+        await freshPage({ drawn: true });
+        const rounds = [];
+        for (let round = 0; round < 3; round += 1) {
+            // Turbo copies the page while the controller is still connected, and shows the copy when somebody goes Back
+            const copy = window.document.body.cloneNode(true);
+            const inTheCopy = copy.querySelectorAll('[data-desk-letters]').length;
+            window.document.body.replaceWith(copy);
+            await clock.advance(1);
+            const words = window.document.querySelectorAll('[data-desk-letters]');
+            const before = fits;
+            widths.letters += 30;
+            draw();
+            rounds.push([inTheCopy, words.length, observers.size, observer.seen.has(words[0]), fits - before]);
+        }
+
+        return { rounds };
+    },
+    async anOnlineEventsPage() {
+        await freshPage({ drawn: true, online: true });
+
+        return { observer: observer !== null, word: window.document.querySelector('[data-desk-letters]') !== null, fits };
     },
 };
 

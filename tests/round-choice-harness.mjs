@@ -66,7 +66,7 @@ async function mount(rounds, { paidAhead = false, asksPaid = false, ends = false
     const row = (round) => `
         <label data-round-choice-target="row" data-place="${round.place ?? ''}">
             <input type="checkbox" data-round-choice-target="box" value="${round.name}" data-name="${round.name}" data-had="${round.had ?? false}"
-                   data-paid="${round.paid === true}" data-full="${round.full === true}"${round.start ? ` data-start="${round.start}"` : ''}${round.had ? ' checked' : ''}>
+                   data-paid="${round.paid === true}" data-full="${round.full === true}"${round.team ? ` data-team="${round.team}"` : ''}${round.start ? ` data-start="${round.start}"` : ''}${round.had ? ' checked' : ''}>
             <span data-round-note hidden></span>
         </label>`;
     const months = [...new Set(rounds.map((round) => round.month ?? 1))];
@@ -159,6 +159,16 @@ const scenarios = {
         tick('Evening 2');
 
         return { start, none, another: facts() };
+    },
+
+    // One person registers the whole pair or team: each says itself what it takes, also on a waitlist
+    async wholeTeams() {
+        await mount([{ name: 'Solo' }, { name: 'Night', full: true }, { name: 'Pairs', full: true, team: '1 pair on the waitlist' }, { name: 'Teams', team: '1 team with 4 places' }]);
+        tick('Pairs');
+        const waits = bar();
+        ['Solo', 'Night', 'Teams'].forEach(tick);
+
+        return { waits, all: bar() };
     },
 
     // The form of a registration without an account says it in a sentence

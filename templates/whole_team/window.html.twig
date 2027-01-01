@@ -1,0 +1,7 @@
+<turbo-frame id="modal-frame">
+    <div class="modal-header">
+        <h2 class="modal-title h5">{{ include('whole_team/_title.html.twig') }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+    <div class="modal-body">{{ include('whole_team/_form.html.twig', {in_window: true}) }}</div>
+</turbo-frame>

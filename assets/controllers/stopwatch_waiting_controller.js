@@ -2,48 +2,54 @@
 import { Controller } from '@hotwired/stimulus';
 import { visit } from '@hotwired/turbo';
 import { ScreenWakeLock } from '../online/wake_lock.js';
+import { beganAt, createPartyAsker } from '../stopwatch_party.js';
+import { readAnchor, saveAnchor } from '../stopwatch_sync.js';
+import { isLive } from './mercure_hub_controller.js';
 
 /**
- * The page of somebody else's stopwatch before it starts (templates/stopwatch_people/join.html.twig). It has no clock of its own:
- * when the server says that something changed (StopwatchNews over the player's live topic), the page is asked for again and shows
- * what this player may see. A phone that slept has missed the message, so who has joined asks again when the page is back in sight.
+ * The page of somebody else's stopwatch before it starts for them (templates/stopwatch_people/join.html.twig). Who has joined asks
+ * whether it started (assets/stopwatch_party.js) and goes to their own clock, which shows the same countdown as every other phone.
+ * Any other change, a puzzle or one more at the table, asks for the page again: it shows what this player may see.
  *
  * The screen stays on, as on the page of a running one: the phone lies on the table and must show the start.
  */
-
-// Shown again after a glance at another app: nothing to ask for
-const AWAY_MS = 5000;
-
 export default class extends Controller {
-    static targets = ['wakeLock', 'wakeLockCheckbox'];
+    static targets = ['wakeLock', 'wakeLockCheckbox', 'digits', 'says', 'signedOut', 'leave'];
 
-    static values = { id: String, joined: Boolean, url: String };
+    static values = { id: String, joined: Boolean, url: String, askUrl: String, runsFor: Number };
 
     connect() {
-        this.hiddenAt = null;
         this.wakeLock = new ScreenWakeLock({ onChange: () => this.showWakeLock() }).attach();
         this.wakeLockTarget.classList.toggle('d-none', !this.wakeLock.isSupported());
 
-        this.onMessage = (event) => {
-            const news = event.detail;
+        this.mark = null;
+        this.asker = createPartyAsker({
+            url: () => this.askUrlValue,
+            fetchFn: (url, options) => window.fetch(url, options),
+            now: () => Date.now(),
+            setTimer: (callback, ms) => window.setTimeout(callback, ms),
+            clearTimer: (timer) => window.clearTimeout(timer),
+            isLive,
+            isHidden: () => document.visibilityState === 'hidden',
+            random: Math.random,
+            onState: (state) => this.show(state),
+            // Whatever happened to it, the server says it in one sentence
+            onGone: () => this.open(this.idValue),
+            onSignedOut: (isSignedOut) => {
+                this.saysTarget.hidden = isSignedOut;
+                this.signedOutTarget.hidden = !isSignedOut;
+                this.leaveTarget.hidden = isSignedOut;
+            },
+        });
 
-            if (news?.type === 'stopwatch' && news.stopwatchId === this.idValue) {
-                this.askAgain(news.goesOnAs ?? this.idValue);
+        this.onMessage = (event) => {
+            if (event.detail?.type === 'stopwatch' && event.detail.stopwatchId === this.idValue) {
+                this.asker.askNow();
             }
         };
-        // The Android app keeps the page of a hidden tab "visible" and says itself that it is shown again
-        this.onShownAgain = () => {
-            if (this.joinedValue) {
-                this.askAgain(this.idValue);
-            }
-        };
-        this.onVisibility = () => {
-            if (document.visibilityState === 'hidden') {
-                this.hiddenAt = Date.now();
-            } else if (this.joinedValue && this.hiddenAt !== null && Date.now() - this.hiddenAt > AWAY_MS) {
-                this.askAgain(this.idValue);
-            }
-        };
+        this.onAsk = () => this.asker.askNow();
+        this.onOtherRhythm = () => this.asker.rhythmChanged();
+        this.onVisibility = () => (document.visibilityState === 'hidden' ? this.asker.rhythmChanged() : this.asker.askNow());
         // Safari grants the first lock only from a tap
         this.onTap = (event) => {
             if (this.wakeLock.wanted && this.wakeLock.state !== 'active' && !this.wakeLockTarget.contains(event.target)) {
@@ -51,24 +57,70 @@ export default class extends Controller {
             }
         };
 
-        document.addEventListener('mercure:message', this.onMessage);
-        document.addEventListener('visibilitychange', this.onVisibility);
-        document.addEventListener('msp:shown-again', this.onShownAgain);
+        // It runs already: what their own clock will show, which counts from the same start
+        if (this.hasRunsForValue) {
+            const startedAt = beganAt(this.element, this.runsForValue, Date.now());
+            this.ticking = window.setInterval(() => this.renderTime(Math.max(0, Date.now() - startedAt)), 250);
+        }
+
+        // Before "Join" there is nothing to miss
+        if (this.joinedValue) {
+            this.listen('addEventListener');
+            this.asker.start();
+        }
+
         this.element.addEventListener('click', this.onTap);
         this.wakeLock.request();
     }
 
     disconnect() {
-        document.removeEventListener('mercure:message', this.onMessage);
-        document.removeEventListener('visibilitychange', this.onVisibility);
-        document.removeEventListener('msp:shown-again', this.onShownAgain);
+        this.asker.stop();
+        window.clearInterval(this.ticking);
+        this.listen('removeEventListener');
         this.element.removeEventListener('click', this.onTap);
         this.wakeLock.release();
         this.wakeLock.detach();
     }
 
-    askAgain(stopwatchId) {
+    listen(how) {
+        document[how]('mercure:message', this.onMessage);
+        document[how]('mercure:open', this.onAsk);
+        document[how]('mercure:lost', this.onOtherRhythm);
+        document[how]('visibilitychange', this.onVisibility);
+        // The Android app keeps the page of a hidden tab "visible" and says itself that it is shown again
+        document[how]('msp:shown-again', this.onAsk);
+    }
+
+    show(state) {
+        if (state.ownStopwatchId !== null) {
+            // The start on this phone's clock, so its page goes on from it without the time the page needs to come
+            if (state.startsAtMs !== null && readAnchor(window.localStorage, state.ownStopwatchId) === null) {
+                saveAnchor(window.localStorage, state.ownStopwatchId, { status: 'running', laps: 1, totalMs: 0, lastStartAt: Math.round(state.startsAtMs - state.offsetMs) }, Date.now());
+            }
+
+            this.open(state.ownStopwatchId);
+        } else if (state.stopwatchId !== this.idValue || (this.mark !== null && state.mark !== this.mark)) {
+            this.open(state.stopwatchId);
+        }
+
+        this.mark = state.mark;
+    }
+
+    open(stopwatchId) {
+        this.asker.stop();
         visit(this.urlValue.replace('__STOPWATCH_ID__', stopwatchId), { action: 'replace' });
+    }
+
+    renderTime(ms) {
+        const seconds = Math.floor(ms / 1000);
+
+        [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].forEach((number, index) => {
+            const text = String(number).padStart(2, '0');
+
+            if (this.digitsTargets[index].textContent !== text) {
+                this.digitsTargets[index].textContent = text;
+            }
+        });
     }
 
     toggleWakeLock() {

@@ -1,7 +1,7 @@
-{# "Add" on a page that is older than what is there now #}
+{# A window opened from a page that is older than what is there now. title (translation key): what is not possible any more #}
 <turbo-frame id="modal-frame">
     <div class="modal-header">
-        <h2 class="modal-title h5">{{ 'registration_teammate.not_any_more'|trans }}</h2>
+        <h2 class="modal-title h5">{{ (title ?? 'registration_teammate.not_any_more')|trans }}</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
     </div>
     <div class="modal-body">{{ include('form/_end.html.twig', {main: 'registration_teammate.page_again'|trans, main_href: back_url, main_attributes: {'data-turbo-frame': '_top'}}, with_context: false) }}</div>

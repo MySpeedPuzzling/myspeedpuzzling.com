@@ -28,6 +28,8 @@ readonly final class ChangeGuestRegistration implements SerializedByLock
         public bool $mayEnd = false,
         // To the organiser's own questions that come with a round they add
         public RegistrationOwnAnswers $ownAnswers = new RegistrationOwnAnswers(),
+        // RegistrationAnswers::$teams of the rounds they add
+        public RegistrationOwnAnswers $teams = new RegistrationOwnAnswers(),
     ) {
     }
 

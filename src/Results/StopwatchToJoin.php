@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use DateTimeImmutable;
+
 /**
  * A stopwatch as somebody sees it who may join it, or has joined and waits for its start
  */
@@ -30,6 +32,8 @@ readonly final class StopwatchToJoin
         public null|string $personId,
         // Their own clock in it, once it has started and they have joined
         public null|string $ownStopwatchId,
+        // The common start, also while the phones still count down to it. null: it waits for it
+        public null|DateTimeImmutable $startsAt = null,
     ) {
     }
 }

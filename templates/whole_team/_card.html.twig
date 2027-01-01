@@ -1,0 +1,55 @@
+{#
+    Somebody's own pair or team in a round where one person registers the whole one: who is in it, who has taken their place, the
+    free places - on "Your registration" and the page of a personal link (docs/features/competitions-management/registration.md "One
+    person registers the whole pair or team"). Every change is a window of its own (WholeTeamWindow), whose answer puts this card in
+    the place of the old one.
+
+    - team: SpeedPuzzling\Web\Results\OwnWholeTeam; page: SpeedPuzzling\Web\Value\WholeTeamPage
+    - is_only_round (bool): "Cancel registration" of the page asks what becomes of it, the card does not say it twice
+#}
+{% import _self as own %}
+{% set round = team.round %}
+{% set route = {name: page.route, parameters: page.parameters|merge({roundId: team.roundId})} %}
+{% set is_captain = team.isLedByReader %}
+<section class="card mb-3 whole-team" id="whole-team-{{ team.roundId }}" aria-labelledby="whole-team-name-{{ team.roundId }}" data-whole-team="{{ team.isWaiting ? 'waiting' : (is_captain ? 'captain' : 'mate') }}">
+    <div class="card-body">
+        <div class="whole-team-head">
+            <h2 class="h5 mb-0" id="whole-team-name-{{ team.roundId }}">{{ team.name ?? ('whole_team.your.' ~ team.kind)|trans }}</h2>
+            {% if team.takesChanges and not team.isWaiting %}<a href="{{ own.url(route, 'team-name') }}" class="whole-team-edit" data-turbo-frame="modal-frame" aria-label="{{ ('whole_team.card.' ~ (team.name is null ? 'name_it' : 'change_name') ~ '.' ~ team.kind)|trans }}">{{ own_icon('edit', 'line', 'bi') }}{% if team.name is null %}<span>{{ ('whole_team.card.name_it.' ~ team.kind)|trans }}</span>{% endif %}</a>{% endif %}
+        </div>
+        <p class="small text-muted mb-2">{{ [round_name(round.name, round.generatedName), round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null]|filter(fact => fact)|join(' · ') }}</p>
+        {% if team.isWaiting %}<p class="small mb-2" data-whole-team-waits>{{ ('whole_team.card.waits.' ~ team.kind)|trans({'%count%': team.places}) }}</p>{% endif %}
+        <ul class="whole-team-people">
+            {% for person in team.people %}
+                <li data-whole-team-person="{{ person.state ?? 'named' }}">
+                    <span class="whole-team-who"><strong>{{ person.isReader ? 'whole_team.card.you'|trans : person.name }}</strong>
+                        {%- if person.state %}<span class="whole-team-state">{{ ('whole_team.state.' ~ (person.state == 'captain' ? 'captain_' ~ team.kind : person.state))|trans }}</span>{% endif -%}
+                    </span>
+                    {% if is_captain and person.isWrittenDown and team.isAhead %}<a href="{{ own.url(route, 'person', person.participantId) }}" class="btn btn-outline-primary" data-turbo-frame="modal-frame" aria-label="{{ 'whole_team.card.link_of'|trans({'%name%': person.name}) }}">{{ 'whole_team.card.send_link'|trans }}</a>{% endif %}
+                </li>
+            {% endfor %}
+            {% for number in team.freePlaces %}
+                <li data-whole-team-person="free">
+                    <span class="whole-team-who text-muted">{{ ('whole_team.card.free.' ~ team.kind)|trans({'%number%': number}) }}</span>
+                    {% if is_captain and team.takesChanges and not team.isWaiting %}<a href="{{ own.url(route, 'add') }}" class="btn btn-outline-primary" data-turbo-frame="modal-frame" aria-label="{{ ('registration_teammate.add_to.' ~ team.kind)|trans({'%number%': number}) }}">{{ 'registration_teammate.add'|trans }}</a>{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+        {% if team.captain is null %}
+            <p class="small text-muted mt-2 mb-0">{{ ('whole_team.card.organisers.' ~ team.kind)|trans }}</p>
+        {% elseif team.asksForPayment and not is_captain %}
+            <p class="small text-muted mt-2 mb-0" data-whole-team-pays>{{ ('whole_team.card.pays.' ~ team.kind)|trans({'%name%': team.captain.name}) }}</p>
+        {% endif %}
+        {% set hands_over = is_captain and team.isAhead and team.nextCaptains is not empty %}
+        {% set ends = team.isAhead and not team.isWaiting and not is_only_round %}
+        {% if (team.isWaiting and team.takesChanges) or hands_over or ends %}
+            <div class="whole-team-more">
+                {% if team.isWaiting and team.takesChanges %}<a href="{{ own.url(route, 'people') }}" class="link-button link-button--quiet" data-turbo-frame="modal-frame">{{ ('whole_team.card.change_people.' ~ team.kind)|trans }}</a>{% endif %}
+                {% if hands_over %}<a href="{{ own.url(route, 'hand-over') }}" class="link-button link-button--quiet" data-turbo-frame="modal-frame">{{ ('whole_team.card.hand_over.' ~ team.kind)|trans }}</a>{% endif %}
+                {% if ends %}<a href="{{ own.url(route, 'end') }}" class="link-button link-button--quiet" data-turbo-frame="modal-frame" data-whole-team-end>{{ ('whole_team.card.' ~ (is_captain ? 'cancel' : 'leave') ~ '.' ~ team.kind)|trans }}</a>{% endif %}
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+{% macro url(route, step, person) %}{{ path(route.name, route.parameters|merge({do: step})|merge(person ? {person: person} : {})) }}{% endmacro %}

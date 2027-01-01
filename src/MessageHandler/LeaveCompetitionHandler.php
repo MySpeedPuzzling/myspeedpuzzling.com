@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
+use SpeedPuzzling\Web\Exceptions\WholeTeamRefused;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
@@ -18,6 +20,8 @@ use SpeedPuzzling\Web\Services\OfficialResultsGuard;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Services\TeammateLeftNotifications;
+use SpeedPuzzling\Web\Services\WholeTeamNotifications;
+use SpeedPuzzling\Web\Services\WholeTeams;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\PartnerListingClosedReason;
@@ -41,6 +45,8 @@ readonly final class LeaveCompetitionHandler
         private RoundRegistrations $roundRegistrations,
         private GuestRegistrationAddress $guestRegistrationAddress,
         private TeammateLeftNotifications $teammateLeft,
+        private WholeTeams $wholeTeams,
+        private WholeTeamNotifications $wholeTeamNotifications,
     ) {
     }
 
@@ -79,8 +85,18 @@ readonly final class LeaveCompetitionHandler
                 continue;
             }
 
+            if ($participant->source === ParticipantSource::TeamRegistration && $this->givesTheirTeamPlacesUp($participant)) {
+                continue;
+            }
+
             // A row holding official results is the organiser's record - the player only lets go of it
             if ($participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
+                // Before anything else of theirs ends, or the teams would go on with somebody who is told nothing
+                foreach ($this->wholeTeams->nextCaptainsWithout($participant) as [$team, $next]) {
+                    $this->roundRegistrations->handTeamOver($team, $next);
+                    $this->wholeTeamNotifications->handedOver($team, $participant, $next);
+                }
+
                 $this->roundRegistrations->endPayments($participant);
                 $this->teammateLeft->leavesTheEvent($participant);
                 $participant->softDelete($this->clock->now());
@@ -114,6 +130,29 @@ readonly final class LeaveCompetitionHandler
             ?->close(PartnerListingClosedReason::NotGoing, $this->clock->now());
 
         return true;
+    }
+
+    /**
+     * They came to the event with a pair or team somebody else registered: each place is free again for that team, and with
+     * nothing else at the event they are not on its list any more
+     *
+     * @return bool false = something of theirs stays, the name is let go of like any other of the organisers' list
+     */
+    private function givesTheirTeamPlacesUp(CompetitionParticipant $participant): bool
+    {
+        // What they registered for themselves on it goes first, or it would keep them on the list
+        $this->roundRegistrations->releaseOwnChoices($participant, withPayments: false);
+
+        try {
+            $entries = $this->wholeTeams->placesGivenTo($participant);
+        } catch (WholeTeamRefused) {
+            return false;
+        }
+
+        $this->teammateLeft->leaves($participant, $entries);
+        $this->roundRegistrations->giveTeamPlacesUp($participant, $entries, $this->clock->now());
+
+        return $participant->isDeleted();
     }
 
     /**

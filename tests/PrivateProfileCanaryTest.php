@@ -5623,4 +5623,37 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $this->restoreFeatureFlagEnv();
         }
     }
+
+    /**
+     * Everybody at their own pace (docs/features/stopwatch.md "Own pace"): beside her at the table she is another puzzler, with the time
+     * her clock stands at. The friend reads her name
+     */
+    public function testAmongTheOthersAtTheirPaceSheIsAnotherPuzzler(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $code = self::getContainer()->get(Connection::class)->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+            self::assertIsString($code);
+
+            foreach ([...self::STRANGERS, 'friend' => self::FRIEND] as $who => $viewer) {
+                $owner = $viewer === PlayerFixture::PLAYER_ADMIN ? PlayerFixture::PLAYER_WITH_STRIPE : PlayerFixture::PLAYER_ADMIN;
+                $id = $this->stopwatchForEach($owner, [self::OWNER, $viewer]);
+                TestingLogin::asPlayer($browser, $viewer);
+                $html = $this->othersOnTheirPace($browser, $id);
+
+                self::assertSame($who === 'friend', str_contains($html, self::OWNER_NAME), (string) $who);
+                self::assertSame($who !== 'friend', str_contains($html, 'another puzzler'), (string) $who);
+
+                if ($who !== 'friend') {
+                    self::assertStringNotContainsString(self::OWNER, $html, $who);
+                    self::assertStringNotContainsString(strtoupper($code), $html, $who);
+                }
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
 }

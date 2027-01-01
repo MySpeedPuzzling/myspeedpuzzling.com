@@ -50,6 +50,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetYearRecapState.php' => 'Puzzled\'s staleness (RecapFreshness): any result the player added after the recap was computed, suspicious or not, makes it recompute - the recap\'s facts leave suspicious results out; no figure is shown.',
         'Query/GetBotTrustEligibility.php' => 'Bot-blocker trust eligibility: any result the account logged, suspicious or not, shows a person using the site - no figure is shown.',
         'Query/GetEventWizardStructureLock.php' => 'The creation wizard\'s Structure step: whether any result is linked to one of the event\'s rounds at all (then it is read-only) - every result counts, nothing is shown.',
+        'Query/GetResultSavedFromStopwatch.php' => 'The link to the player\'s own result on the page of their saved stopwatch: only its id, for them alone, and a time that waits for verification has its page too - no time is read.',
         'Query/GetResultEventName.php' => 'The names of one result\'s event and round, for its own player\'s picture - reads no time.',
         'Query/GetResultsImportStoredTabs.php' => 'The results import page compares the organizer\'s imported results with their sheet - each one, whatever it is flagged; nothing is ranked or counted.',
         'Query/GetSandboxSimulationData.php' => 'The sandbox simulation counts a made-up player\'s own solves of a puzzle (attempt number, first try) - every one counts, like the add-time handler\'s own first-try rule.',

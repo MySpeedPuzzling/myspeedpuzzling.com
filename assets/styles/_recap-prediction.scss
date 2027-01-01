@@ -291,7 +291,8 @@ $prediction-dot: #8fe5c0 !default; // the light centre in its green ring
     }
 
     .range-bar {
-        --box: 36px;
+        --box: calc(22px + 14 * var(--px) * var(--letters, 1));
+        --track: calc(20px + 12 * var(--px) * var(--letters, 1));
         margin: .125rem 0 0;
 
         &__label {

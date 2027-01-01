@@ -28,7 +28,8 @@ that would otherwise be forgotten. Newest section on top.
 ## One person registers the whole team, the organiser's side (`docs/features/competitions-management/registration.md`, 2027-01-01)
 
 - [ ] The question about a waiting team names its people with "and" before the last one, by the language ("with Mia Frost and Noa Birch")
-- [ ] The buttons of the sheet's questions keep a person's name on one line (German at 320 px)
+- [ ] After 28 February 2027: on a phone, in the form without an account, the organiser's own questions lie 5 px over the line under the
+  rounds (`templates/guest_registration/form.html.twig`). The card of a pair or team has its room already (`.gr-team`)
 - [ ] Check-in: is "Show QR" still needed once somebody is here? In German at 320 px it breaks beside "Undo"
 - [ ] Check-in with large letters: the round's name is cut in its field; in a round without the setting a name breaks beside "Undo"
 

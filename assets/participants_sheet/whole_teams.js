@@ -196,6 +196,9 @@ function sentences(model, touched, t, label) {
     }
 }
 
+// A name on a button stays on one line, unless it is as long as the button
+const together = (name) => (name.length > 20 ? name : name.replaceAll(' ', '\u00a0'));
+
 /**
  * The question about the one thing an action touches, or about several at once - null when there is nothing to ask.
  *
@@ -227,7 +230,7 @@ export function wholeTeamQuestion(model, touched, { t, label }) {
             ].filter(Boolean),
             answers: [
                 { answer: 'team', words: t(`whole_waits_give_${kind}`, { places }), look: 'btn-primary' },
-                { answer: 'person', words: t('whole_waits_only', { name }), look: 'btn-outline-secondary', note: t(others === '' ? `whole_waits_only_alone_${kind}` : `whole_waits_only_text_${kind}`, { name, others }) },
+                { answer: 'person', words: t('whole_waits_only', { name: together(name) }), look: 'btn-outline-secondary', note: t(others === '' ? `whole_waits_only_alone_${kind}` : `whole_waits_only_text_${kind}`, { name, others }) },
             ],
             touched,
         };
@@ -241,7 +244,7 @@ export function wholeTeamQuestion(model, touched, { t, label }) {
         return {
             title,
             text: [sentences(model, first, t, label).filter(Boolean).join(' ')],
-            answers: [{ answer: 'yes', words: first.kind === 'dissolved' || first.people > 1 ? t('whole_end_yes') : t(first.removed ? 'whole_remove_yes' : 'whole_take_out_yes', { name: first.person.name }), look: 'btn-delete' }],
+            answers: [{ answer: 'yes', words: first.kind === 'dissolved' || first.people > 1 ? t('whole_end_yes') : t(first.removed ? 'whole_remove_yes' : 'whole_take_out_yes', { name: together(first.person.name) }), look: 'btn-delete' }],
             touched,
         };
     }

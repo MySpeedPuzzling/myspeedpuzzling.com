@@ -358,7 +358,7 @@ final class WholeTeamOrganiserControllerTest extends WebTestCase
         ], $asked['waits']['text']);
         self::assertSame([
             ['team', 'Give the whole team its places', null],
-            ['person', 'Only ' . $lateName, sprintf('Only %1$s: the others are not put on the list, and the team stops waiting. Take %1$s out of the round again and it waits as before.', $lateName)],
+            ['person', 'Only ' . str_replace(' ', "\u{a0}", $lateName), sprintf('Only %1$s: the others are not put on the list, and the team stops waiting. Take %1$s out of the round again and it waits as before.', $lateName)],
         ], $asked['waits']['answers']);
         self::assertSame(['End the registration of Night Owls?', [sprintf('The team has paid. The payment stays noted for %s, for another round.', $names)]], [$asked['dissolved']['title'] ?? null, $asked['dissolved']['text'] ?? null]);
         self::assertSame([sprintf('Nobody is left in Night Owls, so the team ends and its places are free. The team has paid. The payment stays noted for %s, for another round.', $names)], $asked['everybody']['text'] ?? null);

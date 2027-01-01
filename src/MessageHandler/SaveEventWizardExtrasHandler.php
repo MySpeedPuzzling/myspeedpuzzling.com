@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
-use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\Exceptions\CompetitionDisplayLimitReached;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\EventWizardExtraRefused;
@@ -14,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
 use SpeedPuzzling\Web\Exceptions\TableLabelsRefused;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\Message\SaveEventWizardExtras;
 use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;

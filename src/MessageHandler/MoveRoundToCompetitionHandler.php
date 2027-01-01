@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
-use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
@@ -31,6 +30,7 @@ use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\Restructuring\EventUrlRedirects;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use SpeedPuzzling\Web\Value\EventUrlPath;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\RoundNotMovableReason;

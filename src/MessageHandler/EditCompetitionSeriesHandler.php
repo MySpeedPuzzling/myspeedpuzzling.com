@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
-use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
-use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use League\Flysystem\Filesystem;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionSlugTaken;
@@ -14,10 +12,12 @@ use SpeedPuzzling\Web\Exceptions\InvalidCompetitionSlug;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
 use SpeedPuzzling\Web\Message\EditCompetitionSeries;
 use SpeedPuzzling\Web\Query\GetRoundsUsingOnlineTiming;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]

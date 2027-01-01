@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\EventWizard;
 
-use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
@@ -15,6 +14,7 @@ use SpeedPuzzling\Web\Exceptions\EventWizardExtraRefused;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionStanding;
 use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
 use SpeedPuzzling\Web\Exceptions\InvalidTableLabels;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\FormData\EventWizardExtrasFormData;
 use SpeedPuzzling\Web\FormType\EventWizardExtrasFormType;
 use SpeedPuzzling\Web\Message\AddCompetitionDisplay;

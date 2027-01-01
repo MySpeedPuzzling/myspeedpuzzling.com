@@ -6,9 +6,9 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
+use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\FormData\CompetitionRegistrationFormData;
 use SpeedPuzzling\Web\FormData\RoundPlacesFormData;
-use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
 use SpeedPuzzling\Web\FormType\CompetitionRegistrationFormType;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;

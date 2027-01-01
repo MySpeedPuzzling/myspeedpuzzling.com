@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Exceptions\WholeTeamsRegistered;
-use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionSeries;
@@ -29,6 +28,7 @@ use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\Drafts\UnpublishBlockers;
 use SpeedPuzzling\Web\Services\EventWizard\WaitingEventLinksApplier;
 use SpeedPuzzling\Web\Services\Restructuring\EventUrlRedirects;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use SpeedPuzzling\Web\Value\FollowTarget;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;

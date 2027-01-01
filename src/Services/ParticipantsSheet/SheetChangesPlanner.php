@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\ParticipantsSheet;
 
-use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use SpeedPuzzling\Web\Query\GetTeamWishes;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -18,6 +17,7 @@ use SpeedPuzzling\Web\Services\ParticipantLinking\RoundsGoingAlong;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\Plan\SheetPlan;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\Plan\SheetPlanRun;
 use SpeedPuzzling\Web\Services\RegistrationAnswersForOrganisers;
+use SpeedPuzzling\Web\Services\WholeTeamRounds;
 use SpeedPuzzling\Web\Value\LinkRequestStatus;
 use SpeedPuzzling\Web\Value\SheetChange;
 use SpeedPuzzling\Web\Value\SheetChangeGroup;

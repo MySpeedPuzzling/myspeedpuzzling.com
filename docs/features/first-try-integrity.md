@@ -101,6 +101,10 @@ Without a signed-in viewer (kernel tests, cron) nobody is hidden and everybody c
     solve from a day before all of them is pointed out. One POST per puzzle → `ResolveFirstTryConflict` (re-reads the
     player's marked results; anything else is refused with `FirstTryConflictChanged` → "This has changed in the
     meantime").
+    **"Were they different puzzles from one box?"** (folded, 2027-01-01): both may be right when a box holds two puzzles and is
+    stored as one. One button per result the player saved opens its edit with the list of puzzles open; after the save they are
+    back here (`EditTimeReturnContext::FirstTry`). The whole way: `docs/features/multi-box/README.md`, "A result on the wrong
+    puzzle of the box".
   - **First try logged after an earlier solve** (collapsed, never drives the banner): the player's first tries with
     an earlier solve of **their own** - a teammate's history is theirs to review. "Remove first try"
     (`UnmarkFirstAttempt`) or "It's fine, hide this" (`DismissFirstTryReview` → `first_try_review_dismissal`, the only

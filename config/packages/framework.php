@@ -43,6 +43,23 @@ use SpeedPuzzling\Web\Exceptions\PuzzleIsStillSecret;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzlesNotAttachable;
 use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
+use SpeedPuzzling\Web\Exceptions\ActingPlayerNotOnOrganizationTeam;
+use SpeedPuzzling\Web\Exceptions\CannotUnpublish;
+use SpeedPuzzling\Web\Exceptions\InvalidManufacturerMerge;
+use SpeedPuzzling\Web\Exceptions\InvalidProposedPuzzleImage;
+use SpeedPuzzling\Web\Exceptions\InvalidPuzzleTagKey;
+use SpeedPuzzling\Web\Exceptions\ManufacturerAlreadyApproved;
+use SpeedPuzzling\Web\Exceptions\ManufacturerInUse;
+use SpeedPuzzling\Web\Exceptions\ManufacturerNameTaken;
+use SpeedPuzzling\Web\Exceptions\OrganizationNotApprovable;
+use SpeedPuzzling\Web\Exceptions\OrganizationNotEmpty;
+use SpeedPuzzling\Web\Exceptions\PlayerHasNoEmailAddress;
+use SpeedPuzzling\Web\Exceptions\PuzzleImageAlreadyProposed;
+use SpeedPuzzling\Web\Exceptions\RoundMovedMeanwhile;
+use SpeedPuzzling\Web\Exceptions\RoundNotMovable;
+use SpeedPuzzling\Web\Exceptions\SeriesAlreadyInOrganization;
+use SpeedPuzzling\Web\Exceptions\SolvingTimeAlreadyMarkedSuspicious;
+use SpeedPuzzling\Web\Exceptions\SolvingTimeNotSuspicious;
 use SpeedPuzzling\Web\Services\Session\PostgresSessionHandler;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotAcceptableHttpException;
@@ -173,6 +190,31 @@ return App::config([
             // API v1 refusing firstAttempt=true when somebody of the result already holds a first try - answered 422
             // with the reason, nothing saved (docs/features/first-try-integrity.md, WEB-FC)
             FirstTryConflict::class => ['log_level' => 'info'],
+            // An event or series with participants, results or solving times asked back to draft - answered 409 naming what
+            // is in the way, nothing changed (docs/features/organizations/README.md "Drafts"; the web pages catch it
+            // themselves, WEB-KV)
+            CannotUnpublish::class => ['log_level' => 'info'],
+            // The internal API's other refusals of events, rounds and organizations - answered 409 / 422 with the reason, nothing
+            // applied. Here is only what no web page lets through: there it would mean a button that should not be there
+            RoundNotMovable::class => ['log_level' => 'info'],
+            RoundMovedMeanwhile::class => ['log_level' => 'info'],
+            OrganizationNotApprovable::class => ['log_level' => 'info'],
+            OrganizationNotEmpty::class => ['log_level' => 'info'],
+            SeriesAlreadyInOrganization::class => ['log_level' => 'info'],
+            ActingPlayerNotOnOrganizationTeam::class => ['log_level' => 'info'],
+            // Its refusals of a brand's approval, deletion or merge, of a mark on a time that is there (or gone) already and
+            // of blocking an address nobody has - 409 / 422, nothing applied
+            ManufacturerAlreadyApproved::class => ['log_level' => 'info'],
+            ManufacturerInUse::class => ['log_level' => 'info'],
+            ManufacturerNameTaken::class => ['log_level' => 'info'],
+            InvalidManufacturerMerge::class => ['log_level' => 'info'],
+            SolvingTimeAlreadyMarkedSuspicious::class => ['log_level' => 'info'],
+            SolvingTimeNotSuspicious::class => ['log_level' => 'info'],
+            PlayerHasNoEmailAddress::class => ['log_level' => 'info'],
+            // The image pipeline proposing a picture twice, an unusable picture or an impossible tag - 409 / 422, nothing filed
+            PuzzleImageAlreadyProposed::class => ['log_level' => 'info'],
+            InvalidProposedPuzzleImage::class => ['log_level' => 'info'],
+            InvalidPuzzleTagKey::class => ['log_level' => 'info'],
             // A purchase page asked for by a native app - answered 404 on purpose (docs/features/mobile-apps/README.md D5)
             NotAvailableInNativeApp::class => ['log_level' => 'info'],
         ],

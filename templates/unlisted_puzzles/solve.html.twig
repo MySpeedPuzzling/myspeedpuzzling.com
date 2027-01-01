@@ -1,0 +1,82 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Add a solve" on one unlisted puzzle of the reader, and "Edit" of one they typed (docs/features/data-import/unlisted-puzzles.md
+    "A solve by hand"). Owner only. A new one keeps its words on the device, a saved one asks before it is left.
+#}
+
+{% set hide_comparison_launcher = true %}
+{% set heading = (result_id ? 'unlisted_puzzles.solve.edit_title' : 'add_solving')|trans %}
+{% set keep = {'data-controller': 'kept-words', 'data-kept-words-player-value': logged_user.profile.playerId} %}
+{% set refused = app.request.isMethod('POST') %}
+
+{% block title %}{{ heading }} - {{ puzzle.name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 624px;" data-testid="unlisted-solve-page">
+    {{ include('_page_crumbs.html.twig', {levels: (puzzle.hasImports ? [{name: 'data_import.home.title'|trans, url: path('data_imports')}] : [])|merge([
+        {name: 'unlisted_puzzles.title'|trans, url: path('unlisted_puzzles')},
+        {name: puzzle.name, url: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id})},
+    ])}) }}
+    {{ include('_page_head.html.twig', {title: heading, facts: [puzzle.name]}, with_context = false) }}
+    {{ include('_status_line.html.twig', {icon: 'hidden', text: 'unlisted_puzzles.solve.only_you'|trans, testid: 'unlisted-solve-only-you'}, with_context = false) }}
+
+    {% form_theme form 'form/fields.html.twig' %}
+    {% import '_leave_question.html.twig' as leave_question %}
+    <div{% if result_id %} {{ leave_question.guard(true) }}{% endif %}>
+    {% if result_id %}{{ leave_question.window() }}{% endif %}
+    {{ form_start(form, {
+        action: result_id ? path('unlisted_puzzle_edit_solve', {unlistedPuzzleId: puzzle.id, resultId: result_id}) : path('unlisted_puzzle_add_solve', {unlistedPuzzleId: puzzle.id}),
+        attr: {'data-testid': 'unlisted-solve-form'}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {}),
+    }) }}
+        {% if not result_id %}<input type="hidden" name="solve_id" value="{{ new_id }}">{% endif %}
+        {{ form_errors(form) }}
+        {{ include('form/_fill_in.html.twig') }}
+
+        <div class="field-group">
+            {% set time_id = form.vars.id ~ '_time_help' %}
+            <fieldset class="field">
+                {{ include('form/_label.html.twig', {tag: 'legend', words: 'time'|trans}, with_context = false) }}
+                {# One mistake is the mistake of all three boxes #}
+                {% set time_error = [form.timeHours, form.timeMinutes, form.timeSeconds]|filter(field => field.vars.errors|length > 0)|first %}
+                {% set time_wrong = time_error ? {class: 'form-control text-center time-input is-invalid', 'aria-invalid': 'true', 'aria-describedby': time_error.vars.id ~ '_error1'} : {'aria-describedby': time_id} %}
+                <div class="d-flex align-items-center gap-1" style="max-width: 24rem;">
+                    {% for part in [
+                        {field: form.timeHours, unit: 'forms.hours_short', name: 'forms.hours'},
+                        {field: form.timeMinutes, unit: 'forms.minutes_short', name: 'forms.minutes'},
+                        {field: form.timeSeconds, unit: 'forms.seconds_short', name: 'forms.seconds'},
+                    ] %}
+                        {% if not loop.first %}<span class="fs-4 text-muted pb-3">:</span>{% endif %}
+                        <div class="flex-grow-1">
+                            {{ form_widget(part.field, {attr: part.field.vars.attr|merge({'aria-label': part.name|trans})|merge(time_wrong)}) }}
+                            <div class="text-center text-muted small">{{ part.unit|trans }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+                {{ form_errors(form.timeHours) }}
+                {{ form_errors(form.timeMinutes) }}
+                {{ form_errors(form.timeSeconds) }}
+                {% if not time_error %}{{ include('form/_help.html.twig', {words: 'unlisted_puzzles.solve.time_help'|trans, id: time_id}, with_context = false) }}{% endif %}
+            </fieldset>
+
+            <div class="field">
+                {% set date_wrong = form.finishedAt.vars.errors|length > 0 %}
+                {{ form_label(form.finishedAt) }}
+                <div class="position-relative" style="max-width: 24rem;">
+                    {{ form_widget(form.finishedAt, {attr: {class: 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}|merge(result_id or refused ? {} : {'data-starts-today': form.finishedAt.vars.value})|merge(date_wrong ? {'aria-invalid': 'true', 'aria-describedby': form.finishedAt.vars.id ~ '_error1'} : {'aria-describedby': form.finishedAt.vars.id ~ '_help'})}) }}
+                    {{ own_icon('cal', 'line', 'bi position-absolute top-50 end-0 translate-middle-y me-3 pe-none') }}
+                </div>
+                {{ date_wrong ? form_errors(form.finishedAt) : form_help(form.finishedAt) }}
+            </div>
+
+            {{ form_row(form.people, {attr: form.people.vars.attr|merge(result_id ? {} : keep|merge({'data-kept-words-place-value': 'unlisted-solve-' ~ puzzle.id ~ '-people'})|merge(refused ? {'data-kept-words-refused-at-value': 'unlisted-solve-' ~ puzzle.id ~ '-people'} : {}))}) }}
+            {{ form_row(form.firstAttempt, {label_attr: {class: 'checkbox-switch'}, result_pill: 'first_try'}) }}
+            {{ form_row(form.comment, {attr: form.comment.vars.attr|merge(result_id ? {} : keep|merge({'data-kept-words-place-value': 'unlisted-solve-' ~ puzzle.id ~ '-comment'})|merge(refused ? {'data-kept-words-refused-at-value': 'unlisted-solve-' ~ puzzle.id ~ '-comment'} : {}))}) }}
+        </div>
+
+        {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: {href: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id})}, form: form}, with_context = false) }}
+    {{ form_end(form) }}
+    </div>
+</div>
+{% endblock %}

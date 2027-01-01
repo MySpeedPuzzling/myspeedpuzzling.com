@@ -10,6 +10,8 @@ use SpeedPuzzling\Web\Entity\DataImportSheet;
 use SpeedPuzzling\Web\Entity\Manufacturer;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Tests\MessageHandler\DataImport\UnlistedScenario;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedSolve;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedSolveOutcome;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -25,10 +27,23 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * stands for the whole file (DataImport::$standingAnswers) counts for an "Add" of that import only - a pairing asks
  * (testAStandingAnswerCountsForAnAddAndAPairingAsksAgain). What "a question is asked once" means for both: the two
  * group questions are looked at together by the same code, and the first is the reason either path says.
+ *
+ * A third way since 2027: the player types the solve by hand on their unlisted puzzle - no file, no row - and matches the
+ * puzzle later. The same cases go through it (NOT_SAID_BY_HAND names those a hand can not say, with the reason).
  */
 final class ImportResultQuestionsParityTest extends KernelTestCase
 {
     use UnlistedScenario;
+
+    /** Cases that exist only in a file's rows; every other case is typed by hand as well and must come to the same thing */
+    private const array NOT_SAID_BY_HAND = [
+        'a result known to its month' => 'The form takes a day or no date.',
+        'a month the profile has a day of, the same time' => 'The form takes a day or no date.',
+        'a month and its day in one file are one result' => 'The form takes a day or no date.',
+        'a pair that names nobody' => 'Pair and team come from the names.',
+        'the file says it is on MySpeedPuzzling' => 'Only a file says that; without it there is nothing to ask.',
+        'two equal rows the player says are two' => 'A second equal solve is refused when it is saved.',
+    ];
 
     /**
      * @return iterable<string, array{list<array{string, null|int, array<string, mixed>}>, list<array{string, int, bool}>, list<string>}>
@@ -118,6 +133,46 @@ final class ImportResultQuestionsParityTest extends KernelTestCase
         // "These are two", told to the duplicate job by both
         self::assertSame($this->savedAnyway($adder), $this->savedAnyway($pairer));
         self::assertSame(count(array_filter($rows, static fn (array $row): bool => ($row[2]['separate'] ?? false) === true)), $this->savedAnyway($pairer));
+
+        // --- The same solves typed by hand on a puzzle kept by hand, matched afterwards ---
+        foreach (self::provideCases() as $name => $case) {
+            if ($case === [$rows, $typedBefore, $expected] && array_key_exists($name, self::NOT_SAID_BY_HAND)) {
+                return;
+            }
+        }
+
+        $puzzleOfHand = $this->seedCataloguePuzzle('Zq Parity Typed By Hand', 1000, $this->pairingEntityManager()->find(Manufacturer::class, $brand->id->toString()));
+        $typist = $this->seedPairingPlayer('parity-hand');
+        $this->typed($typist, $puzzleOfHand, $typedBefore);
+        $kept = $this->keepByHand($typist, 'Zq Parity My Typed Copy');
+        $answersByHand = [];
+
+        foreach ($rows as $position => [$day, $seconds, $more]) {
+            /** @var list<string> $people */
+            $people = $more['people'] ?? [];
+            $comment = is_string($more['comment'] ?? null) ? $more['comment'] : null;
+
+            if ($this->typeSolve($typist, $kept, new UnlistedSolve($seconds, $day, $people, ($more['firstTry'] ?? false) === true, $comment)) === UnlistedSolveOutcome::AlreadyThere) {
+                $answersByHand[$position] = 'already';
+            }
+        }
+
+        $this->pairUnlisted($typist, $kept, $puzzleOfHand);
+
+        foreach ($this->unlistedResults($kept) as $result) {
+            self::assertNull($result['import_row_id']);
+            $position = array_key_first(array_diff_key($rows, $answersByHand));
+            self::assertNotNull($position);
+            $answersByHand[$position] = match (true) {
+                $result['converted'] === true => $result['converted_created'] === true ? 'made' : 'already',
+                default => 'refused:' . (is_string($result['kept_reason']) ? $result['kept_reason'] : 'nothing'),
+            };
+        }
+
+        ksort($answersByHand);
+        self::assertSame($expected, array_values($answersByHand), 'The same solves typed by hand and matched later');
+        self::assertSame($this->publicResults($adder, $puzzleOfAdd), $this->publicResults($typist, $puzzleOfHand));
+        self::assertSame($this->savedAnyway($adder), $this->savedAnyway($typist));
     }
 
     public function testAStandingAnswerCountsForAnAddAndAPairingAsksAgain(): void

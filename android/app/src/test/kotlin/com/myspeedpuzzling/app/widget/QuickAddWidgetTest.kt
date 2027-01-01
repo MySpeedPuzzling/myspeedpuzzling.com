@@ -50,4 +50,15 @@ class QuickAddWidgetTest {
         assertEquals(13, QuickAddLayout.labelSize("Stopwatch", 99.dp, max = 13, fontScale = 1f))
         assertEquals(12, QuickAddLayout.labelSize("Stopwatch", 99.dp, max = 13, fontScale = 1.5f))
     }
+
+    /** 1×1 on a Pixel leaves about 58 dp: "Add a solve" stands there at the usual letters and was cut at 130 % */
+    @Test
+    fun aWidgetOfOneActionSaysTheShortWordUnderLargeLetters() {
+        assertTrue(QuickAddLayout.showsFull("Add a solve", 58.dp, fontScale = 1f))
+        assertTrue(QuickAddLayout.showsFull("Add a solve", 58.dp, fontScale = 1.15f))
+        assertFalse(QuickAddLayout.showsFull("Add a solve", 58.dp, fontScale = 1.3f))
+        assertFalse(QuickAddLayout.showsFull("Add a solve", 86.dp, fontScale = 2f))
+        assertTrue(QuickAddLayout.showsFull("Add a solve", 86.dp, fontScale = 1.3f))
+        assertTrue(QuickAddLayout.labelFits("Add", 58.dp, fontScale = 2f))
+    }
 }

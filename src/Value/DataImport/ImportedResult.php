@@ -14,7 +14,8 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 
 /**
- * One result a row of a player's spreadsheet says, ready for ImportedResultWriter
+ * One result a row of a player's spreadsheet says - or one they typed by hand on a puzzle only they see, which has no
+ * row - ready for ImportedResultWriter
  * (docs/features/data-import/writer.md). The puzzle is a catalogue puzzle - unlisted puzzles never get here. The
  * day is exact, or the first day of the month or year the file knows (docs/features/data-import/date-precision.md).
  */
@@ -32,6 +33,7 @@ readonly final class ImportedResult
     public const int MAX_SECONDS = 3_599_999;
 
     /**
+     * @param null|string $importRowId null: typed by hand on an unlisted puzzle that was matched
      * @param string $solvedDay Y-m-d, the day the puzzle was solved - as the file says it; for a result known to its
      *     month or year only, the first day of that period (the anchor)
      * @param DatePrecision $precision how exactly the file knows the solve day
@@ -44,7 +46,7 @@ readonly final class ImportedResult
      * @param int $position where the row stands among the rows of its sheet (its row number) - only the order counts
      */
     public function __construct(
-        public string $importRowId,
+        public null|string $importRowId,
         public string $sourceKey,
         public string $playerId,
         public string $puzzleId,

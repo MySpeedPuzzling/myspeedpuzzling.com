@@ -11,6 +11,11 @@
 
 // Reading one byte takes no time; a device that needs longer (a photo still coming from the cloud) is not judged
 export const PROBE_TIMEOUT_MS = 1500;
+// The whole photo (photoInMemory): time enough for one that still comes from the cloud, after it the photo goes as picked
+export const READ_TIMEOUT_MS = 15000;
+// What the page holds in memory at once - a few photos the browser could not shrink, not a phone's whole memory
+export const MEMORY_BUDGET_BYTES = 120_000_000;
+const CHECK_PART_BYTES = 1024 * 1024;
 // A save that dies this fast, online, never left the browser - the connection had no time to be slow
 export const FAST_FAILURE_MS = 1000;
 // ...and one that took this long was the connection
@@ -94,6 +99,141 @@ export async function probePhoto(file, timeoutMs = PROBE_TIMEOUT_MS) {
             clearTimeout(timer);
         }
     }
+}
+
+// The picked file → its one read: the pick and a Save right after it get the same copy
+const reads = new WeakMap();
+// Copies, and photos the browser drew itself (shrunk, cropped, turned): no file of the device behind them
+const inMemory = new WeakSet();
+let queue = Promise.resolve();
+let bytesHeld = 0;
+const released = typeof FinalizationRegistry === 'function' ? new FinalizationRegistry((bytes) => { bytesHeld -= bytes; }) : null;
+
+/** A photo the browser made itself: it needs no read, and keeps what photo_metadata.js remembers about it */
+export function rememberInMemory(file) {
+    try {
+        inMemory.add(file);
+    } catch (error) {
+        // It is read once more then
+    }
+
+    return file;
+}
+
+export function isInMemory(file) {
+    return inMemory.has(file);
+}
+
+/**
+ * A photo that is sent as it was picked is only a reference to a file of the phone: the browser reads it while it sends
+ * it, minutes later, and when the file changed meanwhile or cannot be read to its end, the request dies with "Failed to
+ * fetch" - again at every try. So the whole photo is read once, when it is picked, and the copy is sent
+ * (docs/features/photo-uploads/README.md "A photo the phone cannot read").
+ *
+ * - read → `file` is the copy: the same name, type and date
+ * - 0 bytes, or the read fails → `unreadable`, the player is told at once
+ * - no answer in time, not enough memory, an old browser, the check itself misbehaves → `file` is the picked one: it
+ *   goes as it always did
+ *
+ * One photo after another over the whole page, and a file is read once however often it is asked for.
+ *
+ * @param {File} file
+ * @returns {Promise<{file: File, unreadable: null|'empty'|'unreadable', error: null|string}>} never rejects
+ */
+export function photoInMemory(file, timeoutMs = READ_TIMEOUT_MS) {
+    const asPicked = { file, unreadable: null, error: null };
+
+    try {
+        if (!file || inMemory.has(file)) {
+            return Promise.resolve(asPicked);
+        }
+
+        let reading = reads.get(file);
+
+        if (reading === undefined) {
+            reading = queue.then(() => readWhole(file, timeoutMs)).catch(() => asPicked);
+            reads.set(file, reading);
+            // Without the answer: the queue must not hold the last photo
+            queue = reading.then(() => {});
+        }
+
+        return reading;
+    } catch (error) {
+        return Promise.resolve(asPicked);
+    }
+}
+
+async function readWhole(file, timeoutMs) {
+    const asPicked = { file, unreadable: null, error: null };
+    const probe = await probePhoto(file);
+
+    if (probe.unreadable !== null) {
+        return { file, ...probe };
+    }
+
+    if (typeof file.arrayBuffer !== 'function' || !(bytesHeld + file.size <= MEMORY_BUDGET_BYTES)) {
+        return asPicked;
+    }
+
+    const outcome = await settledWithin(file.arrayBuffer(), timeoutMs);
+
+    if (outcome === TIMED_OUT) {
+        return asPicked;
+    }
+
+    if ('error' in outcome) {
+        // Too little memory for the whole photo fails the same way: read in parts that are not kept, it can still be sent
+        return await readsInParts(file, timeoutMs)
+            ? asPicked
+            : { file, unreadable: 'unreadable', error: describeError(outcome.error, [file.name]) };
+    }
+
+    if (outcome.value.byteLength === 0) {
+        return { file, unreadable: 'unreadable', error: 'EmptyRead' };
+    }
+
+    // Never another photo than the picked one
+    if (outcome.value.byteLength !== file.size) {
+        return asPicked;
+    }
+
+    const copy = rememberInMemory(new File([outcome.value], file.name, { type: file.type, lastModified: file.lastModified }));
+
+    if (released !== null) {
+        bytesHeld += copy.size;
+        released.register(copy, copy.size);
+    }
+
+    return { file: copy, unreadable: null, error: null };
+}
+
+/** false only when a part cannot be read - out of time counts as readable */
+async function readsInParts(file, timeoutMs) {
+    const until = Date.now() + timeoutMs;
+
+    for (let start = 0; start < file.size; start += CHECK_PART_BYTES) {
+        const left = until - Date.now();
+        const outcome = left > 0 ? await settledWithin(file.slice(start, start + CHECK_PART_BYTES).arrayBuffer(), left) : TIMED_OUT;
+
+        if (outcome === TIMED_OUT) {
+            return true;
+        }
+
+        if ('error' in outcome) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/** {value} or {error} of the promise, TIMED_OUT when it takes longer - never rejects */
+function settledWithin(promise, timeoutMs) {
+    return new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(TIMED_OUT), timeoutMs);
+
+        promise.then((value) => resolve({ value }), (error) => resolve({ error })).finally(() => clearTimeout(timer));
+    });
 }
 
 /**
@@ -200,28 +340,46 @@ export function saveFailureKind(save) {
 /**
  * "Save without the photo": which of the photos travelling inside the request may be taken out?
  *
- * A result needs no photo - every one of them. A NEW puzzle needs its box photo (the finished photo stands in for it
- * when there is no other): there only the finished photo goes, and only while a box photo stays. Nothing to take out =
- * `required`: the button is not offered, the message asks for the photo again.
+ * A result needs no photo - every one of them. A NEW puzzle needs one: its box photo, or in Speed and Relax the finished
+ * photo in its place (PuzzleAddFormType). So one of the two goes and the other stays:
  *
- * @param {{inForm?: string[], newPuzzle?: boolean, boxPhotoAvailable?: boolean}} form `inForm`: the fields whose photo
- *        would travel as a file; `boxPhotoAvailable`: the box photo field holds a photo (as a file or uploaded)
- * @returns {{drop: string[], required: boolean}}
+ * - the box photo, when the finished one is uploaded already - or when only the box photo is still a file of the phone
+ *   (`suspects`), the likelier one to be stuck
+ * - else the finished photo, while there is a box photo
+ *
+ * Nothing to take out = `required`: the button is not offered, the message asks for the photo again. `box`: it is the
+ * photo of the box the message speaks of.
+ *
+ * @param {{inForm?: string[], newPuzzle?: boolean, boxPhotoAvailable?: boolean, finishedPhotoUploaded?: boolean,
+ *        finishedPhotoEnough?: boolean, suspects?: string[]}} form `inForm`: the fields whose photo would travel as a
+ *        file; `boxPhotoAvailable`: the box photo field holds a photo (as a file or uploaded); `finishedPhotoUploaded`:
+ *        its token goes with the form; `finishedPhotoEnough`: the chosen mode takes it instead of the box photo
+ * @returns {{drop: string[], required: boolean, box: boolean}}
  */
 export function photosToSaveWithout(form) {
     try {
-        const { inForm = [], newPuzzle = false, boxPhotoAvailable = false } = form || {};
+        const { inForm = [], newPuzzle = false, boxPhotoAvailable = false, finishedPhotoUploaded = false, finishedPhotoEnough = false, suspects = [] } = form || {};
         const fields = Array.isArray(inForm) ? inForm.filter((field) => typeof field === 'string') : [];
 
         if (!newPuzzle) {
-            return { drop: fields, required: false };
+            return { drop: fields, required: false, box: false };
         }
 
-        const drop = boxPhotoAvailable ? fields.filter((field) => field !== BOX_PHOTO_FIELD) : [];
+        const others = fields.filter((field) => field !== BOX_PHOTO_FIELD);
 
-        return { drop, required: drop.length === 0 };
+        if (others.length < fields.length && finishedPhotoEnough) {
+            const boxIsStuck = suspects.includes(BOX_PHOTO_FIELD) && !others.some((field) => suspects.includes(field));
+
+            if (others.length === 0 ? finishedPhotoUploaded : boxIsStuck) {
+                return { drop: [BOX_PHOTO_FIELD], required: false, box: true };
+            }
+        }
+
+        const drop = boxPhotoAvailable ? others : [];
+
+        return { drop, required: drop.length === 0, box: drop.length === 0 && fields.includes(BOX_PHOTO_FIELD) };
     } catch (error) {
-        return { drop: [], required: false };
+        return { drop: [], required: false, box: false };
     }
 }
 

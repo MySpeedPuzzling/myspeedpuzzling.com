@@ -3,14 +3,33 @@
     line-ups, the stored one ticked; with a puzzle each row has its own range for it. Every row is a small POST
     (ChangeEstimatesLineUpController) - on the web a Drive submission answered by a refresh with the scroll kept, in the
     apps' native sheet (`in_sheet`) /refresh_historical_location. Masked members carry no player id in here.
-    Inputs: line_ups, current_team_id, puzzle_id, solo_estimate, estimates (by index), return_path, in_frame
+    More line-ups than rows: "Show all your pairs and teams (N)" swaps every one of them in here (`all`), with a way back and
+    a field that leaves the ones with that person (line_up_people_controller.js); no times there.
+    Inputs: line_ups, count (of all of them), all (bool), is_step (bool: came from the list, in its place), current_team_id,
+    puzzle_id, solo_estimate, estimates (by index), return_path, in_frame
 #}
 {%- set action = path('change_estimates_line_up', return_path is not null ? {return: return_path} : {}) -%}
 {%- set token = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Estimates\\ChangeEstimatesLineUpController::CSRF_TOKEN_ID')) -%}
+{%- set filterable = all and count >= 8 -%}
+{%- if all -%}
+<div class="lu-people" data-controller="line-up-people"{% if is_step %} data-line-up-people-to-top-value="true"{% endif %} data-testid="estimates-for-all">
+    <a class="lu-people__back{{ is_step ? '' : ' web-back' }}" href="{{ path('estimates_for', {puzzle: puzzle_id, return: return_path}) }}" data-testid="estimates-for-back">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i> {{ 'insights.line_up.people.back'|trans }}
+    </a>
+    {%- if filterable -%}
+        {{ include('filters/_search.html.twig', {
+            id: 'estimates-for-search',
+            value: '',
+            placeholder: 'insights.line_up.estimates_for.find'|trans,
+            attributes: {'data-action': 'input->line-up-people#filter', 'data-testid': 'estimates-for-filter'},
+        }, with_context = false) }}
+    {%- endif -%}
+{%- endif -%}
 <ul class="lu-list" data-testid="estimates-for-rows">
-    <li>
+    {#- No name: once a person is looked for, only the line-ups with them are left -#}
+    <li{% if filterable %} data-line-up-people-target="row" data-name=""{% endif %}>
         {%- set is_current = current_team_id is null -%}
-        <form method="post" action="{{ action }}"{% if in_frame %} data-turbo-frame="_top"{% endif %} class="lu-row-form">
+        <form method="post" action="{{ action }}" data-turbo-frame="_top" class="lu-row-form">
             <input type="hidden" name="_token" value="{{ token }}">
             <input type="hidden" name="team" value="">
             {%- if not in_frame and not is_web() %}<input type="hidden" name="in_sheet" value="1">{% endif -%}
@@ -22,18 +41,34 @@
     {%- for line_up in line_ups -%}
         {%- set estimate = estimates[loop.index0] ?? null -%}
         {%- set is_current = current_team_id is not null and line_up.teamId == current_team_id -%}
-        <li>
-            <form method="post" action="{{ action }}"{% if in_frame %} data-turbo-frame="_top"{% endif %} class="lu-row-form">
+        <li{% if filterable %} data-line-up-people-target="row" data-name="{{ [line_up.name]|merge(line_up.members|map(member => member.label))|join(' ') }}"{% endif %}>
+            <form method="post" action="{{ action }}" data-turbo-frame="_top" class="lu-row-form">
                 <input type="hidden" name="_token" value="{{ token }}">
                 <input type="hidden" name="team" value="{{ line_up.teamId }}">
                 {%- if not in_frame and not is_web() %}<input type="hidden" name="in_sheet" value="1">{% endif -%}
                 <button type="submit" class="lu-row{{ is_current ? ' is-current' }}"{% if is_current %} aria-current="true"{% endif %} data-testid="estimates-for-row">
-                    {{- include('insights/line_up/_choice_row.html.twig', {line_up: line_up, chosen: is_current, for_puzzle: puzzle_id is not null, estimate: estimate}, with_context = false) -}}
+                    {{- include('insights/line_up/_choice_row.html.twig', {line_up: line_up, chosen: is_current, for_puzzle: puzzle_id is not null and not all, estimate: estimate}, with_context = false) -}}
                 </button>
             </form>
         </li>
     {%- endfor -%}
+    {%- if count > line_ups|length -%}
+        <li>
+            <a class="lu-row lu-row--action" href="{{ path('estimates_for', {all: 1, puzzle: puzzle_id, return: return_path}) }}" data-testid="estimates-for-show-all">
+                {%- if is_android() -%}<span class="lu-radio lu-radio--blank" aria-hidden="true"></span>{%- endif -%}
+                <span class="lu-avatars" aria-hidden="true"><span class="lu-avatar lu-avatar--add">{{ own_icon('team', 'line', 'bi') }}</span></span>
+                <span class="lu-row__body"><span class="lu-row__name">{{ 'insights.line_up.estimates_for.show_all'|trans({'%count%': count}) }}</span></span>
+                <i class="bi bi-chevron-right lu-row__chevron" aria-hidden="true"></i>
+            </a>
+        </li>
+    {%- endif -%}
 </ul>
+{%- if filterable -%}
+    <p class="lu-people__none" hidden data-line-up-people-target="noMatch">{{ 'insights.pairs.find.no_match'|trans }}</p>
+{%- endif -%}
+{%- if all -%}
+</div>
+{%- endif -%}
 {%- if line_ups is empty -%}
     <p class="lu-people__none">{{ 'insights.line_up.estimates_for.none'|trans }}</p>
 {%- endif -%}

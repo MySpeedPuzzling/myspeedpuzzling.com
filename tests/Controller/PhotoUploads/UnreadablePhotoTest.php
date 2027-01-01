@@ -491,9 +491,34 @@ final class UnreadablePhotoTest extends WebTestCase
                 self::assertStringContainsString('A new puzzle needs its photo', $required, $url);
                 self::assertStringNotContainsStringIgnoringCase('save without', $required, $url);
             }
+            // The photo of the box is called so; where the finished one takes its place, the text says it - and else promises nothing
+            foreach (['photo' => true, 'either' => true, 'photo-required' => false, 'either-required' => false] as $text => $mayGo) {
+                $box = (string) $form->attr('data-submit-prevention-save-failed-box-' . $text . '-text-value');
+                self::assertStringContainsString('the photo of the box could not be sent from your device', $box, $url);
+                self::assertSame($mayGo, str_contains($box, 'the photo of the finished puzzle is used instead'), $url . ' ' . $text);
+                self::assertSame($mayGo, str_contains(mb_strtolower($box), 'save without it'), $url . ' ' . $text);
+            }
+            self::assertSame('Save without the photo of the box', $form->attr('data-submit-prevention-save-without-box-photo-text-value'), $url);
             // The message for what it was written for stays
             self::assertStringContainsString('the connection was too slow or was interrupted', (string) $form->attr('data-submit-prevention-save-failed-text-value'), $url);
         }
+    }
+
+    /**
+     * What submit_prevention_controller.js reads on the page to know whether a new puzzle can go without the photo of its
+     * box - the harness of UnreadablePhotoFormScriptTest builds the same elements
+     */
+    public function testTheAddFormSaysWhichPhotoANewPuzzleNeeds(): void
+    {
+        $browser = $this->browser();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $form = $browser->request('GET', '/en/puzzle-add')->filter('form[data-controller~="submit-prevention"]');
+
+        self::assertCount(1, $form->filter('select[name$="_form[mode]"]'));
+        self::assertSame(['speed_puzzling', 'relax', 'collection'], $form->filter('select[name$="_form[mode]"] option')->each(static fn (Crawler $option): null|string => $option->attr('value')));
+        self::assertSame('everybody', $form->attr('data-puzzle-for'));
+        self::assertCount(1, $form->filter('input.file-drop-input[type="file"][name$="[puzzlePhoto]"]'));
+        self::assertStringContainsString('"preparing":', (string) $form->attr('data-submit-prevention-upload-texts-value'));
     }
 
     private function followRedirects(KernelBrowser $browser): void

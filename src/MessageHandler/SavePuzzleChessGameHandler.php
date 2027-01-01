@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleChessGameIdTaken;
 use SpeedPuzzling\Web\Exceptions\PuzzleChessGameRefused;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\SavePuzzleChessGame;
+use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChessGameRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
@@ -37,6 +38,7 @@ readonly final class SavePuzzleChessGameHandler
         private PuzzleRepository $puzzleRepository,
         private PuzzleChessGameRepository $gameRepository,
         private SecretPuzzleAccess $secretPuzzleAccess,
+        private GetUserBlocks $getUserBlocks,
         private ClockInterface $clock,
     ) {
     }
@@ -113,10 +115,12 @@ readonly final class SavePuzzleChessGameHandler
             throw new PuzzleChessGameRefused('not_theirs');
         }
 
+        $blocked = $this->getUserBlocks->blockedEitherWay($savedBy->id->toString(), array_keys($accounts));
+
         foreach ($sent->sides as $side => $people) {
             foreach ($people as $position => $seat) {
-                // An account deleted since the game: what the phone called them stays
-                $account = $seat->playerId !== null ? $accounts[$seat->playerId] ?? null : null;
+                // An account deleted since the game, or a block between the two: what the phone called them stays, and nobody is told why
+                $account = $seat->playerId !== null && in_array($seat->playerId, $blocked, true) === false ? $accounts[$seat->playerId] ?? null : null;
 
                 $this->gameRepository->save(new PuzzleChessPlayer(
                     id: Uuid::uuid7(),

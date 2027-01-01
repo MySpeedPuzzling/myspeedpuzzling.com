@@ -1,5 +1,6 @@
 import { StreamActions } from "@hotwired/turbo"
 import { afterWindow, leaveTogether } from "./after_window.js"
+import { answeredHere, holdsPlace } from "./answered_here.js"
 import { setData } from "./row_data.js"
 import { putBack, takeOff } from "./taken_off.js"
 
@@ -49,6 +50,16 @@ StreamActions.visit = function() {
 StreamActions.take_off = function() {
     const empties = this.getAttribute("empties")
     takeOff(this.getAttribute("target"), { empties, emptyState: empties === null ? null : this.templateContent })
+}
+
+// A button was answered where it stands: its box keeps its place and gets the focus back. The first and the last stream of the answer
+// Usage: <turbo-stream action="holds_place" target="request-votes-…"></turbo-stream>…<turbo-stream action="answered_here" target="request-votes-…"></turbo-stream>
+StreamActions.holds_place = function() {
+    holdsPlace(document.getElementById(this.getAttribute("target")))
+}
+
+StreamActions.answered_here = function() {
+    answeredHere(document.getElementById(this.getAttribute("target")))
 }
 
 // A Live component of the page draws itself again: the server changed what it shows (Undo in the comparison). Its choices stay.

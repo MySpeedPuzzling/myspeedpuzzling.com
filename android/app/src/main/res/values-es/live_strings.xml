@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_tile_stopwatch">Iniciar cronómetro</string>
+    <string name="live_channel_stopwatch">Cronómetro en marcha</string>
+    <string name="live_channel_stopwatch_description">Tu cronómetro en marcha en la pantalla de bloqueo, sin sonido</string>
+    <string name="live_channel_round">Mis competiciones</string>
+    <string name="live_channel_round_description">Tu mesa, la cuenta atrás y el tiempo restante en la pantalla de bloqueo, sin sonido</string>
+</resources>

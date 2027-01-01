@@ -59,8 +59,17 @@ class PuzzleChessPlayer
             return;
         }
 
-        $this->guestName = $this->player->isPrivate ? null : PlayerDisplayName::of($this->player->name, $this->player->code);
+        $this->guestName = $this->nameWithoutAccount();
         $this->player = null;
+    }
+
+    public function nameWithoutAccount(): null|string
+    {
+        if ($this->player === null) {
+            return $this->guestName;
+        }
+
+        return $this->player->isPrivate ? null : PlayerDisplayName::of($this->player->name, $this->player->code);
     }
 
     /**

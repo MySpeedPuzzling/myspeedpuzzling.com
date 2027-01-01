@@ -49,6 +49,11 @@ final class SearchPuzzleByEanController extends AbstractController
             : new ScannedBoxes($lookup->puzzles);
         $puzzleResults = $scanned->puzzles;
 
+        // `?quiet=1`: a barcode typed straight into the add form's "EAN code" - asked only whether others have it
+        if ($puzzleResults === [] && $request->query->getBoolean('quiet')) {
+            return new JsonResponse(['puzzles' => [], 'brands' => [], 'ean' => $ean, 'correctedEan' => null]);
+        }
+
         if ($puzzleResults === []) {
             // A missed scan (docs/features/barcode-scanner/scan-misses.md) - `?surface=` names the screen, `?input=typed` a number typed by hand
             $this->eanScanMissRecorder->record(

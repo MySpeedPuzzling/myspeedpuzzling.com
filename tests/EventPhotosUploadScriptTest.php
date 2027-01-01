@@ -55,8 +55,13 @@ final class EventPhotosUploadScriptTest extends TestCase
             ['state' => 'failed', 'text' => 'Not saved'],
             ['state' => 'failed', 'text' => 'Upload failed'],
             ['state' => 'failed', 'text' => 'Not a photo'],
+            // Its first byte can be read, the whole photo cannot
+            ['state' => 'failed', 'text' => 'Not a photo'],
         ], self::at($failures, 'afterFailures', 'tiles'));
-        self::assertSame('0 of 3 uploaded, 3 failed', self::at($failures, 'afterFailures', 'summary'));
+        self::assertSame(['empty', 'unreadable'], $failures['reasons']);
+        // What goes up is a copy in memory, not the device's file
+        self::assertSame(['another' => true, 'name' => 'a.jpg', 'type' => 'image/jpeg', 'date' => true, 'size' => 10], $failures['copy']);
+        self::assertSame('0 of 4 uploaded, 4 failed', self::at($failures, 'afterFailures', 'summary'));
         self::assertTrue(self::at($failures, 'afterFailures', 'retry'));
         self::assertSame(0, self::at($failures, 'afterFailures', 'visits'));
 
@@ -65,7 +70,7 @@ final class EventPhotosUploadScriptTest extends TestCase
         self::assertSame(['attaches' => ['tok-a', 'tok-a'], 'uploads' => 3], $failures['retried']);
 
         // Not all went up: the summary stays, with "Show the new photos" instead of a reload
-        self::assertSame('2 of 3 uploaded, 1 failed', self::at($failures, 'end', 'summary'));
+        self::assertSame('2 of 4 uploaded, 2 failed', self::at($failures, 'end', 'summary'));
         self::assertFalse(self::at($failures, 'end', 'retry'), 'Nothing left that a retry could help');
         self::assertTrue(self::at($failures, 'end', 'show'));
         self::assertSame([], self::at($failures, 'end', 'visits'));

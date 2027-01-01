@@ -33,9 +33,12 @@ readonly final class GetMyDataResultContext
             return $nothing;
         }
 
+        // A solve typed by hand on a private puzzle and matched later is "Typed in", as in the table
+        $source = GetMyDataResults::SOURCE;
+
         $query = <<<SQL
 SELECT
-    pst.created_via,
+    {$source} AS created_via,
     pst.suspicious,
     (
         SELECT import_row.import_id

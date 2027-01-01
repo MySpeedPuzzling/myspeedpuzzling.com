@@ -255,7 +255,7 @@ readonly final class UnlistedPairer
 
             if ($solvingTime !== null) {
                 $outcomes[] = ImportedResultOutcome::added(
-                    importRowId: $result->importRowId->toString(),
+                    importRowId: $result->importRowId?->toString(),
                     solvingTimeId: $solvingTime->id->toString(),
                     puzzleId: $solvingTime->puzzle->id->toString(),
                     memberPlayerIds: $solvingTime->memberPlayerIds(),
@@ -301,9 +301,9 @@ readonly final class UnlistedPairer
             return;
         }
 
-        $row = $this->rowRepository->find($result->importRowId->toString());
+        $row = $result->importRowId === null ? null : $this->rowRepository->find($result->importRowId->toString());
 
-        if ($row === null || $row->import->isOwnedBy($playerId) === false) {
+        if ($result->importRowId !== null && ($row === null || $row->import->isOwnedBy($playerId) === false)) {
             // The row the writer links the result to is gone: nothing is written without it
             $result->kept(ImportRowRefusal::NotReady->value);
 
@@ -312,7 +312,9 @@ readonly final class UnlistedPairer
 
         // "That is me", as it is answered now: a result kept before the answer counted (or before it was given) still
         // names the importing player as somebody else
-        $said = $this->rowPeople->guestsWithoutMe($row, $result->people, $result->puzzlingType);
+        $said = $row === null
+            ? ['people' => ImportRowAdder::people($result->people), 'type' => $result->puzzlingType]
+            : $this->rowPeople->guestsWithoutMe($row, $result->people, $result->puzzlingType);
 
         // Every question an "Add" asks before it writes, and the writer - the import's own code, not a copy of it
         // (ImportResultQuestions): what would be a question to the player keeps the result unlisted, with the reason
@@ -331,6 +333,7 @@ readonly final class UnlistedPairer
             saidAlreadyOnProfile: $result->saidAlreadyOnProfile,
             countedOnItsOwn: $result->countedOnItsOwn,
             precision: $dated['precision'],
+            solvesOfTheirOwn: $this->solvesBeside($result),
         );
 
         if ($asked['refused'] !== null) {
@@ -350,7 +353,7 @@ readonly final class UnlistedPairer
             $result->converted(Uuid::fromString($asked['alreadyTimeId']), false, null, $now);
 
             if ($asked['alreadyHow'] === 'profile') {
-                $row->unlistedResultIsOnProfile(Uuid::fromString($asked['alreadyTimeId']));
+                $row?->unlistedResultIsOnProfile(Uuid::fromString($asked['alreadyTimeId']));
             }
 
             return;
@@ -365,10 +368,30 @@ readonly final class UnlistedPairer
         $result->converted(Uuid::fromString($asked['alreadyTimeId']), true, $made, $now);
     }
 
+    /**
+     * The results of the profile that the puzzle's other results became: solves of their own, so "the same day with
+     * another time" is no question about them. What a file's rows became the questions know already, by the rows; a
+     * result typed by hand has none, so it is named here.
+     *
+     * @return list<string>
+     */
+    private function solvesBeside(UnlistedResult $result): array
+    {
+        $ids = [];
+
+        foreach ($this->unlistedRepository->resultsOf($result->unlistedPuzzle) as $other) {
+            if ($other !== $result && $other->convertedSolvingTimeId !== null && ($other->isByHand() || $result->isByHand())) {
+                $ids[] = $other->convertedSolvingTimeId->toString();
+            }
+        }
+
+        return $ids;
+    }
+
     private function takeBackResult(UnlistedPairing $pairing, UnlistedResult $result, DateTimeImmutable $now): void
     {
         $player = $pairing->player;
-        $row = $this->rowRepository->find($result->importRowId->toString());
+        $row = $result->importRowId === null ? null : $this->rowRepository->find($result->importRowId->toString());
 
         if ($result->convertedCreated && $result->convertedSolvingTimeId !== null) {
             $solvingTime = $this->entityManager->find(PuzzleSolvingTime::class, $result->convertedSolvingTimeId);

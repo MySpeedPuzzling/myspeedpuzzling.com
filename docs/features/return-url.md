@@ -205,6 +205,13 @@ very import's** GET pages a player can come from (a closed list, never another r
 back link after the screen. The value travels on in a hidden `return` field of the editor's forms and is validated
 again by the POST. Details: `docs/features/data-import/pairing-screens.md` "The way back".
 
+## From the add form back to an edit (boxes, 2027-01-01)
+
+"Add it first" under the edit's list of puzzles opens the add form with `?move_result=<result>&return=<the edit's own address>`.
+`MoveResultToPuzzle::wayBack()` validates it with `ReturnUrl::tryFrom()` and the save redirects there. It has to be the edit's exact
+address: the apps then go back to the page below the form, and the new puzzle is chosen on that page only.
+Details: `docs/features/multi-box/README.md`, "A result on the wrong puzzle of the box".
+
 ## Gotcha worth remembering
 
 `AbstractLoginFormAuthenticator::supports()` compares `getLoginUrl()` against the request path to

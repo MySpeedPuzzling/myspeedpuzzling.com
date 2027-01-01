@@ -1,0 +1,28 @@
+{#
+    The list behind ⋯ of a solve the reader typed by hand on their unlisted puzzle: edit, delete (asks first). What a file said
+    has none.
+
+    Inputs: puzzle, result (GetUnlistedPuzzles::one()), csrf
+#}
+{% set time = result.seconds is not null ? result.seconds|puzzlingTime : null %}
+{% set when = result.solvedOn ?? 'unlisted_puzzles.detail.no_date'|trans %}
+{% set what = (time ?? 'unlisted_puzzles.detail.no_time'|trans) ~ ' · ' ~ when %}
+<div class="dropdown flex-shrink-0">
+    <button type="button" class="btn btn-sm btn-outline-secondary btn-icon btn-hit" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ what }}" data-testid="unlisted-solve-menu">{{ include('_more_icon.html.twig', with_context = false) }}</button>
+    <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: puzzle.name, note: what, row: what}, with_context = false) }}>
+        <li>
+            <a class="dropdown-item" href="{{ path('unlisted_puzzle_edit_solve', {unlistedPuzzleId: puzzle.id, resultId: result.id}) }}" rel="nofollow" data-testid="unlisted-solve-edit">
+                {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit'|trans}, with_context = false) }}
+            </a>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+            <form action="{{ path('unlisted_puzzle_delete_solve', {unlistedPuzzleId: puzzle.id, resultId: result.id}) }}" method="post" data-turbo-confirm="{{ delete_result_question(time, puzzle.name) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <button type="submit" class="dropdown-item action-list-danger" data-testid="unlisted-solve-delete">
+                    {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'delete'|trans}, with_context = false) }}
+                </button>
+            </form>
+        </li>
+    </ul>
+</div>

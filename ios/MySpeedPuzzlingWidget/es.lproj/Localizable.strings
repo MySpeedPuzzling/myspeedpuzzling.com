@@ -16,8 +16,9 @@
 
 /* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
 "quickadd.name" = "Añadir rápido";
-"quickadd.description" = "Añade un tiempo con un toque; el tamaño mediano también abre el cronómetro o escanea un puzzle.";
-"quickadd.add" = "Añadir un tiempo";
+"quickadd.description" = "Añade una resolución con un toque; el tamaño mediano también abre el cronómetro o escanea un puzzle.";
+"quickadd.add" = "Añadir resolución";
+"quickadd.add_card" = "Añadir";
 "quickadd.stopwatch" = "Cronómetro";
 "quickadd.scan" = "Escanear";
 "quickadd.add_short" = "Añadir";

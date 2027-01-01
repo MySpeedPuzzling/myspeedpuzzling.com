@@ -1,0 +1,9 @@
+{#
+    On a request's own page, why there is no "Vote" although it is open. Also the answer to a vote (_vote.stream.html.twig).
+
+    - request, votes_used: as in _vote.html.twig
+#}
+{% set viewer = logged_user.profile %}
+{% if request.status.value == 'open' and viewer is not null and viewer.activeMembership and viewer.playerId != request.authorId and votes_used >= 3 %}
+    <p class="small text-muted mt-3 mb-0" data-testid="no-votes-left">{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'feature_requests.no_votes_remaining'|trans }}</p>
+{% endif %}

@@ -19,7 +19,7 @@
        (docs/features/add-form-change-puzzle.md) #}
     {% set puzzle_replace = active_puzzle is not null and not puzzle_change and can_replace_puzzle|default(false) %}
     {% set any_puzzle = active_puzzle is null or puzzle_replace %}
-    {% set puzzle_picker_open = puzzle_change and solving_time_form.puzzle.vars.errors|length > 0 %}
+    {% set puzzle_picker_open = puzzle_change and (solving_time_form.puzzle.vars.errors|length > 0 or open_puzzle_picker|default(false)) %}
     {# A puzzle that can still change is read from the puzzle field by first-try-check #}
     {# first-try-check judges a typed time against the player's own times (pace) - not one a stopwatch measured #}
     {# photo-unreadable / save-failed-photo texts: a photo the phone cannot read is taken out of the form, never sent
@@ -47,6 +47,11 @@
             'data-submit-prevention-save-failed-photo-required-text-value': 'photo_upload.save_failed_photo_required'|trans,
             'data-submit-prevention-save-failed-either-required-text-value': 'photo_upload.save_failed_either_required'|trans,
             'data-submit-prevention-save-without-photo-text-value': 'photo_upload.save_without_photo'|trans,
+            'data-submit-prevention-save-failed-box-photo-text-value': 'photo_upload.save_failed_box_photo'|trans,
+            'data-submit-prevention-save-failed-box-either-text-value': 'photo_upload.save_failed_box_either'|trans,
+            'data-submit-prevention-save-failed-box-photo-required-text-value': 'photo_upload.save_failed_box_photo_required'|trans,
+            'data-submit-prevention-save-failed-box-either-required-text-value': 'photo_upload.save_failed_box_either_required'|trans,
+            'data-submit-prevention-save-without-box-photo-text-value': 'photo_upload.save_without_box_photo'|trans,
             'data-submit-prevention-try-again-text-value': 'photo_upload.try_again'|trans,
             'data-ppm-validator-active-puzzle-pieces-value': active_puzzle is defined and active_puzzle is not null ? active_puzzle.piecesCount : 0,
             'data-ppm-validator-warning-too-fast-value': 'forms.ppm_warning_too_fast'|trans,
@@ -114,6 +119,8 @@
        there, was answered 200 and Turbo dropped it: Save did nothing, 3 taps each. The URL this page was rendered for
        is the one the form belongs to (same route on GET and POST, query string included) #}
     {% set form_start_options = form_start_options|merge({action: form_action|default(null) ?: app.request.requestUri}) %}
+    {# Opened from a result's edit (MoveResultToPuzzle): the edit takes the form's place, Back does not show it again #}
+    {% if for_another_result|default(false) %}{% set form_start_options = form_start_options|merge({attr: form_start_options.attr|merge({'data-turbo-action': 'replace'})}) %}{% endif %}
     {{ form_start(solving_time_form, form_start_options) }}
         {# Add form only: the ids of the new result and of a new puzzle - the same form sent twice saves once #}
         {% if time_id is defined %}
@@ -364,6 +371,10 @@
                             {% do extra_names.setRendered %}
                         {% else %}
                             {{ form_row(solving_time_form.puzzle, {'attr': puzzle_attr}) }}
+                            {# The other puzzle of the box is not in the list: the add form, and back here with it chosen (MoveResultToPuzzle) #}
+                            {% if add_missing_puzzle_url|default(null) is not null %}
+                                <p class="form-text mb-0" data-testid="add-missing-puzzle">{{ 'edit_time_puzzle.missing'|trans }} <a href="{{ add_missing_puzzle_url }}" class="link-button" data-turbo-frame="_top" rel="nofollow">{{ 'edit_time_puzzle.add_missing'|trans }}</a></p>
+                            {% endif %}
                         {% endif %}
 
                         {# Add form only - the edit form moves a result to an existing puzzle, never to a new one #}
@@ -385,7 +396,7 @@
                                 </div>
                                 <div class="input-group">
                                     {# The blank placeholder only lets CSS tell an empty field (:placeholder-shown) - the nudge below #}
-                                    {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput', 'data-action': 'input->time-form-autocomplete#offerSameBox', 'placeholder': ' '})|merge(ean_wrong ? {'aria-invalid': 'true', 'aria-describedby': first_ean.vars.id ~ '_error1'} : {})}) }}
+                                    {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput', 'data-action': 'input->time-form-autocomplete#offerSameBox input->time-form-autocomplete#codeTyped change->time-form-autocomplete#codeLeft', 'placeholder': ' '})|merge(ean_wrong ? {'aria-invalid': 'true', 'aria-describedby': first_ean.vars.id ~ '_error1'} : {})}) }}
                                     {% if any_puzzle %}
                                         <button type="button" class="btn btn-outline-secondary"
                                                 data-action="click->time-form-autocomplete#openScanner"
@@ -601,7 +612,7 @@
                         <input type="hidden" name="pace_confirmed" value="{{ pace_confirmed|default(false) and pace_check|default(null) is not null ? pace_check.confirmationKey : '' }}" data-first-try-check-target="paceConfirmed">
                         <div data-first-try-check-target="notice" aria-live="polite">
                             {%- if first_try|default(null) is not null or duplicates|default(null) is not null or pace_check|default(null) is not null -%}
-                                {{ include('first_try/_notice.html.twig', {assessment: first_try|default(null), resolution: first_try_resolution|default(''), duplicates: duplicates|default(null), duplicate_confirmed: duplicate_confirmed|default(false), pace_check: pace_check|default(null), pace_confirmed: pace_confirmed|default(false)}) }}
+                                {{ include('first_try/_notice.html.twig', {new_result: any_puzzle, assessment: first_try|default(null), resolution: first_try_resolution|default(''), duplicates: duplicates|default(null), duplicate_confirmed: duplicate_confirmed|default(false), pace_check: pace_check|default(null), pace_confirmed: pace_confirmed|default(false)}) }}
                             {%- endif -%}
                         </div>
                     </div>

@@ -16,8 +16,9 @@
 
 /* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
 "quickadd.name" = "クイック追加";
-"quickadd.description" = "ワンタップでタイムを追加。中サイズではストップウォッチとスキャンも使えます。";
-"quickadd.add" = "タイムを追加";
+"quickadd.description" = "ワンタップで記録を追加。中サイズではストップウォッチとスキャンも使えます。";
+"quickadd.add" = "記録を追加";
+"quickadd.add_card" = "記録を追加";
 "quickadd.stopwatch" = "ストップウォッチ";
 "quickadd.scan" = "スキャン";
 "quickadd.add_short" = "追加";

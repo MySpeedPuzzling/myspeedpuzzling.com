@@ -7,14 +7,22 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.myspeedpuzzling.app.live.LiveCardPush
+import com.myspeedpuzzling.app.live.LiveCards
 
 /**
  * FCM (docs/features/mobile-apps/push-notifications.md). In the background the system shows our notification messages
- * itself and a tap opens MainActivity with the data as extras; this service only shows them while the app is in front.
+ * itself and a tap opens MainActivity with the data as extras; this service only shows them while the app is in front, and
+ * draws the lock screen cards (live/) at any time.
  * A new token reaches the server through the page (the `push` component's status on the next page load).
  */
 class MspMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
+        // The lock screen card changed elsewhere (lock-screen.md): a data message, so it comes here with the app closed too
+        message.data[LiveCardPush.KEY]?.let { data ->
+            LiveCardPush.parse(data)?.let { LiveCards.of(this).push(it) }
+            return
+        }
         val notification = message.notification ?: return
         val category = message.data["category"]?.takeIf { it in PushNotifications.categories } ?: "messages"
         val thread = message.data["thread"] ?: category

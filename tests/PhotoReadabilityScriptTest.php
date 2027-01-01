@@ -193,20 +193,100 @@ final class PhotoReadabilityScriptTest extends TestCase
             'new puzzle, both in the request' => ['fn' => 'without', 'form' => ['inForm' => ['finishedPuzzlesPhoto', 'puzzlePhoto'], 'newPuzzle' => true, 'boxPhotoAvailable' => true]],
             'new puzzle, box photo uploaded' => ['fn' => 'without', 'form' => ['inForm' => ['finishedPuzzlesPhoto'], 'newPuzzle' => true, 'boxPhotoAvailable' => true]],
             'new puzzle, the finished photo is its only photo' => ['fn' => 'without', 'form' => ['inForm' => ['finishedPuzzlesPhoto'], 'newPuzzle' => true, 'boxPhotoAvailable' => false]],
+            'new puzzle, box photo in the request, finished one uploaded' => ['fn' => 'without', 'form' => ['inForm' => ['puzzlePhoto'], 'newPuzzle' => true, 'boxPhotoAvailable' => true, 'finishedPhotoUploaded' => true, 'finishedPhotoEnough' => true]],
+            '... to a collection' => ['fn' => 'without', 'form' => ['inForm' => ['puzzlePhoto'], 'newPuzzle' => true, 'boxPhotoAvailable' => true, 'finishedPhotoUploaded' => true, 'finishedPhotoEnough' => false]],
+            'both in the request, the box photo still the phone\'s' => ['fn' => 'without', 'form' => ['inForm' => ['finishedPuzzlesPhoto', 'puzzlePhoto'], 'newPuzzle' => true, 'boxPhotoAvailable' => true, 'finishedPhotoEnough' => true, 'suspects' => ['puzzlePhoto']]],
+            'both in the request, both the phone\'s' => ['fn' => 'without', 'form' => ['inForm' => ['finishedPuzzlesPhoto', 'puzzlePhoto'], 'newPuzzle' => true, 'boxPhotoAvailable' => true, 'finishedPhotoEnough' => true, 'suspects' => ['puzzlePhoto', 'finishedPuzzlesPhoto']]],
             'garbage' => ['fn' => 'without', 'form' => ['inForm' => 'all of them', 'newPuzzle' => true]],
             'nothing known' => ['fn' => 'without', 'form' => null],
         ]);
 
         self::assertSame([
-            'a result: every photo may go' => ['drop' => ['finishedPuzzlesPhoto'], 'required' => false],
-            'a result, hidden box field still holding a file' => ['drop' => ['finishedPuzzlesPhoto', 'puzzlePhoto'], 'required' => false],
-            'new puzzle, box photo in the request' => ['drop' => [], 'required' => true],
-            'new puzzle, both in the request' => ['drop' => ['finishedPuzzlesPhoto'], 'required' => false],
-            'new puzzle, box photo uploaded' => ['drop' => ['finishedPuzzlesPhoto'], 'required' => false],
-            'new puzzle, the finished photo is its only photo' => ['drop' => [], 'required' => true],
-            'garbage' => ['drop' => [], 'required' => true],
-            'nothing known' => ['drop' => [], 'required' => false],
+            'a result: every photo may go' => ['drop' => ['finishedPuzzlesPhoto'], 'required' => false, 'box' => false],
+            'a result, hidden box field still holding a file' => ['drop' => ['finishedPuzzlesPhoto', 'puzzlePhoto'], 'required' => false, 'box' => false],
+            'new puzzle, box photo in the request' => ['drop' => [], 'required' => true, 'box' => true],
+            'new puzzle, both in the request' => ['drop' => ['finishedPuzzlesPhoto'], 'required' => false, 'box' => false],
+            'new puzzle, box photo uploaded' => ['drop' => ['finishedPuzzlesPhoto'], 'required' => false, 'box' => false],
+            'new puzzle, the finished photo is its only photo' => ['drop' => [], 'required' => true, 'box' => false],
+            'new puzzle, box photo in the request, finished one uploaded' => ['drop' => ['puzzlePhoto'], 'required' => false, 'box' => true],
+            '... to a collection' => ['drop' => [], 'required' => true, 'box' => true],
+            'both in the request, the box photo still the phone\'s' => ['drop' => ['puzzlePhoto'], 'required' => false, 'box' => true],
+            'both in the request, both the phone\'s' => ['drop' => ['finishedPuzzlesPhoto'], 'required' => false, 'box' => false],
+            'garbage' => ['drop' => [], 'required' => true, 'box' => false],
+            'nothing known' => ['drop' => [], 'required' => false, 'box' => false],
         ], $answers);
+    }
+
+    /**
+     * The photo is sent from memory, not from the phone's file (photoInMemory). Only a read that fails takes it out: too
+     * slow, too large for the memory or a browser without the function, and it goes as it was picked
+     */
+    public function testAPickedPhotoIsReadWholeIntoMemory(): void
+    {
+        $answers = $this->answers([
+            'a photo' => ['fn' => 'memory', 'file' => []],
+            'empty' => ['fn' => 'memory', 'file' => ['bytes' => 0]],
+            'its first byte alone can be read' => ['fn' => 'memory', 'file' => ['whole' => 'refused', 'parts' => 'refused']],
+            'no memory for the whole, every part can be read' => ['fn' => 'memory', 'file' => ['whole' => 'refused']],
+            'no memory, and the parts take too long' => ['fn' => 'memory', 'file' => ['whole' => 'refused', 'parts' => 'hangs']],
+            'says it has bytes and gives none' => ['fn' => 'memory', 'file' => ['whole' => 'nothing']],
+            'gives less than it says' => ['fn' => 'memory', 'file' => ['whole' => 'less']],
+            'still coming from the cloud' => ['fn' => 'memory', 'file' => ['whole' => 'hangs']],
+            'an old browser' => ['fn' => 'memory', 'file' => ['whole' => 'not-there']],
+            'the check itself is broken' => ['fn' => 'memory', 'file' => ['whole' => 'throws', 'parts' => 'throws']],
+            'larger than the memory it may take' => ['fn' => 'memory', 'file' => ['size' => 130_000_000]],
+        ]);
+
+        $summary = array_map(static function (mixed $answer): array {
+            self::assertIsArray($answer);
+            self::assertTrue($answer['same'] ?? null, 'The copy is the same photo');
+            self::assertTrue($answer['again'] ?? null, 'Read once');
+            self::assertSame($answer['sent'] === 'copy', $answer['inMemory']);
+
+            return [$answer['sent'], $answer['unreadable']];
+        }, $answers);
+
+        self::assertSame([
+            'a photo' => ['copy', null],
+            'empty' => ['picked', 'empty'],
+            'its first byte alone can be read' => ['picked', 'unreadable'],
+            'no memory for the whole, every part can be read' => ['picked', null],
+            'no memory, and the parts take too long' => ['picked', null],
+            'says it has bytes and gives none' => ['picked', 'unreadable'],
+            'gives less than it says' => ['picked', null],
+            'still coming from the cloud' => ['picked', null],
+            'an old browser' => ['picked', null],
+            'the check itself is broken' => ['picked', null],
+            'larger than the memory it may take' => ['picked', null],
+        ], $summary);
+    }
+
+    public function testPhotosAreReadOneAfterAnotherAndOneThatHangsHoldsNobodyUpForLong(): void
+    {
+        [$row, $afterAHang] = $this->answers([
+            ['fn' => 'memory-in-a-row', 'files' => [['name' => 'a'], ['name' => 'b'], ['name' => 'c']]],
+            ['fn' => 'memory-in-a-row', 'files' => [['name' => 'hangs', 'whole' => 'hangs'], ['name' => 'next']]],
+        ]);
+
+        self::assertSame(['log' => ['begins a', 'ends a', 'begins b', 'ends b', 'begins c', 'ends c'], 'copies' => [true, true, true, true], 'oneCopy' => true], $row);
+        self::assertIsArray($afterAHang);
+        self::assertSame([false, true, false], $afterAHang['copies']);
+    }
+
+    /**
+     * A photo the browser cannot shrink (a HEIC outside Safari: no Image here at all) goes as its original, from memory
+     */
+    public function testAPhotoThatCannotBeShrunkIsSentFromMemory(): void
+    {
+        self::assertSame([
+            'large' => ['sent' => 'copy', 'unreadable' => null, 'error' => null, 'shrunk' => false],
+            'small' => ['sent' => 'copy', 'unreadable' => null, 'error' => null, 'shrunk' => false],
+            'stuck' => ['sent' => 'picked', 'unreadable' => 'unreadable', 'error' => 'NotReadableError: The requested file could not be read', 'shrunk' => false],
+        ], $this->answers([
+            'large' => ['fn' => 'to-send', 'file' => ['bytes' => 700_000]],
+            'small' => ['fn' => 'to-send', 'file' => ['bytes' => 300_000, 'type' => 'image/jpeg']],
+            'stuck' => ['fn' => 'to-send', 'file' => ['bytes' => 700_000, 'whole' => 'refused', 'parts' => 'refused']],
+        ]));
     }
 
     /**

@@ -616,6 +616,10 @@ final class ProposeChangesControllerTest extends WebTestCase
         $browser->disableReboot();
 
         $crawler = $browser->request('GET', self::URL);
+        // Both photos are read when they are picked, one that cannot be read is said above its area (assets/photo_drop_area.js)
+        $readAtOnce = $crawler->filter('form[name="propose_puzzle_changes_form"] .file-drop-area[data-photo-read]');
+        self::assertCount(2, $readAtOnce);
+        self::assertStringContainsString('could not be read from your device', (string) $readAtOnce->attr('data-photo-unreadable-text'));
         $form = $crawler->filter('form[name="propose_puzzle_changes_form"]')->form();
         $form['propose_puzzle_changes_form[eans][0]'] = '6000-5533';
         $photoField = $form['propose_puzzle_changes_form[photo]'];

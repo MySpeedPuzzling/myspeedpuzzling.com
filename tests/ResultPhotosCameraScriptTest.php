@@ -71,6 +71,28 @@ final class ResultPhotosCameraScriptTest extends WebTestCase
     }
 
     /**
+     * The phone's file may change before it is sent (assets/photo_readability.js): every photo of the row is read at once and
+     * its copy goes up; one that cannot be read, or has no bytes, leaves the row with a word
+     */
+    public function testThePhotosOfTheRowAreSentFromMemory(): void
+    {
+        [$facts] = $this->rendered([['userAgent' => self::ANDROID_CHROME, 'flow' => 'read']]);
+        $copy = static fn (string $name): array => ['another' => true, 'name' => $name, 'type' => 'image/jpeg', 'date' => true, 'size' => 10];
+
+        self::assertSame([
+            // Said on the row; the next page says it only for one that went while Save waited
+            'leftOut' => ['0', '1'],
+            'tiles' => 2,
+            'sent' => [$copy('a.jpg'), $copy('b.jpg')],
+            'said' => true,
+            'reports' => [
+                ['event' => 'photo_dropped', 'reason' => 'unreadable', 'detectedOn' => 'pick', 'bytes' => 10, 'error' => 'NotReadableError: The requested file [file] could not be read'],
+                ['event' => 'photo_dropped', 'reason' => 'empty', 'detectedOn' => 'pick', 'bytes' => 0, 'error' => null],
+            ],
+        ], $facts);
+    }
+
+    /**
      * One way to add at a time with a mouse: the wide place to drop while there is no photo, "Add photo" from the first on -
      * dropping works on the whole row either way.
      */
@@ -177,6 +199,7 @@ final class ResultPhotosCameraScriptTest extends WebTestCase
             self::assertSame(['beside' => true, 'sent' => $facts['sent']], $facts['shownAgain']);
             self::assertIsArray($facts['removed']);
             self::assertSame([true, []], [$facts['removed']['beside'], $facts['removed']['sent']]);
+            self::assertSame(['id', 'box_photo[left_out]=1'], $facts['lostWhileSaving']);
         }
 
         // Alone, the row is what it was
@@ -187,7 +210,7 @@ final class ResultPhotosCameraScriptTest extends WebTestCase
     }
 
     /**
-     * @param list<array{userAgent: string, flow: 'add'|'box'|'edit'|'computer'|null}> $entries
+     * @param list<array{userAgent: string, flow: 'add'|'box'|'edit'|'computer'|'read'|null}> $entries
      * @param (callable(): void)|null $before
      * @return list<array<string, mixed>>
      */

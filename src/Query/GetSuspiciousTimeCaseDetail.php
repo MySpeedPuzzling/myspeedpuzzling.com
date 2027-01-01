@@ -391,6 +391,16 @@ SQL;
     }
 
     /**
+     * The people of one pair/team result as its card names them, also without a case - none for a solo result.
+     *
+     * @return list<string>
+     */
+    public function membersOf(string $timeId, bool $isAdmin): array
+    {
+        return array_values($this->groupMembers($isAdmin, [$timeId]))[0] ?? [];
+    }
+
+    /**
      * The people of the pair/team results among the cases - registered by name or code, guests by the name given.
      *
      * @param list<string> $timeIds

@@ -103,7 +103,8 @@ INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
 LEFT JOIN relay_result ON relay_result.id = time.relay_result_id
 WHERE time.puzzling_team_id = :teamId
     AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= CAST(:now AS TIMESTAMP))
-ORDER BY solved_at DESC, time.id
+-- A solve date is a day: results of one day go by the moment they were logged
+ORDER BY CAST(COALESCE(time.finished_at, time.tracked_at) AS DATE) DESC, time.tracked_at DESC, time.id DESC
 LIMIT :limit
 SQL;
 

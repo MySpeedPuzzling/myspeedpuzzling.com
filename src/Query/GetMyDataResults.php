@@ -18,7 +18,6 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
 use SpeedPuzzling\Web\Value\MyDataCriteria;
 use SpeedPuzzling\Web\Value\MyDataSort;
-use SpeedPuzzling\Web\Value\SolvingTimeSource;
 
 /**
  * The signed-in player's own results as a table (docs/features/my-data.md): every result they tracked or took part
@@ -68,6 +67,13 @@ mine AS (
 SQL;
 
     /**
+     * A row of a file made it. A solve typed by hand on a private puzzle and matched later comes through the same writer
+     * without one (docs/features/data-import/unlisted-puzzles.md "A solve by hand"): that is "Typed in", never "Import".
+     */
+    public const string FROM_A_FILE = "(pst.created_via = 'spreadsheet_import' AND EXISTS (SELECT 1 FROM data_import_row file_row WHERE file_row.solving_time_id = pst.id))";
+    public const string SOURCE = "CASE WHEN pst.created_via = 'spreadsheet_import' AND NOT " . self::FROM_A_FILE . " THEN 'form' ELSE pst.created_via END";
+
+    /**
      * How many results the player has at all, the year of the oldest one, and what a filter could take away.
      */
     public function facts(string $playerId): MyDataResultFacts
@@ -77,6 +83,7 @@ SQL;
         }
 
         $mine = self::MINE;
+        $fromAFile = self::FROM_A_FILE;
 
         $query = <<<SQL
 WITH {$mine}
@@ -85,7 +92,7 @@ SELECT
     MIN(COALESCE(pst.finished_at, pst.tracked_at)) AS oldest,
     COUNT(DISTINCT pst.puzzling_type) AS solving_types,
     COALESCE(BOOL_OR(pst.first_attempt), false) AS first_tries,
-    COALESCE(BOOL_OR(pst.created_via = :importedVia), false) AS imported,
+    COALESCE(BOOL_OR({$fromAFile}), false) AS imported,
     COALESCE(BOOL_OR(btrim(pst.comment) <> ''), false) AS comments,
     COALESCE(BOOL_OR(pst.finished_puzzle_photo IS NOT NULL), false) AS photos
 FROM mine
@@ -93,7 +100,7 @@ INNER JOIN puzzle_solving_time pst ON pst.id = mine.id
 SQL;
 
         /** @var false|array{total: int|string, oldest: null|string, solving_types: int|string, first_tries: bool, imported: bool, comments: bool, photos: bool} $row */
-        $row = $this->database->executeQuery($query, ['playerId' => $playerId, 'importedVia' => SolvingTimeSource::SpreadsheetImport->value])->fetchAssociative();
+        $row = $this->database->executeQuery($query, ['playerId' => $playerId])->fetchAssociative();
 
         if ($row === false) {
             return new MyDataResultFacts();
@@ -248,8 +255,7 @@ SQL, $fields);
         }
 
         if ($criteria->importedOnly) {
-            $conditions[] = 'pst.created_via = :importedVia';
-            $parameters['importedVia'] = SolvingTimeSource::SpreadsheetImport->value;
+            $conditions[] = self::FROM_A_FILE;
         }
 
         if ($criteria->withComment) {
@@ -285,7 +291,7 @@ SQL, $fields);
         // Every order ends on the result's id: equal values never straddle two pages
         $ownOrder = $ownFields?->orderBy;
         $orderBy = $ownOrder !== null && $ownJoin !== ''
-            ? "{$ownOrder} {$direction} NULLS LAST, COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.id"
+            ? "{$ownOrder} {$direction} NULLS LAST, CAST(COALESCE(pst.finished_at, pst.tracked_at) AS DATE) DESC, pst.tracked_at DESC, pst.id DESC"
             : match ($criteria->sort) {
                 MyDataSort::Time => "pst.seconds_to_solve {$direction} NULLS LAST, pst.id",
                 MyDataSort::Pieces => "p.pieces_count {$direction}, p.name, pst.id",
@@ -295,6 +301,7 @@ SQL, $fields);
             };
 
         $mine = self::MINE;
+        $source = self::SOURCE;
         $puzzleColumns = ExportablePuzzle::SQL_COLUMNS;
         // A teammate with a private profile is shown as on the player's own profile results: not by name, unless
         // they let this player see them (the allow list). Their name never leaves the database then
@@ -317,7 +324,7 @@ SELECT
     pst.comment,
     pst.puzzling_type,
     pst.puzzlers_count,
-    pst.created_via,
+    {$source} AS created_via,
     pst.suspicious,
     -- Nobody else registered is on it: the player tracked it, alone or with guests (cells are edited in place only then)
     (pst.player_id = :playerId AND NOT EXISTS (

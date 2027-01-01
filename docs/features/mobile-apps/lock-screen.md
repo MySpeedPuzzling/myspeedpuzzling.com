@@ -117,7 +117,7 @@ corrected rule needs no new app. Native code decides nothing about privacy and n
 | page to app | `show` | `{"card": …, "tapped": bool}` - also for a change; `tapped` = this follows a start or continue on this phone |
 | page to app | `secret` | `{"secret": "…" or null}` - for the app's own calls ("Tokens"), after the push-to-start token was registered |
 | page to app | `end` | `{"id": …}` - finished, reset, deleted, switched off |
-| app to page | `tap` | as in the answer of `connect`, for a page that is already open |
+| app to page | `tap` | the tap itself, `{action, id, atMs}` - not wrapped as in the answer of `connect`; for a page that is already open. A start is never given to the page in between of a redirect (`/native/…`): it would start it and be gone |
 | app to page | `token` | `{"installationId", "environment", "cardId": null or id, "token"}`; `cardId` null = the iPhone's push-to-start token. The page registers it like a push device |
 
 **How the app reaches an open page**: a shell can only answer a message of the page. So the page also sends `tap` `{}` and `token` `{}`; the
@@ -143,6 +143,7 @@ The page knows from the user agent whether the app has `live-card`; older apps a
   bring a card, Android drops what it says and the iPhone refuses a new one. The page says `started` once when it is seen again, not at
   every look: a card swiped away stays away. Who joined and slept through the start gets it the same way, from the page that waited
   (`carryStart()` in `stopwatch_sync.js`). `opened` would not do: it never replaces another stopwatch's card.
+  The limit that stays: who locks within the four seconds and looks at the lock screen alone sees no card until the app is in front again.
 - **Started on another device**: no card until its page is opened in the app. Our server starts no stopwatch's card by a push, but the
   iPhone app takes such a push for either kind.
 - **Android's chip** (the promoted Live Update): a stopwatch, running or stopped, and a round with a clock. A round that is over is an
@@ -250,3 +251,105 @@ Which phones hear of a change, tokens, the secret and what an operator can switc
 Planned apart from 1.6.0. The card already fits: it changes without a tap on this phone (pushes, `rev`), and who takes part or who
 stopped it are words in `note`. A phone whose owner did not start it hears of it by an ordinary push; its card comes when they open the
 stopwatch: Google does not allow a Live Update that somebody else set off.
+
+## As built on Android
+
+Code: `android/app/src/main/kotlin/com/myspeedpuzzling/app/live/`. `LiveCard` (the format), `LiveCardFace` (what shows at one moment),
+`LiveCards` (the rules, over `LiveCardStore` on disk), `LiveCardNotifications` (drawing), `LiveCardComponent` (bridge), `LiveCardPush` (FCM),
+`LiveCardTaps` (start and continue), `LiveCardReceiver`, `StopwatchTileService`. Walked on an Android 16.0 emulator (2026-12-31); the chip not
+yet: Live Updates came with the 36.1 image.
+
+**The notification.** Google's layout with `line.title` and `line.text`; `title`, `right` and `note` are not drawn. The chip and the top line
+show the first clock of `left`, then `right`, else the text of `left`. `androidx.core` 1.17.0 (1.18.0 wants compileSdk 36.1): it asks for a
+Live Update with `setRequestPromotedOngoing` and `POST_PROMOTED_NOTIFICATIONS` (no prompt). Older phones show the same notification without
+the chip. Google's metric style is not in 1.17.0 and is not used. A round without a clock on either side is over: it does
+not ask for the chip and is not `ongoing`, so every Android lets it be swiped away.
+
+**The clock runs in the system**: no foreground service, no wake lock, nothing to keep alive. Two things need the app for a moment:
+
+- *A countdown at zero.* Android's clock would go on to "-0:01". So the notification gets a timeout at that moment; the system takes it
+  away and tells the app, which draws it again with "0:00" standing still. No permission for exact alarms is needed.
+- *The bar.* Android does not move it by itself. It is drawn again in fifty steps, at most once a minute, by an alarm that never wakes a
+  sleeping phone: the bar may be some minutes behind, the clock never is. Without a running clock no bar is drawn.
+
+**Channels** `live-stopwatch` and `live-round`: importance DEFAULT without sound, vibration or light. LOW would be the "Silent" section, which
+some phones keep off the lock screen. They exist also in a build without Firebase, and are never a category of the pushes.
+
+**Gone, and back again**
+
+| What happens | The card |
+|---|---|
+| The app is closed, or ended by the system | stays, the clock runs |
+| The phone is restarted, the app is updated | comes back by itself (`BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`), without those whose time is over |
+| Force-stopped by the person or by a maker's battery saver | gone, and the app hears nothing, no push either. Back when the app is opened |
+| Swiped away | gone until `tapped`. On Android 9-13 an ongoing one (all but a round that is over) cannot be swiped away |
+| Swiped away on a phone whose maker keeps closed apps from starting | the app may not hear of it: the card can come back when the app is opened |
+| Notifications are off | nothing is shown or kept; `allowed` is false, and the app never asks by itself |
+
+The system tells a swipe and a timeout the same way (`setDeleteIntent`); the stored end of the card tells them apart. Signed out or another
+account: compared with the account on disk at every page's auth-state, so also after the app was closed.
+
+**FCM.** As the contract has it (above, "Tokens"). An `end` may also carry the whole `card` instead of `id` and `rev`; one with a lower
+`rev` than the card's is ignored. After an end or a swipe no push brings that id back, only a page does. Without `goneAtMs` a card whose
+`end` is lost stays until it is swiped away or the page changes it: Android has no longest time of its own, the iPhone has 8 hours.
+
+**Taps.** The card, its button, the tile and the icon's quick action go through the pushes' non-exported alias, so no other app can start a
+stopwatch. The path is checked like a push's; without a tab in the path configuration a stopwatch opens in Add, a round in Home. A page
+already in front is not loaded again. The moment of "Continue" and of the quick action is noted as the app opens, the tile's at the tap,
+before the phone is unlocked. A `start` is handed out only after the app has sent the Add tab to `/native/shortcut/stopwatch`, so an open page
+(Settings) never takes it - and only to a page outside `/native/`: that address redirects, and Turbo shows the answer under it first and then
+visits the real one; the page in between started the stopwatch and was gone, the one that stayed showed 0:00. The answer to `connect` wraps the
+tap (`{"allowed", "tap"}`), the answer to `tap` is the tap itself (`{"action", "id", "atMs"}`), as on the iPhone. It waits in memory: an app the system ends meanwhile forgets it.
+
+**Both cards at once** (a stopwatch while a round is on): Android 16.0 folds them into one group in spite of their own group keys, and the
+folded group has no running clock until it is opened. To look at again on 36.1.
+
+**Start by button.** The quick settings tile "Start stopwatch" (the person puts it there; on Android 14+ `startActivityAndCollapse` asks for the
+PIN itself, inside `unlockAndRun` the app never opened), and the icon's quick action "Start the stopwatch",
+which only opened the page before: most launchers show four, so a fifth would not be seen. The quick-add widget still only opens the page.
+
+**Start by voice: not built** (checked 2026-12-31). "Open MySpeedPuzzling" works without us. More is not possible without a review:
+[App Actions](https://developer.android.com/develop/devices/assistant/get-started) work for people only after Google approved them, there is no
+intent for a stopwatch, and Assistant is being replaced by Gemini. [AppFunctions](https://developer.android.com/ai/appfunctions), Gemini's way,
+is experimental, from Android 16, and needs the Connected Apps developer preview.
+
+## As built on the iPhone
+
+Apps 1.6.0. A Live Activity in the widget extension; no capability in Apple's developer portal, no App Group, no broadcast channel.
+
+| File in `ios/` | What it does |
+|---|---|
+| `Shared/LiveCard.swift` | The card (`ContentState`) and `LiveCardAttributes`. Default decoding for the page and a push alike; `kind`, `action` and `mode` are plain strings, so an unknown word breaks nothing; no range can run backwards (that would end the process) |
+| `Shared/LiveCardViews.swift` | Lock screen, StandBy, Apple Watch and CarPlay. In `Shared` so the unit tests can measure it |
+| `MySpeedPuzzlingWidget/LiveCardWidget.swift` | `ActivityConfiguration` and the Dynamic Island |
+| `MySpeedPuzzling/LiveCards.swift` | Shows, changes and ends; the rules without ActivityKit are `LiveCardRules` |
+| `MySpeedPuzzling/LiveCardTokens.swift` | Push tokens: to a page, else by the app's own call; the secret is in the Keychain |
+| `MySpeedPuzzling/LiveCardTaps.swift`, `Shared/LiveCardLink.swift` | A tap on the card, and the one waiting tap for a page |
+| `MySpeedPuzzling/LiveCardComponent.swift` | The bridge component |
+| `Shared/StartStopwatchIntent.swift`, `MySpeedPuzzling/StopwatchShortcuts.swift`, `MySpeedPuzzlingWidget/StopwatchControl.swift` | "Start stopwatch": Siri, Spotlight, Action button, Shortcuts; Control Center from iOS 18 |
+
+- **160 points is all iOS gives a card.** `LiveCardLockScreen` takes the first layout that fits: the approved one with the wide button; the
+  button beside the title (a bar **and** a note, or large letters); then without the bar, without the note, with a smaller clock.
+- **One look, navy with light words, on every phone.** iOS keeps the ground (`activityBackgroundTint`) of the look a card was made in and draws
+  its words in the lock screen's: on a light phone a new card was white on white until its first change (iOS 27.2). So the colours are fixed,
+  the ground is drawn with the words, and nothing in the card asks for the look (`testACardIsTheSameInBothLooks`).
+- **Table, time and button are never cut** (`WholeValue`, `LiveCardSides`). "Grande salle B14" pushed the time to the round off the card: where both
+  sides do not fit, the small side's label shrinks a little, then the big letters, then the label is shortened. Beside the button it is the title.
+  In the Dynamic Island a long table takes two lines. Where everything fits nothing changes (`testShortNamesAreDrawnAsTheyWere`).
+- **Clocks** are the system's timer text. It takes all the width it is offered, so a hidden widest time holds its place.
+- **The smallest places** (Dynamic Island, Apple Watch, StandBy) show the side with a clock, wherever it stands on the card.
+- **Swiped away** is only seen by the card not being there: `LiveCardMemory` keeps which cards were up, for the 8 hours iOS keeps one.
+- **`goneAtMs`**: iOS has no "end then" for a card that is still up. The app gives it as the stale date (the card turns pale) and takes the card
+  away when it gets to run; in time it goes only by the server's delayed `end` push. Without that push a stopped card stays up to 8 hours.
+- **Whose cards**: the player's id of `auth-state` is kept over launches, so a sign-out or another player found at the next launch ends
+  them as well. A card that a push starts while nobody is signed in ends at once.
+- **Tokens** are told once per launch and player; the app cannot know whether the page's request got through. With the app in the background and no
+  page to take one it calls `/native/live-card/token` itself: three tries, then the next page that sends `token`. Never logged: the crash
+  trail has a bridge message's component and event only, the address of the call has no token. Hotwire prints whole messages in Debug builds alone.
+- **The card's buttons are links** (`com.myspeedpuzzling.app:/live-card/…`, not registered, the path checked like a push's), not intents. The
+  moment of "Continue" is noted when iOS hands the link over, so after Face ID on a locked phone.
+- **A start** is noted in the Keychain group the app and the extension share, so it does not matter which process runs the intent. From iOS 26 it is
+  noted before the app comes up, on 17 and 18 after. The app then opens `/native/shortcut/stopwatch`.
+- **Languages**: the control's label follows the app's language. The names in Shortcuts, Spotlight and the control gallery are looked up by iOS.
+  Siri knows no Czech; the Czech phrases help in Spotlight and Shortcuts only.
+- The narrow Dynamic Island of iOS 27 gets a ring instead of the clock; that part is compiled by Xcode 27 and later only.

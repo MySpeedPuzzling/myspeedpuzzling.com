@@ -21,7 +21,7 @@ readonly final class ImportedResultOutcome
      */
     private function __construct(
         public ImportedResultStatus $status,
-        public string $importRowId,
+        public null|string $importRowId,
         public null|string $solvingTimeId = null,
         public null|ImportedResultKnownBy $knownBy = null,
         public null|ImportedResultRefusal $refusal = null,
@@ -40,7 +40,7 @@ readonly final class ImportedResultOutcome
      * @param null|array{id: string, playerId: string, puzzleId: string, addedAt: DateTimeImmutable} $removedWishListItem
      */
     public static function added(
-        string $importRowId,
+        null|string $importRowId,
         string $solvingTimeId,
         string $puzzleId,
         array $memberPlayerIds,
@@ -58,12 +58,12 @@ readonly final class ImportedResultOutcome
         );
     }
 
-    public static function alreadyAdded(string $importRowId, string $solvingTimeId, ImportedResultKnownBy $knownBy): self
+    public static function alreadyAdded(null|string $importRowId, string $solvingTimeId, ImportedResultKnownBy $knownBy): self
     {
         return new self(ImportedResultStatus::AlreadyAdded, $importRowId, solvingTimeId: $solvingTimeId, knownBy: $knownBy);
     }
 
-    public static function refused(string $importRowId, ImportedResultRefusal $refusal, null|FirstTryAssessment $firstTry = null): self
+    public static function refused(null|string $importRowId, ImportedResultRefusal $refusal, null|FirstTryAssessment $firstTry = null): self
     {
         return new self(ImportedResultStatus::Refused, $importRowId, refusal: $refusal, firstTry: $firstTry);
     }

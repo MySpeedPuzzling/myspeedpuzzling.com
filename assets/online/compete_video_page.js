@@ -120,6 +120,8 @@ export class CompeteVideoPage {
         // by the person's tap (talking_camera.js)
         this.stageLive = false;
         this.stageHeard = false;
+        // Live, and not for this page to see (a draft's, for its team alone): the row offers the voices (paintHosts())
+        this.stageUnseen = false;
         // The hosts' voices as the person steers them - "Sound off", "Hear the hosts" (hosts_voice.js) - and whether the
         // server says the hosts are live (stage(), stageAir())
         this.hosts = new HostsVoice({ storage, now: () => Date.now() });
@@ -218,7 +220,9 @@ export class CompeteVideoPage {
             // A simple timer's hall: only for what the page has now (compete_video.js talkingHallPlan())
             wants: talking ? {
                 stage: this.stageLive,
-                hear: this.stageHeard,
+                // The video is planned before the panels hear of the new screen: in that frame the lobby's Stage still stands
+                // here, and the voices go on without it (voicesJustNow()) - leaving would cut off the host counting down
+                hear: this.stageHeard || (this.stageLive && SOLVING.includes(input.screen) && this.hosts.wish(true) === 'hear'),
                 // "Hear the hosts" or "Watch the stage here" tapped in this round, and not silenced since
                 hosts: this.hosts.wish(true) === 'hear',
                 lounge: this.loungeOwnsCameras,
@@ -415,7 +419,7 @@ export class CompeteVideoPage {
      * The stage (venue-parts.md §3, stage_panel.js): which hosts' cameras and screen it shows in `container`, whether
      * its hosts are heard (compete_video_runtime.js stage()); the Live scene's puzzle cameras in `puzzleContainer`
      */
-    stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null, voices = null, standing = false, standingAsOfMs = null, muted = false } = {}) {
+    stage({ cameras = [], screen = null, live = false, container = null, puzzles = [], puzzleContainer = null, voices = null, standing = false, standingAsOfMs = null, muted = false, unseen = false } = {}) {
         // Standing on the stage keeps the camera running, as the lounge's camera does (plan()) - published by the runtime's rule
         this.stageHoldsCamera = standing === true && container !== null;
         // An answer about the Stage; a panel that only leaves says nothing (its successor asks at once)
@@ -426,6 +430,7 @@ export class CompeteVideoPage {
         // A simple timer's hall (plan()): the stage drawn live here, or its voices played alone (while solving)
         this.stageLive = live === true && container !== null;
         this.stageHeard = live === true && container === null;
+        this.stageUnseen = unseen === true;
         // Who the stage shows here (the lounge's tiles leave them out, loungeCameras())
         this.stageCameras = container === null || !Array.isArray(cameras) ? [] : cameras.filter((identity) => typeof identity === 'string');
         // Their own microphone off on the stage: the camera alone goes out (the runtime's speaksNow())
@@ -484,8 +489,18 @@ export class CompeteVideoPage {
 
     /** "Sound on", "Hear the hosts" */
     hearHosts() {
+        // A pair's phone that only follows joins as for a Stage it sees; an own phone by what was heard in this round
+        if (this.hearOffered() && !this.stageWatchInLobby()) {
+            this.watchStage(true);
+        }
+
         this.hosts.hear();
         this.hostsChanged();
+    }
+
+    /** Whether the row offers the voices of a Stage this page may not see: exactly where "Watch the stage here" would be */
+    hearOffered() {
+        return this.stageUnseen && this.input !== null && this.input.soundHere !== false && this.stageWatchOffered();
     }
 
     hostsChanged() {
@@ -1032,6 +1047,7 @@ export class CompeteVideoPage {
             present: connected && snapshot.hostHere === true,
             offline: input.online === false || ['retrying', 'unreachable'].includes(status),
             tapAsked: wakeTapShown,
+            offered: this.hearOffered(),
         });
         const solving = SOLVING.includes(input.screen);
 

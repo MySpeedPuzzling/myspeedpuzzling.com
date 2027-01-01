@@ -150,6 +150,18 @@ readonly final class PuzzlesSorter
     }
 
     /**
+     * "Newest" of every list here: by the day it was solved. A finish date is a day without an hour, so results of one
+     * day go by the moment they were logged, then by id - the order never depends on how the rows came in. "Oldest" is
+     * this with the two swapped.
+     */
+    private static function compareNewestFirst(PuzzleSolver|PuzzleSolversGroup|SolvedPuzzle $a, PuzzleSolver|PuzzleSolversGroup|SolvedPuzzle $b): int
+    {
+        return self::getEffectiveFinishedAt($b)->format('Y-m-d') <=> self::getEffectiveFinishedAt($a)->format('Y-m-d')
+            ?: $b->trackedAt <=> $a->trackedAt
+            ?: $b->timeId <=> $a->timeId;
+    }
+
+    /**
      * @param array<SolvedPuzzle> $solvedPuzzles
      * @return array<string, non-empty-array<SolvedPuzzle>>
      */
@@ -167,8 +179,8 @@ readonly final class PuzzlesSorter
                 usort($puzzles, static fn(SolvedPuzzle $a, SolvedPuzzle $b): int => self::compareTimesAscending($a->time, $b->time));
                 $fastestPuzzle = array_shift($puzzles);
 
-                // Sort the remaining puzzles by finishedAt
-                usort($puzzles, static fn(SolvedPuzzle $a, SolvedPuzzle $b): int => ($b->finishedAt ?? $b->trackedAt) <=> ($a->finishedAt ?? $a->trackedAt));
+                // The remaining ones newest first
+                usort($puzzles, self::compareNewestFirst(...));
 
                 // Prepend the fastest puzzle to the sorted array
                 array_unshift($puzzles, $fastestPuzzle);
@@ -327,10 +339,7 @@ readonly final class PuzzlesSorter
      */
     public function sortByNewest(array $solvedPuzzles): array
     {
-        usort($solvedPuzzles, static function (SolvedPuzzle $a, SolvedPuzzle $b): int {
-            // Compare DateTime objects by timestamp in descending order (newest first).
-            return self::getEffectiveFinishedAt($b)->getTimestamp() <=> self::getEffectiveFinishedAt($a)->getTimestamp();
-        });
+        usort($solvedPuzzles, self::compareNewestFirst(...));
 
         return $solvedPuzzles;
     }
@@ -341,10 +350,7 @@ readonly final class PuzzlesSorter
      */
     public function sortByOldest(array $solvedPuzzles): array
     {
-        usort($solvedPuzzles, static function (SolvedPuzzle $a, SolvedPuzzle $b): int {
-            // Compare DateTime objects by timestamp in ascending order (oldest first).
-            return self::getEffectiveFinishedAt($a)->getTimestamp() <=> self::getEffectiveFinishedAt($b)->getTimestamp();
-        });
+        usort($solvedPuzzles, static fn (SolvedPuzzle $a, SolvedPuzzle $b): int => self::compareNewestFirst($b, $a));
 
         return $solvedPuzzles;
     }
@@ -702,17 +708,14 @@ readonly final class PuzzlesSorter
         }
 
         // For each group, keep the first element as is,
-        // Then sort the rest by finishedAt descending (newest first).
+        // Then sort the rest newest first.
         foreach ($grouped as $playerKey => $puzzles) {
             // If only one puzzle, nothing to sort
             if (count($puzzles) > 1) {
                 // Shift out the original first item
                 $firstItem = array_shift($puzzles);
 
-                // Sort the remaining by finishedAt descending
-                usort($puzzles, static function (PuzzleSolver|PuzzleSolversGroup $a, PuzzleSolver|PuzzleSolversGroup $b): int {
-                    return self::getEffectiveFinishedAt($b) <=> self::getEffectiveFinishedAt($a);
-                });
+                usort($puzzles, self::compareNewestFirst(...));
 
                 // Put the first item back on top
                 array_unshift($puzzles, $firstItem);
@@ -860,7 +863,7 @@ readonly final class PuzzlesSorter
             $a = $groupedA[array_key_first($groupedA)];
             $b = $groupedB[array_key_first($groupedB)];
 
-            return self::getEffectiveFinishedAt($b)->getTimestamp() <=> self::getEffectiveFinishedAt($a)->getTimestamp();
+            return self::compareNewestFirst($a, $b);
         });
 
         return $groupedSolvedPuzzles;
@@ -891,7 +894,7 @@ readonly final class PuzzlesSorter
             $a = $groupedA[array_key_first($groupedA)];
             $b = $groupedB[array_key_first($groupedB)];
 
-            return self::getEffectiveFinishedAt($a)->getTimestamp() <=> self::getEffectiveFinishedAt($b)->getTimestamp();
+            return self::compareNewestFirst($b, $a);
         });
 
         return $groupedSolvedPuzzles;

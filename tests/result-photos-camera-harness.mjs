@@ -16,6 +16,7 @@
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { asCopy, phonePhoto } from './phone-photo.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -24,7 +25,7 @@ const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwi
 const fakes = {
     'photo_upload.js': `
         export function photoType(file) { return file.type || ''; }
-        export function reportPhotoUpload() {}
+        export function reportPhotoUpload(url, payload) { globalThis.world.reports.push(payload); }
         export class PhotoUpload {
             constructor(file, options) {
                 Object.assign(this, { file, options, state: 'uploading', token: null, loaded: 0, total: file.size, percent: 0, retryable: false, refusal: null, waitingUntil: null, elapsedMs: 0, aborted: false });
@@ -35,15 +36,10 @@ const fakes = {
             resumeForSubmit() {}
             abort() { this.aborted = true; }
         }`,
-    'image_compression.js': `
-        export function shouldCompress() { return false; }
-        export async function compressImage(file) { return file; }
-        export function smallerOrOriginal(compressed, file) { return file; }`,
     'photo_metadata.js': `
         export async function readPhotoMetadata() { return null; }
         export function rememberPhotoMetadata() {}
         export function photoMetadataOf() { return null; }`,
-    'photo_readability.js': `export function isEmptyPhoto() { return false; }`,
 };
 
 registerHooks({
@@ -77,7 +73,7 @@ window.URL.createObjectURL = (file) => 'blob:' + file.name;
 window.URL.revokeObjectURL = () => {};
 globalThis.URL = window.URL;
 
-const world = { uploads: [], asked: [], answers: {} };
+const world = { uploads: [], reports: [], asked: [], answers: {} };
 globalThis.world = world;
 
 const { Application } = await import(stimulusUrl);
@@ -104,6 +100,40 @@ const settle = async (ms = 0) => {
         await new Promise((resolve) => setTimeout(resolve, ms));
     }
 };
+
+// Photos 2-5 and the cover alike: a copy in memory goes up, one that cannot be read leaves the row at once
+async function readFirst(row, gallery) {
+    const picked = [phonePhoto('a.jpg', window), phonePhoto('stuck.jpg', window), phonePhoto('empty.jpg', window), phonePhoto('b.jpg', window)];
+    const event = new window.Event('change', { bubbles: true });
+    world.reports = [];
+    Object.defineProperty(gallery, 'files', { configurable: true, value: picked });
+    gallery.dispatchEvent(event);
+    delete gallery.files;
+    await settle(5);
+    const form = row.closest('form');
+    const leftOut = () => {
+        form.dispatchEvent(new window.CustomEvent('result-photos:commit', { detail: {} }));
+
+        return form.querySelector('input[name="result_photos_left_out"]').value;
+    };
+    world.uploads.forEach((upload, index) => upload.finish('tok-' + index));
+    await settle();
+    const said = leftOut();
+    // Save waits for a photo that then cannot be read: the next page has to say it
+    form.setAttribute('data-submit-prevention-is-submitting-value', 'true');
+    Object.defineProperty(gallery, 'files', { configurable: true, value: [phonePhoto('stuck.jpg', window)] });
+    gallery.dispatchEvent(new window.Event('change', { bubbles: true }));
+    delete gallery.files;
+    await settle(5);
+
+    return {
+        leftOut: [said, leftOut()],
+        tiles: row.querySelectorAll('li.result-photos-tile').length,
+        sent: world.uploads.map((upload, index) => asCopy(upload.file, [picked[0], picked[3]][index])),
+        said: row.querySelector('[data-result-photos-target="error"]').textContent !== '',
+        reports: world.reports.slice(0, 2).map(({ event, reason, detectedOn, bytes, error }) => ({ event, reason, detectedOn, bytes, error: error ?? null })),
+    };
+}
 
 const pick = (input, names) => {
     Object.defineProperty(input, 'files', { configurable: true, value: names.map((name) => new window.File(['photo ' + name], name, { type: 'image/jpeg' })) });
@@ -242,6 +272,14 @@ async function withTheBox(row, form) {
     facts.removed = { ...now(), sent: sent() };
     facts.room.removed = room();
 
+    // Save waits for a photo that then cannot be read: the next page has to say it
+    form.setAttribute('data-submit-prevention-is-submitting-value', 'true');
+    Object.defineProperty(target(box, 'input'), 'files', { configurable: true, value: [phonePhoto('stuck.jpg', window)] });
+    target(box, 'input').dispatchEvent(new window.Event('change', { bubbles: true }));
+    delete target(box, 'input').files;
+    await settle(5);
+    facts.lostWhileSaving = sent();
+
     return facts;
 }
 
@@ -283,6 +321,10 @@ async function run({ html, userAgent: agent, flow }) {
 
     if (flow === 'computer') {
         return { ...facts, ...await onAComputer(row, () => ({ wide: shown(row.querySelector('[data-result-photos-target="dropzone"]')), order: order() })) };
+    }
+
+    if (flow === 'read') {
+        return readFirst(row, gallery);
     }
 
     if (flow === 'box') {

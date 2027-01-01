@@ -1,19 +1,26 @@
 {#
     The votes of a request, in the list and on its page: the number, and "Vote" only for somebody who can vote for it. A number
     nobody can press is no button. Used up votes are said in words by the page around it (feature_requests.no_votes_remaining).
+    A vote is counted where it stands: the answer is this box once more (_vote.stream.html.twig).
 
-    - request_id, count
-    - may: 'vote' | 'members' (opens the members-only window) | null (their own request, a closed one, no votes left this month)
-    - in_list (default false): the answer is the list again, so it takes the place of this visit in the history
+    - request: FeatureRequestOverview or FeatureRequestDetail
+    - votes_used: by the person who looks, this month
 #}
-<div class="vote-count text-center flex-shrink-0" data-testid="request-votes">
-    <div class="fw-bold lh-sm">{{ count }}</div>
-    <div class="fs-sm text-muted lh-sm">{{ 'feature_requests.votes'|trans({'%count%': count}) }}</div>
-    {% if may == 'vote' %}
-        <form class="vote-action" method="post" action="{{ path('feature_request_vote', {'featureRequestId': request_id}) }}"{% if in_list|default(false) %} data-turbo-action="replace"{% endif %}>
+{% set viewer = logged_user.profile %}
+{% set is_member = viewer is not null and viewer.activeMembership %}
+{% set is_mine = viewer is not null and viewer.playerId == request.authorId %}
+<div class="vote-count text-center flex-shrink-0" id="request-votes-{{ request.id }}" tabindex="-1" data-testid="request-votes">
+    <div class="fw-bold lh-sm">{{ request.voteCount }}</div>
+    <div class="fs-sm text-muted lh-sm">{{ 'feature_requests.votes'|trans({'%count%': request.voteCount}) }}</div>
+    {% if request.status.value != 'open' or is_mine or (is_member and votes_used >= 3) %}
+        {# Nothing to press #}
+    {% elseif is_member %}
+        <form class="vote-action" method="post" action="{{ path('feature_request_vote', {'featureRequestId': request.id}) }}">
+            {# A page opened before votes were counted in place has no such field, and no place for the answer: it is loaded again #}
+            <input type="hidden" name="in_place" value="1">
             <button type="submit" class="btn btn-outline-primary btn-xs btn-hit">{{ 'feature_requests.vote_button'|trans }}</button>
         </form>
-    {% elseif may == 'members' %}
+    {% else %}
         <button type="button" class="btn btn-outline-secondary btn-xs btn-hit vote-action" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ 'feature_requests.vote_button'|trans }}</button>
     {% endif %}
 </div>

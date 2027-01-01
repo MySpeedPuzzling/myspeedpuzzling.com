@@ -293,7 +293,7 @@ function scannerParts(shared, typed) {
         markup: `${typed ? TYPED_ROW : ''}<div id="notice" class="notice-by-script"><div class="notice"><div id="message" class="d-none" data-time-form-autocomplete-target="scannerMessage"></div></div></div>
             <button type="button" id="scan" data-action="click->time-form-autocomplete#openScanner"></button>
             <div id="sheet" class="modal" data-stub-modal data-time-form-autocomplete-target="scannerModal"><button type="button" data-barcode-scanner-target="toggleButton"></button><button type="button" id="type-instead" data-action="click->time-form-autocomplete#typeInstead"></button></div>`,
-        ean: '<input type="text" id="ean" name="puzzle_add_form[puzzleEan]" data-time-form-autocomplete-target="eanInput" data-action="input->time-form-autocomplete#offerSameBox"><div id="same" class="d-none" data-time-form-autocomplete-target="sameBox"><input type="checkbox" name="same_box" value="1" disabled><label data-time-form-autocomplete-target="sameBoxLabel"></label></div>',
+        ean: '<input type="text" id="ean" name="puzzle_add_form[puzzleEan]" data-time-form-autocomplete-target="eanInput" data-action="input->time-form-autocomplete#offerSameBox input->time-form-autocomplete#codeTyped change->time-form-autocomplete#codeLeft"><div id="same" class="d-none" data-time-form-autocomplete-target="sameBox"><input type="checkbox" name="same_box" value="1" disabled><label data-time-form-autocomplete-target="sameBoxLabel"></label></div>',
     };
 }
 
@@ -520,6 +520,7 @@ async function sharedCodeScenario(item, form, application) {
         if (step.click) { form.querySelector(step.click).click(); }
         if (step.enter) { form.querySelector('#number').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }
         if (step.ean !== undefined) { form.querySelector('#ean').value = step.ean; form.querySelector('#ean').dispatchEvent(new window.Event('input', { bubbles: true })); }
+        if (step.leaveEan) { form.querySelector('#ean').dispatchEvent(new window.Event('change', { bubbles: true })); }
         if (step.suggested) { form.querySelector(`[data-scan-suggestions] [data-puzzle-id="${step.suggested}"]`).click(); }
         if (step.save) { form.requestSubmit(); }
         if (step.tap) { form.querySelector(`[data-testid="shared-code-${step.tap}"]`).click(); }

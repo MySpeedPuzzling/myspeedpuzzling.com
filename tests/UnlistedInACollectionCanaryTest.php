@@ -8,12 +8,14 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
+use SpeedPuzzling\Web\Message\AddUnlistedSolve;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedCollectionPlace;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedSolve;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -137,7 +139,11 @@ final class UnlistedInACollectionCanaryTest extends WebTestCase
             self::assertStringNotContainsString(self::SECRET, CollectionListAnswers::everything($browser, $page, [self::IN_IT]), "The list of {$page} for {$who}");
         }
 
-        self::assertStringNotContainsString(self::SECRET, $this->page($browser, '/en/puzzle-library/' . self::OWNER), "The library for {$who}");
+        foreach (['/en/puzzle-library/', '/en/player-profile/', '/en/player-statistics/'] as $page) {
+            self::assertStringNotContainsString(self::SECRET, $this->page($browser, $page . self::OWNER), "{$page} for {$who}");
+        }
+
+        self::assertStringNotContainsString(self::SECRET, $this->page($browser, '/en/recent-activity'), "The activity for {$who}");
     }
 
     /**
@@ -160,13 +166,19 @@ final class UnlistedInACollectionCanaryTest extends WebTestCase
     private function putSecrets(): void
     {
         foreach ([self::COLLECTION, null] as $collection) {
+            $puzzleId = Uuid::uuid7();
             self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddUnlistedPuzzle(
-                Uuid::uuid7(),
+                $puzzleId,
                 self::OWNER,
                 self::SECRET . ($collection === null ? ' Main' : ' Shelf'),
                 500,
                 place: new UnlistedCollectionPlace($collection, self::SECRET . ' comment'),
             ));
+
+            // ... solved as well, with a time and without one
+            foreach ([new UnlistedSolve(61, '2025-01-01', [self::SECRET . ' partner'], true, self::SECRET . ' solve'), new UnlistedSolve(null, '2025-01-02', comment: self::SECRET . ' relaxed')] as $solve) {
+                self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddUnlistedSolve(Uuid::uuid7(), $puzzleId->toString(), self::OWNER, $solve));
+            }
         }
 
         self::getContainer()->get(EntityManagerInterface::class)->clear();

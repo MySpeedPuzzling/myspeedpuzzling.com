@@ -277,7 +277,8 @@ changing behaviour; update both when behaviour changes.
 - **Hearing the hosts** (venue-parts.md §2 "As built: hearing the hosts"): camera rounds play the Stage's voices by themselves, also while
   puzzling; the simple timer after "Hear the hosts" (its page is in no hall before). One row, one height, one state
   (`_hosts_row.html.twig`, `hosts_voice.js`); "Sound off" per round and device, beeps and alarm stay; received and how loud are
-  two decisions (`receivesHosts()` / `syncVolume()`). A draft: voices + `live` for every link, picture for the team. **Finished stays
+  two decisions (`receivesHosts()` / `syncVolume()`). A draft: voices + `live` for every link, picture for the team; where
+  the tap is on the Stage's card (simple timer, photos only, a following phone) the row offers "Hear the hosts" (`hearOffered()`). **Finished stays
   whole and still on 320x460, 360x560, 667x331**: `CompetePageLayoutTest` + `node tests/compete-layout.mjs` before a push that touches
   the running screen.
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`

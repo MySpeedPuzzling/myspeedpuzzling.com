@@ -3,7 +3,9 @@
 {#
     "Estimates for" as a page (EstimatesForController): the apps' native sheet (iOS medium detent, Android modal bottom
     sheet - NativePathConfiguration::PREDICTION_SHEET_ROUTES); choosing answers /refresh_historical_location, the list
-    below reloads. The web uses the frame (_estimates_for_frame.html.twig), this page only without JavaScript.
+    below reloads. The content sits in the `estimates-for` frame, so "Show all your pairs and teams" and Back swap it in place -
+    never a screen pushed inside the sheet. The web uses the frame (_estimates_for_frame.html.twig), this page only without
+    JavaScript.
 #}
 {% set hide_comparison_launcher = true %}
 
@@ -13,7 +15,9 @@
 {% block content %}
     <div class="lu-chooser lu-chooser--page{{ is_ios() ? ' lu-chooser--ios' }}{{ is_android() ? ' lu-chooser--android' }}" data-testid="estimates-for">
         {%- if is_web() -%}<h1 class="page-title mb-2">{{ block('title') }}</h1>{%- endif -%}
-        <p class="lu-chooser__hint">{{ 'insights.line_up.estimates_for.hint'|trans }}</p>
-        {{ include('insights/line_up/_estimates_for_rows.html.twig') }}
+        <turbo-frame id="{{ frame_id }}">
+            {%- if not all -%}<p class="lu-chooser__hint">{{ 'insights.line_up.estimates_for.hint'|trans }}</p>{%- endif -%}
+            {{ include('insights/line_up/_estimates_for_rows.html.twig') }}
+        </turbo-frame>
     </div>
 {% endblock %}

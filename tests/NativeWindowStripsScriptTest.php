@@ -100,6 +100,40 @@ final class NativeWindowStripsScriptTest extends TestCase
         self::assertSame(['told' => [self::HALF, self::DIMMED, self::WHITE, '']], $iPad);
     }
 
+    /**
+     * The puzzle page's own small bar docks under the app's bar, and an iPad showed the page in the strip above it: WebKit looks
+     * at that edge no more once a finger has touched the page
+     */
+    public function testAnIPadsAppGoesOnInTheColourOfTheBarDockedUnderIt(): void
+    {
+        [$bar] = $this->scenarios(['dockedBar']);
+        $colour = 'rgb(200, 210, 220)';
+
+        self::assertSame([
+            'atFirst' => [],
+            'docked' => [$colour],
+            'windowOpen' => ['rgb(100, 105, 110)'],
+            'windowClosed' => [$colour, $colour],
+            'photo' => [''],
+            'photoClosed' => [$colour],
+            'question' => [''],
+            'answered' => [$colour],
+            'dark' => ['rgb(28, 36, 58)'],
+            'away' => [''],
+            'photoWithoutTheBar' => [],
+            'pageLeft' => ['rgb(28, 36, 58)', ''],
+            'boxes' => [0, false],
+            'seeThrough' => [],
+            'ownSheet' => [],
+            'iPhone' => [0, false],
+        ], $bar);
+
+        // The names both sides know
+        self::assertStringContainsString("'msp:page-bar-changed'", (string) file_get_contents(__DIR__ . '/../assets/controllers/compact_bar_controller.js'));
+        self::assertStringContainsString("classList.toggle('is-visible', visible)", (string) file_get_contents(__DIR__ . '/../assets/controllers/compact_bar_controller.js'));
+        self::assertStringContainsString('class="compact-bar" data-compact-bar-target="bar"', (string) file_get_contents(__DIR__ . '/../templates/puzzle_detail.html.twig'));
+    }
+
     public function testNoBoxIsEverLeftBehind(): void
     {
         [$leftovers] = $this->scenarios(['leftovers']);

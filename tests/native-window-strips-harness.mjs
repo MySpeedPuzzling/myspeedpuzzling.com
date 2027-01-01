@@ -23,13 +23,17 @@ globalThis.clearTimeout = (id) => timers.delete(id);
 const wait = () => { [...timers].forEach(([id, callback]) => { timers.delete(id); callback(); }); };
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
 
-function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE, bar = null, ground = null } = {}) {
+function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE, bar = null, ground = null, told = null } = {}) {
     timers.clear();
     const { window } = new JSDOM(`<!doctype html><html class="native-app"><body>${body}</body></html>`, { url: 'https://example.test/en' });
     const { document } = window;
     let frames = [];
     let state = 'visible';
     window.nativePlatform = platform;
+    // Only an iPad's app listens
+    if (told !== null) {
+        window.webkit = { messageHandlers: { mspTopStrip: { postMessage: (colour) => { told.push(colour); } } } };
+    }
     window.CSS = { supports: (feature) => (feature === 'overflow-anchor' ? webkit27 : webkit26) };
     const looks = new window.EventTarget();
     window.matchMedia = (query) => (query.includes('color-scheme') ? looks : { matches: true });
@@ -132,6 +136,78 @@ const scenarios = {
         wait();
 
         return { told };
+    },
+    /** The puzzle page's own small bar, docked under the app's bar (compact_bar_controller.js) */
+    async dockedBar() {
+        const BAR = 'rgb(200, 210, 220)';
+        const body = `<div class="compact-bar" style="background-color: ${BAR}"></div>`;
+        const told = [];
+        const it = page({ told, body: body + EDGE });
+        const bar = it.document.querySelector('.compact-bar');
+        const dock = (there, on = it) => {
+            on.document.querySelector('.compact-bar').classList.toggle('is-visible', there);
+            on.say('msp:page-bar-changed');
+        };
+        const heard = () => told.splice(0);
+        const facts = {};
+        dock(false);
+        facts.atFirst = heard();
+        dock(true);
+        facts.docked = heard();
+
+        const dim = it.dim(1);
+        it.say('show.bs.modal');
+        it.run();
+        facts.windowOpen = heard();
+        dim.remove();
+        it.say('hidden.bs.modal');
+        it.run();
+        wait();
+        facts.windowClosed = heard();
+
+        const { documentElement } = it.document;
+        documentElement.classList.add('lg-on');
+        await settle();
+        facts.photo = heard();
+        documentElement.classList.remove('lg-on');
+        await settle();
+        facts.photoClosed = heard();
+        it.document.body.insertAdjacentHTML('beforeend', '<dialog class="question"></dialog>');
+        const question = it.document.querySelector('dialog');
+        question.setAttribute('open', '');
+        await settle();
+        facts.question = heard();
+        question.removeAttribute('open');
+        await settle();
+        facts.answered = heard();
+
+        bar.style.backgroundColor = 'rgb(28, 36, 58)';
+        it.turn('rgb(15, 21, 38)');
+        facts.dark = heard();
+        dock(false);
+        facts.away = heard();
+        documentElement.classList.add('lg-on');
+        await settle();
+        documentElement.classList.remove('lg-on');
+        await settle();
+        facts.photoWithoutTheBar = heard();
+        dock(true);
+        bar.remove();
+        it.say('msp:page-bar-changed');
+        facts.pageLeft = heard();
+        facts.boxes = [it.strips().length, it.moving()];
+
+        const clear = page({ told, body: body + EDGE });
+        clear.document.querySelector('.compact-bar').style.backgroundColor = 'rgba(200, 210, 220, 0.9)';
+        dock(true, clear);
+        facts.seeThrough = heard();
+        dock(true, page({ told, body }));
+        facts.ownSheet = heard();
+        const iPhone = page({ body: body + EDGE });
+        dock(true, iPhone);
+        facts.iPhone = [iPhone.strips().length, iPhone.moving()];
+
+        return facts;
     },
     closes() {
         const it = opened();

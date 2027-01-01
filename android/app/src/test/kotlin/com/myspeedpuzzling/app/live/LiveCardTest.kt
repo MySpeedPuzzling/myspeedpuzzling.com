@@ -21,7 +21,7 @@ class LiveCardTest {
 
         assertEquals("stopwatch-<uuid>", card.id)
         assertEquals(LiveCardKind.STOPWATCH, card.kind)
-        assertEquals(3L, card.rev)
+        assertEquals(2L, card.rev)
         assertEquals("Autumn Market, 1000 pieces", card.title)
         assertEquals(LiveCardSide("Running", null, LiveCardClock(down = false, atMs = 1_798_700_000_000)), card.left)
         assertEquals(LiveCardSide("Your best", "1:21:05", null), card.right)

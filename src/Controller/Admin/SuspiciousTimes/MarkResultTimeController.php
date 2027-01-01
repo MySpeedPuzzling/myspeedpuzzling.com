@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseChanged;
 use SpeedPuzzling\Web\FormData\MarkResultTimeFormData;
 use SpeedPuzzling\Web\FormType\MarkResultTimeFormType;
 use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspiciousDirectly;
+use SpeedPuzzling\Web\Query\GetPuzzleResultDetail;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
@@ -37,6 +38,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class MarkResultTimeController extends AbstractController
 {
     public function __construct(
+        private readonly GetPuzzleResultDetail $getPuzzleResultDetail,
         private readonly PuzzleSolvingTimeRepository $puzzleSolvingTimeRepository,
         private readonly SuspiciousTimeCaseRepository $suspiciousTimeCaseRepository,
         private readonly PlayerRepository $playerRepository,
@@ -56,6 +58,8 @@ final class MarkResultTimeController extends AbstractController
         $profile = $this->retrieveLoggedUserProfile->getProfile();
         assert($profile !== null);
 
+        // Only a result this moderator can open: the window's own rules (a blocked player, a private one, a relay) - 404
+        $this->getPuzzleResultDetail->byTimeId($timeId, $profile->playerId);
         $time = $this->puzzleSolvingTimeRepository->get($timeId);
         TimeVerificationPrivacy::assertShownTo($this->playerRepository->get($profile->playerId), $time);
 

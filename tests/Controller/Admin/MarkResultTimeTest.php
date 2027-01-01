@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\EscalateModerationItem;
 use SpeedPuzzling\Web\Message\GrantModeratorRole;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\EscalationSubject;
@@ -88,20 +89,21 @@ final class MarkResultTimeTest extends WebTestCase
     }
 
     /**
-     * Also when the player lets this moderator see their private profile
+     * Also when the player lets this moderator see their private profile - the result opens, the line is not there
      */
     public function testAPrivatePlayersTimeIsForAdminsOnly(): void
     {
         $browser = $this->signedInModerator();
-        $window = $browser->request('GET', $this->path(SuspiciousTimesFixture::TIME_GROUP_SOLO), server: self::FRAME);
-        $this->connection()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => SuspiciousTimesFixture::PLAYER_GROUP]);
-
-        $browser->submit($window->selectButton('Needs verification')->form(), serverParameters: self::FRAME);
+        self::assertCount(0, $this->resultWindow($browser, PuzzleSolvingTimeFixture::TIME_02)->filter('[data-testid="result-needs-verification"]'));
+        $browser->request('GET', $this->path(PuzzleSolvingTimeFixture::TIME_02), server: self::FRAME);
         self::assertResponseStatusCodeSame(404);
 
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-        $browser->request('GET', $this->path(SuspiciousTimesFixture::TIME_GROUP_SOLO), server: self::FRAME);
-        self::assertResponseIsSuccessful();
+        // Went private while the window was open
+        $window = $browser->request('GET', $this->path(SuspiciousTimesFixture::TIME_GROUP_SOLO), server: self::FRAME);
+        $this->connection()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => SuspiciousTimesFixture::PLAYER_GROUP]);
+        $browser->submit($window->selectButton('Needs verification')->form(), serverParameters: self::FRAME);
+        self::assertResponseStatusCodeSame(404);
+        self::assertFalse($this->isMarked(SuspiciousTimesFixture::TIME_GROUP_SOLO));
     }
 
     public function testAResultChangedMeanwhileIsNotMarked(): void

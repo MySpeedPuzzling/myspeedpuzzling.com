@@ -120,7 +120,7 @@ any case.
 - The **internal API** decides escalated items without seeing the flag (it is admin by its token; its work lists do not
   say "with the team" yet).
 - The internal API's **mark a time directly** (`MarkSolvingTimeSuspiciousDirectly`) marks a time whatever its case -
-  admin only as well.
+  admin only as well. The same message from a result's window is a moderator's and does respect the flag.
 
 ## Code
 

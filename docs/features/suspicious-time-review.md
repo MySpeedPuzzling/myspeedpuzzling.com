@@ -415,8 +415,8 @@ A time the scan did not raise (or has not yet) is marked where a moderator sees 
 player; then the result again, now with its label. It says when a moderator already found the time fine, and which reasons of
 the scan the player will read when the time waits in the queue as well.
 
-It is `MarkSolvingTimeSuspiciousDirectly` with `viaInternalApi: false`, so the queue's rules hold: a private player's time
-is for admins only, a case passed to the team too, an entry changed since it was opened is refused
+It is `MarkSolvingTimeSuspiciousDirectly` with `viaInternalApi: false`, so the queue's rules hold, on top of the result window's
+own (only a result the moderator can open themselves - not a blocked player's): a private player's time is for admins only, a case passed to the team too, an entry changed since it was opened is refused
 (`seenFingerprint`), and it earns karma like a card of the queue.
 
 ## Telling the player

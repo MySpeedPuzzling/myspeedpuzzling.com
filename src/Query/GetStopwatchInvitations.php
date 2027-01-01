@@ -21,6 +21,12 @@ use SpeedPuzzling\Web\Value\StopwatchStatus;
  */
 readonly final class GetStopwatchInvitations
 {
+    /**
+     * A prepared stopwatch may never be started, and nothing clears it away: somebody else's forgotten plan does not stand on a person's
+     * page for ever. Its page and the line in the bell stay, so nothing ends in "no longer there"
+     */
+    private const int DAYS_ON_THE_SHELF = 14;
+
     public function __construct(
         private Connection $database,
         private PrivateProfileAccess $privateProfileAccess,
@@ -30,7 +36,7 @@ readonly final class GetStopwatchInvitations
     }
 
     /**
-     * Those not answered yet
+     * Those not answered yet, of the last two weeks
      *
      * @return list<StopwatchInvitation> the newest first
      */
@@ -38,8 +44,9 @@ readonly final class GetStopwatchInvitations
     {
         return $this->find(
             'FROM stopwatch_person person INNER JOIN stopwatch ON stopwatch.id = person.stopwatch_id',
-            'person.player_id = :playerId AND person.invited_at IS NOT NULL AND person.joined_at IS NULL AND person.gone_at IS NULL',
+            'person.player_id = :playerId AND person.invited_at > :invitedAfter AND person.joined_at IS NULL AND person.gone_at IS NULL',
             $playerId,
+            ['invitedAfter' => $this->clock->now()->modify('-' . self::DAYS_ON_THE_SHELF . ' days')->format('Y-m-d H:i:s')],
         );
     }
 

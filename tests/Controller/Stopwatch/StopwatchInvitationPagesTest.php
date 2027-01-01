@@ -128,7 +128,7 @@ final class StopwatchInvitationPagesTest extends WebTestCase
         $browser->request('POST', '/en/settings/privacy', ['messaging_settings_form' => ['_token' => $token, 'allowDirectMessages' => '1'], 'changed' => ['messaging_settings_form[allowStopwatchInvitations]']], server: $script);
         self::assertResponseIsSuccessful();
         self::assertSame([false, false], $this->switches());
-        self::assertStringContainsString('They can still put you on their list', $browser->request('GET', '/en/settings/privacy')->filter('#stopwatch-invitations')->text());
+        self::assertStringContainsString('They can still add you to their list', $browser->request('GET', '/en/settings/privacy')->filter('#stopwatch-invitations')->text());
     }
 
     /**

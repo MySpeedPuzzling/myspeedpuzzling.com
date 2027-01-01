@@ -26442,8 +26442,8 @@ settings:
             'off': "Only people you already chat with, buyers asking about your listings, and answers to requests you sent"
         stopwatch:
             label: "Others can start a stopwatch with me"
-            'on': "You get a message when a puzzler puts you on their stopwatch"
-            'off': "You get no message. They can still put you on their list"
+            'on': "You get a notification when a puzzler adds you to their stopwatch"
+            'off': "You get no notification. They can still add you to their list"
         photos_help: "The starting choice. You still decide on every result"
         partners_photos:
             label: "Show my partners' photos on my profile"

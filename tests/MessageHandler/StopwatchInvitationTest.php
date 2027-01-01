@@ -317,6 +317,22 @@ final class StopwatchInvitationTest extends KernelTestCase
         self::assertSame([0, 0, []], [$this->lines(self::EVA), $this->unread(self::EVA), $this->shelf(self::EVA)]);
     }
 
+    /**
+     * Prepared and never started: after two weeks it leaves the shelf. The line in the bell and the page with "Join" stay
+     */
+    public function testAForgottenPlanLeavesTheShelfAfterTwoWeeks(): void
+    {
+        $id = $this->prepared([$this->code(self::EVA)]);
+        $this->sendInvitations();
+        $clock = self::getContainer()->get(ClockInterface::class);
+        $clock->sleep(14 * 86400 - 60);
+        self::assertSame([1, [$id]], [$this->lines(self::EVA), $this->shelf(self::EVA)]);
+
+        $clock->sleep(120);
+        self::assertSame([1, []], [$this->lines(self::EVA), $this->shelf(self::EVA)]);
+        self::assertNotNull($this->line(self::EVA));
+    }
+
     public function testASecretPuzzleLooksLikeNone(): void
     {
         $this->prepared([$this->code(self::EVA)], PuzzleFixture::PUZZLE_500_02);

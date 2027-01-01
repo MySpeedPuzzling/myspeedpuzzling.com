@@ -1,6 +1,8 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { hasMiddleSize } from '../online/call_measurement.js';
+import { SPOTLIGHT_DIMENSIONS, TILE_DIMENSIONS } from '../online/console_grid.js';
+import { LOOK_EVERY_MS as STANDING_EVERY_MS, StandingPicture } from '../online/standing_picture.js';
 import { hookPeers, limitSending, readPeers } from '../online/call_measurement_peers.js';
 import { madeUpPicture, madeUpVoice } from '../online/call_measurement_pictures.js';
 import { MeasurementApi, joinMeasurement } from '../online/call_measurement_room.js';
@@ -10,6 +12,8 @@ const LOOK_EVERY_MS = 5000;
 // Every connected person costs: without the phone everybody leaves
 const PHONE_GONE_MS = 180000;
 const AT_MOST_MS = 110 * 60000;
+// Told with every beat, the newest ones
+const STANDING_SAID_AT_MOST = 20;
 
 /**
  * The computer of the call's measuring page (/admin/call/pictures): waits for a phone's run, joins it as one host with a
@@ -28,12 +32,15 @@ export default class extends Controller {
         this.people = [];
         this.over = new Set();
         this.readBefore = new Map();
+        this.forgetStanding();
         this.timer = setInterval(() => this.look(), LOOK_EVERY_MS);
+        this.standingTimer = setInterval(() => this.lookAtPicture(), STANDING_EVERY_MS);
         this.look();
     }
 
     disconnect() {
         clearInterval(this.timer);
+        clearInterval(this.standingTimer);
         this.leave();
         this.audioContext?.close().catch(() => {});
         this.audioContext = null;
@@ -128,7 +135,7 @@ export default class extends Controller {
         const { run, other } = await this.api.ask({
             do: 'beat',
             run: this.run.id,
-            says: { identities: this.people.map((person) => person.identity), judge, source, voice: this.hasVoice() },
+            says: { identities: this.people.map((person) => person.identity), judge, source, voice: this.hasVoice(), standing: this.standingSaid },
         });
 
         if (other !== null) {
@@ -153,12 +160,64 @@ export default class extends Controller {
     }
 
     watchPhone() {
-        for (const entry of this.participants ?? []) {
-            if (entry.identity === this.phone && entry.camera) {
-                entry.camera.setSubscribed(true);
-                entry.camera.setVideoDimensions({ width: 1280, height: 720 });
-            }
+        const camera = this.phoneCamera();
+
+        if (camera !== null) {
+            camera.setSubscribed(true);
+            camera.setVideoDimensions(this.standing?.size === 'small' ? TILE_DIMENSIONS : SPOTLIGHT_DIMENSIONS);
         }
+    }
+
+    phoneCamera() {
+        return (this.participants ?? []).find((entry) => entry.identity === this.phone)?.camera ?? null;
+    }
+
+    /** The phone's camera is this host's one large picture: looked after as in the control room, every step written down */
+    async lookAtPicture() {
+        const host = this.people.find((person) => person.isHost);
+        const camera = this.phoneCamera();
+
+        if (!host?.peers || camera === null || this.looksAtPicture) {
+            return;
+        }
+
+        this.looksAtPicture = true;
+
+        try {
+            const { groups } = await readPeers(host.peers);
+            const received = groups.find(({ kind }) => kind === 'received');
+
+            if (received === undefined || !this.run) {
+                return;
+            }
+
+            this.standing ??= new StandingPicture();
+            const { standsMs, ask } = this.standing.look({ count: received.counters.framesDecoded ?? 0, nowMs: Date.now(), watching: camera.isMuted !== true });
+
+            if (this.stoodMs !== null && standsMs === null) {
+                this.noteStanding(`moves again after ${(this.stoodMs / 1000).toFixed(1)} s`);
+            }
+
+            this.stoodMs = standsMs;
+
+            if (ask === null) {
+                return;
+            }
+
+            this.noteStanding(standsMs === null ? `moved for a while, asked for: ${ask}` : `stands for ${(standsMs / 1000).toFixed(1)} s, asked for: ${ask}`);
+
+            if (ask === 'again') {
+                camera.resubscribe().catch(() => {});
+            } else {
+                this.watchPhone();
+            }
+        } finally {
+            this.looksAtPicture = false;
+        }
+    }
+
+    noteStanding(what) {
+        this.standingSaid = [...this.standingSaid, { at: Date.now(), what }].slice(-STANDING_SAID_AT_MOST);
     }
 
     /**
@@ -206,7 +265,14 @@ export default class extends Controller {
         this.participants = [];
         this.phone = null;
         this.readBefore = new Map();
+        this.forgetStanding();
         this.showVoice();
+    }
+
+    forgetStanding() {
+        this.standing = null;
+        this.stoodMs = null;
+        this.standingSaid = [];
     }
 
     say(text) {

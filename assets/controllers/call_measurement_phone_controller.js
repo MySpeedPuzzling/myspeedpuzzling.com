@@ -303,6 +303,14 @@ export default class extends Controller {
             this.judge = other?.judge ?? null;
             this.source = other?.source ?? null;
 
+            // What the host did about our camera's picture when it stood still, each step once
+            for (const { at, what } of Array.isArray(other?.standing) ? other.standing : []) {
+                if (Number.isFinite(at) && at > (this.standingToldAt ?? 0)) {
+                    this.standingToldAt = at;
+                    this.log?.moment(at, 'the picture at the host', `this phone's picture at the host ${what}`);
+                }
+            }
+
             if (other?.voice === false) {
                 this.log?.tell('Voice of the computer', 'missing for a while, so "voice recognised" is too low');
             }

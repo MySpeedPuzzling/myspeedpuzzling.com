@@ -409,10 +409,14 @@ final class MyDataEditRowTest extends WebTestCase
         self::assertStringNotContainsString('<title>', (string) $browser->getResponse()->getContent());
         // A form in the modal frame names its own address
         self::assertSame('/en/my-data/result/' . $timeId, $crawler->filter('turbo-frame#modal-frame form')->attr('action'));
+        // Over a saved result: closing the window with something changed asks, and so does the page
+        self::assertCount(1, $crawler->filter('[data-controller="leave-question"]:not([data-leave-question-refused-value]) [data-testid="my-data-row-form"]'));
+        self::assertCount(1, $browser->request('GET', '/en/my-data/result/' . $timeId)->filter('[data-controller~="leave-question"] [data-testid="my-data-row-form"]'));
         $fields = $this->sheetFields($crawler);
 
         $refused = $browser->request('POST', '/en/my-data/result/' . $timeId, [...$fields, 'seconds' => '99'], [], $modal);
         self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $refused->filter('[data-leave-question-refused-value="true"] [data-testid="my-data-row-form"]'), 'Not saved: leaving asks');
         self::assertCount(1, $refused->filter('turbo-frame#modal-frame [data-testid="my-data-row-time-error"]'));
 
         $browser->request('POST', '/en/my-data/result/' . $timeId, [...$fields, 'comment' => 'From the modal'], [], $modal);

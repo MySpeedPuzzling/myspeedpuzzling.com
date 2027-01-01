@@ -460,6 +460,20 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     }
 }
 
+// The camera is off or not allowed, so they lie on the card: in the dark a button there is see-through with a line. White is
+// for the camera's picture - on the card the three were the brightest thing (docs/design-system/colours-by-job.md)
+.multiscan-scanner .multiscan-viewfinder.d-none ~ .multiscan-scanner-controls .btn {
+    --#{$prefix}btn-bg: #{$button};
+    --#{$prefix}btn-hover-bg: #{$button} !important;
+    --#{$prefix}btn-active-bg: #{$button} !important;
+    --#{$prefix}btn-border-color: #{$button} !important;
+    --#{$prefix}btn-hover-border-color: #{$button} !important;
+    --#{$prefix}btn-active-border-color: #{$button} !important;
+    --#{$prefix}btn-color: #{$ink-old} !important;
+    --#{$prefix}btn-hover-color: #{$ink} !important;
+    --#{$prefix}btn-active-color: #{$ink} !important;
+}
+
 .multiscan-scanner-idle {
     display: none;
     min-height: 50px;

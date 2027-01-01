@@ -69,6 +69,7 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame([true, null, false], [self::at($address, 'before', 'rowsHidden'), self::at($address, 'before', 'count'), self::at($address, 'before', 'nothingFound')]);
         self::assertSame(['?brand=Trefl&q=puzzle', '?brand=Trefl&q=puzzle'], [$address['kept'], self::at($address, 'after', 'address')]);
         self::assertSame(['Trefl', '200 puzzles', '1..99 (50)'], [self::at($address, 'after', 'brand'), self::at($address, 'after', 'count'), self::at($address, 'after', 'rows')]);
+        self::assertSame([['Ravensburger (200)', 'Trefl (200)'], [null, '/trefl.png']], [self::at($address, 'after', 'brands'), self::at($address, 'after', 'logos')], 'The logo comes with the page, the brands with the data');
     }
 
     /** "Solved puzzles" (Services\SolvedWindow): its rows have names of their own */

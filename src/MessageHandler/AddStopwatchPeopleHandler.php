@@ -32,7 +32,7 @@ readonly final class AddStopwatchPeopleHandler
     public function __invoke(AddStopwatchPeople $message): void
     {
         $player = $this->playerRepository->getByUserIdCreateIfNotExists($message->userId);
-        $stopwatch = $this->stopwatchRepository->get($message->stopwatchId->toString());
+        $stopwatch = $this->stopwatchRepository->getForPeople($message->stopwatchId->toString());
 
         if ($stopwatch->isOwnedBy($player) === false || $stopwatch->status === StopwatchStatus::Finished) {
             throw new StopwatchNotFound();

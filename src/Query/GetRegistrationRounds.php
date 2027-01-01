@@ -38,8 +38,9 @@ readonly final class GetRegistrationRounds
         $going = CompetitionParticipantGoing::sql('cp');
         $isWaiting = RoundRegistrationState::sqlIsWaiting('crr', 'wp');
         $divisions = RoundDivisionsJson::sql('cr.id');
+        $taken = TeamPlaces::sqlTakenIn('cr', 'held.taken');
 
-        /** @var list<array{id: string, name: string, generated_name: null|string, category: string, starts_at: string, timezone: null|string, start_time_known: bool, day_known: bool, stopwatch_status: null|string, stopwatch_started_at: null|string, registration_capacity: null|int, registration_left_out: bool, country_code: null|string, series_country_code: null|string, place: null|string, taken: int, waiting: int, divisions: null|string}> $rows */
+        /** @var list<array{id: string, name: string, generated_name: null|string, category: string, starts_at: string, timezone: null|string, start_time_known: bool, day_known: bool, stopwatch_status: null|string, stopwatch_started_at: null|string, registration_capacity: null|int, registration_left_out: bool, registers_whole_teams: bool, team_size: null|int, country_code: null|string, series_country_code: null|string, place: null|string, taken: int, waiting: int, divisions: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
@@ -55,6 +56,8 @@ SELECT
     cr.stopwatch_started_at,
     cr.registration_capacity,
     cr.registration_left_out,
+    cr.registers_whole_teams,
+    cr.team_size,
     c.location_country_code AS country_code,
     cs.location_country_code AS series_country_code,
     (
@@ -64,7 +67,7 @@ SELECT
         INNER JOIN league l ON l.id = lw.league_id
         WHERE lwr.round_id = cr.id AND l.published_at IS NOT NULL
     ) AS place,
-    held.taken,
+    {$taken} AS taken,
     (
         SELECT COUNT(*)
         FROM competition_round_registration crr
@@ -120,6 +123,7 @@ SQL,
                 taken: $row['taken'],
                 waiting: $row['waiting'],
                 divisions: RoundDivision::listFromJson($row['divisions']),
+                teamPlaces: $row['registers_whole_teams'] ? RoundCategory::from($row['category'])->expectedTeamSize($row['team_size']) : null,
             );
         }
 

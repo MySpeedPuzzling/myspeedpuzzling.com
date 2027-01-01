@@ -36,6 +36,14 @@ readonly final class ParticipantImportRows
     }
 
     /**
+     * @param list<ParticipantImportRowData> $rows
+     */
+    public function withRows(array $rows): self
+    {
+        return new self($rows, $this->unmappedHeaders, $this->roundsMapped, $this->captainCarriesTicket, $this->roundChoices);
+    }
+
+    /**
      * @param array<string, string> $roundChoices RoundNameChoices::keyOf() => round id | RoundNameChoices::NONE
      */
     public function withRoundChoices(array $roundChoices): self

@@ -78,6 +78,29 @@ final class ApprovalUndoTest extends KernelTestCase
         self::assertEquals($before, $this->rows());
     }
 
+    public function testATeamRegisteredAsAWholeHasItsCaptainAndItsPaymentAgain(): void
+    {
+        [$team, $registration] = ['018d0005-0000-0000-0000-0000000000e1', '018d0005-0000-0000-0000-0000000000e2'];
+        $round = self::db()->fetchOne('SELECT round_id FROM competition_participant_round WHERE id = ?', [self::OWN_ENTRY]);
+        self::db()->executeStatement("UPDATE competition_round SET category = 'team', team_size = 4, registers_whole_teams = true WHERE id = ?", [$round]);
+        self::db()->insert('competition_team', ['id' => $team, 'round_id' => $round, 'name' => 'Night Owls']);
+        self::db()->update('competition_participant_round', ['team_id' => $team], ['id' => self::OWN_ENTRY]);
+        self::db()->insert('competition_team_registration', [
+            'id' => $registration, 'round_id' => $round, 'captain_id' => self::OWN_ROW, 'team_id' => $team, 'places' => 4,
+            'registered_at' => '2026-10-01 10:00:00', 'teammates' => '[]', 'paid_at' => '2026-10-02 10:00:00',
+        ]);
+        $teams = static fn (): array => self::db()->fetchAllAssociative('SELECT ctr.*, cpr.participant_id FROM competition_team_registration ctr LEFT JOIN competition_participant_round cpr ON cpr.team_id = ctr.team_id ORDER BY ctr.id');
+        $this->asks();
+        [$before, $teamsBefore] = [$this->rows(), $teams()];
+
+        $this->approve();
+        self::assertSame([Cup::PARTICIPANT_BEN, '2026-10-02 10:00:00'], [$teams()[0]['captain_id'] ?? null, $teams()[0]['paid_at'] ?? null], 'The team and its payment go on under the name they were given');
+
+        self::assertSame(['applied'], self::groupStatuses($this->undo()));
+        self::assertSame($teamsBefore, $teams());
+        self::assertEquals($before, $this->rows());
+    }
+
     /**
      * @return iterable<string, array{string}>
      */

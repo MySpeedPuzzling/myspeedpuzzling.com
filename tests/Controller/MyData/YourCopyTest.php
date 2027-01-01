@@ -537,8 +537,9 @@ final class YourCopyTest extends WebTestCase
         // + 1 since the Insights launch (2026-12-10): the member's personal estimates, one statement for the whole list;
         // + 1 since 2026-12-17: "Add to event…" - the events' lists near the owner (a second only when there are any);
         // + 1 since 2026-12-23: the viewer's own best solo times on the rows, one statement for the whole list;
-        // + 1 since 2026-12-30: the ids of the owner's list alone, they tell whether it is a big one (Services\CollectionWindow)
-        $this->assertQueryCountAtMost($browser, 15, 'The owner\'s collection page');
+        // + 1 since 2026-12-30: the ids of the owner's list alone, they tell whether it is a big one (Services\CollectionWindow);
+        // + 1 since 2027-01-01: the logos of the brand filter, one statement for all brands (GetBrandLogos: kept for an hour, in tests read by every request)
+        $this->assertQueryCountAtMost($browser, 16, 'The owner\'s collection page');
 
         $statusesQueries = 0;
 

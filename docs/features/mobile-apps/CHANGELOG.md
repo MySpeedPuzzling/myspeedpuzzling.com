@@ -27,6 +27,9 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
 
 - The bundled path configuration knows the file of "Add to my calendar": it opens in the phone's browser, which hands it to the
   calendar. A copy of the server's, which reaches every installed version *(both)* - [event-calendar.md](../event-calendar.md)
+- The QR code of a stopwatch for several people opens in the app, tab Add. Android needs this version (its list of links is part
+  of the app); on the iPhone every installed version does it once the website is out *(both)* -
+  [links-and-quick-actions.md](links-and-quick-actions.md)
 - The ✕ of a sheet and of a page over the whole screen asks before something is lost, as Back does, and so does pulling a sheet
   down; until now it closed the page at once *(iOS)* - [native-chrome.md](native-chrome.md) "Back over unsaved text"
 

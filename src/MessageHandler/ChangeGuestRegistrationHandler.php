@@ -87,6 +87,7 @@ readonly final class ChangeGuestRegistrationHandler
                 throw new GuestRegistrationRefused(GuestRegistrationRefusal::EndsRegistration);
             }
 
+            $this->roundRegistrations->cancelTeams($participant, $plan, $now);
             $this->messageBus->dispatch(new CancelGuestRegistration($message->competitionId, $message->registrationId, $message->releasedPayments));
 
             return $plan;

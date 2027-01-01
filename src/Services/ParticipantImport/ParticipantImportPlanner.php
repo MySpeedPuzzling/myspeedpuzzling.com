@@ -25,6 +25,7 @@ readonly final class ParticipantImportPlanner
     public function __construct(
         private GetParticipantImportStateVersion $getStateVersion,
         private SiteSnapshotReader $siteSnapshotReader,
+        private DeletedNamesInFile $deletedNamesInFile,
     ) {
     }
 
@@ -49,6 +50,7 @@ readonly final class ParticipantImportPlanner
     public function plan(string $competitionId, ParticipantImportRows $rows, ParticipantImportMode $mode): ParticipantImportPlan
     {
         $site = $this->snapshot($competitionId, $rows);
+        $rows = $this->deletedNamesInFile->replaced($rows, $site);
 
         $built = (new PlanBuilder($site, $rows, $mode))->build();
 

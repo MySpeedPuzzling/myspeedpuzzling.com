@@ -72,7 +72,7 @@ class StopwatchPerson
         #[Immutable]
         public null|Player $player,
         #[Column(nullable: true)]
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         public null|string $guestName,
         #[ManyToOne]
         #[JoinColumn(onDelete: 'SET NULL')]
@@ -100,9 +100,30 @@ class StopwatchPerson
         return $this->goneAt !== null;
     }
 
+    public function isJoined(): bool
+    {
+        return $this->joinedAt !== null && $this->goneAt === null;
+    }
+
+    public function joins(DateTimeImmutable $at): void
+    {
+        $this->goneAt = null;
+        $this->joinedAt ??= $at;
+    }
+
+    /**
+     * By themselves, before joining ("Not with me") or after. The code lets them in again
+     */
+    public function leaves(DateTimeImmutable $at): void
+    {
+        $this->goneAt ??= $at;
+        $this->joinedAt = null;
+    }
+
     /**
      * The owner took them out: off every list, and no code of this stopwatch lets them in again. Also when they had left
-     * already and the owner's page did not know it yet
+     * already and the owner's page did not know it yet. Only for the × beside a name: another kind of stopwatch, or a list that is
+     * cleared, bars nobody
      */
     public function takenOut(DateTimeImmutable $at): void
     {
@@ -120,6 +141,14 @@ class StopwatchPerson
         $this->removedByOwner = false;
         $this->joinedAt = null;
         $this->position = $position;
+    }
+
+    /**
+     * The person's name was deleted for good (hidden-names.md "Deleting a name")
+     */
+    public function deleteName(string $deletedName): void
+    {
+        $this->guestName = $deletedName;
     }
 
     /**

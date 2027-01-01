@@ -52,17 +52,18 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
         // signed-in viewer, their own best times beside the listed ones; 15 / 19 / 16 and 13 / 14 / 13 until then
         // + 1 since 2026-12-28 for a member's own profile without a skill tier: how many puzzles count toward it, "6 of 10 puzzles"
         // under the tabs (docs/features/player-header.md) - with a tier, for a free owner and for everybody else + 0
-        yield 'regular, guest' => [PlayerFixture::PLAYER_REGULAR, null, 10, 9];
-        yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 16, 14];
-        yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 14, 14];
-        yield 'regular, member' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 17, 15];
+        // + 1 since 2027-01-01 on Results where the list has its filters: the logos of the brand filter, one statement for all brands (GetBrandLogos: kept for an hour, in tests read by every request)
+        yield 'regular, guest' => [PlayerFixture::PLAYER_REGULAR, null, 10, 10];
+        yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 16, 15];
+        yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 14, 15];
+        yield 'regular, member' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 17, 16];
         yield 'with favorites, guest' => [PlayerFixture::PLAYER_WITH_FAVORITES, null, 7, 8];
-        yield 'member, owner' => [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE, 18, 14];
+        yield 'member, owner' => [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE, 18, 15];
         yield 'with favorites, member' => [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE, 14, 14];
         // Masked: the profile row only - no chart, no rating card, no results
         yield 'private, guest' => [PlayerFixture::PLAYER_PRIVATE, null, 1, 1];
-        yield 'private, owner' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_PRIVATE, 14, 14];
-        yield 'private, allow-listed viewer' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_FAVORITES, 13, 14];
+        yield 'private, owner' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_PRIVATE, 14, 15];
+        yield 'private, allow-listed viewer' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_FAVORITES, 13, 15];
     }
 
     #[DataProvider('providePages')]

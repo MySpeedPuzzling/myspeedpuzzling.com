@@ -45,7 +45,7 @@ class CompetitionRegistrationNamedPuzzler implements EntityWithEvents
         #[Column(type: Types::SMALLINT)]
         public int $position,
         // As the person who named them saw it
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column]
         public string $name,
         null|Player $player = null,
@@ -63,6 +63,12 @@ class CompetitionRegistrationNamedPuzzler implements EntityWithEvents
         if ($this->player !== null) {
             $this->recordThat(new RegistrationPlacesChanged($this->answer->participant->competition->id->toString()));
         }
+    }
+
+    /** The person's name was deleted for good (hidden-names.md "Deleting a name") */
+    public function deleteName(string $deletedName): void
+    {
+        $this->name = $deletedName;
     }
 
     /** "This is not me" (DeclineBeingNamedHandler): the words stay as they were written */

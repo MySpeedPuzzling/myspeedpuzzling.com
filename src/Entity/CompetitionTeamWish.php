@@ -43,7 +43,7 @@ class CompetitionTeamWish
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public CompetitionTeam $team,
         // As the person who asked saw it
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column]
         public string $name,
         // Picked from the suggestions - null: only typed. The name came from the profile, so the row goes with the account
@@ -84,6 +84,12 @@ class CompetitionTeamWish
     public function isNotThem(): void
     {
         $this->player = null;
+    }
+
+    /** The person's name was deleted for good (hidden-names.md "Deleting a name") */
+    public function deleteName(string $deletedName): void
+    {
+        $this->name = $deletedName;
     }
 
     public function added(CompetitionParticipant $as): void

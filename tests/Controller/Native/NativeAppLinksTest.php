@@ -33,6 +33,9 @@ final class NativeAppLinksTest extends WebTestCase
     /** The shape of an e-mailed password reset token (PasswordResetToken: 64 lower-case hex characters) */
     private const string SAMPLE_TOKEN = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
+    /** The shape of a shared stopwatch's code (32 lower-case hex characters) */
+    private const string SAMPLE_STOPWATCH_CODE = '0123456789abcdef0123456789abcdef';
+
     /** Never in the apps by link, whatever the attribute says (pages that offer or explain buying) */
     private const array ALWAYS_EXCLUDED = ['membership', 'claim_voucher'];
 
@@ -60,6 +63,8 @@ final class NativeAppLinksTest extends WebTestCase
         self::assertContains(['/' => '/password-reset/' . str_repeat('?', PasswordResetToken::LENGTH), 'comment' => 'password_reset'], $components);
         // The account deletion link (App Store 5.1.1(v): deleting the account without leaving the app)
         self::assertContains(['/' => '/delete-account/' . str_repeat('?', AccountDeletionToken::LENGTH), 'comment' => 'confirm_account_deletion'], $components);
+        // A shared stopwatch's QR code
+        self::assertContains(['/' => '/s/' . str_repeat('?', 32), 'comment' => 'stopwatch_join'], $components);
         // The Japanese paths both as text and percent-encoded
         self::assertContains(['/' => '/ja/パズル/????????-????-????-????-????????????', 'comment' => 'puzzle_detail'], $components);
         self::assertContains(['/' => '/ja/' . rawurlencode('パズル') . '/????????-????-????-????-????????????', 'comment' => 'puzzle_detail'], $components);
@@ -119,8 +124,13 @@ final class NativeAppLinksTest extends WebTestCase
                 $attributeRoutes[] = $canonical;
             }
 
+            // A link only ever opens a page: what a form sends may share its address (joining a stopwatch by its code)
+            if ($route->getMethods() !== [] && in_array('GET', $route->getMethods(), true) === false) {
+                continue;
+            }
+
             // Every parameter filled with an id, with a token, with a player's code: any shape may be what a link pattern takes
-            foreach ([self::SAMPLE_ID, self::SAMPLE_TOKEN, self::SAMPLE_CODE] as $value) {
+            foreach ([self::SAMPLE_ID, self::SAMPLE_TOKEN, self::SAMPLE_STOPWATCH_CODE, self::SAMPLE_CODE] as $value) {
                 $sample = (string) preg_replace('/\{[^}]+\}/', $value, $route->getPath());
                 $encoded = implode('/', array_map(
                     static fn (string $segment): string => $segment === $value ? $segment : rawurlencode($segment),
@@ -242,6 +252,8 @@ final class NativeAppLinksTest extends WebTestCase
         self::assertSame('profile', $tabOf('/delete-account/' . self::SAMPLE_TOKEN));
         self::assertNull($tabOf('/delete-account/' . self::SAMPLE_ID));
         self::assertNull($tabOf('/account-deleted'));
+        self::assertSame('add', $tabOf('/s/' . self::SAMPLE_STOPWATCH_CODE));
+        self::assertNull($tabOf('/s/' . self::SAMPLE_TOKEN));
         self::assertSame('add', $tabOf('/native/shortcut/add'));
         self::assertSame('add', $tabOf('/native/shortcut/stopwatch'));
         self::assertSame('puzzles', $tabOf('/native/shortcut/scan'));

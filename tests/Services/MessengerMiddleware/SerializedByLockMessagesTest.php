@@ -160,6 +160,7 @@ use SpeedPuzzling\Web\Message\FinishImport;
 use SpeedPuzzling\Web\Message\FinishSettledImport;
 use SpeedPuzzling\Web\Message\GenerateTableLayout;
 use SpeedPuzzling\Web\Message\GoOnWithImport;
+use SpeedPuzzling\Web\Message\DeletePersonName;
 use SpeedPuzzling\Web\Message\ImportLeagueRoster;
 use SpeedPuzzling\Web\Message\ImportRankingPoints;
 use SpeedPuzzling\Web\Message\JoinCompetition;
@@ -711,6 +712,8 @@ final class SerializedByLockMessagesTest extends TestCase
             new KeepRankingPeopleApart($leagueId, 'person', 'other'),
             new BringBackRankingPerson($leagueId, 'taken-out'),
             new SplitRankingPerson($leagueId, 'person', []),
+            // A person's name deleted for good, found in a ranking: the league's key first, then the events'
+            new DeletePersonName('event', 'participant', 'player', [], [], [$leagueId]),
         ];
 
         self::assertSame('league:' . strtolower($leagueId), $key);
@@ -744,6 +747,35 @@ final class SerializedByLockMessagesTest extends TestCase
             CompetitionParticipantsLock::key('018d0060-0000-0000-0000-000000000001'),
             CompetitionParticipantsLock::key('018d0060-0000-0000-0000-000000000002'),
         ], $message->moreLockKeys());
+    }
+
+    /**
+     * The person's own event, every other one among the places and every ranking - in the one order of all locks
+     */
+    public function testDeletingANameLocksEveryEventItIsFoundIn(): void
+    {
+        [$first, $second] = ['018d0060-0000-0000-0000-000000000001', '018d0060-0000-0000-0000-000000000002'];
+        [$league, $ranking] = ['018d0060-0000-0000-0000-000000000401', '018d0060-0000-0000-0000-000000000402'];
+        // As LockUntilCommittedMiddleware takes them
+        $taken = static function (DeletePersonName $message): array {
+            $more = array_diff(array_unique($message->moreLockKeys()), [$message->lockKey()]);
+            sort($more);
+
+            return [$message->lockKey(), ...$more];
+        };
+        $events = [CompetitionParticipantsLock::key($first), CompetitionParticipantsLock::key($second)];
+
+        // The same order whoever's event it is, and every ranking before the events
+        self::assertSame($events, $taken(new DeletePersonName($first, 'participant', 'player', [], [$second])));
+        self::assertSame($events, $taken(new DeletePersonName($second, 'participant', 'player', [], [$first])));
+        $both = new DeletePersonName($second, 'participant', 'player', [], [$first], [$ranking, $league]);
+        self::assertSame([LeagueLock::key($league), LeagueLock::key($ranking), ...$events], $taken($both));
+
+        // A place found since in an event or a ranking that is not locked is not written
+        self::assertTrue($both->locks($first, $ranking));
+        self::assertTrue($both->locks(null, null));
+        self::assertFalse($both->locks('018d0060-0000-0000-0000-000000000003', null));
+        self::assertFalse($both->locks($first, '018d0060-0000-0000-0000-000000000403'));
     }
 
     /**
@@ -915,6 +947,7 @@ final class SerializedByLockMessagesTest extends TestCase
         RefreshResultInFeed::class => 'Home feed: reads an edited result and updates its feed_event row - never a participant, entry or official result',
         BackfillFeedEvents::class => 'Home feed backfill: reads a day of results, listings and published rounds and inserts feed_event rows - never a participant, entry or official result',
         PuzzleListedForSale::class => 'Home feed: reads a listing and writes one feed_event row - no event is touched',
+        DeletePersonName::class => 'a name found in a ranking takes the league\'s key first (the one lock order), and the locks of the person\'s event and of every other event it was found in with it (testDeletingANameLocksEveryEventItIsFoundIn)',
         ImportLeagueRoster::class => 'a league roster writes several venue events at once: it takes every venue\'s CompetitionParticipantsLock in moreLockKeys() besides the league\'s key (testALeagueRosterAlsoLocksEveryVenue), the handler refuses a plan touching a venue it holds no lock of, and each venue is written by ApplyParticipantImport',
         AddCompetitionRound::class => 'creates an empty round - nobody is entered, nothing official exists yet',
         SetUpOnlineTimingForRounds::class => 'online timing for the rounds of several dates of a series at once: gives personal links, so it takes every one of those events\' CompetitionParticipantsLock - the first in lockKey(), the rest in moreLockKeys(), in one order (SetUpOnlineTimingForRoundsHandlerTest)',

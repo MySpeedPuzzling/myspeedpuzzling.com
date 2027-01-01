@@ -137,6 +137,16 @@ SELECT encode(sha256(convert_to(concat_ws(E'\n',
             AND c.registration_by_round
             AND cr.registration_capacity IS NOT NULL
     ),
+    -- Pairs and teams registered as a whole (registration.md): NULL (left out by concat_ws) for an event without such a round
+    (
+        SELECT '#wt' || string_agg(json_build_array(
+            cr.id,
+            (SELECT json_agg(json_build_array(ctr.id, ctr.team_id, ctr.captain_id, ctr.places, ctr.paid_at, ctr.team_name, ctr.teammates) ORDER BY ctr.id) FROM competition_team_registration ctr WHERE ctr.round_id = cr.id)
+        )::text, E'\n' ORDER BY cr.id)
+        FROM competition_round cr
+        WHERE cr.competition_id = :competitionId
+            AND cr.registers_whole_teams
+    ),
     -- Phone numbers (registration.md "Phone number"): NULL (left out by concat_ws) for an event that neither asks for
     -- them nor has one
     (

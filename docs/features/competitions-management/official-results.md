@@ -291,7 +291,7 @@ A round whose results are published leads its public page (`event_round_results`
   the viewer's** (`ParticipantNameKey` - case, accents, spaces and dashes do not matter - and no other country), on a
   **pair/team nobody is linked to with one member of the viewer's name** (the same rule), and on a **pair/team with no
   member names at all** (the organiser typed the team's name only, the Minnesota case - nothing tells whose it is, so
-  every such viewer) - never on every unlinked row for every visitor (an imported WJPC group or pairs round is mostly
+  every such viewer; with neither people nor a name - everybody was removed - it reads "(no name)" and is nobody's) - never on every unlinked row for every visitor (an imported WJPC group or pairs round is mostly
   unlinked). Such a viewer gets one line under the table
   instead, "Is your name here? Connect it to your profile" → the event's join flow (`join_competition`), when some name
   of the round is nobody's. Offered for a **finished** result, in a round with **exactly one puzzle** that the viewer

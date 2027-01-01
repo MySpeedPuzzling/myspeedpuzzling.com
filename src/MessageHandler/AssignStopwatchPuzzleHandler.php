@@ -10,8 +10,10 @@ use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Message\AssignStopwatchPuzzle;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Services\StopwatchNews;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -22,6 +24,8 @@ readonly final class AssignStopwatchPuzzleHandler
         private PlayerRepository $playerRepository,
         private PuzzleRepository $puzzleRepository,
         private SecretPuzzleAccess $secretPuzzleAccess,
+        private StopwatchPersonRepository $stopwatchPersonRepository,
+        private StopwatchNews $stopwatchNews,
     ) {
     }
 
@@ -48,5 +52,9 @@ readonly final class AssignStopwatchPuzzleHandler
         }
 
         $stopwatch->assignPuzzle($puzzle);
+
+        if ($stopwatch->isShared()) {
+            $this->stopwatchNews->tell($stopwatch, $this->stopwatchPersonRepository->withThoseGone($stopwatch), except: $player);
+        }
     }
 }

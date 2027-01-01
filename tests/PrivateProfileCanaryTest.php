@@ -97,6 +97,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     use TimesBoardSnapshotSwitch;
     use LeaderboardSeeding;
     use OverridesFeatureFlagEnv;
+    use StopwatchesToJoin;
     use InsightsLadderSeeding;
     use HomeFeedSeeding;
     use LiveVideoTesting;
@@ -1057,12 +1058,22 @@ final class PrivateProfileCanaryTest extends WebTestCase
             foreach (
                 [
                 '/en/marketplace',
+                '/en/marketplace-offers?offset=0',
                 '/en/lend-borrow-history/' . $viewerId,
                 '/en/sold-swapped-history/' . $viewerId,
                 '/en/manage-event-referees/' . $event,
                 ] as $url
             ) {
                 $content = $this->get($browser, $url);
+
+                // The next offers come as the HTML in an answer for a script
+                if (str_contains($url, '-offers')) {
+                    $answer = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
+                    self::assertIsArray($answer);
+                    self::assertIsString($answer['html']);
+                    $content = $answer['html'];
+                }
+
                 self::assertStringContainsString(self::OWNER_NAME, $content, "No canary: {$url} does not name her to {$who}.");
 
                 if ($who === 'friend') {
@@ -5568,6 +5579,44 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 $line = $browser->request('GET', '/en/time-added/' . $timeId)->filter('[data-testid="result-counts-for"]')->text();
                 self::assertStringContainsString($who === 'friend' ? self::OWNER_NAME : 'Hidden Puzzler', $line, 'as among the people of the result right above');
                 self::assertStringNotContainsString($who === 'friend' ? 'Hidden Puzzler' : strtoupper($code), $line);
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * A stopwatch to join (docs/features/stopwatch.md "Joining"): she shows the code herself, so it says who starts - without her face
+     * and her id. On the list of somebody else nobody is named
+     */
+    public function testHerStopwatchToJoinShowsNoFace(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $database = self::getContainer()->get(Connection::class);
+            $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+            self::assertIsString($code);
+            $database->executeStatement("UPDATE player SET avatar = 'avatars/her-face.jpg' WHERE id = :id", ['id' => self::OWNER]);
+            [, $hers] = $this->stopwatchToJoin(self::OWNER);
+            [, $amongOthers] = $this->stopwatchToJoin(PlayerFixture::PLAYER_REGULAR, ['#' . $code]);
+
+            foreach ([...self::STRANGERS, 'friend' => self::FRIEND] as $who => $viewer) {
+                TestingLogin::asPlayer($browser, $viewer);
+                $html = $this->get($browser, '/s/' . $hers);
+                self::assertStringContainsString(self::OWNER_NAME, $html, $who);
+                self::assertSame($who === 'friend', str_contains($html, 'her-face'), $who);
+
+                if ($who !== 'friend') {
+                    self::assertStringNotContainsString(self::OWNER, $html, $who);
+                }
+
+                $html = $this->get($browser, '/s/' . $amongOthers);
+                self::assertStringContainsString('2 at the table', $html, "{$who}: she is not on it - no canary.");
+                self::assertStringNotContainsString(self::OWNER_NAME, $html, $who);
+                self::assertStringNotContainsString('#' . strtoupper($code), $html, $who);
             }
         } finally {
             $this->restoreFeatureFlagEnv();

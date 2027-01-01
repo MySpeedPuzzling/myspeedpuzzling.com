@@ -522,15 +522,6 @@ final readonly class NativePathConfiguration
         'sign_in_link_check',
     ];
 
-    /**
-     * Pages with a secret in their address that the site has before the apps know them: the list the apps get stays as it
-     * is bundled in the builds that are out. The apps' half of the change empties this again.
-     * - `stopwatch_join`: with the apps 1.6.0 (docs/features/stopwatch.md "The join address")
-     */
-    public const array LINK_MENU_WAITS_FOR_THE_APPS = [
-        'stopwatch_join',
-    ];
-
     /** A path variable carrying a secret: its route's links get no menu */
     public const string LINK_MENU_SECRET_VARIABLE = '/token|ticket|secret|signature|hash/i';
 
@@ -641,7 +632,7 @@ final readonly class NativePathConfiguration
         return array_values(array_unique([
             '^/native(?:[/?].*)?$',
             ...$this->patternsFor([...self::MODAL_ROUTES, ...self::LINK_MENU_OFF_ROUTES]),
-            ...$this->exactPatternsFor([...self::EXTERNAL_ROUTES, ...self::DOWNLOAD_ROUTES, ...self::BROWSER_HANDOFF_ROUTES, ...array_diff($this->routesWithSecretInPath(), self::LINK_MENU_WAITS_FOR_THE_APPS)]),
+            ...$this->exactPatternsFor([...self::EXTERNAL_ROUTES, ...self::DOWNLOAD_ROUTES, ...self::BROWSER_HANDOFF_ROUTES, ...$this->routesWithSecretInPath()]),
             ...$this->exactPatternsFor(array_keys(self::DOWNLOAD_QUERIES), self::DOWNLOAD_QUERIES),
             self::LINK_MENU_SECRET_QUERY,
         ]));

@@ -104,6 +104,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetYearAgoToTell' => 'The job that reminds of a result a year ago (docs/features/quiet-notices.md): each player of their own; none with somebody blocked either way (YearAgoRules).',
         'GetWishlistOffersToTell' => 'The job that tells of new offers from the wishlist (docs/features/quiet-notices.md): no viewer; blocks both ways between the reader and the seller are WishlistOfferRules\'s, with the reader named. Names nobody.',
         'GetStopwatchPeople' => 'The people the viewer put on their own stopwatch: as in the form of a result (GetCoPuzzlerChips) a later block takes nobody off it. Whom the window offers leaves blocked players out (GetCoPuzzlers).',
+        'GetStopwatchToJoin' => 'The only player it names is the owner, and a block between the two in either direction - an admin\'s too - means no stopwatch at all, which HiddenPlayers does not know. Of the others it gives the number, and whether the viewer blocked one themselves (docs/features/stopwatch.md "Joining").',
         'GetForgottenStopwatches' => 'The job that reminds of a running stopwatch (docs/features/stopwatch.md "Still running"): the player row is the owner of the stopwatch, for their time zone, and only the owner is told.',
         'GetFreeTrialsEndingSoon' => self::BACKGROUND,
         'GetFreeTrialStatistics' => self::ADMIN,
@@ -200,6 +201,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetEventPhotos' => 'An event\'s Photos page (docs/features/galleries.md §3.3): the finishes come from GetSharedResultPhotos (HiddenPlayers inside); the players\' Community uploads filter on user_block itself, in both directions, for the viewer id they are given (sqlUploads(), seenBy() - also asked by the report and block handlers, which have no request) - the team\'s manage mode lists a blocked uploader masked as "A puzzler", with no id. BlocklistCanaryTest pins both.',
         'GetPuzzledPublicPage' => 'The Puzzled public page of one owner (docs/features/puzzled-2026.md "The public page"): the row carries whether a block stands between the owner and this viewer, either way, and PuzzledFeature::isPublicPageOpenTo() turns it into the one 404 - nothing of the owner is shown before it said yes; returns an id and two flags, no name.',
         'GetGallery' => 'One gallery with its owner (docs/features/galleries.md §5.1): the row carries whether a block stands between the owner and this viewer, either way, and GalleryAccess::canView() turns it into the one 404 page - nothing of the owner is shown before it said yes. The card reads it for nobody (byTokenForGuests): a guest\'s view, no viewer to hide anybody from.',
+        'GetPlacesOfName' => self::ADMIN,
     ];
 
     public function testEveryQueryTouchingPlayersHasDecidedAboutTheBlocklist(): void

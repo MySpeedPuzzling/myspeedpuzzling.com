@@ -256,6 +256,10 @@ await scenario('a connection is read into sizes, limits and codecs, and a missin
     assert.deepEqual(groups.map((group) => group.kind), ['camera', 'camera', 'camera', 'received', 'voice', 'transport']);
     assert.deepEqual(groups[0].values, { size: '1280x720', limit: 'cpu', encoder: 'VP8 libvpx' });
     assert.deepEqual(groups[0].counters, { framesLarge: 240 });
+    assert.deepEqual(groupsOf(new Map([
+        ['f', { id: 'f', type: 'outbound-rtp', kind: 'video', rid: 'f', framesEncoded: 5, totalEncodeTime: 0.25 }],
+        ['h', { id: 'h', type: 'outbound-rtp', kind: 'video', rid: 'h', framesEncoded: 6 }],
+    ]), 0, { middleSize: true }).map((group) => group.counters), [{ framesLarge: 5, encodeMs: 250 }, { framesMiddle: 6 }]);
     // A spare sender of the SDK says nothing about the camera
     assert.deepEqual(groups[2].values, {});
     assert.deepEqual(groups[3].counters, { framesDecoded: 100 });

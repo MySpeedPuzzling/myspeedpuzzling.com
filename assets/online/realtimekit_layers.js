@@ -21,8 +21,12 @@
  */
 
 const AS_THE_SDK_ASKS = Object.freeze({ preferredRid: 'f', priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' });
-const LARGE = Object.freeze({ preferredRid: 'h', priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' });
-const KEPT_LARGE = Object.freeze({ preferredRid: 'h', priorityOrdering: 'none', ridNotAvailable: 'asciibetical' });
+// The name of the largest size: `h`, or `f` where cameras go out in three (askForLargest()). A camera without an `f` is
+// received in its `h` then: "not available" means the next one of the alphabet
+let largest = 'h';
+const LARGE = Object.freeze({ get preferredRid() { return largest; }, priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' });
+// Three sizes: when the sender stops the large one, "not available" gives the middle one
+const KEPT_LARGE = Object.freeze({ get preferredRid() { return largest; }, priorityOrdering: 'none', ridNotAvailable: 'asciibetical' });
 const SMALL = Object.freeze({ preferredRid: 'q', priorityOrdering: 'none', ridNotAvailable: 'asciibetical' });
 
 // What a page may want of a camera → the layer handed through the SDK (only 0 is small to it) and what the server is asked
@@ -113,6 +117,10 @@ export function wantLayer(peerId, size) {
     Promise.resolve(room.roomNodeClient.switchConsumersToLayer([consumer], SIZES[size].layer)).catch(() => {
         askedSizes.set(peerId, asked);
     });
+}
+
+export function askForLargest(rid) {
+    largest = rid;
 }
 
 export function forgetPeer(peerId) {

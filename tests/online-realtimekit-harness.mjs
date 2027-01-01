@@ -22,7 +22,7 @@ import {
     publishedBy,
     voiceAllowed,
 } from '../assets/online/realtimekit_session.js';
-import { addSender, keepRoom, simulcastLayer, simulcastOf } from '../assets/online/realtimekit_layers.js';
+import { addSender, askForLargest, keepRoom, simulcastLayer, simulcastOf } from '../assets/online/realtimekit_layers.js';
 import { joinRoom as joinAnyRoom, keyOptions, SESSION_METHODS, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE, withPeople } from '../assets/online/live_session.js';
 import { noAnswer, PeopleDirectory } from '../assets/online/people.js';
 import { STALE_ANSWER_MS } from '../assets/online/paced_reader.js';
@@ -1570,6 +1570,11 @@ const scenarios = {
         list[0].camera.setVideoDimensions({ width: 1280, height: 720 });
         assert.deepEqual(room.switched, [[['consumer-1'], 1]], 'the spotlight, at once');
         assert.deepEqual(simulcastLayer(1), large);
+        // A room where cameras go out in three sizes: the large one has another name, the small one not
+        askForLargest('f');
+        assert.deepEqual([simulcastLayer(1), simulcastLayer('keep').preferredRid, simulcastLayer(0)], [{ ...large, preferredRid: 'f' }, 'f', small]);
+        await joined();
+        assert.deepEqual(simulcastLayer(1), large, 'a page of a round');
         list[0].camera.setVideoDimensions({ width: 320, height: 180 });
         assert.deepEqual(room.switched.at(-1), [['consumer-1'], 0]);
         assert.deepEqual(simulcastLayer(0), small);
@@ -1656,7 +1661,7 @@ const scenarios = {
             list = entries;
         });
         const room = fakeRoom(meeting);
-        meeting.add(new FakePeer('now-1', OTHER).produce('video'));
+        meeting.add(new FakePeer('now-1', HOST).produce('video').produce('audio'));
         await settle();
         const { camera } = list[0];
         camera.setSubscribed(true);
@@ -1668,7 +1673,7 @@ const scenarios = {
         camera.setSubscribed(true);
         await settle();
         room.roomNodeClient.closeConsumersById = async (ids) => {
-            assert.equal(meeting.unsubscribed().length, 2, 'else the SDK would make it anew');
+            assert.ok([2, 4].includes(meeting.unsubscribed().length), 'else the SDK would make it anew');
             room.closed.push(...ids);
         };
         camera.setSubscribed(false, { atOnce: true });
@@ -1679,6 +1684,14 @@ const scenarios = {
         camera.setSubscribed(false);
         await settle();
         assert.deepEqual(room.closed, ['consumer-1'], 'the word holds once');
+
+        // A page lets the picture go and asks for the voice of the same person in one breath
+        camera.setSubscribed(true);
+        await settle();
+        camera.setSubscribed(false, { atOnce: true });
+        list[0].microphone.setSubscribed(true);
+        await settle();
+        assert.deepEqual(room.closed, ['consumer-1', 'consumer-1']);
         await session.leave();
     },
 
@@ -1710,13 +1723,17 @@ const scenarios = {
     },
 
     async 'the bitrate: the lounge\'s camera at most 450 kbit/s with a 180 px small layer, a participant\'s in the round 900 kbit/s, a host\'s and the studio\'s more - on the sender there is and on every later one'() {
-        const said = ([q, h]) => [q.rid, q.scaleResolutionDownBy, q.maxBitrate, h.rid, h.scaleResolutionDownBy, h.maxBitrate];
+        const said = (layers) => layers.flatMap((layer) => [layer.rid, layer.scaleResolutionDownBy, layer.maxBitrate]);
         assert.deepEqual(said(cameraLayers({ width: 1280, height: 720 }, null, true)), ['q', 4, 150_000, 'h', 1, 900_000], 'a puzzle camera');
         assert.deepEqual(said(cameraLayers({ width: 1920, height: 1080 }, null, true)), ['q', 6, 150_000, 'h', 1, 900_000]);
         // The studio may be broadcast: neither cap is for it, nor for the hosts
         assert.deepEqual(said(cameraLayers({ width: 1920, height: 1080 })), ['q', 6, 150_000, 'h', 1, 2_500_000]);
         assert.deepEqual(said(cameraLayers({ width: 1280, height: 720 })), ['q', 4, 150_000, 'h', 1, 1_500_000]);
         assert.deepEqual(said(cameraLayers({ width: 720, height: 1280 })), ['q', 4, 150_000, 'h', 1, 1_500_000], 'a phone held upright');
+        // A third size between them, by the alphabet the largest first; never for the lounge, nor where it would be the camera's own
+        assert.deepEqual(said(cameraLayers({ width: 1080, height: 1920 }, null, true, true)), ['q', 6, 150_000, 'h', 2.25, 400_000, 'f', 1, 900_000]);
+        assert.deepEqual(said(cameraLayers({ width: 640, height: 480 }, null, true, true)), ['q', 480 / 180, 150_000, 'h', 1, 900_000]);
+        assert.deepEqual(said(cameraLayers({ width: 1280, height: 720 }, { width: 640, height: 360 }, true, true)), ['q', 4, 150_000, 'h', 2, 450_000]);
         assert.deepEqual(said(cameraLayers({ width: 640, height: 480 })), ['q', 480 / 180, 150_000, 'h', 1, 900_000]);
         assert.deepEqual(said(cameraLayers({ width: 640, height: 360 }, { width: 640, height: 360 })), ['q', 2, 150_000, 'h', 1, 450_000], '320x180 for the tiles, never 160x90');
         assert.deepEqual(said(cameraLayers({ width: 360, height: 640 }, { width: 640, height: 360 })), ['q', 2, 150_000, 'h', 1, 450_000], 'a phone held upright');

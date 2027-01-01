@@ -59,9 +59,10 @@ function madeBy(stat, report, implementation, powerEfficient) {
 }
 
 /**
- * One connection's report as groups for MeasurementLog.sample().
+ * One connection's report as groups for MeasurementLog.sample(). `middleSize`: the camera goes out in three sizes, `h` is
+ * the one between then
  */
-export function groupsOf(report, prefix) {
+export function groupsOf(report, prefix, { middleSize = false } = {}) {
     const groups = [];
     const stats = [...report.values()];
     const id = (stat) => `${prefix}:${stat.id}`;
@@ -70,12 +71,17 @@ export function groupsOf(report, prefix) {
         if (stat.type === 'outbound-rtp' && stat.kind === 'video') {
             // cameraLayers(): `q` is the small size, `h` the camera's own
             const small = stat.rid === 'q';
+            const name = small ? 'Small' : (middleSize && stat.rid === 'h' ? 'Middle' : 'Large');
             groups.push({
                 id: id(stat),
                 kind: 'camera',
-                counters: told(small ? { framesSmall: stat.framesEncoded, bytesSmall: stat.bytesSent } : { framesLarge: stat.framesEncoded, bytesLarge: stat.bytesSent }),
+                counters: told({
+                    [`frames${name}`]: stat.framesEncoded,
+                    [`bytes${name}`]: stat.bytesSent,
+                    encodeMs: stat.totalEncodeTime === undefined ? undefined : stat.totalEncodeTime * 1000,
+                }),
                 // The SDK keeps spare senders that never sent anything: their "no limit" says nothing about the camera
-                values: small || !(stat.framesEncoded > 0) ? {} : {
+                values: name !== 'Large' || !(stat.framesEncoded > 0) ? {} : {
                     size: sizeOf(stat),
                     limit: stat.qualityLimitationReason ?? null,
                     encoder: madeBy(stat, report, stat.encoderImplementation, stat.powerEfficientEncoder),
@@ -222,7 +228,7 @@ export function rttOf(report) {
 /**
  * @returns {Promise<{groups: Array<object>, rttMs: number|null}>}
  */
-export async function readPeers(peers) {
+export async function readPeers(peers, options = {}) {
     const groups = [];
     let rttMs = null;
 
@@ -234,7 +240,7 @@ export async function readPeers(peers) {
         try {
             const report = await peer.getStats();
             const rtt = rttOf(report);
-            groups.push(...groupsOf(report, index));
+            groups.push(...groupsOf(report, index, options));
             rttMs = rtt === null ? rttMs : Math.max(rttMs ?? 0, rtt);
         } catch (e) {
             // Closed while it was asked

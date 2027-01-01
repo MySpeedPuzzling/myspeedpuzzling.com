@@ -796,8 +796,14 @@ appears (`RevealedPage.reattach`), and Hotwire loads it as for any Back. Two cas
 
 Only a page that lost its session and has no web view: one that is there is never loaded over, it may hold typed words. Words typed on a
 page below before iOS ended the process are gone with it, as before, unless the page keeps a draft. The page loaded anew says itself whether
-Back has to ask (`leave-guard`). Tested through Hotwire's own session (`RevealedPageTests`), not walked yet; Android was not looked at for
-this.
+Back has to ask (`leave-guard`). Tested through Hotwire's own session (`RevealedPageTests`) and walked on a
+simulator (2027-01-01): Back, the swipe (also let go half way), two pages deep, Me hidden and in front, a sheet, typed words. Android was
+not looked at for this.
+
+**To see the fault on a simulator** (two walks before had not): a page that ends while the app is suspended is not enough, WebKit tells it just
+before the return and Hotwire only reloads. The session is replaced when the page of a *hidden* tab ends while the app is in use
+(`WebProcessWatch` `whenShown` tells Hotwire nothing) and the app then leaves and comes back - likely the everyday case - or when the page ends
+just as the app comes back. Log category `LostPage`, no Xcode and no UI test attached.
 
 The stuck-screen watchdog now also counts a page's later loads (crash-reporting.md). **Upgrading Hotwire**: with #270
 released, layer 1 can go (`RevealedPageTests` fails when the messages are renamed); #278's `dismiss` change needs its own

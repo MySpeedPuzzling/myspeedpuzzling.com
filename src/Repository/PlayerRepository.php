@@ -104,6 +104,22 @@ readonly class PlayerRepository
     }
 
     /**
+     * @param list<string> $playerIds
+     *
+     * @return array<string, Player> by the (lower-case) id, one without an account is not there
+     */
+    public function findByIds(array $playerIds): array
+    {
+        $players = [];
+
+        foreach ($playerIds === [] ? [] : $this->entityManager->getRepository(Player::class)->findBy(['id' => $playerIds]) as $player) {
+            $players[$player->id->toString()] = $player;
+        }
+
+        return $players;
+    }
+
+    /**
      * @throws PlayerNotFound
      */
     public function getByCode(string $code): Player

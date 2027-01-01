@@ -65,6 +65,12 @@ return App::config([
                 'limit' => 5,
                 'interval' => '1 day',
             ],
+            // Keeping a game of puzzle chess (SavePuzzleChessGameController), per player: the phone sends it again until it hears back
+            'puzzle_chess_save' => [
+                'policy' => 'sliding_window',
+                'limit' => 60,
+                'interval' => '1 hour',
+            ],
             'online_join_email' => [
                 'policy' => 'sliding_window',
                 'limit' => 5,

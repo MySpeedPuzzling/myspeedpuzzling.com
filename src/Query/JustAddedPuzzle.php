@@ -58,6 +58,8 @@ readonly final class JustAddedPuzzle
         'lent_puzzle_transfer.puzzle_id' => self::ANYTHING,
         'listing_request_item.puzzle_id' => self::ANYTHING,
         'listing_request_offer.puzzle_id' => self::ANYTHING,
+        // A game of two, kept
+        'puzzle_chess_game.puzzle_id' => self::ANYTHING,
         'puzzle_qa_entry.puzzle_id' => self::ANYTHING,
         'sell_swap_list_item.puzzle_id' => self::ANYTHING,
         'sell_swap_list_item_box_puzzle.puzzle_id' => self::ANYTHING,

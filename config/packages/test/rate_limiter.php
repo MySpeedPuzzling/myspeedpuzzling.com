@@ -44,6 +44,12 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '1 day',
             ],
+            // SavePuzzleChessGameControllerTest has a factory of its own
+            'puzzle_chess_save' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 hour',
+            ],
             'online_pair_site' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

@@ -91,6 +91,7 @@ use SpeedPuzzling\Web\Services\SellSwap\SellerOffersLock;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinksOfDeletedAccount;
+use SpeedPuzzling\Web\Services\PuzzleChess\PuzzleChessPeople;
 use SpeedPuzzling\Web\Services\PuzzlingTeamMemberConversion;
 use SpeedPuzzling\Web\Value\EventResultsImport\ResultClaimAction;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
@@ -147,6 +148,7 @@ final class DeletePlayerHandler
         private readonly OauthIdentityRepository $oauthIdentityRepository,
         private readonly EventPhotoRepository $eventPhotoRepository,
         private readonly OrganizationCollectionHolders $organizationCollectionHolders,
+        private readonly PuzzleChessPeople $puzzleChessPeople,
     ) {
     }
 
@@ -188,6 +190,9 @@ final class DeletePlayerHandler
         $storedFiles = [...$storedFiles, ...$this->dataImportFiles($player)];
 
         $this->cancelStripeSubscription($playerId);
+
+        // The others keep the games of puzzle chess they played together (docs/features/puzzle-chess.md "Who goes")
+        $this->puzzleChessPeople->accountIsGoing($player);
 
         // First: nothing below then meets a row of theirs
         $this->deleteCustomFields($playerId);

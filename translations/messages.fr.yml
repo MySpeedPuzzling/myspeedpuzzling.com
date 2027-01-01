@@ -1105,6 +1105,7 @@ sending:
     "player_rank": "Votre classement pour le puzzle"
     "puzzle_total_solved": "Nombre total de résolutions du puzzle"
     "msp_rating": "S'il compte pour votre MSP rating et, sinon, pourquoi"
+    "puzzle_chess": "Vos parties d'échecs puzzle gardées (une liste à part à la fin, pas dans le CSV)"
   "results":
     "heading": "Résultats"
   "library":
@@ -11710,6 +11711,7 @@ participants_sheet_delete_name:
     table_spot: "Place à une table, %where%"
     guest_link_request: "Demandé comme invité par %where%"
     stopwatch: "Sur le chronomètre de %where%"
+    puzzle_chess: "Dans une partie d'échecs puzzle gardée par %where%"
     championship_list: "Ancienne liste d'un championnat"
 
 participants_sheet_people:

@@ -71,7 +71,7 @@ final class DeletePersonNameEverywhereTest extends WebTestCase
         'league_ranking_person.name', 'league_ranking_person.shown_name', 'league_ranking_point.name', 'league_ranking_point.name_key',
         'league_ranking_shared_name.name_key', 'league_ranking_taken_out.name', 'league_ranking_taken_out.name_key', 'online_advance_request.typed_name',
         'online_check_in_request.instead_of_name', 'online_check_in_request.typed_name', 'participant_link_log.participant_name', 'puzzling_team.name',
-        'puzzling_team_member.guest_name', 'stopwatch_person.guest_name', 'table_spot.player_name', 'wjpc_participant.name',
+        'puzzle_chess_player.guest_name', 'puzzling_team_member.guest_name', 'stopwatch_person.guest_name', 'table_spot.player_name', 'wjpc_participant.name',
     ];
 
     /** JSON says nothing by the name of its column, so every one of them is here or below: these hold typed names */
@@ -115,7 +115,7 @@ final class DeletePersonNameEverywhereTest extends WebTestCase
         'player_year_recap.payload', 'prediction_model_fit.parameters', 'previously_owned_puzzle.collection_names', 'push_settings.categories',
         'push_settings.lock_screen', 'puzzle.alternative_names', 'puzzle.image_upload_metadata', 'puzzle_box.alternative_names', 'puzzle_box_change_request.original',
         'puzzle_box_change_request.proposed_alternative_names', 'puzzle_box_change_request.puzzles_to_add', 'puzzle_box_change_request.puzzles_to_remove',
-        'puzzle_box_change_request.went_in', 'puzzle_box_suggestion.puzzle_ids', 'puzzle_change_request.original_alternative_names',
+        'puzzle_box_change_request.went_in', 'puzzle_box_suggestion.puzzle_ids', 'puzzle_chess_game.record', 'puzzle_change_request.original_alternative_names',
         'puzzle_change_request.original_artists', 'puzzle_change_request.proposed_alternative_names', 'puzzle_change_request.proposed_artists',
         'puzzle_change_request.proposed_image_upload_metadata', 'puzzle_change_request.tags', 'puzzle_difficulty_estimate.picture_factors',
         'puzzle_difficulty_estimate_model.evaluation', 'puzzle_image_analysis.result', 'puzzle_merge_audit.snapshot_after', 'puzzle_merge_audit.snapshot_before',
@@ -472,6 +472,9 @@ SQL);
         $this->database->insert('guest_link_request', ['id' => $id(), 'guest_key' => 'g:zelda quixotine', 'guest_name' => self::NAME, 'requested_at' => $now, 'requester_id' => PlayerFixture::PLAYER_REGULAR, 'target_id' => PlayerFixture::PLAYER_ADMIN]);
         $stopwatch = $this->database->fetchOne('SELECT id FROM stopwatch LIMIT 1');
         $this->database->insert('stopwatch_person', ['id' => $id(), 'guest_name' => self::NAME, 'added_at' => $now, 'position' => 1, 'stopwatch_id' => $stopwatch]);
+        $chessGame = $id();
+        $this->database->insert('puzzle_chess_game', ['id' => $chessGame, 'started_at' => $now, 'ended_at' => $now, 'saved_at' => $now, 'record' => '{}', 'used_ms_0' => 1000, 'used_ms_1' => 2000]);
+        $this->database->insert('puzzle_chess_player', ['id' => $id(), 'side' => 0, 'position' => 0, 'guest_name' => self::NAME, 'game_id' => $chessGame]);
         [$question, $answer] = [$id(), $id()];
         $this->seedQuestion($question);
         $this->database->insert('competition_registration_answer', ['id' => $answer, 'answered_at' => $now, 'question_id' => $question, 'participant_id' => Cup::PARTICIPANT_ANNA]);

@@ -202,6 +202,10 @@ enum NotificationType: string
     // stopwatch. Target = the stopwatch; no actor
     case StopwatchStillRunning = 'StopwatchStillRunning';
 
+    // "Eva wants to puzzle with you" (docs/features/stopwatch.md "The invitation"), once per person and stopwatch. Target = the
+    // stopwatch, actor = its owner. There for as long as the page it opens
+    case StopwatchTogether = 'StopwatchTogether';
+
     // Players added photos to the Community tab of an event the reader organises (docs/features/galleries.md §4.8, Q 9):
     // one while unread per organiser and event, in-app only (no push), naming no uploader - no actor. Target = the event
     case EventCommunityPhotosAdded = 'EventCommunityPhotosAdded';

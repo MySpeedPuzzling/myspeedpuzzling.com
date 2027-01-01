@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Services\StopwatchTogether;
 use DateTimeImmutable;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\Player;
@@ -61,6 +62,7 @@ readonly final class PushOnNotificationCreated
         private GetRoundCard $getRoundCard,
         private GetRoundCardPhones $getRoundCardPhones,
         private LiveCardPushSwitch $liveCardPushSwitch,
+        private StopwatchTogether $stopwatchTogether,
     ) {
     }
 
@@ -124,6 +126,10 @@ readonly final class PushOnNotificationCreated
             return true;
         }
 
+        if ($type === NotificationType::StopwatchTogether && $this->isInvitationOpen($playerId, $notification) === false) {
+            return true;
+        }
+
         if ($type === NotificationType::ResultReactions && $this->reactionPushAllowed($playerId, $notification) === false) {
             return true;
         }
@@ -149,6 +155,19 @@ readonly final class PushOnNotificationCreated
         }
 
         return true;
+    }
+
+    /**
+     * Joined, switched off or not theirs to see since the line was written. Taken off the list, deleted, too late to join or a block:
+     * then the line itself is gone
+     */
+    private function isInvitationOpen(string $playerId, PlayerNotification $notification): bool
+    {
+        $player = $this->playerRepository->get($playerId);
+
+        return $notification->stopwatchInvitation?->isJoined === false
+            && $player->allowStopwatchInvitations
+            && $this->stopwatchTogether->isOnFor($player);
     }
 
     /**
@@ -266,6 +285,7 @@ readonly final class PushOnNotificationCreated
             $notification->conversationInitiatorId,
             $notification->reactionNamedPlayerId,
             $notification->commentNamedPlayerId,
+            $notification->stopwatchInvitation?->ownerId,
         ];
 
         foreach ($notification->players ?? [] as $puzzler) {

@@ -22,6 +22,16 @@ readonly final class StopwatchPersonRepository
     }
 
     /**
+     * Read again once the row of the stopwatch is taken: what was read before may be older than what it waited for
+     */
+    public function findAsItIsNow(StopwatchPerson $person): null|StopwatchPerson
+    {
+        $this->entityManager->detach($person);
+
+        return $this->find($person->id->toString());
+    }
+
+    /**
      * Everybody, also who is gone (StopwatchPerson::isGone()). What a list shows: GetStopwatchPeople
      *
      * @return list<StopwatchPerson>

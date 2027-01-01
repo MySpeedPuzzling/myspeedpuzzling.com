@@ -516,11 +516,13 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## A stopwatch for several people (`STOPWATCH_TOGETHER`)
 
 - **Feature:** a stopwatch is prepared with the people it is for, and more can be added to it (`docs/features/stopwatch.md` "Together").
-  With it on, the stopwatch's page offers people and the puzzle before Start, and a clock for each with one common start ("Own pace")
+  With it on, the stopwatch's page offers people and the puzzle before Start, and a clock for each with one common start ("Own pace").
+  Who is added to such a one is told ("The invitation")
 - **Flag:** env var → parameter `stopwatchTogether` (`config/services.php`, **no `.env` line**) → `StopwatchTogether::isOn()`. Values
   `nobody` | `admins` | `everybody`; any other word = `nobody`
 - **Default: `admins`.** For everybody else `/stopwatch-people/new` and `/stopwatch-people/{id}/add` answer 404, and the page is as
-  before, except for a stopwatch that has people already: it keeps its row, "Back to 0:00" and the people in the save form
+  before, except for a stopwatch that has people already: it keeps its row, "Back to 0:00" and the people in the save form. An admin can add
+  anybody, but only admins are told (`isOnFor()` the receiver), and only they see the switch in Settings → Privacy
 - **Kill switch:** `nobody`. Nobody is added any more; a list that exists is still shown, people can be taken off it, and "Back to 0:00"
   keeps it. No join code opens anything (`isOnForSomebody()`), who has joined stays in
 - **Remove when:** a few weeks after on for everybody

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use SpeedPuzzling\Web\Message\InviteToStopwatch;
 use SpeedPuzzling\Web\Message\FetchImportPhotos;
 use SpeedPuzzling\Web\Message\DeleteObsoletePuzzleImage;
 use SpeedPuzzling\Web\Message\DeliverLiveCard;
@@ -287,6 +288,8 @@ return App::config([
                 // older than an hour is dropped instead. NotificationCreated rides the Events\* rule below
                 PushFollowedPlayerTime::class => 'async',
                 PushTimeAddedWithYou::class => 'async',
+                // "Eva wants to puzzle with you": nobody's tap waits for it
+                InviteToStopwatch::class => 'async',
                 // Decided suggestions of a player, 10 minutes after the last one - delayed
                 PushCatalogueDecisions::class => 'async',
                 // The live bell of a time's followers (more than PublishNotificationCountsMiddleware::INLINE_LIMIT

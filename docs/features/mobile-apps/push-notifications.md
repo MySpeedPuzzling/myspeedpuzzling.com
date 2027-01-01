@@ -15,7 +15,7 @@ and its body is the message text, like any messenger (no "says:").
 |---|---|---|
 | `messages` | chat messages of accepted conversations, `NewConversationRequest` | on |
 | `marketplace` | lending (`Puzzle*`), `RateYourTransaction`, borrow and listing requests | on |
-| `together` | partner finder, guest links, pair/team renamed, group time edited | on |
+| `together` | partner finder, guest links, pair/team renamed, group time edited, "Eva wants to puzzle with you" (`StopwatchTogether`, `docs/features/stopwatch.md` "The invitation"; opens in the tab Add) | on |
 | `added_with_you` | "X added your shared result for Y" (`TimeAddedWithYou`, "A result added with you" below; opens the result) - Android: in the channel of `together` | on |
 | `events` | official results, event result claims, participant linking, spreadsheet imports, unlisted puzzles found, "Your time-lapse is ready" (`OnlineTimelapseReady`) | on |
 | `waitlist` | "You have a spot at …" (`SpotGiven`, registration.md "A spot from the waitlist") - Android: in the channel of `events` | on |

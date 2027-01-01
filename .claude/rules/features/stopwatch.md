@@ -50,6 +50,8 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   out keeps a hidden row: read `GetStopwatchPeople`, or say `gone_at IS NULL` (`StopwatchPeopleGoneCoverageTest`).
   The page: Start uses the prepared id (never a new one), people = no rank and no best time, everything new only with the switch on
   or people in the list.
+- **The invitation** (docs "The invitation"): one message per person and stopwatch for ever, sent by the queue, every rule asked in the job and again
+  before the push; the owner never learns why nobody was told. Whether its page is there: `StopwatchJoinRules` only, for page, bell, push and shelf.
 - **Precision is the first rule** (Jan): every tap reads `Date.now()` as its first statement and changes the screen
   at once; never `await` anything between a tap and the clock. All taps go through the outbox
   (`stopwatch_sync.js`: stored first, sent in order, `lap` + page-made start id make repeats no-ops, `shownTotalMs` /

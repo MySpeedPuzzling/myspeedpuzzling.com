@@ -768,6 +768,8 @@ On both phones with an app 1.4.0:
       desktop Chrome.
 
 - [ ] Together (docs "Together", `STOPWATCH_TOGETHER` = admins): a walk on real phones, then everybody.
+- [ ] When `STOPWATCH_TOGETHER` goes to everybody: the audience check of the invitation goes with it (`StopwatchTogether::isOnFor()` in
+      `InviteToStopwatchHandler` and `PushOnNotificationCreated`), and the help text of the phone switch "Puzzling together" names the stopwatch.
 - [ ] Each at their own pace (docs "Its pages"): the code's page walked inside both apps before the switch is for everybody, and a
       countdown with the phone locked in its four seconds.
 - [ ] After its first weeks of real use: measure the statements that read `stopwatch_person` once more (`GetStopwatch`,

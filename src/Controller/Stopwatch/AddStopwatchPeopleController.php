@@ -63,6 +63,7 @@ final class AddStopwatchPeopleController extends AbstractController
                 $people !== [] ? new AddStopwatchPeople($id, $userId, $people) : null,
             ])),
             kind: $stopwatch->status === StopwatchStatus::NotStarted ? $stopwatch->kind : null,
+            isEach: $stopwatch->status !== StopwatchStatus::NotStarted && $stopwatch->kind === StopwatchKind::Each,
         );
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Services\StopwatchInvitations;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Message\RemoveStopwatchPerson;
@@ -20,6 +21,7 @@ readonly final class RemoveStopwatchPersonHandler
         private PlayerRepository $playerRepository,
         private StopwatchRepository $stopwatchRepository,
         private StopwatchPersonRepository $stopwatchPersonRepository,
+        private StopwatchInvitations $stopwatchInvitations,
         private StopwatchNews $stopwatchNews,
         private ClockInterface $clock,
     ) {
@@ -56,6 +58,7 @@ readonly final class RemoveStopwatchPersonHandler
         }
 
         $person->takenOut($this->clock->now());
+        $this->stopwatchInvitations->takeBack($person);
         // Whoever photographed it for them shall not have it either
         $stopwatch->closeJoining();
 

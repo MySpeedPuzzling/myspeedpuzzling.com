@@ -26180,6 +26180,10 @@ settings:
             label: "Mensajes de otros"
             'on': "Otros puzzleros pueden enviarte una solicitud de mensaje"
             'off': "Solo personas con las que ya hablas, interesados en tus anuncios y respuestas a solicitudes que enviaste"
+        stopwatch:
+            label: "Otros pueden iniciar un cronómetro conmigo"
+            'on': "Recibes una notificación cuando alguien te añade a su cronómetro"
+            'off': "No recibes ninguna notificación. Aun así pueden añadirte a su lista"
         photos_help: "La opción inicial. Sigues decidiendo en cada resultado"
         partners_photos:
             label: "Mostrar las fotos de mis compañeros en mi perfil"
@@ -29022,7 +29026,12 @@ stopwatch_people:
     with_you: "¿Quién arma el puzzle contigo?"
     who: "Quién arma el puzzle"
     add: "Añadir"
+    add_and_invite: "Añadir e invitar"
     add_somebody: "Añadir a alguien"
+    # Somebody put the reader on their stopwatch: in the bell, on the phone, on the shelf
+    invitation:
+        asks: "%name% quiere armar un puzzle contigo"
+        asks_puzzle: "%name% quiere armar un puzzle contigo: %puzzle%"
     guest_note: "Un invitado aparece en el resultado como los demás."
     guest_note_each: "Sin teléfono: tú paras su tiempo."
     not_added: "«%text%» aún no está añadido. Toca el nombre debajo del campo o vacía el campo."

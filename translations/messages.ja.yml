@@ -26169,6 +26169,10 @@ settings:
             label: "他の人からのメッセージ"
             'on': "パズラーがメッセージリクエストを送れます"
             'off': "すでにやり取りしている人、あなたの出品への問い合わせ、自分が送ったリクエストへの返信のみ"
+        stopwatch:
+            label: "他の人が自分と一緒にストップウォッチを始められる"
+            'on': "誰かがあなたをストップウォッチに追加すると通知が届きます"
+            'off': "通知は届きません。相手のリストには追加されることがあります"
         photos_help: "最初の設定です。結果ごとに変更できます"
         partners_photos:
             label: "プロフィールにパートナーの写真を表示"
@@ -29011,7 +29015,12 @@ stopwatch_people:
     with_you: "誰と一緒に解きますか？"
     who: "一緒に解く人"
     add: "追加"
+    add_and_invite: "追加して招待"
     add_somebody: "人を追加"
+    # Somebody put the reader on their stopwatch: in the bell, on the phone, on the shelf
+    invitation:
+        asks: "%name% さんが一緒にパズルをしようと誘っています"
+        asks_puzzle: "%name% さんが一緒にパズルをしようと誘っています：%puzzle%"
     guest_note: "ゲストも、ほかの人と同じように記録に入ります。"
     guest_note_each: "スマートフォンなし：あなたがタイムを止めます。"
     not_added: "「%text%」はまだ追加されていません。入力欄の下の名前をタップするか、入力欄を空にしてください。"

@@ -267,6 +267,16 @@
     {%- set testid = 'stopwatch-running-notification' -%}
     {%- set who = {name: null, icon: 'time'} -%}
     {%- set text = m.sentence(path('stopwatch', {stopwatchId: n.stopwatch.id}), ('stopwatch.still_running.' ~ (n.stopwatch.name is null ? 'unnamed' : 'named'))|trans({'%name%': n.stopwatch.name})) -%}
+{%- elseif n.stopwatchInvitation is not null -%}
+    {#- Somebody put the reader on their stopwatch (docs/features/stopwatch.md "The invitation"). Named although private, they asked -#}
+    {%- set testid = 'stopwatch-invitation-notification' -%}
+    {%- set asks = n.stopwatchInvitation -%}
+    {%- set who = asks.isOwnerPrivate ? {name: null, hidden: true} : {name: asks.ownerName, player_id: asks.ownerId, avatar: asks.ownerAvatar, country: asks.ownerCountry} -%}
+    {%- set text -%}
+        {{ m.sentence(path('stopwatch', {stopwatchId: asks.stopwatchId}), 'stopwatch_people.invitation.asks'|trans({'%name%': asks.ownerName})) }}
+        {%- if asks.puzzleName is not null %} <span class="ntf-about">{{ m.puzzle(asks.puzzleName, asks.piecesCount) }}</span>{% endif -%}
+    {%- endset -%}
+    {%- set image = asks.puzzleImage -%}
 {%- elseif n.wishlistOffers is not null -%}
     {#- Offers of puzzles on their wishlist (docs/features/quiet-notices.md) - no seller is named -#}
     {%- set testid = 'wishlist-offers-notification' -%}

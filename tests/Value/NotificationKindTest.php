@@ -24,8 +24,8 @@ final class NotificationKindTest extends TestCase
     public function testEverySwitchOfTheBellAndTheEmailsStandsInOneTopic(): void
     {
         self::assertEqualsCanonicalizing(
-            // Who may write to the player is no notification: Settings → Privacy
-            array_values(array_diff(MessagingSettingsFormType::allFields(), ['allowDirectMessages'])),
+            // Who may write to the player, and invite them to a stopwatch, is no notification: Settings → Privacy
+            array_values(array_diff(MessagingSettingsFormType::allFields(), ['allowDirectMessages', 'allowStopwatchInvitations'])),
             NotificationKind::fieldsOf(NotificationKind::cases()),
         );
     }

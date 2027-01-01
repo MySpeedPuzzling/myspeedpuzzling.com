@@ -154,7 +154,7 @@ final class RemindOfRunningStopwatchesTest extends KernelTestCase
         $this->database->insert('notification', [
             'id' => $other,
             'player_id' => PlayerFixture::PLAYER_ADMIN,
-            'type' => 'SomethingNew',
+            'type' => 'StopwatchTogether',
             'notified_at' => TestClock::now()->format('Y-m-d H:i:s'),
             'target_stopwatch_id' => $this->stopwatchId,
         ]);

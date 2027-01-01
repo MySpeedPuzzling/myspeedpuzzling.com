@@ -33,6 +33,17 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '10 minutes',
             ],
+            // StopwatchInvitationTest has factories of its own
+            'stopwatch_invitations_sender' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 day',
+            ],
+            'stopwatch_invitations_pair' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 day',
+            ],
             'online_pair_site' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

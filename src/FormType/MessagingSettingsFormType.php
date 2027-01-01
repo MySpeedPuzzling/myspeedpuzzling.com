@@ -31,6 +31,7 @@ final class MessagingSettingsFormType extends AbstractType
      */
     private const array SWITCHES = [
         'allowDirectMessages' => ['edit_profile.allow_direct_messages'],
+        'allowStopwatchInvitations' => ['settings.privacy.stopwatch.label'],
 
         // The bell. "Faster" is the same stored switch as the card on Home (docs/features/home-feed/phase-3-reactions-share.md)
         'notifyFollowedTimes' => ['notification_settings.way_on.bell', 'edit_profile.notify_followed_times_help'],

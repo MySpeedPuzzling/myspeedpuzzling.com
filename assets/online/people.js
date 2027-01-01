@@ -39,7 +39,7 @@
 
 import { retryAfterMs } from '../official_results_api.js';
 import { ConfirmingReads } from './confirming_reads.js';
-import { hostPerson } from './host_voices.js';
+import { withoutDevice } from './host_voices.js';
 import { awayGap, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, readDelayFor, trustedUntilMs } from './paced_reader.js';
 
 export const PEOPLE_MESSAGE = 'online.people';
@@ -78,9 +78,6 @@ export const CONFIRM_AFTER_MS = PEOPLE_AGE_MAX_MS + 500;
  * @param {number|null} retryAfterMs  the server's Retry-After
  */
 export const noAnswer = (retryAfterMs = null) => ({ retryAfterMs });
-
-// A participant's second screen (`…:screen`) is the same person, a host calling from the control room the same host
-const withoutDevice = (identity) => hostPerson(String(identity).toLowerCase().replace(/:screen$/, ''));
 
 /** A flag of a two-letter country code (regional indicators) - nothing for anything else */
 export function flagOf(country) {

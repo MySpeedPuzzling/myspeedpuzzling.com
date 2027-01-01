@@ -1713,12 +1713,13 @@ const scenarios = {
         }];
         room.roomNodeClient.getConsumers = () => new Map([
             ...[1, 2, 3, 4, 5, 6].map((n) => consumer(`p${n}`, 'video')),
-            consumer('v1', 'audio'),
+            consumer('v1', 'audio', { peerId: 'counted-1' }),
             consumer('v2', 'audio', { getStats: () => { throw new Error('closed'); } }),
             consumer('v3', 'audio', { closed: true }),
         ]);
         const received = await session.received();
         assert.deepEqual(asked, ['v1', 'p1', 'p2', 'p3', 'p4']);
+        assert.deepEqual(received.map(({ from }) => from), [HOST, null, null, null, null], 'whose it is, as the room names the device it comes from');
         assert.deepEqual(received.map(({ id, kind }) => [id, kind]), [['v1', 'voice'], ['p1', 'received'], ['p2', 'received'], ['p3', 'received'], ['p4', 'received']]);
         await session.leave();
     },
@@ -1741,7 +1742,7 @@ const scenarios = {
         await settle();
         assert.equal(await camera.received(), null, 'none made yet');
         room.videoPeerConsumerMap.set('one-1', 'consumer-1');
-        assert.deepEqual(await camera.received(), [{ id: 'consumer-1', kind: 'received', counters: { packetsLost: 1, packetsReceived: 9 } }]);
+        assert.deepEqual(await camera.received(), [{ id: 'consumer-1', kind: 'received', from: null, counters: { packetsLost: 1, packetsReceived: 9 } }]);
         consumers.get('consumer-1').closed = true;
         assert.equal(await camera.received(), null);
         await session.leave();

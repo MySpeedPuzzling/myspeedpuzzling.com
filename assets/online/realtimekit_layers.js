@@ -171,13 +171,15 @@ async function statsOf(consumer) {
 
 /**
  * What the browser counted of the streams received in the room this peer is in: every voice, a few pictures. The SDK keeps
- * its connection to itself, each stream it hands out can be asked
+ * its connection to itself, each stream it hands out can be asked. Each count says `from` whom it is (customParticipantId,
+ * null: not known) - asked before the count: the service may hand a stream on to another person (the SDK's reassignPeer())
  *
  * @returns {Promise<Map<string, object>|null>}  their RTCStatsReports as one; empty = nothing is received (the pictures let
  *   go, and the last voice gone with its person); null = not in a room, nothing to say
  */
 export async function readReceived(peerId) {
-    const all = roomOf(peerId)?.roomNodeClient?.getConsumers?.();
+    const room = roomOf(peerId);
+    const all = room?.roomNodeClient?.getConsumers?.();
 
     if (!all) {
         return null;
@@ -185,10 +187,11 @@ export async function readReceived(peerId) {
 
     const consumers = [...all.values()].filter((consumer) => !consumer.closed);
     const read = [...consumers.filter(({ kind }) => kind === 'audio'), ...consumers.filter(({ kind }) => kind === 'video').slice(0, PICTURES_READ)];
+    const people = read.map((consumer) => room.participants.joined.get(consumer.peerId)?.customParticipantId ?? null);
     // One without an answer is left out
     const reports = await Promise.all(read.map(statsOf));
 
-    return new Map(reports.flatMap((report) => [...(report?.entries() ?? [])]));
+    return new Map(reports.flatMap((report, n) => [...(report?.entries() ?? [])].map(([id, stat]) => [id, { ...stat, from: people[n] }])));
 }
 
 /**

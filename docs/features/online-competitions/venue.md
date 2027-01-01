@@ -169,7 +169,12 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   cameras are wanted, the page reads what was lost of every voice and of four pictures. Voices over 20 % **and** pictures
   over 5 % for 3 s: the cameras of the strip, the Lounge and a second screen's host are let go at once, names with flags
   stand on their cards and one line says why, on the strip in the place of their number. A voice that breaks alone comes broken from its own sender: nobody's pictures
-  go. While nobody talks, every picture read losing over 20 % counts as the line, too (a single one only
+  go. **Whose line it is, voice by voice:** the service hands the holes of a speaker's own bad line on in their voice and in
+  their picture, and hides nothing (measured 1 January 2027, three computers, one run: 30 % lost at the sender = 30 % in
+  that voice and 16 % in that picture, the other voice and picture 0 %; the same at 15 %). So another voice that comes whole in
+  the same second, or whole pictures of people whose voice does not break, say that this page's line is good: nothing goes,
+  and what was let go before comes back. No such witness (one host alone talks and is the only picture, the other pictures
+  brought nothing in that second, nobody knows whose stream it is): the rule as above, the voice comes before the picture. While nobody talks, every picture read losing over 20 % counts as the line, too (a single one only
   after a fall: it may come broken from its own phone): pictures kept through a silence broke
   the first 4 s of the next speaker (measured). After 5 clean seconds (or nobody talks) the large one comes back small, then 2, 8 and all small ones with a clean
   minute between, the large size after 10 clean minutes. The second fall from the same pictures keeps them away for

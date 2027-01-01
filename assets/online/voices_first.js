@@ -3,8 +3,15 @@
  * strip and the lounge let their pictures go until the voices are whole again, and take them back step by step. Measured
  * 1 January 2027 with a computer: on a line too thin for both the voices never got clean while the pictures went on.
  *
+ * Whose line is it? The service hands the holes of a speaker's own bad line on to everybody, in that voice and in that
+ * person's picture (measured 1 January 2027: 30 % lost at the sender = 30 % lost here, the other voice 0 %). So another voice
+ * that comes whole, or the pictures of other people that do, say that this line is good (`isTheirLine`). Without such a
+ * witness nothing tells the two apart, and the voice counts more than the picture.
+ *
  * Pure - no DOM, no clock of its own; tests/online-voices-first-harness.mjs.
  */
+
+import { withoutDevice } from './host_voices.js';
 
 // So much of a voice lost in a second is heard as holes; so little is not
 export const HEAVY_LOSS = 20;
@@ -24,6 +31,8 @@ export const TRIED_AGAIN_AFTER_MS = 10 * 60_000;
 
 // Fewer packets in a second say nothing: nobody talks
 const PACKETS_TO_JUDGE = 10;
+// A voice that is to speak for the line has to talk for half of the second: a few packets may come whole by chance
+const PACKETS_OF_A_WITNESS = 25;
 
 // What is received, step by step; the last one is the page as it always was. Five small ones at once broke the voices again
 // (measured), so they come in parts
@@ -40,7 +49,8 @@ const STEPS = [
  * The voices and pictures of one report of the receiving connection
  *
  * @param {Map<string, object>} report  RTCStatsReport
- * @returns {Array<{id: string, kind: 'voice'|'received', counters: {packetsLost: number, packetsReceived: number}}>}
+ * @returns {Array<{id: string, kind: 'voice'|'received', from: ?string, counters: {packetsLost: number, packetsReceived: number}}>}
+ *   from: whose it is, whichever of their devices sends it - null: not known
  */
 export function receivedOf(report) {
     return [...report.values()]
@@ -48,6 +58,7 @@ export function receivedOf(report) {
         .map((stat) => ({
             id: stat.id,
             kind: stat.kind === 'audio' ? 'voice' : 'received',
+            from: typeof stat.from === 'string' ? withoutDevice(stat.from) : null,
             counters: { packetsLost: stat.packetsLost, packetsReceived: stat.packetsReceived },
         }));
 }
@@ -55,27 +66,44 @@ export function receivedOf(report) {
 /**
  * What was lost between two readings, of 100: of the voices and of the pictures. null = too little came to say
  *
- * @returns {{voice: ?number, pictures: ?number, everyPicture: ?number, picturesRead: number}}  everyPicture: of the one that
- *   lost the least of the `picturesRead`
+ * @returns {{voice: ?number, pictures: ?number, everyPicture: ?number, picturesRead: number, otherPictures: ?number, isTheirLine: boolean}}
+ *   everyPicture: of the one that lost the least of the `picturesRead`; otherPictures: of everybody whose voice comes whole or
+ *   who is silent; isTheirLine: what the voices lose is lost on the way from those who talk, not on the way to this page
  */
 export function lostBetween(before, now) {
-    const earlier = new Map(before.map((group) => [group.id, group.counters]));
-    const shareOf = (groups) => {
+    const earlier = new Map(before.map((group) => [group.id, group]));
+    const counted = (groups) => {
         let lost = 0;
         let received = 0;
 
         for (const { id, counters } of groups) {
-            lost += Math.max(0, counters.packetsLost - earlier.get(id).packetsLost) || 0;
-            received += Math.max(0, counters.packetsReceived - earlier.get(id).packetsReceived) || 0;
+            lost += Math.max(0, counters.packetsLost - earlier.get(id).counters.packetsLost) || 0;
+            received += Math.max(0, counters.packetsReceived - earlier.get(id).counters.packetsReceived) || 0;
         }
 
-        return lost + received < PACKETS_TO_JUDGE ? null : (lost / (lost + received)) * 100;
+        return { packets: lost + received, share: lost + received < PACKETS_TO_JUDGE ? null : (lost / (lost + received)) * 100 };
     };
 
-    const of = (kind) => now.filter((group) => group.kind === kind && earlier.has(group.id));
-    const each = of('received').map((group) => shareOf([group])).filter((share) => share !== null);
+    // A stream handed on to somebody else meanwhile is nobody's for this second
+    const of = (kind) => now.filter((group) => group.kind === kind && earlier.has(group.id) && (earlier.get(group.id).from ?? null) === (group.from ?? null));
+    const pictures = of('received');
+    const each = pictures.map((group) => counted([group]).share).filter((share) => share !== null);
+    const voices = of('voice').map((group) => ({ from: group.from ?? null, ...counted([group]) })).filter(({ share }) => share !== null);
+    const broken = voices.filter(({ share }) => share > CLEAN_LOSS);
+    const whole = voices.filter(({ share, packets }) => share <= CLEAN_LOSS && packets >= PACKETS_OF_A_WITNESS);
+    const brokenOf = new Set(broken.map(({ from }) => from));
+    // Whoever nobody can be named for may be the one who talks: no witness
+    const otherPictures = broken.length === 0 || brokenOf.has(null) ? null : counted(pictures.filter(({ from }) => (from ?? null) !== null && !brokenOf.has(from))).share;
 
-    return { voice: shareOf(of('voice')), pictures: shareOf(of('received')), everyPicture: each.length === 0 ? null : Math.min(...each), picturesRead: each.length };
+    return {
+        voice: counted(of('voice')).share,
+        pictures: counted(pictures).share,
+        everyPicture: each.length === 0 ? null : Math.min(...each),
+        picturesRead: each.length,
+        otherPictures,
+        // Half of the voices, not one of many: among 24 a few come whole by chance on a bad line, too
+        isTheirLine: broken.length > 0 && (whole.length * 2 >= voices.length || (otherPictures !== null && otherPictures <= CLEAN_LOSS)),
+    };
 }
 
 export class VoicesFirst {
@@ -92,7 +120,7 @@ export class VoicesFirst {
     /**
      * Every second while pictures are wanted.
      *
-     * @param {{voice: ?number, pictures: ?number, everyPicture: ?number, picturesRead: number}|null} lost  lostBetween(); null = not read
+     * @param {{voice: ?number, pictures: ?number, everyPicture: ?number, picturesRead: number, otherPictures: ?number, isTheirLine: boolean}|null} lost  lostBetween(); null = not read
      * @param {{large: boolean, small: number}} wanted  the pictures the page would show
      * @returns {boolean} what is received changes
      */
@@ -108,16 +136,17 @@ export class VoicesFirst {
             return false;
         }
 
-        const isHeavy = lost.voice !== null && lost.voice > HEAVY_LOSS;
+        const isHeavy = lost.voice !== null && lost.voice > HEAVY_LOSS && lost.isTheirLine !== true;
         // Only together with the pictures is it this line. A voice alone may come broken from its own phone: then everybody
-        // hears the holes, and letting pictures go helps nobody
-        const breaksVoices = isHeavy && lost.pictures !== null && lost.pictures > CLEAN_LOSS;
+        // hears the holes, and letting pictures go helps nobody. Of whoever talks the picture comes broken, too, so the
+        // others' count; where there are none the voice comes first
+        const breaksVoices = isHeavy && (lost.otherPictures ?? lost.pictures ?? 0) > CLEAN_LOSS;
         // Nobody talks: every picture breaking is this line, too. Kept, they would break the first words of whoever speaks
         // next (measured: 4 s). A single one may come broken from its own phone: it counts only once this line fell before
         const isThisLine = lost.picturesRead >= 2 || this.#step < STEPS.length - 1;
         const wouldBreakThem = lost.voice === null && isThisLine && (lost.everyPicture ?? 0) > HEAVY_LOSS;
         this.#heavySeconds = breaksVoices || wouldBreakThem ? this.#heavySeconds + 1 : 0;
-        const isClean = (lost.voice ?? 0) <= CLEAN_LOSS;
+        const isClean = (lost.voice ?? 0) <= CLEAN_LOSS || lost.isTheirLine === true;
         this.#cleanSeconds = isClean ? this.#cleanSeconds + 1 : 0;
 
         if (isHeavy || wouldBreakThem) {

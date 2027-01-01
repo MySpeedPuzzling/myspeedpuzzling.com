@@ -352,6 +352,8 @@ changing behaviour; update both when behaviour changes.
     asks for the small size, then a new subscription (`standing_picture.js`, venue.md §2.1). New pictures are counted by
     `requestVideoFrameCallback` only, never `totalVideoFrames`. The Lounge's large tile asks the same
     way, silently (`compete_video_runtime.js` `checkLargePicture()`).
+  - The control room's opened picture alone is asked for with `keep` (the service never makes it small by itself), so the page must step down:
+    `LossOfPicture` (venue.md §2.1 "Layers"). Never `keep` without it.
   - **Voices first** (`voices_first.js`, `ONLINE_VOICES_FIRST`, venue.md §2.1): voices and pictures both losing packets = the strip, the
     Lounge and a second screen let the other cameras go (cards with names, one line), back in parts. Never the Stage.
   - Spectators (S): (stub - S)

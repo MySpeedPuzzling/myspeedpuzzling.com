@@ -150,6 +150,24 @@ export async function newSubscription(peerId) {
 
 // Enough to tell whether the pictures lose packets, too
 const PICTURES_READ = 4;
+// A connection that dies while it is asked may never answer: whoever reads every second would wait for good
+export const STATS_WAIT_MS = 5000;
+
+/** What the browser counted of one stream - null: closed meanwhile, or no answer */
+async function statsOf(consumer) {
+    let timer = null;
+    const tooLate = new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), STATS_WAIT_MS);
+    });
+
+    try {
+        return await Promise.race([consumer.getStats(), tooLate]);
+    } catch (e) {
+        return null;
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
 /**
  * What the browser counted of the streams received in the room this peer is in: every voice, a few pictures. The SDK keeps
@@ -167,10 +185,22 @@ export async function readReceived(peerId) {
 
     const consumers = [...all.values()].filter((consumer) => !consumer.closed);
     const read = [...consumers.filter(({ kind }) => kind === 'audio'), ...consumers.filter(({ kind }) => kind === 'video').slice(0, PICTURES_READ)];
-    // One that was closed meanwhile is left out
-    const reports = await Promise.all(read.map((consumer) => Promise.resolve().then(() => consumer.getStats()).catch(() => new Map())));
+    // One without an answer is left out
+    const reports = await Promise.all(read.map(statsOf));
 
-    return new Map(reports.flatMap((report) => [...report.entries()]));
+    return new Map(reports.flatMap((report) => [...(report?.entries() ?? [])]));
+}
+
+/**
+ * The same of one person's camera alone - null: it is not received
+ *
+ * @returns {Promise<Map<string, object>|null>}
+ */
+export async function readPicture(peerId) {
+    const room = roomOf(peerId);
+    const consumer = room?.roomNodeClient?.getConsumers?.()?.get(room.videoPeerConsumerMap?.get(peerId));
+
+    return consumer === undefined || consumer.closed ? null : statsOf(consumer);
 }
 
 /**

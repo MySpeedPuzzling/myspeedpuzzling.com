@@ -35,6 +35,8 @@ import {
     LARGE_AFTER_MS,
     LARGE_LASTS_MS,
     LOOK_EVERY_MS,
+    LOSING,
+    LossOfPicture,
     pictureCounter,
     SLEPT_MS,
     SMALL_BRINGS_MS,
@@ -100,11 +102,11 @@ function watched(picture, { from = 0, count = 0 } = {}) {
         asked,
         last: () => last,
         ms: () => ms,
-        run(forMs, fps, { watching = true } = {}) {
+        run(forMs, fps, { watching = true, isLosing = false } = {}) {
             for (const end = ms + forMs; ms < end;) {
                 ms += LOOK_EVERY_MS;
                 pictures += (fps * LOOK_EVERY_MS) / 1000;
-                last = picture.look({ count: Math.floor(pictures), nowMs: ms, watching });
+                last = picture.look({ count: Math.floor(pictures), nowMs: ms, watching, isLosing });
 
                 if (last.ask !== null) {
                     asked.push([last.ask, ms]);
@@ -212,6 +214,72 @@ const scenarios = {
         assert.equal(Math.round((view.ms() - from) / 1000), 11);
     },
 
+    async 'the opened picture loses packets: small although it moves, large again after a clean minute, then later and later'() {
+        const picture = new StandingPicture();
+        const view = watched(picture);
+        view.run(20_000, 20);
+        view.run(LOOK_EVERY_MS, 20, { isLosing: true });
+        assert.deepEqual([view.asked, view.last().standsMs], [[['small', 20_500]], null], 'nothing is said about it');
+        view.run(5 * 60_000, 20, { isLosing: true });
+        assert.equal(view.asked.length, 1, 'never large while the small one loses packets, too');
+        const waits = [];
+
+        for (let round = 0; round < 6; round++) {
+            const from = view.ms();
+
+            while (picture.size === 'small') {
+                view.run(LOOK_EVERY_MS, 20);
+            }
+
+            waits.push(Math.round((view.ms() - from) / 60_000));
+            view.run(5_000, 20);
+            view.run(LOOK_EVERY_MS, 20, { isLosing: true });
+            assert.equal(picture.size, 'small');
+        }
+
+        assert.deepEqual(waits, [1, 2, 4, 8, 10, 10]);
+
+        // One that stood still afterwards does not shorten the wait
+        while (picture.size === 'small') {
+            view.run(LOOK_EVERY_MS, 20);
+        }
+
+        view.run(4_000, 0);
+        view.run(LARGE_AFTER_AT_MOST_MS + 5_000, 20);
+        assert.equal(picture.size, 'small');
+    },
+
+    async 'the opened picture\'s packets: three seconds in a row over the limit, one good one starts over, nothing read says nothing'() {
+        const loss = new LossOfPicture();
+        const counters = { packetsLost: 0, packetsReceived: 0 };
+        let answer = () => [{ id: 'p', kind: 'received', counters: { ...counters } }];
+        const camera = { received: async () => answer() };
+        let now = 0;
+        const second = async (lost, ms = 1000) => {
+            counters.packetsLost += lost;
+            counters.packetsReceived += 100 - lost;
+            now += ms;
+            await loss.read(camera, now);
+
+            return loss.isLosing;
+        };
+        assert.deepEqual([await second(50), await second(50), await second(50), await second(50)], [false, false, false, true], 'the first reading is no second yet');
+        assert.equal(await second(LOSING), false, 'so little is no reason');
+        assert.deepEqual([await second(9), await second(9), await second(0), await second(9)], [false, false, false, false]);
+        await second(9);
+        assert.equal(await second(9), true);
+        assert.equal(await second(9, 500), true, 'once a second');
+        assert.equal(await second(9, 10_000), false, 'the page slept');
+        await Promise.all([second(9), second(9)]);
+        answer = () => null;
+        assert.equal(await second(50), false);
+        answer = () => { throw new Error('closed'); };
+        assert.equal(await second(50), false);
+        await loss.read(null, now + 1000);
+        await loss.read({}, now + 2000);
+        assert.equal(loss.isLosing, false);
+    },
+
     async 'a large picture that stands still for good: no loop, three subscriptions a minute at most - over all pictures opened'() {
         const subscribed = [];
         const view = watched(new StandingPicture(subscribed));
@@ -279,12 +347,13 @@ const scenarios = {
             let visible = true;
             let drawn = true;
             const asked = [];
+            let kept = null;
             const camera = {
                 isMuted: false,
                 isDesired: true,
                 track: { sid: 'one' },
                 setSubscribed() {},
-                setVideoDimensions: ({ height }) => asked.push(height),
+                setVideoDimensions: ({ height, keep = false }) => { asked.push(height); kept = keep; },
                 resubscribe: async () => { asked.push('again'); },
             };
             const console_ = new ConsoleVideo({
@@ -324,6 +393,30 @@ const scenarios = {
             video.fire('playing');
             run(10_000, 720);
             assert.deepEqual([badge.textContent, asked.at(-1)], ['video_tile_playing', SPOTLIGHT_DIMENSIONS.height]);
+
+            // Kept large only where the page can read the picture's losses, and steps down itself
+            assert.equal(kept, false);
+            const packets = { packetsLost: 0, packetsReceived: 0 };
+            let lost = 0;
+            camera.received = async () => [{ id: 'p', kind: 'received', counters: { packetsLost: packets.packetsLost += lost, packetsReceived: packets.packetsReceived += 100 - lost } }];
+            console_.afterGrid();
+            assert.deepEqual([asked.at(-1), kept], [SPOTLIGHT_DIMENSIONS.height, true]);
+            const seconds = async (count) => {
+                for (let index = 0; index < count; index++) {
+                    run(1_000, 720);
+                    await new Promise((done) => { setImmediate(done); });
+                }
+            };
+            await seconds(3);
+            lost = 30;
+            await seconds(5);
+            assert.deepEqual([asked.at(-1), badge.textContent, last.hidden], [TILE_DIMENSIONS.height, 'video_tile_playing', true], 'small, and nothing is said');
+            lost = 0;
+            await seconds(50);
+            assert.equal(asked.at(-1), TILE_DIMENSIONS.height);
+            await seconds(15);
+            assert.deepEqual([asked.at(-1), kept], [SPOTLIGHT_DIMENSIONS.height, true]);
+            await seconds(LARGE_LASTS_MS / 1000 + 1);
 
             // The phone's browser stopped the large size
             run(STANDS_AFTER_MS, null);

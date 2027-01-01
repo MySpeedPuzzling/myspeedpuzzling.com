@@ -112,6 +112,9 @@ final class YourCopyTest extends WebTestCase
         self::assertSame(self::COMMENT, $form->filter('textarea[name="comment"]')->text());
         // A member moves it between collections here
         self::assertCount(1, $form->filter('select[name="collection"]'));
+        // Leaving asks about the form alone: the photos beside it save at once
+        self::assertCount(1, $crawler->filter('[data-controller~="leave-question"][data-leave-question-form-value="your-copy-form"]:not([data-leave-question-refused-value])'));
+        self::assertCount(1, $crawler->filter('[data-controller~="leave-question"] [data-testid="my-data-row-back"]'));
     }
 
     public function testInTheModalItIsAsHighAsItsContentWithSavePinnedBelow(): void
@@ -126,6 +129,9 @@ final class YourCopyTest extends WebTestCase
         self::assertCount(1, $sheet);
         self::assertSame('Your copy', trim($sheet->filter('.modal-title')->text()));
         self::assertCount(1, $sheet->filter('.modal-footer [data-testid="my-data-row-save"][form="your-copy-form"]'));
+        self::assertSame('leave-question', $sheet->attr('data-controller'));
+        self::assertSame('your-copy-form', $sheet->attr('data-leave-question-form-value'));
+        self::assertCount(1, $sheet->filter('template[data-leave-question-target="question"]'));
         self::assertCount(1, $sheet->filter('.modal-body form#your-copy-form[action="' . self::SHEET . '"]'));
         self::assertStringContainsString('Turbo-Frame', (string) $browser->getResponse()->headers->get('Vary'));
     }

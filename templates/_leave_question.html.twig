@@ -15,12 +15,13 @@
 #}
 
 {# page: the form is the page, so the apps' own Back is held too. In a window that Back closes the window.
-   refused: only for a page with several forms - whether it was this one that came back #}
-{% macro guard(page = false, refused = null) -%}
+   refused: only for a page with several forms - whether it was this one that came back
+   form: the id of the form it is for, where others that save at once stand inside the guard too #}
+{% macro guard(page = false, refused = null, form = null) -%}
     {% set holds_back = page and native_bridge_component('leave-guard') -%}
     data-controller="leave-question{{ holds_back ? ' native-leave-guard' }}"{% if holds_back %} data-action="native-leave-guard:back->leave-question#askBeforeNativeBack"{% endif %}
     {#- The answer to a sent form is the form again: it was not saved -#}
-    {% if refused ?? app.request.isMethod('POST') %} data-leave-question-refused-value="true"{% endif -%}
+    {% if refused ?? app.request.isMethod('POST') %} data-leave-question-refused-value="true"{% endif %}{% if form %} data-leave-question-form-value="{{ form }}"{% endif -%}
 {%- endmacro %}
 
 {% macro window(words = {}, part = null) %}

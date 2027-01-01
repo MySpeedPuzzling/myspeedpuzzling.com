@@ -128,7 +128,33 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
             white-space: normal;
             overflow-wrap: break-word;
         }
+
+        // The tier sign right behind the last word: the name keeps the room for it at its end and the sign goes back into it, so it
+        // takes no room of its own and never begins a line
+        .lb-name-tier {
+            display: block;
+            min-width: 0;
+            max-width: 100%;
+            font-size: .9375rem;
+            // The name's own line counts, not the holder's
+            line-height: 0;
+
+            > .lb-name {
+                display: inline;
+                padding-right: calc(16px + .375rem);
+            }
+
+            > .rank-icon {
+                margin-left: -16px;
+                vertical-align: middle;
+            }
+        }
     }
+}
+
+// Name and tier sign are parts of the line like the face
+.lb-name-tier {
+    display: contents;
 }
 
 // The face reaches over the line below, it does not make the name's line higher
@@ -286,6 +312,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
         height: var(--times-line-name, #{$times-name});
 
         > .rank-icon,
+        > .lb-name-tier > .rank-icon,
         > .label-pill {
             order: 1;
             flex: none;
@@ -859,7 +886,9 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     .times-row-puzzle .lb-player-you {
         flex-wrap: nowrap;
 
-        > .lb-name.lb-name {
+        > .lb-name.lb-name,
+        > .lb-name-tier.lb-name-tier,
+        > .lb-name-tier > .lb-name.lb-name {
             max-width: none;
         }
     }

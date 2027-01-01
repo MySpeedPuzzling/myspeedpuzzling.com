@@ -302,6 +302,16 @@
     }
 }
 
+// Above the line that explains the two gaps, where both have no room in it
+@mixin my-row-on-its-own-line {
+    height: auto;
+    margin-bottom: .25rem;
+
+    .times-my-place {
+        position: static;
+    }
+}
+
 // The way to one's own row: on a phone in the line that explains the two gaps
 .times-my-row {
     margin-top: .5rem;
@@ -329,6 +339,17 @@
         @media (max-width: 359.98px) {
             + .times-list .times-behind {
                 display: none;
+            }
+        }
+
+        @include any-large-letters {
+            @include my-row-on-its-own-line;
+        }
+
+        // "Meine Zeile" lies on "Rückstand:" there, with normal letters too
+        @media (min-width: 360px) and (max-width: 389.98px) {
+            &:lang(de) {
+                @include my-row-on-its-own-line;
             }
         }
     }

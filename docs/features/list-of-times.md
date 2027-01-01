@@ -41,6 +41,9 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   (`times-list-together`) stand on two storeys in the apps from 115 % on a phone of 390 px: beside a picture and a time each of their
   names would take two lines. One person's rows keep the picture beside the name, that is shorter. In a browser the lines grow with the
   letters (`--times-line-name`, `--times-line-facts`: 22 and 20 px at normal ones), or the lower edge of a name is cut off.
+  The tier sign stays right behind the last word of a name (`tier_after` of `_leaderboard_player.html.twig`, `.lb-name-tier`).
+- **"My row"** stands on a phone in the line that explains the two gaps. With large letters it has a line of its own above it, in German
+  ("Meine Zeile") from 360 to 389 px with normal ones too.
 - On a phone it runs from edge to edge (`list-edge-room`); on a wider screen it is a white card. In our iPhone app the lines
   between the rows start at the face.
 - **Behind**: the crown = behind the fastest, the arrow up = behind the one above, on every list the same

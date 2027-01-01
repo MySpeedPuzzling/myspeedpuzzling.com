@@ -207,6 +207,19 @@ function changed(entry) {
     renderStatus(entry.itemId, entry.config.texts);
 }
 
+// They go on when the sheet closes and on every other page of the site, not in a tab that closes or loads anew. One that
+// failed counts only where its "Try again" stands
+window.addEventListener('beforeunload', (event) => {
+    const onTheirWay = [...uploadsByItem.values()].some((entries) => [...entries.values()].some((entry) => (
+        ['preparing', 'uploading', 'saving'].includes(entry.state) || (entry.state !== 'unreadable' && entry.tile.isConnected)
+    )));
+
+    if (onTheirWay) {
+        event.preventDefault();
+        event.returnValue = '';
+    }
+});
+
 function forget(entry) {
     entriesOf(entry.itemId).delete(entry.key);
     entry.tile.remove();
@@ -876,7 +889,8 @@ export default class extends Controller {
         const input = form.querySelector('input[name="caption"]');
 
         if (input) {
-            input.value = input.defaultValue;
+            // One that came back refused holds the refused words
+            input.value = input.dataset.leaveQuestionSaved ?? input.defaultValue;
             input.classList.remove('is-invalid');
         }
 

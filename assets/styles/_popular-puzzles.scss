@@ -285,6 +285,11 @@ a.popular-event-link:hover .popular-event-name {
     font-size: .9375rem;
     font-weight: $font-weight-semibold;
     line-height: calc(1.1875rem * var(--line-letters, 1)); // on the iPad it stays while the name grows
+
+    // In the apps the card stays as wide as it is
+    @include any-large-letters {
+        -webkit-line-clamp: 3;
+    }
 }
 
 .popular-event-meta {

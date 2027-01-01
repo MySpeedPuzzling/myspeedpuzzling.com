@@ -204,15 +204,8 @@
             white-space: normal;
         }
 
-        // A stopwatch of somebody else without a puzzle yet: the room its puzzle takes, or the clock moves while they wait
         .stopwatch-subline {
             line-height: 1.5;
-
-            &:empty::before {
-                content: "\A\A\A";
-                visibility: hidden;
-                white-space: pre;
-            }
         }
 
         // The field lies over the title, which keeps its place: opening it moves nothing here either
@@ -303,7 +296,7 @@
     display: flex;
     white-space: nowrap;
     // Already as large as the width allows: the iOS app's larger text size (PageTextSize.swift sets the adjust on
-    // <body>) must not push them past the card; Android scales every font - stopwatch_controller.js measures that
+    // <body>) must not push them past the card; Android scales every font - stopwatch_text_zoom.js measures that
     // and sets --stopwatch-text-zoom
     -webkit-text-size-adjust: 100%;
     align-items: center;

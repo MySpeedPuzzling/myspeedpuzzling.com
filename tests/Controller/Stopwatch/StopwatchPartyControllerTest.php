@@ -68,10 +68,10 @@ final class StopwatchPartyControllerTest extends WebTestCase
         $own = $started['ownStopwatchId'];
         self::assertIsString($own);
 
-        // The address the code led to, and the code itself, lead on to it. It is an ordinary stopwatch, with a solo result
-        $browser->request('GET', '/s/' . $code);
-        self::assertResponseRedirects('/en/stopwatch/' . $id);
-        $browser->followRedirect();
+        // The address the code led to leads on to it, and the button of the code's own page to that. It is an ordinary stopwatch, with a solo result
+        $already = $browser->request('GET', '/s/' . $code)->filter('[data-testid="stopwatch-joined-already"] a');
+        self::assertSame('/en/stopwatch/' . $id, $already->attr('href'));
+        $browser->request('GET', '/en/stopwatch/' . $id);
         self::assertResponseRedirects('/en/stopwatch/' . $own);
         $browser->followRedirect();
         self::assertResponseIsSuccessful();

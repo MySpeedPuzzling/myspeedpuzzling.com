@@ -200,6 +200,10 @@ that would otherwise be forgotten. Newest section on top.
   event wizard's `?draft=` (`creation-wizard.md` "Back after the first step") fits it, its form carries a `draftId` already
 - [ ] Android, Add tab: "Add puzzle" on a collection's page opens the plain first form and forgets the collection - Android's rule for the
   add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
+- [ ] The whole site: who signed in on the way to a page and goes Back comes to `/login`, which sends a signed-in person on to their profile
+  instead of the page before it
+- [ ] The code of a shared stopwatch, opened again by who has joined (`joined_already.html.twig`): once both phones have shown that Back
+  leaves after "Join", see whether the second scan may lead straight to the stopwatch again (`docs/features/stopwatch.md`)
 
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 
@@ -215,7 +219,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
-- [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
+- [ ] The stopwatch (`assets/stopwatch_text_zoom.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] On the iPad (not on the iPhone) a line height with a unit stays while its words grow (`--line-letters`). Done for the lists of times, the
   forecast, the month card on Home, the notifications, the names under "Popular" on `/puzzle`, the medal in the profile's standing, the

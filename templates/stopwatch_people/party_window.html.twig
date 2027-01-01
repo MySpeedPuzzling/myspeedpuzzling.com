@@ -12,7 +12,7 @@
                 {{ include('stopwatch_people/_party_ways.html.twig', {party: party}, with_context = false) }}
             {%- elseif not party.isMine %}
 
-                <form method="post" action="{{ path('stopwatch_leave', {stopwatchId: party.stopwatchId}) }}" data-turbo-frame="_top" class="swp-party-ways">
+                <form method="post" action="{{ path('stopwatch_leave', {stopwatchId: party.stopwatchId}) }}" data-turbo-frame="_top" data-turbo-action="replace" class="swp-party-ways">
                     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\StopwatchPeopleWindow::CSRF_TOKEN_ID')) }}">
                     <button type="submit" class="link-button link-button--quiet">{{ 'stopwatch_people.party.leave'|trans }}</button>
                     <p class="swp-row__meta mb-0">{{ 'stopwatch_people.party.leave_line'|trans }}</p>

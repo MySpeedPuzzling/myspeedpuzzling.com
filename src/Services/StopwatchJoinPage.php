@@ -49,6 +49,11 @@ readonly final class StopwatchJoinPage
         return $this->answer('stopwatch_people/join_signed_out.html.twig', ['return' => $this->urlGenerator->generate('stopwatch_join', ['token' => $code])]);
     }
 
+    public function joinedAlready(StopwatchToJoin $stopwatch): Response
+    {
+        return $this->answer('stopwatch_people/joined_already.html.twig', ['stopwatch_id' => $stopwatch->stopwatchId]);
+    }
+
     public function deadCode(): Response
     {
         return $this->answer('stopwatch_join_dead_code.html.twig', []);

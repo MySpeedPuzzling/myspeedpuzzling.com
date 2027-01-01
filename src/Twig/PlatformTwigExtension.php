@@ -39,6 +39,7 @@ final class PlatformTwigExtension extends AbstractExtension
             new TwigFunction('is_web', $this->platformDetector->isWeb(...)),
             new TwigFunction('is_ios', $this->platformDetector->isIos(...)),
             new TwigFunction('is_android', $this->platformDetector->isAndroid(...)),
+            new TwigFunction('is_android_browser', $this->platformDetector->isAndroidBrowser(...)),
             new TwigFunction('native_bridge_component', $this->platformDetector->hasBridgeComponent(...)),
             // Does the app that asks show this route as a sheet or over the whole screen?
             new TwigFunction('native_modal_route', fn (string $route): bool => NativePathConfiguration::isModal($route, $this->platformDetector->detect())),

@@ -26,6 +26,7 @@ final class JoinStopwatchControllerTest extends WebTestCase
     use OverridesFeatureFlagEnv;
     use StopwatchesToJoin;
 
+    private const string BACK = 'after it this address sends the person on, and Back must not lead there';
     private const string TOKEN = '0123456789abcdef0123456789abcdef';
 
     protected function tearDown(): void
@@ -97,6 +98,7 @@ final class JoinStopwatchControllerTest extends WebTestCase
         self::assertResponseRedirects('/s/' . $code, 303);
         self::assertSame(1, $this->onTheList($id));
 
+        self::assertSame(['replace'], $view->filter('form')->extract(['data-turbo-action']), self::BACK);
         $this->send($browser, (string) $view->filter('form')->attr('action'));
         self::assertResponseRedirects('/en/stopwatch/' . $id, 303);
         self::assertSame(2, $this->onTheList($id));
@@ -105,6 +107,7 @@ final class JoinStopwatchControllerTest extends WebTestCase
         self::assertStringContainsString('You are in. John Doe starts for everybody.', $waiting->text());
         self::assertStringContainsString('3 at the table', $waiting->text());
         self::assertSame($id, $waiting->attr('data-stopwatch-waiting-id-value'));
+        self::assertSame(['replace'], $waiting->filter('form')->extract(['data-turbo-action']), self::BACK);
 
         // The same code scanned again, and by the owner: the stopwatch itself
         $browser->request('GET', '/s/' . $code);
@@ -133,6 +136,7 @@ final class JoinStopwatchControllerTest extends WebTestCase
 
         $view = $browser->request('GET', '/en/stopwatch/' . $id)->filter('[data-testid="stopwatch-join"]');
         self::assertSame(['/en/stopwatch-join/' . $id, '/en/stopwatch-leave/' . $id], $view->filter('form')->extract(['action']));
+        self::assertSame(['replace', 'replace'], $view->filter('form')->extract(['data-turbo-action']), self::BACK);
         $noPuzzle = $view->filter('.stopwatch-header')->html();
         self::assertStringContainsString('Stopwatch ·', $noPuzzle);
 
@@ -189,6 +193,27 @@ final class JoinStopwatchControllerTest extends WebTestCase
 
         $this->send($browser, '/s/' . $code);
         self::assertResponseRedirects('/s/' . $code, 303);
+    }
+
+    /**
+     * The Android app before 1.6.0 leaves the code to the browser, where its sign-in does not count
+     */
+    public function testOnlyABrowserOnAndroidSaysThatTheAppsSignInDoesNotCount(): void
+    {
+        $browser = $this->browser();
+        [, $code] = $this->stopwatchToJoin(PlayerFixture::PLAYER_REGULAR);
+
+        foreach (
+            [
+                'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36' => true,
+                'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' => false,
+                'MySpeedPuzzling Android/1.6.0; Hotwire Native Android; Turbo Native Android; Mozilla/5.0 (Linux; Android 16; Pixel 8; wv)' => false,
+                'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' => false,
+            ] as $userAgent => $isSaid
+        ) {
+            $page = $browser->request('GET', '/s/' . $code, server: ['HTTP_USER_AGENT' => $userAgent])->filter('[data-testid="stopwatch-join-signed-out"]');
+            self::assertSame($isSaid, str_contains($page->text(), 'Signed in in the app already?'), $userAgent);
+        }
     }
 
     public function testAFullListSaysSo(): void

@@ -217,11 +217,16 @@ On the stopwatch's page (`stopwatch.html.twig`, `stopwatch_people/_row.html.twig
   next one must open. Good ones do not count.
 - **A tap that comes too late** (the owner deleted it, or took them off): "Join" leads to the stopwatch's address, which decides what
   they see, "Leave" to their own stopwatch. Never a bare 404.
+- **"Join", "Not with me" and "Leave this stopwatch" replace the page in the history** (`data-turbo-action="replace"`): afterwards the code's
+  address and, once they have left, the stopwatch's own send the person on, so the first Back showed the same page again (two phones, 1 January
+  2027). The apps take it the same way.
 - **"Not with me" and "Leave this stopwatch"** (`LeaveStopwatch`): the code lets them in again. A full list takes only who is on it.
 - **Names:** the owner is named also with a private profile (showing the code is their choice), without face and id. Of the others
   only the number. "Somebody you blocked is in this stopwatch" goes by the viewer's own blocks; that somebody blocked them is not said.
 - **Signed out**, a good code asks to sign in and names nobody. Somebody blocked or taken out can learn from it that the code itself is
   good, never why it does not open for them. Accepted: "Sign in" on every dead code would mislead everybody else.
+  A browser on Android adds one sentence: the app before 1.6.0 leaves the code to the browser, where its sign-in does not count
+  (`is_android_browser()`).
 - **Live** (`StopwatchNews`): the player's topic `/stopwatches/<player id>`, sent after the answer to the owner and who joined, with
   the stopwatch's id and nothing else. The page asks the server again (`stopwatch_waiting_controller.js`), also when a phone wakes up.
   One topic for each player, because the subscribe cookie is written anew by every page; only for whom the switch is on.
@@ -278,7 +283,8 @@ inside the first, with a save, a reminder and a card of its own.
 - **The code** (`StopwatchCodeController`, `stopwatch_code_controller.js`) is under the clock until the start. Showing it makes it valid, so
   that is a POST: the page sends it by itself, again after 20 minutes while somebody looks at it, and its button stays when it did not get
   through. An old token is a 422 and the sign-in page no code: both leave the button, and a tap loads the page anew. Its place has its size before it is there. Only the picture, dark on white in the dark look too: no link and no address in words,
-  because a long press in the apps would share it. For who comes late it is in the window behind the row, also once the owner has saved.
+  because a long press in the apps would share it. On a phone it is 207 px wide, so that it stands whole above the apps' tab bar at 390 x 844;
+  the squares have whole dots there (`_stopwatch-people.scss`). For who comes late it is in the window behind the row, also once the owner has saved.
 - **Get ready, 3, 2, 1** lies over the digits, which keep their place. There is nothing to stop until it is over, also not by a second tap or a
   key. The outbox item has `lead`, this phone's own knowledge of the four seconds; the request is that of every Start. The card on the
   lock screen is told when the clock begins, not at the tap.

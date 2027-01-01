@@ -1,6 +1,7 @@
 {#
     A stopwatch of somebody else: "Join", or after it the wait for its start. The clock stands at the same place in both, and where
     it stands on the page of an own one.
+    Every form takes this page's place in the history: after it the address sends the person on, and Back would lead to the same page again.
     stopwatch (StopwatchToJoin), puzzle (null|PuzzleOverview: none, or secret for this viewer), join_url, runs_for (null|int: how many
     milliseconds ago it started, less than 0 while it is counted down to, null before)
 #}
@@ -74,13 +75,13 @@
                             {% if stopwatch.isFull %}
                                 <p class="swj-says">{{ 'stopwatch_people.join.full'|trans }}</p>
                             {% else %}
-                                <form method="post" action="{{ join_url }}">
+                                <form method="post" action="{{ join_url }}" data-turbo-action="replace">
                                     <input type="hidden" name="_token" value="{{ token }}">
                                     <button type="submit" class="btn btn-primary btn-lg w-100">{{ 'stopwatch_people.join.join'|trans }}</button>
                                 </form>
                             {% endif %}
                             {% if stopwatch.isOnList %}
-                                <form method="post" action="{{ leave_url }}">
+                                <form method="post" action="{{ leave_url }}" data-turbo-action="replace">
                                     <input type="hidden" name="_token" value="{{ token }}">
                                     <button type="submit" class="link-button link-button--quiet stopwatch-reset-link">{{ 'stopwatch_people.join.not_with_me'|trans }}</button>
                                 </form>
@@ -113,7 +114,7 @@
         </div>
 
         {% if stopwatch.isJoined %}
-            <form method="post" action="{{ leave_url }}" data-stopwatch-waiting-target="leave">
+            <form method="post" action="{{ leave_url }}" data-turbo-action="replace" data-stopwatch-waiting-target="leave">
                 <input type="hidden" name="_token" value="{{ token }}">
                 <button type="submit" class="link-button link-button--quiet swj-leave">{{ 'stopwatch_people.join.leave'|trans }}</button>
             </form>

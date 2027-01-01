@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Tests\SuspiciousTimeQueueCases;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
 use SpeedPuzzling\Web\Value\SuspiciousTimeQueueTab;
+use SpeedPuzzling\Web\Value\SuspiciousTimeReasonCode;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReplyAnswer;
 use SpeedPuzzling\Web\Value\SuspiciousTimeResponse;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -177,6 +178,31 @@ final class TimeVerificationControllerTest extends WebTestCase
         self::assertCount(2, $card->filter('input[name="reasons[]"][checked]'));
         // The slow case is on its own tab
         self::assertCount(0, $crawler->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_SLOW));
+    }
+
+    /**
+     * A pair nobody could predict is judged by other pairs (suspicious-time-review.md "Pairs and teams") - the card
+     * never speaks of one player's own times then
+     */
+    public function testAPairWithoutAPredictionIsNotJudgedByAPlayersOwnTimes(): void
+    {
+        $browser = self::createClient();
+        $case = $this->raiseCopyOf(
+            SuspiciousTimesFixture::TIME_STEADY_FAST,
+            ['puzzling_type' => 'duo', 'puzzlers_count' => 2, 'seconds_to_solve' => 75],
+            trigger: SuspiciousTimeReasonCode::BeyondKnownPace,
+        );
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE suspicious_time_case SET expected_seconds = NULL, expected_source = NULL WHERE id = :id',
+            ['id' => $case['caseId']],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $card = $browser->request('GET', '/admin/time-verification?tab=fast')->filter('#case-' . $case['caseId']);
+
+        self::assertCount(1, $card);
+        self::assertStringContainsString('No prediction for these people - judged by the pace of other pairs.', $card->text());
+        self::assertStringNotContainsString("player's own", $card->text());
     }
 
     /**

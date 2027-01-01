@@ -28,7 +28,7 @@
             <h3 class="mng-empty-title">{{ (this.totalCount == 0 ? 'competition.participants.no_participants' : (searchQuery|trim is empty and missing == 0 ? 'competition_registration.check_in.all_here' : 'competition_registration.check_in.nobody_found'))|trans }}</h3>
         </div>
     {% elseif visible is not empty or this.visibleTeams is not empty %}
-    <ul class="mng-card mng-card--list checkin-list">
+    <ul class="mng-card mng-card--list checkin-list{{ this.wholeTeams ? ' checkin-list--teams' }}">
         {% if this.wholeTeams %}
         {% for line in this.visibleTeams %}
             {{ include('event_manage/_check_in_team.html.twig', {this: this, line: line}, with_context: false) }}

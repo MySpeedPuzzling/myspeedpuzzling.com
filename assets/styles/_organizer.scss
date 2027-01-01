@@ -4964,6 +4964,20 @@ html:has(.has-bar) {
 // A pair or team registered as a whole, over its people
 .checkin-team {
     background: $fill;
+
+    .mng-quiet {
+        text-align: left;
+    }
+}
+
+// Large letters: its button goes below the name instead of breaking it into single letters
+.checkin-list--teams > .checkin-row {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+
+    > .checkin-who {
+        flex-basis: 6rem;
+    }
 }
 
 .checkin-write {

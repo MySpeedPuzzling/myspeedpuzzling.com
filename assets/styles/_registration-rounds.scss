@@ -415,25 +415,38 @@ html.native-keyboard-up .rr-bar-ground::before {
 
 .rr-setting-said {
     margin: .25rem 0 .5rem;
+    // Under the words of its tick
+    padding-left: calc(24px + .75rem);
     font-size: .875rem;
     color: $text;
+    text-wrap: balance;
 
     &:empty {
         margin: 0;
     }
 }
 
-// An event in person: on the narrowest phones the number has a line of its own, with what it counts
+// An event in person: where there is little room (the narrowest phones, large letters) the number has a line of its own, with
+// what it counts. "Spots", "pairs" and "teams" take the same room, so that the numbers stand under each other
+.rr-setting-months:has(.rr-setting--roomy) {
+    container: rr-rounds / inline-size;
+}
+
 .rr-setting--roomy {
-    @media (max-width: 359px) {
+    > .rr-setting-places > [aria-hidden] {
+        display: inline;
+        min-width: 2.75rem;
+    }
+
+    @container rr-rounds (max-width: 18.3rem) {
+        > .rr-setting-offered {
+            grid-column: 1 / -1;
+        }
+
         > .rr-setting-places {
             grid-row: 3;
             grid-column: 1 / -1;
             justify-content: flex-start;
-
-            > [aria-hidden] {
-                display: inline;
-            }
         }
 
         > .rr-setting-team {

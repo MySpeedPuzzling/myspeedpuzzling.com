@@ -129,15 +129,16 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
 
 ## The join address
 
-`https://myspeedpuzzling.com/s/<32 lower-case hex characters>` (route `stopwatch_join`, one address for all languages): the QR code of a
-stopwatch for several people leads there. Until joining is built every code gets the page "This code is no longer valid"; nothing is
-looked up. A code is a secret (whoever has it may join): redacted in the logs and in Sentry (`OnlineTokenRedactor`), never cached, no
-Google Analytics (`PrivateAddress`), no referrer to other sites. Keep all of that when joining comes, and let the GET change nothing.
+`https://myspeedpuzzling.com/s/<32 lower-case hex characters>` (route `stopwatch_join`, one address for all languages) is what the QR
+code of a stopwatch with a clock for each leads to ("Joining" below). A code is a secret (whoever has it may join): redacted in the
+logs and in Sentry (`OnlineTokenRedactor`), never cached, no Google Analytics (`PrivateAddress`), no referrer to other sites. The GET
+changes nothing.
 
 **In the apps:** the versions that are out (up to 1.5.0) do not know the address, so a scanned code opens in the browser, on iPhone and
 Android alike. From the apps 1.6.0 it opens in the app, tab Add: `NativeAppLinks`, the Android manifest and the bundled path
 configurations change together there. Until then `NativePathConfiguration::LINK_MENU_WAITS_FOR_THE_APPS` keeps the list the apps get as it
-is bundled in them.
+is bundled in them, and a page in the apps must never show the code's address as a plain link, only as a picture or behind a button: a
+long press on a link offers to share and copy it.
 
 ## On the lock screen (apps 1.6.0)
 
@@ -170,16 +171,15 @@ A stopwatch for several people is there for admins (switch `STOPWATCH_TOGETHER`)
 - **A player taken off keeps a row that no list shows** (`gone_at`, `removed_by_owner`), a guest's is deleted. Once people can join by
   a code it is what keeps somebody out whom the owner took out. Adding them again clears it, and "Back to 0:00" takes it along. Their
   place is free at once. Every statement on the table says what it does with these rows (`StopwatchPeopleGoneCoverageTest`).
-- **Columns for joining** that nothing writes yet: `stopwatch.kind` (`StopwatchKind`), `countdown_seconds`, `join_nonce`,
-  `join_token_hash`, `join_token_expires_at`; `stopwatch_person.joined_at`, `own_stopwatch_id`, `done_after_milliseconds` (a length,
-  not a moment: dates keep whole seconds, and the time would be a second shorter than the phone showed).
+- **Columns** that nothing writes yet: `stopwatch.countdown_seconds`, `stopwatch_person.own_stopwatch_id`, `done_after_milliseconds`
+  (a length, not a moment: dates keep whole seconds, and the time would be a second shorter than the phone showed).
 - **One without people costs nothing more**, page or tap: `StopwatchQueryBudgetTest` pins its statements.
 - **Back to 0:00** (`SetStopwatchBackToZero`, `POST /api/stopwatch/{id}/back-to-zero` `{"newStopwatchId": "…"}`): a new stopwatch that
   never ran, with the same puzzle, name and people. A new id, so a tap of the old one still in the outbox changes nothing.
 - **Two windows** (`StopwatchPeopleWindow`, `templates/stopwatch_people/`): "Who is solving with you?" with the teams and people the
   add form's picker offers (`StopwatchPeopleSuggestions`; a pair is its one person, nothing archived) and the players' search
   (`stopwatch_people_controller.js`), and "Who is solving" with a × for everybody but the player.
-- **Who sees what:** only the owner sees the list. A private player is their code, hat and glasses; a blocked one is not offered. Who
+- **Who sees what:** only the owner sees the list, who joins sees how many they are. A private player is their code, hat and glasses; a blocked one is not offered. Who
   was on the list before a block stays there: the owner put them there, and a result being edited keeps them too.
 
 On the stopwatch's page (`stopwatch.html.twig`, `stopwatch_people/_row.html.twig`), all of it only with the switch on or people in the list:
@@ -202,3 +202,34 @@ On the stopwatch's page (`stopwatch.html.twig`, `stopwatch_people/_row.html.twig
   names are those of the people right above it (a private player is "Hidden Puzzler"), and somebody who has blocked the player is named
   like everybody else: a missing name would tell of the block. A result kept back ("Don't show this result yet") is no result yet:
   it leads to the profile, not to this page, and nobody hears of it before its moment.
+
+### Joining
+
+`StopwatchKind::Each`: everybody puzzles for themselves on their own phone, with one common start. Built so far is the way in and the
+wait; no page makes such a stopwatch or shows its code yet, and nothing starts the others' clocks.
+
+- **The code** (`StopwatchJoinCode`): 32 hex characters made from a random nonce of the stopwatch and the app's secret; the database has
+  the nonce and the SHA-256. Valid for 30 minutes, shown again it is the same one for another 30 (`ShowStopwatchJoinCode`). Taking a
+  player out ends it, "Back to 0:00" too.
+- **Before joining** (`StopwatchJoinPage`, `stopwatch_people/join.html.twig`): who starts, how many they are, the puzzle unless it is
+  secret for the viewer. Whoever is on the owner's list gets it at the stopwatch's own address without a code, asked only once the
+  stopwatch turned out not to be theirs, so the page of an own one waits for nothing.
+- **One answer to every code that opens nothing:** never was, ran out, started, a block between owner and viewer in either direction,
+  taken out by the owner. `GetStopwatchToJoin` for the page, `JoinStopwatchHandler` again for the tap. 300 such tries in 10 minutes
+  from one network, looking or joining, then good codes get the same page (`StopwatchJoinAttempts`). It is against noise, nobody
+  guesses 128 random bits, and so high because a club sits behind one address: all of them may scan a code that just ran out, and the
+  next one must open. Good ones do not count.
+- **A tap that comes too late** (it started, or the owner took them off): "Join" leads to the stopwatch's address, which decides what
+  they see, "Leave" to their own stopwatch. Never a bare 404.
+- **"Not with me" and "Leave this stopwatch"** (`LeaveStopwatch`): the code lets them in again. A full list takes only who is on it.
+- **Names:** the owner is named also with a private profile (showing the code is their choice), without face and id. Of the others
+  only the number. "Somebody you blocked is in this stopwatch" goes by the viewer's own blocks; that somebody blocked them is not said.
+- **Signed out**, a good code asks to sign in and names nobody. Somebody blocked or taken out can learn from it that the code itself is
+  good, never why it does not open for them. Accepted: "Sign in" on every dead code would mislead everybody else.
+- **Live** (`StopwatchNews`): the player's topic `/stopwatches/<player id>`, sent after the answer to the owner and who joined, with
+  the stopwatch's id and nothing else. The page asks the server again (`stopwatch_waiting_controller.js`), also when a phone wakes up.
+  One topic for each player, because the subscribe cookie is written anew by every page; only for whom the switch is on.
+- **Before any page shows a code**, a condition and not a wish: a way for the waiting page of somebody without the live topic to ask.
+  While the switch says `admins`, whoever is no admin has none and would miss the start.
+- **Joining one that runs** is refused: their own clock would have to begin with it. It comes with the common start.
+- **Switched to `nobody`** no code opens anything, and who has joined stays in.

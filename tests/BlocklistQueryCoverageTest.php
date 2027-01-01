@@ -104,6 +104,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetYearAgoToTell' => 'The job that reminds of a result a year ago (docs/features/quiet-notices.md): each player of their own; none with somebody blocked either way (YearAgoRules).',
         'GetWishlistOffersToTell' => 'The job that tells of new offers from the wishlist (docs/features/quiet-notices.md): no viewer; blocks both ways between the reader and the seller are WishlistOfferRules\'s, with the reader named. Names nobody.',
         'GetStopwatchPeople' => 'The people the viewer put on their own stopwatch: as in the form of a result (GetCoPuzzlerChips) a later block takes nobody off it. Whom the window offers leaves blocked players out (GetCoPuzzlers).',
+        'GetStopwatchToJoin' => 'The only player it names is the owner, and a block between the two in either direction - an admin\'s too - means no stopwatch at all, which HiddenPlayers does not know. Of the others it gives the number, and whether the viewer blocked one themselves (docs/features/stopwatch.md "Joining").',
         'GetForgottenStopwatches' => 'The job that reminds of a running stopwatch (docs/features/stopwatch.md "Still running"): the player row is the owner of the stopwatch, for their time zone, and only the owner is told.',
         'GetFreeTrialsEndingSoon' => self::BACKGROUND,
         'GetFreeTrialStatistics' => self::ADMIN,

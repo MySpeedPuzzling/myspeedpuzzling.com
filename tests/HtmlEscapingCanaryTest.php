@@ -76,6 +76,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     use PopularPuzzlesSeeding;
     use OnlineTeamSeeding;
     use OverridesFeatureFlagEnv;
+    use StopwatchesToJoin;
     use InsightsLadderSeeding;
     use ToldOfferSeeding;
 
@@ -1787,6 +1788,36 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             $content = (string) $browser->getResponse()->getContent();
             $this->assertEscaped($content, 'the window of a stopwatch');
             self::assertStringContainsString('Zoe ' . self::ESCAPED, $content);
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Somebody else's stopwatch says who starts it
+     */
+    public function testAStopwatchToJoin(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET name = ? WHERE id = ?', ['Zoe ' . self::PAYLOAD, PlayerFixture::PLAYER_REGULAR]);
+            [, $code] = $this->stopwatchToJoin(PlayerFixture::PLAYER_REGULAR);
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+            foreach (['before joining' => 'GET', 'waiting' => 'POST'] as $when => $method) {
+                $browser->request($method, '/s/' . $code, $method === 'POST' ? ['_token' => 'csrf-token'] : [], server: ['HTTP_ORIGIN' => 'http://localhost']);
+
+                if ($method === 'POST') {
+                    $browser->followRedirect();
+                }
+
+                $content = (string) $browser->getResponse()->getContent();
+                $this->assertEscaped($content, 'a stopwatch, ' . $when);
+                self::assertStringContainsString('Zoe ' . self::ESCAPED . ' starts for everybody', $content, $when);
+            }
         } finally {
             $this->restoreFeatureFlagEnv();
         }

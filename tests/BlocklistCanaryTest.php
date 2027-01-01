@@ -87,6 +87,7 @@ final class BlocklistCanaryTest extends WebTestCase
     use LeaderboardSeeding;
     use HomeFeedSeeding;
     use OverridesFeatureFlagEnv;
+    use StopwatchesToJoin;
     use InsightsLadderSeeding;
     use ClonesSolvingTimes;
 
@@ -4841,6 +4842,42 @@ final class BlocklistCanaryTest extends WebTestCase
 
             $browser->request('GET', '/en/stopwatch-people/' . $stopwatchId->toString());
             self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * A stopwatch to join (docs "Joining"): a block between its owner and who came with the code closes it for them, with the words of
+     * a code that never was. Somebody they blocked among the others is not named, only said to be there - and nobody hears of a block
+     * against themselves
+     */
+    public function testAStopwatchToJoinNamesNobodyBlocked(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $code = self::getContainer()->get(Connection::class)->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::BLOCKED]);
+            self::assertIsString($code);
+            [, $theirs] = $this->stopwatchToJoin(self::BLOCKED);
+            [, $amongOthers] = $this->stopwatchToJoin(PlayerFixture::PLAYER_REGULAR, ['#' . $code]);
+            [, $ofTheBlocker] = $this->stopwatchToJoin(self::BLOCKER);
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            self::assertStringContainsString(self::BLOCKED_NAME, $browser->request('GET', '/s/' . $theirs)->filter('[data-testid="stopwatch-join"]')->text(), 'Not named before the block - no canary.');
+
+            $this->block();
+            $page = $browser->request('GET', '/s/' . $theirs);
+            self::assertCount(1, $page->filter('[data-testid="stopwatch-code-dead"]'));
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $page->html());
+
+            $page = $browser->request('GET', '/s/' . $amongOthers);
+            self::assertStringContainsString('Somebody you blocked is in this stopwatch.', $page->filter('[data-testid="stopwatch-join"]')->text());
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $page->html());
+
+            TestingLogin::asPlayer($browser, self::BLOCKED);
+            self::assertCount(1, $browser->request('GET', '/s/' . $ofTheBlocker)->filter('[data-testid="stopwatch-code-dead"]'));
         } finally {
             $this->restoreFeatureFlagEnv();
         }

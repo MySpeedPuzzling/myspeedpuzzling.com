@@ -4755,7 +4755,8 @@ What goes is taken off the list in `BrowserBoxGuardTest`.
   - [x] the note to a seller, per seller (`listing_requests/ask_sheet_modal.html.twig`)
   - [x] the text of a transaction's rating, without the stars
   - [x] "The time is correct": the message, per result
-- [ ] Forms of many fields or over a saved text ask before leaving instead (`assets/back_question.js`, `assets/organizer_leave_guard.js`), a change of its own: a listing and the list's settings, editing a result and a hidden result (its handlers stay as they are), the artist page's editing, the request for API access
+- [x] Forms over a saved text ask before leaving instead (`_leave_question.html.twig`, [windows.md](design-system/windows.md#leaving-with-something-not-saved)): a listing and the list's settings, a result and a hidden result, the artist page, since 2027-01-01 a question, answer or tip about a puzzle, "Suggest a change" of a puzzle, a feature request, the sheet of one result in My data
+- [ ] The same for what still closes without a word over something saved: "Your copy" (its photos are saved at once and must not count), the own fields' values of a result, editing one's own field, a comment turned into the field in place, a partner finder listing, a collection's and a gallery's description
 - As they are, on purpose: the short notes (asking to borrow, the partner finder; a refusal leaves them in the open window), a collection, a gallery, lending, the moderators' notes. The add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
 
 ## Ask only when something is lost (`docs/features/undo.md`, 2026-12-26)

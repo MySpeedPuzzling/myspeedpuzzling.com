@@ -44,6 +44,31 @@ final class ProposeChangesControllerTest extends WebTestCase
         self::assertSame(0, $this->changeRequestCount());
     }
 
+    /**
+     * "Leave without sending?" is about the suggestion alone: not the report beside it, and taking a suggestion back does not
+     * answer for what is typed
+     */
+    public function testLeavingWithASuggestionNotSentAsks(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $own = self::proposeOtherName(PuzzleFixture::PUZZLE_1000_03, PlayerFixture::PLAYER_REGULAR, 'Moja nazwa', 'pl');
+        $guard = '[data-controller~="leave-question"]';
+
+        foreach (['the page' => [], 'the window' => ['HTTP_TURBO_FRAME' => 'modal-frame']] as $where => $server) {
+            $crawler = $browser->request('GET', self::URL, server: $server);
+            self::assertCount(1, $crawler->filter($guard . ':not([data-leave-question-refused-value]) form[name="propose_puzzle_changes_form"]'), $where);
+            self::assertStringContainsString('Leave without sending?', $crawler->filter($guard . ' template')->html(), $where);
+            self::assertCount(1, $crawler->filter('#take-back-' . $own), $where);
+            self::assertCount(0, $crawler->filter($guard . ' #take-back-' . $own), $where);
+            self::assertCount(1, $crawler->filter('form[action$="/report-duplicate"]'), $where);
+            self::assertCount(0, $crawler->filter($guard . ' form[action$="/report-duplicate"]'), $where);
+        }
+
+        $refused = $this->submit($browser, ean: '45555011897');
+        self::assertCount(1, $refused->filter($guard . '[data-leave-question-refused-value="true"] form[name="propose_puzzle_changes_form"]'), 'Not sent: leaving asks');
+    }
+
     public function testTheFormOpensAtTheFieldAskedFor(): void
     {
         $browser = self::createClient();

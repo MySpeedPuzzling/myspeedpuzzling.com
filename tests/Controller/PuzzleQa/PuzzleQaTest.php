@@ -211,6 +211,36 @@ final class PuzzleQaTest extends WebTestCase
         }
     }
 
+    /**
+     * Over a saved text leaving asks "Leave without saving?", on the page of the apps and in the window; a form that starts
+     * empty keeps its words and asks nothing (docs/design-system/windows.md "Leaving with something not saved")
+     */
+    public function testOnlyEditingAsksBeforeLeaving(): void
+    {
+        $question = $this->seed('question', PlayerFixture::PLAYER_REGULAR, 'Hard?');
+        $puzzle = '/en/puzzle/' . self::PUZZLE;
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $window = ['HTTP_TURBO_FRAME' => 'modal-frame'];
+
+        foreach (['/questions/ask', '/tip', '/questions/' . $question] as $form) {
+            self::assertCount(0, $this->browser->request('GET', $puzzle . $form)->filter('[data-controller~="leave-question"]'), $form);
+            self::assertCount(0, $this->browser->request('GET', $puzzle . $form, server: $window)->filter('[data-controller~="leave-question"]'), $form . ', the window');
+        }
+
+        $edit = '/en/puzzle-qa/' . $this->seed('tip', PlayerFixture::PLAYER_WITH_STRIPE, 'Start with the border.') . '/edit';
+        $asks = '[data-controller~="leave-question"]:not([data-leave-question-refused-value]) ';
+
+        foreach ([$edit, $puzzle . '/tip'] as $form) {
+            $page = $this->browser->request('GET', $form);
+            self::assertCount(1, $page->filter($asks . '#qa-form-text'), $form);
+            self::assertStringContainsString('Leave without saving?', $page->filter($asks . 'template')->html(), $form);
+            self::assertCount(1, $this->browser->request('GET', $form, server: $window)->filter('#modal-frame > [data-modal-size][data-controller="leave-question"] #qa-form-text'), $form . ', the window');
+        }
+
+        $refused = $this->browser->request('POST', $edit, ['text' => '', 'language' => 'en', '_token' => $this->browser->request('GET', $edit)->filter('input[name="_token"]')->attr('value')]);
+        self::assertCount(1, $refused->filter('[data-leave-question-refused-value="true"] #qa-form-text'), 'Not saved: leaving asks');
+    }
+
     public function testATextTooLongIsRefusedWithTheTextKept(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);

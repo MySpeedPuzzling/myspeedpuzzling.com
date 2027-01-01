@@ -154,6 +154,8 @@ final class SuggestBoxChangeTest extends WebTestCase
         self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE_NAME, $window->html(), 'never who');
 
         $form = $window->filter('#take-back-' . $own);
+        self::assertCount(1, $window->filter('[data-controller~="leave-question"] #box-change'));
+        self::assertCount(0, $window->filter('[data-controller~="leave-question"] #take-back-' . $own), 'taken back, what is typed is still not sent');
         self::assertStringContainsString('5 puzzles inside, ' . $added, (string) $form->attr('data-turbo-confirm'));
         // Tapped at the number: that line answers, the one at the puzzles goes
         $this->browser->submit($window->filter('#own-waiting-count-' . $own . ' button')->form(), serverParameters: ['HTTP_ACCEPT' => TurboBundle::STREAM_MEDIA_TYPE, 'HTTP_TURBO_FRAME' => 'modal-frame']);

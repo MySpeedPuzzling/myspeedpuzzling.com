@@ -133,7 +133,7 @@ the same field: `attributes` for their script or GET form, `scan_button` where t
 
 ## Where
 
-- The profile's results, solo, pairs and teams (`_player_solvings.html.twig`).
+- The profile's results, solo, pairs and teams (`_player_solvings.html.twig`, its rows `result/_solved_rows.html.twig`).
 - Recent activity: everybody's page and the one on a profile (`components/RecentActivity.html.twig`).
 - The results of a pair or team and the ones a guest link is about (`pairs_and_teams/_results.html.twig`): the same classes, its
   own markup - the people are the same in every row, and that query knows no photos, place or applause.

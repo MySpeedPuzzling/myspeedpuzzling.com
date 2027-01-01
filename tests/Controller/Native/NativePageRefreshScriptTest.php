@@ -666,6 +666,23 @@ final class NativePageRefreshScriptTest extends TestCase
     }
 
     /**
+     * A player's results: "Show more" put rows in by script and told the component its size. The same list drawn again has them all;
+     * a copy kept for Back too, quietly, with what was open and at the row that was looked at; another list starts from its top
+     */
+    public function testAListGrownByAScriptKeepsItsRowsOverARefresh(): void
+    {
+        $lists = $this->harness(['scenario' => 'grown-list', 'start' => 'live', 'real' => true])['growing'];
+        $rows = static fn (string $version, int $to): array => array_map(static fn (int $row): string => "{$row} {$version}", range(1, $to));
+
+        self::assertSame([
+            'grown' => ['rows' => $rows('v1', 4), 'sent' => [], 'y' => 0],
+            'drawnAgain' => ['rows' => $rows('v3', 4), 'sent' => [['limit' => 4]], 'y' => 0],
+            'cameBack' => ['rows' => $rows('v3', 6), 'sent' => [['limit' => 6]], 'y' => 900, 'quiet' => [true], 'open' => true, 'text' => 'puzzle v2'],
+            'filtered' => ['rows' => $rows('v3', 2), 'sent' => [['category' => 'pair']], 'y' => 500],
+        ], $lists);
+    }
+
+    /**
      * Why the B pages' rows carry ids (RefreshedPageRowIdsTest pins that they do): a row that arrives above is inserted,
      * and the row the player looked at keeps its node and its content - without ids Idiomorph (Turbo's outside a
      * component, the library's own inside one) rewrites every row by its position

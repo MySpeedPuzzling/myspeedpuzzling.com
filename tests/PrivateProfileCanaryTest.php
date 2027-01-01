@@ -1376,6 +1376,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 // ... and the partner's profile with its photo row
                 'partner profile' => $this->get($browser, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR),
                 'partner results page' => $this->get($browser, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo'),
+                'partner results, the next rows' => $this->get($browser, '/en/player-result-rows/' . PlayerFixture::PLAYER_REGULAR . '?category=duo&offset=0'),
             ];
         };
 
@@ -1611,12 +1612,12 @@ final class PrivateProfileCanaryTest extends WebTestCase
             }
             $label = $viewerId ?? 'guest';
 
-            foreach (['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo'] as $url) {
+            foreach (['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo', '/en/player-result-rows/' . PlayerFixture::PLAYER_REGULAR . '?category=duo&offset=0'] as $url) {
                 self::assertStringContainsString(PuzzleSolvingTimeFixture::TIME_12, $this->get($browser, $url), "No canary: {$url} does not show their pair.");
             }
 
             // The Community page renders Most active of every period in the page (Home's Most active board moved there)
-            foreach (['/en/hub', '/en/puzzlers', '/en/puzzlers?scope=us', '/en/puzzlers/all?period=all_time&kind=solo', '/en/recent-activity', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo'] as $url) {
+            foreach (['/en/hub', '/en/puzzlers', '/en/puzzlers?scope=us', '/en/puzzlers/all?period=all_time&kind=solo', '/en/recent-activity', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo', '/en/player-result-rows/' . PlayerFixture::PLAYER_REGULAR . '?category=duo&offset=0'] as $url) {
                 self::assertStringNotContainsString(self::OWNER, $this->get($browser, $url), "{$url} for {$label}");
             }
 

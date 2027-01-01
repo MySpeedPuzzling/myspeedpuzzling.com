@@ -3761,6 +3761,7 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
 
 - [ ] `MarketplaceListing::loadMore()` and `showAllRows()` are only for tabs opened before "Show more" brought the next offers alone
       (2026-12-31): remove them after January 2027
+- [ ] The same for `PlayerSolvedPuzzles::showMore()` and `showAllRows()` (a player's results)
 - [ ] Country names in the "Seller country" picker and in the chosen filter's pill are English in every language.
 - [ ] A seller who once typed a currency of their own and later chose one from the list still has the typed text (saving the
       settings does not clear it). The marketplace and the list show the typed one first, the home feed and the export the

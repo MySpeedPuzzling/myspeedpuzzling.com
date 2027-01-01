@@ -49,13 +49,15 @@ const APPENDED = 'data-msp-appended';
  * filter) stayed with its old row ("N puzzlers" under All time). A fetched row whose id the grid holds already is
  * skipped: the read-time guard leaving a puzzle out shifts the pages after it, so one row can come twice.
  *
- * The marketplace's offers grow the same way (marketplace_offers). There Back asks the server for as many rows as were shown
- * (kept_rows.js), so with a `kept` target nothing is remembered or loaded again here: after each page the target says how
- * many rows there are, the component's own size (`grown`: its `page`) follows without a render (a render of the same list shows them
- * all again), and the next page starts after the rows that are there: an offer sold here has left the list and shifts the rest up,
- * new ones at its top shift it down - as many as came a second time are counted too, and a page of nothing else goes straight on.
+ * The marketplace's offers and a player's results grow the same way (marketplace_offers, player_results_rows). There Back asks the
+ * server for as many rows as were shown (kept_rows.js), so with a `kept` target nothing is remembered or loaded again here: after
+ * each page the target says how many rows there are, the component's own size (`grown`: its `page` or `limit`) follows without a
+ * render (a render of the same list shows them all again), and the next page starts after the rows that are there: an offer sold here
+ * has left the list and shifts the rest up, new ones at its top shift it down - as many as came a second time are counted too, and a
+ * page of nothing else goes straight on.
  * The address names its list. Is it another one for the server (signed out in another tab, a new release), it answers 409 and
- * the component draws its list itself.
+ * the component draws its list itself. A copy the apps kept for Back has its rows, but its component starts anew: it is told the
+ * size again, so the refresh in the background (native_page_refresh.js) brings all of them.
  */
 export default class extends Controller {
     static targets = ['grid', 'footer', 'button', 'all', 'kept'];
@@ -107,6 +109,7 @@ export default class extends Controller {
 
         if (this.component) {
             this.component.off('render:started', this.dropAppended);
+            this.component.off('request:started', this.dropLast);
             this.component = null;
         }
 
@@ -137,12 +140,20 @@ export default class extends Controller {
             this.shifted = 0;
         };
 
+        // Whoever else waits for this render first looks where the page stands (native_page_refresh.js): with the rows gone it is shorter
+        this.dropLast = () => {
+            this.component?.off('render:started', this.dropAppended);
+            this.component?.on('render:started', this.dropAppended);
+        };
+
         import('@symfony/ux-live-component')
             .then(({ getComponent }) => getComponent(root))
             .then((component) => {
                 if (this.element.isConnected && !this.component) {
                     this.component = component;
                     component.on('render:started', this.dropAppended);
+                    component.on('request:started', this.dropLast);
+                    this.grow(JSON.parse(this.element.querySelector('[data-grown]')?.dataset.grown ?? '{}'));
                 }
             })
             .catch(() => {});
@@ -236,6 +247,7 @@ export default class extends Controller {
         const said = this.keptTarget.querySelector('[data-kept-rows]')?.dataset.keptRows ?? keptRows;
         const mark = document.createElement('span');
         mark.dataset.keptRows = JSON.stringify({ ...JSON.parse(said), rows: this.reached() });
+        mark.dataset.grown = JSON.stringify(grown);
         this.keptTarget.replaceChildren(mark);
         this.grow(grown);
     }

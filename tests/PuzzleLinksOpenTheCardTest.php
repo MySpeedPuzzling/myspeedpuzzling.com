@@ -29,7 +29,7 @@ final class PuzzleLinksOpenTheCardTest extends TestCase
 
     private const array THE_PAGE = [
         'the row it hands the address to opens the card' => [
-            '_player_solvings.html.twig',
+            'result/_solved_rows.html.twig',
             'components/RecentActivity.html.twig',
             'home_feed/cards/_same_puzzle.html.twig',
             'insights/frames/improvement.html.twig',

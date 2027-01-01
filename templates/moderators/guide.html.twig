@@ -235,6 +235,7 @@
                         {% embed '_fold.html.twig' with {fold: {title: situations['s-piece-count'].title, id: 's-piece-count'}} %}
                             {% block body %}
                                 <p>Look at the box picture. Many boxes say “1000” for 1008 pieces and the other way round - the number printed on the box wins.</p>
+                                <p>More than twice the pieces? A very big puzzle comes in bags, and a bag is a puzzle of its own. When the picture shows one bag and people have results on it, reject the change and add the whole puzzle as a new one.</p>
                                 <p><strong>Do:</strong> Box agrees → {{ include('moderators/_button.html.twig', {look: 'approve', label: 'Approve and save'}, with_context = false) }}. Box disagrees → {{ include('moderators/_button.html.twig', {look: 'reject', label: 'Reject'}, with_context = false) }} “Thank you! The box says 1000 pieces, so we kept it.”</p>
                             {% endblock %}
                         {% endembed %}
@@ -382,6 +383,7 @@
                     {% set where %}{{ own_icon('shield', 'line', 'bi me-1') }}Shield menu → <a href="{{ path('admin_puzzle_boxes') }}">Boxes</a>{% endset %}
                     {{ include('_part_head.html.twig', {title: 'Boxes with several puzzles', note: where}, with_context = false) }}
                     <p>Some boxes hold more than one puzzle, all with the barcode of the box. We find most of them from the names and the photos, players suggest others. You see the pictures side by side, with the name and the order prepared. A picture that does not belong there is one tap away from being left out.</p>
+                    <p>The bags of a very big puzzle are a box too: give each bag its letter (“Bag A”), and tick <em>All as one picture</em> under the whole puzzle.</p>
                     <dl class="mg-actions">
                         <dt>{{ include('moderators/_button.html.twig', {look: 'first', label: 'One box, different puzzles'}, with_context = false) }}</dt>
                         <dd>Links them: each puzzle page shows the others. Every puzzle keeps its own entry and results.</dd>

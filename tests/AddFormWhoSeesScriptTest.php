@@ -14,7 +14,7 @@ use Symfony\Component\Process\Process;
  */
 final class AddFormWhoSeesScriptTest extends TestCase
 {
-    private const array EVERYBODY = ['answer' => 'everybody', 'question' => true, 'notice' => false, 'off' => false, 'typed' => 'Zq Garten', 'needed' => 'true', 'focus' => null];
+    private const array EVERYBODY = ['answer' => 'everybody', 'question' => true, 'notice' => false, 'off' => false, 'typed' => 'Zq Garten', 'switchedOn' => true, 'needed' => 'true', 'focus' => null];
 
     public function testTheAnswerChangesTheFormInPlaceAndEveryWayBackIsOpen(): void
     {
@@ -22,8 +22,8 @@ final class AddFormWhoSeesScriptTest extends TestCase
         $onlyMe = [...self::EVERYBODY, 'answer' => 'me', 'off' => true, 'needed' => 'false'];
 
         self::assertSame(self::EVERYBODY, $facts['start']);
-        self::assertSame($onlyMe, $facts['onlyMe'], 'What was typed into a field without a place stays in it');
-        self::assertSame(self::EVERYBODY, $facts['everybody']);
+        self::assertSame($onlyMe, $facts['onlyMe'], 'What was typed or switched on in a field without a place stays in it');
+        self::assertSame(self::EVERYBODY, $facts['everybody'], 'Back with "Everybody", unchanged');
 
         // The form of a stopwatch does not ask in Speed and Relax - "Only me" taken along says why it cannot be
         self::assertSame([...self::EVERYBODY, 'question' => false], $facts['everybodyInSpeed']);

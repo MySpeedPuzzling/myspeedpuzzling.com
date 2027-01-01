@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -51,6 +52,14 @@ final class AddFormWhoSeesTest extends WebTestCase
             // Both names of the photo, each with its mark, and why a field is pale
             self::assertSame(['Photo of the picture or puzzle box*', 'Picture optional'], $page->filter('label[for="puzzle_add_form_puzzlePhoto"] .who-words > span')->each(static fn (Crawler $name): string => $name->text()));
             self::assertSame('Only for puzzles in the puzzle database.', $page->filter('[data-testid="add-form-artists"] > .who-words > .who-words-me')->text());
+            // What of the form is pale with "Only me": everything a solve only the player sees has no room for
+            foreach (['[data-puzzle-add-form-target="unboxedSection"]', '[data-testid="hidden-until"]', '[data-puzzle-add-form-target="competitionSection"]', '.own-fields-area', '.copuzzler-name', '#puzzle_add_form_finishedPuzzlesPhoto', '[name="puzzle_add_form[unfinished]"]'] as $withoutRoom) {
+                self::assertNotCount(0, $page->filter($withoutRoom), $withoutRoom);
+                self::assertNotNull($page->filter($withoutRoom)->closest('[data-who-sees-puzzle-target="off"]'), $withoutRoom);
+            }
+
+            // The comment is the player's own until the match
+            self::assertStringContainsString('Once you match the puzzle, it is public', $page->filter('[data-testid="only-me-comment-help"]')->text());
             // Said in every mode, where the photo is picked
             self::assertStringEndsWith('Everybody will see this photo.', $page->filter('#puzzle-for-photo .who-words-all')->text());
         }
@@ -261,6 +270,56 @@ final class AddFormWhoSeesTest extends WebTestCase
         self::assertSame(0, $this->unlisted());
     }
 
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function refusedSaves(): iterable
+    {
+        yield 'a solve' => [[...self::SPEED, 'comment' => str_repeat('z', 501)]];
+        yield 'into a collection' => [['mode' => 'collection', 'collection' => '']];
+    }
+
+    /**
+     * @param array<string, mixed> $fields
+     */
+    #[DataProvider('refusedSaves')]
+    public function testWhatWasTypedIntoPaleFieldsIsThereAgainAfterARefusedSave(array $fields): void
+    {
+        $browser = $this->signedIn();
+        $photo = tempnam(sys_get_temp_dir(), 'finished-photo-');
+        self::assertIsString($photo);
+        copy(__DIR__ . '/../../public/apple-touch-icon.png', $photo);
+
+        [, $page] = $this->post($browser, [
+            'puzzle_for' => 'me',
+            'puzzle_artists' => ['new:Zq Painter'],
+            'team_name' => 'Zq Pack',
+            'group_players' => ['Zq Alva'],
+            'hidden_until' => ['on' => '1', 'mode' => 'manual'],
+        ], [
+            'alternativeNames' => [['name' => 'Zq Obstgarten', 'language' => 'de']],
+            'nameLanguage' => 'fr',
+            'unboxed' => '1',
+            'unfinished' => '1',
+            'competition' => CompetitionFixture::COMPETITION_WJPC_2024,
+            ...$fields,
+        ], files: ['finishedPuzzlesPhoto' => new UploadedFile($photo, 'finished.png', 'image/png', null, true)]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('me', $page->filter('.result-form')->attr('data-puzzle-for'));
+        self::assertSame(0, $this->unlisted());
+
+        self::assertSame(['new:Zq Painter'], $page->filter('select[name="puzzle_artists[]"] option[selected]')->each(static fn (Crawler $artist): string => (string) $artist->attr('value')));
+        self::assertSame('Zq Obstgarten', $page->filter('input[name="puzzle_add_form[alternativeNames][0][name]"]')->attr('value'));
+        self::assertSame('fr', $page->filter('select[name="puzzle_add_form[nameLanguage]"] option[selected]')->attr('value'));
+        self::assertSame('Zq Pack', $page->filter('input[name="team_name"]')->attr('value'));
+        self::assertSame(CompetitionFixture::COMPETITION_WJPC_2024, $page->filter('input[name="puzzle_add_form[competition]"]')->attr('value'));
+        self::assertNotEmpty($page->filter('input[name="photo_stash[finishedPuzzlesPhoto]"]')->attr('value'));
+
+        foreach (['puzzle_add_form[unboxed]', 'puzzle_add_form[unfinished]', 'hidden_until[on]'] as $switch) {
+            self::assertCount(1, $page->filter('input[type="checkbox"][name="' . $switch . '"][checked]'), $switch);
+        }
+    }
+
     public function testASecondSolveOfTheSamePuzzleJoinsItAndTheSameOneIsSaid(): void
     {
         $browser = $this->signedIn();
@@ -387,10 +446,11 @@ final class AddFormWhoSeesTest extends WebTestCase
     /**
      * @param array<string, mixed> $extra Beside the form, over its ids too
      * @param array<string, mixed> $fields
+     * @param array<string, UploadedFile> $files
      *
      * @return array{array{time_id: string, new_puzzle_id: string}, Crawler}
      */
-    private function post(KernelBrowser $browser, array $extra, array $fields = [], bool $withPhoto = true, string $address = '/en/puzzle-add'): array
+    private function post(KernelBrowser $browser, array $extra, array $fields = [], bool $withPhoto = true, string $address = '/en/puzzle-add', array $files = []): array
     {
         $page = $browser->request('GET', $address . '?mode=collection');
         self::assertResponseIsSuccessful();
@@ -398,16 +458,15 @@ final class AddFormWhoSeesTest extends WebTestCase
             'time_id' => (string) $page->filter('input[name="time_id"]')->attr('value'),
             'new_puzzle_id' => (string) $page->filter('input[name="new_puzzle_id"]')->attr('value'),
         ];
-        $files = [];
 
         if ($withPhoto) {
             $photo = tempnam(sys_get_temp_dir(), 'box-photo-');
             self::assertIsString($photo);
             copy(__DIR__ . '/../../public/apple-touch-icon.png', $photo);
-            $files = ['puzzle_add_form' => ['puzzlePhoto' => new UploadedFile($photo, 'box.png', 'image/png', null, true)]];
+            $files['puzzlePhoto'] = new UploadedFile($photo, 'box.png', 'image/png', null, true);
         }
 
-        return [$ids, $browser->request('POST', $address, ['puzzle_add_form' => $this->fields($page, $fields), ...$ids, ...$extra], $files)];
+        return [$ids, $browser->request('POST', $address, ['puzzle_add_form' => $this->fields($page, $fields), ...$ids, ...$extra], $files === [] ? [] : ['puzzle_add_form' => $files])];
     }
 
     /**

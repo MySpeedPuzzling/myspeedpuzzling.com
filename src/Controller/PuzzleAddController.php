@@ -467,6 +467,8 @@ final class PuzzleAddController extends AbstractController
 
         // "Who can see this puzzle?" - "Only me": what such a solve has no room for is sent along and means nothing
         $isForThePlayerAlone = $addTimeForm->isSubmitted() && $this->addFormWhoSees->isForThePlayerAlone($request, $data);
+        // As typed: a refused form shows it again, pale or not
+        $saysUnfinished = $data->isUnfinished();
 
         if ($isForThePlayerAlone) {
             $this->addFormWhoSees->leaveOutWhatHasNoRoom($addTimeForm, $data);
@@ -598,7 +600,7 @@ final class PuzzleAddController extends AbstractController
             $chosenPuzzleId,
             $groupPlayers,
             $data->finishedAt,
-            $data->isUnfinished(),
+            $saysUnfinished,
             $typedSeconds,
             // Add to my profile: the entry's round is the one a puzzle several rounds share is recorded against
             $officialEntry?->roundId,

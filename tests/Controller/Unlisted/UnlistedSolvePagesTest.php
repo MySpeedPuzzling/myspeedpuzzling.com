@@ -55,6 +55,7 @@ final class UnlistedSolvePagesTest extends WebTestCase
         $solve = $crawler->filter('[data-testid="unlisted-result"]');
         self::assertStringContainsString('01:02:03', $solve->text());
         self::assertStringContainsString('Zq Anna, Zq Ben', $solve->text());
+        self::assertStringContainsString('5 Mar 2024', $solve->text());
         self::assertStringContainsString('Saved. Only you see this solve.', $crawler->filter('body')->text());
 
         // --- Relaxed, without a time: everything empty but the day ---

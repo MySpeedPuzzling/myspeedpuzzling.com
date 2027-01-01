@@ -674,6 +674,7 @@
                 <div class="field-group result-form-part" data-puzzle-add-form-target="commonSection">
                     <h2 class="field-group-title">{{ 'puzzle_add.part.more'|trans }}</h2>
                     {{ form_row(solving_time_form.comment) }}
+                    {% if who_off %}<div class="form-text who-sees-comment" data-testid="only-me-comment-help">{{ 'unlisted_puzzles.solve.comment_help'|trans }}</div>{% endif %}
 
                     {# Up to 5 photos (docs/features/result-photos.md) - null while switched off: the one photo field below #}
                     {% if result_photos|default(null) is not null %}

@@ -212,7 +212,8 @@ beside it (`puzzle_add/_who_sees.html.twig`, `Services\AddFormWhoSees`, `who_see
   the picker are kept as the names it showed, nobody is told. The same solve again, or a puzzle matched before, is refused on the
   form with words, and the second names the puzzle to choose: nothing typed is lost.
 - **What a solve has no room for** (event, unboxed, team name, more photos, own fields, "didn't finish", "don't show this result
-  yet") goes pale and `inert` like the artists. It is sent along and means nothing, a mistake in it stops nothing
+  yet") goes pale and `inert` like the artists. What was typed stays and is there again, unchanged, with
+  "Everybody", also after a refused save. So it is sent along; it means nothing, and a mistake in it stops nothing
   (`leaveOutWhatHasNoRoom()`). The puzzle keeps its one picture, the photo of the box. While an existing puzzle is chosen nothing is pale.
 - **The save form of a stopwatch** asks in "Puzzle to Collection" only: a stopwatch is finished with a puzzle of the database. In the
   other modes a notice stands in the question's place, with both ways out. A refused save says it there and nowhere else; the page

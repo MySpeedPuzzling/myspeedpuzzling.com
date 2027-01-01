@@ -43,7 +43,7 @@ document.body.innerHTML = `
             <button type="button" id="show" data-action="who-sees-puzzle#showToEverybody"></button>
         </div>
         <input name="pieces" aria-required="true" data-who-sees-puzzle-target="needed">
-        <div data-who-sees-puzzle-target="off"><input name="other_name" value="Zq Garten"></div>
+        <div data-who-sees-puzzle-target="off"><input name="other_name" value="Zq Garten"><input type="checkbox" name="unboxed" value="1" checked></div>
     </form>`;
 
 const application = new Application(document.documentElement);
@@ -61,6 +61,7 @@ const state = () => ({
     notice: shown('notice'),
     off: document.querySelector('[data-who-sees-puzzle-target="off"]').inert === true,
     typed: document.querySelector('[name="other_name"]').value,
+    switchedOn: document.querySelector('[name="unboxed"]').checked,
     needed: document.querySelector('[name="pieces"]').getAttribute('aria-required'),
     focus: document.activeElement === document.body ? null : document.activeElement.value,
 });

@@ -2,10 +2,12 @@ import { Controller } from '@hotwired/stimulus';
 import { scrollBelowHeader } from '../first_wrong_field.js';
 
 /*
- * "Who can see this puzzle?" of a new puzzle (docs/features/data-import/unlisted-puzzles.md "On the add form"). On the <form>, beside the controllers that know nothing about it. No field appears, disappears or moves with the
- * answer: the form gets `data-puzzle-for`, and _result-form.scss changes the words and stars in their places. What a private
- * puzzle and its solve have no room for (artists, an event, more photos) is `inert`: what was typed there stays, is sent and comes
- * back with the answer. Nothing is while an existing puzzle is chosen: the answer is not on the screen then and means nothing.
+ * "Who can see this puzzle?" of a new puzzle (docs/features/data-import/unlisted-puzzles.md "On the add form"). On the
+ * <form>, beside the controllers that know nothing about it. No field appears, disappears or moves with the answer:
+ * the form gets `data-puzzle-for`, and _result-form.scss changes the words and stars in their places. What a private puzzle and
+ * its solve have no room for (artists, an event, more photos) is `inert`: what was typed there stays and is there again with
+ * "Everybody", also after a refused save: so it is sent, and the server takes none of it (AddFormWhoSees). Nothing is while an
+ * existing puzzle is chosen: the answer is not on the screen then and means nothing.
  *
  * With the time of a stopwatch the question is asked in "Puzzle to Collection" only: "Only me" taken along to another mode shows a
  * notice in its place, the server refuses such a save (Services\AddFormWhoSees).

@@ -190,6 +190,17 @@
   display: inline;
 }
 
+// Said with "Only me" only, far below the question: nothing the player looks at moves. It belongs to the field above it, so it
+// takes the room below that field for its own
+.who-sees-comment {
+  margin-top: calc(#{$form-text-margin-top} - 1.125rem);
+  margin-bottom: 1.125rem;
+}
+
+.result-form:not([data-puzzle-for='me']) .who-sees-comment {
+  display: none;
+}
+
 .who-words-me,
 .result-form[data-puzzle-for='me'] .who-words-all {
   visibility: hidden;

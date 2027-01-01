@@ -306,6 +306,25 @@ final class UnlistedPuzzlesPagesTest extends WebTestCase
         }
     }
 
+    public function testADayIsWrittenInTheReadersLanguageAndNeverMoreExactlyThanTheFileSaidIt(): void
+    {
+        $owner = $this->seedPairingPlayer('pages-days');
+        $this->seedBrand('Zqdays');
+        $unlistedId = $this->seedUnlisted($owner, 'Zqdays', [['Zq Days Tapir', 500, '2024-03-05', 2000], ['Zq Days Tapir', 500, '2024-04-06', 2100], ['Zq Days Tapir', 500, '2023-07-08', 2200]])['Zq Days Tapir'];
+
+        // As UnlistedRowWriter keeps a file's month and year
+        foreach (['2024-04-06' => ['2024-04', 'month'], '2023-07-08' => ['2023', 'year']] as $day => [$solvedOn, $precision]) {
+            $this->pairingDatabase()->executeStatement('UPDATE unlisted_result SET solved_on = :solvedOn, date_precision = :precision WHERE unlisted_puzzle_id = :id AND solved_on = :day', ['solvedOn' => $solvedOn, 'precision' => $precision, 'id' => $unlistedId, 'day' => $day]);
+        }
+
+        TestingLogin::asPlayer($this->browser, $owner->id->toString());
+
+        foreach (['en' => ['5 Mar 2024', 'April 2024', '2023'], 'de' => ['05.03.2024', 'April 2024', '2023']] as $locale => $days) {
+            $shown = $this->browser->request('GET', '/' . $locale . '/unlisted-puzzles/' . $unlistedId)->filter('[data-testid="unlisted-result"] .text-end')->each(static fn (Crawler $day): string => $day->text());
+            self::assertEqualsCanonicalizing($days, $shown, $locale);
+        }
+    }
+
     /**
      * An import of the player whose rows are kept as unlisted puzzles and added - by the real handlers.
      *

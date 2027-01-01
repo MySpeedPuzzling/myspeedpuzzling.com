@@ -338,6 +338,12 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
             .navbar-tool-label {
                 right: -4px;
 
+                // "99+" stays narrower than its button, or it would cover the end of its neighbour's
+                &.navbar-tool-label-wide {
+                    padding: 0 2px;
+                    font-size: clamp(8px, (100vw - 92px) * .14, 11px);
+                }
+
                 &.navbar-tool-label-dot {
                     right: 2px;
                 }

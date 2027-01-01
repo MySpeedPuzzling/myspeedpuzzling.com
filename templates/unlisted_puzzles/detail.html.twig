@@ -130,9 +130,10 @@
             <ul class="list-unstyled mb-0">
                 {% for result in puzzle.results %}
                     {% set can_change = result.byHand and result.unlisted and working is null %}
-                    <li class="py-2 {{ loop.last ? '' : 'border-bottom' }}{{ can_change ? ' d-flex align-items-start gap-2' }}" data-testid="unlisted-result" data-by-hand="{{ result.byHand ? 'true' : 'false' }}" data-unlisted="{{ result.unlisted ? 'true' : 'false' }}" data-kept-reason="{{ result.keptReason }}">
-                        {% if can_change %}<div class="flex-grow-1" style="min-width: 0;">{% endif %}
-                        <span class="d-flex justify-content-between align-items-baseline gap-2">
+                    <li class="py-2 {{ loop.last ? '' : 'border-bottom' }}{{ can_change ? ' d-flex flex-wrap align-items-start justify-content-end gap-2' }}" data-testid="unlisted-result" data-by-hand="{{ result.byHand ? 'true' : 'false' }}" data-unlisted="{{ result.unlisted ? 'true' : 'false' }}" data-kept-reason="{{ result.keptReason }}">
+                        {# With large letters the ⋯ goes below instead of over the time #}
+                        {% if can_change %}<div style="flex: 1 1 10rem; min-width: min-content;">{% endif %}
+                        <span class="d-flex flex-wrap justify-content-between align-items-baseline column-gap-2">
                             <strong>{% if result.seconds is not null %}{{ result.seconds|puzzlingTime }}{% else %}{{ 'unlisted_puzzles.detail.no_time'|trans }}{% endif %}</strong>
                             <span class="fs-sm text-muted text-end">{{ result.solvedOn ?? 'unlisted_puzzles.detail.no_date'|trans }}</span>
                         </span>

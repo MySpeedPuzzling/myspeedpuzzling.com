@@ -16,6 +16,7 @@
  * - A long list where one thing is chosen opens with that line in sight; opened by a key it starts at its first line, which has the focus.
  */
 import { afterClosing } from './after_closing.js';
+import { isOffTheTop } from './dropdown_after_redraw.js';
 import { ignoreSecondClick } from './question.js';
 import { giveFocus } from './give_focus.js';
 import { dropKeptDim, keepDim } from './list_dim.js';
@@ -231,7 +232,8 @@ class ActionList {
             giveFocus(this.toggle);
         }
 
-        if (this.shade === null) {
+        // Beside its button, or a redraw of the page took it away: nothing goes down
+        if (this.shade === null || !this.menu.isConnected || isOffTheTop(this.menu)) {
             this.end();
 
             return;

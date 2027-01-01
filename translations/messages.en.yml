@@ -7398,6 +7398,9 @@ whole_team:
             new:
                 duo: "New pair"
                 team: "New team"
+            choose:
+                duo: "Choose a pair."
+                team: "Choose a team."
             only_new:
                 duo: "No pair has a free place, so this starts a new one."
                 team: "No team has a free place, so this starts a new one."

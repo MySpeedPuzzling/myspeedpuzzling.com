@@ -71,8 +71,10 @@ final class PutIntoWholeTeamController extends AbstractController
 
         $teams = array_values(array_filter($lines, static fn (WholeTeamLine $line): bool => $line->roomFor($round->teamPlaces) > 0));
 
-        if ($request->isMethod('POST')) {
-            $chosen = $request->request->getString('team');
+        $chosen = $request->request->getString('team');
+        $nothingChosen = $request->isMethod('POST') && $chosen === '';
+
+        if ($request->isMethod('POST') && $nothingChosen === false) {
             $teamIds = array_map(static fn (WholeTeamLine $line): null|string => $line->team?->teamId, $teams);
 
             if ($this->isCsrfTokenValid(ManageRoundRegistrationController::CSRF_PREFIX . $competitionId, $request->request->getString('_token')) === false) {
@@ -92,8 +94,9 @@ final class PutIntoWholeTeamController extends AbstractController
             'round' => $round,
             'person' => $person,
             'teams' => $teams,
+            'nothing_chosen' => $nothingChosen,
             'csrf_id' => ManageRoundRegistrationController::CSRF_PREFIX . $competition->id,
-        ]);
+        ], new Response(status: $nothingChosen ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;

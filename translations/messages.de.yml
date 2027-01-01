@@ -6830,6 +6830,9 @@ whole_team:
             new:
                 duo: "Neues Paar"
                 team: "Neues Team"
+            choose:
+                duo: "Wähle ein Paar aus."
+                team: "Wähle ein Team aus."
             only_new:
                 duo: "Kein Paar hat einen freien Platz, also beginnt damit ein neues."
                 team: "Kein Team hat einen freien Platz, also beginnt damit ein neues."

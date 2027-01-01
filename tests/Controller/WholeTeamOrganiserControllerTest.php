@@ -115,18 +115,18 @@ final class WholeTeamOrganiserControllerTest extends WebTestCase
         /** @var array<string, array{rounds: list<list<null|string>>, same: null|string}> $steps */
         $steps = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        // The rounds in their order: solo, teams of four, pairs, another solo one
+        // The rounds in their order: solo, teams of four, pairs, another solo one. A number and its word stay on one line
         self::assertSame(['', 'spots', 'people', ''], $steps['start']['rounds'][1]);
         self::assertSame('Set for all 4 rounds', $steps['start']['same']);
-        self::assertSame(['10', 'teams', 'teams', '42 people are now 10 teams. Change it if you like.'], $steps['teams']['rounds'][1]);
+        self::assertSame(['10', 'teams', 'teams', "42\u{a0}people are now 10\u{a0}teams. Change it if you like."], $steps['teams']['rounds'][1]);
         self::assertSame('Set for 3 rounds', $steps['teams']['same']);
-        self::assertSame(['42', 'spots', 'people', '10 teams are now 42 people.'], $steps['back']['rounds'][1], 'What was typed first is back');
-        self::assertSame(['48', 'spots', 'people', '12 teams are now 48 people.'], $steps['changed']['rounds'][1]);
+        self::assertSame(['42', 'spots', 'people', "10\u{a0}teams are now 42\u{a0}people."], $steps['back']['rounds'][1], 'What was typed first is back');
+        self::assertSame(['48', 'spots', 'people', "12\u{a0}teams are now 48\u{a0}people."], $steps['changed']['rounds'][1]);
         self::assertSame(['', 'teams', 'teams', ''], $steps['empty']['rounds'][1], 'No limit stays no limit');
 
         // A number of people never goes into a round counted in teams
         self::assertSame(['40', '7', '40', '40'], array_column($steps['same']['rounds'], 0));
-        self::assertSame(['20', 'pairs', 'teams', '40 people are now 20 pairs. Change it if you like.'], $steps['noSame']['rounds'][2]);
+        self::assertSame(['20', 'pairs', 'teams', "40\u{a0}people are now 20\u{a0}pairs. Change it if you like."], $steps['noSame']['rounds'][2]);
         self::assertSame('Set for 2 rounds', $steps['noSame']['same']);
         self::assertSame(['spots', 'people', ''], array_slice($steps['restored']['rounds'][1], 1));
     }
@@ -230,6 +230,25 @@ final class WholeTeamOrganiserControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
         $this->browser->request('GET', str_replace(self::EVENT, CompetitionFixture::COMPETITION_WJPC_2024, $window));
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testOfSeveralTeamsNoneIsChosenBeforehand(): void
+    {
+        $this->settings(new RoundPlaces(self::TEAMS, 4, false, wholeTeams: true));
+        $this->register(self::CAPTAIN, 'Night Owls', ['Kim']);
+        $this->register(self::WAITING, 'Early Birds', ['Lee']);
+        $alone = $this->putAlone();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $page = $this->browser->request('GET', $this->url('put_into_whole_team', ['roundId' => self::TEAMS, 'participantId' => $alone]));
+
+        self::assertSelectorCount(3, '[data-put-into-team] [type="radio"][required]:not(:checked)');
+        $this->browser->submit($page->filter('[data-put-into-team]')->form());
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextSame('#put-into-error', 'Choose a team.');
+        self::assertNull($this->teamOf($alone));
+
+        $this->browser->submitForm('Put into a team', ['team' => $this->teamOf($this->rowOf(self::WAITING))]);
+        self::assertSame($this->teamOf($this->rowOf(self::WAITING)), $this->teamOf($alone));
     }
 
     public function testWithNoFreePlaceThereIsOnlyANewTeam(): void

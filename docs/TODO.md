@@ -25,6 +25,13 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Before `everybody`, on the sandbox: the page without a signal on a real iPhone and Android phone (open, play, reload, play on)
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
 
+## One person registers the whole team, the organiser's side (`docs/features/competitions-management/registration.md`, 2027-01-01)
+
+- [ ] The question about a waiting team names its people with "and" before the last one, by the language ("with Mia Frost and Noa Birch")
+- [ ] The buttons of the sheet's questions keep a person's name on one line (German at 320 px)
+- [ ] Check-in: is "Show QR" still needed once somebody is here? In German at 320 px it breaks beside "Undo"
+- [ ] Check-in with large letters: the round's name is cut in its field; in a round without the setting a name breaks beside "Undo"
+
 ## Reminders of rounds and events (`docs/features/event-reminders.md`, 2026-12-30)
 
 - [ ] After 28 February 2027: online events are reminded of by themselves from 1 March (`GetDueEventReminders::ONLINE_EVENTS_FROM`).

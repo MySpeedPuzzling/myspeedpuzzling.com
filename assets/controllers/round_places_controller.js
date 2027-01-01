@@ -102,10 +102,13 @@ export default class extends Controller {
         }
     }
 
+    /** A number and its word stay on one line: "20 pairs" */
     changed(round, { people, teams }, toTeams) {
+        const together = (key, count) => this.counted(key, count).replaceAll(' ', '\u00a0');
+
         return this.counted(toTeams ? 'toTeams' : 'toPeople', toTeams ? people : teams)
-            .replaceAll('%people%', this.counted('people', people))
-            .replaceAll('%teams%', this.counted(round.dataset.category, teams));
+            .replaceAll('%people%', together('people', people))
+            .replaceAll('%teams%', together(round.dataset.category, teams));
     }
 
     counted(key, count) {

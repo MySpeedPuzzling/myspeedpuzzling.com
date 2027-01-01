@@ -6910,6 +6910,9 @@ whole_team:
             new:
                 duo: "Nová dvojice"
                 team: "Nový tým"
+            choose:
+                duo: "Vyber dvojici."
+                team: "Vyber tým."
             only_new:
                 duo: "Žádná dvojice nemá volné místo, takže tím začne nová."
                 team: "Žádný tým nemá volné místo, takže tím začne nový."

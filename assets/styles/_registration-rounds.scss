@@ -419,7 +419,6 @@ html.native-keyboard-up .rr-bar-ground::before {
     padding-left: calc(24px + .75rem);
     font-size: .875rem;
     color: $text;
-    text-wrap: balance;
 
     &:empty {
         margin: 0;
@@ -496,6 +495,49 @@ html.native-keyboard-up .rr-bar-ground::before {
         grid-column: 2 / -1;
         justify-self: end;
         width: auto;
+    }
+}
+
+// Large letters on a phone: the month's count, and larger still a round's words, go under what they stood beside. 15.7rem is less
+// than the card has on a phone of 320 px at normal letters
+.rr-choice--roomy {
+    .rr-setting-months > .fold > .fold-line {
+        @include large-letters(15.7rem, rr-rounds) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            row-gap: 0;
+
+            .fold-count {
+                grid-row: 2;
+                grid-column: 1 / -1;
+            }
+        }
+    }
+
+    .rr-setting > * {
+        @include large-letters(10rem, rr-rounds) {
+            grid-row: auto;
+            grid-column: 1 / -1;
+        }
+    }
+
+    .rr-setting > .mng-day {
+        @include large-letters(10rem, rr-rounds) {
+            justify-self: start;
+        }
+    }
+
+    .rr-same {
+        @include large-letters(15.7rem, rr-rounds) {
+            > .field {
+                width: 100%;
+            }
+
+            .field-label {
+                flex-wrap: wrap;
+                white-space: normal;
+            }
+        }
     }
 }
 

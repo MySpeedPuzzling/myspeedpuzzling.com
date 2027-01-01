@@ -17,6 +17,7 @@
         (function () {
             var MAX_HEALS = 2;
             var MAX_REPORTS = 3;
+            var ASK_AGAIN_AFTER = [3000, 12000, 30000];
 
             function read(key) {
                 try { return window.sessionStorage.getItem(key); } catch (e) { return undefined; }
@@ -39,6 +40,10 @@
             var seen = {};
             var sent = 0;
             var healing = false;
+            var leaving = false;
+            var asked = 0;
+            var round = 0;
+            var timer = null;
 
             function verdicts() {
                 try { return JSON.parse(read('msp-asset-refetch') || '{}') || {}; } catch (e) { return {}; }
@@ -109,44 +114,104 @@
                 window.location.reload();
             }
 
-                        function heal() {
-                if (healing) return;
-                healing = true;
+                        function purge(onlyFailed) {
+                var failed = {};
+                for (var i = 0; i < failures.length; i++) failed[failures[i].url] = true;
 
-                if (!write('msp-asset-heal', String(heals + 1))) {
-                    mayHeal = false;
-                    for (var i = 0; i < failures.length; i++) send(failures[i], false, '');
-                    return;
-                }
-
-                window.caches.keys().then(function (cacheNames) {
+                return window.caches.keys().then(function (cacheNames) {
                     return Promise.all(cacheNames.map(function (cacheName) {
                         return window.caches.open(cacheName).then(function (cache) {
                             return cache.keys().then(function (requests) {
                                 return Promise.all(requests.filter(function (cachedRequest) {
-                                    return cachedRequest.url.indexOf('/build/') !== -1;
+                                    return onlyFailed ? failed[cachedRequest.url] === true : cachedRequest.url.indexOf('/build/') !== -1;
                                 }).map(function (cachedRequest) {
                                     return cache.delete(cachedRequest);
                                 }));
                             });
                         });
                     }));
-                }).then(null, function () {}).then(function () {
-                    var batch = failures.slice(0, MAX_REPORTS);
+                }).then(null, function () {});
+            }
 
-                    return Promise.all(batch.map(refetch)).then(function (results) {
-                        var stored = verdicts();
-                        for (var i = 0; i < batch.length; i++) {
-                            stored[batch[i].url] = results[i];
-                            send(batch[i], true, results[i]);
-                        }
-                        write('msp-asset-refetch', JSON.stringify(stored));
-                    });
-                }).then(null, function () {}).then(function () {
-                    for (var i = 0; i < failures.length; i++) send(failures[i], true, '');
+                        function heal() {
+                if (healing) return;
+                healing = true;
+
+                                if (!write('msp-asset-heal', String(heals))) {
+                    mayHeal = false;
+                    for (var i = 0; i < failures.length; i++) send(failures[i], false, '');
+                    return;
+                }
+
+                                window.addEventListener('beforeunload', function () {
+                    stop();
+                    var later = round;
+                    timer = window.setTimeout(function () { ask(later); }, ASK_AGAIN_AFTER[1]);
+                });
+
+                ask(round);
+            }
+
+                        function ask(mine) {
+                if (mine !== round || leaving) return;
+                var batch;
+                var results;
+
+                purge(true).then(function () {
+                    batch = failures.slice(0, MAX_REPORTS);
+
+                    return Promise.all(batch.map(refetch));
+                }).then(function (answers) {
+                    results = answers;
+                    return mine === round && results.indexOf('unreachable') === -1 ? purge(false) : null;
+                }).then(function () {
+                    if (mine !== round || leaving) return;
+
+                    if (results.indexOf('unreachable') !== -1) {
+                        wait(mine, batch, results);
+                        return;
+                    }
+
+                    if (!write('msp-asset-heal', String(heals + 1))) return;
+
+                    var stored = verdicts();
+                    for (var i = 0; i < batch.length; i++) {
+                        stored[batch[i].url] = results[i];
+                        send(batch[i], true, results[i]);
+                    }
+                    write('msp-asset-refetch', JSON.stringify(stored));
+                    for (var j = 0; j < failures.length; j++) send(failures[j], true, '');
                     reload();
                 });
             }
+
+            function wait(mine, batch, results) {
+                if (asked < ASK_AGAIN_AFTER.length) {
+                    timer = window.setTimeout(function () { ask(mine); }, ASK_AGAIN_AFTER[asked]);
+                    asked++;
+                    return;
+                }
+
+                                if (read('msp-asset-unreachable') === '1') return;
+                write('msp-asset-unreachable', '1');
+                for (var i = 0; i < batch.length; i++) send(batch[i], true, results[i]);
+            }
+
+            function stop() {
+                round++;
+                window.clearTimeout(timer);
+            }
+
+            window.addEventListener('pagehide', function () {
+                leaving = true;
+                stop();
+            });
+            window.addEventListener('pageshow', function (event) {
+                if (!event.persisted) return;
+                leaving = false;
+                asked = 0;
+                if (healing && mayHeal) ask(round);
+            });
 
             function fail(assetUrl, integrity) {
                 if (!assetUrl || assetUrl.indexOf('/build/') === -1 || seen[assetUrl]) return;

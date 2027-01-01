@@ -14183,6 +14183,7 @@ online_rounds:
             playing: "Živě"
             spotlight: "Zobrazit detail kamery: %name%"
         spotlight:
+            standing: "Obraz už %seconds% s stojí"
             title: "Detail kamery"
             close: "Zavřít detail"
             previous: "Předchozí kamera"

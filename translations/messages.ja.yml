@@ -14175,6 +14175,7 @@ online_rounds:
             playing: "ライブ"
             spotlight: "%name%のカメラを拡大表示"
         spotlight:
+            standing: "映像が%seconds%秒間止まっています"
             title: "拡大表示"
             close: "拡大表示を閉じる"
             previous: "前のカメラ"

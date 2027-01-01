@@ -14429,6 +14429,7 @@ online_rounds:
             playing: "Live"
             spotlight: "Show the camera of %name% large"
         spotlight:
+            standing: "Picture frozen for %seconds% s"
             title: "Spotlight"
             close: "Close the spotlight"
             previous: "Previous camera"

@@ -14179,6 +14179,7 @@ online_rounds:
             playing: "En direct"
             spotlight: "Afficher la caméra de %name% en grand"
         spotlight:
+            standing: "Image figée depuis %seconds% s"
             title: "Gros plan"
             close: "Fermer le gros plan"
             previous: "Caméra précédente"

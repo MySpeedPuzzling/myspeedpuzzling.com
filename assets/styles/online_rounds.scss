@@ -977,6 +977,29 @@ $online-on-air: #d6293e;
     object-fit: contain;
 }
 
+// The last picture, until the video has a new one
+.online-spotlight-last {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+
+// "Picture frozen for 8 s" in the place of "Live": a referee has to see it, so no smaller than the page's text
+.online-spotlight .online-tile-video-state--standing {
+    max-width: calc(100% - 0.75rem);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+// The line in the corner alone is easy to miss: without its colours the picture is not live at first sight, and the puzzle
+// can still be read
+.online-spotlight[data-video="standing"] :is(.online-spotlight-video, .online-spotlight-last) {
+    filter: grayscale(1);
+}
+
 .online-spotlight-side {
     display: flex;
     flex-direction: column;

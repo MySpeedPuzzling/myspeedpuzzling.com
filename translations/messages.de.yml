@@ -14184,6 +14184,7 @@ online_rounds:
             playing: "Live"
             spotlight: "Kamera von %name% in der Großansicht zeigen"
         spotlight:
+            standing: "Das Bild steht seit %seconds% s still"
             title: "Großansicht"
             close: "Großansicht schließen"
             previous: "Vorherige Kamera"

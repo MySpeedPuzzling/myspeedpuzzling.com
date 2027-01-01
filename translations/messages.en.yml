@@ -21759,7 +21759,7 @@ native_app:
         phones:
             title: "Devices receiving notifications"
             empty: "No device receives your notifications yet."
-            ios: "iOS"
+            ios: "iPhone / iPad"
             android: "Android"
             app_version: "app %version%"
             this_phone: "This device"

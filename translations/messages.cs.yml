@@ -21494,7 +21494,7 @@ native_app:
         phones:
             title: "Zařízení, kterým chodí upozornění"
             empty: "Zatím ti upozornění nechodí do žádného zařízení."
-            ios: "iOS"
+            ios: "iPhone / iPad"
             android: "Android"
             app_version: "aplikace %version%"
             this_phone: "Toto zařízení"

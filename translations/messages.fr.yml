@@ -21491,7 +21491,7 @@ native_app:
         phones:
             title: "Appareils qui reçoivent les notifications"
             empty: "Aucun appareil ne reçoit encore vos notifications."
-            ios: "iOS"
+            ios: "iPhone / iPad"
             android: "Android"
             app_version: "appli %version%"
             this_phone: "Cet appareil"

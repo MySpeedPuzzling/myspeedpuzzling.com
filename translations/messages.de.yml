@@ -21495,7 +21495,7 @@ native_app:
         phones:
             title: "Geräte, die Benachrichtigungen bekommen"
             empty: "Noch bekommt kein Gerät deine Benachrichtigungen."
-            ios: "iOS"
+            ios: "iPhone / iPad"
             android: "Android"
             app_version: "App %version%"
             this_phone: "Dieses Gerät"

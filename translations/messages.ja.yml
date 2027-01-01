@@ -21487,7 +21487,7 @@ native_app:
         phones:
             title: "通知を受け取る端末"
             empty: "まだ通知を受け取っている端末はありません。"
-            ios: "iOS"
+            ios: "iPhone / iPad"
             android: "Android"
             app_version: "アプリ %version%"
             this_phone: "この端末"

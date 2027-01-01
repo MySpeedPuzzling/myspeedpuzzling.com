@@ -44,6 +44,6 @@ final class AddChessPuzzleToSolvedController extends AbstractPuzzleChessGameCont
             $this->addFlash('warning', $this->translator->trans('puzzle_chess.flash.cannot_be_solved'));
         }
 
-        return $this->backToTheGame($request, $gameId);
+        return $this->backToTheGame($gameId);
     }
 }

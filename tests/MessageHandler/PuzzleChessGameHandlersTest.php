@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PuzzleChessGameSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -76,6 +77,7 @@ final class PuzzleChessGameHandlersTest extends KernelTestCase
 
     public function testAPrivatePlayerLeavesWithoutAName(): void
     {
+        PuzzleChessGameSeeding::withoutTheBlockOfThePrivatePlayer($this->database);
         $gameId = PuzzleChessGameSeeding::kept($this->messageBus, self::US, [PlayerFixture::PLAYER_REGULAR], [PlayerFixture::PLAYER_PRIVATE]);
 
         $this->dispatch(new LeavePuzzleChessGame(Uuid::fromString($gameId), PlayerFixture::PLAYER_PRIVATE_USER_ID));
@@ -142,6 +144,55 @@ final class PuzzleChessGameHandlersTest extends KernelTestCase
         self::assertNull($this->solvedTime($gameId));
         $this->dispatch(new AddChessPuzzleToSolved(Uuid::fromString($gameId), self::US));
         self::assertNotNull($this->solvedTime($gameId));
+    }
+
+    /**
+     * The usual bell row for who was written down, as with any result of two
+     */
+    public function testTheOtherOneHearsOfTheSolvedPuzzle(): void
+    {
+        $gameId = $this->ourGame(PuzzleFixture::PUZZLE_500_01);
+        $this->dispatch(new AddChessPuzzleToSolved(Uuid::fromString($gameId), self::US));
+
+        self::assertSame(
+            [PlayerFixture::PLAYER_WITH_FAVORITES],
+            $this->database->fetchFirstColumn("SELECT player_id FROM notification WHERE target_solving_time_id = ? AND type = 'TimeAddedWithYou'", [$this->solvedTime($gameId)]),
+        );
+    }
+
+    /**
+     * Nothing comes to the account of somebody with a block, whoever blocked whom, and nobody is told why
+     */
+    #[DataProvider('provideBlocks')]
+    public function testABlockKeepsTheAccountOut(string $blocker, string $blocked): void
+    {
+        $before = $this->ourGame(PuzzleFixture::PUZZLE_500_01);
+        $this->database->executeStatement(
+            'INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (?, ?, ?, ' . TestClock::SQL_NOW . ", 'self')",
+            [Uuid::uuid7()->toString(), $blocker, $blocked],
+        );
+
+        // Blocked since the game: a guest in the result
+        $this->dispatch(new AddChessPuzzleToSolved(Uuid::fromString($before), self::US));
+        $timeId = $this->solvedTime($before);
+        self::assertNotNull($timeId);
+        $team = $this->database->fetchOne('SELECT team FROM puzzle_solving_time WHERE id = ?', [$timeId]);
+        self::assertIsString($team);
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_FAVORITES, $team);
+        self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $team);
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM notification WHERE target_solving_time_id = ? AND type = ?', [$timeId, NotificationType::TimeAddedWithYou->value]));
+
+        // Blocked before it was saved: a name in the game
+        self::assertSame([[PlayerFixture::PLAYER_REGULAR, null], [null, 'On the phone']], $this->people($this->ourGame()));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideBlocks(): iterable
+    {
+        yield 'they blocked who saves' => [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_REGULAR];
+        yield 'who saves blocked them' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES];
     }
 
     /**

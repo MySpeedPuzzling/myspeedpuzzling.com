@@ -53,7 +53,7 @@ final class ExportPuzzlerDataPageController extends AbstractController
 
         return $this->render('export-puzzler-data.html.twig', [
             'player' => $player,
-            'has_puzzle_chess_games' => $this->puzzleChessFeature->isOn() && $this->getPuzzleChessGames->ofPlayer($playerId) !== [],
+            'has_puzzle_chess_games' => $this->puzzleChessFeature->isOn() && $this->getPuzzleChessGames->hasAny($playerId),
         ]);
     }
 }

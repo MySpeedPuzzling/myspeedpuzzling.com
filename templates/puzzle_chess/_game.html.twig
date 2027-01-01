@@ -57,22 +57,22 @@
         {% if not is_copy %}
         <div data-face="guest" data-puzzle-chess-target="face" hidden>
             <h3 class="puzzle-chess-window-title" id="puzzle-chess-window-guest">{{ 'puzzle_chess.guest_title'|trans }}</h3>
-            <p class="puzzle-chess-window-text">{{ 'puzzle_chess.guest_text'|trans }}</p>
+            <p class="puzzle-chess-window-text"><span class="d-md-none">{{ 'puzzle_chess.guest_text'|trans }}</span><span class="d-none d-md-inline">{{ 'puzzle_chess.guest_text_screen'|trans }}</span></p>
             <a class="btn btn-primary" href="{{ path('register', {return: path('puzzle_chess')}) }}" rel="nofollow">{{ 'puzzle_chess.create_account'|trans }}</a>
             <a class="btn btn-outline-secondary" href="{{ path('login', {return: path('puzzle_chess')}) }}" rel="nofollow">{{ 'puzzle_chess.sign_in'|trans }}</a>
-            <button type="button" class="link-button" data-action="puzzle-chess#notNow">{{ 'puzzle_chess.not_now'|trans }}</button>
+            <button type="button" class="puzzle-chess-window-wide link-button" data-action="puzzle-chess#notNow">{{ 'puzzle_chess.not_now'|trans }}</button>
         </div>
         <div data-face="who" data-puzzle-chess-target="face" hidden>
             <h3 class="puzzle-chess-window-title" id="puzzle-chess-window-who">{{ 'puzzle_chess.who_title'|trans }}</h3>
             {% for colour in ['blue', 'amber'] %}
                 <button type="button" class="btn btn-outline-secondary puzzle-chess-who" data-side="{{ loop.index0 }}" data-action="puzzle-chess#chooseWho"><span class="puzzle-chess-sign puzzle-chess-sign--{{ colour }}" aria-hidden="true"></span><span data-puzzle-chess-target="who"></span></button>
             {% endfor %}
-            <button type="button" class="link-button" data-action="puzzle-chess#notNow">{{ 'puzzle_chess.not_now'|trans }}</button>
+            <button type="button" class="puzzle-chess-window-wide link-button" data-action="puzzle-chess#notNow">{{ 'puzzle_chess.not_now'|trans }}</button>
         </div>
         <div data-face="refused" data-puzzle-chess-target="face" hidden>
             <h3 class="puzzle-chess-window-title" id="puzzle-chess-window-refused">{{ 'puzzle_chess.refused_title'|trans }}</h3>
             <p class="puzzle-chess-window-text">{{ 'puzzle_chess.refused_text'|trans }}</p>
-            <button type="button" class="btn btn-outline-secondary" data-action="puzzle-chess#notNow">{{ 'forms.close'|trans }}</button>
+            <button type="button" class="puzzle-chess-window-wide btn btn-outline-secondary" data-action="puzzle-chess#notNow">{{ 'puzzle_chess.which.back'|trans }}</button>
         </div>
         {% endif %}
         <div data-face="later" data-puzzle-chess-target="face" hidden>

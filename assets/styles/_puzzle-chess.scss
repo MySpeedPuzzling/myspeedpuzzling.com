@@ -400,9 +400,17 @@
 // "Play again" and "Save": beside the ×, one under the other where they do not fit
 [data-halves="rows"]:is([data-stage="finished"], [data-stage="out"]) > .puzzle-chess-middle {
     flex-wrap: wrap;
-    justify-content: space-evenly;
     gap: .5rem;
-    padding-inline: 3.25rem .5rem;
+    padding-inline: 3.25rem .75rem;
+
+    > .btn {
+        padding-inline: .875rem; // German on the narrowest phone
+    }
+
+    // In the middle of what is left, "Save" at the end
+    > .btn-outline-secondary {
+        margin-inline: auto;
+    }
 }
 
 .puzzle-chess-close {
@@ -546,6 +554,8 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
 
             > .puzzle-chess-window-title,
+            > .puzzle-chess-window-text,
+            > .puzzle-chess-window-wide,
             > [hidden] + .link-button {
                 grid-column: 1 / -1;
             }
@@ -581,10 +591,6 @@
 .puzzle-chess-window-text {
     text-align: center;
     text-wrap: balance;
-
-    [data-halves="columns"] > .is-low & {
-        grid-column: 1 / -1;
-    }
 }
 
 .puzzle-chess-who {
@@ -641,6 +647,10 @@
         gap: .75rem;
         padding-block: .5rem;
         border-top: 1px solid $border-color;
+
+        &:last-child {
+            padding-bottom: 0;
+        }
     }
 
     dt {
@@ -669,7 +679,7 @@
 }
 
 .chess-kept-puzzle {
-    margin-block: 1.25rem .75rem;
+    margin: 1.25rem -.375rem .75rem; // the picture at the card's edge, past the row's own air
 }
 
 .chess-kept-out {
@@ -679,7 +689,7 @@
 
 .chess-kept-list {
     margin: 0;
-    padding-block: .25rem;
+    padding: 0;
     list-style: none;
 
     > li + li {
@@ -706,6 +716,10 @@
         display: block;
         color: $text;
     }
+}
+
+.chess-kept-list .show-more {
+    padding-block: .75rem .25rem;
 }
 
 .chess-kept-name {

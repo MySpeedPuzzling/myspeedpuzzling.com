@@ -10,39 +10,10 @@ namespace SpeedPuzzling\Web\Results\PuzzleChess;
  */
 readonly final class PuzzleChessScore
 {
-    private function __construct(
-        public string $playerId,
+    public function __construct(
         public string $name,
         public int $mine,
         public int $theirs,
     ) {
-    }
-
-    /**
-     * @param list<KeptPuzzleChessGame> $games the newest first
-     *
-     * @return list<self> whoever they played last is first
-     */
-    public static function among(array $games): array
-    {
-        $scores = [];
-
-        foreach ($games as $game) {
-            [$other] = $game->sides[1 - $game->readersSide];
-
-            if (count($game->sides[0]) + count($game->sides[1]) !== 2 || $other->playerId === null || $other->name === null) {
-                continue;
-            }
-
-            $before = $scores[$other->playerId] ?? new self($other->playerId, $other->name, 0, 0);
-            $scores[$other->playerId] = new self(
-                $before->playerId,
-                $before->name,
-                $before->mine + (int) ($game->winner === $game->readersSide),
-                $before->theirs + (int) ($game->winner === 1 - $game->readersSide),
-            );
-        }
-
-        return array_values($scores);
     }
 }

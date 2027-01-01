@@ -454,6 +454,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $this->overrideFeatureFlagEnvValue('PUZZLE_CHESS', 'everybody');
         $browser = self::createClient();
 
+        PuzzleChessGameSeeding::withoutTheBlockOfThePrivatePlayer(self::getContainer()->get(Connection::class));
+
         foreach ([[PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR_USER_ID, false], [self::FRIEND, PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID, true]] as [$reader, $userId, $isNamed]) {
             TestingLogin::asPlayer($browser, $reader);
             $game = PuzzleChessGameSeeding::kept(self::getContainer()->get(MessageBusInterface::class), $userId, [$reader], [self::OWNER]);

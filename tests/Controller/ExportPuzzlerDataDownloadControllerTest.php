@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -96,6 +97,7 @@ final class ExportPuzzlerDataDownloadControllerTest extends WebTestCase
     {
         $without = $this->downloads('everybody');
         $bus = self::getContainer()->get(MessageBusInterface::class);
+        PuzzleChessGameSeeding::withoutTheBlockOfThePrivatePlayer(self::getContainer()->get(Connection::class));
         $gameId = PuzzleChessGameSeeding::kept($bus, PlayerFixture::PLAYER_REGULAR_USER_ID, [['name' => '=Ann'], PlayerFixture::PLAYER_REGULAR], [PlayerFixture::PLAYER_PRIVATE], PuzzleFixture::PUZZLE_500_01);
         $with = $this->downloads('everybody');
 

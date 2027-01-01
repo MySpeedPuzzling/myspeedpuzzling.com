@@ -37,6 +37,7 @@ final class PageTitleGuardTest extends TestCase
         'guides/' => 'the guides\' hero',
         'moderators/guide.html.twig' => 'the guides\' hero',
         'result_page/_hero.html.twig' => 'the moment after a result',
+        'puzzle_chess/one_game.html.twig' => 'who won, inside the card of the game',
         'xp_launch_reveal.html.twig' => 'the moment a level is revealed',
         'puzzled/' => 'the year as a story, whole screens',
         // Heads that are a component of their own

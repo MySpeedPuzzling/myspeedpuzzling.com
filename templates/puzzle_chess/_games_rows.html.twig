@@ -1,0 +1,23 @@
+{# One step of "Our games" and "Show more". Every step's frame has a name of its own: the next one stands inside it. games, next_from #}
+{% import 'puzzle_chess/_words.html.twig' as words %}
+{% for game in games %}
+    <li>
+        <a class="chess-kept-row" href="{{ path('puzzle_chess_kept_game', {gameId: game.gameId}) }}" rel="nofollow">
+            <span>
+                <span class="chess-kept-name">{{ words.result(game) }}</span>
+                <small>{{ words.side(game.sides[1 - game.readersSide]) }} &bull; {{ game.startedAt|format_date('medium', timezone: logged_user.profile.timezone) }}{% if game.puzzle is not null %} &bull; {{ game.puzzle.name }}{% endif %}</small>
+            </span>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </a>
+    </li>
+{% endfor %}
+{% if next_from is not null %}
+    <li>
+        <turbo-frame id="chess-games-from-{{ next_from }}" class="d-block" target="_top">
+            {{ include('_show_more.html.twig', {
+                list: '.chess-kept-list .chess-kept-row',
+                button: {href: path('puzzle_chess_kept_games', {from: next_from}), rel: 'nofollow', 'data-turbo-frame': 'chess-games-from-' ~ next_from},
+            }, with_context = false) }}
+        </turbo-frame>
+    </li>
+{% endif %}

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Query\GetPuzzleChessGames;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
@@ -83,7 +84,7 @@ final class PuzzleChessGamesTest extends WebTestCase
     public function testTheListCountsOneAgainstOneWithSomebodyKnown(): void
     {
         $browser = $this->browser(player: self::ME);
-        self::assertStringContainsString('No games yet.', $this->page($browser)->text());
+        self::assertStringContainsString('No games yet', $this->page($browser)->text());
 
         // Amber wins these. A typed name and a team have no score
         $this->game([self::ME], [self::TOM]);
@@ -104,6 +105,51 @@ final class PuzzleChessGamesTest extends WebTestCase
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME . ' 2 : 1', $this->page($browser)->filter('[data-testid="puzzle-chess-scores"]')->text());
     }
 
+    public function testTheListComesInStepsAndTheScoreCountsThemAll(): void
+    {
+        $browser = $this->browser(player: self::ME);
+
+        for ($i = 0; $i <= GetPuzzleChessGames::PAGE; $i++) {
+            $this->game([self::ME], [self::TOM]);
+        }
+
+        $page = $this->page($browser);
+        self::assertCount(GetPuzzleChessGames::PAGE, $page->filter('a.chess-kept-row'));
+        self::assertStringContainsString('0 : ' . (GetPuzzleChessGames::PAGE + 1), $page->filter('[data-testid="puzzle-chess-scores"]')->text());
+
+        $more = $page->filter('.show-more a');
+        $browser->request('GET', (string) $more->attr('href'), server: ['HTTP_TURBO_FRAME' => (string) $more->attr('data-turbo-frame')]);
+        $rows = $browser->getCrawler();
+        self::assertCount(1, $rows->filter('turbo-frame#' . $more->attr('data-turbo-frame') . ' a.chess-kept-row'));
+        self::assertCount(0, $rows->filter('.show-more, .chess-kept'));
+    }
+
+    /**
+     * @param list<string|array{playerId?: null|string, name?: string}> $other
+     */
+    #[DataProvider('provideWhatDeletingMeans')]
+    public function testTheQuestionSaysWhatIsGone(array $other, bool $isSolved, string $question): void
+    {
+        $browser = $this->browser(player: self::ME);
+        $url = '/' . $this->game([self::ME], $other, PuzzleFixture::PUZZLE_500_01);
+
+        if ($isSolved) {
+            $browser->submit($this->page($browser, $url)->selectButton('Add the puzzle to our solved ones')->form());
+        }
+
+        self::assertSame($question, $this->page($browser, $url)->filter('.chess-kept-out')->attr('data-turbo-confirm'));
+    }
+
+    /**
+     * @return iterable<string, array{list<string|array{name: string}>, bool, string}>
+     */
+    public static function provideWhatDeletingMeans(): iterable
+    {
+        yield 'somebody else has it too' => [[self::TOM], false, 'Delete this game? It is gone for everybody who played.'];
+        yield 'nobody else has it' => [[['name' => 'Tom']], false, 'Delete this game? It cannot be brought back.'];
+        yield 'with a solved puzzle' => [[['name' => 'Tom']], true, 'Delete this game? It cannot be brought back. The solved puzzle stays.'];
+    }
+
     /**
      * @param list<string|array{playerId?: null|string, name?: string}> $other
      */
@@ -111,6 +157,7 @@ final class PuzzleChessGamesTest extends WebTestCase
     public function testThePageSaysWhoSeesIt(array $other, string $sentence, string $row): void
     {
         $browser = $this->browser(player: self::ME);
+        PuzzleChessGameSeeding::withoutTheBlockOfThePrivatePlayer($this->database());
         $page = $this->page($browser, '/' . $this->game([self::ME], $other));
 
         self::assertSame($sentence, $page->filter('.chess-kept-note')->first()->text());
@@ -144,9 +191,10 @@ final class PuzzleChessGamesTest extends WebTestCase
         self::assertStringContainsString('Choose the puzzle first.', $browser->getCrawler()->filter('[role="alert"]')->text());
 
         $browser->submit($form, ['puzzle' => PuzzleFixture::PUZZLE_500_01]);
-        self::assertResponseRedirects('/en/puzzle-chess/games' . $url . '?saved=1', 303);
+        self::assertResponseRedirects('/en/puzzle-chess/games' . $url, 303);
         $page = $browser->followRedirect();
-        self::assertCount(1, $page->filter('.chess-kept-puzzle'));
+        self::assertCount(0, $page->filter('.chess-kept-done'), 'The game is saved: said once');
+        self::assertSame("500\u{a0}pieces", $page->filter('.chess-kept-puzzle .puzzle-row-meta span')->last()->text(normalizeWhitespace: false));
 
         // It has its puzzle now, and keeps it
         $browser->request('GET', '/en/puzzle-chess/games' . $url . '/puzzle');
@@ -196,7 +244,7 @@ final class PuzzleChessGamesTest extends WebTestCase
         $browser->submit($this->page($browser, '/' . $game)->selectButton('Remove from my games')->form());
         self::assertResponseRedirects('/en/puzzle-chess/games', 303);
         self::assertStringContainsString('The game is no longer in your games.', $browser->followRedirect()->text());
-        self::assertStringContainsString('No games yet.', $this->page($browser)->text());
+        self::assertStringContainsString('No games yet', $this->page($browser)->text());
 
         TestingLogin::asPlayer($browser, self::ME);
         $page = $this->page($browser, '/' . $game);

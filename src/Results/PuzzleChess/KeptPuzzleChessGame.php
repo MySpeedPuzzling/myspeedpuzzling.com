@@ -34,6 +34,8 @@ readonly final class KeptPuzzleChessGame
         public bool $wasTimeUp = false,
         // Somebody beside the reader can be written down in the result
         public bool $canBeSolved = true,
+        // Everybody with an account is in the result made of it. Not somebody with a block, or taken out of it later
+        public bool $isInSolvedOfAll = false,
     ) {
     }
 

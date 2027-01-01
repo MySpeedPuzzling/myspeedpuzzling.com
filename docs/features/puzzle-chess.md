@@ -186,7 +186,11 @@ A name is found and deleted for good through the internal API (`internal-api.md`
 through the add form's own `AddPuzzleTracking`. Once per game; the result deleted, again. Typed names lose a comma and a "#" at the start on this way,
 there they would mean two people and an account. Not for a game with nobody else to write down: a pair's result needs a second person. Not while the
 puzzle is a secret (again), without saying why. Two typed
-names that are the same fall together there, as in the form.
+names that are the same fall together there, as in the form. Everybody with an account gets the usual bell row ("added a time with you").
+
+**A block between whoever saves and somebody else, either way,** keeps that account out: saved with a block, they are the name the phone had for them;
+blocked since, they are a guest in the result, and a private player is left out of it. They are not in the result, get no bell row about it, and nobody is told why
+(the rule of an import, `data-import/people.md`; stricter than the add form, where somebody types a code on purpose).
 
 **"Which puzzle was it?"** (`ChooseChessPuzzle`) is asked after the game, because "Play" asks for no puzzle. One field across every brand, as on the
 stopwatch, with a button: a game keeps its puzzle for good, so a tap on the wrong one must not be enough.
@@ -218,6 +222,11 @@ Ordinary pages in both apps, only the game itself lies over the whole screen on 
 
 - **The score "3 : 2"** counts games one against one with an account the reader may see. Two typed names may be two people, "another puzzler" says
   nothing about who it was, and a tie counts for nobody.
+- **Nothing on "Our games" grows with the games:** 20 of them and "Show more" (`GetPuzzleChessGames::page()`), the score counted in SQL over all of
+  them (`scores()`), five people at once and at most 50. Only the download reads every game (`ofPlayer()`).
+- **The question before deleting** says what is true for this game: gone for everybody who played, or "It cannot be brought back" when nobody else
+  has it. The solved puzzle is named only when there is one.
+- **"The game is saved"** is said once, right after saving.
 - **Who sees it** has three sentences: "Only you" (everybody else is a typed name), "Only you and Tom" (one account with a name), else "Only the
   people who played" - a person without a name may be a private one, and the page does not tell.
 - "By 0:34" is the difference of the seconds people read, as on the halves. Not said when the time was up: less time left decided then.

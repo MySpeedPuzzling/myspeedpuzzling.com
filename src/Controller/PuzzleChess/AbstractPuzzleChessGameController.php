@@ -59,12 +59,9 @@ abstract class AbstractPuzzleChessGameController extends AbstractController
         return $this->getUser()?->getUserIdentifier() ?? throw $this->createAccessDeniedException();
     }
 
-    protected function backToTheGame(Request $request, string $gameId): Response
+    protected function backToTheGame(string $gameId): Response
     {
-        // Still the page that says "The game is saved"
-        $saved = $request->query->has('saved') ? ['saved' => 1] : [];
-
-        return $this->redirectToRoute('puzzle_chess_kept_game', ['gameId' => $gameId, ...$saved], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('puzzle_chess_kept_game', ['gameId' => $gameId], Response::HTTP_SEE_OTHER);
     }
 
     protected static function unlisted(Response $response): Response

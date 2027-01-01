@@ -480,6 +480,42 @@ const scenarios = {
         assert.equal(window.document.activeElement, $('#other'));
         tap($('#other'));
     },
+    async 'a wide window of the apps: the app draws the list only where it says so'() {
+        const sent = [];
+        const root = window.document.documentElement;
+        window.document.body.insertAdjacentHTML('beforeend', `<div class="dropdown" id="wide"><button id="wide-dots" data-bs-toggle="dropdown">…</button>
+            <ul class="dropdown-menu action-list" data-list-title="Camp Sight"><li><button class="dropdown-item"><span class="action-list-words">Edit</span></button></li></ul></div>`);
+        window.isNativeApp = true;
+        window.HotwireNative = { web: { send: (message) => { sent.push(message); message.callback({ data: { line: null } }); return '1'; } } };
+        const opens = async (components, narrow) => {
+            sent.length = 0;
+            phone.matches = narrow;
+            root.dataset.bridgeComponents = components;
+            tap($('#wide-dots'));
+            await wait(20);
+            const inThePage = $('#wide ul').classList.contains('show');
+
+            if (inThePage) {
+                key('Escape', $('#wide ul'));
+                await wait(CLOSING_MS + 50);
+            }
+
+            return [sent.length, inThePage];
+        };
+
+        try {
+            assert.deepEqual(await opens('share action-list', false), [0, true], 'an Android tablet, 1.5.0 on an iPad');
+            assert.deepEqual(await opens('share action-list action-list-wide', false), [1, false], 'the iPad app');
+            assert.deepEqual(await opens('share action-list', true), [1, false], 'every phone');
+            $('#wide ul').dataset.nativeList = 'page';
+            assert.deepEqual(await opens('share action-list action-list-wide', false), [0, true], 'a list no menu can show');
+        } finally {
+            $('#wide').remove();
+            delete window.isNativeApp;
+            delete window.HotwireNative;
+            delete root.dataset.bridgeComponents;
+        }
+    },
 };
 
 const results = {};

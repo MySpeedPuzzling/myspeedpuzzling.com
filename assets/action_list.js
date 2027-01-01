@@ -23,6 +23,7 @@ import { dropKeptDim, keepDim } from './list_dim.js';
 import { isInApp, visitsWaitUntilDrawn } from './native_way_out.js';
 import { fillRowMenu } from './row_menu.js';
 import { openNativeList } from './native_action_list.js';
+import { hasNativeBridgeComponent } from './native_bridge.js';
 import { isPageAsBefore } from './sheet_pull.js';
 
 const PHONE = '(max-width: 575.98px)';
@@ -57,8 +58,9 @@ export function installActionLists(Dropdown) {
             return;
         }
 
-        // In the apps the phone's own menu or sheet, then nothing opens here
-        if (menu && phone.matches && openNativeList(event.target, menu)) {
+        // In the apps the phone's own menu or sheet, then nothing opens here. In a wide window only where the app says so: the
+        // iPad's from 1.6.0. An older one there and an Android tablet keep the list beside the button
+        if (menu && (phone.matches || hasNativeBridgeComponent('action-list-wide')) && openNativeList(event.target, menu)) {
             event.preventDefault();
         }
     });

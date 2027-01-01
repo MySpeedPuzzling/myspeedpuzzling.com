@@ -40,6 +40,9 @@ From 1.5.0 the list is the phone's own (Jan's pick of 2026-12-23, the pictures s
 from the bottom. The web and older app versions keep the page's list. `assets/native_action_list.js`, bridge component `action-list`,
 `ActionListComponent.swift` / `.kt`.
 
+**On an iPad too, from 1.6.0:** its app names a second component, `action-list-wide`, and gets the list in a window of every width. Without that
+name the list is the app's only under 576 px: an Android tablet and 1.5.0 on an iPad keep the page's list beside its button.
+
 - The page sends the words of its lines and clicks its own line for the answer: links, forms, questions and scripts work as ever.
 - Our icons on both. What deletes is last, in red, and groups stay parted; a small heading over a group stays.
 - **iPhone:** a grey title only where the list belongs to one row of many, because the menu covers the row: `row` of

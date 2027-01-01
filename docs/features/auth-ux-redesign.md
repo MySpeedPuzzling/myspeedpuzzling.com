@@ -808,6 +808,11 @@ in. (3) E-mail-only pages (`/login-link`, `/password-reset`) use `autocomplete="
 `username`, so iOS offers addresses instead of saved passwords; `username` stays on forms with a
 password.
 
+**In the apps the form stands alone in the middle (2027-01-01, for the iPad):** from 500 px `_auth.scss` gives the form the whole row and
+centres it, the same gap left and right, on every page of `_auth_layout.html.twig`. An iPad shows these pages in a sheet of 580 px, where
+the column of 440 px stood at the left. The illustration is not shown in the apps: wider than 768 px it would push the form to the left
+again. The website and the phones are as before.
+
 **Desktop polish (same release):** `_auth_layout.html.twig` centres the form + illustration as one
 group (`.auth-frame`, max 60rem from md up) instead of form hard left / picture hard right at
 1280px; mobile unchanged.

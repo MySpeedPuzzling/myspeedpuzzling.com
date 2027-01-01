@@ -335,3 +335,21 @@ $email-signin-active:   #e6e6e6 !default;
         margin-inline: auto;
     }
 }
+
+// The apps where the page is wider than the form (an iPad's sheet or window, an Android tablet): the form alone in the middle, the same
+// gap left and right. The picture beside it would push it to the left again. No phone is that wide
+@media (min-width: 500px) {
+    html.native-app .auth-frame {
+        > .col-md-7 {
+            width: 100%;
+        }
+
+        .auth-page {
+            margin-inline: auto;
+        }
+
+        .auth-illustration {
+            display: none !important;
+        }
+    }
+}

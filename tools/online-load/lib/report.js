@@ -114,6 +114,7 @@ export function buildReport(data, config) {
         ['Start known before GO', learned ? `p50 ${ms(learned.med)}, min ${ms(learned.min)} (from a heartbeat or a fetch - a phone's push arrives in its stream VU)` : '-'],
         ['Clock sync, best round trip', metric(data, 'clock_best_rtt') ? `p50 ${ms(metric(data, 'clock_best_rtt').med)}, p95 ${ms(metric(data, 'clock_best_rtt')['p(95)'])}` : '-'],
         ['Clock offset settled on (|server - generator|, both NTP)', metric(data, 'clock_offset') ? `p50 ${ms(metric(data, 'clock_offset').med)}, p99 ${ms(metric(data, 'clock_offset')['p(99)'])}, max ${ms(metric(data, 'clock_offset').max)}` : '-'],
+        ...(config.call ? [["People read for the call (after GO, \"Show to everybody\")", metric(data, 'people_shown') ? `${metric(data, 'people_shown').count} reads, p95 ${ms(metric(data, 'people_shown')['p(95)'])}, p99 ${ms(metric(data, 'people_shown')['p(99)'])}, max ${ms(metric(data, 'people_shown').max)}` : 'none']] : []),
         ['Board read within 3 s of GO', metric(data, 'board_at_go') ? `${metric(data, 'board_at_go').count} reads, p95 ${ms(metric(data, 'board_at_go')['p(95)'])}` : '-'],
     ]));
     lines.push('');

@@ -1,7 +1,15 @@
-# Load test of the online venue - plan for the yes or no on 8 January 2027
+# Load test of the online venue - plan for the yes or no on 8 and 13 January 2027
 
 Written 2026-12-21. **A plan only:** nothing here has been rented, run or changed yet. Every step that rents a server,
 changes the edge or deletes data waits for Jan's OK in chat.
+
+**New dates (2027-01-01).** The dry run of 29 December was not done, and the first big evening moved from 28 February to
+the end of January. §5.1 has the new dates; where the text below says February, read: that evening. What changed with them:
+- Run A (production) comes before Run B (sandbox): it needs the dry run's phones only, not its count of browsers per
+  server, and the bot-blocker is refreshed on the 6th of a month at 04:40;
+- two answers: 8 January (time for a repair in code), 13 January (after the reserve, on what is really merged by then) -
+  after that a "no" means settings and the cap per round of §6, no code;
+- the dry run is never on a Sunday: the restore test of the backups runs at 04:30.
 
 It covers the first big venue evening: **150 puzzlers on Sunday 28 February 2027, 11:00 Eastern = 17:00 Prague** (a
 team of 10 tests first, on Wednesday 24 February). Jan wants a yes or no by **Friday 8 January 2027**.
@@ -26,7 +34,7 @@ How sure each number is:
 | Before both | A calibration with a dry run of 20 devices, which also tells how many browsers one server holds |
 | Where the load comes from | **Hetzner Cloud**: 12 × CCX63 for Run B and 25 small CPX boxes for Run A. AWS spot in eu-north-1 is the fallback (§4) |
 | Cost, as planned | **€60.65 for Hetzner** (excl. VAT), plus **$0-6 for RealtimeKit** and **$0 for R2** (within the free allowances). With a full rerun of Run B: €116.45 + up to $24 |
-| When | dry run Tue 29 Dec 05:00 Prague · Run B Tue 5 Jan 05:00 · Run A Wed 6 Jan 05:00 · reserve slot Thu 7 Jan 05:00 · yes/no Fri 8 Jan |
+| When | dry run Mon 4 Jan · Run A Tue 5 Jan · Run B Wed 6 Jan · reserve Thu 7 Jan · first answer Fri 8 Jan · second reserve Tue 12 Jan · final answer Wed 13 Jan - every run at 05:00 Prague |
 | Blocked until answered | Cloudflare's limit of participants in one meeting, which is not published (§3.3). The hall is **one meeting of ~305 peers**. Ask before renting anything |
 
 ## 1. The evening's load model
@@ -218,6 +226,9 @@ markdown report. Measured locally: ~1 GB of memory and < 0.5 core per 100 phones
   `--no-video` has no hall, so no stage for spectators at all. **A draft's stage is 404 for anyone who may not edit the
   event** (`OnlineStageWatchGate`), so on production the k6 spectators run signed in as the host (`WATCH_SIGNED_IN=1`) -
   their reads are the same, but each state answer is built for them (no shared answer), heavier than anonymous ones;
+- the puzzlers' call (2027-01-01, both **off by default**): `CALL_AFTER_GO=1` = every device reads `people` once more
+  10-15 s after GO, `SHOW_EVERY=5m` = "Show to everybody" so often after GO, every device within 0-2 s of the same moment of
+  the server's clock. Each takes the place of the next 60 s read; its own trend `people_shown`, a line in the report;
 - the clock-sync accuracy: each phone's offset after its 8 samples (trend `clock_offset`); record `chronyc tracking`
   on the box before and after;
 - uploads: `UPLOADS=full` presigns and PUTs to the store the server names (R2 on both targets), `UPLOADS=off` sends
@@ -485,7 +496,7 @@ browsers there meet no bot-blocker.
 If the sandbox's caps get in the way of Run B (the browsers' own ~160 req/s before GO on 16 workers at 4 cores),
 lift them for the window: web `num 32`, `cpus` 6, then revert. That is a lily.srv change (step 9 below).
 
-The real check of production's video comes on 24 Feb with the team of 10.
+The real check of production's video is the small evening with about 10 people before the big one.
 
 **Hours:** Tuesday or Wednesday **05:00-06:25 Prague**: the week's quietest hours (the tool's README, measured from
 Prometheus on 2026-10-11) and before the 06:30 backup and the AI jobs at 07:20. At 05:00 Prague it is 23:00 on the US East Coast,
@@ -495,13 +506,18 @@ time-lapse queue may go on rendering after it (2 CPUs, capped), watched from Gra
 | Date | Session | Target |
 |---|---|---|
 | now | Cloudflare ticket (§3.3); Hetzner limit raise; the AWS spot quota request (5 → 544 vCPU, so the fallback is real); ~~build the k6 additions and the browser runner (branch, local walk)~~ built 2026-12-21 (§3, local walk passed) | - |
-| Tue 29 Dec, 05:00 | calibration + dry run 20 | sandbox |
-| Tue 5 Jan, 05:00 | Run B | sandbox |
-| Wed 6 Jan, 05:00 | Run A | production |
+| Sat 2 or Sun 3 Jan | `cloud/bootstrap.sh` tried on one small server | none |
+| Mon 4 Jan, 05:00 | calibration + dry run 20 | sandbox |
+| Tue 5 Jan, 05:00 | Run A | production |
+| Wed 6 Jan, 05:00 | Run B | sandbox |
 | Thu 7 Jan, 05:00 | reserve: a failed or interrupted run again, or a rerun after a fix | either |
-| Fri 8 Jan | yes or no (§6), written into venue.md §2.5 and STATUS.md | - |
+| Fri 8 Jan | first answer (§6) | - |
+| Tue 12 Jan, 05:00 | second reserve, else 20 devices on what is merged by then | sandbox |
+| Wed 13 Jan | final answer, written into venue.md §2.5 and STATUS.md | - |
 
-### 5.2 The dry run with 20 (29 Dec)
+No deploy of either site 04:30-06:45 on the day of a run, and the online pages' code stays the same from 4 to 7 January.
+
+### 5.2 The dry run with 20 (4 Jan)
 
 1. 20 devices: 10 cameras + 10 second devices, 1 host, 5 spectators, through one 6-minute round; check every collector
    writes, the reports open, the clean-up of §5.6 works.
@@ -515,7 +531,7 @@ time-lapse queue may go on rendering after it (2 CPUs, capped), watched from Gra
 
 **The exact commands** (tools in `tools/online-load/`, README there; every box at ONE commit, by its SHA):
 
-*Mon 28 Dec, the day before* - Jan, or Claude with his OK in chat for each line that rents, creates or writes:
+*The day before* - Jan, or Claude with his OK in chat for each line that rents, creates or writes:
 ```sh
 # a. The commit every box runs (the branch's head, or main's once merged) - never a branch name on the boxes:
 git fetch origin && SHA=$(git rev-parse origin/online-load-test-plan) && echo "$SHA"
@@ -542,7 +558,7 @@ scp tools/online-load/input/roster.json root@<box>:/srv/load/msp/tools/online-lo
   ssh root@<box> chmod 600 /srv/load/msp/tools/online-load/input/roster.json
 ```
 
-*Tue 29 Dec, from 05:00 Prague* - on the boxes, in `/srv/load/msp/tools/online-load`, `export NODE_SH_DIRECT=1`:
+*Mon 4 Jan, from 05:00 Prague* - on the boxes, in `/srv/load/msp/tools/online-load`, `export NODE_SH_DIRECT=1`:
 ```sh
 chronyc tracking                                                    # every box, before and after; keep the lines
 # 0. Baseline, each box, 2 min: one camera alone must show "ok" (main layer ~24 fps at ~900 kbit/s). If it does not,
@@ -581,9 +597,9 @@ Then copy the reports to the Mac (`scp -r root@<box>:/srv/load/msp/tools/online-
 `report.html`, `report.json`, k6's `report.md`; links in them are redacted), delete the roster and the reports from
 both boxes (`rm -rf input/roster.json input/links.csv out/`), and Jan deletes the boxes. The sandbox event: read the
 scope first (`TARGET=sandbox tools/online-load/node.sh seed.mjs cleanup` prints the event, its people and their
-pictures), and `… cleanup --confirm` only after Jan's OK in chat for that exact scope (§5.6) - or keep it for 5 Jan.
+pictures), and `… cleanup --confirm` only after Jan's OK in chat for that exact scope (§5.6) - or keep it for Run B.
 
-Not covered by the tools yet (to build before 5 Jan if the dry run says they matter): `--calibrate` grows cameras only
+Not covered by the tools yet (to build before Run B if the dry run says they matter): `--calibrate` grows cameras only
 (second devices and lounge viewers are calibrated by hand: a fixed `--seconds` / `--lounge` on one box, CPU read off
 the report's timeline).
 
@@ -657,7 +673,7 @@ a dump offered first where it is cheap.
 | Edge | the whitelist file and the router removed, sandbox caps and the `ENABLED` marker back | `git diff` of lily.srv clean against main; Traefik's router list |
 | Messenger rows, Redis presence | consumed / expire by themselves | the queue empty |
 
-## 6. Yes or no on 8 January
+## 6. Yes or no on 8 and 13 January
 
 **Yes** when all of these hold:
 - Run A passes §2.1 and §2.3 at **2×**;

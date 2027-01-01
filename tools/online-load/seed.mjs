@@ -196,13 +196,16 @@ async function create() {
 
     writeSecret(statePath, `${JSON.stringify({ target: site.target, competitionId, roundId, draft: !args.public, createdAt: new Date().toISOString() }, null, 2)}\n`);
 
-    const timing = expect(await api('PUT', `/internal-api/rounds/${roundId}/online-timing`, {
-        cameraMode: args.camera,
-        videoEnabled: video,
-        detectionMode: 'off',
-        participantsSeeEachOther: true,
-        confirmation: 'review',
-    }), [200, 201], 'turning online timing on');
+    const settings = { cameraMode: args.camera, detectionMode: 'off', confirmation: 'review' };
+    const turnOn = (body) => api('PUT', `/internal-api/rounds/${roundId}/online-timing`, body);
+    let turnedOn = await turnOn({ ...settings, videoEnabled: video, participantsSeeEachOther: true });
+
+    // A server without any live video (the local stack without VIDEO_ENV_FILE) refuses the two video keys, also "off"
+    if (!video && turnedOn.status === 422 && turnedOn.text.includes('video_not_configured')) {
+        turnedOn = await turnOn(settings);
+    }
+
+    const timing = expect(turnedOn, [200, 201], 'turning online timing on');
 
     if (video && timing.videoAvailable !== true) {
         fail('live video was asked for, but the target has none (REALTIMEKIT_* not set there - locally: VIDEO_ENV_FILE for local-stack.sh up)');

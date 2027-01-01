@@ -92,6 +92,7 @@ final class JoinStopwatchControllerTest extends WebTestCase
         self::assertStringContainsString('2 at the table', $view->text());
         self::assertStringNotContainsString('Aunt Zoe', $view->text(), 'the names are the owner\'s list');
         self::assertCount(1, $view->filter('.stopwatch-header img'));
+        self::assertCount(1, $page->filter('.stopwatch-page--clock.stopwatch-page--party'), 'the clock stands where it will run');
         self::assertSame('Not with me', $view->filter('a.stopwatch-reset-link')->text());
         self::assertSame(1, $this->onTheList($id), 'looking changes nothing');
 

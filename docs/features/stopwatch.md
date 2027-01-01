@@ -39,6 +39,14 @@ start (from the puzzle's page) or at Finish.
   word breaks. On every screen the digits
   are never wider than the card (`cqi`): a browser's own letter size makes the rem in their size grow past the screen, and the
   first and last digit were cut off.
+- **A large clock where there is room, in the apps** (2027-01-01, for an iPad on the table, read from across it): from 744 px the clock goes over the
+  whole page, Start, Stop, Add and Continue grow with it (`.stopwatch-page--clock`, `_stopwatch.scss`). The width of the window decides, never
+  the device, so an Android tablet has it too; not in a window lower than 500 px, whose own rule is older. The digits are as wide as the card
+  allows and never higher than a third of the window: on its side an iPad shows Start, and after Stop all three buttons, without
+  scrolling (there Add and Continue stand beside each other). Upright a mini has room for 1.4 times the old size, on their sides the iPads for
+  about twice. **Each their own time** has a lower limit for the height (`--party`), the same from the code to the end: under the clock
+  stand the code and later the others, and the clock must not grow at the start. The list of others, the code and the shelf keep the width of
+  a list. The website in a browser has the clock of before, at every width.
 - **The picker** is the site's puzzle search (name, brand code, EAN; a scanner's digits + Enter pick the one
   result), the results in the dialog right under the field (item 04): a phone's web a tall sheet
   (`modal-sheet-sm-down`, the site's `data-modal-sheet`: 12px of the page above it) so the first results fit

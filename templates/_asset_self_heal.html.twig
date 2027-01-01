@@ -154,13 +154,18 @@
                 window.location.reload();
             }
 
-            function purge() {
+            {# Before asking only the failed files go, so that the answer comes from the network; everything of /build
+               only right before a reload - without a line the stored files are all the visitor has. #}
+            function purge(onlyFailed) {
+                var failed = {};
+                for (var i = 0; i < failures.length; i++) failed[failures[i].url] = true;
+
                 return window.caches.keys().then(function (cacheNames) {
                     return Promise.all(cacheNames.map(function (cacheName) {
                         return window.caches.open(cacheName).then(function (cache) {
                             return cache.keys().then(function (requests) {
                                 return Promise.all(requests.filter(function (cachedRequest) {
-                                    return cachedRequest.url.indexOf('/build/') !== -1;
+                                    return onlyFailed ? failed[cachedRequest.url] === true : cachedRequest.url.indexOf('/build/') !== -1;
                                 }).map(function (cachedRequest) {
                                     return cache.delete(cachedRequest);
                                 }));
@@ -171,8 +176,8 @@
             }
 
             {# One heal per page load: every failing asset fires its own error event
-               and the sweep can fire as well, but one purge covers every /build
-               entry. Failures that arrive while it runs join the same report. #}
+               and the sweep can fire as well, but one reload covers them all.
+               Failures that arrive while it runs join the same report. #}
             function heal() {
                 if (healing) return;
                 healing = true;
@@ -193,17 +198,24 @@
                     timer = window.setTimeout(function () { ask(later); }, ASK_AGAIN_AFTER[1]);
                 });
 
-                var mine = round;
-                purge().then(function () { ask(mine); });
+                ask(round);
             }
 
             {# `mine` is the round this question belongs to: leaving the page starts a new one,
                so an answer that comes back after that changes nothing. #}
             function ask(mine) {
                 if (mine !== round || leaving) return;
-                var batch = failures.slice(0, MAX_REPORTS);
+                var batch;
+                var results;
 
-                Promise.all(batch.map(refetch)).then(function (results) {
+                purge(true).then(function () {
+                    batch = failures.slice(0, MAX_REPORTS);
+
+                    return Promise.all(batch.map(refetch));
+                }).then(function (answers) {
+                    results = answers;
+                    return mine === round && results.indexOf('unreachable') === -1 ? purge(false) : null;
+                }).then(function () {
                     if (mine !== round || leaving) return;
 
                     if (results.indexOf('unreachable') !== -1) {

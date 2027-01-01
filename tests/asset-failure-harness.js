@@ -102,6 +102,7 @@ async function run(scenario) {
                 keys: () => Promise.resolve(['static-v7', 'images-v7']),
                 open: (cacheName) => Promise.resolve({
                     keys: () => Promise.resolve([
+                        ...(scenario.cached || []).map((url) => ({ url })),
                         { url: 'https://myspeedpuzzling.com/build/app.css' },
                         { url: 'https://myspeedpuzzling.com/fonts/rubik/rubik-latin.woff2' },
                     ]),

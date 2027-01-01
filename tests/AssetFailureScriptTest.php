@@ -153,6 +153,11 @@ final class AssetFailureScriptTest extends WebTestCase
         self::assertSame(0, $left['reloads']);
         self::assertSame([], $left['beacons'], 'The visitor went on, nothing is broken');
         self::assertFalse($left['historyMarked']);
+        self::assertSame(
+            ['static-v7 ' . self::CSS, 'images-v7 ' . self::CSS],
+            $left['cacheDeletes'],
+            'Without an answer only the failed file goes: the rest may be all the visitor has',
+        );
 
         self::assertSame(1, $laterBroken['reloads'], 'A file that is really broken later in the session still heals');
         self::assertFalse($laterBroken['beacons'][0]['payload']['retry']);
@@ -297,7 +302,7 @@ final class AssetFailureScriptTest extends WebTestCase
                 ['name' => 'asset gone', ...$scenario, 'network' => [self::CSS => ['status' => 404, 'body' => '']], 'loads' => [$broken]],
                 ['name' => 'network down', ...$scenario, 'network' => [], 'loads' => [$broken, $broken]],
                 ['name' => 'line gone for a moment', ...$scenario, 'network' => [self::CSS => [$unreachable, self::NETWORK[self::CSS]]], 'loads' => [$broken]],
-                ['name' => 'left for the next page', ...$scenario, 'network' => [...self::NETWORK, self::CSS => [$unreachable, self::NETWORK[self::CSS]]], 'loads' => [
+                ['name' => 'left for the next page', ...$scenario, 'cached' => [self::CSS], 'network' => [...self::NETWORK, self::CSS => [$unreachable, self::NETWORK[self::CSS]]], 'loads' => [
                     [...$broken, 'events' => [['type' => 'pagehide', 'after' => 0]]],
                     [...$broken, 'failing' => [['url' => self::JS, 'via' => 'error']]],
                 ]],

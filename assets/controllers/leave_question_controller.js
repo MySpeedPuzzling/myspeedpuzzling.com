@@ -24,13 +24,15 @@ const guards = new Set();
  * - Asked at: a link (also one that only puts something else into the frame the form stands in), the browser's Back, the form's window closing in any way, the apps' own Back. A reload and the closing
  *   of the tab: the browser's own box.
  * - Not asked while a form of the page is on its way (this one, or Delete, which has a question of its own).
+ * - A guard round more than its form says which one it is for (`form`, its id): the others in it save at once (the photos of
+ *   "Your copy"). What is typed in one of those and not saved counts by `data-leave-question-saved`, the words as they are saved.
  * - A page whose parts have a Save each marks these forms `data-saves-part`: the Save of another part loads the page anew, so
  *   it asks first, in words of its own (the target `partQuestion`).
  * - "Keep editing", Back or a tap beside it: everything stays. "Discard" does what the tap would have done.
  */
 export default class extends Controller {
     static targets = ['question', 'partQuestion'];
-    static values = { refused: Boolean };
+    static values = { refused: Boolean, form: String };
 
     connect() {
         this.before = null;
@@ -43,7 +45,7 @@ export default class extends Controller {
         const { signal } = this.listeners;
         const listen = (target, name, listener, capture = false) => target.addEventListener(name, listener, { signal, capture });
 
-        TOUCHES.forEach((name) => listen(this.element, name, () => { this.before ??= valuesOf(this.element); }, true));
+        TOUCHES.forEach((name) => listen(this.element, name, () => { this.before ??= this.values(); }, true));
         // A finger or a key on the form: it is still the page on the screen, a "Discard" led nowhere. Never by what a script
         // changes: the next page may be coming in, and in the apps its Back would be held
         ['pointerdown', 'keydown'].forEach((name) => listen(this.element, name, () => { this.discarded = false; }, true));
@@ -95,7 +97,22 @@ export default class extends Controller {
 
     isUnsaved() {
         return !this.sending && !this.discarded && this.element.isConnected && !isPageAsBefore()
-            && (this.refusedValue || (this.before !== null && this.before !== valuesOf(this.element)));
+            && (this.refusedValue || (this.before !== null && this.before !== this.values()) || this.hasWordsNotSaved());
+    }
+
+    // With the fields that stand elsewhere and belong to the form by their `form` attribute
+    values() {
+        const form = this.formValue === '' ? null : document.getElementById(this.formValue);
+
+        return form ? valuesOf(form, form.elements) : valuesOf(this.element);
+    }
+
+    hasWordsNotSaved() {
+        return [...this.element.querySelectorAll('[data-leave-question-saved]')].some((field) => field.value !== field.dataset.leaveQuestionSaved);
+    }
+
+    isIts(form) {
+        return this.formValue === '' ? this.element.contains(form) : form.id === this.formValue;
     }
 
     // The apps hold their own Back only while this says so (native_leave_guard_controller.js), on a page of its own
@@ -112,7 +129,7 @@ export default class extends Controller {
 
     // Saved: nothing to ask any more. Another form (Delete) was only in the way, unless it leads to another page
     answered({ target, detail }) {
-        this.sending = detail?.success === true && (this.element.contains(target) || detail.fetchResponse?.redirected === true);
+        this.sending = detail?.success === true && (this.isIts(target) || detail.fetchResponse?.redirected === true);
         this.holdNativeBack();
     }
 

@@ -1933,6 +1933,24 @@ header.sticky-top {
     }
 }
 
+// A tablet or a computer with letters so large that the header of before stands there (_desk-bar.scss): what has no room goes into a
+// second line, each sign with its words, and the languages stay at the end of the first one, inside the screen
+.desk-off :where(body:not(.links-as-before)) .topbar > .container {
+    align-items: flex-start;
+    column-gap: 1rem;
+
+    > .topbar-text.text-nowrap {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 1rem;
+
+        > * {
+            margin-right: 0 !important; // the gap instead of .me-2, .ms-2
+            margin-left: 0 !important;
+        }
+    }
+}
+
 // A window under 300 px is a phone whose browser enlarges the whole page (200 % leave 195 of 390 px): the logo and the menu give their
 // air to the five buttons, and what stands in a button gets smaller with it, so nothing covers its neighbour. A button of 23 px is 46 px
 // on the screen there. From 250 % on a small phone even that is too little (docs/TODO.md)
@@ -1972,6 +1990,13 @@ header.sticky-top {
                 width: 10px;
                 height: 10px;
                 background-size: 7px 7px;
+            }
+
+            // A button under 20 px has room for the face or for the arrow, and the face opens the same menu
+            @media (max-width: 179.98px) {
+                .dropdown-toggle.navbar-avatar-toggle::after {
+                    display: none;
+                }
             }
 
             .navbar-tool-label {

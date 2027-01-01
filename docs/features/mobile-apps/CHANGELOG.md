@@ -27,6 +27,8 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
 
 - The bundled path configuration knows the file of "Add to my calendar": it opens in the phone's browser, which hands it to the
   calendar. A copy of the server's, which reaches every installed version *(both)* - [event-calendar.md](../event-calendar.md)
+- The ✕ of a sheet and of a page over the whole screen asks before something is lost, as Back does, and so does pulling a sheet
+  down; until now it closed the page at once *(iOS)* - [native-chrome.md](native-chrome.md) "Back over unsaved text"
 
 ## 1.5.0 - public 2026-12-31 on Google Play (build 2310), 2027-01-01 on the App Store (build 1936)
 

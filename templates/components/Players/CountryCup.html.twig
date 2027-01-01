@@ -5,19 +5,19 @@
     under the leaders with its real position when it is not among them.
 #}
 {% macro row(row, per_puzzler, minimum, board_key) %}
-    <tr id="cup-{{ board_key }}-{{ row.country.name }}" class="players-cup-row{{ row.isViewerCountry ? ' is-viewer' }}{{ row.isScopeCountry ? ' is-scope small-table-lit' }}">
-        <td class="players-cup-position">{{ row.position ?? '–' }}</td>
-        <th scope="row" class="players-cup-country">
+    <tr role="row" id="cup-{{ board_key }}-{{ row.country.name }}" class="players-cup-row{{ row.isViewerCountry ? ' is-viewer' }}{{ row.isScopeCountry ? ' is-scope small-table-lit' }}">
+        <td role="cell" class="players-cup-position">{{ row.position ?? '–' }}</td>
+        <th role="rowheader" scope="row" class="players-cup-country">
             <a href="{{ path('players', {scope: row.country.name}) }}" title="{{ row.country.localizedName(app.request.locale) }}">
                 <i class="fi fi-{{ row.country.name }}" aria-hidden="true"></i>
                 <span class="players-cup-country-name">{{ row.country.localizedName(app.request.locale) }}</span>
             </a>
             {%- if row.isViewerCountry %}<span class="visually-hidden"> {{ 'players.cup.your_country'|trans }}</span>{% endif -%}
         </th>
-        <td class="players-cup-bar" aria-hidden="true">
+        <td role="cell" class="players-cup-bar" aria-hidden="true">
             {%- if row.position is not null %}<span style="width: {{ row.barPercent }}%"></span>{% endif -%}
         </td>
-        <td class="players-cup-value{{ row.value is not null ? ' small-table-ranked-by' }}">
+        <td role="cell" class="players-cup-value{{ row.value is not null ? ' small-table-ranked-by' }}">
             {%- if row.value is null -%}
                 {{ 'players.cup.below_minimum'|trans({'%active%': row.active|plain_number, '%minimum%': minimum}) }}
             {%- elseif per_puzzler -%}
@@ -143,23 +143,24 @@
                             class: 'players-cup-empty mb-0',
                         }, with_context = false) }}
                     {% else %}
-                        <table class="small-table small-table-tight players-cup-table">
+                        {# The roles: with large letters the rows are two storeys (_cup.scss) and no table rows any more #}
+                        <table role="table" class="small-table small-table-tight players-cup-table">
                             <caption class="visually-hidden">{{ measure_labels[board.measure.value] }} · {{ period_labels[board.period.value] }}</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="players-cup-position"><abbr title="{{ 'players.cup.position'|trans }}">#</abbr></th>
-                                    <th scope="col">{{ 'players.cup.country'|trans }}</th>
+                            <thead role="rowgroup">
+                                <tr role="row">
+                                    <th role="columnheader" scope="col" class="players-cup-position"><abbr title="{{ 'players.cup.position'|trans }}">#</abbr></th>
+                                    <th role="columnheader" scope="col">{{ 'players.cup.country'|trans }}</th>
                                     {# Over the bar too: the bar draws the same number, and a phone has no room for these words over the number alone #}
-                                    <th scope="col" colspan="2" class="players-cup-value">{{ (per_puzzler ? 'players.cup.column_per_puzzler' : 'players.cup.column_total')|trans }}</th>
+                                    <th role="columnheader" scope="col" colspan="2" class="players-cup-value">{{ (per_puzzler ? 'players.cup.column_per_puzzler' : 'players.cup.column_total')|trans }}</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody role="rowgroup">
                                 {% for row in board.top %}
                                     {{ _self.row(row, per_puzzler, minimum, board.period.value ~ '-' ~ board.measure.value) }}
                                 {% endfor %}
                             </tbody>
                             {% if board.marked is not empty %}
-                                <tbody class="players-cup-marked">
+                                <tbody role="rowgroup" class="players-cup-marked">
                                     {% for row in board.marked %}
                                         {{ _self.row(row, per_puzzler, minimum, board.period.value ~ '-' ~ board.measure.value) }}
                                     {% endfor %}

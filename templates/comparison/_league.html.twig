@@ -1,36 +1,37 @@
-{# 3+ subjects: the league table - wins (fastest of the line-up on a puzzle), solved, gap (median % behind the fastest) #}
+{# 3+ subjects: the league table - wins (fastest of the line-up on a puzzle), solved, gap (median % behind the fastest).
+   With large letters its rows are two storeys (_comparison.scss) and no table rows any more, so the roles stand in the markup #}
 <section class="card cmp-card cmp-league" aria-labelledby="comparison-league-title" data-testid="comparison-league">
     <div class="cmp-card__head">
         <h2 class="part-title" id="comparison-league-title">{{ 'comparison.league.title'|trans }}</h2>
         <span class="cmp-card__hint">{{ include('comparison/_criteria_summary.html.twig', {criteria: this.criteria}) }}</span>
     </div>
 
-    <table class="small-table small-table-numbers">
-        <thead>
-            <tr>
-                <th scope="col" class="cmp-league__pos">#</th>
-                <th scope="col" class="cmp-league__subject">{{ ('comparison.league.subject_' ~ this.activeKind.value)|trans }}</th>
-                <th scope="col">{{ 'comparison.league.wins'|trans }}</th>
+    <table role="table" class="small-table small-table-numbers">
+        <thead role="rowgroup">
+            <tr role="row">
+                <th role="columnheader" scope="col" class="cmp-league__pos">#</th>
+                <th role="columnheader" scope="col" class="cmp-league__subject">{{ ('comparison.league.subject_' ~ this.activeKind.value)|trans }}</th>
+                <th role="columnheader" scope="col">{{ 'comparison.league.wins'|trans }}</th>
                 {# With a try picked it counts the puzzles that have that try, not every solved one #}
-                <th scope="col">{{ ('comparison.league.' ~ (this.criteria.times.value == 'best' ? 'solved' : 'puzzles'))|trans }}</th>
-                <th scope="col">{{ 'comparison.league.gap'|trans }}</th>
+                <th role="columnheader" scope="col">{{ ('comparison.league.' ~ (this.criteria.times.value == 'best' ? 'solved' : 'puzzles'))|trans }}</th>
+                <th role="columnheader" scope="col">{{ 'comparison.league.gap'|trans }}</th>
             </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
             {% for row in this.result.league %}
                 {% set label = this.labelOf(row.subject) %}
-                <tr class="{{ row.isSelf ? 'small-table-lit' }}" data-testid="comparison-league-row">
-                    <td class="cmp-league__pos">{{ row.position }}</td>
-                    <th scope="row" class="cmp-league__subject">
+                <tr role="row" class="{{ row.isSelf ? 'small-table-lit' }}" data-testid="comparison-league-row">
+                    <td role="cell" class="cmp-league__pos">{{ row.position }}</td>
+                    <th role="rowheader" scope="row" class="cmp-league__subject">
                         <span class="cmp-league__who">
                             {{ include('comparison/_subject_avatar.html.twig', {subject: this.subjectOf(row.subject), label: label, role: this.roleOf(row.subject), size: 'sm'}) }}
                             <span class="cmp-league__name" title="{{ label }}">{{ label }}</span>
                         </span>
                     </th>
-                    <td class="small-table-ranked-by">{{ row.wins }}</td>
-                    <td>{{ row.solved }}</td>
+                    <td role="cell" class="small-table-ranked-by">{{ row.wins }}</td>
+                    <td role="cell">{{ row.solved }}</td>
                     {% set gap_percent = row.gap is null ? null : (row.gap * 100)|round(0) %}
-                    <td>{{ gap_percent is null ? '—' : (gap_percent > 0 ? 'comparison.league.gap_value'|trans({'%percent%': gap_percent}) : 'comparison.league.gap_zero'|trans) }}</td>
+                    <td role="cell">{{ gap_percent is null ? '—' : (gap_percent > 0 ? 'comparison.league.gap_value'|trans({'%percent%': gap_percent}) : 'comparison.league.gap_zero'|trans) }}</td>
                 </tr>
             {% endfor %}
         </tbody>

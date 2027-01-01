@@ -54,7 +54,7 @@ const dom = new JSDOM('<!doctype html><html><head><style>.d-none { display: none
     + '<a class="hf-chip" href="/en/hub?chip=photos" data-chip="photos" data-action="home-feed#switchChip">Photos</a>'
     + '<a class="hf-chip is-selected" href="/en/hub" data-chip="all" data-action="home-feed#switchChip">All</a>'
     + '<button data-home-feed-target="pill" hidden><span data-home-feed-target="pillText"></span></button>'
-    + '</div><div id="toast-container" data-lost-view="This did not load." data-slow-text="This takes longer than usual." data-again-text="Try again"></div><template id="floating-message-template"><div data-kind="trouble" class="floating-message"><p data-floating-message-text></p></div></template></body></html>', { url: 'https://msp.test/en/hub', pretendToBeVisual: true });
+    + '</div><div id="toast-container" data-lost-view="This did not load." data-slow-text="This takes longer than usual." data-again-text="Try again" data-lost-action="Check if it worked."></div><template id="floating-message-template"><div data-kind="trouble" class="floating-message"><p data-floating-message-text></p></div></template></body></html>', { url: 'https://msp.test/en/hub', pretendToBeVisual: true });
 const { window } = dom;
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'FormData', 'getComputedStyle']) {
     globalThis[name] = name === 'window' ? window : window[name];
@@ -251,6 +251,10 @@ if (input.scroll === true) {
 
 if (input.lostList === true) {
     const errors = [];
+    // The limit of an answer: over when the scenario says so
+    const limits = [];
+    const timer = globalThis.setTimeout;
+    globalThis.setTimeout = (callback, ms, ...more) => (ms === 15000 ? limits.push(callback) : timer(callback, ms, ...more));
     process.on('unhandledRejection', (error) => errors.push(error.message));
     // Every promise that can go on has gone on: no clock
     const rest = async () => {
@@ -328,6 +332,36 @@ if (input.lostList === true) {
     await answer(last(), 'lost');
     facts.pill = { ...state(), pill: !$('[data-home-feed-target="pill"]').hidden };
     quiet();
+
+    // No answer at all: the pill, then a chip
+    controller.showNew();
+    await rest();
+    limits.pop()();
+    await rest();
+    facts.silentPill = { ...state(), pill: !$('[data-home-feed-target="pill"]').hidden };
+    quiet();
+    await tap('[data-chip="all"]');
+    limits.pop()();
+    await rest();
+    facts.silentChip = state();
+    await tap('[data-chip="photos"]');
+    await answer(last(), 'comes', photos);
+
+    // A card's menu and Undo without a connection, then with a server that is being changed
+    $('[data-controller="home-feed"]').insertAdjacentHTML('beforeend', '<form id="card" action="/fewer" method="post" data-action="submit->home-feed#cardAction"><button type="submit">Fewer</button></form>'
+        + '<div class="floating-message" id="message"><form id="undo" action="/undo" method="post" data-action="submit->home-feed#undo"><button type="submit">Undo</button></form></div>');
+    await rest();
+
+    for (const [name, how, ...what] of [['Lost', 'lost'], ['503', 'refused', 503]]) {
+        for (const form of ['card', 'undo']) {
+            const before = asked.length;
+            $(`#${form} button`).click();
+            await rest();
+            await answer(last(), how, ...what);
+            facts[form + name] = { ...state(), asked: asked.slice(before).map(({ url }) => url.pathname), works: !$(`#${form} button`).disabled, stays: $('#message') !== null };
+            quiet();
+        }
+    }
 
     await tap('[data-chip="all"]');
     await answer(last(), 'refused', 404);

@@ -139,7 +139,7 @@ final class HomeFeedNewItemsScriptTest extends TestCase
         /**
          * @var array<string, array{
          *     rows: list<string>, words: null|string, chip: string, said: list<string>, errors: list<string>, busy: bool,
-         *     address?: string, watched?: int, polled?: int, sameLine?: bool, focus?: null|string, pill?: bool, asked?: list<string>,
+         *     address?: string, watched?: int, polled?: int, sameLine?: bool, focus?: null|string, pill?: bool, works?: bool, stays?: bool, asked?: list<string>,
          * }> $states
          */
         $states = $this->harness(['lostList' => true]);
@@ -168,7 +168,14 @@ final class HomeFeedNewItemsScriptTest extends TestCase
         self::assertSame($is('photos', ['photo-1'], said: ['This did not load.']), $seen('pill'));
         self::assertTrue($states['pill']['pill'] ?? null, 'The pill stays for another tap.');
 
-        self::assertSame($is('all', [], $words, errors: ['The feed did not load (404)']), $seen('notFound'), 'A wrong address is still reported.');
+        self::assertSame($is('photos', ['photo-1'], said: ['This did not load.']) + ['pill' => true], $states['silentPill'], 'Fifteen seconds without an answer are a failure.');
+        self::assertSame($is('all', [], $words), $states['silentChip']);
+
+        foreach (['cardLost' => '/fewer', 'undoLost' => '/undo', 'card503' => '/fewer', 'undo503' => '/undo'] as $state => $address) {
+            self::assertSame($is('photos', ['photo-1'], said: ['Check if it worked.']) + ['asked' => [$address], 'works' => true, 'stays' => true], $states[$state], $state);
+        }
+
+        self::assertSame($is('all', [], $words, errors: ['Not loaded (404)']), $seen('notFound'), 'A wrong address is still reported.');
         self::assertCount(1, $states['scriptError']['errors'], 'An error of the script is still reported.');
         self::assertNull($states['scriptError']['words']);
 

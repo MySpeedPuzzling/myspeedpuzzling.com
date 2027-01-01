@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Lists that say nothing when they do not load (`docs/design-system/loading.md` "A list that becomes another one", 2027-01-01)
+
+- [ ] The same words still to come: `series_edition_preview`, `report_duplicate_form`, `same_box` (the rows of the choice before stay), `messaging` (older messages), `league_places` (the season)
+- [ ] Somebody whose sign-in expired: an answer that led to the sign-in page offers "Sign in" instead of "Try again", which cannot help them - in every loading place together (`loading_place`, `frame_lost`, `askForPart()`)
+
 ## The card of a round on the lock screen (`docs/features/mobile-apps/lock-screen.md` "A round", 2026-12-31)
 
 - [ ] On a real iPhone and a real Android phone, against APNs and FCM themselves, before `LIVE_CARD_PUSHES=1`: what the phone does with a start when
@@ -134,6 +139,13 @@ that would otherwise be forgotten. Newest section on top.
   cover comes only when there is no `result_photo` row, but those rows hold photos 2-5). To see it: a result with a cover and one
   more photo, both shown to others, then Home → Photos - only the second one is there
 
+## Online rounds with a camera only for the photos (`docs/features/online-competitions/venue-parts.md` §3 "As built: hosts are heard in every round", 2026-12-31)
+
+- [ ] After 31 January 2027: an own camera and microphone in the Lounge, and coming on the stage, in a round with Live video off - only
+  once the round is over for that person. Today its Lounge is a chat and its people only hear and see the hosts.
+- [ ] "Watch live" on the event page still asks `hasHall()` (`GetEditionRounds.online_video`), though the Stage of such a round can be
+  watched.
+
 ## Get ready of an online round (`docs/features/online-competitions/venue-parts.md` §2 "As built: four short things", 2026-12-29)
 
 - [ ] The round that shows cameras while people puzzle (`settings.callsWhilePuzzling`): ask again whoever agreed before it was on, before the
@@ -193,6 +205,10 @@ that would otherwise be forgotten. Newest section on top.
   event wizard's `?draft=` (`creation-wizard.md` "Back after the first step") fits it, its form carries a `draftId` already
 - [ ] Android, Add tab: "Add puzzle" on a collection's page opens the plain first form and forgets the collection - Android's rule for the
   add form in `NativePathConfiguration` also takes `?mode=collection&collection=…`, the iPhone's leaves such addresses out
+- [ ] The whole site: who signed in on the way to a page and goes Back comes to `/login`, which sends a signed-in person on to their profile
+  instead of the page before it
+- [ ] The code of a shared stopwatch, opened again by who has joined (`joined_already.html.twig`): once both phones have shown that Back
+  leaves after "Join", see whether the second scan may lead straight to the stopwatch again (`docs/features/stopwatch.md`)
 
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 
@@ -208,7 +224,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
-- [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
+- [ ] The stopwatch (`assets/stopwatch_text_zoom.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
 - [ ] On the iPad (not on the iPhone) a line height with a unit stays while its words grow (`--line-letters`). Done for the lists of times, the
   forecast, the month card on Home, the notifications, the names under "Popular" on `/puzzle`, the medal in the profile's standing, the

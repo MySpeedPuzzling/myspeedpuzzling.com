@@ -19,16 +19,26 @@ export function videoOn(state) {
 }
 
 /**
- * The round has a hall without puzzle cameras (`settings.hall`, OnlineRound::hasHall() - venue-parts.md §3 "As built:
- * A4"): the simple timer's Stage and Lounge. Its phone joins only to see or hear the Stage, to be in the Lounge, and
- * publishes nothing but a talking camera the person turned on themself - never a puzzle (compete_video.js hallPlan()).
+ * The round has a hall without puzzle cameras (`settings.hall`, OnlineRound::hostsCanBeHeard()): the simple timer's Stage
+ * and Lounge (venue-parts.md §3 "As built: A4"), or a camera round without Live video (onlyListens()). Its phone joins
+ * only to see or hear the Stage, to be in the Lounge, and publishes nothing but a talking camera the person turned on
+ * themself - never a puzzle (compete_video.js hallPlan()).
  */
 export function talkingHall(state) {
     return state?.round?.settings?.hall === true && !videoOn(state);
 }
 
 /**
- * The page's video chunk is wanted: puzzle cameras stream, or a simple timer's hall (talkingHall())
+ * ... and its phone only listens (OnlineRound::puzzlersOnlyListen(), venue-parts.md §3 "As built: hosts are heard in every
+ * round"): the camera is for the photos and Live video is off, so nothing of this device ever goes out - its key could not
+ * send it either - and the Lounge stays a chat. `camera` missing = required (compete_flow.js cameraModeOf()).
+ */
+export function onlyListens(state) {
+    return talkingHall(state) && state.round.settings.camera !== 'none';
+}
+
+/**
+ * The page's video chunk is wanted: puzzle cameras stream, or the hosts can be heard (talkingHall())
  */
 export function hallOn(state) {
     return videoOn(state) || talkingHall(state);

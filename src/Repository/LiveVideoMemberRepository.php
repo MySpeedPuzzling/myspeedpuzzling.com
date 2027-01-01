@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 use SpeedPuzzling\Web\Entity\LiveVideoMember;
 use SpeedPuzzling\Web\Entity\LiveVideoRoom;
+use SpeedPuzzling\Web\Value\LiveVideoRole;
 
 readonly final class LiveVideoMemberRepository
 {
@@ -87,9 +88,10 @@ readonly final class LiveVideoMemberRepository
     }
 
     /**
-     * The number (`p:{random}`) the participant carries in the rooms of that event day - null before their first key
+     * The number the participant carries in the rooms of that event day - null before their first key: `p:{random}`, the
+     * one the others know them by, or with the role `viewer` the one they only listen with (`l:{random}`)
      */
-    public function numberOf(string $participantId, DateTimeImmutable $day): null|string
+    public function numberOf(string $participantId, DateTimeImmutable $day, LiveVideoRole $role = LiveVideoRole::Puzzler): null|string
     {
         /** @var null|string $number */
         $number = $this->entityManager->createQueryBuilder()
@@ -97,10 +99,12 @@ readonly final class LiveVideoMemberRepository
             ->from(LiveVideoMember::class, 'live_member')
             ->where('live_member.participant = :participantId')
             ->andWhere('live_member.day = :day')
+            ->andWhere('live_member.role = :role')
             ->orderBy('live_member.createdAt', 'ASC')
             ->setMaxResults(1)
             ->setParameter('participantId', strtolower($participantId))
             ->setParameter('day', $day, Types::DATE_IMMUTABLE)
+            ->setParameter('role', $role->value)
             ->getQuery()
             ->getOneOrNullResult(Query::HYDRATE_SINGLE_SCALAR);
 

@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { watchGrid } from '../league_grid.js';
 import { announce } from '../live_region.js';
-import { followDivision, tableOfStep } from '../league_divisions.js';
+import { followDivision, showChosen, tableOfStep } from '../league_divisions.js';
 import { scrollBehavior } from '../reduced_motion.js';
 
 /**
@@ -111,6 +111,30 @@ export default class extends Controller {
         if (document.activeElement === document.body) {
             pressed?.focus({ preventScroll: true });
         }
+    }
+
+    /**
+     * The part asked for did not come (assets/frame_lost.js): only the choice stays, and says what was chosen. The address of the
+     * page stays with the part that was shown last.
+     */
+    partLost({ detail: { url } }) {
+        const asked = new URL(url, window.location.href).href;
+
+        for (const choice of this.element.querySelectorAll('[data-league-part] > *')) {
+            const links = [...choice.querySelectorAll('[data-league-part-link], .lg-part')];
+            const at = links.findIndex((link) => link.href === asked);
+
+            if (at !== -1) {
+                showChosen(choice, links, at);
+            } else if (choice.matches('[data-league-part-dates]') && links.every((link) => !this.isOfPart(link, asked))) {
+                // The dates of the part that was left
+                choice.remove();
+            }
+        }
+    }
+
+    isOfPart(link, asked) {
+        return new URL(link.href).searchParams.get('table') === new URL(asked).searchParams.get('table');
     }
 
     /**

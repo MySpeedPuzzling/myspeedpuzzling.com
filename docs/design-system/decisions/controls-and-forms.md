@@ -116,6 +116,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The first of the four seconds says only "Get ready":** the other phones need it to hear of the start, so everybody sees the same 3.
 - **Who still puzzles reads "done", never the time** (ours): the time would tell them what they have to beat.
 - **The number lies over the digits** (ours): nothing on the page moves when it comes and goes.
+- **The code is smaller on a phone** (ours, 1 January), 207 px instead of 240 with its white edge: in the apps the tab bar lay over its last
+  rows until one scrolled. The clock above it keeps its place, it stands where it does on the others' phones. In the window it stays 240.
+- **"You are in already" is a page with a button, not a jump** (coordinator, 1 January): an app asks for the code's address again on Back,
+  and sent on by itself the same stopwatch came back. The price is one more tap for who scans the code a second time.
 - **The code stays valid while somebody looks at it** (ours): a table that starts late scans the same one. Later it is in the window
   behind the row for who is late. [stopwatch.md](../../features/stopwatch.md#own-pace)
 - **The invitation stands first on the shelf** (ours, 1 January), before the own stopwatches: somebody waits for the answer, and the row is

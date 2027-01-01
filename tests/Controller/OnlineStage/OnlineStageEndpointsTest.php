@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineStage;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AskToSpeak;
+use SpeedPuzzling\Web\Message\ChangeOnlineStageSettings;
 use SpeedPuzzling\Web\Services\AnnouncementModals\ResolveAnnouncementModal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
@@ -19,6 +20,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\StageSwitch;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -79,6 +81,9 @@ final class OnlineStageEndpointsTest extends WebTestCase
         // Beside the preview (the side column), so the scenes, Mute and Off air keep their place on the first screen
         $puzzle = $crawler->filter('.online-stage-side .online-host-puzzle[data-host-puzzle]');
         self::assertCount(1, $puzzle);
+        // The round's Live video is off: its hosts can go live all the same
+        self::assertCount(0, $crawler->filter('[data-online-stage-missing="video"]'));
+        self::assertCount(1, $crawler->filter('[data-online-stage-target="start"]'));
         self::assertSame('', (string) $puzzle->attr('data-host-puzzle-url'));
         self::assertNotNull($puzzle->filter('[data-puzzle-card="card"]')->attr('hidden'));
         self::assertSame('', trim($puzzle->text()));
@@ -398,6 +403,41 @@ final class OnlineStageEndpointsTest extends WebTestCase
     }
 
     /**
+     * Whose key a host's page asks for: the day's round now - its end decides how long the key lasts. The page's Broadcast
+     * asks the same way (BroadcastHostView)
+     */
+    public function testTheHostsKeyIsTheOneOfTheRoundNow(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        $second = $this->copyRound($browser, 'second-of-the-day', '2026-10-14 15:00:00');
+        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new ChangeOnlineStageSettings(self::COMPETITION, PlayerFixture::PLAYER_ADMIN, StageSwitch::Broadcast, true));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $asked = function () use ($browser): array {
+            $browser->request('GET', self::BASE . '/state');
+            self::assertResponseIsSuccessful();
+            $stage = $this->json($browser)['tokenUrl'] ?? null;
+            $browser->request('GET', '/en/online-competitions/' . self::COMPETITION . '/broadcast/state');
+            self::assertResponseIsSuccessful();
+
+            return [$stage, $this->json($browser)['tokenUrl'] ?? null];
+        };
+        $urls = static fn (string $round): array => array_fill(0, 2, '/en/online-rounds/' . $round . '/video-token');
+
+        self::assertSame($urls(OnlineRoundsFixture::ROUND_ONLINE_SOLO), $asked(), 'nothing started: the first');
+
+        $connection = $this->connection($browser);
+        $connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 10:00:00', stopwatch_stopped_at = '2026-10-14 11:00:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:30:00' WHERE id = :id", ['id' => $second]);
+        self::assertSame($urls($second), $asked());
+
+        // A second round without Live video gives the host a key like any other
+        $browser->request('POST', '/en/online-rounds/' . $second . '/video-token', server: self::UPLOAD_HEADERS + ['CONTENT_TYPE' => 'application/json'], content: '{"room":"hall"}');
+        self::assertResponseIsSuccessful();
+        self::assertSame(self::DAY, $this->json($browser)['room'] ?? null, 'the hall is the day\'s');
+    }
+
+    /**
      * Whom the hosts' pages may play (assets/online/lounge_sound.js) is the lounge's own list - open, muted, closed
      */
     public function testTheStateSaysWhoMayBeHeardInTheLounge(): void
@@ -538,6 +578,9 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $crawler = $browser->request('GET', self::BASE);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-host-puzzle]'));
+        // Nobody could be live: one sentence instead of a "Go live" that leads nowhere
+        self::assertCount(1, $crawler->filter('[data-online-stage-missing="video"]'));
+        self::assertCount(0, $crawler->filter('[data-online-stage-target="start"], [data-online-stage-target="startOther"]'));
         $browser->request('GET', self::BASE . '/state');
         $state = $this->json($browser);
         self::assertArrayHasKey('puzzle', $state);

@@ -406,6 +406,26 @@ class OnlineRound
         return $this->videoEnabled || $this->cameraMode === OnlineCameraMode::None;
     }
 
+    /**
+     * Whether the hosts can go live for the round's people (venue-parts.md §3 "As built: hosts are heard in every round"):
+     * in every online round, whatever its cameras do - a camera on the puzzle for the proof photos, or Live video off,
+     * says something about the puzzlers' cameras and nothing about the hosts. Where live video is available at all
+     * (LiveVideoSettings, the callers). Not hasHall(): that one also opens the Lounge's microphone and camera
+     */
+    public function hostsCanBeHeard(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Whether the round's people are in the hall to hear and see the hosts and for nothing else: Live video is off and the
+     * camera is for the photos, so their key sends nothing at all (LiveVideoRole::Viewer, LiveVideoKeys::participant())
+     */
+    public function puzzlersOnlyListen(): bool
+    {
+        return $this->hostsCanBeHeard() && $this->hasHall() === false;
+    }
+
     public function confirmsAutomatically(): bool
     {
         return $this->confirmation === OnlineConfirmation::Automatic;

@@ -29,8 +29,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * the `host` role as `h:{random}` - venue.md §2.3). The control room adds `"call": true` for the hall: push-to-talk, an id
  * of its own (LiveVideoIdentity::call()). `video_unreachable` 503 when RealtimeKit did not answer.
  * JSON on the official results API's rules for the round's control room (OnlineOrganiserApi: ONLINE_ROUNDS_MANAGE,
- * `Content-Type: application/json`, the stateless CSRF header); `video_unavailable` 409 without live video (LiveVideoSettings) or
- * the round's live video is off, `invalid_fields` 422 for another room.
+ * `Content-Type: application/json`, the stateless CSRF header); `video_unavailable` 409 without live video (LiveVideoSettings)
+ * and for the studio of a round whose live video is off, `invalid_fields` 422 for another room.
  * `{"room": "table", "tableId"}` (F3): a lounge table of the round's day, only while the host visits it (`not_at_table` 409).
  */
 final class OnlineVideoTokenController extends AbstractController
@@ -67,9 +67,9 @@ final class OnlineVideoTokenController extends AbstractController
             return $access;
         }
 
-        // The hall of a simple-timer round too (OnlineRound::hasHall(), venue-parts.md §3 "As built: A4"): the hosts' Stage
-        // and Lounge on a day that starts with one
-        if ($this->liveVideoSettings->isAvailable() === false || $access['onlineRound']->hasHall() === false) {
+        // Every online round, whatever its cameras do: the hosts' Stage is theirs (venue-parts.md §3 "As built: hosts are
+        // heard in every round")
+        if ($this->liveVideoSettings->isAvailable() === false || $access['onlineRound']->hostsCanBeHeard() === false) {
             return OfficialResultsApi::error('video_unavailable', JsonResponse::HTTP_CONFLICT);
         }
 

@@ -70,7 +70,7 @@ SELECT
         FROM (
             SELECT DISTINCT ON (member.day) member.day, member.custom_participant_id
             FROM live_video_member member
-            WHERE member.participant_id = cp.id AND member.day IS NOT NULL
+            WHERE member.participant_id = cp.id AND member.day IS NOT NULL AND member.role = 'puzzler'
             ORDER BY member.day, member.created_at
         ) numbered
     ) AS numbers,

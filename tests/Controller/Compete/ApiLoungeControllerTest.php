@@ -92,8 +92,9 @@ final class ApiLoungeControllerTest extends WebTestCase
     }
 
     /**
-     * A simple-timer round has no video: nobody could hear a microphone, so the lounge is chat only for its people - the
-     * venue says so (`me.video: false`) and the server refuses a voice (`not_in_room`), whatever the provider
+     * A camera round without Live video: its people only listen to the hosts (OnlineRound::puzzlersOnlyListen()), so the
+     * lounge is chat only for them - the venue says so (`me.video: false`) and the server refuses a voice (`not_in_room`),
+     * whatever the provider
      */
     public function testWithoutVideoTheLoungeIsChatOnly(): void
     {

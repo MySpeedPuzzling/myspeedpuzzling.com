@@ -1,5 +1,6 @@
 import { hideRing, showRing } from './button_ring.js';
 import { say } from './floating_message.js';
+import { frameThatSaysLost, isQuestion } from './frame_lost.js';
 import { announce } from './live_region.js';
 
 // A second tap does nothing for this long. After it nobody waits for the first answer any more
@@ -107,8 +108,8 @@ export function installSending(doc = document) {
     });
 
     const tell = (form) => {
-        // Leaving cuts off what is on its way. A form that is gone, or a window that already says it, needs no more words
-        if (leavesAt !== null || !form.isConnected || doc.querySelector('[data-dynamic-modal-target~="error"]:not([hidden])') !== null) {
+        // Leaving cuts off what is on its way. A form that is gone, a window or a list that already says it, needs no more words
+        if (leavesAt !== null || !form.isConnected || (isQuestion(form) && frameThatSaysLost(form) !== null) || doc.querySelector('[data-dynamic-modal-target~="error"]:not([hidden])') !== null) {
             return;
         }
 

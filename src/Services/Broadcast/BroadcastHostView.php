@@ -122,7 +122,8 @@ final readonly class BroadcastHostView
             'wall' => $scene === StageScene::Live->value ? $this->wall($day) : [],
             'clock' => $this->clockNow($day),
             'suggested' => $this->suggested($day)->value,
-            'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
+            // The round now (StageHostView)
+            'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->roundNow($this->clock->now())->id->toString()]),
             'program' => $this->program($day),
             'youtube' => $this->youtube($competitionId),
             'seats' => $this->seats($day, $broadcast?->onAir() ?? [], $playerId),

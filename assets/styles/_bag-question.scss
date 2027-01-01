@@ -1,0 +1,116 @@
+// "What did you solve?" under a puzzle that comes in bags, and the card after a saved bag (docs/features/bag-question.md)
+.bag-question {
+  margin: 1.25rem 0 0;
+
+  .notice {
+    margin: .25rem 0 .75rem;
+  }
+}
+
+.bag-question__hint {
+  margin: -.25rem 0 .25rem;
+}
+
+// The printed letters as big keys: five in a row on a phone, ten on a computer, fewer with large letters
+.bag-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(2.75rem, calc((100% - 2rem) / 5)), 1fr));
+  gap: .5rem;
+  margin: .25rem 0 .75rem;
+
+  @include media-breakpoint-up(sm) {
+    grid-template-columns: repeat(auto-fill, minmax(max(2.75rem, calc((100% - 4.5rem) / 10)), 1fr));
+  }
+
+  .puzzle-box-tile {
+    margin: 0;
+    cursor: pointer;
+  }
+
+  input:checked + .puzzle-box-tile {
+    box-shadow: $ring-chosen;
+  }
+
+  input:focus-visible + .puzzle-box-tile {
+    outline: 2px solid $field-ink;
+    outline-offset: 5px;
+  }
+}
+
+.platform-android .bag-tiles .puzzle-box-tile {
+  height: 3rem;
+}
+
+// The one way to add something new looks like it does in every list: a dashed card with the plus
+.bag-new {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-height: 2.75rem;
+  margin: 0 0 .75rem;
+  padding: .5rem .75rem;
+  border: 1px dashed rgba($primary-ink, .55);
+  border-radius: $border-radius;
+  color: $field-ink;
+  cursor: pointer;
+
+  > .bi {
+    color: $primary-ink;
+  }
+
+  b {
+    color: $primary-ink;
+    font-weight: 500;
+  }
+
+  input:checked + & {
+    border-style: solid;
+    border-color: $field-ink;
+  }
+
+  input:focus-visible + & {
+    outline: 2px solid $field-ink;
+    outline-offset: 2px;
+  }
+}
+
+.platform-android .bag-new {
+  min-height: 3rem;
+}
+
+.bag-chosen {
+  margin-bottom: .75rem;
+}
+
+.bag-new-fields__words {
+  margin: 0 0 .75rem;
+  color: $field-ink;
+}
+
+.bag-new-fields__short {
+  max-width: 10rem;
+}
+
+.bags-after {
+  @include white-card;
+  margin: 1rem 0;
+  padding: 1rem;
+}
+
+.bags-after__time {
+  margin: .625rem 0 0;
+  color: $ink;
+  font-weight: 500;
+}
+
+.bags-after__next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+
+  @include media-breakpoint-down(sm) {
+    width: 100%;
+  }
+}

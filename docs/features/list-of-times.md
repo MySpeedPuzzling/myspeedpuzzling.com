@@ -32,6 +32,15 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   `_event-rounds.scss`): place and result on top, the names whole under them, then the team and the line of rounds.
 - **Large letters on a tablet or a computer** take a list back to the look before, down to the phone's, before a name is cut: the widths
   above are asked in `rem` too (`times-wide`, `times-narrow` in `_times.scss`). An event's lists go by their width alone.
+  **In the apps `rem` stays and only the words grow**, so the widths say nothing there and "behind the fastest" was printed over the
+  time on an iPad: from 165 % a puzzle's times and Records have the phone's look at every width (the container is called `times-large`
+  then), at 130 % also a puzzle's times beside its own column (992 to 1099 px). At 115 and 130 % the columns stay and are as much
+  wider as the words (`--times-letters`): "12:34:56" and a gap of eleven hours fit. In Records applause and comments go under the
+  gaps at 130 % below 992 px.
+- **With large letters a long name takes a second line** instead of "…", on the leaderboards too. The pairs and teams of Records
+  (`times-list-together`) stand on two storeys in the apps from 115 % on a phone of 390 px: beside a picture and a time each of their
+  names would take two lines. One person's rows keep the picture beside the name, that is shorter. In a browser the lines grow with the
+  letters (`--times-line-name`, `--times-line-facts`: 22 and 20 px at normal ones), or the lower edge of a name is cut off.
 - On a phone it runs from edge to edge (`list-edge-room`); on a wider screen it is a white card. In our iPhone app the lines
   between the rows start at the face.
 - **Behind**: the crown = behind the fastest, the arrow up = behind the one above, on every list the same

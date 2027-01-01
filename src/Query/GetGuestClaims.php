@@ -288,7 +288,8 @@ WHERE guest.member_key = :guestKey AND guest.player_id IS NULL
     AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= CAST(:now AS TIMESTAMP))
     {$unverified}
     {$this->hiddenPlayers->sqlExcludeTeam('time.team')}
-ORDER BY solved_at DESC, time.id
+-- A solve date is a day: results of one day go by the moment they were logged
+ORDER BY CAST(COALESCE(time.finished_at, time.tracked_at) AS DATE) DESC, time.tracked_at DESC, time.id DESC
 LIMIT :limit
 SQL,
             [

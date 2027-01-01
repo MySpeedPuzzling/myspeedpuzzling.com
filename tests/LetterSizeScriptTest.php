@@ -41,8 +41,8 @@ final class LetterSizeScriptTest extends TestCase
                 200 => ['200', '2'],
                 230 => ['200', '2.3'],
             ],
-            // What a line height with a unit is multiplied by: on Android it grows with the words
-            'lines' => ['iphone' => '1.65', 'normal' => '', 'android' => '1'],
+            // What a line height with a unit is multiplied by: on the phones it grows with the words
+            'lines' => ['ipad' => '1.65', 'normal' => '', 'phones' => '1'],
             'changed' => ['165', '1.5'],
             'changedBack' => [null, ''],
             'pageGone' => ['200', '2'],

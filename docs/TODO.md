@@ -200,7 +200,7 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
   letters themselves: they should read `data-letters` / `--letters` of `<html>`
-- [ ] On the iPhone and the iPad a line height with a unit stays while its words grow (`--line-letters`). Done for the lists of times, the
+- [ ] On the iPad (not on the iPhone) a line height with a unit stays while its words grow (`--line-letters`). Done for the lists of times, the
   forecast and the month card on Home. Still to look at: the names under "Popular" on `/puzzle` (`.popular-event-name`, two lines of 19 px
   that cut what is over), the medal in the profile's standing (`.player-standing-value .lb-rank-podium`, 20 px), the sign on a picked photo
   (`.result-photos-edit`), the heads of the fields on a result's page (`.rp-field__head`), the day in the history (`.history-day`) and the

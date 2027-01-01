@@ -6,8 +6,8 @@
 
     The root element gets data-letters - the step that holds the size, 115, 130, 165 or 200, nothing at normal letters - and
     --letters, the exact size (1.24). The styles ask with the mixin large-letters (_mixins.scss), which knows the same four steps.
-    --line-letters is what a line height with a unit (px, rem, var(), calc()) has to be multiplied by: Android enlarges it with the
-    words (1), the iPhone and the iPad leave it as it is (1.24) - they enlarge only one without a unit, in % or in em.
+    --line-letters is what a line height with a unit (px, rem, var(), calc()) has to be multiplied by: Android and the iPhone
+    enlarge it with the words (1), the iPad leaves it as it is (1.24) - it enlarges only one without a unit, in % or in em.
 
     First in the <body>, before anything is drawn: nothing moves while the page loads. The iPhone's size is set on the <body>, so
     the probe stands inside it. A size changed while the page is open is heard by the observer. Turbo runs this again for each

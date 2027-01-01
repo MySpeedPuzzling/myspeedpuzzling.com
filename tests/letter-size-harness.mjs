@@ -1,6 +1,6 @@
 // Runs the script of templates/_letter_size.html.twig in jsdom for tests/LetterSizeScriptTest.php: what <html> says for a size of the
 // letters, after a change while the page is open, on the next page of Turbo and for a page that went. jsdom lays nothing out, the
-// heights of the two probes are given here: a line height in px grows with the letters on Android only. And whether the apps' menu marks its lines (native_menu_controller.js). Prints the observed
+// heights of the two probes are given here: a line height in px grows with the letters on Android and the iPhone, not on the iPad. And whether the apps' menu marks its lines (native_menu_controller.js). Prints the observed
 // facts as JSON.
 //
 // By hand: node tests/letter-size-harness.mjs
@@ -41,9 +41,9 @@ const open = (height) => {
 };
 const facts = { sizes: Object.fromEntries([85, 100, 104, 112, 115, 124, 130, 135, 150, 165, 180, 200, 230].map((height) => [height, open(height)])) };
 
-facts.lines = { iphone: (open(165), line()), normal: (open(100), line()) };
+facts.lines = { ipad: (open(165), line()), normal: (open(100), line()) };
 linesGrow = true;
-facts.lines.android = (open(165), line());
+facts.lines.phones = (open(165), line());
 linesGrow = false;
 
 open(100);

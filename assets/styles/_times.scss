@@ -74,7 +74,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 // The lists of an event stay as they are (docs/TODO.md)
 .times-list:not(.times-list-event) {
     // The height of a line in a browser with large letters: 22 and 20 px at a normal root, which is 16, 17 and 18 px
-    // On the iPhone and the iPad a line height with a unit stays while its words grow: `--line-letters` (_letter_size.html.twig)
+    // On the iPad a line height with a unit stays while its words grow: `--line-letters` (_letter_size.html.twig)
     --times-line-name: calc(#{max($times-name, 1.375rem)} * var(--line-letters, 1));
     --times-line-facts: calc(#{max($times-facts, 1.25rem)} * var(--line-letters, 1));
     // In the apps rem stays, so the columns are told how large the words are
@@ -116,7 +116,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     }
 }
 
-// A medal as large as its number, which stands in the middle without a line height: the apps do not agree about one
+// A medal as large as its number, which stands in the middle without a line height: the iPad leaves one as it is, the phones do not
 @mixin times-medal-grows {
     display: grid;
     width: calc(1.375rem * var(--letters, 1));

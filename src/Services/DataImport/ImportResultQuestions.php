@@ -318,7 +318,10 @@ readonly final class ImportResultQuestions
 
         $onProfile = $this->neverTwice->resultsOnProfile($player, $puzzle);
         $free = $this->neverTwice->freeResultsOnProfile($player, $puzzle, $onProfile);
-        $equal = ImportNeverTwice::equal($free, $day, $seconds, $type, $hintedSolvingTimeId, $precision);
+        // "One result for one row" is a rule among rows. Typed by hand there is none: the same day, time and kind is the same
+        // solve, also when a row of a file made that result or was settled with it
+        $candidates = $row === null ? ImportNeverTwice::without($onProfile, $solvesOfTheirOwn) : $free;
+        $equal = ImportNeverTwice::equal($candidates, $day, $seconds, $type, $hintedSolvingTimeId, $precision);
 
         if ($equal !== null) {
             return [...$none, 'already' => ['id' => $equal, 'how' => 'profile']];

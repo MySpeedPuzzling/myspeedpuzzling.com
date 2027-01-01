@@ -39,6 +39,8 @@ final class DeleteUnlistedSolveController extends AbstractController
     public function __invoke(Request $request, string $unlistedPuzzleId, string $resultId): Response
     {
         $playerId = $this->page->ownerPlayerId();
+        // "Not found" comes before the token: whoever it is not for learns nothing else
+        $this->page->solveForm($unlistedPuzzleId, $resultId);
 
         if ($this->isCsrfTokenValid(UnlistedPuzzlePage::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
             throw $this->createAccessDeniedException();

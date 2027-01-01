@@ -236,7 +236,8 @@ relaxed without one**. So a puzzle and its solve can be private or public, each 
   changed on its own page. Anything else is a 404, like somebody else's.
 - **Matched**, it goes the way of every unlisted result (`UnlistedPairer`, below) without a row: the same questions through the same
   code. Two solves of this puzzle on one day with different times are not asked about each other - the player typed both; a similar
-  result that is on the profile is still asked about. The result's `created_via` is `spreadsheet_import`, as for the others: its hour is
+  result that is on the profile is still asked about. **The same solve on the profile is that result**, whoever made it, a file's row
+  too: it is joined, and an Undo only lets go of it. The result's `created_via` is `spreadsheet_import`, as for the others: its hour is
   not known, and it is no news for the feed. "My data" says "Typed in": no row of a file made it (`GetMyDataResults::SOURCE`).
 - **Without a date it stays unlisted**, says so, and can get its date there; "Try to add the rest again" takes it then.
 - An import's Undo leaves the puzzle when a typed solve is on it; "Remove" takes all of it. A file that says the same solve later is "already yours".

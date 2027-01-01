@@ -135,8 +135,10 @@ final class ImportResultQuestionsParityTest extends KernelTestCase
         self::assertSame(count(array_filter($rows, static fn (array $row): bool => ($row[2]['separate'] ?? false) === true)), $this->savedAnyway($pairer));
 
         // --- The same solves typed by hand on a puzzle kept by hand, matched afterwards ---
-        if (array_key_exists((string) $this->dataName(), self::NOT_SAID_BY_HAND)) {
-            return;
+        foreach (self::provideCases() as $name => $case) {
+            if ($case === [$rows, $typedBefore, $expected] && array_key_exists($name, self::NOT_SAID_BY_HAND)) {
+                return;
+            }
         }
 
         $puzzleOfHand = $this->seedCataloguePuzzle('Zq Parity Typed By Hand', 1000, $this->pairingEntityManager()->find(Manufacturer::class, $brand->id->toString()));

@@ -3611,6 +3611,62 @@ const scenarios = {
         assert.equal(person.camera.dimensions, SPOTLIGHT_LAYER, 'opened anew');
     },
 
+    async 'a host\'s picture on a second screen stands still: small first, then subscribed to again, large after it moved - the tile stays as it is'() {
+        const hosted = async (tells) => {
+            const { video, rooms, timers, containers } = runtime();
+            let drawn = () => {};
+            let stopped = 0;
+            const create = video.createElement;
+            video.createElement = (tag) => (tag === 'video' && tells
+                ? Object.assign(create(tag), { requestVideoFrameCallback: (fn) => { drawn = fn; return 1; }, cancelVideoFrameCallback: () => { stopped++; } })
+                : create(tag));
+            video.apply({ ...HALL_CAMERA, hall: 'screen', camera: null, publish: false, hostVideo: true });
+            await settle();
+            const host = moderator({ camera: remotePublication('cam-host') });
+            let again = 0;
+            host.camera.resubscribe = async () => { again++; };
+            const sync = async () => { rooms.sessions[0].setList([host]); await settle(); };
+            await sync();
+
+            return {
+                video, host, containers, sync, again: () => again, stopped: () => stopped,
+                seconds: async (count, each) => {
+                    for (let second = 0; second < count; second++) {
+                        Array.from({ length: each }).forEach(() => drawn());
+                        await timers.advance(PICTURE_CHECK_MS);
+                        await settle();
+                    }
+                },
+            };
+        };
+        const page = await hosted(true);
+        const [tile] = page.containers.host.children;
+        await page.seconds(10, 20);
+        assert.deepEqual([page.host.camera.dimensions, page.again()], [null, 0], 'moving: no size is said, as before');
+        await page.seconds(4, 0);
+        assert.deepEqual([page.host.camera.dimensions, page.again()], [STRIP_LAYER, 0]);
+        await page.sync();
+        assert.equal(page.host.camera.dimensions, STRIP_LAYER, 'the next change of the room leaves it small');
+        await page.seconds(5, 0);
+        assert.equal(page.again(), 1);
+        await page.seconds(60, 0);
+        assert.deepEqual([page.containers.host.children, tile.classList.contains('is-without-picture')], [[tile], false]);
+        await page.seconds(LARGE_AFTER_MS / 1000 + 3, 20);
+        assert.equal(page.host.camera.dimensions, SPOTLIGHT_LAYER);
+
+        // The host goes: nothing is counted any more
+        const { again } = page;
+        const before = again();
+        page.host.camera = null;
+        await page.sync();
+        await page.seconds(30, 0);
+        assert.deepEqual([page.containers.host.children.length, page.stopped(), again()], [0, 1, before]);
+
+        const silent = await hosted(false);
+        await silent.seconds(60, 0);
+        assert.deepEqual([silent.host.camera.dimensions, silent.again()], [null, 0], 'a browser that does not tell its pictures: nothing is claimed');
+    },
+
     async 'the large tile: small brings nothing - subscribed to again, three times a minute at most, then the name alone until it moves'() {
         const { video, tile, again, seconds } = await largeTile();
         await seconds(10, 20);

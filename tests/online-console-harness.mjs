@@ -33,6 +33,7 @@ import {
     AGAIN_BRINGS_MS,
     LARGE_AFTER_AT_MOST_MS,
     LARGE_AFTER_MS,
+    LARGE_AFTER_LOSS_MS,
     LARGE_LASTS_MS,
     LOOK_EVERY_MS,
     LOSING,
@@ -212,6 +213,26 @@ const scenarios = {
         }
 
         assert.equal(Math.round((view.ms() - from) / 1000), 11);
+    },
+
+    async 'a picture that starts small: large once it moved for ten seconds, the first picture has its time before it is asked for again'() {
+        const picture = new StandingPicture([], { startsSmall: true });
+        const view = watched(picture);
+        assert.equal(picture.size, 'small');
+        view.run(LARGE_AFTER_MS, 20);
+        assert.deepEqual(view.asked, [], 'ten seconds from the first picture on');
+        view.run(1_000, 20);
+        assert.deepEqual([view.asked.map(([ask]) => ask), picture.size], [['large'], 'large']);
+        // The line does not carry it: small, and later than the first time
+        view.run(2_000, 20, { isLosing: true });
+        view.run(LARGE_AFTER_LOSS_MS - 2_000, 20);
+        assert.deepEqual([view.asked.map(([ask]) => ask), picture.size], [['large', 'small'], 'small']);
+
+        const slow = watched(new StandingPicture([], { startsSmall: true }));
+        slow.run(STANDS_AFTER_MS + SMALL_BRINGS_MS - LOOK_EVERY_MS, 0);
+        assert.deepEqual(slow.asked, [], 'as long as a large one that never came');
+        slow.run(2 * LOOK_EVERY_MS, 0);
+        assert.deepEqual(slow.asked.map(([ask]) => ask), ['again']);
     },
 
     async 'the opened picture loses packets: small although it moves, large again after a clean minute, then later and later'() {

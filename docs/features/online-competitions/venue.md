@@ -152,7 +152,7 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   drawn for 2 s (another window covers it), nobody looked for 2 s (the page slept), room gone = not standing.
   **What counts as a new picture** is `requestVideoFrameCallback` alone: in WebKit `totalVideoFrames` stops while the video
   is scrolled out of sight, and the clock of a live stream goes on under a picture that stands (both measured). A browser
-  without it is told nothing, as before. Not yet: the Stage, a host's picture on the participants' pages, the broadcast
+  without it is told nothing, as before. Not yet: the Stage, the broadcast
   and watch pages. The lounge's tiles have their own `watchPictures()`, which takes
   either count as a sign of life: WebKit's own one made it subscribe again for tiles scrolled out of sight.
   **The lounge's large tile** keeps the spotlight's order (small, then again, large after it moved), looked at once a second
@@ -160,6 +160,9 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
   picture that comes again by itself shows at once, a broken subscription comes back only by a tap (small, then large) or
   a reload. The size always goes through `receivePicture()`, so the voices come first and the Stage's pictures are left
   alone. Only scenarios, not run on the service.
+  **A host's picture on a second screen** has the same order, without a word and without the name instead of it
+  (`watchHostPicture()`); only in a browser that tells its new pictures. A picture may also start small
+  (`startsSmall`: large after 10 good seconds), for the one big picture of the call while puzzling. Only scenarios.
 - **Subscribing again**: `unsubscribe` keeps the subscription 10-15 s, so off and on gives the same (broken) one back.
   `publication.resubscribe()` closes it first: a new picture after 1.7 s. `setSubscribed(false, { atOnce: true })` closes it too
   (the measuring page, and the pictures let go below; repaired after the measured runs, where it did nothing:

@@ -1110,10 +1110,13 @@ export class ParticipantVideo {
                 this.ensureTile(hall, key, moderator, moderator.camera, session, this.stageContainer);
             } else if (moderator.camera) {
                 if (this.plan.hostVideo) {
-                    this.receivePicture(hall, moderator.identity, moderator.camera, null);
                     const key = `${moderator.identity}:camera`;
+                    const tile = hall.tiles.get(key);
+                    const isMadeSmall = tile?.publication === moderator.camera && tile.picture?.standing?.size === 'small';
+                    this.receivePicture(hall, moderator.identity, moderator.camera, isMadeSmall ? STRIP_LAYER : null);
                     wanted.add(key);
                     this.ensureTile(hall, key, moderator, moderator.camera, session, this.containers.host);
+                    this.watchHostPicture(hall.tiles.get(key), moderator.identity);
                 } else if (!loungeWanted.has(moderator.identity)) {
                     unsubscribe(moderator.camera);
                 }
@@ -1216,6 +1219,7 @@ export class ParticipantVideo {
         }
 
         this.watchLine(hall);
+        this.watchPictures(hall);
         this.followVoices(voices, guests, talkers);
         this.syncVolume(hall, true);
     }
@@ -1552,15 +1556,21 @@ export class ParticipantVideo {
             // Attached again with the next change
         }
 
-        const attached = {
-            identity: tile.identity,
-            element: tile.element,
+        const attached = { ...this.countedPicture(tile.identity, tile.element, publication), detach };
+        this.watchLargeTile(attached, tile);
+        hall.loungeTiles.set(tile.key, attached);
+    }
+
+    /** A camera in its element, as watchPictures() looks at it */
+    countedPicture(identity, element, publication) {
+        return {
+            identity,
+            element,
             publication,
-            detach,
             // watchPictures(): the frames counted last, since when nothing moved, since when it moves, how often it was
             // subscribed to again, whether the page shows the name instead
-            frames: framesOf(tile.element),
-            drawn: pictureCounter(tile.element),
+            frames: framesOf(element),
+            drawn: pictureCounter(element),
             drawnBefore: 0,
             stillSinceMs: this.now(),
             movingSinceMs: null,
@@ -1569,10 +1579,19 @@ export class ParticipantVideo {
             // watchLargeTile(): the pictures counted for it, by either count
             standing: null,
             shown: 0,
-            counted: countedFrames(tile.element),
+            counted: countedFrames(element),
         };
-        this.watchLargeTile(attached, tile);
-        hall.loungeTiles.set(tile.key, attached);
+    }
+
+    /**
+     * A host's picture on a second screen: one that stands still is asked for again as the lounge's large tile is
+     * (checkLargePicture()), silently - the tile stays as it is
+     */
+    watchHostPicture(tile, identity) {
+        if (tile !== undefined && tile.picture === undefined) {
+            tile.picture = this.countedPicture(identity, tile.video, tile.publication);
+            this.watchLargeTile(tile.picture, { identity, high: true });
+        }
     }
 
     /**
@@ -1583,7 +1602,10 @@ export class ParticipantVideo {
      * reconnecting, the camera paused by its person.
      */
     watchPictures(hall) {
-        if (hall.pictureTimer !== null || hall.loungeTiles.size === 0) {
+        // Of the hosts only where the browser tells every new picture: without that nothing says that it stands still
+        const hosts = () => [...hall.tiles.values()].map((tile) => tile.picture).filter((picture) => (picture?.standing ?? null) !== null);
+
+        if (hall.pictureTimer !== null || (hall.loungeTiles.size === 0 && hosts().length === 0)) {
             return;
         }
 
@@ -1601,7 +1623,9 @@ export class ParticipantVideo {
                 told = this.checkPicture(hall, tile, watching) || told;
             }
 
-            if ([...hall.loungeTiles.values()].some((tile) => tile.standing !== null)) {
+            hosts().forEach((picture) => this.checkPicture(hall, picture, watching));
+
+            if (hosts().length > 0 || [...hall.loungeTiles.values()].some((tile) => tile.standing !== null)) {
                 this.nextDraw(() => {
                     this.drawnAtMs = this.now();
                 });
@@ -2653,7 +2677,7 @@ export class ParticipantVideo {
             // Shown empty - the next change attaches it again
         }
 
-        room.tiles.set(key, { element, name, publication, detach });
+        room.tiles.set(key, { element, video, name, publication, detach });
     }
 
     ensureAudio(room, key, publication, session) {
@@ -2695,6 +2719,8 @@ export class ParticipantVideo {
     }
 
     removeTile(tile) {
+        tile.picture?.drawn?.stop();
+
         try {
             tile.detach?.();
         } catch (e) {

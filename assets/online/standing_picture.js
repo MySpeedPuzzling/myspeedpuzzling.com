@@ -56,13 +56,17 @@ export class StandingPicture {
     #largeSinceMs = null;
     #largeAfterMs = LARGE_AFTER_MS;
     #subscribedAtMs;
+    #awaitsFirst;
 
     /**
      * @param {number[]} [subscribedAtMs]  when the page subscribed again: one list for every picture it opens, so that opening
      *                                     and closing does not get around the limit
+     * @param {{startsSmall?: boolean}} [options]  the page asked for the small size first: large once it moved for
+     *                                     LARGE_AFTER_MS, so a line too thin for it is known by what the small one did
      */
-    constructor(subscribedAtMs = []) {
-        this.size = 'large';
+    constructor(subscribedAtMs = [], { startsSmall = false } = {}) {
+        this.size = startsSmall ? 'small' : 'large';
+        this.#awaitsFirst = startsSmall;
         this.#subscribedAtMs = subscribedAtMs;
     }
 
@@ -113,6 +117,7 @@ export class StandingPicture {
 
         if (added > 0) {
             this.#lastPictureMs = nowMs;
+            this.#awaitsFirst = false;
         }
 
         return this.#standsSinceMs === null
@@ -165,6 +170,11 @@ export class StandingPicture {
             this.#waitMs = SMALL_BRINGS_MS;
 
             return 'small';
+        }
+
+        // The very first picture gets the time a large one gets before it is asked for again
+        if (this.#awaitsFirst && nowMs - this.#standsSinceMs < STANDS_AFTER_MS + SMALL_BRINGS_MS) {
+            return null;
         }
 
         if (this.#askedAtMs !== null && nowMs - this.#askedAtMs < this.#waitMs) {

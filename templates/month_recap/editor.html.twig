@@ -55,7 +55,7 @@
     data-month-recap-shared-url-value="{{ path('answer_month_recap_card', {month: month, answer: 'shared'}) }}"
     data-month-recap-token-value="{{ csrf_token('month_recap') }}"
     data-testid="month-recap-editor">
-    {{ include('result_picture/_room_for_the_bar.html.twig', with_context = false) }}
+    {{ include('result_picture/_room_for_the_bar.html.twig', {grows: true}, with_context = false) }}
     <header class="rpe-head">
         {% if is_web() %}<a class="rpe-icon web-back" href="{{ back_url }}" aria-label="{{ 'month_recap.back'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></a>{% endif %}
         <h1 class="rpe-head__title{{ is_native_app() ? ' visually-hidden' }}">{{ facts.title }}</h1>

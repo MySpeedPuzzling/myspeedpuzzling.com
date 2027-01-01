@@ -57,6 +57,12 @@ $rpe-tick-edge: $text-soft !default; // on its white disc, so dark in every look
     padding-bottom: 3rem;
 }
 
+// The iPhone app while it opens (result_picture/_room_for_the_bar.html.twig): what the page has grown by is the strip at the bottom
+// (34px). More than 3rem is something else
+.rpe.is-growing {
+    padding-bottom: clamp(0px, 100dvh - var(--height-at-first), 3rem);
+}
+
 // The shell's own close is in its bar
 .rpe--app .rpe-formats {
     grid-column: 2;

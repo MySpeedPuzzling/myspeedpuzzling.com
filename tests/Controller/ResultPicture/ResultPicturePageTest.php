@@ -72,7 +72,7 @@ final class ResultPicturePageTest extends WebTestCase
 
         $rows = [
             'Mozilla/5.0' => [['save', 'label'], 0],
-            NativeChromeTest::ios('share', 'image-actions', 'picture-share') => [['save'], 0],
+            NativeChromeTest::ios('share', 'image-actions', 'picture-share') => [['save'], 1],
             NativeChromeTest::android('share', 'image-actions', 'picture-share') => [['save'], 1],
             NativeChromeTest::android('share') => [[], 1],
         ];
@@ -81,7 +81,7 @@ final class ResultPicturePageTest extends WebTestCase
             $editor = $browser->request('GET', '/en/result/' . self::JOHNS_BEST . '/picture', server: ['HTTP_USER_AGENT' => $agent]);
             self::assertResponseIsSuccessful();
             self::assertSame($small, $editor->filter('.rpe-actions.is-untold > .rpe-actions__small[data-result-picture-target]:not([hidden])')->each(static fn (Crawler $button): null|string => $button->attr('data-result-picture-target')), $agent);
-            self::assertCount($room, $editor->filter('.rpe > script:first-child'), 'the room over an Android phone\'s own bar, before the first paint: ' . $agent);
+            self::assertCount($room, $editor->filter('.rpe > script:first-child'), 'the room over the phone\'s own bar, before the first paint: ' . $agent);
         }
     }
 

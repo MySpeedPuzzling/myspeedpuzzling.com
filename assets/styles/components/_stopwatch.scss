@@ -857,8 +857,9 @@ $stopwatch-big-button: 1.125rem; // above and below its words
             }
         }
 
+        // 45rem at the largest letters: "Fertig! Zeit hinzufügen" keeps its room at the sides
         .stopwatch-paused-actions {
-            max-width: 30rem;
+            max-width: calc(15rem + 15rem * var(--letters, 1));
         }
     }
 }

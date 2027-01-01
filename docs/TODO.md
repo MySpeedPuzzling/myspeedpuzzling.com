@@ -105,6 +105,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Hardening: the web containers run as root with Docker's default capabilities - a user of their own, `cap_drop`
 - [ ] Hardening: npm, git and other build tools are in the production image (most findings with a fix are in npm's packages)
 - [ ] Hardening: a Content Security Policy (none on the home page)
+- [ ] `sentry-cli` in the image (pinned 4.8.0) prints a warning about its v3 syntax at every call, so in every cron run wrapped in
+  `sentry-cli monitors run`: take over the v4 syntax in the crontabs (https://cli.sentry.dev/migrating-from-v3/ is what it points to)
 
 ## Online rounds without the box picture (`docs/features/online-competitions/venue-parts.md` §7 "A round without the box picture", 2026-12-29)
 
@@ -287,6 +289,8 @@ that would otherwise be forgotten. Newest section on top.
 ## The website's bar on a phone (`docs/design-system/phone-bar.md`, 2026-12-28)
 - [ ] `PHONE_BAR_WEB` to `everybody`, a few weeks later the switch and the old header below 576 px go
 - [ ] After 28 February 2027: also on the pages of online events, the Results desk and the participants sheet
+- [ ] The website's page enlarged to 250 % and more in the browser: the bar keeps its full height, half of it empty. Its height, the page's room
+  above it (`--page-bar`, `--page-end`, `_critical.html.twig`) and the marks would have to shrink together, every place still 44 px high on the glass
 
 ## Me after iOS ended the pages (`docs/features/mobile-apps/native-chrome.md` "Me always opens the menu", 2026-12-28)
 

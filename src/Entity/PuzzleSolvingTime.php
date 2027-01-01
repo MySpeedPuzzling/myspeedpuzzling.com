@@ -946,6 +946,27 @@ class PuzzleSolvingTime implements EntityWithEvents
     }
 
     /**
+     * The player's file said "solved without the box" and the import lost it (MarkImportedResultUnboxed). The prediction
+     * goes by modify()'s rule; nobody of a pair/team is told - nobody edited the result.
+     */
+    public function solvedWithoutBoxAsTheFileSaid(): void
+    {
+        if ($this->unboxed) {
+            return;
+        }
+
+        $this->unboxed = true;
+
+        if ($this->predictionReadSolveConditions()) {
+            $this->forgetPrediction();
+        }
+
+        $this->recordThat(
+            new PuzzleSolvingTimeModified($this->id, $this->puzzle->id),
+        );
+    }
+
+    /**
      * A moderator marked the time (docs/features/suspicious-time-review.md): from now on it is neither counted nor
      * timed anywhere (docs/features/suspicious-times.md). Statistics, insights and duplicate detection follow the
      * PuzzleSolvingTimeModified event like after any edit - none of its consumers notifies anybody.

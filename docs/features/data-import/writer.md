@@ -39,7 +39,9 @@ The writer goes the add handler's steps in the handler's order, with the same bu
 `ImportedResult::$withoutBox`): with a time and without one, solo, pair or team - the relax form takes the tick as well.
 Until 2027-01-01 the writer stored it as off for every result, although the column was offered and read: this page said
 "no column for it (yet)", and the parity test saved every pair of results without the tick, where a lost mark looks like
-none. So the test now names the value it expects. A row whose result the player has already changes nothing of that result. An unlisted
+none. So the test now names the value it expects. Results saved before are repaired by id:
+`myspeedpuzzling:mark-imported-results-unboxed <id>…` (only looks without `--save`; `MarkImportedResultUnboxed` leaves out
+what was changed since, by the facts an Undo compares, and tells nobody). A row whose result the player has already changes nothing of that result. An unlisted
 result has no column for it: the pairing reads it from the row (`UnlistedPairer::convertResult()`).
 
 Everything that can refuse a row is checked **before** anything is created: a refused row leaves nothing in the

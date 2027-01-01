@@ -1,0 +1,85 @@
+{#
+    Under somebody's own clock: the others, who began with them. One row while they puzzle, the list with the times once they are done.
+    party (StopwatchParty), timezone (null|string), saved (bool: their own part is over, the page has no clock any more)
+#}
+{%- import _self as swp -%}
+{%- macro names(members) -%}
+    {%- set words = members|map(member => member.name ?? 'stopwatch_people.party.somebody'|trans) -%}
+    {{- words|names_in_words -}}
+{%- endmacro -%}
+{%- set others = party.others -%}
+{%- set done = party.othersAt('done') -%}
+{%- set puzzling = party.othersAt('puzzling') -%}
+<div data-stopwatch-party-target="list" data-mark="{{ party.mark }}" data-begins-in="{{ party.beginsInMilliseconds }}">
+    {%- if saved|default(false) -%}
+        <div class="swp-party-head" data-testid="stopwatch-party-head">
+            {%- if party.isEverybodyDone and others is not empty -%}
+                <h2 class="part-title">{{ 'stopwatch_people.party.everybody_done'|trans }}</h2>
+                <p>{{ 'stopwatch_people.party.well_puzzled'|trans }}</p>
+            {%- else -%}
+                <h2 class="part-title">{{ 'stopwatch_people.party.you_are_done'|trans }}</h2>
+                <p>
+                    {%- if puzzling is empty -%}
+                        {{ 'stopwatch_people.party.started_together_on'|trans({'%date%': party.startedAt|format_date('medium', timezone: timezone)}) }}
+                    {%- else -%}
+                        {{ puzzling|length < 3
+                            ? 'stopwatch_people.party.still_puzzling'|trans({'%names%': swp.names(puzzling), '%count%': puzzling|length})
+                            : 'stopwatch_people.party.count_puzzling'|trans({'%count%': puzzling|length}) }}
+                    {%- endif -%}
+                </p>
+            {%- endif -%}
+        </div>
+    {%- endif -%}
+    {%- if party.amIDone and others is not empty -%}
+        <div class="card swp-party-card"><div class="card-body">{{ include('stopwatch_people/_party_list.html.twig', {party: party}, with_context = false) }}</div></div>
+        {%- if party.isMine and party.takesPeople -%}
+            {{ include('stopwatch_people/_party_ways.html.twig', {party: party}, with_context = false) }}
+        {%- endif -%}
+    {%- elseif others is empty and not party.hasStarted -%}
+        <div class="swp-with" data-testid="stopwatch-party-row">
+            <span class="swp-with__faces" aria-hidden="true">{{ own_icon('pair', 'line', 'bi swp-party-nobody') }}</span>
+            <span class="swp-with__words">
+                <span class="swp-with__names">{{ 'stopwatch_people.party.nobody_yet'|trans }}</span>
+                <span class="swp-with__when">{{ 'stopwatch_people.party.nobody_yet_line'|trans }}</span>
+            </span>
+        </div>
+    {%- elseif others is not empty or party.isMine -%}
+        {%- if not party.hasStarted -%}
+            {%- set title = 'stopwatch_people.party.in_with_you'|trans({'%count%': others|length}) -%}
+            {%- set line = swp.names(others) -%}
+        {%- elseif party.beginsInMilliseconds > 0 -%}
+            {%- set title = 'stopwatch_people.party.starts_together'|trans -%}
+            {%- set line = swp.names(others) -%}
+        {%- elseif others is empty -%}
+            {%- set title = 'stopwatch_people.party.alone'|trans -%}
+            {%- set line = 'stopwatch_people.party.started_together'|trans({'%time%': party.startedAt|format_time('short', timezone: timezone)}) -%}
+        {%- elseif done is empty -%}
+            {%- set title = puzzling is empty ? 'stopwatch_people.party.you_still'|trans : 'stopwatch_people.party.all_puzzling'|trans -%}
+            {%- set line = 'stopwatch_people.party.started_together'|trans({'%time%': party.startedAt|format_time('short', timezone: timezone)}) -%}
+        {%- else -%}
+            {%- set title = done|length < 3
+                ? 'stopwatch_people.party.is_done'|trans({'%names%': swp.names(done), '%count%': done|length})
+                : 'stopwatch_people.party.count_done'|trans({'%done%': done|length, '%count%': party.members|length}) -%}
+            {%- set line = puzzling is empty
+                ? 'stopwatch_people.party.you_still'|trans
+                : (puzzling|length < 3
+                    ? 'stopwatch_people.party.still_puzzling'|trans({'%names%': swp.names(puzzling), '%count%': puzzling|length})
+                    : 'stopwatch_people.party.count_puzzling'|trans({'%count%': puzzling|length})) -%}
+        {%- endif -%}
+        <a class="swp-with" href="{{ path(party.hasStarted ? 'stopwatch_party' : 'stopwatch_people', {stopwatchId: party.stopwatchId}) }}" rel="nofollow" data-turbo-frame="modal-frame" data-turbo-prefetch="false" data-testid="stopwatch-party-row">
+            <span class="swp-with__faces" aria-hidden="true">
+                {%- for member in others|slice(0, 3) -%}
+                    <span class="swp-party-face">
+                        {{- include('stopwatch_people/_face.html.twig', {person: {isGuest: member.isGuest, label: member.name ?? '', playerId: member.playerId, avatar: member.avatar, countryCode: member.countryCode, isHidden: member.isHidden}, size: 32}, with_context = false) -}}
+                        {%- if member.pace.value == 'done' %}<i class="bi bi-check-lg swp-party-tick"></i>{% endif -%}
+                    </span>
+                {%- endfor -%}
+            </span>
+            <span class="swp-with__words">
+                <span class="swp-with__names">{{ title }}</span>
+                <span class="swp-with__when">{{ line }}</span>
+            </span>
+            <i class="bi bi-chevron-right swp-with__go" aria-hidden="true"></i>
+        </a>
+    {%- endif -%}
+</div>

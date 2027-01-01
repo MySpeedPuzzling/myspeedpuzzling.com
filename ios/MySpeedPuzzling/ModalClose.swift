@@ -42,6 +42,11 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         load: { [weak self] in self?.loadLostPage() }
     )
 
+    /// The page has something that is not saved (LeaveGuardComponent): the ✕ and pulling the sheet down ask it first
+    private var asksBeforeClose: (() -> Void)?
+    /// The sheet could be pulled down before its page held it
+    private var couldBePulledDown = false
+
     /// How Hotwire held this screen when it appeared last, for the lost-page report
     private var holdAtAppear: RevealedPage.Hold?
 
@@ -66,7 +71,8 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         guard isSheetRoot else { return }
 
         let close = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
-            self?.dismiss(animated: true)
+            guard let self else { return }
+            if let asksBeforeClose { asksBeforeClose() } else { dismiss(animated: true) }
         })
         // The system close item carries its own localized "Close" for VoiceOver
         navigationItem.rightBarButtonItem = close
@@ -106,7 +112,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         // A grabber says "swipe me down" - only on a sheet that can be swiped away (path property
         // `modal_dismiss_gesture_enabled`); the detents (`modal_style`) are Hotwire's
         if isSheetRoot, let sheet = navigationController?.sheetPresentationController {
-            sheet.prefersGrabberVisible = !isModalInPresentation
+            sheet.prefersGrabberVisible = !isModalInPresentation || couldBePulledDown
         }
     }
 
@@ -132,6 +138,21 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         sheetClosing = announcedSheet && (navigationController?.isBeingDismissed == true || isBeingDismissed)
         // Still the top of its stack: the tab goes, not the page
         if navigationController?.topViewController === self, MeTab.holds(self) { askForUnsavedWork() }
+    }
+
+    /// While held, a sheet pulled down springs back and the page is asked; nil: the ✕ and the pull close at once, as before
+    func holdClose(_ ask: (() -> Void)?) {
+        let held = asksBeforeClose != nil
+        asksBeforeClose = ask
+        guard held != (ask != nil) else { return }
+        if ask == nil {
+            isModalInPresentation = !couldBePulledDown
+            couldBePulledDown = false
+        } else {
+            couldBePulledDown = !isModalInPresentation
+            isModalInPresentation = true
+            navigationController?.presentationController?.delegate = self
+        }
     }
 
     /// A page whose process ended answers with an error: a no
@@ -387,5 +408,14 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
     private var isSheetRoot: Bool {
         (presentingViewController != nil || navigationController?.presentingViewController != nil)
             && (navigationController?.viewControllers.first === self || navigationController == nil)
+    }
+}
+
+/// A sheet pulled down while its page is held (LeaveGuardComponent)
+extension MspWebViewController: UIAdaptivePresentationControllerDelegate {
+    func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
+        // Not a full-screen page that never closes by a pull, nor one with another screen above it
+        guard couldBePulledDown, navigationController?.topViewController === self else { return }
+        asksBeforeClose?()
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use DateTimeInterface;
+
 /**
  * What the people of a stopwatch have to do with its clock
  */
@@ -15,4 +17,36 @@ enum StopwatchKind: string
     case Each = 'each';
     // One clock on several phones. Nothing writes it yet: here already, so that the release before the one that does can read it
     case Together = 'together';
+
+    public const int HOURS_TO_JOIN = 12;
+
+    /**
+     * Do the people of the list share one result? The one question before anything that is true of a pair or team only: who the
+     * save form opens with, and that no solo time is shown to beat. Where everybody has a time of their own the list is no group
+     */
+    public function isOneResult(): bool
+    {
+        return $this !== self::Each;
+    }
+
+    /**
+     * Time for every phone to hear of the start: "Get ready", then 3, 2, 1
+     */
+    public function countdownSeconds(): int
+    {
+        return $this === self::Each ? 4 : 0;
+    }
+
+    /**
+     * Also after the owner saved their time: that ends only their own clock. GetStopwatchToJoin asks the same in SQL
+     */
+    public function canBeJoined(StopwatchStatus $status, null|DateTimeInterface $startedAt, DateTimeInterface $now): bool
+    {
+        if ($this !== self::Each) {
+            return false;
+        }
+
+        return $status === StopwatchStatus::NotStarted
+            || ($startedAt !== null && $now->getTimestamp() - $startedAt->getTimestamp() < self::HOURS_TO_JOIN * 3600);
+    }
 }

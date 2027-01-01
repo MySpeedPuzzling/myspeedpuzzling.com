@@ -1,0 +1,42 @@
+{#-
+    The rows of a player's results: the page's own and the next ones "Show more" brings (player_results_rows).
+
+    list: PlayerSolvedPuzzles - its rows and all that stands in them
+-#}
+{#- Each row's compact applause + comments control, of the result the row shows and opens (phase-3-reactions-share.md
+    "Everywhere", Jan 2026-12-11: "on player profile neither solved puzzle i still cant see it there"): one statement
+    each for every row shown, never one per row; none while hidden from the viewer. A guest's sign-in returns to the
+    results, never to the component's endpoint -#}
+{%- set solved_social = result_social_for(list.shownTimeIds) -%}
+{%- set solved_social_return = path('player_results', {playerId: list.playerId}) %}
+{#- A visitor's own best times on these puzzles: one statement for every row shown -#}
+{%- set my_times = list.myBestTimes -%}
+{%- set card_lines = list.cardLines -%}
+{%- set columns = list.filledColumns -%}
+{%- set category = list.category == 'group' ? 'team' : list.category -%}
+{%- set above = list.rowsBefore -%}
+{% for solved_puzzle in list.shownRows %}
+    {% set puzzle = solved_puzzle[0] %}
+    {{ include('result/_row.html.twig', {
+        row_id: 'solved-' ~ category ~ '-' ~ puzzle.puzzleId ~ (category != 'solo' ? '-' ~ (puzzle.teamId ?? puzzle.timeId)),
+        result: puzzle,
+        attempts: solved_puzzle|length,
+        position: above + loop.index,
+        card_lines: card_lines[puzzle.puzzleId] ?? null,
+        puzzle_url: puzzle_path_from_result(puzzle.puzzleId, category),
+        with_difficulty: list.withDifficulty,
+        tier: list.withDifficulty ? list.difficultyTiers[puzzle.puzzleId] ?? null : null,
+        with_place: columns.place,
+        with_ppm: columns.ppm,
+        with_menu: columns.menu,
+        my_time: puzzle.time is not null ? my_times[puzzle.puzzleId]|default(null) : null,
+        rank: list.placeOf(puzzle),
+        personal_best: list.personalBest(puzzle),
+        best: list.bestOf(puzzle, solved_puzzle),
+        prediction_percent: puzzle.players is null and list.predictionSort ? list.latestAttemptPredictionPercent(solved_puzzle) : null,
+        rx: solved_social.rx[puzzle.timeId|lower]|default(null),
+        rc: solved_social.rc[puzzle.timeId|lower]|default(null),
+        return_url: solved_social_return,
+        surface: 'solved-' ~ category,
+    }, with_context = false) }}
+{% endfor %}

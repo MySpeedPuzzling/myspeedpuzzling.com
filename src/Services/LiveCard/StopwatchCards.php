@@ -52,9 +52,9 @@ readonly final class StopwatchCards
     /**
      * @param array<StopwatchDetail> $stopwatches the player's, the page's own among them
      * @param null|PuzzleOverview $puzzle the page's: a stopwatch started here is on it
-     * @param bool $isAlone whether that one is the player's alone
+     * @param bool $isSoloTime whether that one's time is the player's alone
      */
-    public function forPage(string $playerId, array $stopwatches, null|PuzzleOverview $puzzle, bool $isAlone = true): StopwatchPageCard
+    public function forPage(string $playerId, array $stopwatches, null|PuzzleOverview $puzzle, bool $isSoloTime = true): StopwatchPageCard
     {
         $settings = $this->getLockScreenSettings->ofPlayer($playerId);
         $now = (int) $this->clock->now()->format('Uv');
@@ -63,7 +63,7 @@ readonly final class StopwatchCards
             return new StopwatchPageCard(false, ['' => $this->facts(null, null, null, null, null)], $now);
         }
 
-        return new StopwatchPageCard(true, $this->factsOf($playerId, $stopwatches, $puzzle, $settings, isAlone: $isAlone), $now);
+        return new StopwatchPageCard(true, $this->factsOf($playerId, $stopwatches, $puzzle, $settings, isSoloTime: $isSoloTime), $now);
     }
 
     /**
@@ -147,7 +147,7 @@ readonly final class StopwatchCards
      * @param array<StopwatchDetail> $stopwatches
      * @return non-empty-array<string, StopwatchCardFacts> by the stopwatch's id, '' = one that is started on $puzzle
      */
-    private function factsOf(string $playerId, array $stopwatches, null|PuzzleOverview $puzzle, LockScreenSettings $settings, null|string $locale = null, bool $isAlone = true): array
+    private function factsOf(string $playerId, array $stopwatches, null|PuzzleOverview $puzzle, LockScreenSettings $settings, null|string $locale = null, bool $isSoloTime = true): array
     {
         $puzzleIds = array_filter(array_map(static fn (StopwatchDetail $stopwatch): null|string => $stopwatch->puzzleId, $stopwatches));
         $puzzleIds[] = $puzzle?->puzzleId;
@@ -156,13 +156,13 @@ readonly final class StopwatchCards
         $secret = $this->secretPuzzleAccess->pendingRevealAmong($puzzleIds);
         $open = array_values(array_filter($puzzleIds, static fn (string $puzzleId): bool => isset($secret[$puzzleId]) === false));
         $best = $settings->isOn(LockScreenSwitch::BestTime) ? $this->getPlayerBestSoloTimes->forPuzzles($playerId, $open) : [];
-        // The best time is a solo time: nothing to beat for several people
+        // The best time is a solo time: nothing to beat for several people with one result
         $people = $best === [] ? [] : $this->getStopwatchPeople->ofStopwatches(array_values(array_map(static fn (StopwatchDetail $stopwatch): string => $stopwatch->stopwatchId, $stopwatches)));
         $isOpen = static fn (null|string $puzzleId): bool => $puzzleId !== null && isset($secret[$puzzleId]) === false;
 
         $facts = [
             '' => $puzzle !== null && $isOpen($puzzle->puzzleId)
-                ? $this->facts(null, $puzzle->puzzleName, $puzzle->piecesCount, $isAlone ? $best[$puzzle->puzzleId] ?? null : null, null, $locale)
+                ? $this->facts(null, $puzzle->puzzleName, $puzzle->piecesCount, $isSoloTime ? $best[$puzzle->puzzleId] ?? null : null, null, $locale)
                 : $this->facts(null, null, null, null, null, $locale),
         ];
 
@@ -173,7 +173,7 @@ readonly final class StopwatchCards
                 $stopwatch->name,
                 $isNamed ? $stopwatch->puzzleName : null,
                 $isNamed ? $stopwatch->puzzlePiecesCount : null,
-                $isNamed && $stopwatch->puzzleId !== null && isset($people[$stopwatch->stopwatchId]) === false ? $best[$stopwatch->puzzleId] ?? null : null,
+                $isNamed && $stopwatch->puzzleId !== null && $stopwatch->isSoloTime(hasPeople: isset($people[$stopwatch->stopwatchId])) ? $best[$stopwatch->puzzleId] ?? null : null,
                 $stopwatch->status === StopwatchStatus::Paused && $stopwatch->lastEnd !== null ? (int) $stopwatch->lastEnd->format('Uv') : null,
                 $locale,
             );

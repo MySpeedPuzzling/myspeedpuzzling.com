@@ -78,7 +78,7 @@
     {% if nav_top_bar_root %}
         <a href="{{ path('hub') }}" data-native-nav-buttons-target="button" data-id="home" data-side="left" data-style="logo" data-tab="home" data-title="{{ 'native_app.titles.home'|trans }}"></a>
     {% endif %}
-    {% if nav_route not in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::ALL_MODAL_ROUTES') %}
+    {% if not native_modal_route(nav_route ?? '') %}
         <a href="{{ nav_native_search ? path('native_search') : '#' }}" data-native-nav-buttons-target="button" data-id="search" data-side="right" data-title="{{ 'menu.search'|trans }}"
            data-ios-image="magnifyingglass" data-android-image="search" {% if not nav_native_search %}data-action="click->global-search#toggleSearchBar"{% endif %}></a>
         {% if nav_profile is not null %}

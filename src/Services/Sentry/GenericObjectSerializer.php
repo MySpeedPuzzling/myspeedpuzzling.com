@@ -9,6 +9,8 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationAnswer;
 use SpeedPuzzling\Web\Entity\CompetitionRegistrationNamedPuzzler;
+use SpeedPuzzling\Web\Entity\CompetitionTeamPlace;
+use SpeedPuzzling\Web\Entity\CompetitionTeamRegistration;
 use SpeedPuzzling\Web\Entity\CompetitionTeamWish;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Entity\GuestRegistration;
@@ -16,13 +18,18 @@ use SpeedPuzzling\Web\Entity\HiddenResult;
 use SpeedPuzzling\Web\Entity\LiveCardToken;
 use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
 use SpeedPuzzling\Web\Entity\OnlineVenue;
+use SpeedPuzzling\Web\Message\AddTeamPlaceName;
 use SpeedPuzzling\Web\Message\AddUnlistedPuzzle;
+use SpeedPuzzling\Web\Message\AnswerForTeammate;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\AskForTeammate;
 use SpeedPuzzling\Web\Message\CaptionCopyPhoto;
 use SpeedPuzzling\Web\Message\ChangeRegistrationAnswers;
 use SpeedPuzzling\Web\Message\ChangeRegistrationPhone;
+use SpeedPuzzling\Web\Message\ChangeTeamPlaceName;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
+use SpeedPuzzling\Web\Message\DeclineTeamPlace;
+use SpeedPuzzling\Web\Message\NameWholeTeam;
 use SpeedPuzzling\Web\Message\RegisterLiveCardToken;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
 use SpeedPuzzling\Web\Message\RemoveLiveCardToken;
@@ -36,13 +43,18 @@ use SpeedPuzzling\Web\Message\UpdateOnlineVenue;
 use SpeedPuzzling\Web\Message\WithdrawVenueCheckIn;
 use SpeedPuzzling\Web\Results\CustomFieldsForm;
 use SpeedPuzzling\Web\Results\Export\OwnCustomColumns;
+use SpeedPuzzling\Web\Results\OwnTeammate;
+use SpeedPuzzling\Web\Results\OwnWholeTeam;
 use SpeedPuzzling\Web\Results\SheetChangeOutcome;
+use SpeedPuzzling\Web\Results\TeamPlaceToTake;
 use SpeedPuzzling\Web\Value\CustomValues;
 use SpeedPuzzling\Web\Value\GuestRegistrationForm;
 use SpeedPuzzling\Web\Value\LiveCardTokenCall;
 use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswer;
 use SpeedPuzzling\Web\Value\SheetChange;
+use SpeedPuzzling\Web\Value\TeammateToRegister;
+use SpeedPuzzling\Web\Value\TeamToRegister;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Envelope;
 use UnitEnum;
@@ -102,9 +114,9 @@ final class GenericObjectSerializer
         OnlineVenue::class => ['passcode'],
         OnlineCheckInRequest::class => ['typedName', 'insteadOfName', 'waitToken', 'teams'],
         // A registration without an account (docs/features/competitions-management/registration.md)
-        GuestRegistrationForm::class => ['name', 'email', 'phone'],
+        GuestRegistrationForm::class => ['name', 'email', 'phone', 'teams'],
         RequestGuestRegistration::class => ['name', 'email'],
-        RegistrationAnswers::class => ['phone'],
+        RegistrationAnswers::class => ['phone', 'teams'],
         ChangeRegistrationPhone::class => ['phone', 'shownPhone'],
         ChangeRegistrationAnswers::class => ['answers', 'shownAnswers'],
         RegistrationOwnAnswer::class => ['text', 'optionIds', 'people'],
@@ -112,9 +124,22 @@ final class GenericObjectSerializer
         CompetitionRegistrationNamedPuzzler::class => ['name', 'player'],
         AskForTeammate::class => ['name'],
         CompetitionTeamWish::class => ['name', 'player'],
+        // A whole pair or team that one person registers: names of people who may not know of it yet, and the link of one of them
+        TeamToRegister::class => ['name', 'teammates'],
+        TeammateToRegister::class => ['name', 'playerId'],
+        CompetitionTeamRegistration::class => ['teamName', 'teammates'],
+        CompetitionTeamPlace::class => ['askedPlayer'],
+        AddTeamPlaceName::class => ['name', 'pickedPlayerId'],
+        ChangeTeamPlaceName::class => ['name'],
+        NameWholeTeam::class => ['name'],
+        AnswerForTeammate::class => ['answers', 'shownAnswers'],
+        DeclineTeamPlace::class => ['token'],
+        OwnTeammate::class => ['name', 'pickedPlayerId'],
+        OwnWholeTeam::class => ['name'],
+        TeamPlaceToTake::class => ['teamName', 'captainName', 'others'],
         CompetitionParticipant::class => ['phone'],
         RenameGuestRegistration::class => ['name', 'shownName', 'phone', 'shownPhone'],
-        GuestRegistration::class => ['name', 'email', 'phone'],
+        GuestRegistration::class => ['name', 'email', 'phone', 'teams'],
         // The organisers' participants sheet: names, addresses and phone numbers as typed into its cells
         SheetChange::class => ['name', 'from', 'to'],
         SheetChangeOutcome::class => ['current', 'parameters'],

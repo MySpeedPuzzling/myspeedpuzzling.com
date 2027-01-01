@@ -241,6 +241,14 @@ const reset = () => {
     world.reports = [];
 };
 
+// Whether the browser asks before the tab closes or loads anew
+const tabAsks = () => {
+    const event = new window.Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+
+    return event.defaultPrevented;
+};
+
 const scenarios = {
     // Room for 1, 2 and 5 more, and one photo too many each time
     async placesLeft() {
@@ -287,6 +295,7 @@ const scenarios = {
         await settle();
         world.uploads[0].progress(40);
         const progress = pending('swap')[0].querySelector('[role="progressbar"]').getAttribute('aria-valuenow');
+        const tabWaits = [tabAsks()];
         world.uploads[0].finish('tok-a');
         world.uploads[1].finish('tok-b');
         await settle();
@@ -303,8 +312,23 @@ const scenarios = {
 
         answer(callsTo('/attach')[1], stream('swap', 3));
         await settle();
+        tabWaits.push(tabAsks());
 
-        return { progress, first, afterSwap, second, end: { tiles: pending('swap').length, photos: grid('swap').querySelectorAll('[data-copy-photos-target="photo"]').length, said: said(element), addTileHidden: addTileHidden('swap') } };
+        return { tabWaits, progress, first, afterSwap, second, end: { tiles: pending('swap').length, photos: grid('swap').querySelectorAll('[data-copy-photos-target="photo"]').length, said: said(element), addTileHidden: addTileHidden('swap') } };
+    },
+
+    // The tab closes: a photo that failed is asked about where its "Try again" stands, not on a later page
+    async failedAndLeft() {
+        reset();
+        const element = mount('left', 0);
+        await settle();
+        pick('left', ['a.jpg']);
+        await settle();
+        world.uploads[0].fail(true);
+        const beside = tabAsks();
+        element.remove();
+
+        return { beside, later: tabAsks() };
     },
 
     // An upload that gave up on the connection offers "Try again"; one that can not go up in the background goes as a

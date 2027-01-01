@@ -150,6 +150,7 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
             'no pull to refresh' => NativePathConfiguration::NO_PULL_TO_REFRESH_ROUTES,
             'no pull to refresh (forms, clocks, chat, live)' => NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES,
             'modal sheets' => NativePathConfiguration::ALL_MODAL_ROUTES,
+            'the whole screen on Android' => NativePathConfiguration::ANDROID_FULL_SCREEN_ROUTES,
             'replace root' => NativePathConfiguration::REPLACE_ROOT_ROUTES,
             'external' => NativePathConfiguration::EXTERNAL_ROUTES,
             'downloads' => NativePathConfiguration::DOWNLOAD_ROUTES,

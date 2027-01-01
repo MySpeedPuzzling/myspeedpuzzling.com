@@ -33,6 +33,7 @@ final class CollectionTypeFormTest extends WebTestCase
         // The modal: an explicit action, the seven types, "Only me" checked
         $form = $crawler->filter('form[name="collection_form"]');
         self::assertStringEndsWith('/en/create-collection', (string) $form->attr('action'));
+        self::assertCount(0, $crawler->filter('[data-controller~="leave-question"]'), 'A new one asks nothing on the way out');
         self::assertSame(['owned', 'wishlist', 'ordered', 'to_do', 'practice', 'sold', 'list'], $crawler->filter('input[name="collection_form[type]"]')->each(static fn (Crawler $radio): string => (string) $radio->attr('value')));
         self::assertSame('private', $crawler->filter('input[name="collection_form[visibility]"]:checked')->attr('value'));
         self::assertCount(24, $crawler->filter('input[name="collection_form[icon]"]'));
@@ -71,6 +72,9 @@ final class CollectionTypeFormTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/edit-collection/' . CollectionFixture::COLLECTION_STRIPE_TREFL, server: self::FRAME);
         self::assertResponseIsSuccessful();
+        $asks = '[data-controller~="leave-question"] form[name="collection_form"]';
+        self::assertCount(1, $crawler->filter($asks), 'A change not saved: closing the window asks');
+        self::assertCount(1, $browser->request('GET', '/en/edit-collection/' . CollectionFixture::COLLECTION_STRIPE_TREFL)->filter($asks), '…and so does the page');
         // Shared already: the field is right there, with the person chosen
         $field = $crawler->filter('input[name="collection_form[players]"]');
         self::assertCount(1, $field);

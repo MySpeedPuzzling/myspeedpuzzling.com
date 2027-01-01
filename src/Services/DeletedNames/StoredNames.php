@@ -117,6 +117,11 @@ readonly final class StoredNames
                     $this->entityManager->remove($this->find(GuestRegistration::class, $place));
                     break;
 
+                case NamePlaceKind::NamedInGuestRegistration:
+                    // Somebody else's registration, who wrote them down: only the name goes, before the confirmation takes it along
+                    $this->find(GuestRegistration::class, $place)->deleteNameOfSomebodyElse($withoutName);
+                    break;
+
                 case NamePlaceKind::NamedAtRegistration:
                     $this->find(CompetitionRegistrationNamedPuzzler::class, $place)->deleteName($deletedName);
                     break;

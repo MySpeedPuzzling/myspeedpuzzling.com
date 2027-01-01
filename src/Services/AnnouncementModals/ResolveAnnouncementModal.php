@@ -228,7 +228,7 @@ final class ResolveAnnouncementModal implements ResetInterface
         }
 
         // The apps open these as a sheet or a full-screen story of their own: no window over a window
-        if ($this->platformDetector->isWeb() === false && in_array($route, NativePathConfiguration::ALL_MODAL_ROUTES, true)) {
+        if ($this->platformDetector->isWeb() === false && NativePathConfiguration::isModal($route, $this->platformDetector->detect())) {
             return false;
         }
 

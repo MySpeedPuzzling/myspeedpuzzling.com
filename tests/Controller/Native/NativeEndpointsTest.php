@@ -61,10 +61,13 @@ final class NativeEndpointsTest extends WebTestCase
         self::assertSame('hotwire://fragment/web/modal/sheet', $this->propertiesFor($android, '/login')['uri']);
 
         // Same rules apart from the Android destinations, Android's own `replace_root` of the sign-in link's landing
-        // (testTheAndroidSignInLinkLandingStartsTheMeTabOver) and the menu's drawer (testTheMenuOpensAsADrawerOnAndroid)
+        // (testTheAndroidSignInLinkLandingStartsTheMeTabOver), the menu's drawer (testTheMenuOpensAsADrawerOnAndroid) and puzzle
+        // chess over the whole screen (testPuzzleChessOpensOverTheWholeScreenOnAndroidOnly)
         $drawerRules = array_values(array_filter($android['rules'], static fn (array $rule): bool => ($rule['properties']['uri'] ?? null) === NativePathConfiguration::ANDROID_DRAWER_URI));
         self::assertCount(1, $drawerRules);
-        $androidOnly = [['^/native/signed-in(?:\?.*)?$'], $drawerRules[0]['patterns']];
+        $chessRules = array_values(array_filter($android['rules'], static fn (array $rule): bool => in_array('^/en/puzzle-chess(?:\?.*)?$', $rule['patterns'], true)));
+        self::assertCount(1, $chessRules);
+        $androidOnly = [['^/native/signed-in(?:\?.*)?$'], $drawerRules[0]['patterns'], $chessRules[0]['patterns']];
         // `add_form`: every add form on Android, the blank one only on iOS (NativeNoDeadTapsTest)
         $sharedRules = static fn (array $rules): array => array_values(array_filter($rules, static fn (array $rule): bool => !isset($rule['properties']['add_form'])));
         self::assertSame(array_column($sharedRules($ios['rules']), 'patterns'), array_values(array_filter(
@@ -279,6 +282,27 @@ final class NativeEndpointsTest extends WebTestCase
         $android = $this->propertiesFor($configuration, $editor);
         self::assertSame(['modal', 'hotwire://fragment/web', false], [$android['context'], $android['uri'], $android['pull_to_refresh_enabled']]);
         self::assertNotSame('hotwire://fragment/web', $this->propertiesFor($configuration, '/en/result/018d0006-0000-0000-0000-000000000008/share')['uri'] ?? null);
+    }
+
+    /**
+     * Puzzle chess (docs/features/puzzle-chess.md): over the whole screen on Android only. The iPhone's ✕ does not ask the page,
+     * so the clocks would run on: there it stays an ordinary page, whose Back is held
+     */
+    public function testPuzzleChessOpensOverTheWholeScreenOnAndroidOnly(): void
+    {
+        $browser = self::createClient();
+        $ios = $this->pathConfiguration($browser, 'ios');
+        $android = $this->pathConfiguration($browser, 'android');
+
+        foreach (['/en/puzzle-chess', '/puzzle-sachy', '/ja/パズルチェス', '/ja/' . rawurlencode('パズルチェス'), '/de/puzzle-schach?from=stopwatch'] as $url) {
+            $properties = $this->propertiesFor($android, $url);
+            self::assertSame(['modal', 'hotwire://fragment/web', false], [$properties['context'], $properties['uri'], $properties['pull_to_refresh_enabled']], $url);
+            $properties = $this->propertiesFor($ios, $url);
+            self::assertSame('default', $properties['context'], $url);
+            self::assertArrayNotHasKey('modal_style', $properties, $url);
+        }
+
+        self::assertSame('default', $this->propertiesFor($android, '/en/puzzle-chess-copy')['context']);
     }
 
     /** The month recap's editor (docs/features/month-recap.md) like the picture editor; what lies under its address is no screen */

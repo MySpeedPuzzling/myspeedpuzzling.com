@@ -33,6 +33,15 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
 - The QR code of a stopwatch for several people opens in the app, tab Add. Android needs this version (its list of links is part
   of the app); on the iPhone every installed version does it once the website is out *(both)* -
   [links-and-quick-actions.md](links-and-quick-actions.md)
+- The ✕ of a sheet and of a page over the whole screen asks before something is lost, as Back does, and so does pulling a sheet
+  down; until now it closed the page at once *(iOS)* - [native-chrome.md](native-chrome.md) "Back over unsaved text"
+- The bundled path configuration knows puzzle chess: it opens over the whole screen. A copy of the server's, which reaches every
+  installed version; the page is still for admins only. Not on the iPhone: its ✕ would leave a running game without stopping the
+  clocks *(Android)* - [puzzle-chess.md](../puzzle-chess.md) "The apps' whole screen"
+- The bundled path configuration knows the windows of a pair or team that one person registered without an account
+  (`/en/registration/…/team/…`): their address carries the secret of the personal link, so a long press offers no sharing. A copy of
+  the server's, which reaches every installed version *(both)* -
+  [registration.md](../competitions-management/registration.md) "One person registers the whole pair or team"
 
 ## 1.5.0 - public 2026-12-31 on Google Play (build 2310), 2027-01-01 on the App Store (build 1936)
 

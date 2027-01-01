@@ -245,11 +245,12 @@ export default class extends Controller {
             (row.querySelector('.ns-row-main') ?? row).append(note);
         }
 
-        // No room behind the name: only the tick, else the rows below move down and up again under the next tap. The word is
-        // still read out from the status line
+        // No room behind the name: only the tick, in the place that is kept free before every switch, else the rows below move
+        // down and up again under the next tap. The word is still read out from the status line
         if (saved && row.offsetHeight > height) {
             note.lastChild.remove();
             note.classList.add('is-tick');
+            row.querySelector('.ns-switch')?.append(note);
         }
     }
 }

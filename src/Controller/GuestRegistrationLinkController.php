@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Exceptions\RegistrationAnswersClosed;
 use SpeedPuzzling\Web\Exceptions\RegistrationAnswersMissing;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
+use SpeedPuzzling\Web\Exceptions\WholeTeamRefused;
 use SpeedPuzzling\Web\Message\CancelGuestRegistration;
 use SpeedPuzzling\Web\Message\ChangeGuestRegistration;
 use SpeedPuzzling\Web\Message\ChangeGuestRegistrationAnswers;
@@ -20,6 +21,7 @@ use SpeedPuzzling\Web\Message\RenameGuestRegistration;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\GetGuestRegistration;
+use SpeedPuzzling\Web\Query\GetOwnWholeTeams;
 use SpeedPuzzling\Web\Query\GetPersonsTeams;
 use SpeedPuzzling\Web\Query\GetRegistrationQuestions;
 use SpeedPuzzling\Web\Query\GetRoundRegistrations;
@@ -28,6 +30,7 @@ use SpeedPuzzling\Web\Results\GuestRegistrationView;
 use SpeedPuzzling\Web\Results\OwnRegistrationAnswers;
 use SpeedPuzzling\Web\Results\PersonsRounds;
 use SpeedPuzzling\Web\Results\RegistrationQuestionForm;
+use SpeedPuzzling\Web\Results\WholeTeamForm;
 use SpeedPuzzling\Web\Results\RoundChoice;
 use SpeedPuzzling\Web\Results\RoundChoicePlan;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
@@ -37,8 +40,11 @@ use SpeedPuzzling\Web\Services\OrganisersContactUrl;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimPageLimit;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ClaimTokenMemo;
 use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
+use SpeedPuzzling\Web\Services\WholeTeamPages;
+use SpeedPuzzling\Web\Services\WholeTeamsGivenBack;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\GuestRegistrationForm;
+use SpeedPuzzling\Web\Value\RegistrationAnswers;
 use SpeedPuzzling\Web\Value\RegistrationOwnAnswers;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -76,6 +82,9 @@ final class GuestRegistrationLinkController extends AbstractController
         private readonly GuestRegistrationMemo $memo,
         private readonly GetRegistrationQuestions $getRegistrationQuestions,
         private readonly GetPersonsTeams $getPersonsTeams,
+        private readonly GetOwnWholeTeams $getOwnWholeTeams,
+        private readonly WholeTeamPages $wholeTeamPages,
+        private readonly WholeTeamsGivenBack $wholeTeamsGivenBack,
     ) {
     }
 
@@ -178,6 +187,8 @@ final class GuestRegistrationLinkController extends AbstractController
             'choice' => $choice,
             // Whom they play with - not yet at the online events that stay as they are (RegistrationPageIsLinked)
             'teams' => $registration?->isPageLinked === true && $view->participantId !== null ? $this->getPersonsTeams->ofParticipant($view->competitionId, $view->participantId) : [],
+            'whole_teams' => $choice?->hasWholeTeams() === true && $view->participantId !== null ? $this->getOwnWholeTeams->ofParticipant($view->competitionId, $view->participantId) : [],
+            'whole_team_page' => $this->wholeTeamPages->ofLink($view, $token),
             'refusal' => $refusal,
             'refused_action' => $refusal !== null ? $action : null,
             'missing' => $missing,
@@ -190,6 +201,7 @@ final class GuestRegistrationLinkController extends AbstractController
                 $ticked,
                 choosesRounds: true,
             ) : null,
+            'own_teams' => $registration?->isOpen() === true ? WholeTeamForm::of($choice, $action === 'rounds' ? RegistrationOwnAnswers::fromRequest($request, RegistrationAnswers::TEAMS_FIELD) : new RegistrationOwnAnswers(), $action === 'rounds' ? $missing : [], $ticked) : null,
             'contact_url' => $own !== null ? $this->organisersContactUrl->of($competition) : null,
             'known_contact_url' => $own !== null ? $this->organisersContactUrl->known($competition) : null,
             'answers' => $registration !== null && $own !== null ? OwnRegistrationAnswers::of(
@@ -234,7 +246,7 @@ final class GuestRegistrationLinkController extends AbstractController
             }
 
             // The form once more, beginning with what they had asked for - this request stays until its time is over
-            $this->memo->startAnew($request, $view->competitionId, new GuestRegistrationForm($view->name, '', $view->country ?? '', $view->roundIds, ownAnswers: $view->ownAnswers));
+            $this->memo->startAnew($request, $view->competitionId, new GuestRegistrationForm($view->name, '', $view->country ?? '', $view->roundIds, ownAnswers: $view->ownAnswers, teams: $view->teams));
 
             return null;
         }
@@ -243,17 +255,26 @@ final class GuestRegistrationLinkController extends AbstractController
         $payments = self::ids($request, 'paid');
         $ticked = self::ids($request, 'rounds');
 
+        $page = $this->wholeTeamPages->ofLink($view, $request->attributes->getString('token'));
+
+        try {
+            $endings = $this->wholeTeamsGivenBack->read($request, $page, $action === 'rounds' ? array_values(array_diff(self::ids($request, 'had'), $ticked)) : []);
+        } catch (WholeTeamRefused $refused) {
+            return $refused->refusal->message();
+        }
+
         $message = match ($action) {
             'confirm' => new ConfirmGuestRegistration($view->competitionId, $view->id),
             'rounds' => new ChangeGuestRegistration(
                 competitionId: $view->competitionId,
                 registrationId: $view->id,
                 addRoundIds: $ticked,
-                cancelRoundIds: array_values(array_diff(self::ids($request, 'had'), $ticked)),
+                cancelRoundIds: $endings->cancelRoundIds,
                 divisionId: $request->request->getString('division'),
                 releasedPayments: $request->request->getBoolean('release_paid') ? $payments : [],
                 mayEnd: $request->request->getBoolean('ends'),
                 ownAnswers: RegistrationOwnAnswers::fromRequest($request),
+                teams: RegistrationOwnAnswers::fromRequest($request, RegistrationAnswers::TEAMS_FIELD),
             ),
             'answers' => new ChangeGuestRegistrationAnswers(
                 $view->competitionId,
@@ -281,6 +302,9 @@ final class GuestRegistrationLinkController extends AbstractController
 
         try {
             $result = $this->messageBus->dispatch($message)->last(HandledStamp::class)?->getResult();
+            $isHandedOver = $this->wholeTeamsGivenBack->handOver($page, $endings);
+        } catch (WholeTeamRefused $refused) {
+            return $refused->refusal->message();
         } catch (RoundRegistrationRefused $refused) {
             return 'round_registration.refusal.' . $refused->refusal->value;
         } catch (GuestRegistrationRefused $refused) {
@@ -305,7 +329,9 @@ final class GuestRegistrationLinkController extends AbstractController
         $cancelled = $action === 'cancel' || ($result instanceof RoundChoicePlan && $result->leavesNothing());
 
         // Confirming needs no message over the page - the page itself says what they have now
-        if ($action !== 'confirm') {
+        if ($isHandedOver === false) {
+            $this->addFlash('warning', $this->translator->trans('whole_team.end.stayed'));
+        } elseif ($action !== 'confirm') {
             $this->addFlash('success', $this->translator->trans(match (true) {
                 $action === 'forget' => 'guest_registration.flash.forgotten',
                 $cancelled => 'guest_registration.flash.cancelled',

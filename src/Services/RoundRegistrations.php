@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRoundDivision;
 use SpeedPuzzling\Web\Entity\CompetitionRoundRegistration;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
+use SpeedPuzzling\Web\Entity\CompetitionTeamRegistration;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\RoundRegistrationRefused;
 use SpeedPuzzling\Web\Exceptions\TooManyTeammates;
@@ -44,6 +45,7 @@ use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundRegistrationRefusal;
+use SpeedPuzzling\Web\Value\TeammateToRegister;
 use SpeedPuzzling\Web\Value\TeamToRegister;
 
 /**
@@ -66,6 +68,7 @@ readonly final class RoundRegistrations
         private ClockInterface $clock,
         private TeammateLeftNotifications $teammateLeft,
         private TeamRegistrations $teamRegistrations,
+        private WholeTeamNotifications $wholeTeamNotifications,
     ) {
     }
 
@@ -539,6 +542,42 @@ readonly final class RoundRegistrations
     }
 
     /**
+     * The captain writes somebody more down: the place was their pair's or team's already
+     */
+    public function addTeammate(CompetitionTeamRegistration $registration, CompetitionParticipant $captain, TeammateToRegister $teammate, DateTimeImmutable $now): void
+    {
+        $this->entriesMade($this->teamRegistrations->addTeammate($registration, $captain, $teammate, $now));
+    }
+
+    /**
+     * Somebody's places in pairs or teams registered as a whole are given up. Each stays its team's, with what was paid for it
+     *
+     * @param list<CompetitionParticipantRound> $entries theirs, each in a team
+     */
+    public function giveTeamPlacesUp(CompetitionParticipant $person, array $entries, DateTimeImmutable $now): void
+    {
+        foreach ($entries as $entry) {
+            $this->deleteEntry($entry);
+        }
+
+        $this->peopleMoved([], $entries);
+        $this->teamRegistrations->gone($person, $entries, $now);
+    }
+
+    /**
+     * @param list<CompetitionParticipant> $people whom captains wrote down
+     */
+    public function namesAreCorrected(array $people, DateTimeImmutable $at): void
+    {
+        $this->teamRegistrations->namesAreCorrected($people, $at);
+    }
+
+    public function handTeamOver(CompetitionTeamRegistration $registration, CompetitionParticipant $to): void
+    {
+        $this->teamRegistrations->handOver($registration, $to);
+    }
+
+    /**
      * People were put into other pairs or teams of the round, or into none. Asked after the change is written.
      *
      * @param array<array{CompetitionTeam, list<CompetitionParticipantRound>}> $left each team, and who was in it before
@@ -869,10 +908,38 @@ readonly final class RoundRegistrations
         }
     }
 
-    /** After releaseOwnChoicesOf(), when the account is deleted */
-    public function accountIsGoing(Player $player): void
+    /**
+     * After releaseOwnChoicesOf(), when the account is deleted
+     *
+     * @return list<string> people of the lists whose name came from this account and who are not at the event any more: a captain
+     *     picked it for a place nobody took
+     */
+    public function accountIsGoing(Player $player): array
     {
         $this->teamRegistrations->accountIsGoing($player);
+        // The captain is told without a name: it goes with the account. Nothing of a round that began
+        $isAhead = fn (CompetitionRound $round): bool => ($this->getRegistrationRounds->ofCompetition($round->competition->id->toString())[$round->id->toString()] ?? null)?->isAhead === true;
+
+        foreach ($this->teamRegistrations->takenBy($player) as [$person, $entry]) {
+            if ($isAhead($entry->round)) {
+                $this->wholeTeamNotifications->notPlaying($person, [$entry], isAccountGoing: true);
+            }
+        }
+
+        $gone = [];
+
+        foreach ($this->teamRegistrations->askedAndNotTaken($player) as [$person, $entries]) {
+            if ($entries !== []) {
+                $this->wholeTeamNotifications->notPlaying($person, array_values(array_filter($entries, static fn (CompetitionParticipantRound $entry): bool => $isAhead($entry->round))), isAccountGoing: true);
+                $this->giveTeamPlacesUp($person, $entries, $this->clock->now());
+            }
+
+            if ($person->isDeleted()) {
+                $gone[] = $person->id->toString();
+            }
+        }
+
+        return $gone;
     }
 
     /**
@@ -1196,7 +1263,7 @@ readonly final class RoundRegistrations
         $entry = $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $roundId);
 
         if ($entry?->team !== null && $entry->round->registersWholeTeams) {
-            $this->teammateLeft->leaves($participant, [$entry]);
+            $this->wholeTeamNotifications->cancelled($entry->team, $participant);
             $this->peopleMoved([], array_values(array_filter(
                 $this->teamRegistrations->cancel($entry->team, $now),
                 static fn (CompetitionParticipantRound $other): bool => $other->participant !== $participant,

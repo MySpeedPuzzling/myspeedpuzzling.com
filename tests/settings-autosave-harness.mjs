@@ -35,7 +35,8 @@ const html = `<!doctype html><html><body>
     <input type="hidden" name="notification_settings_email[_token]" value="t2">
 </form>
 <form id="rows" name="rows" method="post" action="/en/notification-settings" data-controller="settings-autosave">
-    <div class="ns-row" id="long-row"><label class="ns-row-main" for="long"><span class="ns-row-label">A long name</span></label><input type="checkbox" id="long" name="rows[long]" value="1" checked></div>
+    <div class="ns-row" id="long-row"><label class="ns-row-main" for="long"><span class="ns-row-label">A long name</span></label><span class="ns-switch"><input type="checkbox" id="long" name="rows[long]" value="1" checked></span></div>
+    <div class="ns-row" id="choice-row"><label class="ns-row-main" for="choice"><span class="ns-row-label">A long choice</span></label><select id="choice" name="rows[choice]"><option selected>a</option><option>b</option></select></div>
     <div class="ns-row" id="short-row"><label class="ns-row-main" for="short"><span class="ns-row-label">Name</span></label><input type="checkbox" id="short" name="rows[short]" value="1" checked></div>
 </form>
 <div class="settings-said" role="status"><span data-said="saved" hidden><i></i>Saved</span><span data-said="failed" hidden>Failed</span></div>
@@ -228,13 +229,17 @@ await check('beside a name without room only the tick stands, the row never grow
     Object.defineProperty($('long-row'), 'offsetHeight', { get: () => ($('long-row').textContent.includes('Saved') ? 80 : 60) });
     Object.defineProperty($('short-row'), 'offsetHeight', { get: () => 60 });
 
-    for (const [id, words] of [['short', 'Saved'], ['long', '']]) {
-        flip(id);
+    Object.defineProperty($('choice-row'), 'offsetHeight', { get: () => ($('choice-row').textContent.includes('Saved') ? 80 : 60) });
+
+    // The tick stands in the place kept free before the switch; a row without one has it behind the name
+    for (const [id, words, place] of [['short', 'Saved', 'ns-row-label'], ['long', '', 'ns-switch'], ['choice', '', 'ns-row-label']]) {
+        id === 'choice' ? choose(id, 'b') : flip(id);
         await tick();
         answer(requests.at(-1));
         await tick();
         const notes = window.document.querySelectorAll('.ns-row-saved');
         if (notes.length !== 1 || notes[0].closest('.ns-row').id !== `${id}-row`) return `${id}: not beside its name`;
+        if (!notes[0].parentElement.classList.contains(place)) return `${id}: stands in ${notes[0].parentElement.className}`;
         if (notes[0].textContent !== words || notes[0].querySelector('i') === null) return `${id}: "${notes[0].textContent}"`;
         if (notes[0].classList.contains('is-tick') !== (words === '')) return `${id}: takes the wrong room`;
         if (!said('saved')) return `${id}: "Saved" is not read out`;

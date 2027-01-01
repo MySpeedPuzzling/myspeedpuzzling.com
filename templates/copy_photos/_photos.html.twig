@@ -117,6 +117,7 @@
                            maxlength="{{ caption_max }}"
                            placeholder="{{ 'copy_photos.caption.placeholder'|trans }}"
                            enterkeyhint="done" autocomplete="off"
+                           data-leave-question-saved="{{ photo.caption }}"
                            data-action="keydown->copy-photos#captionKeydown">
                     {% if caption_failed %}
                         <div class="invalid-feedback d-block">{{ 'copy_photos.error.caption'|trans }}</div>

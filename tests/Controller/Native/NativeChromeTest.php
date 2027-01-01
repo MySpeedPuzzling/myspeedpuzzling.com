@@ -467,6 +467,28 @@ final class NativeChromeTest extends WebTestCase
     }
 
     /**
+     * From 100 on "99+" like the bell; the pages of online events keep the number itself. The stream does not know whose page it
+     * reaches and carries both (_own-icons.scss shows the page's own).
+     */
+    public function testManyMessagesReadLikeTheBell(): void
+    {
+        self::bootKernel();
+        $twig = self::getContainer()->get(Environment::class);
+        $number = static fn (string $html): Crawler => new Crawler($html)->filter('#messages-number');
+
+        $page = $number($twig->render('messaging/_unread_badge.html.twig', ['count' => 123]));
+        self::assertSame('99+', trim($page->text()));
+        self::assertStringContainsString('navbar-tool-label-wide', (string) $page->attr('class'));
+
+        $online = $number($twig->render('messaging/_unread_badge.html.twig', ['count' => 123, 'links_as_before' => true]));
+        self::assertSame('123', trim($online->text()));
+        self::assertStringNotContainsString('navbar-tool-label-wide', (string) $online->attr('class'));
+
+        $stream = $twig->render('messaging/_unread_badge_stream.html.twig', ['count' => 123]);
+        self::assertStringContainsString('<span class="messages-number-exact">123</span><span class="messages-number-short">99+</span>', $stream);
+    }
+
+    /**
      * The website's letter: a number only with something new. The live update is rendered in the sender's request, so it
      * names no words, only the elements on the reader's page that hold them.
      */
@@ -497,6 +519,8 @@ final class NativeChromeTest extends WebTestCase
     {
         yield 'nothing new' => [0, true, 'Zprávy'];
         yield 'one new message' => [1, false, 'Zprávy, nové pro tebe: 1'];
+        yield 'as many as the round number holds' => [99, false, 'Zprávy, nové pro tebe: 99'];
+        yield 'more, like the bell' => [100, false, 'Zprávy, nové pro tebe: 99+'];
     }
 
     /** The live bell (MercureNotifier::notifyNotificationsCountChanged()) also carries the apps' dot for new finishes */

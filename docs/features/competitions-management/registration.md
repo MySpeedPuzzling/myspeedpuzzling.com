@@ -295,7 +295,8 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   `RoundChoiceSettings` inside `ChangeCompetitionRegistrationSettings`.
 - **`choose_registration_rounds`** (`/en/choose-rounds/{competitionId}`): upcoming rounds by month, the first two open, but one with more than 20 rounds
   (`RoundChoice::MOST_UNFOLDED`) folded - its header has the number of rounds and of ticked ones, and a month with something
-  ticked is always open -, a pill per
+  ticked is always open; with large letters on a phone the numbers go under the month, at the largest a round's words under its
+  tick and day, not at online events (`--roomy`) -, a pill per
   place when the rounds have more than one (the place of a published league's night, `league_week_round.place`). A form that
   comes back refused still shows the place chosen before (kept in the tab's `sessionStorage`, nothing more is sent). The place
   filter never hides a round that is ticked or being given back, and never changes the months' numbers. A round given back
@@ -327,7 +328,8 @@ could end one asks through it; the card's "Cancel registration" says that it is 
 ## One person registers the whole pair or team
 
 A setting of a pair or team round (`competition_round.registers_whole_teams`, **off by default**; with it off nothing differs
-from "Everybody registers for themselves"). **Built so far: the data, the rules and the counts. No page offers the setting yet**
+from "Everybody registers for themselves"). **Built so far: the data, the rules, the counts, and the pages of the captain and
+their teammates. No page offers the setting yet**
 (docs/TODO.md).
 
 ### Rules
@@ -367,6 +369,56 @@ from "Everybody registers for themselves"). **Built so far: the data, the rules 
 10. A copy of the event takes the setting, never a team. A round with teams, waits or payments cannot move to another event; an
     empty one takes the setting along, except to an online event.
 
+### Its people
+
+- **The form** (`_whole_team_fields.html.twig`, with and without an account) shows "Your team" once its round is ticked: who plays with
+  you, the name of the team, both optional. "Only write down people who know about it": the names are on the public list. Somebody
+  whose team is registered by another person is told to ask for their link. Without an account the team waits on
+  `guest_registration.teams` until the e-mail is confirmed and is emptied then.
+- **"Your registration"** and the page of a personal link have a card for each such team (`whole_team/_card.html.twig`): who looks after
+  it, who took their place, whose link is not used yet, the free places. Every change is a window (`WholeTeamWindow`, a page
+  without JavaScript); its answer replaces the card alone, so nothing typed elsewhere on the page is lost.
+- **Whom a captain may do something about is kept in `competition_team_place`**: a row for each person this registration wrote
+  down. Only of them the captain sees the personal link, changes the name, answers questions or takes them off, and **only until
+  somebody took the place with an account**. Never of anybody the organisers have on their list, even under the same name. The
+  row belongs to the registration, not to who wrote it: a new captain sees the links nobody used yet.
+  - Place taken: the row stays, the link is not shown, the answers are that person's own.
+  - Removed by the organisers, or moved to another team: the row stays and gives nothing until they are back.
+  - Taken off by the captain, or "I'm not playing": the row goes and the old link is dead.
+  - Taken by somebody who then goes on as another person of the list ("Switch to …", the sheet's yes): the place in the team goes
+    with them, this row never does. It stays with whom it wrote down, so nobody the organisers had on their list gets a
+    captain who sees their link.
+  - The organisers corrected the name (the sheet, an import): it is theirs from then on (`name_corrected_at`). The captain reads that
+    in the window and changes it no more. A picked name is never changed.
+  - The account that was picked, or that took the place, is deleted: its name goes like a self-joined row's, and the place is the
+    team's, free. Also in a team that still waits. A place with an official result stays, as everywhere. The captain reads it in the
+    bell **without the name**, "Somebody isn't playing. The place in your team is free.", and whoever goes on with the team of a deleted
+    captain reads that they look after it now; neither once the round began, nor for a team that waits. **Not found that
+    way:** somebody picked whom we did not ask (a block, a private profile). No account is noted with such a name, as the note itself
+    would tell of the block; the name stays until the admins' "Delete a person's name" takes it, or the captain or the
+    organisers do.
+  - 60 days after the event the rows are deleted with the other private data.
+- **The opened link** (`participant_claim`) says who registered them, for which team and with whom. "Take my place" needs an account.
+  **"I'm not playing" needs none**: it asks once, naming the event and the person, and only its POST changes something, as mail
+  programs open links by themselves. It gives back only the places a captain wrote them down for; other rounds stay. It cannot take off
+  somebody who took the place. "This is not me" changes nothing. The question says that the captain will see it and who sends a new link: the captain named
+  above it, else the organisers. A link that is dead cannot be told from an organiser's: its page says to ask the person who gave it to
+  them.
+- **Somebody picked from the suggestions is asked in the bell** too. Whether they really were (a block, a private profile, an earlier
+  "This is not me") the captain is never told: the page says "Asked in their bell" either way, and so does what is said after adding them. The bell leads to `team_place_asked`,
+  which finds the link; the bell itself never holds it.
+- **Leaving:** a teammate gives back their own place and the team keeps it. A captain says what becomes of the team: somebody who took their
+  place looks after it, or all of it is cancelled. The same question stands in the form when the round's tick is taken off, and an
+  answer from an older page is never guessed (`WholeTeamRefusal::Unanswered`). With "Cancel registration" of several rounds
+  whoever took their place first goes on with the team, else the organisers.
+  Whom they chose may have left since the page was opened: then nothing is changed and they choose again - the team is never cancelled
+  instead. In the form the other rounds are saved first; should the team change in that very moment, the page says that the rounds are
+  saved and the team stayed (`WholeTeamsGivenBack::handOver()`).
+- **The payment**: only the captain reads how to pay and what is owed. Teammates read who looks after it, never an amount.
+- **In the bell, nowhere else**: "Kim isn't playing" and "left your team" to the captain, "cancelled your team" to everybody who took
+  their place, "you look after your team now" to the new captain. Across a block the line stays and the name goes.
+- Changes are possible until the last day for changed answers, leaving and handing over until the round begins or has a result.
+
 ### Data: `competition_team_registration`
 
 `round_id` and `captain_id` (unique together), `team_id` (NULL = the team waits), `places` (0 = the organisers put the team together,
@@ -377,7 +429,8 @@ know nothing of this.
 The row goes with its team in the database, so **whoever deletes a pair or team tells `RoundRegistrations` first**
 (`teamIsDissolved()`, `entriesRemoved()`, `roundIsGoing()`; `WholeTeamDeletersTest`). `TeamRegistrations` writes these rows and is
 called by `RoundRegistrations` alone. `WholeTeamSequencesTest` plays random orders of the real messages with such teams and checks
-"What always holds" for them, `WholeTeamRegistrationTest` the rules above one by one.
+"What always holds" for them, `WholeTeamRegistrationTest` the rules above one by one,
+`WholeTeamPeopleTest` and `WholeTeamControllerTest` what its people do.
 
 ## Without an account: "Allow registration without an account"
 

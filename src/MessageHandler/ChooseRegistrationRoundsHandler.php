@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\RegistrationOwnQuestions;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
+use SpeedPuzzling\Web\Services\WholeTeams;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RegistrationQuestions;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
@@ -55,6 +56,7 @@ readonly final class ChooseRegistrationRoundsHandler
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private RegistrationOwnQuestions $ownQuestions,
+        private WholeTeams $wholeTeams,
     ) {
     }
 
@@ -90,6 +92,7 @@ readonly final class ChooseRegistrationRoundsHandler
             $participant = null;
         }
 
+        $sentTeams = $this->wholeTeams->readAll($competition, $message->addRoundIds, $message->answers->teams, $message->playerId);
         $plan = $this->roundRegistrations->plan(
             $competition,
             $participant,
@@ -100,7 +103,7 @@ readonly final class ChooseRegistrationRoundsHandler
             $message->releasedPayments,
             recordedRoundIds: $participant === null ? $this->competitionSelfJoin->roundsKeptByARecord($message->competitionId, $message->playerId) : [],
             leaving: $leaving,
-            teams: array_change_key_case($message->teams),
+            teams: array_change_key_case($message->teams) + $sentTeams->teams,
         );
 
         if ($plan->leavesNothing() && $participant?->source === ParticipantSource::SelfJoined) {
@@ -124,7 +127,7 @@ readonly final class ChooseRegistrationRoundsHandler
         );
         $own = $this->ownQuestions->read($competition, $asked, $message->answers->ownAnswers, $message->playerId);
 
-        RegistrationAnswersMissing::check($isFirstChoice ? $competition->registrationQuestions() : new RegistrationQuestions(), $message->answers, $own->refusals);
+        RegistrationAnswersMissing::check($isFirstChoice ? $competition->registrationQuestions() : new RegistrationQuestions(), $message->answers, $own->refusals, array_intersect_key($sentTeams->refusals, array_flip(array_map(static fn (RoundChoicePlacement $placement): string => $placement->round->id, $plan->added))));
 
         // Everything is decided - from here on, the writes
         if ($leaving !== null) {

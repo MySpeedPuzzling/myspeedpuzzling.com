@@ -23,6 +23,8 @@ readonly final class GuestRegistrationForm
         public string $phone = '',
         // To the organiser's own questions
         public RegistrationOwnAnswers $ownAnswers = new RegistrationOwnAnswers(),
+        // RegistrationAnswers::$teams
+        public RegistrationOwnAnswers $teams = new RegistrationOwnAnswers(),
     ) {
     }
 
@@ -39,16 +41,17 @@ readonly final class GuestRegistrationForm
             privacyTicked: $answers->privacyTicked,
             phone: $answers->phone,
             ownAnswers: $answers->ownAnswers,
+            teams: $answers->teams,
         );
     }
 
     public function withoutEmail(): self
     {
-        return new self($this->name, '', $this->country, $this->roundIds, $this->divisionId, $this->privacyTicked, $this->phone, $this->ownAnswers);
+        return new self($this->name, '', $this->country, $this->roundIds, $this->divisionId, $this->privacyTicked, $this->phone, $this->ownAnswers, $this->teams);
     }
 
     public function answers(): RegistrationAnswers
     {
-        return new RegistrationAnswers($this->privacyTicked, $this->phone, $this->ownAnswers);
+        return new RegistrationAnswers($this->privacyTicked, $this->phone, $this->ownAnswers, $this->teams);
     }
 }

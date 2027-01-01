@@ -28,6 +28,14 @@ final class RoundChoiceScriptTest extends TestCase
         self::assertSame(['', true], [$sameTime['one'], $sameTime['canSave']]);
     }
 
+    public function testAWholePairOrTeamSaysItselfWhatItTakes(): void
+    {
+        ['wholeTeams' => $facts] = $this->scenarios(['wholeTeams']);
+
+        self::assertSame('1 pair on the waitlist', $facts['waits']);
+        self::assertSame('1 place · 1 pair on the waitlist · 1 team with 4 places · 1 waitlist', $facts['all']);
+    }
+
     public function testAYesToGivingUpAPaidRoundIsToTheRoundsNamed(): void
     {
         ['paid' => $paid, 'paidAhead' => $ahead] = $this->scenarios(['paid', 'paidAhead']);

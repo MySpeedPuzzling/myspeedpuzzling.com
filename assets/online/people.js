@@ -82,6 +82,15 @@ export const noAnswer = (retryAfterMs = null) => ({ retryAfterMs });
 // A participant's second screen (`…:screen`) is the same person, a host calling from the control room the same host
 const withoutDevice = (identity) => hostPerson(String(identity).toLowerCase().replace(/:screen$/, ''));
 
+/** A flag of a two-letter country code (regional indicators) - nothing for anything else */
+export function flagOf(country) {
+    if (typeof country !== 'string' || !/^[a-z]{2}$/i.test(country)) {
+        return '';
+    }
+
+    return [...country.toUpperCase()].map((letter) => String.fromCodePoint(0x1F1E6 + letter.charCodeAt(0) - 65)).join('');
+}
+
 /**
  * A host's or a spectator's page reads its address with this (a participant's page: compete_api.js people()). A redirect -
  * the sign-in page - is no answer.

@@ -1,0 +1,22 @@
+{#
+    What becomes of a pair or team whose captain gives it back: somebody who took their place looks after it, or all of it is cancelled.
+    Sends `team_end[<round>]` (WholeTeamEndings). Nobody took their place: no choice, only what is lost.
+
+    - team: SpeedPuzzling\Web\Results\OwnWholeTeam of a captain; id: of the first answer
+#}
+{% set next = team.nextCaptains %}
+{% set field = constant('SpeedPuzzling\\Web\\Value\\WholeTeamEndings::FIELD') ~ '[' ~ team.roundId ~ ']' %}
+{% set all = constant('SpeedPuzzling\\Web\\Value\\WholeTeamEndings::CANCEL') %}
+{% set lost %}{{ team.othersNames is empty ? ('whole_team.end.all_alone.' ~ team.kind)|trans : ('whole_team.end.all_help.' ~ team.kind)|trans({'%names%': team.othersNames|join(', ')}) }}{% if team.isPaid %} {{ ('whole_team.end.paid.' ~ team.kind)|trans }}{% endif %}{% endset %}
+{% if next is empty %}
+    <p class="mb-2" data-whole-team-lost>{{ lost }}</p>
+    <input type="hidden" name="{{ field }}" value="{{ all }}">
+{% else %}
+    <fieldset class="field mb-2" data-whole-team-choice>
+        {{ include('form/_label.html.twig', {words: ('whole_team.end.question.' ~ team.kind)|trans, tag: 'legend'}, with_context: false) }}
+        {% for person in next %}
+            {{ include('form/_choice.html.twig', {kind: 'circle', id: id ~ '-' ~ loop.index, name: field, value: person.participantId, checked: loop.first, words: ('whole_team.end.next.' ~ team.kind)|trans({'%name%': person.name}), help: loop.first ? ('whole_team.end.next_help.' ~ team.kind)|trans({'%count%': team.places}) : null}, with_context: false) }}
+        {% endfor %}
+        {{ include('form/_choice.html.twig', {kind: 'circle', id: id ~ '-all', name: field, value: all, words: ('whole_team.end.all.' ~ team.kind)|trans, help: lost}, with_context: false) }}
+    </fieldset>
+{% endif %}

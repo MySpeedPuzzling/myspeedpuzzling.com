@@ -60,9 +60,11 @@ function drop() {
     }
 }
 
+const FIELDS = 'input[name], textarea[name], select[name]';
+
 /** What the form would send, and the photos of its row (they travel in no field until Save) */
-export function valuesOf(block) {
-    const values = [...block.querySelectorAll('input[name], textarea[name], select[name]')]
+export function valuesOf(block, fields = block.querySelectorAll(FIELDS)) {
+    const values = [...fields].filter((field) => field.matches(FIELDS))
         // The day a new result starts with may still move to the player's own today - nobody chose it
         .filter((field) => !(field.matches(OWN_DAY) && field.value === field.dataset.startsToday))
         .map((field) => {

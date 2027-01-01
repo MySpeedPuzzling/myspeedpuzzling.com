@@ -14,10 +14,12 @@ $times-puzzles: 640px; // Records: the time right after the name
 $times-signs-beside: 720px; // applause and comments beside the gaps, not under them
 $times-picture: 52px;
 $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of 390
+$times-two-storeys-puzzles: 22.5rem; // the pairs and teams of Records in the apps: from 115 % on 390 px, 130 % on 430
 $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the name: from 115 % on 360 px, 130 % on 390; under 20rem = 320 px at normal letters
 
 // A list that is no event's has its columns only where they fit the letters too: with large ones it goes back a look instead of cutting
 // the names. The second numbers are the first ones at a computer's letters (18 px). An event's list goes by its width alone
+// The apps say nothing by rem (only the words grow there): from 165 % their lists are `times-large` and have no columns at all
 @mixin times-wide {
     @container times-free (min-width: #{$times-wide}) and (min-width: 31.1rem) {
         @content;
@@ -34,6 +36,10 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     }
 
     @container times-event (max-width: #{$times-wide - .02px}) {
+        @content;
+    }
+
+    @container times-large (min-width: 0) {
         @content;
     }
 }
@@ -53,7 +59,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     @include white-card;
     @include row-ground;
     @include list-edge-room($list-edge-room);
-    container: times times-free times-one-line / inline-size;
+    container: times times-free times-signs times-one-line / inline-size;
     // Not `hidden`: the head could not stand under the menu then
     overflow: clip;
 
@@ -62,6 +68,109 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
         border-block: 1px solid $border-color;
         border-radius: 0;
         box-shadow: none;
+    }
+}
+
+// The lists of an event stay as they are (docs/TODO.md)
+.times-list:not(.times-list-event) {
+    // The height of a line in a browser with large letters: 22 and 20 px at a normal root, which is 16, 17 and 18 px
+    // On the iPad a line height with a unit stays while its words grow: `--line-letters` (_letter_size.html.twig)
+    --times-line-name: calc(#{max($times-name, 1.375rem)} * var(--line-letters, 1));
+    --times-line-facts: calc(#{max($times-facts, 1.25rem)} * var(--line-letters, 1));
+    // In the apps rem stays, so the columns are told how large the words are
+    --times-letters: var(--letters, 1);
+
+    @media (min-width: 768px) {
+        --times-line-name: calc(#{max($times-name, calc(1.375rem / 1.0625))} * var(--line-letters, 1));
+        --times-line-facts: calc(#{max($times-facts, calc(1.25rem / 1.0625))} * var(--line-letters, 1));
+    }
+
+    @media (min-width: 1200px) {
+        --times-line-name: calc(#{max($times-name, calc(1.375rem / 1.125))} * var(--line-letters, 1));
+        --times-line-facts: calc(#{max($times-facts, calc(1.25rem / 1.125))} * var(--line-letters, 1));
+    }
+
+    // No columns on an iPad either: a time and two gaps of that size leave no room for a name
+    &:not(.times-list-board) {
+        :where([data-letters="165"], [data-letters="200"]) & {
+            container-name: times times-large;
+        }
+
+        // Beside the puzzle's own column
+        &:not(.times-list-puzzles) {
+            @media (min-width: 992px) and (max-width: 1099.98px) {
+                :where([data-letters="130"]) & {
+                    container-name: times times-large;
+                }
+            }
+        }
+    }
+
+    // A picture, a name, a time, two gaps and two signs in one row: the signs go under the gaps first
+    &.times-list-puzzles {
+        @media (max-width: 991.98px) {
+            :where([data-letters="130"]) & {
+                container-name: times times-free;
+            }
+        }
+    }
+}
+
+// A medal as large as its number, which stands in the middle without a line height: the iPad leaves one as it is, the phones do not
+@mixin times-medal-grows {
+    display: grid;
+    width: calc(1.375rem * var(--letters, 1));
+    height: calc(1.375rem * var(--letters, 1));
+    line-height: 1;
+    place-items: center;
+}
+
+// A name longer than its line takes a second one instead of "…"
+.times-list .times-row:not(.times-row-event) {
+    @include any-large-letters {
+        > .times-people,
+        .lb-player {
+            height: auto;
+        }
+
+        .lb-name {
+            overflow: visible;
+            white-space: normal;
+            overflow-wrap: break-word;
+        }
+
+        // The tier sign right behind the last word: the name keeps the room for it at its end and the sign goes back into it, so it
+        // takes no room of its own and never begins a line
+        .lb-name-tier {
+            display: block;
+            min-width: 0;
+            max-width: 100%;
+            font-size: .9375rem;
+            // The name's own line counts, not the holder's
+            line-height: 0;
+
+            > .lb-name {
+                display: inline;
+                padding-right: calc(16px + .375rem);
+            }
+
+            > .rank-icon {
+                margin-left: -16px;
+                vertical-align: middle;
+            }
+        }
+    }
+}
+
+// Name and tier sign are parts of the line like the face
+.lb-name-tier {
+    display: contents;
+}
+
+// The face reaches over the line below, it does not make the name's line higher
+.times-row:not(.times-row-event, .board-row) .lb-avatar {
+    @include any-large-letters {
+        margin-bottom: -20px;
     }
 }
 
@@ -174,13 +283,13 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
         left: var(--times-side);
         color: $ink;
         font-size: .9375rem;
-        line-height: $times-name;
+        line-height: var(--times-line-name, #{$times-name});
     }
 
     > .times-people {
         flex: 1 1 0;
         min-width: 0;
-        height: $times-name;
+        height: var(--times-line-name, #{$times-name});
     }
 
     > .times-more {
@@ -197,7 +306,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
             color: $ink;
             font-size: 1.0625rem;
             font-weight: $font-weight-medium;
-            line-height: $times-name;
+            line-height: var(--times-line-name, #{$times-name});
             text-decoration: none;
 
             &:hover {
@@ -210,9 +319,10 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     .lb-player {
         flex: 0 1 auto;
         gap: .375rem;
-        height: $times-name;
+        height: var(--times-line-name, #{$times-name});
 
         > .rank-icon,
+        > .lb-name-tier > .rank-icon,
         > .label-pill {
             order: 1;
             flex: none;
@@ -227,7 +337,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 
     .lb-player-you {
         @include you-goes-under(calc(28px + 2px + .375rem), .375rem);
-        min-height: $times-name;
+        min-height: var(--times-line-name, #{$times-name});
 
         &.lb-player-sm {
             --you-face: calc(22px + 2px + .375rem);
@@ -244,7 +354,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
         color: $ink;
         font-size: .9375rem;
         font-weight: $font-weight-medium;
-        line-height: $times-name;
+        line-height: var(--times-line-name, #{$times-name});
     }
 
     .lb-name.text-muted,
@@ -265,13 +375,13 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     .lb-event,
     .social-compact {
         margin: 0;
-        line-height: $times-facts;
+        line-height: var(--times-line-facts, #{$times-facts});
     }
 
     .result-pill-first-try,
     .result-pill-unboxed {
-        height: 18px;
-        line-height: 15px;
+        height: calc(var(--times-line-facts, #{$times-facts}) * .9);
+        line-height: calc(var(--times-line-facts, #{$times-facts}) * .75);
     }
 
     .result-pill-neutral {
@@ -325,7 +435,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     }
 
     .social-compact {
-        height: $times-facts;
+        height: var(--times-line-facts, #{$times-facts});
         color: $text;
     }
 }
@@ -349,13 +459,13 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 .times-under {
     position: relative;
     display: flow-root;
-    min-height: $times-facts;
-    line-height: $times-facts;
+    min-height: var(--times-line-facts, #{$times-facts});
+    line-height: var(--times-line-facts, #{$times-facts});
 
     &::before {
         content: attr(data-gaps);
         float: right;
-        min-height: $times-facts;
+        min-height: var(--times-line-facts, #{$times-facts});
         padding-left: calc(var(--times-signs, 0) * 1.05rem + .5rem + var(--times-beside, var(--times-social)));
         visibility: hidden;
     }
@@ -436,7 +546,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     align-items: center;
     gap: .2rem;
     color: $text;
-    line-height: $times-facts;
+    line-height: var(--times-line-facts, #{$times-facts});
     white-space: nowrap;
 
     .bi {
@@ -519,13 +629,13 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     // Others of the team, unnamed: under the names
     .times-line > .lb-anonymous-more {
         padding-left: 30px;
-        line-height: $times-facts;
+        line-height: var(--times-line-facts, #{$times-facts});
     }
 
     .lb-avatar {
         width: 22px;
         height: 22px;
-        margin-top: 0;
+        margin-top: calc((var(--times-line-name, #{$times-name}) - #{$times-name}) / 2);
     }
 }
 
@@ -775,7 +885,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     .times-row:not(.times-row-event, .board-row) .lb-avatar {
         width: 22px;
         height: 22px;
-        margin-top: 0;
+        margin-top: calc((var(--times-line-name, #{$times-name}) - #{$times-name}) / 2);
     }
 
     .times-row:not(.times-row-event, .board-row) .lb-player-you {
@@ -786,7 +896,9 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     .times-row-puzzle .lb-player-you {
         flex-wrap: nowrap;
 
-        > .lb-name.lb-name {
+        > .lb-name.lb-name,
+        > .lb-name-tier.lb-name-tier,
+        > .lb-name-tier > .lb-name.lb-name {
             max-width: none;
         }
     }
@@ -830,6 +942,48 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 
         .times-under::before {
             padding-left: calc(var(--times-signs, 0) * .95rem + .25rem + var(--times-beside, var(--times-social)));
+        }
+    }
+}
+
+// An iPad with the largest letters: the place has the room its digits need, and the face, the pills and the two signs stand in the middle
+// of lines that are higher than they are
+@container times-large (min-width: 0) {
+    .times-table {
+        --times-place: calc((max(var(--times-digits, 2), 2) * .56rem + .1rem) * var(--letters, 1));
+    }
+
+    .times-list.times-list-puzzles .times-table {
+        --times-place: calc(max(1.375rem, var(--times-digits, 2) * .43rem) * var(--letters, 1));
+    }
+
+    .times-row:not(.times-row-event, .board-row) {
+        .lb-avatar {
+            margin-top: calc(11px * (var(--letters, 1) - 1));
+        }
+
+        .lb-rank-podium {
+            @include times-medal-grows;
+        }
+
+        .result-pill {
+            height: auto;
+            line-height: 1.35;
+        }
+
+        .times-pills > *,
+        .times-rest > * {
+            vertical-align: middle;
+        }
+
+        .times-social.social-fixed {
+            display: flex;
+            align-items: center;
+            height: calc(#{$times-facts} * var(--letters, 1));
+        }
+
+        .times-puzzle-line {
+            --times-dot: calc(.75rem * var(--letters, 1));
         }
     }
 }
@@ -887,9 +1041,9 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     .times-table {
         --times-side: .75rem;
         // As wide in every row, so the times before them stand below each other. "11:29:48" with its sign fits
-        --times-behind-fastest: 4.7rem;
-        --times-behind-above: 4.7rem;
-        --times-time: 4.5rem;
+        --times-behind-fastest: calc(4.7rem * var(--times-letters, 1));
+        --times-behind-above: calc(4.7rem * var(--times-letters, 1));
+        --times-time: calc(4.5rem * var(--times-letters, 1));
         --times-social: calc(var(--times-signs-on) * 4.875rem);
         --times-who: [who] minmax(0, 1fr);
         --times-columns: [place] var(--times-place) var(--times-who) [value] var(--times-time) [fastest] var(--times-behind-fastest) [above] var(--times-behind-above) [end];
@@ -969,7 +1123,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
             gap: .125rem .5rem;
             min-width: 0;
             height: auto;
-            min-height: $times-facts;
+            min-height: var(--times-line-facts, #{$times-facts});
             padding-left: 36px;
         }
 
@@ -1140,7 +1294,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 }
 
 // --- Room for applause and comments beside the gaps. The numbers stand in the middle of the row, however many lines the names take
-@container times-free (min-width: #{$times-signs-beside}) and (min-width: 40rem) {
+@container times-signs (min-width: #{$times-signs-beside}) and (min-width: 40rem) {
     :where(.times-list:not(.times-list-event, .times-list-board)) {
         .times-table {
             --times-columns: [place] var(--times-place) var(--times-who) [value] var(--times-time) [fastest] var(--times-behind-fastest) [above] var(--times-behind-above) [social] calc(var(--times-social) + .5rem) [end];
@@ -1158,11 +1312,11 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 
             // One block, the date right under the time
             &:not(.times-row-undated) > .times-time {
-                margin-bottom: calc(var(--times-date-under, 1) * #{$times-facts});
+                margin-bottom: calc(var(--times-date-under, 1) * var(--times-line-facts, #{$times-facts}));
             }
 
             .times-date {
-                margin-top: calc(var(--times-date-under, 1) * #{$times-name});
+                margin-top: calc(var(--times-date-under, 1) * var(--times-line-name, #{$times-name}));
             }
 
             .times-social {
@@ -1223,9 +1377,9 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
             align-self: center;
         }
 
-        .lb-avatar {
+        .times-people .lb-avatar {
             align-self: center;
-            margin-top: 0;
+            margin-block: 0;
         }
 
         // What does not fit beside "1st try" stands under it
@@ -1312,7 +1466,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 // --- The leaderboards: under their tabs, with the medals' ground and "Show ranks 26–75"
 .times-list-puzzles,
 .times-list-board {
-    container-name: times times-free;
+    container-name: times times-free times-signs;
     // The tabs stay under the menu, the names of the columns under them
     --times-tabs: 49px;
 
@@ -1326,7 +1480,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 
     // Places 1 to 3 keep their gold, silver and bronze ground
     .lb-rank {
-        line-height: $times-name;
+        line-height: var(--times-line-name, #{$times-name});
 
         &:not(.lb-rank-podium) {
             color: inherit;
@@ -1334,8 +1488,8 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     }
 
     .lb-rank-podium {
-        width: $times-name;
-        height: $times-name;
+        width: var(--times-line-name, #{$times-name});
+        height: var(--times-line-name, #{$times-name});
     }
 }
 
@@ -1386,7 +1540,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     .lb-avatar {
         width: 22px;
         height: 22px;
-        margin-top: 0;
+        margin-top: calc((var(--times-line-name, #{$times-name}) - #{$times-name}) / 2);
     }
 
     .lb-player > .label-pill {
@@ -1416,7 +1570,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
         overflow: hidden;
         color: $text;
         font-size: .8125rem;
-        line-height: $times-facts;
+        line-height: var(--times-line-facts, #{$times-facts});
     }
 
     .times-gaps {
@@ -1517,7 +1671,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
             &:has(.social-compact) {
                 --times-beside-social: '';
 
-                min-height: calc(2 * #{$times-facts});
+                min-height: calc(2 * var(--times-line-facts, #{$times-facts}));
             }
 
             .times-facts::before {
@@ -1525,12 +1679,12 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
                 float: right;
                 clear: right;
                 width: var(--times-social);
-                height: $times-facts;
+                height: var(--times-line-facts, #{$times-facts});
             }
         }
 
         .times-social {
-            top: $times-facts;
+            top: var(--times-line-facts, #{$times-facts});
         }
     }
 }
@@ -1581,7 +1735,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
         > .times-time,
         .times-gap {
             align-self: start;
-            line-height: $times-name;
+            line-height: var(--times-line-name, #{$times-name});
         }
     }
 }
@@ -1603,7 +1757,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     }
 }
 
-@container times-free (min-width: #{$times-signs-beside}) and (min-width: 40rem) {
+@container times-signs (min-width: #{$times-signs-beside}) and (min-width: 40rem) {
     .times-row-puzzle {
         > .times-place,
         > .times-time,
@@ -1759,7 +1913,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 
     .lb-move {
         margin: 0;
-        line-height: 14px;
+        line-height: calc(var(--times-line-facts, #{$times-facts}) * .7);
     }
 }
 
@@ -1778,13 +1932,13 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 .lb-value-number {
     font-size: 1.0625rem;
     font-weight: $font-weight-medium;
-    line-height: $times-name;
+    line-height: var(--times-line-name, #{$times-name});
 }
 
 .lb-value-secondary {
     color: $text-soft;
     font-size: .75rem;
-    line-height: 15px;
+    line-height: calc(var(--times-line-facts, #{$times-facts}) * .75);
 }
 
 // From a tablet on the names of the columns are seen, so the numbers need no unit
@@ -2374,171 +2528,182 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 // --- Large letters: two storeys, as the rows of results (_result-row.scss). On top the place and the time, in a list of many
 // puzzles the picture between them; then the names and all other words over the whole width, whole. The rows of a round keep
 // their own look, nothing is cut there
-.times-list .times-row.times-row:not(.times-row-event, .board-row) {
-    @include large-letters($times-two-storeys, times) {
+@mixin times-two-storeys {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: .125rem .5rem;
+    padding: .5rem var(--times-side);
+    background-size: 100% 1px;
+
+    &::before {
+        content: none;
+    }
+
+    > .times-place,
+    .times-picture {
+        position: static;
+        flex: none;
+        order: 0;
+    }
+
+    // As round as at normal letters
+    .lb-rank-podium {
+        @include times-medal-grows;
+    }
+
+    > .times-time {
+        order: 1;
+        margin-left: auto;
+        white-space: normal;
+    }
+
+    > .times-people,
+    > .times-more,
+    .times-puzzle-words {
+        order: 2;
+        flex: 0 0 100%;
+    }
+
+    // `!important` twice: over this sheet's own rows of pairs, teams and puzzles, which say it too. No utility class
+    > .times-people {
+        display: block !important;
+        height: auto;
+    }
+
+    > .times-puzzle,
+    .times-under,
+    .times-pills,
+    .times-rest {
+        display: contents;
+
+        &::before {
+            content: none;
+        }
+    }
+
+    // The day, the facts, the gaps: one after the other, as many in a line as fit. The two signs always at the end on the right
+    > .times-more {
+        order: 3;
+        display: flex !important;
+        flex-flow: row wrap;
+        align-items: center;
+        gap: .125rem .75rem;
+    }
+
+    .times-facts {
         display: flex;
         flex-flow: row wrap;
         align-items: center;
-        gap: .125rem .5rem;
-        padding: .5rem var(--times-side);
-        background-size: 100% 1px;
+        gap: .25rem .5rem;
+        max-width: 100%;
+        min-height: 0;
+        padding: 0;
 
         &::before {
             content: none;
         }
 
-        > .times-place,
-        .times-picture {
-            position: static;
-            flex: none;
-            order: 0;
+        &:empty {
+            display: none;
         }
+    }
 
-        // As round as at normal letters
-        .lb-rank-podium {
-            width: calc(1.375rem * var(--letters, 1));
-            height: calc(1.375rem * var(--letters, 1));
-            line-height: 1.375rem;
-        }
+    .times-date,
+    .times-gap,
+    .times-social {
+        margin: 0;
+        font-size: .75rem;
+        line-height: 1.6667;
+        letter-spacing: normal;
+    }
 
-        > .times-time {
-            order: 1;
-            margin-left: auto;
-            white-space: normal;
-        }
+    .times-gap {
+        gap: .3rem;
+    }
 
-        > .times-people,
-        > .times-more,
-        .times-puzzle-words {
-            order: 2;
-            flex: 0 0 100%;
-        }
+    .times-gaps,
+    .times-social {
+        position: static;
+        order: 0;
+        width: auto;
+        max-width: none;
+        height: auto;
+    }
 
-        // `!important` twice: over this sheet's own rows of pairs, teams and puzzles, which say it too. No utility class
-        > .times-people {
-            display: block !important;
+    .times-social {
+        order: 1;
+        margin-left: auto;
+
+        :is(.social-compact, .social-compact-parts, .rx-row, .rx-glyph, .rx-count, .post-action) {
             height: auto;
         }
+    }
 
-        > .times-puzzle,
-        .times-under,
-        .times-pills,
-        .times-rest {
-            display: contents;
+    // --- Whole names
+    .times-line {
+        flex-flow: row wrap;
+        margin: 0;
+        padding: 0;
+    }
 
-            &::before {
-                content: none;
-            }
-        }
+    .lb-player {
+        height: auto;
+        max-width: 100%;
+    }
 
-        // The day, the facts, the gaps: one after the other, as many in a line as fit. The two signs always at the end on the right
-        > .times-more {
-            order: 3;
-            display: flex !important;
-            flex-flow: row wrap;
-            align-items: center;
-            gap: .125rem .75rem;
-        }
+    .lb-avatar {
+        align-self: center;
+        margin: 0 2px 0 0;
+    }
 
-        .times-facts {
-            display: flex;
-            flex-flow: row wrap;
-            align-items: center;
-            gap: .25rem .5rem;
-            max-width: 100%;
-            min-height: 0;
-            padding: 0;
+    .lb-player-you > .lb-avatar {
+        margin-left: calc(-1 * var(--you-face) - .25px);
+    }
 
-            &::before {
-                content: none;
-            }
+    .lb-name,
+    .lb-event-name,
+    .result-pill > span {
+        overflow: visible;
+        line-height: 1.35;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 
-            &:empty {
-                display: none;
-            }
-        }
+    .times-puzzle-words {
+        // The room for the ring on both sides
+        flex-basis: calc(100% + 8px);
+        line-height: 1.35;
+    }
 
-        .times-date,
-        .times-gap,
-        .times-social {
-            margin: 0;
-            font-size: .75rem;
-            line-height: 1.6667;
-            letter-spacing: normal;
-        }
+    .times-puzzle-line {
+        --times-dot: calc(.75rem * var(--letters, 1));
+    }
 
-        .times-gap {
-            gap: .3rem;
-        }
+    .times-puzzle-name {
+        -webkit-line-clamp: none;
+    }
 
-        .times-gaps,
-        .times-social {
-            position: static;
-            order: 0;
-            width: auto;
-            max-width: none;
-            height: auto;
-        }
+    // As high as its words
+    .result-pill {
+        max-width: 100%;
+        height: auto;
+        margin: 0;
+        line-height: 1.35;
+    }
+}
 
-        .times-social {
-            order: 1;
-            margin-left: auto;
+.times-list .times-row.times-row:not(.times-row-event, .board-row) {
+    @include large-letters($times-two-storeys, times) {
+        @include times-two-storeys;
+    }
+}
 
-            :is(.social-compact, .social-compact-parts, .rx-row, .rx-glyph, .rx-count, .post-action) {
-                height: auto;
-            }
-        }
-
-        // --- Whole names
-        .times-line {
-            flex-flow: row wrap;
-            margin: 0;
-            padding: 0;
-        }
-
-        .lb-player {
-            height: auto;
-            max-width: 100%;
-        }
-
-        .lb-avatar {
-            align-self: center;
-            margin: 0 2px 0 0;
-        }
-
-        .lb-player-you > .lb-avatar {
-            margin-left: calc(-1 * var(--you-face) - .25px);
-        }
-
-        .lb-name,
-        .lb-event-name,
-        .result-pill > span {
-            overflow: visible;
-            line-height: 1.35;
-            white-space: normal;
-            overflow-wrap: anywhere;
-        }
-
-        .times-puzzle-words {
-            // The room for the ring on both sides
-            flex-basis: calc(100% + 8px);
-            line-height: 1.35;
-        }
-
-        .times-puzzle-line {
-            --times-dot: calc(.75rem * var(--letters, 1));
-        }
-
-        .times-puzzle-name {
-            -webkit-line-clamp: none;
-        }
-
-        // As high as its words
-        .result-pill {
-            max-width: 100%;
-            height: auto;
-            margin: 0;
-            line-height: 1.35;
+// The pairs and teams of Records in the apps: earlier, for beside a picture and a time each of their names would take two lines
+@each $step in (115, 130) {
+    @container times (max-width: #{$times-two-storeys-puzzles * $step * .01}) {
+        :where([data-letters="#{$step}"] body:not(.links-as-before)) .times-list.times-list-together .times-row.times-row-puzzle {
+            @include times-two-storeys;
         }
     }
 }
@@ -2561,9 +2726,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
         }
 
         .lb-rank-podium {
-            width: calc(1.375rem * var(--letters, 1));
-            height: calc(1.375rem * var(--letters, 1));
-            line-height: 1.375rem;
+            @include times-medal-grows;
         }
 
         // A browser's large letters leave a line height in px as it is

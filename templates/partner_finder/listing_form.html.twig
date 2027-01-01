@@ -7,7 +7,9 @@
 {% block title %}{{ (editing ? 'partner_finder.form.title_edit' : 'partner_finder.form.title')|trans }} · {{ event_name }}{% endblock %}
 
 {% block content %}
-    <div class="pf-page pf-form-page">
+    {% import '_leave_question.html.twig' as leave_question %}
+    <div class="pf-page pf-form-page"{% if editing %} {{ leave_question.guard(true) }}{% endif %}>
+        {% if editing %}{{ leave_question.window() }}{% endif %}
         {{ include('event_parts/_crumbs.html.twig', {items: [{label: 'partner_finder.page.heading'|trans ~ ' · ' ~ event_name, url: finder_url}]}) }}
 
         <h1 class="page-title mb-1">{{ (editing ? 'partner_finder.form.title_edit' : 'partner_finder.form.title')|trans }}</h1>

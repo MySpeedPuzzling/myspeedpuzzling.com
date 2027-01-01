@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Services\StopwatchCommonStart;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -27,6 +28,7 @@ readonly final class StartStopwatchHandler
         private PuzzleRepository $puzzleRepository,
         private StopwatchRepository $stopwatchRepository,
         private SecretPuzzleAccess $secretPuzzleAccess,
+        private StopwatchCommonStart $stopwatchCommonStart,
         private ClockInterface $clock,
     ) {
     }
@@ -50,8 +52,17 @@ readonly final class StartStopwatchHandler
                 throw new StopwatchAlreadyStarted();
             }
 
+            if ($existing->status === StopwatchStatus::NotStarted && $existing->isShared()) {
+                // Somebody may be joining at this moment: they are in before the start, or join the one that runs
+                $existing = $this->stopwatchRepository->getForPeople($message->stopwatchId->toString());
+            }
+
             if ($existing->status === StopwatchStatus::NotStarted) {
                 $existing->start($tappedAt);
+
+                if ($existing->hasCommonStart()) {
+                    $this->stopwatchCommonStart->forEverybody($existing);
+                }
             }
 
             return;

@@ -411,8 +411,9 @@ final class PuzzleAddController extends AbstractController
             $groupPlayers = $this->coPuzzlerPicker->groupPlayersOfTeam($request->query->getString('team'), $userProfile->playerId);
         }
 
-        // A stopwatch for several people: the form opens with them, and anybody can still be taken out
-        if ($request->isMethod('GET') && $activeStopwatch !== null) {
+        // A stopwatch with one result for several people: the form opens with them, and anybody can still be taken out. Where
+        // everybody has their own time it is a solo result
+        if ($request->isMethod('GET') && $activeStopwatch?->kind->isOneResult() === true) {
             $groupPlayers = array_map(static fn (StopwatchPersonOnList $person): string => $person->value, $this->getStopwatchPeople->ofStopwatch($activeStopwatch->stopwatchId));
         }
 

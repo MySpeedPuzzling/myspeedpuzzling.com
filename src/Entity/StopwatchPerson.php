@@ -88,11 +88,47 @@ class StopwatchPerson
     }
 
     /**
-     * "Back to 0:00" goes on with a new stopwatch, and with the same people
+     * "Back to 0:00" goes on with a new stopwatch, and with the same people. Whatever was measured belongs to the old one
      */
     public function goesOnWith(Stopwatch $stopwatch): void
     {
         $this->stopwatch = $stopwatch;
+        $this->ownStopwatch = null;
+        $this->doneAfterMilliseconds = null;
+    }
+
+    /**
+     * From here on their own phone stops them
+     */
+    public function hasClock(Stopwatch $own): void
+    {
+        $this->ownStopwatch = $own;
+        $this->doneAfterMilliseconds = null;
+    }
+
+    /**
+     * They set their own clock back to 0:00 or deleted it: there is no time of theirs in it any more. The code lets them in again
+     */
+    public function givesUpTheirClock(DateTimeImmutable $at): void
+    {
+        $this->ownStopwatch = null;
+        $this->leaves($at);
+    }
+
+    /**
+     * The owner's phone stops somebody without a clock of their own, null = they still puzzle after all
+     */
+    public function isDoneAfter(null|int $milliseconds): void
+    {
+        $this->doneAfterMilliseconds = $milliseconds;
+    }
+
+    /**
+     * The owner made it a stopwatch of one phone again: a name on the list, as if they had never joined
+     */
+    public function isOnlyAName(): void
+    {
+        $this->joinedAt = null;
     }
 
     public function isGone(): bool

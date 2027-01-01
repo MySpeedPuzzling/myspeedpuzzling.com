@@ -30,6 +30,21 @@ import {
 import { STUDIO_HINT_MS, StageReader, stageRefusal, StudioInvites } from '../assets/online/console_room.js';
 import { ConsoleVideo } from '../assets/online/console_video.js';
 import {
+    AGAIN_BRINGS_MS,
+    LARGE_AFTER_AT_MOST_MS,
+    LARGE_AFTER_MS,
+    LARGE_LASTS_MS,
+    LOOK_EVERY_MS,
+    LOSING,
+    LossOfPicture,
+    pictureCounter,
+    SLEPT_MS,
+    SMALL_BRINGS_MS,
+    StandingPicture,
+    STANDS_AFTER_MS,
+    SUBSCRIPTIONS_A_MINUTE,
+} from '../assets/online/standing_picture.js';
+import {
     formatRemaining,
     hasOpenInvite,
     HIDDEN_BEAT_MS,
@@ -76,7 +91,404 @@ function invite(overrides = {}) {
     };
 }
 
+// A look every half second at a picture with `fps(ms)` new ones a second; what was asked for and when
+function watched(picture, { from = 0, count = 0 } = {}) {
+    let ms = from;
+    let pictures = count;
+    const asked = [];
+    let last = null;
+
+    return {
+        asked,
+        last: () => last,
+        ms: () => ms,
+        run(forMs, fps, { watching = true, isLosing = false } = {}) {
+            for (const end = ms + forMs; ms < end;) {
+                ms += LOOK_EVERY_MS;
+                pictures += (fps * LOOK_EVERY_MS) / 1000;
+                last = picture.look({ count: Math.floor(pictures), nowMs: ms, watching, isLosing });
+
+                if (last.ask !== null) {
+                    asked.push([last.ask, ms]);
+                }
+            }
+
+            return last;
+        },
+    };
+}
+
+// As much of an element as the spotlight needs
+function fakeElement(tag) {
+    const listeners = {};
+    const element = {
+        tag,
+        children: [],
+        dataset: {},
+        hidden: false,
+        textContent: '',
+        setAttribute() {},
+        append: (...nodes) => element.children.push(...nodes),
+        before() {},
+        after() {},
+        replaceChildren: (...nodes) => { element.children = nodes; },
+        querySelector: () => null,
+        addEventListener: (type, listener) => { listeners[type] = listener; },
+        removeEventListener() {},
+        fire: (type) => listeners[type]?.(),
+        focus() {},
+        scrollIntoView() {},
+    };
+
+    if (tag === 'video') {
+        Object.assign(element, { videoWidth: 0, videoHeight: 0, requestVideoFrameCallback: (next) => { element.next = next; return 1; }, cancelVideoFrameCallback: () => { element.next = null; } });
+        element.show = (width, height) => {
+            Object.assign(element, { videoWidth: width, videoHeight: height });
+            element.next?.();
+        };
+    }
+
+    if (tag === 'canvas') {
+        element.drawn = [];
+        element.getContext = () => ({ drawImage: (video) => element.drawn.push(video.videoHeight) });
+    }
+
+    return element;
+}
+
 const scenarios = {
+    async 'a large picture that stands still: the small size first, only then subscribed to again'() {
+        const picture = new StandingPicture();
+        const view = watched(picture);
+        view.run(20_000, 20);
+        assert.deepEqual([view.asked, view.last().standsMs, picture.size], [[], null, 'large'], 'a live picture is left alone');
+
+        // One picture in five seconds, as measured: it stands
+        view.run(STANDS_AFTER_MS, 0.2);
+        assert.deepEqual(view.asked, [['small', 23_000]]);
+        assert.equal(view.last().standsMs, STANDS_AFTER_MS, 'counted from the last picture');
+        view.run(SMALL_BRINGS_MS - LOOK_EVERY_MS, 0.2);
+        assert.equal(view.asked.length, 1, 'the small size gets its time');
+        view.run(LOOK_EVERY_MS, 0.2);
+        assert.deepEqual(view.asked.at(-1), ['again', 27_000]);
+        assert.equal(view.last().standsMs, 7_000, 'one stray picture does not start the seconds over');
+
+        // It moves: the line is gone by itself within a second
+        view.run(1_000, 15);
+        assert.equal(view.last().standsMs, null);
+    },
+
+    async 'a large picture that stands still: the large size comes back after ten good seconds, after every failed try later'() {
+        const picture = new StandingPicture();
+        const view = watched(picture);
+        view.run(5_000, 20);
+        const waits = [];
+
+        for (let round = 0; round < 7; round++) {
+            view.run(4_000, 0);
+            assert.equal(picture.size, 'small');
+            const before = view.asked.length;
+            const from = view.ms();
+
+            while (view.asked.length === before) {
+                view.run(LOOK_EVERY_MS, 20);
+            }
+
+            assert.equal(view.asked.at(-1)[0], 'large');
+            waits.push(Math.round((view.ms() - from) / 1000));
+        }
+
+        assert.deepEqual(waits, [11, 21, 41, 81, 161, 161, 161], 'the wait and the half second until it counts as moving');
+        assert.ok(view.asked.every(([ask]) => ask !== 'again'), 'the small size came every time');
+        assert.equal(LARGE_AFTER_AT_MOST_MS, 16 * LARGE_AFTER_MS);
+
+        // A large one that lasted was no failure: ten seconds again
+        view.run(LARGE_LASTS_MS, 20);
+        view.run(4_000, 0);
+        const from = view.ms();
+
+        while (picture.size === 'small') {
+            view.run(LOOK_EVERY_MS, 20);
+        }
+
+        assert.equal(Math.round((view.ms() - from) / 1000), 11);
+    },
+
+    async 'the opened picture loses packets: small although it moves, large again after a clean minute, then later and later'() {
+        const picture = new StandingPicture();
+        const view = watched(picture);
+        view.run(20_000, 20);
+        view.run(LOOK_EVERY_MS, 20, { isLosing: true });
+        assert.deepEqual([view.asked, view.last().standsMs], [[['small', 20_500]], null], 'nothing is said about it');
+        view.run(5 * 60_000, 20, { isLosing: true });
+        assert.equal(view.asked.length, 1, 'never large while the small one loses packets, too');
+        const waits = [];
+
+        for (let round = 0; round < 6; round++) {
+            const from = view.ms();
+
+            while (picture.size === 'small') {
+                view.run(LOOK_EVERY_MS, 20);
+            }
+
+            waits.push(Math.round((view.ms() - from) / 60_000));
+            view.run(5_000, 20);
+            view.run(LOOK_EVERY_MS, 20, { isLosing: true });
+            assert.equal(picture.size, 'small');
+        }
+
+        assert.deepEqual(waits, [1, 2, 4, 8, 10, 10]);
+
+        // One that stood still afterwards does not shorten the wait
+        while (picture.size === 'small') {
+            view.run(LOOK_EVERY_MS, 20);
+        }
+
+        view.run(4_000, 0);
+        view.run(LARGE_AFTER_AT_MOST_MS + 5_000, 20);
+        assert.equal(picture.size, 'small');
+    },
+
+    async 'the opened picture\'s packets: three seconds in a row over the limit, one good one starts over, nothing read says nothing'() {
+        const loss = new LossOfPicture();
+        const counters = { packetsLost: 0, packetsReceived: 0 };
+        let answer = () => [{ id: 'p', kind: 'received', counters: { ...counters } }];
+        const camera = { received: async () => answer() };
+        let now = 0;
+        const second = async (lost, ms = 1000) => {
+            counters.packetsLost += lost;
+            counters.packetsReceived += 100 - lost;
+            now += ms;
+            await loss.read(camera, now);
+
+            return loss.isLosing;
+        };
+        assert.deepEqual([await second(50), await second(50), await second(50), await second(50)], [false, false, false, true], 'the first reading is no second yet');
+        assert.equal(await second(LOSING), false, 'so little is no reason');
+        assert.deepEqual([await second(9), await second(9), await second(0), await second(9)], [false, false, false, false]);
+        await second(9);
+        assert.equal(await second(9), true);
+        assert.equal(await second(9, 500), true, 'once a second');
+        assert.equal(await second(9, 10_000), false, 'the page slept');
+        await Promise.all([second(9), second(9)]);
+        answer = () => null;
+        assert.equal(await second(50), false);
+        answer = () => { throw new Error('closed'); };
+        assert.equal(await second(50), false);
+        await loss.read(null, now + 1000);
+        await loss.read({}, now + 2000);
+        assert.equal(loss.isLosing, false);
+    },
+
+    async 'a large picture that stands still for good: no loop, three subscriptions a minute at most - over all pictures opened'() {
+        const subscribed = [];
+        const view = watched(new StandingPicture(subscribed));
+        view.run(5 * 60_000, 0);
+        const again = view.asked.filter(([ask]) => ask === 'again').map(([, ms]) => ms);
+        assert.equal(view.asked.filter(([ask]) => ask === 'small').length, 1);
+        assert.ok(again.length >= 5, 'it goes on trying');
+        again.forEach((ms) => assert.ok(again.filter((other) => other >= ms && other < ms + 60_000).length <= SUBSCRIPTIONS_A_MINUTE));
+        assert.equal(again[1] - again[0], AGAIN_BRINGS_MS);
+        assert.ok(again[2] - again[1] > AGAIN_BRINGS_MS, 'a growing wait');
+
+        // Closed and opened again and again: the same limit
+        const many = [];
+
+        for (let opened = 0, from = view.ms() + 120_000; opened < 10; opened++, from += 8_000) {
+            const next = watched(new StandingPicture(subscribed), { from });
+            next.run(8_000, 0);
+            many.push(...next.asked.filter(([ask]) => ask === 'again').map(([, ms]) => ms));
+        }
+
+        many.forEach((ms) => assert.ok(many.filter((other) => other >= ms && other < ms + 60_000).length <= SUBSCRIPTIONS_A_MINUTE, String(many)));
+
+        // Small, and every new subscription moves only for a moment: the limit holds there too
+        const flaky = watched(new StandingPicture());
+
+        for (let round = 0; round < 20; round++) {
+            flaky.run(4_000, 0);
+            flaky.run(1_500, 15);
+        }
+
+        const tries = flaky.asked.filter(([ask]) => ask === 'again').map(([, ms]) => ms);
+        tries.forEach((ms) => assert.ok(tries.filter((other) => other >= ms && other < ms + 60_000).length <= SUBSCRIPTIONS_A_MINUTE));
+    },
+
+    async 'a camera that is off, a hidden page and a slow phone do not stand still'() {
+        const view = watched(new StandingPicture());
+        view.run(5_000, 20);
+        view.run(60_000, 0, { watching: false });
+        assert.deepEqual([view.asked, view.last().standsMs], [[], null]);
+        // Back: the time away does not count
+        view.run(STANDS_AFTER_MS - LOOK_EVERY_MS, 0);
+        assert.deepEqual([view.asked, view.last().standsMs], [[], null]);
+        view.run(5_000, 20);
+        // The browser stopped the page's timers, nobody looked: the first look afterwards claims nothing
+        const slept = new StandingPicture();
+        slept.look({ count: 0, nowMs: 0, watching: true });
+        slept.look({ count: 9, nowMs: 500, watching: true });
+        assert.deepEqual(slept.look({ count: 9, nowMs: 500 + SLEPT_MS + 1, watching: true }), { standsMs: null, ask: null });
+        view.run(60_000, 2.8);
+        assert.deepEqual(view.asked, [], 'the slowest phone measured still moves');
+        // The element starts over at 0 with a new stream
+        const counted = new StandingPicture();
+        counted.look({ count: 900, nowMs: 0, watching: true });
+        assert.equal(counted.look({ count: 5, nowMs: 500, watching: true }).standsMs, null);
+        assert.equal(pictureCounter({}), null, 'a browser that does not tell them: nothing is claimed');
+    },
+
+    async 'the spotlight: a frozen picture is said, the last one stays until a new one is there, the phone is asked for the small size'() {
+        const was = globalThis.document;
+        globalThis.document = { createElement: fakeElement, activeElement: null };
+
+        try {
+            let now = 0;
+            let look = () => {};
+            let visible = true;
+            let drawn = true;
+            const asked = [];
+            let kept = null;
+            const camera = {
+                isMuted: false,
+                isDesired: true,
+                track: { sid: 'one' },
+                setSubscribed() {},
+                setVideoDimensions: ({ height, keep = false }) => { asked.push(height); kept = keep; },
+                resubscribe: async () => { asked.push('again'); },
+            };
+            const console_ = new ConsoleVideo({
+                element: { querySelector: () => null, contains: () => true },
+                grid: fakeElement('div'),
+                config: {},
+                t: (key, params = {}) => [key, ...Object.values(params)].join(' '),
+                serverNow: () => NOW,
+                render: () => console_.afterGrid(),
+                now: () => now,
+                timers: { every: (fn) => { look = fn; return 1; }, stop: () => { look = null; } },
+                isVisible: () => visible,
+                nextDraw: (fn) => drawn && fn(),
+            });
+            console_.buildSpotlight();
+            console_.session = { attach: () => () => {} };
+            console_.cameras = new Map([['anna', { camera }]]);
+            console_.arrange([item('anna')]);
+            const tileVideo = fakeElement('video');
+            Object.assign(tileVideo, { videoWidth: 320, videoHeight: 180 });
+            console_.openSpotlight('anna');
+            const { video, last, badge, section } = console_.spot;
+            const said = (element) => [element.textContent, ...element.children.flatMap(said)];
+            assert.ok(said(section).includes('video_spotlight_keys'));
+            const run = (ms, height) => {
+                for (const end = now + ms; now < end;) {
+                    now += LOOK_EVERY_MS;
+
+                    for (let index = 0; height !== null && index < 8; index++) {
+                        video.show(height * 16 / 9, height);
+                    }
+
+                    look();
+                }
+            };
+
+            video.fire('playing');
+            run(10_000, 720);
+            assert.deepEqual([badge.textContent, asked.at(-1)], ['video_tile_playing', SPOTLIGHT_DIMENSIONS.height]);
+
+            // Kept large only where the page can read the picture's losses, and steps down itself
+            assert.equal(kept, false);
+            const packets = { packetsLost: 0, packetsReceived: 0 };
+            let lost = 0;
+            camera.received = async () => [{ id: 'p', kind: 'received', counters: { packetsLost: packets.packetsLost += lost, packetsReceived: packets.packetsReceived += 100 - lost } }];
+            console_.afterGrid();
+            assert.deepEqual([asked.at(-1), kept], [SPOTLIGHT_DIMENSIONS.height, true]);
+            const seconds = async (count) => {
+                for (let index = 0; index < count; index++) {
+                    run(1_000, 720);
+                    await new Promise((done) => { setImmediate(done); });
+                }
+            };
+            await seconds(3);
+            lost = 30;
+            await seconds(5);
+            assert.deepEqual([asked.at(-1), badge.textContent, last.hidden], [TILE_DIMENSIONS.height, 'video_tile_playing', true], 'small, and nothing is said');
+            lost = 0;
+            await seconds(50);
+            assert.equal(asked.at(-1), TILE_DIMENSIONS.height);
+            await seconds(15);
+            assert.deepEqual([asked.at(-1), kept], [SPOTLIGHT_DIMENSIONS.height, true]);
+            await seconds(LARGE_LASTS_MS / 1000 + 1);
+
+            // The phone's browser stopped the large size
+            run(STANDS_AFTER_MS, null);
+            assert.deepEqual([section.dataset.video, badge.textContent], ['standing', 'video_spotlight_standing 3'], 'never "Live" under a picture that stands still');
+            assert.equal(last.hidden, true, 'the video itself shows its last picture');
+            assert.equal(asked.at(-1), TILE_DIMENSIONS.height);
+            console_.afterGrid();
+            assert.equal(asked.at(-1), TILE_DIMENSIONS.height, 'a new drawing of the grid does not ask for the large one again');
+
+            // A busy page misses a drawing: the line stays, and the wait for the small size does not begin anew
+            drawn = false;
+            run(LOOK_EVERY_MS, null);
+            drawn = true;
+            run(LOOK_EVERY_MS, null);
+            assert.deepEqual([badge.textContent, asked.at(-1)], ['video_spotlight_standing 4', TILE_DIMENSIONS.height]);
+
+            // Nothing: subscribed to again, the stream changes - the last picture stays over the empty element
+            run(SMALL_BRINGS_MS - 2 * LOOK_EVERY_MS, null);
+            assert.equal(asked.at(-1), 'again');
+            assert.deepEqual([last.hidden, last.drawn], [false, [720]]);
+            camera.track = null;
+            video.fire('emptied');
+            run(500, null);
+            assert.deepEqual([last.hidden, badge.textContent], [false, 'video_spotlight_standing 7'], 'no black, no "loading"');
+            camera.track = { sid: 'two' };
+            run(500, null);
+            assert.equal(last.hidden, false);
+            video.fire('playing');
+            run(1_000, 180);
+            assert.deepEqual([last.hidden, badge.textContent], [true, 'video_tile_playing']);
+            run(LARGE_AFTER_MS, 180);
+            assert.equal(asked.at(-1), SPOTLIGHT_DIMENSIONS.height);
+
+            // The camera paused, the page hidden: no standing picture
+            camera.isMuted = true;
+            run(20_000, null);
+            assert.equal(badge.textContent, 'video_tile_paused');
+            camera.isMuted = false;
+            visible = false;
+            run(20_000, null);
+            assert.equal(badge.textContent, 'video_tile_playing');
+            visible = true;
+
+            // Another window covers it: the browser draws nothing, so nothing is counted
+            drawn = false;
+            run(20_000, null);
+            assert.equal(badge.textContent, 'video_tile_playing');
+            drawn = true;
+
+            // Opened while the large one is stopped: the tile's picture stands in
+            console_.closeSpotlight(false);
+            assert.equal(look, null, 'nobody looks at a closed one');
+            console_.tiles = new Map([['anna', { console: { video: tileVideo, studio: fakeElement('div') }, element: fakeElement('div'), chips: fakeElement('ul'), finish: fakeElement('p') }]]);
+            console_.syncTileVideo = () => {};
+            console_.renderStage = () => {};
+            console_.openSpotlight('anna');
+            assert.deepEqual([last.hidden, last.drawn.at(-1)], [false, 180]);
+            run(STANDS_AFTER_MS + LOOK_EVERY_MS, null);
+            assert.equal(section.dataset.video, 'standing');
+            console_.close();
+            assert.equal(look, null);
+
+            // A phone has no Esc and no arrows
+            globalThis.window = { matchMedia: () => ({ matches: true }) };
+            console_.buildSpotlight();
+            assert.ok(!said(console_.spot.section).includes('video_spotlight_keys'));
+        } finally {
+            globalThis.document = was;
+            delete globalThis.window;
+        }
+    },
+
     async 'grid order: the finished first, the newest tap on top, then everybody else as given (by name)'() {
         const items = [item('anna'), item('bert', NOW - 60_000), item('cecil'), item('dora', NOW - 5_000), item('emil', NOW - 60_000), item('fay')];
 

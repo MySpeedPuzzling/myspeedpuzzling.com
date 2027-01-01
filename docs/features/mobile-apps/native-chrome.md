@@ -451,12 +451,17 @@ Measured in both real apps at 200 % (iPhone, iOS 26; Pixel, Android's `font_scal
 
 So in the apps no style can see large letters by itself. `templates/_letter_size.html.twig` (apps only, first in the `<body>`, before
 anything is drawn) measures such a letter and tells `<html>`: `data-letters` = the step that holds the size (`115`, `130`, `165`,
-`200`; nothing at normal letters) and `--letters` = the exact size (`1.24`). Turbo runs it for each new page, an observer hears a
+`200`; nothing at normal letters) and `--letters` = the exact size (`1.24`). `--line-letters` is what a line height with a unit has to be
+multiplied by: `1` on the two phones, where it grows with the words, the size on an iPad. **An iPad is no large iPhone here** (measured
+2027-01-01, iPad mini, iOS 26): only a line height without a unit, in `%` or in `em` grows there. One in px or rem stays, also through
+`var()`, `max()` or `calc()`: the numbers of medals stood above the middle and lines of Records were cut. Turbo runs it for each new page, an observer hears a
 change. The styles ask with one mixin for both worlds, `large-letters($limit)` in `_mixins.scss`: the container query in rem for the
 browser, and the same limit that many times wider for each step. So a narrow phone changes earlier than a wide one, there as here.
 A height in rem that has to hold words is `calc(… * var(--letters, 1))`, never one in `em`: Android's words outgrow it (the line under a
-seller's name on an offer was cut). A letter that is only a drawing in a dot of fixed size divides by it, the line height too: the dot stays,
-so does the letter. `LetterSizeScriptTest`.
+seller's name on an offer was cut). A letter that is only a drawing in a dot of fixed size divides by it: the dot stays, so does the letter. Its
+line height has no unit, or is multiplied by `--line-letters` and divided by `--letters`.
+**Chrome is no stand-in for the iPad**: its own `text-size-adjust` enlarges line heights in px too, as the phones do, and WebKit on
+a Mac ignores the percentage. Multiply the font sizes in px and rem in the styles and leave the line heights: that is the iPad's picture. `LetterSizeScriptTest`.
 A drawing beside words is sized and placed in `ex`, not `em`: Android's `em` stays while the line around it grows (`_own-icons.scss`).
 What it asks has to be a container: `large-letters-container($name)` makes it one only while letters are large, because in older
 browsers a container frames the fixed menus inside it.
@@ -619,6 +624,9 @@ asks too, with the page's own window - one question everywhere, no texts in the 
     asks instead; the long press of Back has no menu of the screens below (choosing one popped past `backAction`).
   - Android (`LeaveGuardComponent.kt`): system Back (`HeldBack`, shared with `overlay`) and the toolbar's ←, which Hotwire
     pops past system Back. What is open over the page closes first.
+- **A sheet and a full-screen page ask too** (iPhone and iPad, from 1.6.0): their first page has no Back, only the ✕, which closed
+  it without asking. While `held`, the ✕ asks the same question, and a sheet pulled down springs back and asks. With a card open
+  over the page both close that card first, as Back does. Android asked there already: its ← and system Back go the same way.
 - **Never a dead Back**: the page says `asked` at once. Without it the shell leaves after a second (the page's process ended,
   it hangs); a new visit or an error screen releases Back on Android at once. A question nobody answered never stays
   waiting (`giveUp`), else it would swallow every later Back.

@@ -1,0 +1,6 @@
+{# What the owner can do with the list while people may still come: under it in the window and on the page. party (StopwatchParty) #}
+{%- set id = {stopwatchId: party.stopwatchId} -%}
+<ul class="swp-list swp-party-ways">
+    <li><a class="link-button link-button--quiet" href="{{ path('stopwatch_code', id) }}" rel="nofollow" data-turbo-frame="modal-frame" data-turbo-prefetch="false">{{ 'stopwatch_people.code.show'|trans }}</a></li>
+    <li><a class="link-button link-button--quiet" href="{{ path('stopwatch_people', id) }}" rel="nofollow" data-turbo-frame="modal-frame" data-turbo-prefetch="false">{{ 'stopwatch_people.party.change'|trans }}</a></li>
+</ul>

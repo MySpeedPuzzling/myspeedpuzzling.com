@@ -27,6 +27,13 @@ Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is
   "First tries" and "Unboxed" count the attempts that are one; under a placing filter a puzzle is one result, a place belongs to the
   fastest time alone. The count is not repeated above the list; a screen reader hears it after a filter
   (`#solved-puzzles-count`). Only solo results: the switch stays with "Pair 0" and "Team 0" switched off, so the number is there.
+- **"Show more" brings only the next 50 rows** (`player_results_rows`, `PlayerSolvedPuzzles::openNextRows()`,
+  `result/_solved_rows.html.twig`), so a tap costs the browser the same however long the list is by then. It is the marketplace's way
+  (`docs/features/marketplace/01-marketplace.md`), with the same script. Its own: the filters by a collection and by "My fields" are
+  never in the address, the request says them in the header Back uses; whoever has another list by now gets 409 and the component draws
+  its own. In the apps the copy kept for Back has the added rows; the component on it is told its size again (`data-grown`), so the
+  refresh in the background brings all of them, quietly and at the same row. A new filter goes into `filtersInTheAddress()` and
+  `takeFilters()` (`PlayerResultsRowsTest` names a missing one).
 - **My own best time** stands in grey in every solo row of somebody else's results (`getMyBestTimes()`, one statement for the
   rows shown, signed-in viewers only). Not beside a pair or a team: a time of one is not compared with a time of two.
 - **Two orders on purpose.** The own profile's five are the latest **saved** (`GetRecentActivity`, the feed's order), Results and
@@ -56,7 +63,8 @@ Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is
 `PlayerResultsControllerTest` (addresses, redirects, robots, the private notice, ways in, the place), the canaries of the
 list (`BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`, `TrackerlessTimeCanaryTest`,
 `SeriesPickCanaryTest`, `CustomValuesPrivacyCanaryTest`, `CopyPhotosPrivacyCanaryTest`, `WaitingEventLinkCanaryTest`,
-`HiddenResultCanaryTest`) ask both addresses, `KeptRowsTest` for Back, `SomebodysProfileTest` for the numbers in the switch and my own time.
+`HiddenResultCanaryTest`) ask both addresses, `PlayerResultsRowsTest` (page after page is the list asked for at once),
+`NativePageRefreshScriptTest` for the apps, `KeptRowsTest` for Back, `SomebodysProfileTest` for the numbers in the switch and my own time.
 
 ## Not in part 1
 

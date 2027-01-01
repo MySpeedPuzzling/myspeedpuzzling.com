@@ -37,6 +37,11 @@ readonly final class StopwatchRepository
         return $stopwatch ?? throw new StopwatchNotFound();
     }
 
+    public function save(Stopwatch $stopwatch): void
+    {
+        $this->entityManager->persist($stopwatch);
+    }
+
     public function find(string $stopwatchId): null|Stopwatch
     {
         return Uuid::isValid($stopwatchId) ? $this->entityManager->find(Stopwatch::class, $stopwatchId) : null;

@@ -35,7 +35,8 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     padding: 8px $ntf-pad;
     color: $ink;
     font-size: .875rem;
-    line-height: 1.25rem;
+    // The smaller words in the sentence stand on the same lines. On the iPad these stay while the words grow (_letter_size.html.twig)
+    line-height: calc(1.25rem * var(--line-letters, 1));
 
     // Nobody's picture: the sentence has the whole width
     &.ntf-row-wide {
@@ -279,7 +280,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     background: $fill;
     color: $text;
     font-size: .8125rem;
-    line-height: 1.125rem;
+    line-height: calc(1.125rem * var(--line-letters, 1));
     clear: right;
 }
 
@@ -432,7 +433,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     color: $ntf-muted;
     font-size: .8125rem;
     font-weight: $font-weight-semibold;
-    line-height: 1.125rem;
+    line-height: calc(1.125rem * var(--line-letters, 1));
 
     &.is-new {
         color: $primary-ink; // 5.2:1 on white
@@ -472,7 +473,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     padding: 8px $ntf-pad;
     color: $ink;
     font-size: .875rem;
-    line-height: 1.25rem;
+    line-height: calc(1.25rem * var(--line-letters, 1));
     text-decoration: none;
 
     &.is-new::after {

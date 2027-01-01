@@ -6750,6 +6750,202 @@ registration_teammate:
             wish_team_full: "%team% ya está completo: alguien ha recibido la última plaza mientras tanto."
 
 # "Put 4 pairs together" in the participants sheet: the pairs and teams people wished for at the registration, confirmed by the organisers
+
+# One person registers the whole pair or team (docs/features/competitions-management/registration.md)
+whole_team:
+    your:
+        pair: "Tu pareja"
+        team: "Tu equipo"
+    not_any_more: "Esto ya no es posible"
+    form:
+        one_registers:
+            duo: "Parejas - una persona inscribe a las dos"
+            team: "Equipos - una persona inscribe a todo el equipo"
+        left:
+            pair: "{1}Queda sitio para 1 pareja|[0,Inf[Queda sitio para %count% parejas"
+            team: "{1}Queda sitio para 1 equipo|[0,Inf[Queda sitio para %count% equipos"
+        bar:
+            pair: "1 pareja con %count% plazas"
+            team: "1 equipo con %count% plazas"
+        bar_waits:
+            pair: "1 pareja en la lista de espera"
+            team: "1 equipo en la lista de espera"
+        added:
+            pair: "Debajo de las rondas ya puedes indicar tu pareja: %round%."
+            team: "Debajo de las rondas ya puedes indicar tu equipo: %round%."
+        takes_all:
+            pair: "Tu pareja ocupa las dos plazas. Si aún no sabes con quién vas, puedes añadirlo más tarde."
+            team: "Tu equipo ocupa las %count% plazas. A quien aún no conozcas lo puedes añadir más tarde."
+        somebody_else:
+            pair: "¿La otra persona inscribe a los dos? Pídele tu enlace."
+            team: "¿Otra persona inscribe a tu equipo? Pídele tu enlace."
+        who: "Quién juega contigo"
+        only_who_knows: "Escribe solo a personas que lo saben. Sus nombres salen en la lista pública del evento."
+        place_of_team: "Puedes dejarla en «Tu inscripción»"
+    card:
+        you: "Tú"
+        name_it:
+            pair: "Poner nombre a la pareja"
+            team: "Poner nombre al equipo"
+        change_name:
+            pair: "Cambiar el nombre de la pareja"
+            team: "Cambiar el nombre del equipo"
+        waits:
+            pair: "Tu pareja está en la lista de espera. Recibirá las dos plazas a la vez. Hasta entonces no hay nadie más en la lista del evento."
+            team: "Tu equipo está en la lista de espera. Recibirá las %count% plazas a la vez. Hasta entonces no hay nadie más en la lista del evento."
+        link_of: "Enlace para %name%"
+        send_link: "Enviar enlace"
+        free:
+            pair: "La plaza de tu pareja está libre"
+            team: "La plaza %number% está libre"
+        organisers:
+            pair: "Los organizadores se encargan de tu pareja."
+            team: "Los organizadores se encargan de tu equipo."
+        pays:
+            pair: "%name% se encarga del pago de los dos."
+            team: "%name% se encarga del pago de todo el equipo."
+        change_people:
+            pair: "Cambiar la pareja"
+            team: "Cambiar el equipo"
+        hand_over:
+            pair: "Ceder la pareja"
+            team: "Ceder el equipo"
+        cancel:
+            pair: "Cancelar la pareja"
+            team: "Cancelar el equipo"
+        leave:
+            pair: "Dejar la pareja"
+            team: "Dejar el equipo"
+        to_pay: "Por pagar para todos juntos: %rounds%"
+        to_pay_for_all: "Aquí pagas por todos juntos: %rounds%"
+    state:
+        captain_pair: "Se encarga de la pareja"
+        captain_team: "Se encarga del equipo"
+        taken: "Plaza aceptada"
+        not_used: "Enlace aún sin usar"
+        asked: "Avisado en sus notificaciones"
+    end:
+        question:
+            pair: "Tú te encargas de la pareja. ¿Qué pasa con ella?"
+            team: "Tú te encargas de todo el equipo. ¿Qué pasa con él?"
+        next:
+            pair: "%name% se encarga de la pareja"
+            team: "%name% se encarga del equipo"
+        next_help:
+            pair: "Tú te vas y la pareja conserva las dos plazas y su pago."
+            team: "Tú te vas y el equipo conserva sus %count% plazas y su pago."
+        all:
+            pair: "Cancelar toda la pareja"
+            team: "Cancelar todo el equipo"
+        all_help:
+            pair: "Tú y %names% pierden su plaza."
+            team: "Todos pierden su plaza, también: %names%."
+        all_alone:
+            pair: "La pareja deja libres las dos plazas."
+            team: "El equipo deja libres todas sus plazas."
+        paid:
+            pair: "La pareja ya ha pagado: pregunta a los organizadores por el reembolso."
+            team: "El equipo ya ha pagado: pregunta a los organizadores por el reembolso."
+        go_on: "Continuar"
+        stay:
+            pair: "Seguir en la pareja"
+            team: "Seguir en el equipo"
+        leave_yes:
+            pair: "Sí, dejar la pareja"
+            team: "Sí, dejar el equipo"
+        all_yes:
+            pair: "Sí, cancelar toda la pareja"
+            team: "Sí, cancelar todo el equipo"
+        leave_text:
+            pair: "Tu plaza queda libre y %name% puede dársela a otra persona. La pareja sigue inscrita."
+            team: "Tu plaza en el equipo queda libre y %name% puede dársela a otra persona. El equipo sigue inscrito."
+        leave_text_organisers:
+            pair: "Tu plaza queda libre. La pareja sigue inscrita."
+            team: "Tu plaza en el equipo queda libre. El equipo sigue inscrito."
+        with_everything: "La pareja o el equipo del que te encargas sigue inscrito. Se encargará alguien que ya haya aceptado su plaza o, si no hay nadie, los organizadores."
+        stayed: "Tus otros cambios están guardados. Tu pareja o equipo sigue como estaba, porque entretanto ha cambiado algo. Vuelve a revisarlo, por favor."
+    person:
+        text: "Envíaselo a %name%. Con él acepta su plaza."
+        text_questions: "Envíaselo a %name%. Con él acepta su plaza y responde a las preguntas de los organizadores."
+        only_for: "Solo para %name%: quien lo abra puede aceptar la plaza."
+        in_their_bell: "También lo tiene en sus notificaciones."
+        no_link: "Ya no hay enlace para %name%."
+        answer: "Responder por %name%"
+        answer_text: "Puedes responder hasta que %name% acepte la plaza. Después %name% ve las respuestas y puede cambiarlas, y tú ya no las ves."
+        person_name: "Cambiar el nombre"
+        link_stays: "El enlace sigue siendo el mismo."
+        name_corrected: "Los organizadores corrigieron este nombre. Escríbeles si hay que cambiarlo."
+        take_off:
+            pair: "Quitar a %name% de la pareja"
+            team: "Quitar a %name% del equipo"
+        take_off_text:
+            pair: "El nombre desaparece de la lista del evento, el enlace deja de funcionar y la plaza en tu pareja queda libre."
+            team: "El nombre desaparece de la lista del evento, el enlace deja de funcionar y la plaza en tu equipo queda libre."
+        take_off_yes: "Sí, quitar"
+    hand_over:
+        question:
+            pair: "¿Quién se encarga de la pareja a partir de ahora?"
+            team: "¿Quién se encarga del equipo a partir de ahora?"
+        stay:
+            pair: "Tú sigues en la pareja."
+            team: "Tú sigues en el equipo."
+    done:
+        added: "Añadido. Ahora envíale su enlace."
+        added_picked: "Añadido. Lo tiene en sus notificaciones, y también puedes enviarle su enlace."
+        saved: "Guardado."
+        taken_off: "%name% ya no está en la lista. La plaza está libre."
+        handed_over: "Cedido."
+        left_pair: "Has dejado la pareja."
+        left_team: "Has dejado el equipo."
+        cancelled_pair: "Toda la pareja está cancelada."
+        cancelled_team: "Todo el equipo está cancelado."
+        not_playing: "Listo. Tu nombre ya no está en la lista y la plaza está libre."
+    link:
+        registered_you:
+            pair: "%name% te ha inscrito en una pareja."
+            team: "%name% te ha inscrito en un equipo."
+        registered:
+            pair: "Tienes una plaza en una pareja."
+            team: "Tienes una plaza en un equipo."
+        a_pair: "Pareja aún sin nombre"
+        a_team: "Equipo aún sin nombre"
+        in_it:
+            pair: "En la pareja: %names%"
+            team: "En el equipo: %names%"
+        take: "Aceptar mi plaza"
+        take_with_account: "Para aceptar tu plaza, inicia sesión o crea una cuenta."
+        public_name: "Tu nombre está en la lista pública del evento. Cuando aceptes tu plaza, te encargas tú de ella."
+        not_playing: "No voy a jugar"
+        not_playing_question:
+            pair: "¿%name% no va a jugar en %event%? El nombre desaparece de la lista y la plaza en la pareja queda libre."
+            team: "¿%name% no va a jugar en %event%? El nombre desaparece de la lista y la plaza en el equipo queda libre."
+        not_playing_back:
+            captain: "%name% lo verá. Si cambias de idea, pídele un enlace nuevo."
+            organisers: "Si cambias de idea, escribe a los organizadores."
+        not_playing_yes: "Sí, no voy a jugar"
+        not_me: "No soy yo"
+    bell:
+        registered_pair: "%name% te ha inscrito en su pareja"
+        registered_team: "%name% te ha inscrito en su equipo"
+        cancelled_pair: "%name% ha cancelado tu pareja: %round%, %event%. Ya no tienes plaza ahí."
+        cancelled_team: "%name% ha cancelado tu equipo: %round%, %event%. Ya no tienes plaza ahí."
+        handed_over_pair: "Ahora te encargas tú de tu pareja: %round%, %event%. %name% te la ha cedido."
+        handed_over_team: "Ahora te encargas tú de tu equipo: %round%, %event%. %name% te lo ha cedido."
+    refusal:
+        not_in_team: "Ya no estás en esta pareja o equipo."
+        not_captain: "Ahora se encarga otra persona. Solo ella puede cambiar esto."
+        closed: "Esto ya no se puede cambiar. Escribe a los organizadores."
+        name_missing: "Escribe un nombre."
+        name_invalid: "Uno de los nombres tiene caracteres que no podemos guardar. Escríbelo de nuevo, por favor."
+        name_too_long: "Uno de los nombres es demasiado largo."
+        no_free_place: "Hay más personas que plazas."
+        already_in: "Este nombre ya está dentro."
+        not_yours: "De esta plaza se encarga la propia persona o los organizadores."
+        taken: "Alguien ya ha aceptado esta plaza con su cuenta. Puede dejarla en «Tu inscripción»."
+        in_another_team: "Ya está en otra pareja o equipo de esta ronda."
+        nobody_to_hand_to: "Esta persona no ha aceptado su plaza o la ha dejado. Elige a otra."
+        unanswered: "Entretanto alguien ha aceptado su plaza. Di qué pasa con tu pareja o equipo."
+
 registration_together:
     put_pair: "{1}Formar 1 pareja|[0,Inf[Formar %count% parejas"
     put_team: "{1}Formar 1 equipo|[0,Inf[Formar %count% equipos"
@@ -6891,6 +7087,9 @@ round_registration:
         team: "%name% ya no está en tu equipo: %round%, %event%"
         event: "%name% ya no está en tu pareja o equipo en varias rondas: %event%"
         somebody: "Alguien"
+        # Of a pair or team they registered as a whole
+        whole_pair: "%name% no va a jugar. La plaza en tu pareja está libre: %round%, %event%"
+        whole_team: "%name% no va a jugar. La plaza en tu equipo está libre: %round%, %event%"
     # Somebody named the reader as a teammate: the bell and the notice on "Your registration"
     named:
         told: "%name% te ha puesto en su pareja o equipo"
@@ -6962,6 +7161,7 @@ round_registration:
         change: "Cambiar rondas"
         add_or_change: "Añadir o cambiar rondas"
         change_name: "Cambiar nombre"
+        change_my_name: "Cambiar mi nombre"
         on_offer: "{1}Hay 1 ronda para elegir.|[0,Inf[Hay %count% rondas para elegir."
         with_places: "{0}Todas están completas: puedes apuntarte a las listas de espera.|{1}En 1 de ellas quedan plazas.|[2,Inf[En %count% de ellas quedan plazas."
         none_on_offer: "Ahora mismo no hay ninguna ronda en la que inscribirse."
@@ -11244,6 +11444,7 @@ participants_sheet_delete_name:
     ranking: "Clasificación %where%"
     league_entrant: "Liga %where%"
     guest_registration: "Inscripción sin confirmar, %where%"
+    named_in_guest_registration: "Anotado en una inscripción sin confirmar, %where%"
     named_at_registration: "Nombrado por su compañero al inscribirse, %where%"
     asked_for_in_team: "Buscado para una pareja o equipo, %where%"
     waiting_team: "Pareja o equipo en espera de plaza, %where%"
@@ -13370,6 +13571,7 @@ compete:
         strip_show: "Mostrar"
         strip_empty: "Aún no hay otras cámaras."
         strip_after_round: "Esta ronda es sin imagen de la caja: las cámaras de los demás se ven cuando termine."
+        pictures_away: "Conexión débil: las cámaras de los demás están en pausa para que oigas las voces."
         hosts_only: "Has hecho %round% offline. Hasta que termine esa ronda, solo los organizadores ven tu cámara."
         second_offer: "Usar como segunda pantalla"
         second_offer_hint: "En este dispositivo, el reloj de la ronda y el anfitrión; «Terminado» se queda en el móvil que hace de cámara."
@@ -14184,6 +14386,7 @@ online_rounds:
             playing: "En directo"
             spotlight: "Ver en grande la cámara de %name%"
         spotlight:
+            standing: "Imagen congelada desde hace %seconds% s"
             title: "Primer plano"
             close: "Cerrar el primer plano"
             previous: "Cámara anterior"
@@ -20365,7 +20568,7 @@ participant_claim_link:
     page:
         title: "Vincula tu perfil de MySpeedPuzzling"
         not_valid: "Este enlace ya no funciona"
-        not_valid_help: "Pide uno nuevo al organizador."
+        not_valid_help: "Pide uno nuevo a quien te lo dio."
         too_many: "Demasiados intentos en poco tiempo"
         too_many_help: "Espera un minuto y vuelve a abrir el enlace."
         draft_team: "Este enlace funcionará cuando se publique el evento."
@@ -28821,9 +29024,11 @@ stopwatch_people:
     add: "Añadir"
     add_somebody: "Añadir a alguien"
     guest_note: "Un invitado aparece en el resultado como los demás."
+    guest_note_each: "Sin teléfono: tú paras su tiempo."
     not_added: "«%text%» aún no está añadido. Toca el nombre debajo del campo o vacía el campo."
     nobody: "Elige al menos a una persona."
     expired: "La página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
+    gone: "Este cronómetro ya no existe."
     # Somebody else's stopwatch: before joining, and the wait for its start
     join:
         join: "Unirme"
@@ -28840,3 +29045,62 @@ stopwatch_people:
         signed_out_title: "Armen puzzles al mismo tiempo"
         signed_out_text: "Inicia sesión o crea una cuenta y tu propio reloj empezará junto con los demás."
         signed_out_note: "O simplemente arma tu puzzle: quien te muestra el código puede añadir tu nombre y parar tu tiempo."
+        puzzling: "{0}%name% está armando su puzzle|{1}%name% y 1 persona más están armando|]1,Inf[%name% y %count% personas más están armando"
+        same_start: "Tu reloj cuenta desde la misma salida."
+        signed_out: "Tu sesión ha terminado."
+        sign_in: "Iniciar sesión de nuevo"
+    # What the people have to do with the clock
+    kind:
+        question: "¿Cómo arman el puzzle?"
+        own: "Juntos"
+        own_line: "Un puzzle, un tiempo para todos"
+        each: "Cada uno con su tiempo"
+        each_line: "Misma salida, reloj propio"
+        started: "Ya empezó, así que esto ya no se puede cambiar."
+    # What the others scan to join
+    code:
+        title: "El código para unirse"
+        show: "Mostrar el código"
+        picture: "Código para unirse a este cronómetro"
+        scan: "Escanéenlo con la cámara"
+        no_phone: "¿Alguien sin teléfono?"
+        add_name: "Añadir un nombre"
+    # Each their own time: the others under one's own clock
+    party:
+        nobody_yet: "Todavía no hay nadie"
+        nobody_yet_line: "Muéstrales el código de abajo"
+        in_with_you: "%count% persona está contigo|%count% personas están contigo"
+        starts_together: "Todos salen juntos"
+        get_ready: "Prepárense"
+        alone: "Estás armando tu puzzle"
+        all_puzzling: "Todos están armando"
+        started_together: "Salida conjunta, %time%"
+        started_together_on: "Salida conjunta, %date%"
+        is_done: "%names% ha terminado|%names% han terminado"
+        count_done: "Han terminado %done% de %count%"
+        still_puzzling: "%names% sigue armando|%names% siguen armando"
+        count_puzzling: "%count% persona sigue armando|%count% personas siguen armando"
+        you_still: "Tú sigues armando"
+        somebody: "otra persona"
+        fastest: "el mejor tiempo"
+        done: "terminó"
+        puzzling: "sigue armando"
+        no_time: "sin tiempo"
+        no_phone: "sin teléfono"
+        not_joined: "todavía no se unió"
+        undo: "Deshacer"
+        undo_label: "Deshacer: %name% sigue armando"
+        i_am_done: "Ya terminé"
+        add_my_time: "Añadir mi tiempo"
+        everybody_done: "¡Todos terminaron!"
+        well_puzzled: "Muy bien armado, todos."
+        you_are_done: "Ya terminaste"
+        open_result: "Abrir tu resultado"
+        change: "Añadir o quitar a alguien"
+        leave: "Salir de la lista"
+        leave_line: "Tu propio reloj sigue."
+        reset_confirm_mine: "¿Reiniciar tu reloj? Se pierde tu tiempo y la lista termina para todos. Los relojes de los demás siguen."
+        reset_confirm: "¿Reiniciar tu reloj? Se pierde tu tiempo y sales de la lista."
+        by_mistake: "¿Empezaron sin querer?"
+        back_to_zero: "Volver a 0:00 para todos"
+        too_late: "Ya es tarde para eso, todos están armando."

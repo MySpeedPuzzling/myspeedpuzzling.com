@@ -37,8 +37,8 @@ readonly final class SuspicionInput
         // A moderator's bar for the puzzle (suspicious_time_puzzle_confirmation.slow_threshold, for its current piece
         // count): a slow time is raised only from this many times its expectation
         public null|float $slowThreshold = null,
-        // Pair/team only: the daily run has predicted this entry - predictedSeconds is its answer, null = no prediction
-        // possible. False = not yet (a new or just edited result, the form): only the slow floor judges it
+        // Pair/team only: the daily run - or for the form GroupTimeExpectation - has answered: predictedSeconds, null = no
+        // prediction possible. False = not yet (a new or just edited result): only the slow floor judges it
         public bool $groupPredictionMade = false,
         // Pair/team only: enough other pairs/teams were about as fast on the same puzzle
         // (SuspiciousTimeClassifier::AS_FAST_MIN_OTHER_LINE_UPS)

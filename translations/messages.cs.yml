@@ -10880,7 +10880,9 @@ suspicious_time:
     form:
         title: "Zkontroluj prosím čas před uložením"
         comparison: "Zadaný čas: %entered% – tvůj obvyklý čas tady je asi %expected%."
+        comparison_together: "Zadaný čas: %entered% – společně vám to tady obvykle zabere asi %expected%."
         with_others: "Bylo vás víc? Přidej ostatní do výsledku."
+        more_people: "Bylo vás ještě víc? Přidej do výsledku i ostatní."
         error: "Zkontroluj prosím čas – pokud je správný, potvrď to níže."
         action:
             use: "Použít %time%"

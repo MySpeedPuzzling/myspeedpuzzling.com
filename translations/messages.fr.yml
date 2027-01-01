@@ -10872,7 +10872,9 @@ suspicious_time:
     form:
         title: "Vérifiez le temps avant d’enregistrer"
         comparison: "Vous avez saisi %entered% – votre temps habituel ici est d’environ %expected%."
+        comparison_together: "Vous avez saisi %entered% – ensemble, il vous faut habituellement environ %expected% ici."
         with_others: "Avez-vous assemblé avec quelqu’un ? Ajoutez-le au résultat."
+        more_people: "Étiez-vous plus nombreux ? Ajoutez les autres au résultat."
         error: "Veuillez vérifier le temps – confirmez-le ci-dessous s’il est correct."
         action:
             use: "Utiliser %time%"

@@ -10791,7 +10791,9 @@ suspicious_time:
     form:
         title: "Revisa el tiempo antes de guardar"
         comparison: "Has introducido %entered% - tu tiempo habitual aquí es de unos %expected%."
+        comparison_together: "Has introducido %entered% - en grupo, aquí suelen tardar unos %expected%."
         with_others: "¿Armaste con alguien? Añádelo al resultado."
+        more_people: "¿Había alguien más? Añádelo al resultado."
         error: "Revisa el tiempo - confírmalo abajo si es correcto."
         action:
             use: "Usar %time%"

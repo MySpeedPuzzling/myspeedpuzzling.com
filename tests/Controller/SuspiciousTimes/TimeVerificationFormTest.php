@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Query\GetSuspicionEntryFacts;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeEvidence;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeReferences;
 use SpeedPuzzling\Web\Services\MistypedYearNormalizer;
+use SpeedPuzzling\Web\Services\SuspiciousTimes\GroupTimeExpectation;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SingleTimeSuspicionCheck;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeFormCheck;
@@ -66,7 +67,7 @@ final class TimeVerificationFormTest extends WebTestCase
 
         // "Yes, it's right" chosen - the button carries the key of exactly these values
         $key = self::paceKeyIn(new Crawler($html));
-        self::assertSame(SuspiciousTimeFormCheck::confirmationKey(self::STEADY_FIELDS, 9000, TestClock::now()->modify('today'), 1), $key);
+        self::assertSame(SuspiciousTimeFormCheck::confirmationKey(self::STEADY_FIELDS, 9000, TestClock::now()->modify('today'), []), $key);
         $html = $this->liveCheck($browser, ['puzzle' => self::STEADY_FIELDS, 'seconds' => 9000, 'pace_confirmed' => $key]);
         self::assertStringContainsString('Thank you for checking', $html);
         self::assertStringContainsString('first-try-check#undoPace', $html);
@@ -102,7 +103,7 @@ final class TimeVerificationFormTest extends WebTestCase
         self::assertNotSame($key, self::paceKeyIn($crawler));
 
         // ... and so does the edit
-        $staleKey = SuspiciousTimeFormCheck::confirmationKey(SuspiciousTimesFixture::PUZZLE_HARBOUR, 2 * 3600 + 30 * 60 + 5, TestClock::now()->modify('-12 days'), 1);
+        $staleKey = SuspiciousTimeFormCheck::confirmationKey(SuspiciousTimesFixture::PUZZLE_HARBOUR, 2 * 3600 + 30 * 60 + 5, TestClock::now()->modify('-12 days'), []);
         $this->submitEdit($browser, SuspiciousTimesFixture::TIME_STEADY_FAST, 2, 30, 6, paceConfirmed: $staleKey);
         $this->assertResponseStatusCodeSame(422);
         self::assertSame(SuspiciousTimesFixture::STEADY_FAST_SECONDS, $this->secondsOf($browser, SuspiciousTimesFixture::TIME_STEADY_FAST));
@@ -306,7 +307,7 @@ final class TimeVerificationFormTest extends WebTestCase
         $browser = $this->browser(SuspiciousTimesFixture::PLAYER_STEADY);
 
         [$fields, $timeId] = $this->addForm($browser, self::STEADY_FIELDS, 9, 10, 0);
-        $this->submitAdd($browser, $fields, $timeId, paceConfirmed: SuspiciousTimeFormCheck::confirmationKey(self::STEADY_FIELDS, 33000, TestClock::now()->modify('today'), 1));
+        $this->submitAdd($browser, $fields, $timeId, paceConfirmed: SuspiciousTimeFormCheck::confirmationKey(self::STEADY_FIELDS, 33000, TestClock::now()->modify('today'), []));
 
         $this->assertResponseRedirects('/en/time-added/' . $timeId);
         self::assertSame([], $this->confirmations($browser, $timeId));
@@ -408,6 +409,7 @@ final class TimeVerificationFormTest extends WebTestCase
                 new GetPlayerPaces($database),
                 new GetSuspiciousTimeEvidence($database, $container->get(ClockInterface::class)),
                 new SuspiciousTimeClassifier(),
+                $container->get(GroupTimeExpectation::class),
                 $logger,
             ),
             $container->get(MistypedYearNormalizer::class),

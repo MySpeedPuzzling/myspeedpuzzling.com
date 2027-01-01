@@ -4,7 +4,7 @@
     the "same time already saved" and the first-try parts, for a refused submit and the live check alike. Neutral:
     nothing here blames the player or calls the time suspicious.
     pace: null|SuspicionAssessment (null = not judged), key: the key of the values judged (PaceFormCheck - "Yes, it's
-    right" sends it back), confirmed: whether "Yes, it's right" was chosen for exactly these values
+    right" sends it back), together: a pair's or team's time, confirmed: whether "Yes, it's right" was chosen for exactly these values
 
     The reasons are the explanations only when the comparison line says what the trigger would ("much faster than
     your usual ..." next to "You entered ... - your usual time here is about ..."); without an expected time (a new
@@ -30,7 +30,7 @@
                 {% set lines = pace.reasonsShownToPlayer()|filter(reason => not compared or reason.code != trigger.code) %}
                 {% set words %}
                     {% if compared %}
-                        <p>{{ 'suspicious_time.form.comparison'|trans({'%entered%': entered|puzzlingTime, '%expected%': pace.expectedSeconds|puzzlingTime}) }}</p>
+                        <p>{{ (together ? 'suspicious_time.form.comparison_together' : 'suspicious_time.form.comparison')|trans({'%entered%': entered|puzzlingTime, '%expected%': pace.expectedSeconds|puzzlingTime}) }}</p>
                     {% endif %}
                     {% if lines is not empty %}
                         <ul>
@@ -39,9 +39,9 @@
                             {% endfor %}
                         </ul>
                     {% endif %}
-                    {# Fast is judged on solo times only - a group saved as solo is one of the usual causes #}
+                    {# Somebody who was there and is not in the result is one of the usual causes of a fast one #}
                     {% if pace.direction().value == 'fast' and not pace.hasReason(constant('SpeedPuzzling\\Web\\Value\\SuspiciousTimeReasonCode::TeammatesSavedGroup')) %}
-                        <p>{{ 'suspicious_time.form.with_others'|trans }}</p>
+                        <p>{{ (together ? 'suspicious_time.form.more_people' : 'suspicious_time.form.with_others')|trans }}</p>
                     {% endif %}
                 {% endset %}
                 {% set buttons %}

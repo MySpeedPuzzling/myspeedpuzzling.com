@@ -10779,7 +10779,9 @@ suspicious_time:
     form:
         title: "保存する前にタイムをご確認ください"
         comparison: "入力されたタイムは%entered%です。このパズルでのいつものタイムは約%expected%です。"
+        comparison_together: "入力されたタイムは%entered%です。このメンバーでは、通常約%expected%かかる見込みです。"
         with_others: "どなたかと一緒に組みましたか？その場合は記録にメンバーを追加してください。"
+        more_people: "ほかにも一緒に組んだ方はいますか？その場合は記録にメンバーを追加してください。"
         error: "タイムをご確認ください。合っている場合は、下で確定してください。"
         action:
             use: "%time%を使う"

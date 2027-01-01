@@ -11407,7 +11407,9 @@ suspicious_time:
     form:
         title: "Please check the time before saving"
         comparison: "You entered %entered% - your usual time here is about %expected%."
+        comparison_together: "You entered %entered% - together you would usually need about %expected% here."
         with_others: "Did you puzzle with someone? Add them to the result."
+        more_people: "Were there more of you? Add the others to the result."
         error: "Please check the time - confirm it below if it is right."
         action:
             use: "Use %time%"

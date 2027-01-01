@@ -29,6 +29,9 @@ use SpeedPuzzling\Web\Value\LineUp;
  */
 readonly final class GroupForwardInputs
 {
+    /** Why build() skipped a line-up: nobody in it has a pace - no prediction is possible */
+    public const string NOBODY_WITH_A_PACE = 'no member with a pace';
+
     public function __construct(
         private GetLineUpEstimateInputs $getLineUpEstimateInputs,
         private PlayerBaselineCalculator $baselineCalculator,
@@ -39,13 +42,14 @@ readonly final class GroupForwardInputs
      * @param list<LineUp> $lineUps
      * @param list<string> $puzzleIds unique
      * @param null|array<string, string> $skipped
+     * @param null|string $excludeTimeId a result being edited - it says nothing about what its own people need
      * @param-out array<string, string> $skipped why a line-up × puzzle the statement answered got no inputs ("position|puzzle id" => reason)
      * @return null|array{0: GroupModelParameters, 1: list<array{position: int, puzzleId: string, inputs: GroupRowInputs}>}
      */
-    public function build(string $viewerId, array $lineUps, array $puzzleIds, DateTimeImmutable $now, null|array &$skipped = null): null|array
+    public function build(string $viewerId, array $lineUps, array $puzzleIds, DateTimeImmutable $now, null|array &$skipped = null, null|string $excludeTimeId = null): null|array
     {
         $skipped = [];
-        $rows = $this->getLineUpEstimateInputs->rows(strtolower($viewerId), $lineUps, $puzzleIds, $now, GroupPredictionModel::MODEL_VERSION);
+        $rows = $this->getLineUpEstimateInputs->rows(strtolower($viewerId), $lineUps, $puzzleIds, $now, GroupPredictionModel::MODEL_VERSION, $excludeTimeId);
 
         if ($rows === []) {
             return null;
@@ -83,7 +87,7 @@ readonly final class GroupForwardInputs
             [$rate, $rateWithoutDrift, $known] = GroupResultSetLoader::rates($timeline, $people, $pieces, $at, $at);
 
             if ($known === 0 || count($people) < 2) {
-                $skipped[$row['position'] . '|' . $row['puzzle_id']] = $known === 0 ? 'no member with a pace' : 'one person';
+                $skipped[$row['position'] . '|' . $row['puzzle_id']] = $known === 0 ? self::NOBODY_WITH_A_PACE : 'one person';
 
                 continue;
             }

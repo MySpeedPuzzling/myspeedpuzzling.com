@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
-use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 

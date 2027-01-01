@@ -968,10 +968,14 @@ for (const [name, options] of Object.entries({
 // templates/result_picture/_room_for_the_bar.html.twig, before anything is drawn: the WebView's version, what it says of the bar
 const [, room] = readFileSync(new URL('../templates/result_picture/_room_for_the_bar.html.twig', import.meta.url), 'utf8').match(/<script>([\s\S]*?)<\/script>/);
 results.roomAtOnce = Object.fromEntries([['133', '0px'], ['143', '0px'], ['143', '24px'], ['144', '0px'], ['150', '48px'], ['', '0px']].map(([version, paddingBottom]) => {
-    const parentElement = w.document.createElement('section');
+    const body = w.document.createElement('body');
+    const parentElement = body.appendChild(w.document.createElement('section'));
     new Function('document', 'navigator', 'getComputedStyle', room)({ currentScript: { parentElement } }, { userAgent: `Android 16; wv${version && ` Chrome/${version}.0.0.0 Mobile`}` }, () => ({ paddingBottom }));
 
-    return [`${version} says ${paddingBottom}`, parentElement.classList.contains('is-over-bar')];
+    const isOver = parentElement.classList.contains('is-over-bar');
+
+    // The windows of the page lie outside the editor: they have the room with it, or both have none
+    return [`${version} says ${paddingBottom}`, body.classList.contains('windows-over-bar') === isOver ? isOver : 'the windows differ'];
 }));
 
 // The same file on an iPhone: the strip at the bottom is told in another frame than the room for it

@@ -28,6 +28,8 @@ that would otherwise be forgotten. Newest section on top.
   them, the arrow and Back stop the clocks first
 - [ ] Without a signal the apps show their own "no connection" screen instead of the page: they run no service worker
 - [ ] Before `everybody`, on the sandbox: the page without a signal on a real iPhone and Android phone (open, play, reload, play on)
+- [ ] With the largest letters "Finished, all pieces are in" takes four lines: less room at the button's sides
+- [ ] On an Android phone with gestures the empty strip under "Done" in "Time for each side" looks meant, not like a hole
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
 
 ## One person registers the whole team, the organiser's side (`docs/features/competitions-management/registration.md`, 2027-01-01)

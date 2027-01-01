@@ -17,6 +17,10 @@ setting up to twice the size, 320 to 390 px, all six languages: where there is n
 grows to 24 px at most (it lay on the page's title). Where a browser makes only words larger (`text-size-adjust`), signs and numbers keep their
 size: some signs are letters of an icon font, others drawings, and only the letters grew.
 
+**The whole page enlarged in a phone's browser** leaves a window of fewer pixels (200 % of 390 px: 195). Under 300 px the logo and the ☰ give their
+air to the buttons, and sign, face and number get smaller with their button. A button is 23 px wide in 195 px, that is 46 px on the screen; 16 px in
+160 px, 32 px on the screen. The header with the phone bar has fewer buttons: 34 px and 23 px there, 68 px and 45 px on the screen.
+
 | Part | File |
 |---|---|
 | The words and More | `templates/desk_bar/_words.html.twig` |

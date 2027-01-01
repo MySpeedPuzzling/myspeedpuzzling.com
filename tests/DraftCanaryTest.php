@@ -369,6 +369,7 @@ final class DraftCanaryTest extends WebTestCase
             'player photos grid' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '/photos', []],
             'player profile photo row' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, []],
             'player results' => ['/en/player-results/' . PlayerFixture::PLAYER_REGULAR, []],
+            'player results, the next rows' => ['/en/player-result-rows/' . PlayerFixture::PLAYER_REGULAR . '?offset=0', []],
             // An event's Photos page (galleries E1) - the result moved into WJPC 2024 for it; the admin is its team
             'event photos page' => ['/en/events/wjpc-2024/photos', []],
         ];

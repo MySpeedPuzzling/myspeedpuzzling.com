@@ -17,8 +17,10 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] A whole game on a real iPhone and a real Android phone, in the browser and in both apps: two hands at once, the locked phone, Back in the app's
   bar, a pull to refresh, large letters
-- [ ] The whole screen in the apps: `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` and the bundled lists of `ios/` and `android/`, with the room
-  over Android's three buttons
+- [ ] Before `everybody`, the whole screen on the iPhone: first a ✕ that asks the page as Back does (Swift, app 1.6.0), then only for apps from that
+  version on. The server's list does not know the version: docs/features/puzzle-chess.md "The apps' whole screen"
+- [ ] Before `everybody`, the whole screen on a real Android phone, with the three buttons and with gestures: the lower half and "Play" end above
+  them, the arrow and Back stop the clocks first
 - [ ] Without a signal the apps show their own "no connection" screen instead of the page: they run no service worker
 - [ ] Before `everybody`, on the sandbox: the page without a signal on a real iPhone and Android phone (open, play, reload, play on)
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
@@ -202,8 +204,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
   `@media (max-width: 18.75rem)`), in the number of messages and the bell and in `.navbar-tool-icon-box` below them: until then the header
   of an online event's page is wider than a phone with large letters (an organiser at 320 px from 165 %, up to 390 px at 200 %)
-- [ ] The number of messages in the header from 100 on: "99+" in the wide shape, like the bell (three digits fill the round one to its edges;
-  `messaging/_unread_badge.html.twig`). Look at 320 px then: the bell beside it has to be seen
+- [ ] The website's page enlarged to 250 % and more in a phone's browser (156 of 390 px and fewer): the header's five buttons have no room in
+  one row, not even small ones. It takes another order of the header, not a rule; up to 200 % it fits (`@media (max-width: 299.98px)` in `app.scss`)
+- [ ] After 28 February 2027: that rule on the pages of online events too, and `.messages-number-exact` goes (`_own-icons.scss`,
+  `messaging/_unread_badge.html.twig`): until then they show the number of messages from 100 on as it is, not "99+"
 - [ ] After 28 February 2027: `online-event-rounds` goes (`_times.scss`, `_event-rounds.scss`, `page_body_class` of five pages): the rows of a round
   and of a standing stand on two storeys with large letters at online events too, and "You" goes under one's own name there
 - [ ] A round at 320 px and normal letters: a long word in somebody's name still breaks ("Christophe / r"). The two gaps keep their column
@@ -3757,6 +3761,7 @@ player lost the form. Shipped: limit 128M (`web-base-php85/php.ini`), photos up 
 
 - [ ] `MarketplaceListing::loadMore()` and `showAllRows()` are only for tabs opened before "Show more" brought the next offers alone
       (2026-12-31): remove them after January 2027
+- [ ] The same for `PlayerSolvedPuzzles::showMore()` and `showAllRows()` (a player's results)
 - [ ] Country names in the "Seller country" picker and in the chosen filter's pill are English in every language.
 - [ ] A seller who once typed a currency of their own and later chose one from the list still has the typed text (saving the
       settings does not clear it). The marketplace and the list show the typed one first, the home feed and the export the

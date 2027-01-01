@@ -1792,12 +1792,14 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString('shown-cover.jpg', (string) $browser->getResponse()->getContent(), 'No canary: the profile\'s photo row shows no photo.');
         $browser->request('GET', '/en/player-results/' . self::BLOCKED);
         self::assertResponseIsSuccessful('No canary: the bystander does not get the results.');
+        $browser->request('GET', '/en/player-result-rows/' . self::BLOCKED . '?offset=0');
+        self::assertResponseIsSuccessful('No canary: the bystander does not get the next results.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', '/en/result/' . $timeId);
         self::assertResponseStatusCodeSame(404);
         // The profile and the results it is in are not there for the blocker either
-        foreach (['/en/player-profile/', '/en/player-results/', '/en/activity-calendar/'] as $page) {
+        foreach (['/en/player-profile/', '/en/player-results/', '/en/player-result-rows/', '/en/activity-calendar/'] as $page) {
             $browser->request('GET', $page . self::BLOCKED);
             self::assertResponseStatusCodeSame(404, $page);
         }

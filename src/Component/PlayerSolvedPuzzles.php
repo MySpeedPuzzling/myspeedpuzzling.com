@@ -47,6 +47,7 @@ use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldMatches;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\OwnFieldFilter;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -102,10 +103,10 @@ final class PlayerSolvedPuzzles
     public null|string $playerId = null;
 
     /**
-     * The rows shown of the tab's list. Not writable: changed only by showMore(), and back to the start whenever the
-     * list changes ($pagedList)
+     * The rows shown of the tab's list: "Show more" says it from the browser (puzzle_load_more_controller.js), and it goes back
+     * to the start whenever the list changes ($pagedList)
      */
-    #[LiveProp]
+    #[LiveProp(writable: true)]
     public int $limit = self::PAGE_SIZE;
 
     /**
@@ -320,6 +321,11 @@ final class PlayerSolvedPuzzles
     /** @var null|array{list<string>, array<string, TimesOnListedPuzzle>} the shown puzzles and the viewer's times on them */
     private null|array $viewersTimes = null;
 
+    /** Where the rows of one answer of player_results_rows start, null on the page itself: it shows them from the first ($limit) */
+    private null|int $offset = null;
+
+    private bool $isRestAsked = false;
+
     public function __construct(
         readonly private PuzzlesSorter $puzzlesSorter,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
@@ -335,6 +341,7 @@ final class PlayerSolvedPuzzles
         readonly private RequestedKeptRows $requestedKeptRows,
         readonly private EditedResultInList $editedResultInList,
         readonly private GetTimesOnListedPuzzles $getTimesOnListedPuzzles,
+        readonly private UrlGeneratorInterface $urlGenerator,
     ) {
         $this->personalBests = new PersonalBests();
     }
@@ -367,7 +374,65 @@ final class PlayerSolvedPuzzles
             return null;
         }
 
+        return $this->rowsToKeep();
+    }
+
+    /**
+     * The same after the next rows came, said by their own answer
+     */
+    public function rowsToKeep(): string
+    {
         return new KeptRows($this->pagedList, $this->limit, collection: $this->collection, ownFields: $this->own, asLastTime: $this->isAsLastTime())->attribute('results');
+    }
+
+    /**
+     * Only the rows after the first $offset, of the list an address describes: "Show more" brings these and leaves the ones that are
+     * shown alone (Controller\PlayerResultsRowsController). What is private of the owner's list comes in the request's header, as on
+     * Back
+     *
+     * @param array<mixed> $query as getNextRowsUrl() writes it, checked like any address
+     *
+     * @return bool false: the address is of another list than this viewer has now
+     */
+    public function openNextRows(array $query): bool
+    {
+        $address = RememberedFilters::ofAddress($query);
+        $kept = $this->requestedKeptRows->of('results');
+        $this->takeFilters($address);
+        $this->searchQuery = $address->textOrNull('search');
+        $this->collection = $kept?->collection;
+        $this->own = $kept->ownFields ?? [];
+        $this->offset = $address->wholeNumber('offset') ?? 0;
+        $this->isRestAsked = $address->isOn('all');
+        $this->populate();
+
+        $isSameList = in_array($address->textOrNull('list'), [null, $this->nameOfTheList()], true);
+        $shown = $isSameList ? $this->getShownCount() : $this->getRowsBefore() + self::PAGE_SIZE;
+        $this->limit = self::PAGE_SIZE * max(1, (int) ceil($shown / self::PAGE_SIZE));
+
+        return $isSameList;
+    }
+
+    public function getNextRowsUrl(bool $all = false): string
+    {
+        return $this->urlGenerator->generate('player_results_rows', [
+            'playerId' => $this->playerId,
+            ...$this->filtersInTheAddress(),
+            'category' => $this->category,
+            ...(trim($this->searchQuery ?? '') !== '' ? ['search' => $this->searchQuery] : []),
+            'list' => $this->nameOfTheList(),
+            'offset' => $this->getShownCount(),
+            ...($all ? ['all' => 1] : []),
+        ]);
+    }
+
+    /**
+     * The address does not say the whole list: a private filter is not in it, some are only for members, and the owner has rows
+     * nobody else sees
+     */
+    private function nameOfTheList(): string
+    {
+        return substr(hash('sha256', $this->pagedList . '|' . $this->retrieveLoggedUserProfile->getProfile()?->playerId), 0, 12);
     }
 
     /**
@@ -438,14 +503,13 @@ final class PlayerSolvedPuzzles
         }
     }
 
-    // Buttons, not links: the profile's further rows are no pages of their own
+    // These two: only a tab opened before the rows came one page at a time still asks for them (docs/TODO.md)
     #[LiveAction]
     public function showMore(): void
     {
         $this->limit += self::PAGE_SIZE;
     }
 
-    // Offered only for a list that fits (_show_more.html.twig); a longer one grows step by step
     #[LiveAction]
     public function showAllRows(): void
     {
@@ -554,6 +618,7 @@ final class PlayerSolvedPuzzles
         assert($playerId !== null);
         $this->allRanks = null;
         $this->filterPills = null;
+        $this->limit = max(self::PAGE_SIZE, $this->limit);
 
         // Fetch all puzzles (unfiltered)
         $this->allSoloPuzzles = $this->getPlayerSolvedPuzzles->soloByPlayerId($playerId);
@@ -708,6 +773,15 @@ final class PlayerSolvedPuzzles
             return false;
         }
 
+        $this->takeFilters($kept);
+        $this->collection = $kept->collection;
+        $this->own = $kept->ownFields;
+
+        return $kept->again === false;
+    }
+
+    private function takeFilters(RememberedFilters $kept): void
+    {
         $this->category = $kept->text('category');
         $this->sortBy = $kept->textOrNull('sort') ?? self::DEFAULT_SORT;
         $this->onlyFirstTries = $kept->isOn('first_try');
@@ -724,10 +798,6 @@ final class PlayerSolvedPuzzles
         $this->speedComparison = $kept->text('than');
         $this->speedUnit = $kept->text('unit');
         $this->difficulty = $kept->texts('difficulty');
-        $this->collection = $kept->collection;
-        $this->own = $kept->ownFields;
-
-        return $kept->again === false;
     }
 
     /**
@@ -761,7 +831,19 @@ final class PlayerSolvedPuzzles
      */
     public function getRememberedState(): array
     {
-        $chosen = array_filter([
+        return [
+            'chosen' => http_build_query($this->filtersInTheAddress()),
+            'private' => $this->collection === null && $this->own === [] ? null : ['collection' => $this->collection, 'own' => $this->own],
+            'opened' => $this->isAsLastTime(),
+        ];
+    }
+
+    /**
+     * @return array<string, string|list<string>>
+     */
+    private function filtersInTheAddress(): array
+    {
+        return array_filter([
             'category' => $this->category === $this->firstKindWithResults() ? null : $this->category,
             'first_try' => $this->onlyFirstTries ? '1' : null,
             'unboxed' => $this->onlyUnboxed ? '1' : null,
@@ -779,12 +861,6 @@ final class PlayerSolvedPuzzles
             'unit' => $this->speedValue !== null && $this->speedUnit === 'min' ? 'min' : null,
             'difficulty' => $this->difficulty,
         ], static fn (null|string|array $value): bool => $value !== null && $value !== '' && $value !== []);
-
-        return [
-            'chosen' => http_build_query($chosen),
-            'private' => $this->collection === null && $this->own === [] ? null : ['collection' => $this->collection, 'own' => $this->own],
-            'opened' => $this->isAsLastTime(),
-        ];
     }
 
     public function isAsLastTime(): bool
@@ -1182,13 +1258,35 @@ final class PlayerSolvedPuzzles
     }
 
     /**
-     * The rows rendered: the first $limit rows of the shown tab
+     * The rows rendered: the first $limit rows of the shown tab, or the ones of this answer alone
      *
      * @return array<array<SolvedPuzzle>>
      */
     public function getShownRows(): array
     {
-        return array_slice($this->tabRows(), 0, $this->limit, preserve_keys: true);
+        $rows = match (true) {
+            $this->offset === null => $this->limit,
+            $this->isRestAsked && $this->getRowsCount() <= ShowAll::UP_TO => ShowAll::UP_TO,
+            default => self::PAGE_SIZE,
+        };
+
+        return array_slice($this->tabRows(), $this->offset ?? 0, $rows, preserve_keys: true);
+    }
+
+    /**
+     * How many rows stand above the rendered ones
+     */
+    public function getRowsBefore(): int
+    {
+        return min($this->offset ?? 0, $this->getRowsCount());
+    }
+
+    /**
+     * How far down the list the rendered rows end
+     */
+    public function getShownCount(): int
+    {
+        return $this->getRowsBefore() + count($this->getShownRows());
     }
 
     /**
@@ -1249,7 +1347,7 @@ final class PlayerSolvedPuzzles
 
     public function getShowMoreCount(): int
     {
-        return min(self::PAGE_SIZE, max(0, $this->getRowsCount() - $this->limit));
+        return min(self::PAGE_SIZE, $this->getRowsCount() - $this->getShownCount());
     }
 
     /**

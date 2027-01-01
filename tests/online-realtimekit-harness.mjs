@@ -1649,6 +1649,39 @@ const scenarios = {
         await session.leave();
     },
 
+    async 'let go at once: the camera is closed after it is no longer asked for, and without the word nothing is closed'() {
+        const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false } });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        const room = fakeRoom(meeting);
+        meeting.add(new FakePeer('now-1', OTHER).produce('video'));
+        await settle();
+        const { camera } = list[0];
+        camera.setSubscribed(true);
+        await settle();
+        room.videoPeerConsumerMap.set('now-1', 'consumer-1');
+        camera.setSubscribed(false);
+        await settle();
+        assert.deepEqual([meeting.unsubscribed().length, room.closed], [1, []], 'as every page today');
+        camera.setSubscribed(true);
+        await settle();
+        room.roomNodeClient.closeConsumersById = async (ids) => {
+            assert.equal(meeting.unsubscribed().length, 2, 'else the SDK would make it anew');
+            room.closed.push(...ids);
+        };
+        camera.setSubscribed(false, { atOnce: true });
+        await settle();
+        assert.deepEqual(room.closed, ['consumer-1']);
+        camera.setSubscribed(true);
+        await settle();
+        camera.setSubscribed(false);
+        await settle();
+        assert.deepEqual(room.closed, ['consumer-1'], 'the word holds once');
+        await session.leave();
+    },
+
     async 'resubscribe() between two looks at the room: another connection of the person is not received on the word for the one before'() {
         let at = 1;
         const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false }, now: () => at, vouches: ({ sinceMs }) => sinceMs === 1 });

@@ -2,7 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { MeasurementLog, TYPED, measurementPlan, resultText, resultToSave, stepAt } from '../online/call_measurement.js';
 import { ResultOutbox } from '../online/call_measurement_outbox.js';
-import { hookPeers, limitSending, readPeers, SignReader } from '../online/call_measurement_peers.js';
+import { hookPeers, limitSending, lostBetween, readPeers, SignReader } from '../online/call_measurement_peers.js';
 import { MeasurementApi, joinMeasurement } from '../online/call_measurement_room.js';
 import { CallPictures, StepLadder } from '../online/call_plan.js';
 import { Camera } from '../online/camera.js';
@@ -367,6 +367,7 @@ export default class extends Controller {
         this.every(PHOTO_EVERY_MS, () => this.photo('regular', () => this.grabber.small()));
         this.every(SAMPLE_EVERY_MS, () => this.sample());
         this.every(1000, () => this.showStep());
+        this.every(1000, () => this.lookAtSecond());
         this.showStep();
     }
 
@@ -479,10 +480,41 @@ export default class extends Controller {
             // The computer's own count beside it: did it really send as many as before?
             this.log.moment(at, 'reading', `big: ${element ? `${element.videoWidth}x${element.videoHeight}` : 'none'}, sent ${this.source?.fps?.toFixed(0) ?? 'not told'} a second; signs: ${JSON.stringify(signs, (name, value) => (typeof value === 'number' ? Math.round(value * 10) / 10 : value))}`);
 
-            if (changed !== null) {
-                this.log.moment(at, 'step', `STEP ${changed.down ? 'down' : 'back'}: ${changed.step}${changed.sign === null ? '' : ` (${changed.sign})`}`);
-                this.receive(step);
-            }
+            this.follow(changed, step, at);
+        }
+    }
+
+    follow(changed, step, at) {
+        if (changed !== null) {
+            this.log.moment(at, 'step', `STEP ${changed.down ? 'down' : 'back'}: ${changed.step}${changed.sign === null ? '' : ` (${changed.sign})`}; now ${JSON.stringify(this.ladder.view())}`);
+            this.receive(step);
+        }
+    }
+
+    /** Only in the runs on a thin line: reading every second costs a phone something */
+    async lookAtSecond() {
+        const step = stepAt(this.plan, Date.now() - this.log.data.startedAtMs)?.step;
+
+        if (!step?.watchVoice || this.readingSecond || this.finished) {
+            return;
+        }
+
+        this.readingSecond = true;
+        const { groups } = await readPeers(this.hook.peers);
+        this.readingSecond = false;
+        const at = Date.now();
+        const before = this.secondBefore;
+        this.secondBefore = groups;
+
+        if (before === undefined || this.finished) {
+            return;
+        }
+
+        const { voice, pictures } = lostBetween(before, groups);
+        this.log.voiceSecond(at, voice);
+
+        if (step.ownRules) {
+            this.follow(this.ladder.second(voice ?? pictures, at), step, at);
         }
     }
 
@@ -545,7 +577,7 @@ export default class extends Controller {
 
         for (const entry of cameras) {
             const size = wanted.get(entry.identity) ?? null;
-            entry.camera.setSubscribed(size !== null);
+            entry.camera.setSubscribed(size !== null, { atOnce: step.ownRules });
 
             if (size !== null) {
                 entry.camera.setVideoDimensions(size);

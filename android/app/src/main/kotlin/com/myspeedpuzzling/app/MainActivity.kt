@@ -71,6 +71,7 @@ class MainActivity : HotwireActivity() {
         // Before the first view: also those a restored activity makes inside super.onCreate
         if (BuildConfig.DARK_LOOK) appLook = AppLook(this).also { it.start() }
         super.onCreate(savedInstanceState)
+        ScreenReader.follow(this)
 
         shownLanguage = resources.configuration.locales[0].language
         setContentView(R.layout.activity_main)

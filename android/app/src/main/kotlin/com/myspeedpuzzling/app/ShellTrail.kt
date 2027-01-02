@@ -45,6 +45,9 @@ object ShellTrail {
     /** What the error screen told the player (LoadReason) */
     fun loadReason(reason: String) = add { crumb("app.error-screen", "reason $reason") }
 
+    /** Not what it could not be told: that is nobody's business (ScreenReader.kt) */
+    fun pageNotTold() = add { crumb("app.page", "a page could not be told") }
+
     fun tabSelected(tab: String) = add { crumb("app.tab", "tab selected", "tab" to tab) }
 
     fun tabStartedOver(tab: String, inFront: Boolean) = add { crumb("app.tab", "tab started over", "tab" to tab, "in_front" to inFront) }

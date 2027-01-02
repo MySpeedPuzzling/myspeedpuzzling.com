@@ -102,6 +102,16 @@ object FirstPageLimit {
 
 /** The web view of every tab and of the menu */
 class MspWebView(context: Context) : HotwireWebView(context, null) {
+    init {
+        ScreenReader.tell(this)
+    }
+
+    /** By Hotwire: its navigator goes (with the activity), or the page's process died and the tab gets a new web view */
+    override fun destroy() {
+        ScreenReader.letGo(this)
+        super.destroy()
+    }
+
     /**
      * A web view whose first load was given up has no address, and Hotwire 1.4.1's `refresh` does nothing without one: "Try
      * again" and pulling the error screen down were dead. It says about:blank then, as browsers do.

@@ -68,6 +68,8 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
   1.5.0 and older show "Something went wrong" there *(both)* - [native-chrome.md](native-chrome.md) "The reason on the error screen"
 - The report about a screen without a page says "request ended" instead of "request finished": it also meant a request that failed
   *(Android)* - [crash-reporting.md](crash-reporting.md) "Stuck screen watchdog"
+- A page learns from the app whether a screen reader is on, before its first script and when it changes; nothing looks different yet
+  *(Android)* - [native-chrome.md](native-chrome.md) "A screen reader is on"
 
 ## 1.5.0 - public 2026-12-31 on Google Play (build 2310), 2027-01-01 on the App Store (build 1936)
 

@@ -106,6 +106,32 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * The sentence of a game's result is printed with `|raw`, its name escaped before: once, in the heading and in the list.
+     * Read from the answer's own text, a parser would decode what is being asked about
+     */
+    public function testTheResultOfAGameOfPuzzleChess(): void
+    {
+        $this->overrideFeatureFlagEnvValue('PUZZLE_CHESS', 'everybody');
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach ([self::PAYLOAD => self::ESCAPED, '"><b id="x">O\'Brien & Co' => '&quot;&gt;&lt;b id=&quot;x&quot;&gt;O&#039;Brien &amp; Co'] as $typed => $escaped) {
+            // The other side was faster, so the name is the winner's
+            $game = PuzzleChessGameSeeding::kept(self::getContainer()->get(MessageBusInterface::class), PlayerFixture::PLAYER_REGULAR_USER_ID, [PlayerFixture::PLAYER_REGULAR], [['name' => $typed]]);
+
+            foreach (['/' . $game => '<h1 class="chess-kept-title">%s</h1>', '' => '<span class="chess-kept-name">%s</span>'] as $page => $place) {
+                $browser->request('GET', '/en/puzzle-chess/games' . $page);
+                $html = (string) $browser->getResponse()->getContent();
+
+                self::assertStringContainsString(sprintf($place, $escaped . ' wins by 0:25'), $html);
+                // Nowhere else either: no attribute, no title of the page
+                self::assertStringNotContainsString($typed, $html);
+                self::assertStringNotContainsString(htmlspecialchars($escaped), $html, 'Escaped twice');
+            }
+        }
+    }
+
+    /**
      * The bell row of a conversation request: the initiator's name, and the puzzle of a marketplace request
      */
     public function testBellRowOfAConversationRequest(): void

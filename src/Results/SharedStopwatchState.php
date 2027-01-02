@@ -23,6 +23,8 @@ readonly final class SharedStopwatchState
         public int $totalMs,
         // Since when the running one runs, by the server's clock. Null: it stands
         public null|int $lastStartAtMs,
+        // It runs as if the last Stop had not been ("Still puzzling, keep going"): its moment is that of the Stop, not of the tap
+        public bool $keepsGoing,
         // The last tap that counted, the next one names it. Null: none since somebody joined
         public null|string $tapId,
         // Null: they are not in it any more

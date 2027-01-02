@@ -29,7 +29,10 @@
     {%- set is_today = is_running or now()|format_date('short', timezone: timezone) == at|format_date('short', timezone: timezone) -%}
     {%- set when = is_today ? at|format_time('short', timezone: timezone) : at|format_date('medium', timezone: timezone) -%}
     {%- set what = is_running ? (state.laps > 1 ? 'continued' : 'started') : 'stopped' -%}
-    {%- if is_me -%}
+    {%- if state.keepsGoing -%}
+        {# Its moment is that of the Stop, not of the tap #}
+        {{ is_me ? 'stopwatch_people.same.kept_going_by_you'|trans : (name is null ? 'stopwatch_people.same.kept_going'|trans : 'stopwatch_people.same.kept_going_by'|trans({'%name%': name})) }}
+    {%- elseif is_me -%}
         {{ ('stopwatch_people.same.' ~ what ~ '_by_you')|trans({'%time%': when}) }}
     {%- elseif name is not null -%}
         {{ ('stopwatch_people.same.' ~ what ~ '_by')|trans({'%name%': name, '%time%': when}) }}

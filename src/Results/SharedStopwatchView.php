@@ -11,7 +11,7 @@ readonly final class SharedStopwatchView
 {
     public function __construct(
         public SharedStopwatchState $state,
-        /** @var array<string, null|int|string> the clock as its address answers it (SharedStopwatchAnswer::clock()) */
+        /** @var array<string, null|bool|int|string> the clock as its address answers it (SharedStopwatchAnswer::clock()) */
         public array $clock,
         /** @var non-empty-list<StopwatchPartyMember> the owner first */
         public array $members,

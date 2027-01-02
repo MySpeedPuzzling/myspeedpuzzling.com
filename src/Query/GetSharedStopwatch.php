@@ -79,6 +79,7 @@ SQL,
         /** @var list<Lap> $laps */
         $laps = Type::getType(LapsArrayDoctrineType::NAME)->convertToPHPValue($row['laps'], $this->database->getDatabasePlatform());
         $last = $laps === [] ? null : $laps[count($laps) - 1];
+        $before = $laps[count($laps) - 2] ?? null;
 
         return new SharedStopwatchState(
             stopwatchId: $row['stopwatch_id'],
@@ -86,6 +87,7 @@ SQL,
             laps: count($laps),
             totalMs: array_sum(array_map(static fn (Lap $lap): int => $lap->durationMilliseconds() ?? 0, $laps)),
             lastStartAtMs: $last === null || $last->end !== null ? null : (int) $last->start->format('Uv'),
+            keepsGoing: $last !== null && $last->end === null && $before?->end?->format('Uv') === $last->start->format('Uv'),
             tapId: $row['tap_id'],
             tappedBy: $row['tapped_by'],
             tappedAtMs: $row['tapped_at_ms'],

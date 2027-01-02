@@ -7,6 +7,8 @@
  */
 const KEPT_KEY = 'stopwatch-tap-lag';
 const KEPT = 20;
+// More is no way through the net: one of the two phones had no signal, or the clock was kept going from a Stop long ago
+const WITHOUT_SIGNAL_MS = 10_000;
 
 export function createTapLag(storage) {
     const kept = readKept(storage);
@@ -35,10 +37,17 @@ export function createTapLag(storage) {
             const said = [['news', 'until the news'], ['screen', 'until the screen']]
                 .filter(([until]) => kept[until].length > 0)
                 .map(([until, words]) => {
-                    const lags = kept[until].map(([, lag]) => lag).sort((one, other) => one - other);
+                    const all = kept[until].map(([, lag]) => lag);
+                    const lags = all.filter((lag) => lag <= WITHOUT_SIGNAL_MS).sort((one, other) => one - other);
+                    const others = all.length - lags.length;
                     const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
+                    const longer = others === 0 ? '' : `, ${others} over 10 s`;
 
-                    return `${words} typical ${seconds(lags[Math.floor((lags.length - 1) / 2)])}, worst ${seconds(lags[lags.length - 1])} (${lags.length})`;
+                    if (lags.length === 0) {
+                        return `${words}${longer.slice(1)}`;
+                    }
+
+                    return `${words} typical ${seconds(lags[Math.floor((lags.length - 1) / 2)])}, worst ${seconds(lags[lags.length - 1])} (${lags.length})${longer}`;
                 });
 
             return said.length === 0 ? '' : `Last ${KEPT} taps of others: ${said.join('; ')}`;

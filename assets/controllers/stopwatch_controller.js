@@ -66,7 +66,7 @@ export default class extends Controller {
         'rankDisplay',
         'nameInstead', 'people', 'peopleLink', 'peopleWhen', 'prepared', 'tapLag',
         'timer', 'countdown', 'getReady', 'code', 'mistake',
-        'late', 'lateGoesTo', 'lateIsRight', 'lateStoppedAt', 'leave',
+        'keyboardHint', 'late', 'lateAnnounce', 'lateGoesTo', 'lateIsRight', 'lateStoppedAt', 'leave',
     ];
 
     static values = {
@@ -594,13 +594,18 @@ export default class extends Controller {
     /** @returns {?string} "Started by Eva, 14:05". Null: nobody is known, the moment alone is said */
     _whoTapped(time, locale) {
         const { texts, me } = this.sharedValue;
-        const { tappedBy } = this._shared.shown();
+        const { tappedBy, keepsGoing } = this._shared.shown();
         const at = this._shared.tappedAt();
         const name = this._nameOf(tappedBy);
 
         // What the clock showed: the question above goes by it, and by no time of day
         if (this._shared.isAsking()) {
             return (name === null ? texts.stoppedClockNobody : texts.stoppedClock).replace('%time%', () => this._clockInWords(this._totalPreviousMs)).replace('%name%', () => name);
+        }
+
+        // Its moment is that of the Stop, maybe twenty minutes ago: beside "continued" it would read like a mistake
+        if (this.statusValue === 'running' && keepsGoing) {
+            return tappedBy === me ? texts.keptGoingByYou : (name === null ? texts.keptGoing : texts.keptGoingBy.replace('%name%', () => name));
         }
 
         if (at === null || (tappedBy !== me && name === null)) return null;
@@ -619,8 +624,11 @@ export default class extends Controller {
 
         const isAsking = this._shared.isAsking();
         this._toggleTarget('late', isAsking);
+        // The keys do nothing while it is asked
+        this._toggleTarget('keyboardHint', !isAsking);
 
         if (!isAsking) {
+            this.lateAnnounceTarget.textContent = '';
             window.clearInterval(this._lateTick);
             this._lateTick = null;
 
@@ -635,6 +643,9 @@ export default class extends Controller {
         this.lateIsRightTarget.textContent = name === null ? texts.stopIsRightNobody : texts.stopIsRight.replace('%name%', () => name);
         this.lateStoppedAtTarget.textContent = `${stoppedAt}, ${minutes < 60 ? ago.format(-minutes, 'minute') : ago.format(-Math.round(minutes / 60), 'hour')}`;
         this.lateGoesToTarget.textContent = texts.goesTo.replace('%time%', () => this._clockInWords(this._shared.totalIfKeptGoing(Date.now())));
+        // For a screen reader, once: the same words every second are no change
+        const said = `${this._whoTapped(null, null)}. ${texts.wentBack}`;
+        if (this.lateAnnounceTarget.textContent !== said) this.lateAnnounceTarget.textContent = said;
         // The clock it would go to counts on, and after ten minutes nobody is asked any more
         this._lateTick ??= window.setInterval(() => (this._shared.isAsking() ? this._renderLate() : this._updateButtons()), 1000);
     }

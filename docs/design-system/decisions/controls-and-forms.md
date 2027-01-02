@@ -144,6 +144,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   in the window are enough. Before the start the row says who is in and who not yet, but only once somebody has joined.
 - **On the shelf it only opens** (ours): a wrong tap in a list would stop the clock for everybody at the table.
 - **"Anna saves the result of this stopwatch", without the reason** (coordinator, 2 January): the reason would tell about a block or a private profile.
+  A form sent all the same is answered with "Nothing was saved. Your time is still here." (designer): who saves it stands right under that.
+- **"Continued by you" without a time after "keep going"** (designer): the clock goes on from the moment of the Stop, twenty minutes ago maybe.
+- **"has not joined yet", not "not opened yet"** (designer): somebody may have looked and not joined, and it sounded as if a message had gone out.
   [stopwatch.md](../../features/stopwatch.md#its-page)
 
 ### Keeping a game of puzzle chess (`swchguest`, `swchsave`, 31 December; for admins until `PUZZLE_CHESS` is on)

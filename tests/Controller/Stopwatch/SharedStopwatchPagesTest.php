@@ -73,7 +73,7 @@ final class SharedStopwatchPagesTest extends WebTestCase
         self::assertMatchesRegularExpression('/^Started by ' . preg_quote($owner, '/') . ', \d\d:\d\d$/', $this->row($evasPage)[1]);
         self::assertStringContainsString('d-none', (string) $evasPage->filter(self::LEAVE)->attr('class'));
 
-        $this->tap($id, self::EVA_USER, StopwatchTapAction::Stop);
+        $this->tap($id, self::EVA_USER, StopwatchTapAction::Stop, 30_000);
         [$ownersPage, $evasPage] = $this->pages($browser, $id);
         self::assertStringStartsWith("Stopped by {$eva}, ", $this->row($ownersPage)[1]);
         self::assertStringStartsWith('Stopped by you, ', $this->row($evasPage)[1]);
@@ -89,6 +89,14 @@ final class SharedStopwatchPagesTest extends WebTestCase
 
         $this->tap($id, self::EVA_USER, StopwatchTapAction::Continue);
         self::assertStringStartsWith("Continued by {$eva}, ", $this->row($this->pages($browser, $id)[0])[1]);
+
+        // "Still puzzling, keep going": from the moment of the Stop on, which is no time to say
+        $this->tap($id, self::OWNER_USER, StopwatchTapAction::Stop);
+        $this->tap($id, self::OWNER_USER, StopwatchTapAction::Continue);
+        [$ownersPage, $evasPage] = $this->pages($browser, $id);
+        self::assertSame('Continued by you', $this->row($ownersPage)[1]);
+        self::assertSame('Continued by ' . $owner, $this->row($evasPage)[1]);
+        self::assertTrue($this->given($evasPage)['clock']['keepsGoing']);
     }
 
     /**
@@ -143,7 +151,9 @@ final class SharedStopwatchPagesTest extends WebTestCase
         // Sent from a form that stood open
         $browser->request('POST', '/en/save-stopwatch/' . $id, ['puzzle_add_form' => ['timeHours' => '1']]);
         self::assertResponseRedirects('/en/stopwatch/' . $id);
-        self::assertStringContainsString($line, $browser->followRedirect()->filter('[data-flash="warning"]')->text());
+        $page = $browser->followRedirect();
+        self::assertStringContainsString('Nothing was saved. Your time is still here.', $page->filter('[data-flash="warning"]')->text());
+        self::assertSame(1, substr_count($page->filter('main')->text(), $line), 'who saves it stands right under that, once');
     }
 
     public function testOnceItIsSavedThereIsTheWayToTheResult(): void
@@ -214,14 +224,14 @@ final class SharedStopwatchPagesTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::OWNER);
         $page = $browser->request('GET', '/en/stopwatch-people/' . $id, server: $window);
-        self::assertSame(['You prepared it', $this->nameOf(self::BEN) . ' not opened yet', 'Aunt Zoe', $this->nameOf(self::EVA) . ' in it'], $lines($page));
+        self::assertSame(['You prepared it', $this->nameOf(self::BEN) . ' has not joined yet', 'Aunt Zoe', $this->nameOf(self::EVA) . ' in it'], $lines($page));
         self::assertCount(3, $page->filter('.swp-remove'));
         self::assertCount(1, $page->filter('.swp-row--add'));
         self::assertSame("/en/stopwatch-people/{$id}/code", parse_url((string) $page->filter('[data-testid="stopwatch-show-code"]')->attr('href'), PHP_URL_PATH));
 
         TestingLogin::asPlayer($browser, self::EVA);
         $page = $browser->request('GET', '/en/stopwatch-people/' . $id, server: $window);
-        self::assertSame(['You in it', $this->nameOf(self::OWNER) . ' prepared it', $this->nameOf(self::BEN) . ' not opened yet', 'Aunt Zoe'], $lines($page));
+        self::assertSame(['You in it', $this->nameOf(self::OWNER) . ' prepared it', $this->nameOf(self::BEN) . ' has not joined yet', 'Aunt Zoe'], $lines($page));
         self::assertCount(0, $page->filter('.swp-remove, .swp-row--add, [data-testid="stopwatch-show-code"]'));
 
         // One that nobody has joined has the code too, as soon as it is switched on
@@ -318,11 +328,11 @@ final class SharedStopwatchPagesTest extends WebTestCase
     }
 
     /**
-     * @return array{clock: array{status: string, lastStartAtMs: null|int, serverNowMs: int}, me: string, names: array<string, string>, askUrl: string}
+     * @return array{clock: array{status: string, lastStartAtMs: null|int, keepsGoing: bool, serverNowMs: int}, me: string, names: array<string, string>, askUrl: string}
      */
     private function given(Crawler $page): array
     {
-        /** @var array{clock: array{status: string, lastStartAtMs: null|int, serverNowMs: int}, me: string, names: array<string, string>, askUrl: string} */
+        /** @var array{clock: array{status: string, lastStartAtMs: null|int, keepsGoing: bool, serverNowMs: int}, me: string, names: array<string, string>, askUrl: string} */
         return json_decode((string) $page->filter('[data-stopwatch-shared-value]')->attr('data-stopwatch-shared-value'), true, flags: JSON_THROW_ON_ERROR);
     }
 

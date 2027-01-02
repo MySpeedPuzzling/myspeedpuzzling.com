@@ -399,7 +399,10 @@ says (`assets/stopwatch_shared_clock.js`) and keeps no anchor of its own.
 - **A Stop that came late** (10 s and more after it was made, from a phone without a signal) has taken minutes off a clock that went on. The time
   follows it at once and the page asks, in the place of the buttons, for ten minutes: "Still puzzling, keep going" or "Eva's stop is right".
   Turned down: to ask before the time changes, because then two phones at one table show two times. Asked once per Stop, also after a reload.
-- **A Stop of this phone that did not count** is said for some seconds: "Eva stopped at 1:00:00. This phone showed 1:05:00."
+  A screen reader hears it, once. The tip about Space and Enter is away meanwhile, the keys answer no question.
+- **Kept going, the row says no time:** "Continued by Eva". The clock goes on from the moment of the Stop, and that one beside "Continued" would read
+  like a mistake. The answer says it (`keepsGoing`: the lap begins where the last one ended). An ordinary Continue has its time.
+- **A Stop of this phone that did not count** is said for some seconds: "Eva stopped at 1:00:00. This device showed 1:05:00."
 - **Another name, puzzle or list of people** draws the page again, not while somebody types, has a window open or reads the question.
 - **On the shelf it only opens.** A wrong tap in a list would start or stop it for everybody, so no row starts, stops or deletes it, and a start of
   one's own never asks about it. "With Anna and 2 more" on the row of somebody else's.
@@ -412,7 +415,8 @@ says (`assets/stopwatch_shared_clock.js`) and keeps no anchor of its own.
 - **The card on the lock screen** hears only the taps of its own phone as such. What others did is told as `opened`, and where the clock went back,
   `over` comes first (to the card an older state is no news). A locked phone counts on after somebody else's Stop until it is opened, and the window says so in the apps.
 - **For admins** one line under the names says how long the last 20 taps of others needed (`assets/stopwatch_tap_lag.js`): until the live news
-  was here and until the screen changed. It is for the try with two real phones and goes when that is done.
+  was here and until the screen changed. One of more than 10 s (a phone without a signal) is only counted. It is for the try with two real
+  phones and goes when that is done.
 
 Tests: `SharedStopwatchScriptTest` (the real pages and the real script), `SharedStopwatchClockTest` (two phones and a server without pages),
 `SharedStopwatchPagesTest`, `SharedStopwatchControllersTest`.

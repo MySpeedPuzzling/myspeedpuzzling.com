@@ -20,7 +20,7 @@ readonly final class SharedStopwatchAnswer
     }
 
     /**
-     * @return array<string, null|int|string>
+     * @return array<string, null|bool|int|string>
      */
     public function clock(SharedStopwatchState $state): array
     {
@@ -30,6 +30,7 @@ readonly final class SharedStopwatchAnswer
             'laps' => $state->laps,
             'totalMs' => $state->totalMs,
             'lastStartAtMs' => $state->lastStartAtMs,
+            'keepsGoing' => $state->keepsGoing,
             'tapId' => $state->tapId,
             'tappedBy' => $state->tappedBy,
             'tappedAtMs' => $state->tappedAtMs,

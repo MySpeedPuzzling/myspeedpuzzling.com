@@ -266,13 +266,9 @@ final class PuzzleAddController extends AbstractController
                 $sharedGroup = $this->getStopwatchPeople->groupWithout($activeStopwatch->stopwatchId, $userProfile->playerId);
 
                 if ($sharedGroup === null && $savedWithFormId === null) {
-                    // Who typed something is told why it is not there; the page says the same where "Done" would be
+                    // Who typed something is told that it is not there; who saves it stands on the page, where "Done" would be
                     if ($request->isMethod('POST')) {
-                        $owner = $this->sharedStopwatchViews->ofPlayer($activeStopwatch->stopwatchId, $userProfile->playerId, $user->getUserIdentifier())?->savedOnlyBy;
-
-                        if ($owner !== null) {
-                            $this->addFlash('warning', $this->translator->trans('stopwatch_people.same.saved_only_by', ['%name%' => $owner]));
-                        }
+                        $this->addFlash('warning', $this->translator->trans('stopwatch_people.same.not_saved'));
                     }
 
                     return $this->redirectToRoute('stopwatch', ['stopwatchId' => $activeStopwatch->stopwatchId]);

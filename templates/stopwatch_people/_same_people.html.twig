@@ -12,7 +12,7 @@
                 </span>
                 <span class="swp-row__words">
                     <span class="swp-row__name">{{ name }}</span>
-                    {%- if not member.isGuest %} <span class="swp-row__meta">{{ (member.isOwner ? 'stopwatch_people.same.prepared_it' : (member.hasJoined ? 'stopwatch_people.same.in_it' : 'stopwatch_people.same.not_opened'))|trans }}</span>
+                    {%- if not member.isGuest %} <span class="swp-row__meta">{{ (member.isOwner ? 'stopwatch_people.same.prepared_it' : (member.hasJoined ? 'stopwatch_people.same.in_it' : 'stopwatch_people.party.not_joined'))|trans }}</span>
                     {%- endif -%}
                 </span>
                 {%- if can_change and not member.isViewer -%}

@@ -3,7 +3,7 @@
  * (docs/features/stopwatch.md "The same clock"). The server decides which taps count (SharedStopwatchClock in PHP), this is the part of
  * its rule a phone can know: a tap of its own, made on the last one it has heard of. Both are tested with tests/stopwatch-same-clock.json.
  *
- * The clock is the one of the server's answer: {status, laps, totalMs (the finished laps), lastStartAtMs, tapId, tappedAtMs}.
+ * The clock is the one of the server's answer: {status, laps, totalMs (the finished laps), lastStartAtMs, keepsGoing, tapId, tappedAtMs}.
  * A pure module, it reads no time and no storage
  */
 
@@ -42,6 +42,7 @@ export function afterTap(clock, tap) {
             status: 'paused',
             totalMs: clock.totalMs + lengthMs,
             lastStartAtMs: null,
+            keepsGoing: false,
             tapId: tap.id,
             tappedAtMs: clock.lastStartAtMs + lengthMs,
         };
@@ -80,5 +81,6 @@ export function totalAt(clock, serverNowMs) {
 }
 
 function running(clock, tap, atMs, laps) {
-    return { ...clock, status: 'running', laps, lastStartAtMs: atMs, tapId: tap.id, tappedAtMs: atMs };
+    // From the very moment of the Stop: as if it had not been
+    return { ...clock, status: 'running', laps, lastStartAtMs: atMs, keepsGoing: laps > 1 && atMs === clock.tappedAtMs, tapId: tap.id, tappedAtMs: atMs };
 }

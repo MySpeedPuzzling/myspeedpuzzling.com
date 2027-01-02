@@ -67,6 +67,10 @@
                 startedBy: 'stopwatch_people.same.started_by'|trans({'%name%': '%name%', '%time%': '%time%'}),
                 continuedByYou: 'stopwatch_people.same.continued_by_you'|trans({'%time%': '%time%'}),
                 continuedBy: 'stopwatch_people.same.continued_by'|trans({'%name%': '%name%', '%time%': '%time%'}),
+                keptGoingByYou: 'stopwatch_people.same.kept_going_by_you'|trans,
+                keptGoingBy: 'stopwatch_people.same.kept_going_by'|trans({'%name%': '%name%'}),
+                keptGoing: 'stopwatch_people.same.kept_going'|trans,
+                wentBack: 'stopwatch_people.same.went_back'|trans,
                 stoppedByYou: 'stopwatch_people.same.stopped_by_you'|trans({'%time%': '%time%'}),
                 stoppedBy: 'stopwatch_people.same.stopped_by'|trans({'%name%': '%name%', '%time%': '%time%'}),
                 stoppedClock: 'stopwatch_people.same.stopped_clock'|trans({'%name%': '%name%', '%time%': '%time%'}),
@@ -309,9 +313,14 @@
                 </div>
                 {# Screen readers hear each change once - never the countdown ticking every second #}
                 <div class="visually-hidden" role="status" aria-live="polite" data-stopwatch-target="syncAnnounce"></div>
+                {%- if shared is not null %}
+
+                <div class="visually-hidden" role="status" data-stopwatch-target="lateAnnounce"></div>
+                {%- endif %}
+
 
                 {# Only where a keyboard is likely (mouse/trackpad), see _stopwatch.scss #}
-                <p class="stopwatch-keyboard-hint small text-muted mb-0 mt-2">
+                <p class="stopwatch-keyboard-hint small text-muted mb-0 mt-2"{{ shared is not null ? ' data-stopwatch-target="keyboardHint"' }}>
                     {{ ux_icon('bi:keyboard', {'aria-hidden': 'true', class: 'stopwatch-keyboard-hint-icon me-1'}) }}
                     {{ 'stopwatch.keyboard_hint'|trans({
                         '%space%': '<kbd>' ~ ('stopwatch.key_space'|trans|e) ~ '</kbd>',

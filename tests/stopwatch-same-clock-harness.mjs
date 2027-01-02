@@ -31,6 +31,7 @@ const answered = (step, tapId) => {
         laps: step.laps.length,
         totalMs: step.laps.reduce((sum, [from, to]) => sum + (to === null ? 0 : to - from), 0),
         lastStartAtMs: last === undefined || last[1] !== null ? null : last[0],
+        keepsGoing: last !== undefined && last[1] === null && step.laps.at(-2)?.[1] === last[0],
         tapId,
         tappedAtMs: last === undefined ? null : last[1] ?? last[0],
     };

@@ -77,7 +77,7 @@ final class SharedStopwatchControllersTest extends WebTestCase
         self::assertSame(self::CLOCK_STATEMENTS, $this->queryCount($browser));
         self::assertStringContainsString('no-store, private', (string) $browser->getResponse()->headers->get('Cache-Control'));
         self::assertSame(
-            ['stopwatchId' => $id, 'status' => 'not_started', 'laps' => 0, 'totalMs' => 0, 'lastStartAtMs' => null, 'tapId' => null, 'tappedBy' => null, 'tappedAtMs' => null, 'tapLateMs' => null, 'savedBy' => null],
+            ['stopwatchId' => $id, 'status' => 'not_started', 'laps' => 0, 'totalMs' => 0, 'lastStartAtMs' => null, 'keepsGoing' => false, 'tapId' => null, 'tappedBy' => null, 'tappedAtMs' => null, 'tapLateMs' => null, 'savedBy' => null],
             array_diff_key($fresh, ['mark' => 1, 'serverNowMs' => 1]),
         );
         self::assertEqualsWithDelta($now, $fresh['serverNowMs'], 1_000);
@@ -366,6 +366,9 @@ final class SharedStopwatchControllersTest extends WebTestCase
         self::assertSame(0, $this->database()->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time WHERE id = ?', [$submission['time_id']]));
         self::assertSame(0, $this->database()->fetchOne("SELECT COUNT(*) FROM puzzle WHERE name = 'Axolotlburg'"));
         self::assertSame('running', $this->database()->fetchOne('SELECT status FROM stopwatch WHERE id = ?', [$id]));
+        $notice = $browser->followRedirect()->filter('[data-flash="warning"]')->text();
+        self::assertStringContainsString('Nothing was saved. Your time is still here.', $notice);
+        self::assertStringNotContainsString('saves the result', $notice, 'the page says that, once');
 
         TestingLogin::asPlayer($browser, self::OWNER);
         self::assertEqualsCanonicalizing([$this->code(self::EVA), 'Aunt Zoe', $code], $this->group($browser->request('GET', $url)));

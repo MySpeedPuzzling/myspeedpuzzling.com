@@ -2,7 +2,7 @@
 
 import { afterTap } from '../assets/stopwatch_same_clock.js';
 
-export const fresh = { status: 'not_started', laps: 0, totalMs: 0, lastStartAtMs: null, tapId: null, tappedAtMs: null };
+export const fresh = { status: 'not_started', laps: 0, totalMs: 0, lastStartAtMs: null, keepsGoing: false, tapId: null, tappedAtMs: null };
 
 /** The rule of SharedStopwatchClock.php, as far as two phones get with it: a tap on the last one counts, two Stops within 10 s are one */
 export const createServer = (time, id = 'table', mark = 'm1') => {

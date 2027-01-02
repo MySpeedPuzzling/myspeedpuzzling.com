@@ -46,7 +46,6 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
 use SpeedPuzzling\Web\Services\PuzzleStatisticsCalculator;
-use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
 use SpeedPuzzling\Web\Services\Xp\XpChainRecomputer;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\TeamComposition;
@@ -677,7 +676,7 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         $container = self::getContainer();
 
         // The suspicious time scan: never a candidate, the run goes through
-        $candidates = $container->get(GetSuspiciousTimeCandidates::class)->batches(SuspiciousTimeClassifier::VERSION, TestClock::now()->modify('-1 year'), 1000, self::PUZZLE);
+        $candidates = $container->get(GetSuspiciousTimeCandidates::class)->batches(TestClock::now()->modify('-1 year'), 1000, self::PUZZLE);
         foreach ($candidates as $batch) {
             foreach ($batch as $candidate) {
                 self::assertNotContains($candidate->timeId, self::idsOf($pals, $crew));
@@ -965,7 +964,7 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         $container = self::getContainer();
         $ours = [$jane->id->toString()];
 
-        foreach ($container->get(GetSuspiciousTimeCandidates::class)->batches(SuspiciousTimeClassifier::VERSION, TestClock::now()->modify('-1 year'), 1000, self::PUZZLE) as $batch) {
+        foreach ($container->get(GetSuspiciousTimeCandidates::class)->batches(TestClock::now()->modify('-1 year'), 1000, self::PUZZLE) as $batch) {
             foreach ($batch as $candidate) {
                 self::assertNotContains($candidate->timeId, $ours);
             }

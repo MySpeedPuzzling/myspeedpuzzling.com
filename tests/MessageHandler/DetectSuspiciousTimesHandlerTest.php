@@ -9,19 +9,23 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Message\DetectSuspiciousTimes;
+use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspicious;
 use SpeedPuzzling\Web\Message\SetPuzzleSlowThreshold;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
 use SpeedPuzzling\Web\Results\SuspiciousTimeRaisedRow;
 use SpeedPuzzling\Web\Results\SuspiciousTimeScanSummary;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeDecisionRecorder;
+use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeScan;
 use SpeedPuzzling\Web\Tests\ClonesSolvingTimes;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\HoldsSuspiciousTimeCaseLock;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
 use SpeedPuzzling\Web\Value\SuspiciousTimeDecisionKind;
+use SpeedPuzzling\Web\Value\SuspiciousTimeReasonCode;
 use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -90,7 +94,7 @@ final class DetectSuspiciousTimesHandlerTest extends KernelTestCase
         self::assertSame(['clear', SuspiciousTimeClassifier::VERSION], [$check['outcome'], $check['version']]);
         self::assertSame($this->fingerprintOf(SuspiciousTimesFixture::TIMES_STEADY_HISTORY[0]), $check['fingerprint']);
         self::assertSame('raised', $this->checkOf(SuspiciousTimesFixture::TIME_SLOW_PAIR)['outcome']);
-        self::assertSame('clear', $this->checkOf(SuspiciousTimesFixture::TIME_PARTNERS_PAIR)['outcome'], 'A fast pair is never judged as fast');
+        self::assertSame(['no_data', SuspiciousTimeClassifier::GROUP_VERSION], [$this->checkOf(SuspiciousTimesFixture::TIME_PARTNERS_PAIR)['outcome'], $this->checkOf(SuspiciousTimesFixture::TIME_PARTNERS_PAIR)['version']], 'A fast pair nobody has predicted yet is not judged as fast');
 
         // A flagged time is not classified - its case is the reconciliation's
         self::assertFalse($this->checkOrFalse(SuspiciousTimesFixture::TIME_MARKED));
@@ -436,6 +440,134 @@ final class DetectSuspiciousTimesHandlerTest extends KernelTestCase
         self::assertSame('2000-01-01 00:00:00', $this->checkOf($old)['checked_at'], 'Older: final for the version');
     }
 
+    public function testAPairIsJudgedAsFastOnceTheDailyRunHasPredictedIt(): void
+    {
+        // Pat + Fay, 2:30:00 for 3000 pieces - 20 PPM, the community's fastest pairs do 12. An old result added today
+        $pair = ['seconds_to_solve' => 9000, 'days_ago' => 200];
+        $farFaster = $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_PARTNERS_PAIR, $pair);
+        $asExpected = $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_PARTNERS_PAIR, $pair);
+        $notPredictable = $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_PARTNERS_PAIR, $pair);
+        $later = $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_PARTNERS_PAIR, $pair);
+        $this->predictGroup($farFaster, 27000);
+        $this->predictGroup($asExpected, 10000);
+        $this->predictGroup($notPredictable, null);
+
+        $this->scan();
+
+        $case = $this->caseOf($farFaster);
+        self::assertSame(['pending', 'fast', 'strong', 'prediction', 27000, SuspiciousTimeClassifier::GROUP_VERSION], [$case['status'], $case['direction'], $case['tier'], $case['expected_source'], $case['expected_seconds'], $case['detector_version']]);
+        self::assertSame('faster_than_predicted', $this->codes($case['reasons'])[0]);
+
+        self::assertSame(['clear', SuspiciousTimeClassifier::GROUP_VERSION], [$this->checkOf($asExpected)['outcome'], $this->checkOf($asExpected)['version']]);
+        self::assertSame('beyond_known_pace', $this->codes($this->caseOf($notPredictable)['reasons'])[0]);
+
+        self::assertSame('no_data', $this->checkOf($later)['outcome'], 'Not predicted yet: neither clear nor beyond anything');
+        self::assertFalse($this->caseOrFalse($later));
+
+        // The daily run comes after the scan
+        $this->checkedAnHourAgo();
+        $this->predictGroup($later, 27000);
+        $this->clearEntityManager();
+        $this->scan();
+
+        self::assertSame('pending', $this->caseOf($later)['status'], 'Judged with its prediction, however long ago it was solved');
+    }
+
+    public function testAPairNobodyHasDecidedAboutChangesNothingForThePlayers(): void
+    {
+        $timeId = $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_PARTNERS_PAIR, ['seconds_to_solve' => 9000, 'days_ago' => 5]);
+        $this->predictGroup($timeId, 27000);
+        $result = $this->database->fetchAssociative('SELECT * FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        $notifications = $this->database->fetchOne('SELECT COUNT(*) FROM notification');
+        $notices = fn (): mixed => $this->database->fetchOne('SELECT COUNT(*) FROM suspicious_time_notice notice INNER JOIN suspicious_time_case c ON c.id = notice.case_id WHERE c.time_id = :id', ['id' => $timeId]);
+
+        // The whole cron: the scan, then the notice run - every banner, list and e-mail about a mark reads its notices
+        $this->clearEntityManager();
+        self::getContainer()->get(SuspiciousTimeScan::class)->run();
+
+        self::assertSame(['pending', 'fast'], [$this->caseOf($timeId)['status'], $this->caseOf($timeId)['direction']]);
+        self::assertSame($result, $this->database->fetchAssociative('SELECT * FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]), 'The result stays as it was, on every board');
+        self::assertSame(0, $notices());
+        self::assertSame($notifications, $this->database->fetchOne('SELECT COUNT(*) FROM notification'));
+        self::assertEmailCount(0);
+
+        // Only a person's mark is told, to both of them
+        $case = self::getContainer()->get(SuspiciousTimeCaseRepository::class)->findByTime($timeId);
+        self::assertNotNull($case);
+        $this->messageBus->dispatch(new MarkSolvingTimeSuspicious($case->id->toString(), PlayerFixture::PLAYER_ADMIN, [SuspiciousTimeReasonCode::FasterThanPredicted->value], null, $case->fingerprint));
+        self::getContainer()->get(SuspiciousTimeScan::class)->run();
+
+        self::assertSame(2, $notices());
+    }
+
+    public function testAPredictionOfAnotherEntryIsNone(): void
+    {
+        $timeId = $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_PARTNERS_PAIR, ['seconds_to_solve' => 9000, 'days_ago' => 5]);
+        $this->predictGroup($timeId, 27000);
+        // Moved to another puzzle since, the daily run has not seen it yet
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET puzzle_id = :puzzle WHERE id = :id', ['puzzle' => SuspiciousTimesFixture::PUZZLE_MARATHON, 'id' => $timeId]);
+
+        $this->scan();
+
+        self::assertSame('no_data', $this->checkOf($timeId)['outcome']);
+    }
+
+    public function testAFastPairIsNotRaisedWhileTwoOtherPairsWereAboutAsFast(): void
+    {
+        $timeId = $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_PARTNERS_PAIR, ['seconds_to_solve' => 9000, 'puzzle_id' => SuspiciousTimesFixture::PUZZLE_MARATHON]);
+        $this->predictGroup($timeId, 27000);
+        $teams = [$this->anotherPair(), $this->anotherPair(), $this->anotherPair()];
+        $other = fn (string $teamId, int $seconds, bool $suspicious = false): string => $this->cloneSolvingTime($timeId, ['puzzling_team_id' => $teamId, 'seconds_to_solve' => $seconds, 'suspicious' => $suspicious]);
+
+        // One other pair, twice; one a second too slow; one awaiting verification itself
+        $other($teams[0], 11250);
+        $other($teams[0], 10000);
+        $tooSlow = $other($teams[1], 11251);
+        $other($teams[2], 9000, suspicious: true);
+
+        self::assertContains($timeId, $this->raisedInADryRun());
+
+        $this->setSeconds($tooSlow, 11250);
+
+        self::assertNotContains($timeId, $this->raisedInADryRun());
+    }
+
+    public function testAPairsPredictionFromTheirFarTooSlowResultIsNotTrusted(): void
+    {
+        // Pat + Fay's 150:00:00 gets its slow case
+        $this->scan();
+        self::assertSame('pending', $this->caseOf(SuspiciousTimesFixture::TIME_SLOW_PAIR)['status']);
+
+        // 4:30:00 (11 PPM) is fast, not beyond the fastest pairs - and the 27:46:40 came from those 150 hours
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET finished_at = :day, tracked_at = :day WHERE id = :id', ['day' => TestClock::now()->modify('-30 days')->format('Y-m-d H:i:s'), 'id' => SuspiciousTimesFixture::TIME_SLOW_PAIR]);
+        $timeId = $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_PARTNERS_PAIR, ['seconds_to_solve' => 16200, 'days_ago' => 5]);
+        $this->predictGroup($timeId, 100000);
+
+        self::assertNotContains($timeId, $this->raisedInADryRun());
+
+        $this->database->executeStatement("UPDATE suspicious_time_case SET status = 'trusted' WHERE time_id = :id", ['id' => SuspiciousTimesFixture::TIME_SLOW_PAIR]);
+
+        self::assertContains($timeId, $this->raisedInADryRun(), 'A moderator said the 150 hours were right');
+    }
+
+    public function testTheGroupVersionJudgesNoSoloTimeAgain(): void
+    {
+        $this->scan();
+        $this->checkedAnHourAgo();
+        // What the version before left behind
+        $this->database->executeStatement("UPDATE suspicious_time_check c SET version = 1, outcome = 'clear' FROM puzzle_solving_time pst WHERE pst.id = c.time_id AND c.outcome <> 'raised'");
+        $soloBefore = $this->soloChecks();
+        $this->clearEntityManager();
+
+        $this->scan();
+
+        self::assertSame($soloBefore, $this->soloChecks());
+        self::assertSame(
+            SuspiciousTimeClassifier::GROUP_VERSION,
+            $this->database->fetchOne("SELECT MIN(c.version) FROM suspicious_time_check c INNER JOIN puzzle_solving_time pst ON pst.id = c.time_id WHERE pst.puzzling_type <> 'solo' AND pst.suspicious = false"),
+        );
+    }
+
     public function testDryRunWritesNothing(): void
     {
         $before = $this->rowCounts();
@@ -479,6 +611,48 @@ final class DetectSuspiciousTimesHandlerTest extends KernelTestCase
         self::getContainer()->get(SuspiciousTimeDecisionRecorder::class)->recordAboutTime(SuspiciousTimeDecisionKind::Marked, $case->time, $case, null);
         $this->entityManager->flush();
         $this->clearEntityManager();
+    }
+
+    /**
+     * What the daily run (fit-group-prediction-model) writes for a pair/team result - $seconds null = not predictable.
+     */
+    private function predictGroup(string $timeId, null|int $seconds): void
+    {
+        $this->database->executeStatement(
+            "INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, source, predictable, predicted_seconds, computed_at)
+            VALUES (:rowId, :id, 'group', :version, 'live', :predictable, :seconds, " . TestClock::SQL_NOW . ')',
+            ['rowId' => Uuid::uuid7()->toString(), 'id' => $timeId, 'version' => GroupPredictionModel::MODEL_VERSION, 'predictable' => $seconds !== null ? 'true' : 'false', 'seconds' => $seconds],
+        );
+        $this->database->executeStatement(
+            'INSERT INTO group_prediction_input (time_id, fingerprint, live, written_at)
+            SELECT pst.id, ' . GroupPredictionModel::fingerprintSql('pst', 'p', false) . ', true, ' . TestClock::SQL_NOW . '
+            FROM puzzle_solving_time pst INNER JOIN puzzle p ON p.id = pst.puzzle_id WHERE pst.id = :id',
+            ['id' => $timeId],
+        );
+    }
+
+    private function anotherPair(): string
+    {
+        $teamId = Uuid::uuid7()->toString();
+        $this->database->executeStatement('INSERT INTO puzzling_team (id, composition_key, size, created_at) VALUES (:id, :key, 2, ' . TestClock::SQL_NOW . ')', ['id' => $teamId, 'key' => sha1($teamId)]);
+
+        return $teamId;
+    }
+
+    /**
+     * @return list<string> time ids
+     */
+    private function raisedInADryRun(): array
+    {
+        return array_map(static fn (SuspiciousTimeRaisedRow $row): string => $row->timeId, $this->scan(dryRun: true)->raisedRows);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function soloChecks(): array
+    {
+        return $this->database->fetchAllAssociative("SELECT c.* FROM suspicious_time_check c INNER JOIN puzzle_solving_time pst ON pst.id = c.time_id WHERE pst.puzzling_type = 'solo' ORDER BY c.time_id");
     }
 
     private function scan(bool $dryRun = false, null|string $onlyPuzzleId = null): SuspiciousTimeScanSummary

@@ -35,7 +35,7 @@ count is wrong**. That one is not the player's mistake and needs a catalogue fix
 
 ### The whole population
 
-Solo results only (pair/team see "Not in v1"). Measured on production and on the local production copy (523k
+Solo results only (pair/team see "Pairs and teams"). Measured on production and on the local production copy (523k
 results, 2026-09-25).
 
 - **77 % of solo times carry a stored prediction** made only from data before the solve
@@ -127,7 +127,46 @@ solve "69× faster"; on the production copy 63 of the 245 fast raises were slowe
 none was an obvious mistake - a real typo (hours left out) always lands far above it. Without a reference for the range
 the rule does not apply. The form's check is the same classifier.
 
-Thresholds are constants of `SuspiciousTimeClassifier` and part of its `VERSION`.
+Thresholds are constants of `SuspiciousTimeClassifier` and part of its `VERSION` (pairs and teams: `GROUP_VERSION`).
+
+### Pairs and teams (group version 2, 2027-01)
+
+Version 1 knew only the slow floor for a pair or a team - a minute for a few hundred pieces passed as clear. Since
+every pair/team result has a prediction of its own (`pair-team-predictions/README.md`: what these people were expected
+to need for this puzzle, as of the solve), a far too fast one is raised by the solo rules:
+
+1. **With a prediction** (`solving_time_prediction`, predictor `group`, `GroupPredictionModel::MODEL_VERSION`):
+   `faster_than_predicted` from R 2.0, strong from 2.5, and never below the median pace of the range and type.
+2. **Where no prediction is possible** (nobody's pace known, unboxed): `beyond_known_pace` above the community's 99.9th
+   percentile of the range and type, like a new solo player. A range with too few results has no limit.
+3. **Not raised while at least two other pairs/teams were about as fast** on the same puzzle (`GetOtherLineUpsAsFast`:
+   another `puzzling_team_id`, at most 1.25× the entered time, each line-up once, none awaiting verification). Nor
+   against a prediction that comes from a far too slow result of the same people (an earlier result of the line-up has a
+   pending or marked slow case): that one counts as no prediction.
+
+**Why rule 3 may look at other people** although "the player's own other times are the evidence" (settled decision 7):
+it can only keep the scan quiet. Some puzzles are far easier than their piece count says and are raced for records, by
+many pairs at the same speed; without the rule many of the cards were such results. Nobody is raised because
+of somebody else's time, and nothing about the others is shown.
+
+**"Not predicted yet" is `no_data`, never `clear`.** The daily run writes the prediction at 04:56, after the 04:19 scan,
+so nearly every new result is checked before its row exists; a clear would be final before anything was compared, and
+"no prediction" (rule 2) would raise every new result of a fast team. The three states are told apart by the row itself:
+the daily run writes one for every pair/team result, also "not predictable", with the fingerprint of the entry it was
+made for (`group_prediction_input`, compared in SQL - an edited result counts as not predicted yet). A `no_data` check
+older than the prediction is judged again, however long ago the puzzle was solved.
+
+Slow stays the community's floor only. Of the explanations `hours_left_out` and `other_edition` apply (at the pace of
+the type); the ones that say "you puzzled with others", "often in a group" and "the fastest solo result" are for solo
+times. Solo results keep their own version, so this judged no solo time again.
+
+**Measured and not done:** "faster than the fastest member's solo time can justify" (the idea of version 1) raises far too
+many good pairs, and against a member's best solo time it finds none of the wrong results; rule 2 for everybody raises
+the top teams; a bar of 2.5 misses too many of the wrong ones.
+
+**The add/edit form does not ask about a far too fast pair/team yet** (`SingleTimeSuspicionCheck` answers `no_data`): an
+entry being typed has no stored prediction. A marked pair/team result whose entry changed outside the edit form goes
+back to the moderators for the same reason, it is never unmarked by itself.
 
 ### Explanations (computed for raised times only)
 
@@ -208,8 +247,8 @@ on production:
 A consistently slow player is never raised: with an expected time only the ratio rules apply. Slow explanations:
 `minutes_in_hours_box` (seconds = 0, hours ≥ 1 and H:M:00 read as H min M s fits the expectation, or 0.5-2× the
 community median time without one → suggested time, "Perhaps the minutes ended up in the hours box - 52:10?") and
-`includes_breaks` (≥ 24 h → "If you puzzled over several days, enter only the time spent puzzling"). Pair/team results
-are candidates **only** for the slow floor; everything fast stays solo-only. Each case has a `direction` (`fast` /
+`includes_breaks` (≥ 24 h → "If you puzzled over several days, enter only the time spent puzzling"). Of the slow rules
+only the floor applies to pair/team results. Each case has a `direction` (`fast` /
 `slow`).
 
 ### How v1 treats the times flagged by hand
@@ -240,8 +279,9 @@ edition 11, teammates' group 3, comment 1; includes breaks 94, minutes in the ho
 
 ## Checks and versions
 
-- `SuspiciousTimeClassifier::VERSION` (int, like `TimePredictionCalculator::MODEL_VERSION`) - bumped on any change of a
-  threshold, a signal or the expected-time chain.
+- `SuspiciousTimeClassifier::VERSION` for solo and `GROUP_VERSION` for pair/team results (int, like
+  `TimePredictionCalculator::MODEL_VERSION`) - each bumped on any change of a threshold, a signal or the expected-time
+  chain of its kind, so a change for one judges nothing of the other again.
 - **`suspicious_time_check`** - one row per checked time: `version`, `outcome` (`clear`, `no_data`, `raised`),
   `fingerprint`, `checked_at`.
 - **Fingerprint** (`SuspicionFingerprint`) = md5 of puzzle id, piece count, `seconds_to_solve`, solo/pair/team and
@@ -249,8 +289,8 @@ edition 11, teammates' group 3, comment 1; includes breaks 94, minutes in the ho
   entry: an edit, a move to another puzzle, a merge, a piece-count fix, an SQL repair. Every side door is caught
   without wiring a single event.
 - A run checks a time when it has **no row, an older version, another fingerprint, or `no_data` and was solved in the
-  last 180 days**. A new player's first result can't be judged yet, but it can be judged once they have a level. After
-  180 days, `no_data` is final for the version.
+  last 180 days** (or is a pair/team result predicted since). A new player's first result can't be judged yet, but it can
+  be judged once they have a level. After 180 days, `no_data` is final for the version.
 - A run **never** checks a time a person decided (marked or trusted) while its fingerprint is unchanged, whatever the
   version.
 - **A marked time whose entry changed without the edit form** (a piece count fixed, a merge, an SQL repair, an edit whose
@@ -564,8 +604,7 @@ version bump 19 s; peak memory 76 MB.
 
 ## Not in v1 (later detector versions)
 
-- **Pair/team fast times** - the model is solo-only today. Later: a group time faster than its fastest member's solo
-  expectation can justify.
+- **Pair/team fast times** - done in group version 2, "Pairs and teams".
 - **Report from a page** - done, "On the result itself".
 
 ## As built
@@ -739,7 +778,8 @@ references), documented in `.claude/fixtures.md`.
 5. The warning while typing is wanted **if it is fast** - it is (see "Catch it while typing").
 6. The admin area is **English only, not translated**.
 7. **The player's own other times are the evidence** - no check against event results or any other outside source; the
-   community scale only for players without times of their own.
+   community scale only for players without times of their own. For pairs and teams other people's times may keep the
+   scan quiet, never raise anything (2027-01, "Pairs and teams").
 8. **Too slow is detected too**, same mechanism: thresholds that catch obvious mistakes (box shifts, days counted),
    piece-count ranges for the community scale.
 9. **No CSV** - the backlog is reviewed in the admin, tabs **Too fast** / **Too slow**.

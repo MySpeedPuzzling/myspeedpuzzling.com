@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\SuspiciousTimes;
 
 use SpeedPuzzling\Web\Value\ExpectedTimeSource;
 use SpeedPuzzling\Web\Value\PaceReference;
+use SpeedPuzzling\Web\Value\PuzzlingType;
 use SpeedPuzzling\Web\Value\SuspicionAssessment;
 use SpeedPuzzling\Web\Value\SuspicionCheckOutcome;
 use SpeedPuzzling\Web\Value\SuspicionEvidence;
@@ -40,8 +41,19 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeTier;
  * second attempt would look far too fast: such a time is judged as if it had no prediction, and a raise carries the
  * moderator hint prediction_from_slow_attempt.
  *
- * Pair/team results have no personal expectation: they are judged only by the community's slow floor of their range
- * and puzzling type (raised strong below it, clear otherwise). Every fast rule is solo-only.
+ * Pair/team results, slow: only the community's slow floor of their range and puzzling type (raised strong below it).
+ * Fast, once the daily run has predicted them (SuspicionInput::$groupPredictionMade):
+ *
+ *   prediction            raised from R 2.0, strong from 2.5, never below the median of their range and type - the solo
+ *                         numbers, against what the group model expects of these people on this puzzle
+ *   no prediction         (nobody's pace known, unboxed) raised (strong) above the 99.9th percentile of their range and
+ *                         type, like a new solo player
+ *   either                never while other pairs/teams were about as fast on the same puzzle (otherLineUpsAsFast) -
+ *                         other people's times only ever keep the scan quiet, they never raise one
+ *
+ * A prediction resting on a far too slow result of the same people counts as none. Without a prediction - not made
+ * yet, or not possible - a time that is not raised is no_data, never clear: the scan runs before the daily run that
+ * predicts yesterday's results, so a "clear" then would be final before anything was compared.
  *
  * A hard puzzle (all of one colour) takes everybody many times longer than its piece count suggests. A moderator may
  * give it a slow threshold (suspicious_time_puzzle_confirmation.slow_threshold, for its current piece count): every
@@ -55,18 +67,22 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeTier;
  * puzzling time) make it strong. Fast explanations are only looked for on fast times and slow ones on slow times, so
  * "hours left out" and "minutes in the hours box" never come together.
  *
- * Pure: everything travels in the input. Every threshold is a constant here and part of VERSION - bump it on any
- * change of a threshold, a signal or the expected-time chain, and run the scan with --dry-run --report first.
+ * Pure: everything travels in the input. Every threshold is a constant here and part of a version - bump it on any
+ * change of a threshold, a signal or the expected-time chain, and run the scan with --dry-run first. Solo and
+ * pair/team results have a version each: a changed rule for one never judges the other's times again.
  */
 final class SuspiciousTimeClassifier
 {
+    // Solo results
     public const int VERSION = 1;
+    // Pair/team results: 1 = the slow floor only, 2 = also far too fast ones
+    public const int GROUP_VERSION = 2;
 
     public const float PREDICTION_RAISE_RATIO = 2.0;
     public const float PREDICTION_STRONG_RATIO = 2.5;
     public const float USUAL_RAISE_RATIO = 2.5;
     public const float USUAL_STRONG_RATIO = 3.0;
-    // A fast raise needs a pace of at least this share of the community median of the piece-count range (solo): a
+    // A fast raise needs a pace of at least this share of the community median of the piece-count range and type: a
     // player whose own history counts days (a baseline of 40 h for 200 pieces) made an ordinary 42-minute solve look
     // 69× faster. A real typo - hours left out - always lands far above the median
     public const float FAST_MIN_COMMUNITY_MEDIAN_SHARE = 1.0;
@@ -77,6 +93,11 @@ final class SuspiciousTimeClassifier
     public const float SLOW_STRONG_RATIO = 10.0;
     // Without an expected time (and for pair/team results): below this share of the community median pace
     public const float SLOW_FLOOR_SHARE = 0.1;
+
+    // Pair/team results: this many other pairs/teams on the same puzzle within this many times the entered time = an easy
+    // or a popular record puzzle, not a mistake
+    public const int AS_FAST_MIN_OTHER_LINE_UPS = 2;
+    public const float AS_FAST_MAX_RATIO = 1.25;
 
     // The pace fallback (Query\GetPlayerPaces): the player's other solo results within this many days of the time
     public const int PACE_WINDOW_DAYS = 180;
@@ -148,6 +169,22 @@ final class SuspiciousTimeClassifier
         '/(?<!ス)ペア/u',
     ];
 
+    /**
+     * The detector version that judges a result of this puzzling type.
+     */
+    public static function versionFor(PuzzlingType $puzzlingType): int
+    {
+        return $puzzlingType === PuzzlingType::Solo ? self::VERSION : self::GROUP_VERSION;
+    }
+
+    /**
+     * versionFor() as an SQL expression over a puzzle_solving_time alias.
+     */
+    public static function versionSql(string $timeAlias): string
+    {
+        return sprintf("CASE WHEN %s.puzzling_type = '%s' THEN %d ELSE %d END", $timeAlias, PuzzlingType::Solo->value, self::VERSION, self::GROUP_VERSION);
+    }
+
     public function classify(SuspicionInput $input): SuspicionAssessment
     {
         if ($input->seconds <= 0 || $input->piecesCount <= 0) {
@@ -200,18 +237,19 @@ final class SuspiciousTimeClassifier
     }
 
     /**
-     * The first available of prediction, baseline, pace - solo times only.
+     * The first available of prediction, baseline, pace. A pair/team result has the group model's prediction or nothing:
+     * baseline and pace are one person's.
      *
      * @return array{null|int, null|ExpectedTimeSource}
      */
     public static function expectation(SuspicionInput $input): array
     {
-        if ($input->isSolo() === false) {
-            return [null, null];
-        }
-
         if ($input->predictedSeconds !== null && $input->predictedSeconds > 0) {
             return [$input->predictedSeconds, ExpectedTimeSource::Prediction];
+        }
+
+        if ($input->isSolo() === false) {
+            return [null, null];
         }
 
         if ($input->baselineSeconds !== null && $input->baselineSeconds > 0) {
@@ -274,12 +312,13 @@ final class SuspiciousTimeClassifier
     }
 
     /**
-     * The entered pace is below FAST_MIN_COMMUNITY_MEDIAN_SHARE of the community median of its piece-count range
-     * (solo) - never raised as fast. Without a reference for the range nothing is known and the rule does not apply.
+     * The entered pace is below FAST_MIN_COMMUNITY_MEDIAN_SHARE of the community median of its piece-count range and
+     * puzzling type - never raised as fast. Without a reference for the range nothing is known and the rule does not
+     * apply.
      */
     public static function belowCommunityMedian(SuspicionInput $input): bool
     {
-        $reference = $input->soloReference($input->piecesCount);
+        $reference = $input->reference();
 
         return $reference !== null
             && $input->seconds > 0
@@ -516,22 +555,7 @@ final class SuspiciousTimeClassifier
         $ppm = $input->piecesCount * 60 / $input->seconds;
 
         if ($ppm > $reference->p999Ppm) {
-            $trigger = new SuspiciousTimeReason(SuspiciousTimeReasonCode::BeyondKnownPace, [
-                'ppm' => round($ppm, 1),
-                'p999_ppm' => round($reference->p999Ppm, 1),
-                'entered' => $input->seconds,
-                'pieces' => $input->piecesCount,
-            ]);
-
-            [$explanations, $suggestedSeconds] = $this->fastExplanations($input, null);
-
-            return new SuspicionAssessment(
-                outcome: SuspicionCheckOutcome::Raised,
-                tier: SuspiciousTimeTier::Strong,
-                reasons: [$trigger, ...$explanations, ...self::hints($input)],
-                suggestedSeconds: $suggestedSeconds,
-                score: $ppm / $reference->p999Ppm,
-            );
+            return $this->raisedBeyondKnownPace($input, $reference, $ppm);
         }
 
         if ($ppm < $reference->medianPpm * self::slowFloorShare($input)) {
@@ -542,23 +566,68 @@ final class SuspiciousTimeClassifier
     }
 
     /**
-     * A pair/team result: no personal expectation, only the community's slow floor of its range and puzzling type.
+     * A pair/team result: the slow floor of its range and type, then - once it has been predicted - far too fast against
+     * its own prediction, or without one beyond the community's pace.
      */
     private function classifyGroup(SuspicionInput $input): SuspicionAssessment
     {
         $reference = $input->reference();
-
-        if ($reference === null) {
-            return new SuspicionAssessment(SuspicionCheckOutcome::NoData);
-        }
-
         $ppm = $input->piecesCount * 60 / $input->seconds;
 
-        if ($ppm < $reference->medianPpm * self::slowFloorShare($input)) {
+        if ($reference !== null && $ppm < $reference->medianPpm * self::slowFloorShare($input)) {
             return $this->raisedBelowFloor($input, $reference, $ppm);
         }
 
-        return new SuspicionAssessment(SuspicionCheckOutcome::Clear);
+        // Nobody has predicted it yet: neither "as expected" nor "no prediction possible" can be said
+        if ($input->groupPredictionMade === false) {
+            return new SuspicionAssessment(SuspicionCheckOutcome::NoData);
+        }
+
+        [$expectedSeconds, $source] = self::expectation($input);
+
+        if ($expectedSeconds !== null && $source !== null) {
+            $ratio = $expectedSeconds / $input->seconds;
+            $farFaster = $ratio >= self::PREDICTION_RAISE_RATIO;
+
+            if ($farFaster === false || $input->previousAttemptRaisedSlow === false) {
+                if ($farFaster && $input->otherLineUpsAsFast === false && self::belowCommunityMedian($input) === false) {
+                    return $this->raisedFast($input, $expectedSeconds, $source, $ratio);
+                }
+
+                return new SuspicionAssessment(
+                    outcome: SuspicionCheckOutcome::Clear,
+                    ratio: $ratio,
+                    expectedSeconds: $expectedSeconds,
+                    expectedSource: $source,
+                );
+            }
+        }
+
+        if ($reference !== null && $ppm > $reference->p999Ppm && $input->otherLineUpsAsFast === false) {
+            return $this->raisedBeyondKnownPace($input, $reference, $ppm);
+        }
+
+        return new SuspicionAssessment(SuspicionCheckOutcome::NoData);
+    }
+
+    private function raisedBeyondKnownPace(SuspicionInput $input, PaceReference $reference, float $ppm): SuspicionAssessment
+    {
+        $trigger = new SuspiciousTimeReason(SuspiciousTimeReasonCode::BeyondKnownPace, [
+            'ppm' => round($ppm, 1),
+            'p999_ppm' => round($reference->p999Ppm, 1),
+            'entered' => $input->seconds,
+            'pieces' => $input->piecesCount,
+        ]);
+
+        [$explanations, $suggestedSeconds] = $this->fastExplanations($input, null);
+
+        return new SuspicionAssessment(
+            outcome: SuspicionCheckOutcome::Raised,
+            tier: SuspiciousTimeTier::Strong,
+            reasons: [$trigger, ...$explanations, ...self::hints($input)],
+            suggestedSeconds: $suggestedSeconds,
+            score: $ppm / $reference->p999Ppm,
+        );
     }
 
     private function raisedBelowFloor(SuspicionInput $input, PaceReference $reference, float $ppm): SuspicionAssessment
@@ -613,7 +682,8 @@ final class SuspiciousTimeClassifier
             return [$reasons, $suggestedSeconds];
         }
 
-        $teammates = self::teammatesGroupResult($input->seconds, $evidence);
+        // "You puzzled with others" explains a solo time only - a pair/team says so itself
+        $teammates = $input->isSolo() ? self::teammatesGroupResult($input->seconds, $evidence) : null;
 
         if ($teammates !== null) {
             $reasons[] = new SuspiciousTimeReason(SuspiciousTimeReasonCode::TeammatesSavedGroup, [
@@ -623,13 +693,13 @@ final class SuspiciousTimeClassifier
             ]);
         }
 
-        $word = self::groupWordIn($evidence->comment);
+        $word = $input->isSolo() ? self::groupWordIn($evidence->comment) : null;
 
         if ($word !== null) {
             $reasons[] = new SuspiciousTimeReason(SuspiciousTimeReasonCode::CommentMentionsGroup, ['word' => $word]);
         }
 
-        $groupExpected = self::groupExpectedSeconds($input, $evidence);
+        $groupExpected = $input->isSolo() ? self::groupExpectedSeconds($input, $evidence) : null;
 
         if ($groupExpected !== null) {
             $fit = $input->seconds / $groupExpected;
@@ -654,8 +724,10 @@ final class SuspiciousTimeClassifier
             }
         }
 
+        // Counted over the puzzle's solo results
         if (
-            $evidence->otherResultsOnPuzzle >= self::FASTEST_MIN_OTHER_RESULTS
+            $input->isSolo()
+            && $evidence->otherResultsOnPuzzle >= self::FASTEST_MIN_OTHER_RESULTS
             && $evidence->fastestOtherSeconds !== null
             && $input->seconds < $evidence->fastestOtherSeconds
         ) {
@@ -785,7 +857,7 @@ final class SuspiciousTimeClassifier
      */
     private static function otherEdition(SuspicionInput $input, SuspicionEvidence $evidence, int $expectedSeconds): null|array
     {
-        $reference = $input->soloReference($input->piecesCount);
+        $reference = $input->reference();
 
         if ($reference === null) {
             return null;
@@ -795,13 +867,13 @@ final class SuspiciousTimeClassifier
         $bestDistance = null;
 
         foreach ($evidence->otherEditions as $edition) {
-            $editionReference = $input->soloReference($edition['pieces']);
+            $editionReference = $input->references->for($edition['pieces'], $input->puzzlingType);
 
             if ($edition['similarity'] < self::OTHER_EDITION_MIN_SIMILARITY || $editionReference === null) {
                 continue;
             }
 
-            // The player's relative pace kept, the piece count and its community median changed
+            // The relative pace kept, the piece count and its community median changed
             $expectedThere = $expectedSeconds * ($edition['pieces'] / $input->piecesCount) * ($reference->medianPpm / $editionReference->medianPpm);
             $fit = $input->seconds / $expectedThere;
 

@@ -32,8 +32,8 @@ use Throwable;
  *   would raise, so a one-second tweak does not slip through unnoticed.
  * - Changed without the edit form (afterOutsideChange(): a piece-count fix, a merge, an SQL repair, an edit whose
  *   re-check failed) - judged again with the new values: clear → unmarked automatically (corrected_automatically), for
- *   every mark, also one set by SQL; anything else (still off, could not be judged) → back to the moderators ("Player
- *   replied" tab, player_edited_at). A merge does not change the result, so it must not announce the mark again.
+ *   every mark, also one set by SQL; anything else (still off, could not be judged - a pair/team result always, its new
+ *   entry has no prediction yet) → back to the moderators ("Player replied" tab, player_edited_at). A merge does not change the result, so it must not announce the mark again.
  *
  * Serialized with the moderators' decisions and the scan by the case's row lock, taken before anything is read: a
  * "Looks fine" in flight is either seen here, or sees the edit and refuses ("Changed meanwhile").
@@ -134,7 +134,7 @@ readonly final class MarkedTimeEditRecheck
                 null,
             );
         } else {
-            $case->playerEdited($assessment, $entry, SuspiciousTimeClassifier::VERSION, $now);
+            $case->playerEdited($assessment, $entry, SuspiciousTimeClassifier::versionFor($time->puzzlingType), $now);
         }
 
         // Changed outside the edit form: nobody did anything the notices could answer

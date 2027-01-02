@@ -53,7 +53,7 @@ final class DetectSuspiciousTimesConsoleCommand extends Command
             return self::INVALID;
         }
 
-        $io->writeln(sprintf('Time verification, detector version %d%s', SuspiciousTimeClassifier::VERSION, $dryRun ? ' - dry run, nothing is written' : ''));
+        $io->writeln(sprintf('Time verification, detector version %d (solo), %d (pairs and teams)%s', SuspiciousTimeClassifier::VERSION, SuspiciousTimeClassifier::GROUP_VERSION, $dryRun ? ' - dry run, nothing is written' : ''));
 
         $result = $this->scan->run($dryRun, $toldByHand);
         $summary = $result->detection;

@@ -155,6 +155,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetPlayerCard.php' => self::PERFORMANCE,
         'Query/GetPlayerDuplicateCases.php' => self::NEUTRAL,
         'Query/GetPlayerIdsForSitemap.php' => self::NEUTRAL,
+        'Query/GetOtherLineUpsAsFast.php' => self::PERFORMANCE,
         'Query/GetPlayerPaces.php' => self::PERFORMANCE,
         'Query/GetPlayerPrediction.php' => self::PREDICTIONS,
         'Query/GetPlayerPredictions.php' => self::PREDICTIONS,

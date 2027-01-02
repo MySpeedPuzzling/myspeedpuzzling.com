@@ -35,7 +35,8 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   **In the apps `rem` stays and only the words grow**, so the widths say nothing there and "behind the fastest" was printed over the
   time on an iPad: from 165 % a puzzle's times and Records have the phone's look at every width (the container is called `times-large`
   then), at 130 % also a puzzle's times beside its own column (992 to 1099 px). At 115 and 130 % the columns stay and are as much
-  wider as the words (`--times-letters`): "12:34:56" and a gap of eleven hours fit. In Records applause and comments go under the
+  wider as the words (`--times-letters`): "12:34:56", a gap of eleven hours, the head's two lines with their sign and "120" beside the bubble fit. Only the widest look
+  (from 835 px) is not used for a puzzle's times there, the date goes under the time: with eight columns "Wolfensberger" broke before its last letter and the date ran under the pill. In Records applause and comments go under the
   gaps at 130 % below 992 px.
 - **With large letters a long name takes a second line** instead of "…", on the leaderboards too. The pairs and teams of Records
   (`times-list-together`) stand on two storeys in the apps from 115 % on a phone of 390 px: beside a picture and a time each of their
@@ -54,8 +55,7 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   sight. Second place is behind the one above, who is the
   fastest: a phone says the number once.
   In the head of the widest look (from 835 px) the sign stands before the first word, never alone on a line, and the words take two lines at most: German, Spanish and French
-  ones are longer than the numbers under them and begin in the space before the column, never in the date's. In the apps at 115 and 130 % larger words have no room for it,
-  the head is as before there (docs/TODO.md).
+  ones are longer than the numbers under them and begin in the space before the column, never in the date's.
 - **Facts**: 1st try and Unboxed are pills, they always stay. The rest is icons with a word, the most telling first: attempts,
   the pair or team, photos, the event. **Nothing is left out**: what does not fit the line goes on the next one, only in the rows
   that need it (only a team's or an event's name gets "…").

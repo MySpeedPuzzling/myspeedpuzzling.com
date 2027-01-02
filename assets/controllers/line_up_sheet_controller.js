@@ -104,7 +104,7 @@ export default class extends Controller {
         this.stopFollowing?.();
 
         const media = window.matchMedia(POPOVER_MEDIA);
-        const turn = new Turn();
+        const turn = new Turn({ grows: () => this.anchor(sheet) });
         const moved = () => turn.goesOn() && this.anchor(sheet);
         const changed = () => {
             turn.goesOn();

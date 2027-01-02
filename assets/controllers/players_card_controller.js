@@ -184,7 +184,8 @@ export default class extends Controller {
         this.place();
 
         if (!wasOpen) {
-            this.turn = new Turn();
+            // The page may grow after the turn's last scroll
+            this.turn = new Turn({ grows: () => this.isOpen() && this.place() });
             document.addEventListener('click', this.onDocumentClick);
             document.addEventListener('keydown', this.onKeydown);
             window.addEventListener('resize', this.onViewportChange);

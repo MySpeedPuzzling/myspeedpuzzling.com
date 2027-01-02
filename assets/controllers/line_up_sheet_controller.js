@@ -1,10 +1,14 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
+import { Turn, pageWidth } from '../after_turn.js';
 import { giveFocus } from '../give_focus.js';
 
 // _estimates.scss: from here on it is a popover
 const POPOVER_MEDIA = '(min-width: 576px)';
+// To the window's edge at least, and to what opened it
+const EDGE = 8;
+const GAP = 6;
 
 /**
  * The web's line-up sheet (templates/insights/line_up/_sheet.html.twig, docs/features/pair-team-predictions/README.md):
@@ -100,28 +104,36 @@ export default class extends Controller {
         this.stopFollowing?.();
 
         const media = window.matchMedia(POPOVER_MEDIA);
-        let width = window.innerWidth;
-        // Not on the page any more: the window stays where it is
-        const again = () => this.element.getClientRects().length > 0 && this.anchor(sheet);
-        const resized = () => {
-            if (window.innerWidth !== width) {
-                width = window.innerWidth;
-                again();
-            }
+        const turn = new Turn({ grows: () => this.anchor(sheet) });
+        const moved = () => turn.goesOn() && this.anchor(sheet);
+        const changed = () => {
+            turn.goesOn();
+            this.anchor(sheet);
         };
 
-        window.addEventListener('resize', resized);
+        window.addEventListener('resize', moved);
+        window.addEventListener('scroll', moved, { passive: true });
         // WebKit often sends `resize` before a media query has its new answer, and no other one after it
-        media.addEventListener?.('change', again);
+        media.addEventListener?.('change', changed);
         this.stopFollowing = () => {
-            window.removeEventListener('resize', resized);
-            media.removeEventListener?.('change', again);
+            turn.stop();
+            window.removeEventListener('resize', moved);
+            window.removeEventListener('scroll', moved);
+            media.removeEventListener?.('change', changed);
             this.stopFollowing = null;
         };
     }
 
+    /** What it stands at: its opener, or the button of the menu ("Display") whose line that is - the menu has closed meanwhile */
+    opener() {
+        const button = this.element.closest('.dropdown-menu')?.parentElement.querySelector(':scope > [data-bs-toggle="dropdown"]');
+
+        return [this.element, button].find((element) => element?.getClientRects().length > 0) ?? null;
+    }
+
     /**
-     * From 576 px the sheet is a popover under (or above, when there is no room) what opened it
+     * From 576 px the sheet is a popover under (or above, when there is no room) what opened it, always whole in the window. In its
+     * middle when that is not on the page any more
      */
     anchor(sheet) {
         const wide = window.matchMedia(POPOVER_MEDIA).matches;
@@ -131,21 +143,25 @@ export default class extends Controller {
             return;
         }
 
-        const rect = this.element.getBoundingClientRect();
-        const width = Math.min(380, window.innerWidth - 16);
-        const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-        const below = window.innerHeight - rect.bottom;
-        sheet.style.setProperty('--lu-left', `${left}px`);
-        sheet.style.setProperty('--lu-width', `${width}px`);
+        const rect = this.opener()?.getBoundingClientRect();
+        const pageHeight = window.innerHeight;
+        const width = Math.min(380, pageWidth() - 2 * EDGE);
+        const place = { left: (pageWidth() - width) / 2, width, 'max-height': pageHeight - 2 * EDGE, top: null, bottom: null };
+        sheet.classList.toggle('lu-sheet--middle', rect === undefined);
 
-        if (below >= 320 || below >= rect.top) {
-            sheet.style.setProperty('--lu-top', `${rect.bottom + 6}px`);
-            sheet.style.setProperty('--lu-max-height', `${below - 18}px`);
-            sheet.style.removeProperty('--lu-bottom');
-        } else {
-            sheet.style.setProperty('--lu-bottom', `${window.innerHeight - rect.top + 6}px`);
-            sheet.style.setProperty('--lu-max-height', `${rect.top - 18}px`);
-            sheet.style.removeProperty('--lu-top');
+        if (rect !== undefined) {
+            // What opened it may be scrolled out of the window
+            const top = Math.min(rect.top, pageHeight + GAP - EDGE);
+            const bottom = Math.max(rect.bottom, EDGE - GAP);
+            const below = pageHeight - bottom;
+            const isUnder = below >= 320 || below >= top;
+            place.left = Math.max(EDGE, Math.min(rect.left, pageWidth() - width - EDGE));
+            place['max-height'] = (isUnder ? below : top) - 18;
+            place[isUnder ? 'top' : 'bottom'] = isUnder ? bottom + GAP : pageHeight - top + GAP;
         }
+
+        Object.entries(place).forEach(([name, value]) => {
+            value === null ? sheet.style.removeProperty(`--lu-${name}`) : sheet.style.setProperty(`--lu-${name}`, `${value}px`);
+        });
     }
 }

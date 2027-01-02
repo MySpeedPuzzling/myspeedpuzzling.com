@@ -29,6 +29,9 @@ const { window } = new JSDOM(`<!doctype html><html><body data-controller="player
     <div data-controller="event-manage-menu" data-event-manage-menu-loading-value="Loading" data-event-manage-menu-close-value="Close"></div>
     <a id="event" href="/event/menu" data-ev-manage-menu>⋯</a>
     <button id="chip" data-controller="line-up-sheet" data-line-up-sheet-url-value="/line-ups" data-action="line-up-sheet#open"></button>
+    <div><button id="display" data-bs-toggle="dropdown">Display</button><ul class="dropdown-menu"><li>
+        <button id="line" data-controller="line-up-sheet" data-line-up-sheet-url-value="/line-ups" data-action="line-up-sheet#open"></button>
+    </li></ul></div>
     <div id="line-up-sheet"><turbo-frame id="line-up-chooser" data-line-up-sheet-frame></turbo-frame><template data-line-up-sheet-waiting></template></div>
 </body></html>`, { url: 'https://msp.test/en/players', pretendToBeVisual: true });
 const { document } = window;
@@ -62,11 +65,24 @@ window.matchMedia = (query) => {
 
     return queries.get(query);
 };
-Object.defineProperties(window, { innerWidth: { get: () => screen.width }, innerHeight: { get: () => screen.height } });
-Object.defineProperty(document.documentElement, 'clientWidth', { get: () => screen.width });
+// An iPad's innerWidth is still the old one in the `resize` of a turn
+let innerWidth = null;
+let innerHeight = null;
+Object.defineProperties(window, { innerWidth: { get: () => innerWidth ?? screen.width }, innerHeight: { get: () => innerHeight ?? screen.height } });
+Object.defineProperties(document.documentElement, { clientWidth: { get: () => screen.width }, clientHeight: { get: () => screen.height } });
 window.Element.prototype.getBoundingClientRect = () => ({ left: screen.left, right: screen.left + 30, width: 30, top: screen.top, bottom: screen.top + 20, height: 20 });
-window.Element.prototype.getClientRects = () => [{}];
+const hidden = new Set();
+window.Element.prototype.getClientRects = function () { return hidden.has(this.id) ? [] : [{}]; };
 Object.defineProperties(window.HTMLElement.prototype, { offsetWidth: { get: () => 300 }, offsetHeight: { get: () => 200 } });
+
+// Nothing has a size here: `grows()` says that the page has another one. A browser also tells right after observe()
+const sizes = new Set();
+globalThis.ResizeObserver = class {
+    constructor(told) { this.told = told; }
+    observe() { sizes.add(this.told); }
+    disconnect() { sizes.delete(this.told); }
+};
+const grows = () => [...sizes].forEach((told) => told());
 
 globalThis.window = window;
 for (const name of ['document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'CSS', 'getComputedStyle']) {
@@ -157,6 +173,87 @@ for (const [name, it] of Object.entries(windows)) {
     };
 }
 
+// The page moves after the turn: what was tapped stands at each `top` in turn. Then a finger, and a scroll far away. The finger of
+// `touched` comes between the page's last move and its frame
+const settles = async (it, from, to, tops) => {
+    const where = () => (Array.isArray(it.look()) ? it.look() : it.look().at);
+    screen = answer = from;
+    await it.open();
+    innerWidth = from.width;
+    const scrolledTo = async (top) => {
+        screen = { ...to, top };
+        window.dispatchEvent(new window.Event('scroll'));
+        await clock.advance(20);
+
+        return where();
+    };
+    screen = answer = { ...to, top: -900 };
+    say.resize();
+    await clock.advance(20);
+    const facts = { turned: where(), moved: [] };
+    for (const top of tops) facts.moved.push(await scrolledTo(top));
+    // The page grows above it after the last scroll
+    screen = { ...to, top: tops.at(-1) + 110 };
+    grows();
+    facts.grown = where();
+    screen = { ...to, top: tops.at(-1) };
+    grows();
+    innerWidth = null;
+    screen = { ...to, top: tops.at(-1) + 90 };
+    window.dispatchEvent(new window.Event('scroll'));
+    document.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+    await clock.advance(20);
+    facts.touched = where();
+    facts.scrolled = [await scrolledTo(tops.at(-1) + 40), await scrolledTo(-900), await scrolledTo(tops.at(-1))];
+    facts.watched = [sizes.size];
+    await it.close();
+    await it.open();
+    screen = answer = from;
+    say.resize();
+    facts.watched.push(sizes.size);
+    await it.close();
+    facts.watched.push(sizes.size);
+
+    return facts;
+};
+out.settles = { card: await settles(windows.card, TABLET_UPRIGHT, TABLET_SIDE, [-300, 700, 200]), lineUp: await settles(windows.lineUp, TABLET_UPRIGHT, TABLET_SIDE, [-300, 700, 200]) };
+
+// Nobody turns anything: the card goes with the person, out of the window above and below
+screen = answer = TABLET_SIDE;
+await windows.card.open();
+out.scrolls = [];
+for (const top of [TABLET_SIDE.top, 60, -900, 1500, TABLET_SIDE.top]) {
+    screen = { ...TABLET_SIDE, top };
+    window.dispatchEvent(new window.Event('scroll'));
+    await clock.advance(20);
+    out.scrolls.push(windows.card.look().at);
+}
+await windows.card.close();
+
+// "Estimates for" is a line of the menu of "Display": tapped, the menu closes
+const inTheMenu = async (from, to, gone) => {
+    screen = answer = from;
+    await click(document.querySelector('#line'));
+    gone.forEach((id) => hidden.add(id));
+    const middle = () => document.querySelector('#line-up-sheet').classList.contains('lu-sheet--middle');
+    const at = [];
+    for (const next of [to, from, to]) {
+        screen = answer = next;
+        say.resize();
+        await clock.advance(20);
+        at.push([...windows.lineUp.look(), middle()]);
+    }
+    await windows.lineUp.close();
+    hidden.clear();
+
+    return at;
+};
+out.menuLine = {
+    display: await inTheMenu(TABLET_SIDE, TABLET_UPRIGHT, ['line']),
+    otherWay: await inTheMenu(TABLET_UPRIGHT, TABLET_SIDE, ['line']),
+    nothing: await inTheMenu(TABLET_SIDE, TABLET_UPRIGHT, ['line', 'display']),
+};
+
 // Scrolled down upright, the bar of the events page is away; nobody scrolls after the turn
 const { default: EventsPage } = await import('../assets/controllers/events_page_controller.js');
 const turnedEvents = async (from, to, order) => {
@@ -187,6 +284,153 @@ out.eventsBar = {
     // Turned and still narrow: it stays away
     phone: [await turnedEvents(UPRIGHT, SIDE, late), await turnedEvents(UPRIGHT, SIDE, early)],
 };
+// The puzzle's page in the app. With the other columns its list has no height for one layout, and WebKit cuts the scroll position to
+// the page that is left, unless the page is held tall. The row stands at 2000 px in one column and at 1700 px in two
+const { default: PlaceAtTurn } = await import('../assets/controllers/place_at_turn_controller.js');
+const WITHOUT_THE_LIST = 900;
+const HELD = { oneColumn: '--held-in-one-column', twoColumns: '--held-in-two-columns' };
+const puzzlePage = async (platform, lengths = { oneColumn: 6000, twoColumns: 5000 }, device = TABLET_UPRIGHT) => {
+    // An iPad says its upright size also on its side
+    Object.defineProperty(window, 'screen', { configurable: true, value: device });
+    screen = answer = TABLET_UPRIGHT;
+    window.nativePlatform = platform;
+    const layout = document.body.appendChild(document.createElement('div'));
+    const row = layout.appendChild(document.createElement('div'));
+    row.className = 'times-row';
+    const columns = () => (screen.width >= 992 ? 'twoColumns' : 'oneColumn');
+    const held = () => parseFloat(layout.style.getPropertyValue(HELD[columns()])) || 0;
+    const goesTo = (length) => Math.max(0, length - screen.height);
+    let y = Math.min(1900, goesTo(lengths.oneColumn));
+    const facts = { went: 0, cuts: 0, pastTheEnd: 0 };
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => y });
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, get: () => Math.max(lengths[columns()], held()) });
+    row.getBoundingClientRect = () => ({ top: (columns() === 'twoColumns' ? 1700 : 2000) - y });
+    document.elementFromPoint = () => row;
+    const moves = (to) => {
+        y = to;
+        window.dispatchEvent(new window.Event('scroll'));
+        // What is left to be drawn
+        facts.pastTheEnd = Math.max(facts.pastTheEnd, y - goesTo(lengths[columns()]));
+    };
+    // An iPad goes past the page's end when asked, and is back at the end a frame later
+    window.scrollTo = ({ top }) => {
+        facts.went++;
+        moves(top);
+        if (top > goesTo(document.documentElement.scrollHeight)) {
+            setTimeout(() => moves(goesTo(document.documentElement.scrollHeight)), 16);
+        }
+    };
+    const before = listening;
+    const page = Object.create(PlaceAtTurn.prototype, { element: { value: layout } });
+    page.connect();
+    await clock.advance(200);
+    const listens = listening - before;
+
+    return {
+        y: () => y,
+        moves,
+        layout,
+        held: () => Object.values(HELD).map((name) => layout.style.getPropertyValue(name)),
+        // Where the turn cuts: before the first event (Playwright's WebKit), or 90 ms later with the `resize`, after events that still
+        // have the old place (an iPad). `meanwhile` comes between
+        turn: async (to, order, { cuts = null, meanwhile = () => {} } = {}) => {
+            const from = screen;
+            screen = to;
+            const isCut = cuts !== null && y > goesTo(Math.max(WITHOUT_THE_LIST, held()));
+            const cut = () => { if (isCut) { facts.cuts++; y = 0; } };
+            // And the page's new length by the window's old height
+            const cutByTheOldWindow = () => {
+                const end = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+                if (y > end) { facts.cuts++; y = end; }
+            };
+            if (cuts === 'later') {
+                ({ width: innerWidth, height: innerHeight } = from);
+                moves(y);
+                cutByTheOldWindow();
+                say.query(to);
+                meanwhile();
+                cutByTheOldWindow();
+                await clock.advance(90);
+                cut();
+                say.resize();
+                cutByTheOldWindow();
+                innerWidth = innerHeight = null;
+                moves(y);
+            } else {
+                cut();
+                moves(y);
+                order.forEach((event) => say[event](to));
+            }
+            await clock.advance(200);
+
+            return y;
+        },
+        finger: () => document.dispatchEvent(new window.Event('pointerdown', { bubbles: true })),
+        leave: () => {
+            page.disconnect();
+            layout.remove();
+
+            return { ...facts, listening: [listens, listening - before], watched: sizes.size };
+        },
+    };
+};
+const turnedPuzzle = async (platform, cuts, lengths) => {
+    const page = await puzzlePage(platform, lengths);
+    const turned = [];
+    for (const [to, order] of [[TABLET_SIDE, late], [TABLET_UPRIGHT, late], [TABLET_SIDE, early], [TABLET_UPRIGHT, early]]) {
+        turned.push(await page.turn(to, order, { cuts }));
+    }
+    // A finger scrolls to the top: that is no lost place
+    page.finger();
+    page.moves(0);
+    await clock.advance(200);
+
+    return { turned, finger: page.y(), ...page.leave() };
+};
+out.puzzlePage = {
+    atOnce: await turnedPuzzle('ios', 'first'),
+    later: await turnedPuzzle('ios', 'later'),
+    never: await turnedPuzzle('ios', null),
+    // The page ends before the row's place, in two columns and in one
+    short: await turnedPuzzle('ios', 'later', { oneColumn: 2400, twoColumns: 1500 }),
+    web: await turnedPuzzle('web', null),
+};
+// The largest iPhone: nothing listens, nothing is written on the page
+const phone = await puzzlePage('ios', undefined, { width: 440, height: 956 });
+phone.moves(1000);
+await clock.advance(200);
+out.puzzlePage.phone = [phone.layout.hasAttribute('style'), phone.leave().listening];
+// How tall it is held for the other columns: at rest, in the turn, after it, for a page kept by Turbo, at its top and refreshed in place
+const holds = await puzzlePage('ios');
+out.held = { rest: holds.held() };
+await holds.turn(TABLET_SIDE, late, { cuts: 'later', meanwhile: () => { out.held.turning = holds.held(); } });
+out.held.turned = holds.held();
+await holds.turn(TABLET_UPRIGHT, late, { cuts: 'later', meanwhile: () => { holds.finger(); out.held.touched = [holds.held()[0], holds.y()]; } });
+document.dispatchEvent(new window.Event('turbo:before-cache'));
+out.held.kept = holds.held();
+holds.moves(0);
+await clock.advance(200);
+out.held.top = holds.held();
+holds.moves(1900);
+await clock.advance(200);
+holds.layout.removeAttribute('style');
+document.dispatchEvent(new window.Event('turbo:render'));
+await clock.advance(200);
+out.held.refreshed = holds.held();
+// Not held all the same, and cut twice: put back twice
+holds.layout.removeAttribute('style');
+await holds.turn(TABLET_SIDE, late, { cuts: 'later' });
+holds.moves(0);
+out.held.net = [holds.y(), holds.leave().cuts];
+// A tap on the clock or on the tab, VoiceOver: no touch on the page
+const clockTapped = await puzzlePage('ios');
+await clockTapped.turn(TABLET_SIDE, late, { cuts: 'later' });
+await clock.advance(1000);
+clockTapped.moves(900);
+clockTapped.moves(0);
+await clock.advance(200);
+out.held.clock = clockTapped.y();
+clockTapped.leave();
 out.errors = clock.errors.map(String);
 
 process.stdout.write(JSON.stringify(out), () => process.exit(0));

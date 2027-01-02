@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { afterClosing } from '../after_closing.js';
+import { Turn } from '../after_turn.js';
 import { giveFocus } from '../give_focus.js';
 import { SheetPull, SLIDE_MS, isPageAsBefore, isStill, settleHeight, sheetHandle } from '../sheet_pull.js';
 
@@ -67,6 +68,7 @@ export default class extends Controller {
         this.openingEvent = null;
         this.focusOnLoad = false;
         this.scrollFrame = null;
+        this.turn = null;
         this.pull = null;
         this.leaving = null;
         this.row = null;
@@ -182,6 +184,8 @@ export default class extends Controller {
         this.place();
 
         if (!wasOpen) {
+            // The page may grow after the turn's last scroll
+            this.turn = new Turn({ grows: () => this.isOpen() && this.place() });
             document.addEventListener('click', this.onDocumentClick);
             document.addEventListener('keydown', this.onKeydown);
             window.addEventListener('resize', this.onViewportChange);
@@ -291,6 +295,7 @@ export default class extends Controller {
             this.putAway();
         }
 
+        this.turn.stop();
         document.removeEventListener('click', this.onDocumentClick);
         document.removeEventListener('keydown', this.onKeydown);
         window.removeEventListener('resize', this.onViewportChange);
@@ -472,11 +477,15 @@ export default class extends Controller {
         return (this.kind === PUZZLE ? anchor?.closest(ROW)?.querySelector(ROW_NAME) : null) ?? anchor;
     }
 
-    // The popover is position: fixed - it follows the person while the page scrolls
+    // The popover is position: fixed - it follows the person while the page scrolls, out of the window too. Only what WebKit still
+    // scrolls after a turn places it anew, inside the window: where the person stood at `resize` was only on the way
     onScroll() {
         if (this.offset === null || this.scrollFrame !== null || this.currentAnchor() === null) {
             return;
         }
+
+        // Asked now: a finger may come before the frame, and the card would go by the offset of an earlier place
+        const turns = this.turn.goesOn();
 
         this.scrollFrame = requestAnimationFrame(() => {
             this.scrollFrame = null;
@@ -484,6 +493,11 @@ export default class extends Controller {
             const person = this.standsBeside();
 
             if (this.offset === null || person === null) {
+                return;
+            }
+
+            if (turns) {
+                this.place();
                 return;
             }
 
@@ -498,6 +512,7 @@ export default class extends Controller {
             return;
         }
 
+        this.turn.goesOn();
         this.applyMode();
         this.place();
     }

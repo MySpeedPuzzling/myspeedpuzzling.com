@@ -717,6 +717,20 @@ $puzzle-head-gap: .75rem;
     }
 }
 
+// How tall the page stays while an iPad is turned to one column or to two (place_at_turn_controller.js). Not inherited: written at
+// every rest of the scrolling, and the list under it is long
+@property --held-in-one-column {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --held-in-two-columns {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
 // On a phone and a tablet: the head, the switch and the card about the viewer (for a guest the numbers), then what there is
 // to see about the puzzle (the chips and what they open), then everybody's times, the tips of the apps last. The left column
 // and the times are two boxes in the page, so they give up their boxes here and their parts are put in order
@@ -724,6 +738,7 @@ $puzzle-head-gap: .75rem;
     .puzzle-layout {
         display: flex;
         flex-direction: column;
+        min-height: var(--held-in-one-column);
 
         > * {
             min-width: 0;
@@ -777,6 +792,8 @@ $puzzle-head-gap: .75rem;
         grid-template-columns: 340px minmax(0, 1fr);
         column-gap: 2.5rem;
         align-items: start;
+        align-content: start;
+        min-height: var(--held-in-two-columns);
     }
 
     // A column, so "Tips and questions" - open here all the time and long - stands last under the box

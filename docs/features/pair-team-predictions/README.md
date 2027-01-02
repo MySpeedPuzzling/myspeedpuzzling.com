@@ -319,7 +319,7 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   and gives way to a tab chosen after that (`EstimateCardRequest::isOver()`, as `WidgetTapChip`) - server only, no app release. Tests: `LineUpEstimatesDisplayTest`.
 - **Chooser** (`puzzle_line_up_chooser`): the apps open it as a native sheet (`NativePathConfiguration::
   PREDICTION_SHEET_ROUTES`: iOS medium detent, Android modal bottom sheet; bundled JSONs regenerated); the web shows
-  `#line-up-sheet` (`line_up_sheet_controller.js`) as a popover anchored to the chip from 576 px and a bottom sheet
+  `#line-up-sheet` (`line_up_sheet_controller.js`) as a popover anchored to the chip (a line of a menu: to the menu's button once the tablet is turned) from 576 px and a bottom sheet
   below (the sheet is in the layout for a member with line-ups, and on the puzzle page for every member - its empty
   Pair / Team tab offers "Choose people…"; everybody else's pages stay byte-identical). Rows: avatars, names, "N together · when", its range, "fastest" (only when 2+ rows have a time), a tick on the
   current one; up to 8 rows, all in one estimate statement. A line-up built here is shown for

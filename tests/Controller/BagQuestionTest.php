@@ -299,7 +299,9 @@ final class BagQuestionTest extends WebTestCase
             self::assertResponseRedirects();
             $bagId = $this->puzzleOf($timeId);
             self::assertNotSame($taken, $bagId, $label);
-            self::assertStringEndsWith(', Bag ' . $label, (string) $this->database()->fetchOne('SELECT name FROM puzzle WHERE id = :id', ['id' => $bagId]));
+            $name = $this->database()->fetchOne('SELECT name FROM puzzle WHERE id = :id', ['id' => $bagId]);
+            self::assertIsString($name);
+            self::assertStringEndsWith(', Bag ' . $label, $name);
             self::assertSame($before, $this->database()->fetchAssociative('SELECT * FROM puzzle WHERE id = :id', ['id' => $taken]));
             $this->database()->executeStatement('UPDATE puzzle_solving_time SET puzzle_id = :whole WHERE id = :id', ['whole' => self::WHOLE, 'id' => $timeId]);
         }

@@ -11,6 +11,8 @@
     the two then need are here, shown by the styles and the script while the pair has the class `has-box`.
 #}
 {% set beside = beside ?? false %}
+{# A new bag needs a photo (bag_question_controller.js picks the mark and shows the line below) #}
+{% set photo_marks = asks_for_bags|default(false) ? {field_mark: 'changes'} : {} %}
 {% set photo_name = solved_puzzle is defined ? solved_puzzle.manufacturerName ~ ' ' ~ solved_puzzle.puzzleName : '' %}
 {#
     "Take photo" beside "Add photo" where the picker has no camera (docs/features/result-photos.md "Camera on Android"):
@@ -50,10 +52,10 @@
      }|json_encode }}"
 >
     {% if beside %}
-        <div class="photo-pair-alone">{{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans) }}</div>
-        <div class="photo-pair-both">{{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.box.both'|trans) }}</div>
+        <div class="photo-pair-alone">{{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans, photo_marks) }}</div>
+        <div class="photo-pair-both">{{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.box.both'|trans, photo_marks) }}</div>
     {% else %}
-    {{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans) }}
+    {{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans, photo_marks) }}
     {% endif %}
 
     <div class="photo-part">
@@ -165,6 +167,7 @@
     {{ form_widget(solving_time_form.finishedPuzzlesPhoto, {attr: photo_input_attr}) }}
     {{ form_errors(solving_time_form.finishedPuzzlesPhoto) }}
 
+    {% if asks_for_bags|default(false) %}<p class="form-text mb-0" data-bag-photo hidden>{{ 'puzzle_box.bags.photo'|trans }}</p>{% endif %}
     {# How far the upload is stands in the place of the help: nothing below moves (_forms.scss `.photo-words`) #}
     <div class="photo-words">
         <div class="form-text" data-result-photos-target="help">

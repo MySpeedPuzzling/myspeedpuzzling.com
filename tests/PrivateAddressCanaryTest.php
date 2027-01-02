@@ -51,9 +51,9 @@ final class PrivateAddressCanaryTest extends WebTestCase
         platform provider roundSlug scope seriesSlug size slug standingSlug style tab tableNumber topic type variant version year';
 
     /** The same for `?parameters=` */
-    private const string ORDINARY_PARAMETERS = '_locale _profile above action after all as ask asked attention auto back backup batch
+    private const string ORDINARY_PARAMETERS = '_locale _profile above action after all as ask asked attention auto back backup bag batch
         before below borrower box boxes brand by cancel card case category change chip choose collection collection_id comment competition
-        confirm context count country cursor date day days delete_return display division done draft duplicate_confirmed ean edition entrant
+        confirm context count country cursor date day days delete_return display division done draft duplicate_confirmed ean edition editing entrant
         entries entriesKnown entry error event event_collection events favorites field filter first first_attempt first_try flags flow
         focus for form format frame from from_detail from_round group group_players hear hint idea ids import input joined kind labels lang last last_time
         layout league left lent_out_row limit list live locale location logo makes merge method mine missing mode moment month months name new next nextAfter not_on_list notice obs offset

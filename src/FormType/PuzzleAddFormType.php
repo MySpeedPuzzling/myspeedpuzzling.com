@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\FormData\PuzzleAddFormData;
 use SpeedPuzzling\Web\FormData\PuzzleNameFormData;
+use SpeedPuzzling\Web\Results\BagAnswer;
 use SpeedPuzzling\Web\Services\BrandChoicesBuilder;
 use SpeedPuzzling\Web\Services\CompetitionChoicesBuilder;
 use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
@@ -35,6 +36,7 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -391,8 +393,9 @@ final class PuzzleAddFormType extends AbstractType
         $unfinishedEnabled = $options['unfinished_enabled'] ?? true;
         /** @var bool $onlyForMe */
         $onlyForMe = $options['only_for_me'] ?? false;
+        $isNewBag = ($options['bag_answer'] ?? null) instanceof BagAnswer && $options['bag_answer']->newBag !== null;
 
-        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) use ($competitionChoices, $unfinishedEnabled, $hasActiveMembership, $onlyForMe): void {
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) use ($competitionChoices, $unfinishedEnabled, $hasActiveMembership, $onlyForMe, $isNewBag): void {
             $form = $event->getForm();
             $data = $event->getData();
             assert($data instanceof PuzzleAddFormData);
@@ -403,8 +406,38 @@ final class PuzzleAddFormType extends AbstractType
                 $data->unfinished = false;
             }
 
-            $this->applyDynamicRules($form, $data, $competitionChoices, $hasActiveMembership, $onlyForMe);
+            $this->applyDynamicRules($form, $data, $competitionChoices, $hasActiveMembership, $onlyForMe, $isNewBag);
         });
+    }
+
+    /**
+     * @param mixed[] $options
+     */
+    public function finishView(FormView $view, FormInterface $form, array $options): void
+    {
+        if (($options['bag_answer'] ?? null) instanceof BagAnswer) {
+            self::showWholeOfBag($view, $options['bag_answer']);
+        }
+    }
+
+    /**
+     * A refused save of a bag (AddFormBags): the form is still about the puzzle the question was asked for, and the fields of
+     * a new puzzle stay empty
+     */
+    public static function showWholeOfBag(FormView $view, BagAnswer $answer): void
+    {
+        $view->children['puzzle']->vars['value'] = $answer->whole->puzzleId;
+        $view->children['brand']->vars['value'] = $answer->whole->manufacturerId;
+
+        foreach (['puzzlePiecesCount', 'nameLanguage'] as $field) {
+            if (isset($view->children[$field])) {
+                $view->children[$field]->vars['value'] = '';
+            }
+        }
+
+        foreach ($view->children['puzzleEans']->children ?? [] as $code) {
+            $code->vars['value'] = '';
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -425,6 +458,8 @@ final class PuzzleAddFormType extends AbstractType
             // "Who can see this puzzle?" answered with "Only me" (AddFormWhoSees): a new puzzle needs neither its
             // pieces nor a photo
             'only_for_me' => false,
+            // "What did you solve?" answered (AddFormBags), null = not asked
+            'bag_answer' => null,
         ]);
 
         $resolver->setAllowedTypes('collections', 'array');
@@ -434,6 +469,7 @@ final class PuzzleAddFormType extends AbstractType
         $resolver->setAllowedTypes('submitted_competition_pick', ['null', CompetitionPick::class]);
         $resolver->setAllowedTypes('unfinished_enabled', 'bool');
         $resolver->setAllowedTypes('only_for_me', 'bool');
+        $resolver->setAllowedTypes('bag_answer', ['null', BagAnswer::class]);
     }
 
     /**
@@ -445,6 +481,7 @@ final class PuzzleAddFormType extends AbstractType
         CompetitionChoices $competitionChoices,
         bool $hasActiveMembership,
         bool $onlyForMe,
+        bool $isNewBag,
     ): void {
         $mode = $data->mode;
 
@@ -477,7 +514,10 @@ final class PuzzleAddFormType extends AbstractType
                 }
             } else {
                 if ($onlyForMe === false && $data->puzzlePhoto === null && $data->finishedPuzzlesPhoto === null) {
-                    $form->get('puzzlePhoto')->addError(new FormError($this->translator->trans('forms.puzzle_photo_is_required')));
+                    // A bag has no photo field of its own: the one of the finished puzzle is its picture
+                    $isNewBag
+                        ? $form->get('finishedPuzzlesPhoto')->addError(new FormError($this->translator->trans('puzzle_box.bags.photo_missing')))
+                        : $form->get('puzzlePhoto')->addError(new FormError($this->translator->trans('forms.puzzle_photo_is_required')));
                 }
             }
         }

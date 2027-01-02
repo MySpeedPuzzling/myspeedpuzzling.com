@@ -1,0 +1,107 @@
+{#
+    "What did you solve?" under a puzzle that comes in bags: the whole, or one bag, which is a puzzle of its own
+    (docs/features/bag-question.md). Plain values beside the Symfony form (AddFormBags); what a tap changes is
+    bag_question_controller.js. Without an answer the form saves the puzzle above as it always did.
+
+    Expects: question (BagQuestion)
+    Optional: new_bag_id - the edit form: the id a new bag gets, so that the form sent twice adds it once
+#}
+{% set new_bag = question.asksForNewBag %}
+{% set chosen = question.chosenBag %}
+{% set problems = question.problems %}
+<fieldset class="field bag-question" data-testid="bag-question">
+    <legend class="field-label">{{ 'puzzle_box.bags.question'|trans }}</legend>
+    <input type="hidden" name="bag_of" value="{{ question.wholeId }}">
+    {% if new_bag_id|default(null) is not null %}<input type="hidden" name="bag_puzzle_id" value="{{ new_bag_id }}">{% endif %}
+    {% if question.wholeSolved and not question.allSolved %}
+        <p class="form-text bag-question__hint">{{ 'puzzle_box.bags.whole_again'|trans }}</p>
+    {% endif %}
+
+    {{ include('form/_choice.html.twig', {
+        kind: 'circle', id: 'bag_answer_whole', name: 'bag_answer', value: 'whole',
+        words: 'puzzle_box.bags.whole'|trans,
+        help: 'puzzle_box.bags.pieces_count'|trans({'%count%': question.wholePieces}),
+        checked: question.answer == 'whole',
+        input_attributes: {'data-action': 'bag-question#show'},
+    }, with_context = false) }}
+    {% if question.allSolved %}
+        <div class="field-inside field-inside--chosen">
+            {{ include('_notice.html.twig', {kind: 'info', inside: true, text: 'puzzle_box.bags.all_counted'|trans({'%count%': question.inside}), testid: 'bags-all-counted'}, with_context = false) }}
+        </div>
+    {% endif %}
+
+    {{ include('form/_choice.html.twig', {
+        kind: 'circle', id: 'bag_answer_bag', name: 'bag_answer', value: 'bag',
+        words: 'puzzle_box.bags.one'|trans,
+        help: 'puzzle_box.bags.one_help'|trans,
+        checked: question.answer == 'bag',
+        input_attributes: {'data-action': 'bag-question#show'},
+    }, with_context = false) }}
+    <div class="field-inside field-inside--chosen bag-question__bag">
+        {% if question.bags is not empty %}
+            <div class="field" role="radiogroup" aria-labelledby="bag_which"{% if problems.bag is defined %} aria-describedby="bag_error"{% endif %} data-bag-question-target="which">
+                <div class="field-label" id="bag_which">{{ 'puzzle_box.bags.which'|trans }}</div>
+                <div class="bag-tiles">
+                    {% for bag in question.bags %}
+                        {% set bag_name = include('bag_question/_bag_name.html.twig', {bag: bag}, with_context = false) %}
+                        {% set is_solved = question.isSolved(bag.puzzleId) %}
+                        <div class="puzzle-box-numbers{{ bag.isWord ? ' is-word' }}">
+                            <input type="radio" class="visually-hidden{{ problems.bag is defined ? ' is-invalid' }}" name="bag" id="bag_{{ loop.index }}" value="{{ bag.puzzleId }}" {{ question.chosen == bag.puzzleId ? 'checked' }}
+                                   data-bag-question-target="bag" data-action="bag-question#show" data-mark="{{ bag.mark }}" data-name="{{ bag_name }}" data-pieces="{{ bag.piecesCount }}" data-words="{{ 'puzzle_box.bags.pieces_count'|trans({'%count%': bag.piecesCount}) }}"
+                                   {%- if bag.image is not null %} data-image="{{ bag.image|thumbnail('puzzle_small') }}"{% endif %}{% if is_solved %} data-solved{% endif %}>
+                            <label class="puzzle-box-tile{{ is_solved ? ' is-solved' }}" for="bag_{{ loop.index }}">
+                                <span aria-hidden="true">{{ bag.mark }}</span>
+                                <span class="visually-hidden">{{ bag_name }}{% if is_solved %}, {{ 'puzzle_box.solved'|trans }}{% endif %}</span>
+                                {% if is_solved %}<i class="bi bi-check puzzle-box-solved" aria-hidden="true"></i>{% endif %}
+                            </label>
+                        </div>
+                    {% endfor %}
+                </div>
+                {% if problems.bag is defined %}{{ include('form/_error.html.twig', {words: problems.bag|trans, id: 'bag_error'}, with_context = false) }}{% endif %}
+
+                {# The picked one: the same place for every bag, filled by the script #}
+                <div class="result-form-puzzle bag-chosen" data-testid="bag-chosen" data-bag-question-target="row"{{ chosen is null ? ' hidden' }}>
+                    <img alt="" data-bag-question-target="image"{% if (chosen.image ?? null) is not null %} src="{{ chosen.image|thumbnail('puzzle_small') }}"{% else %} hidden{% endif %}>
+                    <div class="result-form-puzzle-words">
+                        <div class="fw-medium" data-bag-question-target="name">{{ chosen is not null ? include('bag_question/_bag_name.html.twig', {bag: chosen}, with_context = false) }}</div>
+                        <div class="form-text" data-bag-question-target="pieces">{{ chosen is not null ? 'puzzle_box.bags.pieces_count'|trans({'%count%': chosen.piecesCount}) }}</div>
+                    </div>
+                </div>
+                <div role="status">
+                    <p class="form-text bag-here" data-bag-question-target="here" data-words="{{ 'puzzle_box.bags.here_already'|trans }}" hidden></p>
+                    <div data-testid="bag-again" data-bag-question-target="again" data-words="{{ 'puzzle_box.bags.bag_again'|trans }}"{{ chosen is null or not question.isSolved(chosen.puzzleId) ? ' hidden' }}>
+                        {% embed '_notice.html.twig' with {kind: 'info', inside: true, again: chosen is null ? '' : 'puzzle_box.bags.bag_again'|trans({'%bag%': include('bag_question/_bag_name.html.twig', {bag: chosen}, with_context = false)})} only %}
+                            {% block body %}<p data-bag-question-target="againWords">{{ again }}</p>{% endblock %}
+                        {% endembed %}
+                    </div>
+                </div>
+
+                {% if question.inside is null %}
+                    <div class="bag-not-here">
+                        <input type="radio" class="visually-hidden" name="bag" id="bag_new" value="new" {{ new_bag ? 'checked' }} data-bag-question-target="new" data-action="bag-question#show">
+                        <label for="bag_new">{{ 'puzzle_box.bags.not_here'|trans }} <b>{{ 'puzzle_box.bags.add'|trans }}</b></label>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if question.inside is null %}
+            <div class="bag-new-fields{{ new_bag ? '' : ' d-none' }}" data-testid="bag-new-fields" data-bag-question-target="newFields">
+                <p class="bag-new-fields__words">{{ (new_bag_id|default(null) is null ? 'puzzle_box.bags.first' : 'puzzle_box.bags.first_edit')|trans }}</p>
+                <div class="bag-new-fields__pair">
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'puzzle_box.bags.printed'|trans, for: 'bag_label', mark: 'needed'}, with_context = false) }}
+                        <input type="text" class="form-control bag-new-fields__short{{ problems.bag_label is defined ? ' is-invalid' }}" id="bag_label" name="bag_label" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzleBagName::MARK_MAX_LENGTH') }}" autocomplete="off" value="{{ question.typedLabel }}" aria-describedby="{{ problems.bag_label is defined ? 'bag_label_error ' }}bag_label_help"{{ problems.bag_label is defined ? ' aria-invalid="true"'|raw }} data-bag-question-target="label" data-action="change->bag-question#labelled">
+                        {% if problems.bag_label is defined %}{{ include('form/_error.html.twig', {words: problems.bag_label|trans, id: 'bag_label_error'}, with_context = false) }}{% endif %}
+                        {{ include('form/_help.html.twig', {id: 'bag_label_help', words: 'puzzle_box.bags.printed_help'|trans}, with_context = false) }}
+                    </div>
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'puzzle_box.bags.pieces'|trans, for: 'bag_pieces', mark: 'needed'}, with_context = false) }}
+                        <input type="text" class="form-control bag-new-fields__short{{ problems.bag_pieces is defined ? ' is-invalid' }}" id="bag_pieces" name="bag_pieces" inputmode="numeric" maxlength="7" autocomplete="off" value="{{ problems.bag_pieces is not defined and question.typedPieces == '' ? question.bagPieces : question.typedPieces }}"{{ problems.bag_pieces is defined ? ' aria-invalid="true" aria-describedby="bag_pieces_error"'|raw }}>
+                        {% if problems.bag_pieces is defined %}{{ include('form/_error.html.twig', {words: problems.bag_pieces|trans({'%max%': question.wholePieces - 1}), id: 'bag_pieces_error'}, with_context = false) }}{% endif %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</fieldset>

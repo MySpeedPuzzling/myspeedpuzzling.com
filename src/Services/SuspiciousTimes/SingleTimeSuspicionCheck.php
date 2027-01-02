@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetSuspicionEntryFacts;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeEvidence;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeReferences;
 use SpeedPuzzling\Web\Value\DifficultySource;
+use SpeedPuzzling\Web\Value\PaceReference;
 use SpeedPuzzling\Web\Value\PaceRequest;
 use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PuzzlingType;
@@ -19,6 +20,8 @@ use SpeedPuzzling\Web\Value\ShownPredictionModel;
 use SpeedPuzzling\Web\Value\SolveMoment;
 use SpeedPuzzling\Web\Value\SuspicionAssessment;
 use SpeedPuzzling\Web\Value\SuspicionEvidenceRequest;
+use SpeedPuzzling\Web\Value\SuspicionGroupEntry;
+use SpeedPuzzling\Web\Value\SuspicionGroupExpectation;
 use SpeedPuzzling\Web\Value\SuspicionInput;
 use Throwable;
 
@@ -28,9 +31,10 @@ use Throwable;
  *
  * The expectation is the live prediction (GetPlayerPrediction::forPuzzle() as of the solve, the edited time itself
  * left out), then the player's baseline × difficulty, then the pace on their other solo results; pair/team entries
- * are judged by the community's slow floor only, like in the scan under the puzzle's slow threshold - an entry being
- * typed has no stored prediction, so whether it is far too fast is not said here (no_data, the scan judges it). A personal prediction built on a far too slow attempt
- * is not trusted, like in the scan: the live prediction's last attempt and whether an earlier attempt has a slow case
+ * are judged by the community's slow floor, like in the scan under the puzzle's slow threshold. Whether one is far too
+ * fast is said only for a caller that passes who the people are ($group - the forms that ask, GroupTimeExpectation);
+ * everybody else gets no_data: an entry being typed has no stored prediction, the scan judges it. A personal prediction
+ * built on a far too slow attempt is not trusted, like in the scan: the live prediction's last attempt and whether an earlier attempt has a slow case
  * go into the classifier's input. Explanations are looked up only for a raised entry.
  * Measured on a copy of production: ~1 ms for a typical check; a raised one 2-5 ms p50, 5-7 ms p95 without the edition
  * lookup (the form), 18-22 / 40-47 ms with it.
@@ -49,6 +53,7 @@ readonly final class SingleTimeSuspicionCheck
         private GetPlayerPaces $getPlayerPaces,
         private GetSuspiciousTimeEvidence $getEvidence,
         private SuspiciousTimeClassifier $classifier,
+        private GroupTimeExpectation $groupTimeExpectation,
         private LoggerInterface $logger,
     ) {
     }
@@ -63,9 +68,11 @@ readonly final class SingleTimeSuspicionCheck
         SolveMoment $moment,
         // false = no "another edition" explanation: the add/edit form (the lookup costs 20-40 ms, everything else ~1 ms)
         bool $withOtherEditions = true,
+        // Who a pair/team is, from the form that asks about its time - null = by the slow floor only
+        null|SuspicionGroupEntry $group = null,
     ): null|SuspicionAssessment {
         try {
-            return $this->check($playerId, $puzzleId, $seconds, $puzzlingType, $excludeTimeId, $moment, $withOtherEditions);
+            return $this->check($playerId, $puzzleId, $seconds, $puzzlingType, $excludeTimeId, $moment, $withOtherEditions, $group);
         } catch (Throwable $e) {
             $this->logger->warning('Time verification: the check of one entry failed - the entry was not judged', [
                 'playerId' => $playerId,
@@ -88,6 +95,7 @@ readonly final class SingleTimeSuspicionCheck
         null|string $excludeTimeId,
         SolveMoment $moment,
         bool $withOtherEditions,
+        null|SuspicionGroupEntry $group,
     ): null|SuspicionAssessment {
         if (!Uuid::isValid($playerId) || !Uuid::isValid($puzzleId) || ($excludeTimeId !== null && !Uuid::isValid($excludeTimeId))) {
             return null;
@@ -137,18 +145,31 @@ readonly final class SingleTimeSuspicionCheck
             }
         }
 
+        $together = $solo || $group === null ? null : $this->expectationTogether(
+            $group,
+            $puzzleId,
+            $seconds,
+            $facts['pieces_count'],
+            $puzzlingType,
+            $references->for($facts['pieces_count'], $puzzlingType),
+            $excludeTimeId,
+            $moment,
+        );
+
         $input = new SuspicionInput(
             piecesCount: $facts['pieces_count'],
             seconds: $seconds,
             puzzlingType: $puzzlingType,
-            predictedSeconds: $predictedSeconds,
+            predictedSeconds: $solo ? $predictedSeconds : $together?->predictedSeconds,
             baselineSeconds: $solo ? $facts['baseline_seconds'] : null,
             difficultyScore: $solo ? $facts['difficulty_score'] : null,
             paceFactor: $paceFactor,
             references: $references,
             previousAttemptSeconds: $previousAttemptSeconds,
-            previousAttemptRaisedSlow: $previousAttemptRaisedSlow,
+            previousAttemptRaisedSlow: $solo ? $previousAttemptRaisedSlow : $together?->earlierRaisedSlow === true,
             slowThreshold: $facts['slow_threshold'],
+            groupPredictionMade: $together !== null,
+            otherLineUpsAsFast: $together?->otherLineUpsAsFast === true,
         );
 
         $assessment = $this->classifier->classify($input);
@@ -168,5 +189,31 @@ readonly final class SingleTimeSuspicionCheck
         ], $withOtherEditions)[self::KEY] ?? null;
 
         return $evidence === null ? $assessment : $this->classifier->classify($input->withEvidence($evidence));
+    }
+
+    /**
+     * A failure here costs the question about a far too fast pair/team only - the slow floor still judges the time.
+     */
+    private function expectationTogether(
+        SuspicionGroupEntry $group,
+        string $puzzleId,
+        int $seconds,
+        int $piecesCount,
+        PuzzlingType $puzzlingType,
+        null|PaceReference $reference,
+        null|string $excludeTimeId,
+        SolveMoment $moment,
+    ): null|SuspicionGroupExpectation {
+        try {
+            return $this->groupTimeExpectation->of($group, $puzzleId, $seconds, $piecesCount, $puzzlingType, $reference, $excludeTimeId, $moment);
+        } catch (Throwable $e) {
+            $this->logger->warning('Time verification: what a pair/team would need could not be read - judged by the slow floor only', [
+                'playerId' => $group->viewer->playerId,
+                'puzzleId' => $puzzleId,
+                'exception' => $e,
+            ]);
+
+            return null;
+        }
     }
 }

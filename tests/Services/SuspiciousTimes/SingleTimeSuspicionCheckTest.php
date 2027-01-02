@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetPlayerPrediction;
 use SpeedPuzzling\Web\Query\GetSuspicionEntryFacts;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeEvidence;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeReferences;
+use SpeedPuzzling\Web\Services\SuspiciousTimes\GroupTimeExpectation;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SingleTimeSuspicionCheck;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
 use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
@@ -246,6 +247,7 @@ final class SingleTimeSuspicionCheckTest extends KernelTestCase
             new GetPlayerPaces($database),
             new GetSuspiciousTimeEvidence($database, self::getContainer()->get(ClockInterface::class)),
             new SuspiciousTimeClassifier(),
+            self::getContainer()->get(GroupTimeExpectation::class),
             $this->logger,
         );
     }

@@ -94,6 +94,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         yield 'stopwatch' => ['/en/puzzle-stopwatch/{id}', true];
         yield 'start a stopwatch' => ['/en/start-stopwatch/{id}', true];
         yield 'add a time' => ['/en/puzzle-add/{id}', true];
+        yield 'one of its bags' => ['/en/bag-question/{id}', true];
         yield 'move in the collections' => ['/en/collections/{id}/move', true];
         // Pair/team estimates (docs/features/pair-team-predictions/README.md) - the chooser and "Estimates for" are for
         // members only, so a free organiser gets 404 there anyway

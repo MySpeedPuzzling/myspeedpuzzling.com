@@ -57,6 +57,7 @@ final class DatePrecisionCoverageTest extends TestCase
         'Query/GetImageEstimateEvaluationRows.php' => self::ORDER,
         'Query/GetInsightsActivity.php' => self::INSIGHTS,
         'Query/GetInsightsFingerprint.php' => self::INSIGHTS,
+        'Query/GetFirstSolves.php' => self::ORDER,
         'Query/GetInsightsGroupResults.php' => self::INSIGHTS,
         'Query/GetInsightsRatingInputs.php' => self::INSIGHTS,
         'Query/GetInsightsResolveCandidates.php' => self::INSIGHTS,

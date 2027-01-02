@@ -221,7 +221,7 @@
   border-radius: 50%;
   background: shade-color($success, 25%);
   color: $white;
-  font-size: .875rem;
+  font-size: calc(.875rem / var(--letters, 1)); // in the apps only words grow: the tick would grow out of its corner
   line-height: 1;
 
   .puzzle-box-tile & {

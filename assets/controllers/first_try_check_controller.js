@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { NEW_BAG, pickedBag } from '../picked_bag.js';
 
 /**
  * Checks the add/edit time form while it is being filled in: the "first try" tag
@@ -169,7 +170,7 @@ export default class extends Controller {
     }
 
     puzzle() {
-        return this.puzzleValue || (this.hasPuzzleTarget ? this.puzzleTarget.value : '');
+        return pickedBag(this.element) ?? (this.puzzleValue || (this.hasPuzzleTarget ? this.puzzleTarget.value : ''));
     }
 
     totalSeconds() {
@@ -240,6 +241,12 @@ export default class extends Controller {
             if (this.hasPaceConfirmedTarget) {
                 params.set('pace_confirmed', this.paceConfirmedTarget.value);
             }
+
+            const unboxed = this.element.querySelector('input[type="checkbox"][name$="[unboxed]"]');
+
+            if (unboxed !== null) {
+                params.set('unboxed', unboxed.checked ? '1' : '0');
+            }
         }
 
         return params.toString();
@@ -272,7 +279,7 @@ export default class extends Controller {
         }
 
         // A new puzzle has no history yet; without the tag only a complete time has something to compare
-        if ((!this.timeValue && !this.uuidRegex.test(this.puzzle())) || (!ticked && this.totalSeconds() === 0)) {
+        if (this.puzzle() === NEW_BAG || (!this.timeValue && !this.uuidRegex.test(this.puzzle())) || (!ticked && this.totalSeconds() === 0)) {
             this.clear();
 
             return;

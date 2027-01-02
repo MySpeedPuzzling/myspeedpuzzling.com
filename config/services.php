@@ -209,6 +209,10 @@ return static function (ContainerConfigurator $configurator): void {
     // The add/edit form's "When was it?" day suggestion (docs/features/event-day-hint.md) - 0 = the form suggests nothing
     $parameters->set('env(EVENT_DAY_HINT)', '1');
     $parameters->set('eventDayHint', '%env(bool:EVENT_DAY_HINT)%');
+    // The add/edit form asks about a far too fast time of a pair or team too (docs/features/suspicious-time-review.md,
+    // "Pairs and teams while typing") - 0 = it asks them about a far too slow one only
+    $parameters->set('env(TIME_QUESTION_TOGETHER)', '1');
+    $parameters->set('timeQuestionTogether', '%env(bool:TIME_QUESTION_TOGETHER)%');
 
     // Boxes in the add form (docs/features/multi-box/README.md "The add form") - 0 = a scan lists the puzzles as before, no
     // "It comes in one box with …", no "Add the next puzzle"
@@ -314,6 +318,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(PUZZLE_CHESS)', 'admins');
     $parameters->set('puzzleChess', '%env(string:PUZZLE_CHESS)%');
 
+    // "What did you solve?" on a puzzle that comes in bags (docs/features/feature_flags.md "BAG_QUESTION"): nobody | admins |
+    // everybody, any other word = nobody
+    $parameters->set('env(BAG_QUESTION)', 'everybody');
+    $parameters->set('bagQuestion', '%env(string:BAG_QUESTION)%');
+
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
 
@@ -381,6 +390,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$stopwatchTogetherAudience', '%stopwatchTogether%')
         ->bind('$listsToKeyboardAudience', '%listsToKeyboard%')
         ->bind('$puzzleChessAudience', '%puzzleChess%')
+        ->bind('$bagQuestionAudience', '%bagQuestion%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

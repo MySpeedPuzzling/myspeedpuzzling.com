@@ -151,6 +151,8 @@
     {%- endif -%}
     {#- The last facts, before applause and comments. One person's PPM stands under the time -#}
     {%- if finish_estimate -%}<span class="result-row-phone result-row-quiet">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}) }}</span>{%- endif -%}
+    {#- In the place of the estimate, which a later finish leaves empty. The table says it under the pieces -#}
+    {%- if result.isUnfinished and result.finishedLaterSeconds is not null -%}<span class="result-row-phone result-row-quiet" data-testid="finished-later">{{ 'unfinished_result.finished_later'|trans({'%time%': result.finishedLaterSeconds|puzzlingTime}) }}</span>{%- endif -%}
     {%- if pace_words is not null and result.players is not null -%}<span class="result-row-phone result-row-quiet">{{ pace_words }}</span>{%- endif -%}
     {%- if relay_total is not null -%}
         <span class="result-row-phone result-row-relay">{{ relay_total }}</span>

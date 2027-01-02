@@ -38,7 +38,7 @@ Design of record: `docs/features/result-badges.md` (Jan, 2026-12-09, variant D).
 - **Didn't finish in time** = `own_icon('timeup')`, the stopwatch with a cross, with the round's limit beside it ("90 min", from two
   whole hours on "2 h": filter `timeLimit`). Alone it is the pill "90 min · 412 / 500 pcs" (`_unfinished_result_badge.html.twig`
   with `time_limit`); in a row, where the pieces stand plainly in the place of the time, the limit is a fact
-  (`_unfinished_result_limit.html.twig`), order: limit, estimate, PPM - a narrow line wraps. Always
+  (`_unfinished_result_limit.html.twig`), order: limit, estimate (or "finished in …"), PPM - a narrow line wraps. Always
   `timeLimitSeconds`, never `placedInSeconds` (it can be the time solved into the extra time). No limit known, or "N pieces
   missing" = `own_icon('missing')`. The hourglass only waits.
 - **Ranking rows** (`_leaderboard_time_badges.html.twig`: puzzle page, times boards, recent activity, profile results,

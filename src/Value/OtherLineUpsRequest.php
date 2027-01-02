@@ -17,6 +17,8 @@ readonly final class OtherLineUpsRequest
         // These people (puzzling_team) - their own other results never count. Null = nobody knows them yet
         public null|string $puzzlingTeamId,
         public int $seconds,
+        // A result being edited: under the people it had before it would count as somebody else's
+        public null|string $excludeTimeId = null,
     ) {
     }
 }

@@ -34,6 +34,9 @@ final class UnfinishedResultsListedTest extends WebTestCase
     /** The round's limit beside the pieces - also of a result that kept going into the extra time */
     private const string LIMIT = '[data-testid="unfinished-result-limit"]';
 
+    /** Among the facts of a phone's row; the table says it under the pieces */
+    private const string FINISHED_LATER = '.ps-tags > .result-row-phone[data-testid="finished-later"]';
+
     private KernelBrowser $browser;
 
     protected function setUp(): void
@@ -73,6 +76,15 @@ final class UnfinishedResultsListedTest extends WebTestCase
         self::assertSame(1, substr_count($html, self::BADGE));
         self::assertStringContainsString('479 / 500 pcs', strip_tags($html));
         self::assertSame("Time limit 90\u{00A0}min", new Crawler($html)->filter(self::LIMIT)->text());
+    }
+
+    public function testAFeedOnAPhoneSaysWhenItWasFinishedLater(): void
+    {
+        $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 479, finishedLaterSeconds: 6492, daysAgo: 0, timeLimitSeconds: 5400);
+
+        $html = $this->render('RecentActivity', ['playerId' => self::PLAYER, 'limit' => 20, 'isOnProfile' => true]);
+
+        self::assertSame('finished in 01:48:12', new Crawler($html)->filter(self::FINISHED_LATER)->text());
     }
 
     public function testTheActivityCalendarMarksTheDayAndListsThePiecesPlaced(): void
@@ -145,6 +157,18 @@ final class UnfinishedResultsListedTest extends WebTestCase
         self::assertSame(1, substr_count($content, self::BADGE));
         self::assertStringStartsWith('321 / 500 pcs', $this->browser->getCrawler()->filter('.result-row [' . self::BADGE . ']')->text());
         self::assertSame("Time limit 90\u{00A0}min", $this->browser->getCrawler()->filter('.result-row ' . self::LIMIT)->text());
+    }
+
+    public function testTheTeamPageOnAPhoneSaysWhenItWasFinishedLater(): void
+    {
+        $time = $this->seedUnfinishedResult(PlayerFixture::PLAYER_REGULAR, self::PUZZLE, 321, finishedLaterSeconds: 6492, puzzlers: [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE], timeLimitSeconds: 5400);
+        self::assertNotNull($time->puzzlingTeam);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/teams/' . $time->puzzlingTeam->id->toString());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('finished in 01:48:12', $crawler->filter('.result-row ' . self::FINISHED_LATER)->text());
     }
 
     /**

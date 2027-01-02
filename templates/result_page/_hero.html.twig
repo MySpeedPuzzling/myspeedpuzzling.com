@@ -3,6 +3,9 @@
     (RecapHeroBuilder) and Share. A picture that is late or fails leaves a soft colour - the text never waits.
 #}
 {% set time_text = solved_puzzle.isUnfinished ? solved_puzzle.piecesPlaced|plain_number : (solved_puzzle.time is not null ? solved_puzzle.time|plainTime : null) %}
+{#- "Puzzle done!" of a bag names the bag, the whole is not done yet -#}
+{% set headline = ('result_page.say.' ~ hero.say ~ '.headline')|trans %}
+{% if bags|default(null) is not null and hero.say in ['relax', 'done'] and bags.bag(solved_puzzle.puzzleId) is not null %}{% set headline = 'puzzle_box.bags.done'|trans({'%bag%': include('bag_question/_bag_name.html.twig', {bag: bags.bag(solved_puzzle.puzzleId)}, with_context = false)}) %}{% endif %}
 {#- Of somebody whose profile is hidden from the viewer, or who keeps out of the rankings: no day, no how -#}
 {% set show_details = viewer_took_part or not (player.isPrivate or player.rankingOptedOut) %}
 {% set animate = celebrate and viewer_took_part and not picture_is_photo and picture is not null and not solved_puzzle.isUnfinished %}
@@ -48,12 +51,11 @@
             {% if not solved_puzzle.isUnfinished %}{{ include('result_page/_count_up.html.twig', with_context = false) }}{% endif %}
         {% else %}
             {# No time: the words stand where it would (about .58 em a letter, a whole em in Japanese) #}
-            {% set headline = ('result_page.say.' ~ hero.say ~ '.headline')|trans %}
             <h1 class="rp-time rp-time--words" data-say="{{ hero.say }}" style="--em: {{ (headline|length * (app.request.locale == 'ja' ? 1 : 0.58))|round(2) }}">{{ headline }}</h1>
         {% endif %}
         <div class="rp-text">
             <div>
-                {% if time_text is not null %}<h1 class="rp-headline" data-say="{{ hero.say }}">{{ ('result_page.say.' ~ hero.say ~ '.headline')|trans }}</h1>{% endif %}
+                {% if time_text is not null %}<h1 class="rp-headline" data-say="{{ hero.say }}">{{ headline }}</h1>{% endif %}
                 {% if not (hero.say starts with 'other') %}<p class="rp-line">{{ ('result_page.say.' ~ hero.say ~ '.line')|trans }}</p>{% endif %}
             </div>
             <div>

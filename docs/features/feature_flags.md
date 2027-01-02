@@ -488,6 +488,16 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
+## "What did you solve?" on puzzles that come in bags (`BAG_QUESTION`)
+
+- **Flag:** env var → parameter `bagQuestion` (`config/services.php`, no `.env` line) → `BagQuestionFeature`. Values `nobody` |
+  `admins` | `everybody` (`SideMenuAudience`).
+- **Default: `everybody`** (Jan, 2027-01-01: live for everybody at once).
+- **Gates:** the question in the add and edit form and the card after a saved bag (`docs/features/bag-question.md`). An answer
+  that was sent is honoured whatever the switch says: one bag is never saved as the whole.
+- **The way back:** `nobody`. Bags added before stay ordinary puzzles.
+- **Remove when:** everybody has had it for a few weeks.
+
 ## Puzzle chess (`PUZZLE_CHESS`)
 
 - **Feature:** two people, one puzzle, one phone between them, each half with its own clock (`docs/features/puzzle-chess.md`)
@@ -809,6 +819,19 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Gated files:** `src/Services/EventDayHint.php` (`forPick()` null), `src/Twig/EventDayHintTwigExtension.php` +
   `templates/_solving_time_form.html.twig` (no URL)
 - **Remove when:** never - it is the off switch of a new part of the app's most important form.
+
+## A far too fast pair/team in the add/edit-time form (`TIME_QUESTION_TOGETHER`)
+
+- **Feature:** the form's "Please check the time before saving" for a pair's or team's time that is far faster than these
+  people would need together (`docs/features/suspicious-time-review.md`, "Pairs and teams while typing")
+- **Flag:** env var `TIME_QUESTION_TOGETHER` → parameter `timeQuestionTogether` (`config/services.php`, default `1` as the
+  parameter `env(TIME_QUESTION_TOGETHER)` - no `.env` line needed), injected into
+  `Services\SuspiciousTimes\GroupTimeExpectation`
+- **Default:** **ON** (`1`). It is the kill switch: `0` = a pair or team is asked about a far too slow time only, as before;
+  a solo time is asked about either way, and the scan judges every saved time whatever the switch says. Nothing stored
+  depends on it.
+- **Gated files:** `src/Services/SuspiciousTimes/GroupTimeExpectation.php` (`of()` answers null)
+- **Remove when:** never - it is the off switch of a question in the app's most important form.
 
 ## The online venue's time-lapse (`ONLINE_TIMELAPSE`)
 

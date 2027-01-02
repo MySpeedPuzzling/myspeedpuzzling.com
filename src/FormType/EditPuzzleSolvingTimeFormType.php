@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\FormType;
 
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\FormData\EditPuzzleSolvingTimeFormData;
+use SpeedPuzzling\Web\Results\BagAnswer;
 use SpeedPuzzling\Web\Services\BrandChoicesBuilder;
 use SpeedPuzzling\Web\Services\CompetitionChoicesBuilder;
 use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
@@ -27,6 +28,7 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -252,11 +254,24 @@ final class EditPuzzleSolvingTimeFormType extends AbstractType
             'submitted_competition_pick' => null,
             // Only whoever tracked the result (EditTimeController)
             'can_change_puzzle' => false,
+            // "What did you solve?" answered (AddFormBags), null = not asked
+            'bag_answer' => null,
         ]);
 
         $resolver->setAllowedTypes('current_competition_pick', ['null', CompetitionPick::class]);
         $resolver->setAllowedTypes('submitted_competition_pick', ['null', CompetitionPick::class]);
         $resolver->setAllowedTypes('can_change_puzzle', 'bool');
+        $resolver->setAllowedTypes('bag_answer', ['null', BagAnswer::class]);
+    }
+
+    /**
+     * @param mixed[] $options
+     */
+    public function finishView(FormView $view, FormInterface $form, array $options): void
+    {
+        if (($options['bag_answer'] ?? null) instanceof BagAnswer) {
+            PuzzleAddFormType::showWholeOfBag($view, $options['bag_answer']);
+        }
     }
 
     /**

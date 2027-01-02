@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Services\AddFormSameBox;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\MspRatingCalculator;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\BagQuestions;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerSkillCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapGroupPredictionCards;
@@ -79,6 +80,7 @@ final class AddedTimeRecapController extends AbstractController
         readonly private StopwatchTogether $stopwatchTogether,
         readonly private AddFormSameBox $addFormSameBox,
         readonly private RecapBarcodeHint $recapBarcodeHint,
+        readonly private BagQuestions $bagQuestions,
         #[Autowire(param: 'resultPhotos')]
         readonly private bool $resultPhotos,
     ) {
@@ -224,8 +226,11 @@ final class AddedTimeRecapController extends AbstractController
         $hero = $this->recapHeroBuilder->build($solvingPuzzle, $ranking, $puzzleHistory, $viewerTookPart, $isNewcomer, saysWhoElse: $celebrate && $viewerIsOwner && $solvingPuzzle->isFromStopwatch && $this->stopwatchTogether->isOn());
         $solvedOn = $solvingPuzzle->finishedAt ?? $solvingPuzzle->trackedAt;
 
+        // One bag of a big puzzle: how far its player is, and the next bag (docs/features/bag-question.md)
+        $bags = $viewerIsOwner && !$solvingPuzzle->isUnfinished() ? $this->bagQuestions->afterResultOn($solvingPuzzle->puzzleId, $viewer->playerId) : null;
+
         // "Add the next puzzle" (docs/features/multi-box/README.md)
-        $boxAsksForNext = $viewerIsOwner && $this->addFormSameBox->asksForNext($request, $solvingPuzzle->puzzleId);
+        $boxAsksForNext = $viewerIsOwner && $bags === null && $this->addFormSameBox->asksForNext($request, $solvingPuzzle->puzzleId);
 
         // The store's own rating window in the apps: the solver with a verified e-mail, right after a save, with enough
         // results, after a while with the app, and not while the page asks something itself - never depending on how the
@@ -234,6 +239,7 @@ final class AddedTimeRecapController extends AbstractController
             && $viewerIsOwner
             && $duplicates === []
             && !$boxAsksForNext
+            && $bags === null
             && $this->platformDetector->hasBridgeComponent('review-prompt')
             && $this->hasUsedAppSince->check($viewer->playerId, $this->platformDetector->detect(), $this->clock->now()->modify(self::REVIEW_PROMPT_APP_AGE))
             && $this->hasVerifiedEmail->check($viewer->playerId)
@@ -243,6 +249,7 @@ final class AddedTimeRecapController extends AbstractController
             'ask_for_review' => $askForReview,
             // A new puzzle said to share a box
             'box_asks_for_next' => $boxAsksForNext,
+            'bags' => $bags,
             'barcode_hint' => $this->recapBarcodeHint->forResult($solvingPuzzle, $viewer?->playerId, $boxAsksForNext),
             'duplicates' => $duplicates,
             'viewer_player_id' => $viewer?->playerId,

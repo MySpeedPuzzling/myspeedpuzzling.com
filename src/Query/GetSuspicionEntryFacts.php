@@ -14,7 +14,8 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
  * the puzzle's difficulty (when its confidence is not insufficient) and its slow threshold (while it is for the
  * current piece count) in one statement - the baseline step; it reads
  * no results at all, so suspicious ones play no part. earlierAttemptRaisedSlow(): the scan's "the prediction was built
- * on a far too slow attempt" fact (GetSuspiciousTimeCandidates, previous_attempt_raised_slow) for one entry.
+ * on a far too slow attempt" fact (GetSuspiciousTimeCandidates, previous_attempt_raised_slow) for one entry,
+ * earlierTogetherRaisedSlow() the same for a pair/team.
  */
 readonly final class GetSuspicionEntryFacts
 {
@@ -91,5 +92,37 @@ SQL;
         }
 
         return (bool) $this->database->fetchOne($query, $params);
+    }
+
+    /**
+     * earlierAttemptRaisedSlow() for a pair/team: an earlier result of the same people on the puzzle has a pending or
+     * marked slow case.
+     */
+    public function earlierTogetherRaisedSlow(string $teamId, string $puzzleId, null|string $excludeTimeId, SolveMoment $moment): bool
+    {
+        $query = <<<SQL
+SELECT EXISTS (
+    SELECT 1
+    FROM puzzle_solving_time earlier
+    INNER JOIN suspicious_time_case earlier_case ON earlier_case.time_id = earlier.id
+    WHERE earlier.puzzling_team_id = :teamId
+        AND earlier.puzzle_id = :puzzleId
+        AND earlier.id IS DISTINCT FROM CAST(:excludeTimeId AS uuid)
+        AND (COALESCE(earlier.finished_at, earlier.tracked_at), earlier.tracked_at) < (CAST(:solvedAt AS timestamp), CAST(:trackedAt AS timestamp))
+        AND earlier_case.direction = :slow
+        AND earlier_case.status IN (:pending, :marked)
+)
+SQL;
+
+        return (bool) $this->database->fetchOne($query, [
+            'teamId' => $teamId,
+            'puzzleId' => $puzzleId,
+            'excludeTimeId' => $excludeTimeId,
+            'solvedAt' => $moment->solvedAt->format('Y-m-d H:i:s'),
+            'trackedAt' => $moment->trackedAt->format('Y-m-d H:i:s'),
+            'slow' => SuspicionDirection::Slow->value,
+            'pending' => SuspiciousTimeCaseStatus::Pending->value,
+            'marked' => SuspiciousTimeCaseStatus::Marked->value,
+        ]);
     }
 }

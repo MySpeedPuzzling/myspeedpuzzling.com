@@ -393,7 +393,7 @@ $you-edge-in-row: $primary !default;
             font-size: 1.0625rem;
         }
 
-        // When it was finished later is in the result itself
+        // When it was finished later stands among the facts, in the place of the estimate (.result-row-quiet)
         .unfinished-result-later {
             display: none;
         }
@@ -1332,6 +1332,15 @@ $you-edge-in-row: $primary !default;
     }
 }
 
+// "1000 / 2000 Teile": where the line is too short the unit goes under the number, which ran under the picture before
+@mixin result-count-whole {
+    .unfinished-result-badge {
+        white-space: normal;
+        // "ピース" stays one word
+        word-break: keep-all;
+    }
+}
+
 @mixin result-time-under-the-name {
     --row-time: 2;
     --row-details: 3;
@@ -1356,6 +1365,8 @@ $you-edge-in-row: $primary !default;
         margin-top: .25rem;
         text-align: left;
     }
+
+    @include result-count-whole;
 
     &.result-row-paced .result-row-pace {
         grid-row: 2;
@@ -1420,6 +1431,8 @@ $you-edge-in-row: $primary !default;
                 margin-top: 0;
                 text-align: right;
             }
+
+            @include result-count-whole;
 
             &.result-row-people {
                 .result-row-who .ps-members {
@@ -1509,7 +1522,7 @@ $you-edge-in-row: $primary !default;
 }
 
 // The rows of phones in the place of a wide table with large letters: an iPad lying down, a computer's browser. No fact of the table is
-// left out: "Personal best", the place beside a prediction and "finished later" stay, which a phone's row does without
+// left out: "Personal best" and the place beside a prediction stay, which a phone's row does without
 @include result-table-too-small {
     // Stronger than every rule of the table
     .result-rows:not(.result-rows-small):not(.result-rows-small) {
@@ -1559,10 +1572,6 @@ $you-edge-in-row: $primary !default;
 
             .result-row-best {
                 font-size: inherit;
-            }
-
-            .unfinished-result-later {
-                display: block;
             }
 
             .lb-event {

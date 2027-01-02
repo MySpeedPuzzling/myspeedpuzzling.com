@@ -15,6 +15,8 @@ readonly final class PaceFormCheck
     public function __construct(
         public SuspicionAssessment $assessment,
         public string $confirmationKey,
+        // A pair's or team's time - the notice speaks to all of them
+        public bool $together = false,
     ) {
     }
 

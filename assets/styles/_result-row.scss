@@ -222,7 +222,8 @@ $you-edge-in-row: $primary !default;
         text-align: center;
     }
 
-    .puzzle-row-image {
+    // `.lazy-img-wrapper`: as strong as the square of small phones in _leaderboard.scss, which is for the other tables
+    .lazy-img-wrapper.puzzle-row-image {
         width: auto !important;
         height: auto !important;
         max-width: none;
@@ -554,6 +555,8 @@ $you-edge-in-row: $primary !default;
         .lb-event {
             order: 3;
             flex: 0 1 auto;
+            // Alone on its line a long name ends in "…" before applause and comments, never under them
+            min-width: 0;
             max-width: 9.5rem;
             contain: none;
         }

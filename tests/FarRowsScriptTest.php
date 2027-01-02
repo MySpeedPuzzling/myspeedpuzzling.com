@@ -325,6 +325,20 @@ final class FarRowsScriptTest extends TestCase
         self::assertSame(0, $facts['turned'], 'A phone turned: the row at the upper edge stays.');
     }
 
+    /**
+     * WebKit often sends `resize` before the media query has its new answer, and nothing after it. In the second case of each the styles
+     * wait for it too. `laid`: how often the list was laid anew, twice only when the second event brings another answer
+     */
+    public function testATurnedTabletKeepsTheRowWhicheverEventComesFirst(): void
+    {
+        $facts = static fn (int $laid, int $high): array => ['atOnce' => 0, 'moved' => 0, 'laid' => $laid, 'whole' => true, 'high' => $high, 'listening' => [1, 0]];
+
+        self::assertSame([
+            'upright' => [$facts(2, 100_000), $facts(2, 100_000), $facts(1, 100_000)],
+            'onItsSide' => [$facts(2, 65_000), $facts(2, 65_000), $facts(1, 65_000)],
+        ], $this->scenario('turnedTablet'));
+    }
+
     public function testTheButtonNamesTheOrderTheRowsStandIn(): void
     {
         $facts = $this->scenario('button');

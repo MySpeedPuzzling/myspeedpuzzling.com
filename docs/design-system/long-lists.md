@@ -112,7 +112,7 @@ words above the list are the same code as on a page with every row (`collection_
     the rows between also when they are not in the page.
   - A fling past hundreds of rows does not ask for them; what is asked for is what somebody stops at. The rows' room shows the grey
     shapes after a second, or "This did not load. Try again"; further on they are asked for again by themselves.
-  - A phone turned: other heights, the same row at the upper edge.
+  - A phone turned: other heights, the same row at the upper edge - whether `resize` or the media query's `change` comes first.
   - Screen readers: the rows are a `list`, each with its place in the whole list (`aria-posinset`, `aria-setsize`).
 - **One wait, not two:** a remembered order needs the list and then its first rows. Which rows stood first (or around the place Back
   returns to) is remembered on the device, for the last five lists, and they are asked for together with the list. Only a guess: the

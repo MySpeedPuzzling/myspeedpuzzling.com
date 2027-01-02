@@ -18294,7 +18294,7 @@ unlisted_puzzles:
         time_help: "Leer lassen, wenn du entspannt ohne Zeit gepuzzelt hast."
         date_help: "Leer lassen, wenn du es nicht weißt. Ohne Datum bleibt das Ergebnis nur hier, wenn du das Puzzle verknüpfst."
         people_help: "Namen, durch Kommas getrennt. Sie bekommen keine Benachrichtigung."
-        comment_help: "Nur du siehst ihn. Sobald du das Puzzle verknüpfst, ist er öffentlich wie jeder Kommentar zu einem Ergebnis."
+        comment_help: "Nur du siehst diesen Kommentar. Sobald du das Puzzle verknüpfst, ist er öffentlich wie jeder Kommentar zu einem Ergebnis."
         already_there: "Dieses Ergebnis ist schon hier, mit demselben Tag und derselben Zeit."
         too_many_people: "Hier passen höchstens %max% Personen hinein."
         name_too_long: "Einer der Namen ist zu lang, höchstens %max% Zeichen."

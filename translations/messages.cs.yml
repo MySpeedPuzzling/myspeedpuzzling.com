@@ -18293,7 +18293,7 @@ unlisted_puzzles:
         time_help: "Nech prázdné, pokud šlo o pohodové skládání bez času."
         date_help: "Nech prázdné, pokud datum neznáš. Bez data zůstane složení po spárování puzzle jen tady."
         people_help: "Jména oddělená čárkami. Nedostanou žádné upozornění."
-        comment_help: "Vidíš ho jen ty. Až puzzle spáruješ, bude veřejný jako každý komentář u výsledku."
+        comment_help: "Tento komentář vidíš jen ty. Až puzzle spáruješ, bude veřejný jako každý komentář u výsledku."
         already_there: "Toto složení tu už je, se stejným dnem a stejným časem."
         too_many_people: "Vejde se sem nejvýše %max% lidí."
         name_too_long: "Jedno ze jmen je moc dlouhé, nejvýše %max% znaků."

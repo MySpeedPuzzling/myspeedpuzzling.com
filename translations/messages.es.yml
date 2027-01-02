@@ -18294,7 +18294,7 @@ unlisted_puzzles:
         time_help: "Déjalo vacío si lo hiciste con calma, sin tiempo."
         date_help: "Déjalo vacío si no la sabes. Sin fecha, la resolución se queda solo aquí cuando emparejes el puzzle."
         people_help: "Nombres separados por comas. No reciben ninguna notificación."
-        comment_help: "Solo tú lo ves. Cuando emparejes el puzzle, será público como cualquier comentario de un resultado."
+        comment_help: "Solo tú ves este comentario. Cuando emparejes el puzzle, será público como cualquier comentario de un resultado."
         already_there: "Esta resolución ya está aquí, con el mismo día y el mismo tiempo."
         too_many_people: "Aquí caben como máximo %max% personas."
         name_too_long: "Uno de los nombres es demasiado largo, como máximo %max% caracteres."

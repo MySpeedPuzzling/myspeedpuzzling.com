@@ -18289,7 +18289,7 @@ unlisted_puzzles:
         time_help: "Laissez vide si vous l'avez fait tranquillement, sans temps."
         date_help: "Laissez vide si vous ne la connaissez pas. Sans date, la résolution reste seulement ici quand vous associez le puzzle."
         people_help: "Des noms séparés par des virgules. Ils ne reçoivent aucune notification."
-        comment_help: "Vous seul le voyez. Une fois le puzzle associé, il est public comme tout commentaire d'un résultat."
+        comment_help: "Ce commentaire n'est visible que par vous. Une fois le puzzle associé, il est public comme tout commentaire d'un résultat."
         already_there: "Cette résolution est déjà ici, avec le même jour et le même temps."
         too_many_people: "Il y a de la place pour %max% personnes au plus."
         name_too_long: "Un des noms est trop long, %max% caractères au plus."

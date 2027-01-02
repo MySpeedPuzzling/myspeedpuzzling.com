@@ -53,6 +53,9 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   (`times/_gap_sign.html.twig`). The sign stands beside the number in every row, in columns too: in a long list the head is out of
   sight. Second place is behind the one above, who is the
   fastest: a phone says the number once.
+  In the head of the widest look (from 835 px) the sign stands before the first word, never alone on a line, and the words take two lines at most: German, Spanish and French
+  ones are longer than the numbers under them and begin in the space before the column, never in the date's. In the apps at 115 and 130 % larger words have no room for it,
+  the head is as before there (docs/TODO.md).
 - **Facts**: 1st try and Unboxed are pills, they always stay. The rest is icons with a word, the most telling first: attempts,
   the pair or team, photos, the event. **Nothing is left out**: what does not fit the line goes on the next one, only in the rows
   that need it (only a team's or an event's name gets "…").

@@ -1432,6 +1432,28 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     .times-head .times-gap {
         font-size: .65rem;
     }
+
+    // Between the two heads the eye needs a little more than the numbers do
+    :where(html:not([data-letters])) .times-table:is(:lang(de), :lang(fr)) {
+        --times-above: 4.7rem;
+    }
+
+    // Only the words wrap: the sign stays before the first one, never alone on a line. In the apps larger words have no room for it there
+    :where(html:not([data-letters])) .times-head .times-gap {
+        white-space: nowrap;
+
+        > .times-wide {
+            white-space: normal;
+        }
+
+        // "auf den davor", "con el anterior", "le précédent" are longer than the numbers: they begin in the space before the column, the
+        // date after it stays where it is
+        + .times-gap:is(:lang(de), :lang(es), :lang(fr)) {
+            justify-self: end;
+            width: max-content;
+            max-width: calc(100% + var(--times-gap));
+        }
+    }
 }
 
 // The whole page to itself

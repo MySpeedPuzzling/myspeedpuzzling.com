@@ -45,9 +45,12 @@ final class UnfinishedFinishEstimateShownTest extends WebTestCase
 
         $html = $this->render('PlayerSolvedPuzzles', ['playerId' => self::PLAYER]);
 
-        // Once in the table's look, once as the last thing of the row on phones (docs/features/result-row.md)
+        // Once in the table's look, once in the row on phones, there before the event's name (docs/features/result-row.md)
         self::assertSame(2, substr_count($html, self::ESTIMATE));
         self::assertSame(2, substr_count($html, self::RANGE));
+        $onPhones = new Crawler($html)->filter('.ps-tags .result-row-before-event [' . self::ESTIMATE . ']');
+        self::assertSame(self::RANGE, $onPhones->text());
+        self::assertMatchesRegularExpression('/estimated\s*WJPC/', $onPhones->closest('.ps-tags')?->text() ?? '');
     }
 
     public function testALaterTotalIsShownInsteadOfAnEstimate(): void
@@ -60,7 +63,7 @@ final class UnfinishedFinishEstimateShownTest extends WebTestCase
         self::assertStringNotContainsString(self::ESTIMATE, $html);
         // Under the pieces in the table, on phones in the place of the estimate
         self::assertSame(2, substr_count($html, 'finished in 02:03:08'));
-        self::assertSame('finished in 02:03:08', new Crawler($html)->filter('.ps-tags > .result-row-phone[data-testid="finished-later"]')->text());
+        self::assertSame('finished in 02:03:08', new Crawler($html)->filter('.ps-tags .result-row-phone[data-testid="finished-later"]')->text());
         // The PPM stays - it is measured within the limit either way
         self::assertStringContainsString('3.94', $html);
     }

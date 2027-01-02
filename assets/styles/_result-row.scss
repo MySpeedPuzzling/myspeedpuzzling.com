@@ -587,6 +587,11 @@ $you-edge-in-row: $primary !default;
             min-width: 0;
             color: $text-soft;
 
+            // "finished in 2:15:00", or its estimate: after the event it read as if the event had finished
+            &.result-row-before-event {
+                order: 2;
+            }
+
             .unfinished-result-estimate {
                 white-space: normal !important;
             }
@@ -691,6 +696,14 @@ $you-edge-in-row: $primary !default;
             .result-row-quiet,
             .result-row-mine {
                 padding-right: var(--mine-room, var(--last-room, 0px));
+            }
+
+            // The event comes after it and keeps the room
+            .result-row-before-event {
+                flex: 0 1 auto;
+                width: auto;
+                margin-right: 0;
+                padding-right: 0;
             }
 
             .lb-event {
@@ -846,8 +859,9 @@ $you-edge-in-row: $primary !default;
             display: none;
         }
 
+        // As wide as its longest pill ("Blind gelegt", "Resuelto 12×") also with a browser's letters at 125 %, at usual ones the px count
         &:has(.social-compact) .result-col-labels {
-            width: 130px;
+            width: max(130px, 6.8rem);
         }
 
         .result-col-place {
@@ -893,7 +907,7 @@ $you-edge-in-row: $primary !default;
             }
 
             &:has(.social-compact) .result-col-labels {
-                width: 126px;
+                width: max(126px, 6.8rem);
             }
         }
 

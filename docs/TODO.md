@@ -318,6 +318,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Choose your rounds" at 200 % letters: the card with "Save" takes about a quarter of the screen. While nothing is changed yet, the sentence
       alone without the pale button gives more room, but nothing may jump under the finger at the first tick
 - [ ] An iPad standing up at 200 %: in a player's results PPM touches the day by 5 px
+- [ ] The head of a puzzle's times on an iPad in the app at 115 and 130 % (the widest look, `times-one-line`): in German and Spanish crown and arrow stand alone on a line, because the
+  words grow and the columns stay. One way: the list goes back to the look before there, as it does in a browser (the date under the time, 360 px for a name instead of 220)
 - [ ] The rows of results with large letters, on an iPad standing up and lying down alike (`result-phone-rows`): PPM belongs right under the time, today an
       empty line is between them; and the dot before the day has no space at 200 % in the apps ("Ravensburger•16. Sept.")
 - [ ] An iPad standing up at 200 %: in a player's results an applause of three digits ("120") touches the bubble beside it (`_result-social.scss`)

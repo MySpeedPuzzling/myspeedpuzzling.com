@@ -59,6 +59,12 @@ readonly final class DataImportRowRepository
         return ($rows[0]['solvingTimeId'] ?? null)?->toString();
     }
 
+    /** The row a result was made from - by an "Add" or by the pairing of its private puzzle */
+    public function thatMade(UuidInterface $solvingTimeId): null|DataImportRow
+    {
+        return $this->entityManager->getRepository(DataImportRow::class)->findOneBy(['solvingTimeId' => $solvingTimeId]);
+    }
+
     /**
      * Names the result the row made - only if the row still names what the caller read ($expected: nothing, or a
      * result that is gone). False = somebody else linked the row meanwhile; nothing was written.

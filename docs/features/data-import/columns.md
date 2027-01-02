@@ -274,7 +274,11 @@ puzzle (`everyRowIsAPuzzle`). Tags may stand without a space (`#PairsSpeed#Club`
 `#2pers` / `#pairsspeed` pair, `#3pers`… / `#teamspeed` team; two that contradict each other are asked
 (`type_unknown`). "0" stars is "not rated". Where the box is kept stands under `Storage Location` or `Location`
 (both seen in real exports, both rooms and shelves) → "Where it is"; the shop has its own `Place of purchase`. `Photos` is kept with the row (what is done with the player's own: [photos.md](photos.md)); pieces per minute, sell price and artist are
-not imported. A file that went through a program with the wrong encoding ("NÃ©v") is repaired for this layout only
+not imported. **A header can also be a field the player made in the app** (its store page: "create unlimited custom fields") -
+it says what that one player meant by it. Four were seen in a real file (2026-12): `Unboxed (Relax)` (Yes) → "Solved
+without the box"; `Shape` and `Material` are left out - we have no field for a shape, and our ready-made "Material" takes
+only its own three words, so "Wooden" would make an empty field. **`Solve Type` is not in the layout on purpose**: only
+"Relax" was seen, but such a column can say pair or competition too, so its player is asked. A file that went through a program with the wrong encoding ("NÃ©v") is repaired for this layout only
 (`MisreadText`, applied to the headers and, by `KnownExportLayout::cells()`, to the cells). Only words seen in real
 exports are in the layout; in another language the folder is found by its values, and
 `RecordImportMappingsHandler` logs a **warning** when a file named like Puzzle Tracker's export is not recognised.

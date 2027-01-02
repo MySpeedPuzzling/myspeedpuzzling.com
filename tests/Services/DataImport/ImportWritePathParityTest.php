@@ -155,11 +155,11 @@ final class ImportWritePathParityTest extends KernelTestCase
     /**
      * Today is TestClock's 14 October 2026, noon.
      *
-     * @return iterable<string, array{seconds: null|int, day: string, groupPlayers: list<string>, firstTry: bool, comment: null|string, before: null|string, zone: null|string, importPeople: null|list<string>}>
+     * @return iterable<string, array{seconds: null|int, day: string, groupPlayers: list<string>, firstTry: bool, comment: null|string, before: null|string, zone: null|string, importPeople: null|list<string>, unboxed: bool}>
      */
     public static function inputs(): iterable
     {
-        $base = ['seconds' => 5400, 'day' => '2026-06-01', 'groupPlayers' => [], 'firstTry' => false, 'comment' => null, 'before' => null, 'zone' => null, 'importPeople' => null];
+        $base = ['seconds' => 5400, 'day' => '2026-06-01', 'groupPlayers' => [], 'firstTry' => false, 'comment' => null, 'before' => null, 'zone' => null, 'importPeople' => null, 'unboxed' => false];
 
         yield 'solo with a time' => $base;
         yield 'solo without a time' => ['seconds' => null] + $base;
@@ -178,6 +178,13 @@ final class ImportWritePathParityTest extends KernelTestCase
         yield 'a player with a time zone' => ['zone' => 'America/Los_Angeles'] + $base;
         // The form's guest box holds "Smith, John" as two people; the import names its people one per entry
         yield 'two guests typed with a comma' => ['groupPlayers' => ['Smith, John'], 'importPeople' => ['Smith', 'John']] + $base;
+        // Solved without looking at the box picture: with a time and without one, alone and together, live and back-dated
+        yield 'unboxed' => ['unboxed' => true] + $base;
+        yield 'unboxed without a time' => ['unboxed' => true, 'seconds' => null] + $base;
+        yield 'an unboxed first try of today' => ['unboxed' => true, 'firstTry' => true, 'day' => '2026-10-14'] + $base;
+        yield 'an unboxed pair with a registered partner' => ['unboxed' => true, 'groupPlayers' => [self::REGISTERED_PARTNER_CODE]] + $base;
+        yield 'an unboxed pair of guests without a time' => ['unboxed' => true, 'seconds' => null, 'groupPlayers' => ['Ben the Guest']] + $base;
+        yield 'unboxed, a puzzle the player already solved' => ['unboxed' => true, 'before' => self::BEFORE_OWN_RESULT] + $base;
         yield 'the longest time the form takes' => ['seconds' => ImportedResult::MAX_SECONDS] + $base;
     }
 
@@ -186,7 +193,7 @@ final class ImportWritePathParityTest extends KernelTestCase
      * @param null|list<string> $importPeople
      */
     #[DataProvider('inputs')]
-    public function testTheImportWritesWhatTheAddFormWrites(null|int $seconds, string $day, array $groupPlayers, bool $firstTry, null|string $comment, null|string $before, null|string $zone, null|array $importPeople): void
+    public function testTheImportWritesWhatTheAddFormWrites(null|int $seconds, string $day, array $groupPlayers, bool $firstTry, null|string $comment, null|string $before, null|string $zone, null|array $importPeople, bool $unboxed): void
     {
         $typist = $this->newPlayer('typist', $zone);
         $importer = $this->newPlayer('importer', $zone);
@@ -205,13 +212,13 @@ final class ImportWritePathParityTest extends KernelTestCase
 
         // The add form's path
         $this->asyncTransport->reset();
-        $typedId = $this->saveThroughTheAddForm($typist, $seconds, $day, $groupPlayers, $firstTry, $comment);
+        $typedId = $this->saveThroughTheAddForm($typist, $seconds, $day, $groupPlayers, $firstTry, $comment, $unboxed);
         $typedQueue = $this->queued();
         $statisticsAfterTyped = $this->solvedTimesCount();
 
         // The import's path
         $this->asyncTransport->reset();
-        $outcome = $this->saveThroughTheImport($importer, $seconds, $day, $importPeople ?? $groupPlayers, $firstTry, $comment);
+        $outcome = $this->saveThroughTheImport($importer, $seconds, $day, $importPeople ?? $groupPlayers, $firstTry, $comment, unboxed: $unboxed);
         self::assertTrue($outcome->isAdded(), 'Refused: ' . ($outcome->refusal->value ?? '-'));
         self::assertNotNull($outcome->solvingTimeId);
         $importedId = $outcome->solvingTimeId;
@@ -224,6 +231,9 @@ final class ImportWritePathParityTest extends KernelTestCase
         foreach (self::SAME as $column) {
             self::assertSame($typed[$column], $imported[$column], sprintf('Column "%s" differs between a typed and an imported result.', $column));
         }
+
+        // Two results that both lost the mark would be equal too
+        self::assertSame($unboxed, $imported['unboxed']);
 
         $this->assertTwinColumns($typed, $imported, $typist, $importer, $groupPlayers !== []);
         $this->assertDifferences($typed, $imported, $day, $zone ?? 'UTC', isPredicted: $seconds !== null && $groupPlayers === [], isLivePredicted: $day >= '2026-10-13');
@@ -506,7 +516,7 @@ final class ImportWritePathParityTest extends KernelTestCase
     /**
      * @param list<string> $groupPlayers
      */
-    private function saveThroughTheAddForm(string $playerId, null|int $seconds, string $day, array $groupPlayers, bool $firstTry, null|string $comment): string
+    private function saveThroughTheAddForm(string $playerId, null|int $seconds, string $day, array $groupPlayers, bool $firstTry, null|string $comment, bool $unboxed = false): string
     {
         $id = Uuid::uuid7();
         $userId = $this->database->fetchOne('SELECT user_id FROM player WHERE id = :id', ['id' => $playerId]);
@@ -523,7 +533,7 @@ final class ImportWritePathParityTest extends KernelTestCase
                 finishedPuzzlesPhoto: null,
                 groupPlayers: $groupPlayers,
                 finishedAt: $finishedAt,
-                unboxed: false,
+                unboxed: $unboxed,
                 createdVia: SolvingTimeSource::Form,
             ));
 
@@ -541,7 +551,7 @@ final class ImportWritePathParityTest extends KernelTestCase
             groupPlayers: $groupPlayers,
             finishedAt: $finishedAt,
             firstAttempt: $firstTry,
-            unboxed: false,
+            unboxed: $unboxed,
             createdVia: SolvingTimeSource::Form,
         ));
 
@@ -551,7 +561,7 @@ final class ImportWritePathParityTest extends KernelTestCase
     /**
      * @param list<string> $groupPlayers
      */
-    private function saveThroughTheImport(string $playerId, null|int $seconds, string $day, array $groupPlayers, bool $firstTry, null|string $comment, DatePrecision $precision = DatePrecision::Day): ImportedResultOutcome
+    private function saveThroughTheImport(string $playerId, null|int $seconds, string $day, array $groupPlayers, bool $firstTry, null|string $comment, DatePrecision $precision = DatePrecision::Day, bool $unboxed = false): ImportedResultOutcome
     {
         $player = $this->entityManager->find(Player::class, $playerId);
         self::assertNotNull($player);
@@ -579,6 +589,7 @@ final class ImportWritePathParityTest extends KernelTestCase
             comment: $comment,
             position: $row->rowNumber,
             precision: $precision,
+            withoutBox: $unboxed,
         );
 
         // As stage 6b's handler will: inside its transaction, flushed by the transaction's end

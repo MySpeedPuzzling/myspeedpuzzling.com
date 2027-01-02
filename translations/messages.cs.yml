@@ -16930,6 +16930,7 @@ data_import:
         daily_limit: "Přidáváme nejvýše %limit% výsledků denně. Dnes: %today%. Zbývajících %later% se dá přidat zítra - nic se neztratí."
         with_guests: "s: %people%"
         first_try: "první pokus"
+        unboxed: "naslepo"
         button: "Přidat na můj profil (%number%)"
         button_keep: "Ponechat %number% jen pro mě"
         button_part: "Přidat teď %number% z %total% - zbytek zítra"

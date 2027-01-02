@@ -43,6 +43,7 @@ final class ImportResultQuestionsParityTest extends KernelTestCase
         'a pair that names nobody' => 'Pair and team come from the names.',
         'the file says it is on MySpeedPuzzling' => 'Only a file says that; without it there is nothing to ask.',
         'two equal rows the player says are two' => 'A second equal solve is refused when it is saved.',
+        'without the box picture' => 'The small form has no such tick.',
     ];
 
     /**
@@ -54,6 +55,7 @@ final class ImportResultQuestionsParityTest extends KernelTestCase
     {
         yield 'a new result with a time' => [[['2024-01-02', 2400, ['comment' => 'Words']]], [], ['made']];
         yield 'a new result without a time' => [[['2024-01-02', null, []]], [], ['made']];
+        yield 'without the box picture' => [[['2024-01-02', 2400, ['withoutBox' => true]], ['2024-01-03', null, ['withoutBox' => true]], ['2024-01-04', 2400, ['withoutBox' => false]]], [], ['made', 'made', 'made']];
         // 6c: a result that knows only its month is added as that - by both
         yield 'a result known to its month' => [[['2021-09', 2400, []]], [], ['made']];
         yield 'a month the profile has a day of, the same time' => [[['2021-09', 2500, []]], [['2021-09-14', 2500, false]], ['already']];
@@ -130,6 +132,9 @@ final class ImportResultQuestionsParityTest extends KernelTestCase
         self::assertSame($expected, $answersOfPairing, 'The rows kept as unlisted and paired later');
         // The same results on the puzzle - what both paths wrote, and what the player had
         self::assertSame($this->publicResults($adder, $puzzleOfAdd), $this->publicResults($pairer, $puzzleOfPairing));
+        // ... each with what its row said about the box picture, on both paths (equal alone could be equally lost)
+        $unboxedRows = count(array_filter($rows, static fn (array $row): bool => ($row[2]['withoutBox'] ?? false) === true));
+        self::assertCount($unboxedRows, array_filter($this->resultsOf($adder, $puzzleOfAdd), static fn (array $result): bool => $result['unboxed'] === true));
         // "These are two", told to the duplicate job by both
         self::assertSame($this->savedAnyway($adder), $this->savedAnyway($pairer));
         self::assertSame(count(array_filter($rows, static fn (array $row): bool => ($row[2]['separate'] ?? false) === true)), $this->savedAnyway($pairer));
@@ -252,7 +257,7 @@ final class ImportResultQuestionsParityTest extends KernelTestCase
     private function publicResults(Player $player, string $puzzleId): array
     {
         return array_map(
-            static fn (array $result): array => [$result['finished_at'], $result['seconds_to_solve'], $result['puzzling_type'], $result['first_attempt'], $result['comment'], $result['created_via']],
+            static fn (array $result): array => [$result['finished_at'], $result['seconds_to_solve'], $result['puzzling_type'], $result['first_attempt'], $result['unboxed'], $result['comment'], $result['created_via']],
             $this->resultsOf($player, $puzzleId),
         );
     }

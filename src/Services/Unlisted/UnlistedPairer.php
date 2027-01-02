@@ -328,6 +328,8 @@ readonly final class UnlistedPairer
             type: $said['type'],
             people: $said['people'],
             firstTry: $result->firstAttempt,
+            // UnlistedResult has no column for it: its row still says it. A solve typed by hand has no row and no such tick
+            withoutBox: $row !== null && ($row->parsed['withoutBox'] ?? null) === true,
             comment: $result->comment,
             position: $result->rowNumber,
             saidAlreadyOnProfile: $result->saidAlreadyOnProfile,

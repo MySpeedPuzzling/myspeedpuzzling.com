@@ -71,6 +71,7 @@ unlisted_puzzle     id, player_id, puzzle_key, name, brand_text, pieces_count, e
 unlisted_result     id, unlisted_puzzle_id, player_id, seconds_to_solve (null = solved, no time),
                     solved_on (`2024-03-09` / `2024-03` / `2024` - as the row has it), date_precision,
                     puzzling_type, people jsonb (names, without the player themself - people.md), first_attempt (as the file said), comment,
+                    ("without the box" has no column: it is read from the row, data_import_row.parsed)
                     import_row_id (unique; null = typed by hand), source_key, row_number, created_at,
                     said_already_on_profile, counted_on_its_own ("these are two"),
                     pairing_id, converted_solving_time_id, converted_at, converted_created, made jsonb, kept_reason
@@ -254,7 +255,7 @@ Owner only, all 6 locales, mobile first, and everything works without JavaScript
   puzzle that is not paired, or a paired one something unlisted is still left on. **Two statements** whatever the
   size (tested with 1 and with 61 puzzles).
 - **`/{_locale}/unlisted-puzzles/{id}`** (`unlisted_puzzle`): what the file said, its results (time, day as the file
-  has it, solo/pair/team, people, first try, comment), its marks, the file it came from, its pairings with what came
+  has it, solo/pair/team, people, first try, unboxed, comment), its marks, the file it came from, its pairings with what came
   of them, and:
   - **"It is this catalogue puzzle"**: MySpeedPuzzling's suggestion (if any) with "Not this one"; "Is it one of
     these?" - what the import's exact rules find for the key, else the catalogue puzzles with a similar name

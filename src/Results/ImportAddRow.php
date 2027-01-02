@@ -56,6 +56,12 @@ readonly final class ImportAddRow
         return ($this->said->parsed['firstTry'] ?? null) === true;
     }
 
+    /** Solved without the box picture, as the row says */
+    public function withoutBox(): bool
+    {
+        return ($this->said->parsed['withoutBox'] ?? null) === true;
+    }
+
     /** solo / duo / team as the row says - null when it does not say */
     public function type(): null|string
     {

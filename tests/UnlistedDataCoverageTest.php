@@ -88,6 +88,7 @@ final class UnlistedDataCoverageTest extends TestCase
         'MessageHandler/ApplyUnlistedPairingStepHandler.php' => self::WORKER_STEP,
         'MessageHandler/SuggestUnlistedPuzzlePairingsHandler.php' => 'The daily look at the grown catalogue: reads unlisted puzzles (what the file said of them) to ask the catalogue, marks a suggestion on them and tells their own player once - pairs nothing, shows nothing to anybody else.',
         'MessageHandler/ContinueImportBatchesHandler.php' => 'The sweeper: asks which pairings stand still (ids only) and queues them again.',
+        'MessageHandler/MarkImportedResultUnboxedHandler.php' => 'Repair of a result that is a real one already: reads what its pairing wrote down of that very result, to see whether it was changed since - nothing of an unlisted puzzle is read out or shown.',
         'MessageHandler/UndoImportRowHandler.php' => 'Undo of the importing player\'s own row: hands a row that made unlisted things to UnlistedRowWriter::takeBack() - nothing is read out or shown.',
         'Repository/DataImportRowRepository.php' => 'The rows of the importing player\'s own import, read again: asks by id whether the unlisted result or mark a row made is still there (yes / no) - nothing is read out or shown.',
         'Services/DataImport/ImportRowAdder.php' => 'A row of the importing player\'s own "Add" whose puzzle they keep as unlisted is handed to UnlistedRowWriter - nothing is read out or shown.',

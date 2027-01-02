@@ -145,6 +145,32 @@ final class PuzzleTrackerFoldersTest extends TestCase
         self::assertSame(['owned'], self::kinds($sheet['rows']));
     }
 
+    /**
+     * Fields a player made in the app, as seen in a real file: the one that says "unboxed" is read, the two we have no
+     * place for are left out - and "Solve Type" stays a question, because its words can decide what a result is.
+     */
+    public function testFieldsAPlayerMadeInTheAppAreReadLeftOutOrAskedAbout(): void
+    {
+        $core = ['ID', 'Name', 'Folder', 'Brand', 'Piece count', 'End date', 'Time'];
+        $sheet = (new Kit())->workbook([Kit::sheet('', [
+            1 => [...$core, 'Shape', 'Material', 'Solve Type', 'Unboxed (Relax)'],
+            2 => ['1', 'Invented Harbour', 'Completed', 'Trefl', '500', '03.03.2026', '1:02:03', 'Panorama', 'Wooden', 'Relax', 'Yes'],
+            3 => ['2', 'Made-up Meadow', 'Completed', 'Trefl', '500', '04.03.2026', '', '', '', 'Relax', 'Yes'],
+            4 => ['3', 'Quiet Canal', 'Completed', 'Trefl', '500', '05.03.2026', '1:02:04', 'Irregular', '', '', ''],
+        ])])[''];
+        $mapping = $sheet['proposal']->mapping;
+
+        self::assertSame(KnownExportLayout::PUZZLE_TRACKER_FOLDERS, $mapping->layout);
+        self::assertSame([ImportField::SolvedWithoutBox, ColumnCertainty::Certain], [$mapping->columns[10]->field, $mapping->columns[10]->certainty]);
+        self::assertSame(['Solve Type'], array_map(static fn (MappedColumn $column): string => $column->header, $mapping->columnsNewInKnownExport()));
+        self::assertSame([true, true, null], array_map(static fn (int $number): mixed => $sheet['rows'][$number]->parsed['withoutBox'] ?? null, [2, 3, 4]));
+
+        foreach ([2, 3, 4] as $number) {
+            self::assertSame([], $sheet['rows'][$number]->problems);
+            self::assertArrayNotHasKey('custom', $sheet['rows'][$number]->parsed);
+        }
+    }
+
     public function testColumnsThePlayerLeftOutAndAnotherOrderAreStillTheExport(): void
     {
         self::assertSame(KnownExportLayout::PUZZLE_TRACKER_FOLDERS, KnownExportLayout::matching(['Barcode', 'Piece count', 'Brand', 'Folder', 'Name', 'ID'])?->id);

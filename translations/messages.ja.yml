@@ -16922,6 +16922,7 @@ data_import:
         daily_limit: "追加できる記録は1日 %limit% 件までです。本日分: %today%。残りの %later% 件は明日追加できます - 何も失われません。"
         with_guests: "%people% と一緒に"
         first_try: "初挑戦"
+        unboxed: "箱なし"
         button: "%number% 件をプロフィールに追加"
         button_keep: "%number% 件を自分専用に保持する"
         button_part: "今回は %total% 件中 %number% 件を追加 - 残りは明日"

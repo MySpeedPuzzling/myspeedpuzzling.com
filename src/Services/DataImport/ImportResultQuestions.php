@@ -101,6 +101,8 @@ readonly final class ImportResultQuestions
      * @param null|Closure(): (null|string) $lastCheck asked when nothing else refuses the result, right before the
      *        writer: a refusal code, or null (ImportRowAdder: the limits that protect a registered partner)
      * @param null|bool $firstTry what the file said
+     * @param bool $withoutBox the file said it was solved without the box picture - only a result that is made holds it:
+     *        one the player has already is never changed for it
      * @param bool $saidAlreadyOnProfile the file says the result is on MySpeedPuzzling already
      * @param bool $countedOnItsOwn the player said of two equal rows "these are two"
      * @param DatePrecision $precision how exactly the file knows the solve day - stored with the result
@@ -131,6 +133,7 @@ readonly final class ImportResultQuestions
         PuzzlingType $type,
         array $people,
         null|bool $firstTry,
+        bool $withoutBox,
         null|string $comment,
         int $position,
         bool $saidAlreadyOnProfile,
@@ -195,6 +198,7 @@ readonly final class ImportResultQuestions
             comment: $comment,
             position: max(0, $position),
             precision: $precision,
+            withoutBox: $withoutBox,
         ));
 
         if ($outcome->status === ImportedResultStatus::Refused) {

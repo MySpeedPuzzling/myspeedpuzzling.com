@@ -115,9 +115,9 @@ $profile-two-columns: 1200px;
             grid-column: 1;
         }
 
-        // Beside the side column the table gives way at 30rem, over the whole page at 45.5rem (`result-table-too-small`)
+        // Beside the side column the table gives way at 36rem, over the whole page at 45.5rem (`result-table-too-small`)
         .result-rows {
-            --result-letters: .6593rem;
+            --result-letters: .7912rem;
         }
 
         // The list of results beside the side column: only words of one length each, so the puzzle has the rest

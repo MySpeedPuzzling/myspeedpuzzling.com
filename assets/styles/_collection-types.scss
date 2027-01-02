@@ -183,10 +183,19 @@
 }
 
 // The library page (templates/puzzle_library.html.twig): the five lists as tiles, the collections as one-line rows
+.library-lists {
+    @include large-letters-container(library-lists);
+}
+
 .library-tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .5rem;
+
+    // Half a phone holds no "Wunschliste" in large letters, and the language divides it nowhere before "Wunsch-": one under the other
+    @include large-letters(17.5rem, $of: library-lists) {
+        grid-template-columns: minmax(0, 1fr);
+    }
 
     // An odd number of tiles: the first one, with the longest line under its name, takes the whole row
     > :first-child:nth-last-child(odd) {

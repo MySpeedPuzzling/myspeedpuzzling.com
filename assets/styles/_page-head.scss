@@ -199,6 +199,10 @@
 
             > .btn:first-child {
                 @include button-of-two-lines;
+                // One word wider than the screen ("Benachrichtigungseinstellungen")
+                @include heading-hyphens;
+
+                overflow-wrap: break-word;
 
                 // As wide as in a row: in the apps the drawing is wider than its place, and the button beside it lost its word
                 > :is(i, .own-icon) {
@@ -480,8 +484,9 @@
 }
 
 // One link stays beside the name, however many lines the name takes, as long as its longest word has room there. With very
-// large letters it has none: the link goes under the name and no word breaks in two
-.part-head:has(> .show-all-link, > .part-head-link) {
+// large letters it has none: the link goes under the name and no word breaks in two. The buttons of the collections do the same
+.part-head:has(> .show-all-link, > .part-head-link),
+.library-collections-header {
     flex-wrap: wrap;
 
     > .part-head-text {

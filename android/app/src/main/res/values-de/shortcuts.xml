@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Home-screen quick actions (long press on the icon): AppShortcuts.kt. Short label up to 10 characters. -->
 <resources>
-    <string name="shortcut_add_short">Hinzufügen</string>
-    <string name="shortcut_add_long">Zeit hinzufügen</string>
+    <string name="shortcut_add_short">Eintragen</string>
+    <string name="shortcut_add_long">Ergebnis eintragen</string>
     <string name="shortcut_stopwatch_short">Stoppuhr</string>
     <string name="shortcut_stopwatch_long">Stoppuhr starten</string>
     <string name="shortcut_scan_short">Scannen</string>

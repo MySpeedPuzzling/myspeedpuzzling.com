@@ -16,11 +16,12 @@
 
 /* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
 "quickadd.name" = "Schnell eintragen";
-"quickadd.description" = "Trag eine Zeit mit einem Tipp ein – die mittlere Größe startet auch die Stoppuhr oder scannt ein Puzzle.";
-"quickadd.add" = "Zeit hinzufügen";
+"quickadd.description" = "Trag ein Ergebnis mit einem Tipp ein – die mittlere Größe startet auch die Stoppuhr oder scannt ein Puzzle.";
+"quickadd.add" = "Ergebnis eintragen";
+"quickadd.add_card" = "Eintragen";
 "quickadd.stopwatch" = "Stoppuhr";
 "quickadd.scan" = "Scannen";
-"quickadd.add_short" = "Hinzufügen";
+"quickadd.add_short" = "Eintragen";
 
 /* The My puzzling widget (widget.md "My puzzling"); the counted words are in Localizable.stringsdict */
 "stats.name" = "Mein Puzzeln";

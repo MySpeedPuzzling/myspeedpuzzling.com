@@ -55,6 +55,11 @@ enum QuickAddAction: String, CaseIterable {
         }
     }
 
+    /// On a card of the medium widget, about 85 pt wide and one line: a word alone where the full name would be cut (de, es, fr)
+    var cardLabel: LocalizedStringKey {
+        self == .add ? "quickadd.add_card" : label
+    }
+
     /// The same symbols as the quick actions in Info.plist (UIApplicationShortcutItems)
     var symbol: String {
         switch self {
@@ -189,7 +194,7 @@ private struct QuickAddCard: View {
     var body: some View {
         VStack(spacing: 8) {
             QuickAddDisc(action: action, primary: action == .add, size: 40)
-            Text(action.label)
+            Text(action.cardLabel)
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                 .foregroundStyle(WidgetBrand.ink(scheme))
                 .lineLimit(1)
@@ -203,7 +208,8 @@ private struct QuickAddCard: View {
                 .fill(scheme == .dark ? Color.white.opacity(0.10) : Color.white.opacity(0.9))
                 .shadow(color: scheme == .dark ? .clear : WidgetBrand.navy.opacity(0.12), radius: 6, x: 0, y: 2)
         )
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(action.label))
         .accessibilityAddTraits(.isButton)
     }
 }

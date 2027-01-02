@@ -16,8 +16,9 @@
 
 /* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
 "quickadd.name" = "Rychlé přidání";
-"quickadd.description" = "Přidej čas jedním klepnutím – střední velikost umí i stopky a skenování puzzle.";
-"quickadd.add" = "Přidat čas";
+"quickadd.description" = "Přidej složení jedním klepnutím – střední velikost umí i stopky a skenování puzzle.";
+"quickadd.add" = "Přidat složení";
+"quickadd.add_card" = "Přidat složení";
 "quickadd.stopwatch" = "Stopky";
 "quickadd.scan" = "Skenovat";
 "quickadd.add_short" = "Přidat";

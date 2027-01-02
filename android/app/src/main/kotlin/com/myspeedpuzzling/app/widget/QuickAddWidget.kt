@@ -60,10 +60,11 @@ class QuickAddWidget : GlanceAppWidget() {
 
 /** The widget's actions: a subset of the app's quick actions (IncomingLinks.shortcuts), never a URL */
 object QuickAddActions {
-    class Action(val name: String, val label: Int, val icon: Int)
+    /** [alone]: a shorter word for a widget of one action under large letters (QuickAddLayout.showsFull) */
+    class Action(val name: String, val label: Int, val icon: Int, val alone: Int = label)
 
     val all = listOf(
-        Action("add", R.string.shortcut_add_short, R.drawable.widget_ic_add),
+        Action("add", R.string.shortcut_add_short, R.drawable.widget_ic_add, alone = R.string.quick_add_widget_add_alone),
         Action("stopwatch", R.string.shortcut_stopwatch_short, R.drawable.ic_shortcut_stopwatch),
         Action("scan", R.string.shortcut_scan_short, R.drawable.ic_shortcut_scan),
     )
@@ -109,6 +110,14 @@ enum class QuickAddLayout(val actions: Int, val labels: Boolean, val stacked: Bo
 
         /** False when even [MIN_LABEL_SIZE] would cut the label: the row then shows its three discs (named for TalkBack) */
         fun labelFits(label: String, room: Dp, fontScale: Float = 1f): Boolean = fittingSize(label, room, fontScale) >= MIN_LABEL_SIZE
+
+        /**
+         * Whether a widget of one action has room for the action's full name. At the usual letters always - the rough width
+         * of [labelSize] is too careful there ("Add a solve" fits 1×1) - with larger ones only when it surely fits
+         */
+        fun showsFull(label: String, room: Dp, fontScale: Float): Boolean = fontScale <= USUAL_LETTERS || labelFits(label, room, fontScale)
+
+        private const val USUAL_LETTERS = 1.15f
 
         /** sp is scaled by the phone's font size on top: the room is divided by it */
         private fun fittingSize(label: String, room: Dp, fontScale: Float): Int {
@@ -172,20 +181,26 @@ private fun QuickAddContent() {
 @Composable
 private fun Single(action: QuickAddActions.Action, layout: QuickAddLayout) {
     val context = LocalContext.current
-    val label = context.getString(action.label)
-    val tap = GlanceModifier.fillMaxSize().cornerRadius(16.dp).clickable(actionStartActivity(QuickAddActions.intent(context, action.name)))
+    val fontScale = context.resources.configuration.fontScale
+    val full = context.getString(action.label)
+    val inset = if (layout == QuickAddLayout.PILL) 16.dp + 16.dp + 44.dp + 10.dp else 16.dp + 4.dp
+    val room = LocalSize.current.width - inset
+    val label = if (QuickAddLayout.showsFull(full, room, fontScale)) full else context.getString(action.alone)
+    var tap = GlanceModifier.fillMaxSize().cornerRadius(16.dp).clickable(actionStartActivity(QuickAddActions.intent(context, action.name)))
+    // TalkBack says the full name where a shorter word, or none, is drawn
+    if (!layout.labels || label != full) tap = tap.semantics { contentDescription = full }
     when (layout) {
         QuickAddLayout.PILL -> Row(modifier = tap.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
             Disc(action, primary = true, size = 44.dp)
             Spacer(GlanceModifier.width(10.dp))
-            Label(label, fontSize = QuickAddLayout.labelSize(label, LocalSize.current.width - 16.dp - 16.dp - 44.dp - 10.dp, max = 15, fontScale = context.resources.configuration.fontScale))
+            Label(label, fontSize = QuickAddLayout.labelSize(label, room, max = 15, fontScale = fontScale))
         }
         QuickAddLayout.DISC_LABEL -> Column(modifier = tap, verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
             Disc(action, primary = true, size = 44.dp)
             Spacer(GlanceModifier.height(6.dp))
-            Label(label, fontSize = QuickAddLayout.labelSize(label, LocalSize.current.width - 16.dp - 4.dp, max = 13, fontScale = context.resources.configuration.fontScale))
+            Label(label, fontSize = QuickAddLayout.labelSize(label, room, max = 13, fontScale = fontScale))
         }
-        else -> Box(modifier = tap.semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        else -> Box(modifier = tap, contentAlignment = Alignment.Center) {
             Disc(action, primary = true, size = 40.dp)
         }
     }

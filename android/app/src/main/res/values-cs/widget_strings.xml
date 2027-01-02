@@ -31,7 +31,8 @@
     <string name="widget_loading">Tvoje čísla jsou na cestě…</string>
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">Rychlé přidání</string>
-    <string name="quick_add_widget_description">Přidej čas jedním klepnutím. Roztáhni ho a máš i stopky a skener.</string>
+    <string name="quick_add_widget_description">Přidej složení jedním klepnutím. Roztáhni ho a máš i stopky a skener.</string>
+    <string name="quick_add_widget_add_alone">Přidat</string>
     <!-- "People you follow" in the widget picker -->
     <string name="following_widget_name">Lidé, které sleduješ</string>
     <string name="following_widget_description">Nejnovější výsledky lidí, které sleduješ.</string>

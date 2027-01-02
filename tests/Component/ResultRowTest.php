@@ -96,6 +96,26 @@ final class ResultRowTest extends WebTestCase
         }
     }
 
+    /**
+     * The class takes the place of `:has(.ps-tags > *)` in the style: wrong, and applause lies on the day or an empty line stands there
+     */
+    public function testARowWithoutPillsAndFactsSaysSo(): void
+    {
+        $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);
+        $component = $this->createLiveComponent('RecentActivity', ['limit' => 100], $browser);
+        $component->setRouteLocale('en');
+        $seen = [];
+
+        foreach ($component->render()->crawler()->filter('tr.result-row') as $node) {
+            $row = new Crawler($node);
+            $seen[] = $none = $row->filter('.ps-tags > *')->count() === 0;
+            self::assertSame($none, in_array('result-row-no-tags', explode(' ', (string) $row->attr('class')), true), (string) $row->attr('id'));
+        }
+
+        self::assertContains(true, $seen);
+        self::assertContains(false, $seen);
+    }
+
     public function testAColumnNobodyFillsIsLeftOut(): void
     {
         $browser = $this->browser(PlayerFixture::PLAYER_ADMIN);

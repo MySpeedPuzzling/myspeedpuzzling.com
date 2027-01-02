@@ -186,7 +186,7 @@ readonly final class ImportedResultWriter
             comment: $result->comment,
             finishedPuzzlePhoto: null,
             firstAttempt: $result->isFirstTry(),
-            unboxed: false,
+            unboxed: $result->withoutBox,
             // Resolved last - the team is created outside the unit of work
             puzzlingTeam: $this->puzzlingTeamResolver->resolve($group, usedByPlayerId: $player->id->toString()),
             createdVia: SolvingTimeSource::SpreadsheetImport,

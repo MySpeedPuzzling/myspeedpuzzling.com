@@ -633,7 +633,7 @@
                 <div data-puzzle-add-form-target="competitionSection">
                     {% set competition_filled = solving_time_form.competition.vars.value is not empty %}
                     <div data-controller="toggle">
-                        <button type="button" class="btn btn-outline-primary w-100 mb-3 {{ competition_filled ? 'hidden' }}" data-action="click->toggle#toggle" data-toggle-target-param="competition">
+                        <button type="button" class="btn btn-outline-primary w-100 lone-button-in-apps mb-3 {{ competition_filled ? 'hidden' }}" data-action="click->toggle#toggle" data-toggle-target-param="competition">
                             {{ own_icon('event', 'line', 'bi me-1') }}{{ 'puzzle_add.competition_result'|trans }}
                         </button>
 

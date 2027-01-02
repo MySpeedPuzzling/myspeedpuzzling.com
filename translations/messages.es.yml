@@ -590,16 +590,14 @@ sending:
     "stop_label": "Parar «%title%»"
     "delete_label": "Eliminar «%title%»"
   "sync":
-    "offline": "Estás sin conexión. Tus toques se guardan en este teléfono y se envían en cuanto vuelvas a estar en línea."
-    "offline_device": "Estás sin conexión. Tus toques se guardan en este dispositivo y se envían en cuanto vuelvas a estar en línea."
+    "offline": "Estás sin conexión. Tus toques se guardan en este dispositivo y se envían en cuanto vuelvas a estar en línea."
     "offline_idle": "Estás sin conexión. El cronómetro sigue contando: tus toques se envían cuando vuelvas a estar en línea."
     "waiting": "Aún no enviado: próximo intento en %seconds% s."
     "sending": "Enviando al servidor…"
     "saved": "Guardado"
     "try_now": "Intentar ahora"
     "dropped": "El servidor no aceptó un cambio. Recarga la página para ver lo que tiene."
-    "finish_waits": "Tu tiempo está a salvo en este teléfono. Para añadirlo hace falta conexión: inténtalo de nuevo en un momento."
-    "finish_waits_device": "Tu tiempo está a salvo en este dispositivo. Para añadirlo hace falta conexión: inténtalo de nuevo en un momento."
+    "finish_waits": "Tu tiempo está a salvo en este dispositivo. Para añadirlo hace falta conexión: inténtalo de nuevo en un momento."
     "not_sent": "Aún no enviado."
     "needs_connection": "Esto necesita conexión: inténtalo cuando vuelvas a estar en línea."
   "switch":
@@ -1157,7 +1155,7 @@ sending:
     "default_label": "Mostrar fotos nuevas"
     "older_confirm": "¿Mostrar 1 foto anterior a los demás? Puedes volver a desactivarlo en su resultado.|¿Mostrar las %count% fotos anteriores a los demás? Puedes volver a desactivarlo en cada resultado."
     "older_shown": "Las fotos de 1 resultado ahora las ven también los demás.|Las fotos de %count% resultados ahora las ven también los demás."
-  notify_followed_times_help: "Desactivado = tampoco llegan al teléfono. Siempre están en Inicio, en «Siguiendo»."
+  notify_followed_times_help: "Desactivado = tampoco llegan a tu dispositivo. Siempre están en Inicio, en «Siguiendo»."
   notify_faster_feed_help: "Desactivado = tampoco sale la tarjeta en Inicio."
   ask_me_questions: "Pregúntame por puzzles que he completado"
   ask_me_questions_help: "Enviamos una pregunta sobre un puzzle que has completado a algunos jugadores que lo completaron - como máximo dos por semana."
@@ -2785,7 +2783,7 @@ badges:
   "camera_why": "La cámara solo lee el código de barras de la caja: no se guarda ni se envía ninguna imagen."
   "camera_problem":
     "denied_title": "La cámara no está permitida"
-    "denied_app": "Para escanear códigos de barras, permite que MySpeedPuzzling use la cámara en los ajustes de tu teléfono."
+    "denied_app": "Para escanear códigos de barras, permite que MySpeedPuzzling use la cámara en los ajustes de tu dispositivo."
     "denied_web": "Para escanear códigos de barras, permite que este sitio use la cámara en los ajustes de tu navegador y vuelve a intentarlo."
     "failed_title": "La cámara no se ha iniciado"
     "failed_text": "Puede que otra app la esté usando. Ciérrala y vuelve a intentarlo."
@@ -9104,7 +9102,7 @@ guides:
   "in_app":
     "title": "Estás en el navegador de %app%"
     "google": "El inicio de sesión con Google no funciona aquí."
-    "open_elsewhere": "Iniciar sesión funciona mejor en el navegador de tu móvil."
+    "open_elsewhere": "Iniciar sesión funciona mejor en el navegador de tu dispositivo."
     "ios_hint": "Toca ••• (arriba a la derecha) y luego «Abrir en el navegador externo»."
     "open_android": "Abrir en Chrome"
     "copy": "Copiar enlace"
@@ -9197,7 +9195,7 @@ email_preferences:
     feature_request_emails_description: "Un correo cuando una propuesta de función se completa o se rechaza."
     frequency_label: "¿Con qué frecuencia como máximo?"
     save_button: "Guardar mis preferencias"
-    more_hint: "¿Buscas más? Todos los ajustes de notificaciones - en la app, en el móvil y por correo - están en una sola página."
+    more_hint: "¿Buscas más? Todos los ajustes de notificaciones - en la app, en tu dispositivo y por correo - están en una sola página."
     more_link: "Abrir ajustes de notificaciones"
 
 account_activity:
@@ -11969,7 +11967,7 @@ participants_sheet_people:
     "all_countries": "Todos los países"
     "more_countries": "Más países…"
     "guessed": "Detectado según tu navegador"
-    "guessed_app": "Detectado según tu teléfono"
+    "guessed_app": "Detectado según tu dispositivo"
   "sheet":
     "title": "Países"
     "search_placeholder": "Buscar países"
@@ -14862,7 +14860,7 @@ player_timezone:
     help: "Permite que MySpeedPuzzling muestre tus tiempos según tu hora local. Solo tú la ves."
     placeholder: "Elige tu zona horaria"
     detected: "Detectada por tu navegador: se guardará cuando guardes tu perfil."
-    detected_app: "Detectada por tu teléfono: se guardará cuando guardes tu perfil."
+    detected_app: "Detectada por tu dispositivo: se guardará cuando guardes tu perfil."
     region:
         europe: "Europa"
         america: "América"
@@ -15050,15 +15048,18 @@ insights:
             none: "Aún no hay a quién elegir. Las personas aparecen aquí cuando tienen tiempos propios."
             pair_hint: "Tu tiempo en pareja con cada persona. Toca una para verlo."
             team_hint: "Marca a todas las personas de tu equipo."
+            tick_hint: "Marca quién arma contigo. Una persona forma una pareja; varias, un equipo."
             filter: "Buscar a una persona"
             no_match: "Nadie coincide."
             you: "Tú"
             back: "Atrás"
             submit_team: "Ver para tu equipo (%count%)"
             pick_more: "Marca al menos 2 personas"
+            submit_pair: "Ver para los dos"
+            pick_one: "Marca al menos a una persona"
         estimates_for:
             title: "Estimaciones para"
-            hint: "De quién son los tiempos de tus listas: solo tuyos, o de una pareja o equipo con el que armas."
+            hint: "De quién son los tiempos de tus listas: solo tuyos, o tuyos junto con otras personas."
             sheet_title: "Mostrar estimaciones para"
             solo: "Solo yo"
             solo_short: "Tú"
@@ -16252,7 +16253,7 @@ quiet_notice:
     yes: "Avísame la próxima vez"
     no: "No, gracias"
     done: "Listo, te avisaremos."
-    done_phone_off: "Listo. En este teléfono las notificaciones siguen desactivadas."
+    done_phone_off: "Listo. En este dispositivo las notificaciones siguen desactivadas."
     settings: "Ajustes"
     turn_on: "Activarlas"
     failed: "No ha funcionado. Vuelve a cargar la página."
@@ -16928,6 +16929,7 @@ data_import:
         daily_limit: "Añadimos como máximo %limit% resultados al día. Hoy: %today%. Los otros %later% se pueden añadir mañana - no se pierde nada."
         with_guests: "con %people%"
         first_try: "primer intento"
+        unboxed: "sin caja"
         button: "Añadir %number% a mi perfil"
         button_keep: "Guardar %number% solo para mí"
         button_part: "Añadir ahora %number% de %total%: el resto mañana"
@@ -18018,7 +18020,7 @@ import_guide:
     first:
         file:
             title: "Un archivo"
-            text: "Un archivo de Excel (.xlsx) o CSV de tu móvil u ordenador."
+            text: "Un archivo de Excel (.xlsx) o CSV de tu dispositivo."
         google:
             title: "Un enlace de Google Sheets"
             text: "Comparte la hoja con cualquier persona que tenga el enlace y pégalo: práctico en el móvil."
@@ -21416,7 +21418,7 @@ native_app:
             import: "Importar"
     # The apps' photo fields: no "drag and drop" on a phone
     forms:
-        drop_photo: "Haz una foto o elige una de tu móvil"
+        drop_photo: "Haz una foto o elige una de tu dispositivo"
         choose_photo: "Elegir una foto"
     # The apps' notifications page with nothing in it
     # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
@@ -21486,7 +21488,7 @@ native_app:
                 help: "Tus cambios sugeridos, avisos de duplicados y novedades para moderadores"
             followed:
                 label: "Nuevos tiempos de la gente que sigues"
-                help: "Una notificación en el teléfono por cada tiempo que añaden - pueden ser muchas"
+                help: "Una notificación en tu dispositivo por cada tiempo que añaden - pueden ser muchas"
             reactions:
                 label: "Reacciones"
                 help: "Aplausos en tus resultados"
@@ -21523,31 +21525,31 @@ native_app:
         settings:
             expired: "El formulario ha caducado. Inténtalo de nuevo."
         card:
-            title: "Avisos en este teléfono"
-            text: "Mensajes nuevos, respuestas a tus solicitudes y tus resultados, directamente en tu teléfono. Tú eliges qué."
+            title: "Avisos en este dispositivo"
+            text: "Mensajes nuevos, respuestas a tus solicitudes y tus resultados, directamente en tu dispositivo. Tú eliges qué."
             enable: "Activar notificaciones"
             failed: "No se pudieron activar las notificaciones. Inténtalo de nuevo."
-            update_app: "Actualiza la app MySpeedPuzzling para recibir notificaciones en este teléfono."
+            update_app: "Actualiza la app MySpeedPuzzling para recibir notificaciones en este dispositivo."
         phones:
-            title: "Teléfonos que reciben notificaciones"
-            empty: "Todavía ningún teléfono recibe tus notificaciones."
-            ios: "iPhone"
+            title: "Dispositivos que reciben notificaciones"
+            empty: "Todavía ningún dispositivo recibe tus notificaciones."
+            ios: "iPhone / iPad"
             android: "Android"
             app_version: "app %version%"
-            this_phone: "Este teléfono"
+            this_phone: "Este dispositivo"
             last_registered: "Último registro: %date%"
             remove: "Quitar"
-            remove_question: "¿Quitar este teléfono? No recibirá notificaciones hasta que vuelvas a abrir la app en él."
-            removed: "El teléfono se ha quitado y ya no recibirá notificaciones."
+            remove_question: "¿Quitar este dispositivo? No recibirá notificaciones hasta que vuelvas a abrir la app en él."
+            removed: "El dispositivo se ha quitado y ya no recibirá notificaciones."
         ask:
             allow: "Permitir notificaciones"
             not_now: "Ahora no"
             chat_sent:
                 title: "¿Quieres saber cuándo te responden?"
-                text: "Permite las notificaciones y tu teléfono te avisará en cuanto llegue un mensaje nuevo."
+                text: "Permite las notificaciones y tu dispositivo te avisará en cuanto llegue un mensaje nuevo."
             conversation_opened:
                 title: "No te pierdas ningún mensaje"
-                text: "Permite las notificaciones y los mensajes nuevos aparecerán directamente en tu teléfono."
+                text: "Permite las notificaciones y los mensajes nuevos aparecerán directamente en tu dispositivo."
             result_saved:
                 title: "Te avisaremos cuando un amigo añada una resolución"
                 text: "Permite las notificaciones para saber cuándo un puzzlero que sigues añade una resolución. Puedes cambiarlo cuando quieras en Ajustes de notificaciones."
@@ -25519,15 +25521,15 @@ notification_settings:
     topics: "Temas"
     switched_off: "Desactivado"
     always_on: "Siempre activo"
-    off_in_bell: "Desactivado arriba para la campana, así que tampoco llega al teléfono."
+    off_in_bell: "Desactivado arriba para la campana, así que tampoco llega a tu dispositivo."
     footer: "Los mensajes, las solicitudes y los eventos siempre llegan a la campana."
     way:
         bell: "Campana"
-        phone: "Teléfono"
+        phone: "Dispositivo"
         email: "Correo"
     way_on:
         bell: "En la campana"
-        phone: "En tu teléfono"
+        phone: "En tu dispositivo"
         email: "Por correo"
     phone_help:
         reactions: "Como máximo una vez cada 3 horas."
@@ -25568,15 +25570,15 @@ notification_settings:
             help: "Cronómetro en marcha, tu mejor tiempo"
             help_with_competitions: "Cronómetro en marcha, tus competiciones, tu mejor tiempo"
     lock_screen:
-        forbidden: "Tu teléfono no permite que la app muestre esto. Puedes permitirlo en los ajustes del teléfono."
+        forbidden: "Tu dispositivo no permite que la app muestre esto. Puedes permitirlo en los ajustes del dispositivo."
     phone:
-        state_label: "Notificaciones del teléfono"
+        state_label: "Notificaciones en este dispositivo"
         allowed: "Permitidas"
         turn_on: "Activar"
-        open_settings: "Abrir ajustes del teléfono"
-        granted_note: "Elige en cada tema de qué te avisa este teléfono."
+        open_settings: "Abrir ajustes del dispositivo"
+        granted_note: "Elige en cada tema de qué te avisa este dispositivo."
         undetermined_note: "No están activadas. Igualmente lo verás todo en la campana, con el número encima."
-        denied_note: "Las notificaciones del teléfono están desactivadas. Igualmente lo verás todo en la campana, con el número encima."
+        denied_note: "Las notificaciones en este dispositivo están desactivadas. Igualmente lo verás todo en la campana, con el número encima."
         web_text: "Las notificaciones del teléfono vienen de la app MySpeedPuzzling para iPhone y Android: actívalas en la app."
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
@@ -26385,7 +26387,7 @@ settings:
         private_messages_off: "Perfil privado, mensajes desactivados"
         features_on: "Racha, rating, XP, comentarios"
         features_off: "1 desactivada|%count% desactivadas"
-        notifications: "En la app, en tu teléfono, por correo"
+        notifications: "En la app, en tu dispositivo, por correo"
         fields: "Tus propias notas sobre resultados y puzzles"
         developers: "Tokens y aplicaciones"
         help: "Ayuda y avisos legales"
@@ -28735,7 +28737,7 @@ two_factor:
         lead: "Al iniciar sesión en un dispositivo nuevo, escribes también un código de una app de tu teléfono. Nadie entra solo con tu contraseña."
         lead_admin: "Tu cuenta puede abrir las páginas de administración, así que necesita un segundo paso: un código de una app de tu teléfono."
         scan: "Escanea esto con una app de autenticación (Google Authenticator, 1Password, Contraseñas de Apple…):"
-        key: "¿Estás en este teléfono? Copia la clave en la app:"
+        key: "¿La app está en este dispositivo? Copia la clave en ella:"
         copy: "Copiar clave"
         copied: "Copiada"
         password: "Tu contraseña actual"

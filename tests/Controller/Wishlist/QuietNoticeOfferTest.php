@@ -86,7 +86,7 @@ final class QuietNoticeOfferTest extends WebTestCase
     {
         $this->browser->setServerParameter('HTTP_USER_AGENT', self::APP);
 
-        self::assertSame('Done. On this phone notifications are still off. Turn them on', $this->tap('yes')->filter(self::LINE)->text());
+        self::assertSame('Done. On this device notifications are still off. Turn them on', $this->tap('yes')->filter(self::LINE)->text());
     }
 
     public function testNotOnAnEmptyListNorOnSomebodyElses(): void

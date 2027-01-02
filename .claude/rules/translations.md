@@ -40,6 +40,10 @@ Words and texts the features fixed on purpose (the reason is in the feature's en
 - **"Add a solve"** is the one name of the button that opens the add form, because a relaxed solve has no time (Jan 2027-01-01: Přidat
   složení, Ergebnis eintragen, Añadir resolución, Ajouter une résolution, 記録を追加); "Add another solve" after a saved one. "Add a
   time" only where a clock has just stopped (`stopwatch.finish`) or the sentence needs a time (`AddASolveWordTest`).
+- **"This device" / "your device"** for what the app runs on, never "phone": an iPad is none (2027-01-01; cs zařízení, de Gerät, es dispositivo, fr
+  appareil, ja 端末). "Phone" stays where one is meant: a phone's camera that scans a code, the phone with the two-factor app, a
+  phone number, online events' pages and the page a competitor opens at an event (`competitor_page.proposal.offline`, `.sign_in_again`,
+  `.reload`, `time_proposal.reason.clock_ahead`) - both until March 2027.
 - **"Follow"**, never "favorite", for people (Jan 2026-12-26): the button Follow / Following, the filter Following, the page and
   menu "People you follow". One list as before: code, addresses and the API keep `favorite`. Pages of online events never had it.
 - **"Everybody / Only people I choose / Only me"** say who sees a player's own collections and lists (Jan 2026-12-27; de Alle /

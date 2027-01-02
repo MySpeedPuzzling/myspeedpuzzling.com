@@ -9,7 +9,7 @@ Nothing calls the writer yet. Stage 6b does ("What 6b calls").
 
 | Piece | What it is |
 |---|---|
-| `Value\DataImport\ImportedResult` | The input: import row id, source key, player, puzzle, seconds or none, solve day + zone, first try yes / no / not said, the other people as the add form passes them, comment, the row's position |
+| `Value\DataImport\ImportedResult` | The input: import row id, source key, player, puzzle, seconds or none, solve day + zone, first try yes / no / not said, without the box picture, the other people as the add form passes them, comment, the row's position |
 | `Services\DataImport\ImportedResultWriter` | `write(ImportedResult): ImportedResultOutcome` - persists, never flushes; called inside a handler's transaction |
 | `Value\DataImport\ImportedResultOutcome` | Added (the new id + what is owed for it) / already added (by this row or by its source key) / refused (a reason code) |
 | `Services\DataImport\ImportedResultsFollowUp` | What the add form does per result and an import does once per batch |
@@ -35,6 +35,15 @@ The writer goes the add handler's steps in the handler's order, with the same bu
 7. the pair/team is resolved last, once nothing can refuse the result (`PuzzlingTeamResolver::resolve()` - the team
    is created outside the unit of work), so `team` and `puzzling_team_id` are always set together.
 
+**`unboxed` is the same too** (`ImportField::SolvedWithoutBox`, "Solved without the box" → `parsed.withoutBox` →
+`ImportedResult::$withoutBox`): with a time and without one, solo, pair or team - the relax form takes the tick as well.
+Until 2027-01-01 the writer stored it as off for every result, although the column was offered and read: this page said
+"no column for it (yet)", and the parity test saved every pair of results without the tick, where a lost mark looks like
+none. So the test now names the value it expects. Results saved before are repaired by id:
+`myspeedpuzzling:mark-imported-results-unboxed <id>…` (only looks without `--save`; `MarkImportedResultUnboxed` leaves out
+what was changed since, by the facts an Undo compares, and tells nobody). A row whose result the player has already changes nothing of that result. An unlisted
+result has no column for it: the pairing reads it from the row (`UnlistedPairer::convertResult()`).
+
 Everything that can refuse a row is checked **before** anything is created: a refused row leaves nothing in the
 entity manager and no pair/team behind.
 
@@ -51,7 +60,6 @@ Every difference between an imported and a typed result. The parity test names e
 | `finished_at_precision` | always NULL (a day) - no form can say anything else | NULL for a day, `month` or `year` when the file knows no more (`ImportedResult::$precision` → `PuzzleSolvingTime::solveDayKnownOnlyTo()`) | A month stored as a day is an invented fact (README D13) - `date-precision.md` lists every reader and what it does with such a result |
 | Prediction columns | stored live for a solo result of today or yesterday; else left for the backfill | never live: left "not evaluated", the backfill reconstructs it | The insights tables already hold everything after an old solve's date; README "always reconstructed" |
 | Photo | optional | none | A spreadsheet has no photo |
-| `unboxed` | as ticked | always off | No column for it (yet) |
 | First try | as ticked; a conflict is an exception (422), or moved here with the player's "move" answer | off unless the file says so (D15); a conflict is a **refusal outcome** with the assessment, never moved | The player answers the row's question in the import, not here |
 | The people | the guest box is split at commas: "Smith, John" is two guests | **an entry is one person**: "Smith, John" is one guest of that name | The import has decided who the people of a row are; splitting again would turn a pair into a team. The parity test saves `['Smith, John']` through the form and `['Smith', 'John']` through the import and gets the same team |
 | Longest time | 999:59:59 (the form's fields) | the same, as a refusal (`time_too_long`) | - |
@@ -269,7 +277,8 @@ every caller).
 add path (`AddPuzzleSolvingTime` / `AddPuzzleTracking` on the bus) for one new player and through the writer for a
 twin, and compares. The inputs: solo with a time, solo without, a pair with a registered partner, a team with a
 guest, a pair of guests without a time, a first try (solo, of a pair, after an earlier untagged result), a comment,
-back-dated a year, solved yesterday, solved today, a puzzle the player already solved, a partner who holds an
+unboxed (with a time, without one, a first try of today, a pair with a registered partner, a pair of guests without a
+time, after an earlier result), back-dated a year, solved yesterday, solved today, a puzzle the player already solved, a partner who holds an
 earlier result, a player with a time zone, two guests typed with a comma, the longest time the form takes.
 
 - **the two rows, every column**: read with `SELECT *`, each column in exactly one of `SAME` (equal), `TWIN` (equal

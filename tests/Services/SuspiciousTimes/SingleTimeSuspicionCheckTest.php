@@ -118,7 +118,7 @@ final class SingleTimeSuspicionCheckTest extends KernelTestCase
         $fast = $this->check()->forEntry(SuspiciousTimesFixture::PLAYER_PARTNER, SuspiciousTimesFixture::PUZZLE_MARATHON, 60, PuzzlingType::Duo, 2, null, self::moment());
 
         self::assertNotNull($fast);
-        self::assertSame(SuspicionCheckOutcome::Clear, $fast->outcome);
+        self::assertSame(SuspicionCheckOutcome::NoData, $fast->outcome, 'Not judged as fast here - the scan does, once the pair is predicted');
     }
 
     public function testEarlierSolveOfThePuzzleIsTheLivePrediction(): void

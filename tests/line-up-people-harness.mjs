@@ -64,7 +64,7 @@ try {
         </div>`;
     await settle();
 
-    const box = (code) => document.querySelector(`input[value="${code}"]`);
+    const box = (code) => document.querySelector(`input[type="checkbox"][value="${code}"]`);
     const tick = (code) => box(code).click();
     const button = () => document.querySelector('button[type="submit"]');
     const state = () => ({
@@ -122,10 +122,48 @@ try {
     field.value = 'tom';
     field.dispatchEvent(new Event('input', { bubbles: true }));
     facts.all = {
-        scrolled,
+        scrolled: [...scrolled],
         shown: [...document.querySelectorAll('#step li')].filter((row) => !row.hidden).map((row) => row.dataset.name),
         height: [before, document.getElementById('step').style.minHeight, window.innerHeight],
+        finding: [document.getElementById('step').classList.contains('is-finding'), document.getElementById('page').classList.contains('is-finding')],
     };
+
+    // "Choose people…" of "Estimates for": one list for a pair and a team, the group chosen last ticked from the start; the
+    // row it was opened from comes into sight again on the way back
+    scrolled.length = 0;
+    document.body.innerHTML = `
+        <div data-controller="line-up-people" data-line-up-people-min-value="1" data-line-up-people-max-value="5"
+             data-line-up-people-submit-label-value="Show for your team (%count%)"
+             data-line-up-people-submit-pair-label-value="Show for you two"
+             data-line-up-people-pick-more-label-value="Tick at least one person">
+            <input type="hidden" name="with" value="" data-line-up-people-target="codes">
+            <div data-line-up-people-target="chips"></div>
+            ${people.slice(0, 2).map(([code, label]) => `<input type="checkbox" value="${code}" data-label="${label}" data-action="line-up-people#changed" data-line-up-people-target="check"${code === 'TOM' ? ' checked' : ''}>`).join('')}
+            <button type="submit" disabled data-line-up-people-target="submit"></button>
+        </div>
+        <ul><li id="tapped" data-controller="line-up-people" data-line-up-people-into-sight-value="true"></li></ul>`;
+    await settle();
+    const steps = [state()];
+    tick('ANNA');
+    steps.push(state());
+    tick('ANNA');
+    tick('TOM');
+    steps.push(state());
+    facts.pairOrTeam = { steps, scrolled: [...scrolled] };
+
+    // The chips take a second line (40 px): the sheet scrolls along, the row stays under the finger
+    const scroller = { scrollTop: 100 };
+    Object.defineProperty(document, 'scrollingElement', { configurable: true, get: () => scroller });
+    const lines = () => (document.querySelectorAll('[data-code]').length > 1 ? 40 : 0);
+    document.querySelectorAll('input[type="checkbox"]').forEach((check) => { check.getBoundingClientRect = () => ({ top: 300 + lines() }); });
+    const at = [];
+    tick('ANNA');
+    at.push(scroller.scrollTop);
+    tick('TOM');
+    at.push(scroller.scrollTop);
+    tick('ANNA');
+    at.push(scroller.scrollTop);
+    facts.stays = at;
 } catch (error) {
     facts.crashed = String(error?.stack ?? error);
 }

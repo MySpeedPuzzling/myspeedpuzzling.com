@@ -104,7 +104,7 @@ numbers with what the real worker then adds.
    already yours and the rows that repeat another row; the daily guard when it bites ("Today: N. The remaining M are
    ready tomorrow"); a line per sheet ("Rows ready: N").
 2. **The first results as they will appear** (5): the catalogue puzzle with its picture, time, day, solo / pair /
-   team, the people, first try. Under every sheet's line: what its results will be added as - solo, pair, team -
+   team, the people, first try, unboxed. Under every sheet's line: what its results will be added as - solo, pair, team -
    and with whom ([people.md](people.md) "The review's line"); then the card "People in your file" (codes became
    players, names stay guests unless the player says who they are) with the link to `…/people`.
 3. **Unusual times** - a frame (below).

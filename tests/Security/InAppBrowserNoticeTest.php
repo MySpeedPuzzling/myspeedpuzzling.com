@@ -96,6 +96,6 @@ final class InAppBrowserNoticeTest extends WebTestCase
         $notice = $crawler->filter('#in-app-browser-notice');
         self::assertCount(1, $notice);
         self::assertStringNotContainsString('Google', $notice->text());
-        self::assertStringContainsString("Signing in works best in your phone's own browser.", $notice->text());
+        self::assertStringContainsString("Signing in works best in your device's own browser.", $notice->text());
     }
 }

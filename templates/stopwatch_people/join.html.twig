@@ -17,7 +17,7 @@
     {%- set leave_url = path('stopwatch_leave', {stopwatchId: stopwatch.stopwatchId}) -%}
     {{ include('_page_head.html.twig', {title: 'menu.stopwatch'|trans, title_hidden: not native_bridge_component('top-bar')}, with_context = false) }}
     <div
-        class="stopwatch-page"
+        class="stopwatch-page stopwatch-page--clock stopwatch-page--party"
         data-controller="stopwatch-waiting"
         data-stopwatch-waiting-id-value="{{ stopwatch.stopwatchId }}"
         data-stopwatch-waiting-joined-value="{{ stopwatch.isJoined ? 'true' : 'false' }}"

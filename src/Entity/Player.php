@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Doctrine\EstimatesLineUpPeopleDoctrineType;
 use SpeedPuzzling\Web\Exceptions\CanNotFavoriteYourself;
 use SpeedPuzzling\Web\Exceptions\CollectionCanNotBeDefault;
 use SpeedPuzzling\Web\Exceptions\PlayerIsAlreadyInFavorites;
@@ -30,6 +31,7 @@ use SpeedPuzzling\Web\Value\ComparisonView;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EmailNotificationFrequency;
+use SpeedPuzzling\Web\Value\EstimatesLineUpPeople;
 use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
 use SpeedPuzzling\Web\Value\LineUpKind;
@@ -321,6 +323,11 @@ class Player
     #[ManyToOne]
     #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public null|PuzzlingTeam $estimatesLineUpTeam = null;
+
+    // The same choice for people who have never solved together ("Choose people…"); either this or the team is set, never both
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: EstimatesLineUpPeopleDoctrineType::NAME, nullable: true)]
+    public null|EstimatesLineUpPeople $estimatesLineUpPeople = null;
 
     // The tab the puzzle page's estimate card opens on (docs/features/pair-team-predictions/README.md "Which tab opens");
     // null = never chosen
@@ -868,8 +875,19 @@ class Player
     public function changeEstimatesLineUp(null|PuzzlingTeam $team, DateTimeImmutable $now): void
     {
         $this->estimatesLineUpTeam = $team;
+        $this->estimatesLineUpPeople = null;
         $this->estimateCardTab = $team === null ? LineUpKind::Solo : null;
         $this->estimateCardTabChosenAt = $now;
+    }
+
+    /**
+     * People who have never solved together ("Choose people…") - instead of a team, never next to one
+     */
+    public function chooseEstimatesLineUpPeople(EstimatesLineUpPeople $people, DateTimeImmutable $now): void
+    {
+        $this->changeEstimatesLineUp(null, $now);
+        $this->estimatesLineUpPeople = $people;
+        $this->estimateCardTab = null;
     }
 
     public function changeEstimateCardTab(LineUpKind $tab, DateTimeImmutable $now): void

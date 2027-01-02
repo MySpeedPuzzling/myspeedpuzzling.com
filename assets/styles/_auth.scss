@@ -335,3 +335,12 @@ $email-signin-active:   #e6e6e6 !default;
         margin-inline: auto;
     }
 }
+
+// The apps where the page is wider than the form and has no picture beside it (an iPad's sheet, a mini held upright, half a window): the
+// form alone in the middle, the same gap left and right. Wider than that the form and its picture are the pair in the middle, as ever.
+// No phone is 500 px wide
+@media (min-width: 500px) and (max-width: 767.98px) {
+    html.native-app .auth-frame .auth-page {
+        margin-inline: auto;
+    }
+}

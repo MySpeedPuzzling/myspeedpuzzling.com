@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\SuspiciousTimeCase;
 use SpeedPuzzling\Web\Entity\SuspiciousTimeReference;
 use SpeedPuzzling\Web\Message\DetectSuspiciousTimes;
+use SpeedPuzzling\Web\Query\GetOtherLineUpsAsFast;
 use SpeedPuzzling\Web\Query\GetPlayerPaces;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeCandidates;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeEvidence;
@@ -28,9 +29,11 @@ use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeDecisionRecorder;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeScanTally;
+use SpeedPuzzling\Web\Value\OtherLineUpsRequest;
 use SpeedPuzzling\Web\Value\PaceReferences;
 use SpeedPuzzling\Web\Value\PaceRequest;
 use SpeedPuzzling\Web\Value\PuzzlingType;
+use SpeedPuzzling\Web\Value\SuspicionDirection;
 use SpeedPuzzling\Web\Value\SuspicionEvidence;
 use SpeedPuzzling\Web\Value\SuspicionEvidenceRequest;
 use SpeedPuzzling\Web\Value\SuspicionInput;
@@ -75,6 +78,7 @@ readonly final class DetectSuspiciousTimesHandler
         private GetSuspiciousTimeReferences $getReferences,
         private GetSuspiciousTimeCandidates $getCandidates,
         private GetPlayerPaces $getPlayerPaces,
+        private GetOtherLineUpsAsFast $getOtherLineUpsAsFast,
         private GetSuspiciousTimeEvidence $getEvidence,
         private SuspiciousTimeClassifier $classifier,
         private SuspiciousTimeReferenceRepository $referenceRepository,
@@ -253,7 +257,7 @@ readonly final class DetectSuspiciousTimesHandler
         $noLongerRaisedTimeIds = [];
         $noDataSince = $now->modify(sprintf('-%d days', SuspiciousTimeClassifier::NO_DATA_RECHECK_DAYS));
 
-        foreach ($this->getCandidates->batches(SuspiciousTimeClassifier::VERSION, $noDataSince, self::BATCH_SIZE, $onlyPuzzleId) as $batch) {
+        foreach ($this->getCandidates->batches($noDataSince, self::BATCH_SIZE, $onlyPuzzleId) as $batch) {
             $paceRequests = [];
 
             foreach ($batch as $candidate) {
@@ -263,14 +267,14 @@ readonly final class DetectSuspiciousTimesHandler
             }
 
             $paces = $this->getPlayerPaces->forTimes($paceRequests, $references);
-            $checks = [];
+            $inputs = [];
 
             foreach ($batch as $candidate) {
                 if (isset($skipTimeIds[$candidate->timeId])) {
                     continue;
                 }
 
-                $input = new SuspicionInput(
+                $inputs[$candidate->timeId] = new SuspicionInput(
                     piecesCount: $candidate->piecesCount,
                     seconds: $candidate->seconds,
                     puzzlingType: $candidate->puzzlingType,
@@ -282,12 +286,26 @@ readonly final class DetectSuspiciousTimesHandler
                     previousAttemptSeconds: $candidate->previousAttemptSeconds,
                     previousAttemptRaisedSlow: $candidate->previousAttemptRaisedSlow,
                     slowThreshold: $candidate->slowThreshold,
+                    groupPredictionMade: $candidate->groupPredictionMade,
                 );
+            }
+
+            $inputs = $this->withOthersAsFast($batch, $inputs);
+            $checks = [];
+
+            foreach ($batch as $candidate) {
+                $input = $inputs[$candidate->timeId] ?? null;
+
+                if ($input === null) {
+                    continue;
+                }
+
                 $assessment = $this->classifier->classify($input);
                 $tally->checked($assessment);
 
                 $checks[] = [
                     'time_id' => $candidate->timeId,
+                    'version' => SuspiciousTimeClassifier::versionFor($candidate->puzzlingType),
                     'outcome' => $assessment->outcome,
                     'fingerprint' => $candidate->fingerprint,
                 ];
@@ -300,7 +318,7 @@ readonly final class DetectSuspiciousTimesHandler
             }
 
             if ($dryRun === false) {
-                $this->checkRepository->upsertMany($checks, SuspiciousTimeClassifier::VERSION, $now);
+                $this->checkRepository->upsertMany($checks, $now);
             }
         }
 
@@ -321,6 +339,33 @@ readonly final class DetectSuspiciousTimesHandler
         }
 
         return $raised;
+    }
+
+    /**
+     * The far too fast pair/team results of the batch, with whether other pairs/teams were about as fast on the puzzle -
+     * asked only for those the classifier would raise, a handful.
+     *
+     * @param list<SuspicionCandidate> $batch
+     * @param array<string, SuspicionInput> $inputs keyed by time id
+     * @return array<string, SuspicionInput>
+     */
+    private function withOthersAsFast(array $batch, array $inputs): array
+    {
+        $requests = [];
+
+        foreach ($batch as $candidate) {
+            $input = $inputs[$candidate->timeId] ?? null;
+
+            if ($input !== null && $input->isSolo() === false && $this->classifier->classify($input)->direction() === SuspicionDirection::Fast) {
+                $requests[] = new OtherLineUpsRequest($candidate->timeId, $candidate->puzzleId, $candidate->puzzlingType, $candidate->puzzlingTeamId, $candidate->seconds);
+            }
+        }
+
+        foreach ($this->getOtherLineUpsAsFast->among($requests) as $timeId) {
+            $inputs[$timeId] = $inputs[$timeId]->withOtherLineUpsAsFast();
+        }
+
+        return $inputs;
     }
 
     /**
@@ -392,16 +437,16 @@ readonly final class DetectSuspiciousTimesHandler
                         continue;
                     }
 
-                    $this->caseRepository->save(SuspiciousTimeCase::detected(Uuid::uuid7(), $time, $assessment, $candidate->fingerprint, SuspiciousTimeClassifier::VERSION, $now));
+                    $this->caseRepository->save(SuspiciousTimeCase::detected(Uuid::uuid7(), $time, $assessment, $candidate->fingerprint, SuspiciousTimeClassifier::versionFor($candidate->puzzlingType), $now));
                     $tally->newCases++;
                 } elseif ($case->status !== $candidate->caseStatus) {
                     // A moderator decided while the scan ran - their decision stands, the next run looks again
                     continue;
                 } elseif ($case->isPending()) {
-                    $case->refreshDetection($assessment, $candidate->fingerprint, SuspiciousTimeClassifier::VERSION, $now);
+                    $case->refreshDetection($assessment, $candidate->fingerprint, SuspiciousTimeClassifier::versionFor($candidate->puzzlingType), $now);
                     $tally->refreshedCases++;
                 } else {
-                    $case->reopen($assessment, $candidate->fingerprint, SuspiciousTimeClassifier::VERSION, $now);
+                    $case->reopen($assessment, $candidate->fingerprint, SuspiciousTimeClassifier::versionFor($candidate->puzzlingType), $now);
                     $tally->reopenedCases++;
                 }
             }

@@ -122,6 +122,8 @@
                     <dd>
                         {% if case.reasons is empty %}
                             The scan never raised this time - no expectation.
+                        {% elseif case.puzzlersCount > 1 %}
+                            No prediction for these people - judged by the pace of other {{ case.puzzlersCount == 2 ? 'pairs' : 'teams' }}.
                         {% else %}
                             No times of the player's own - judged by the community's pace.
                         {% endif %}

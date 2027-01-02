@@ -19,7 +19,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
  * The website side of push notifications (docs/features/mobile-apps/push-notifications.md): registering a phone, signing
- * out, the switches page and the "Get notified on this phone" card.
+ * out, the switches page and the "Get notified on this device" card.
  */
 final class PushNotificationsTest extends WebTestCase
 {
@@ -378,7 +378,7 @@ final class PushNotificationsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/notification-settings');
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-testid="push-phone"]'));
-        self::assertStringContainsString('This phone', $crawler->filter('[data-testid="push-phone"]')->text());
+        self::assertStringContainsString('This device', $crawler->filter('[data-testid="push-phone"]')->text());
 
         // Somebody else's phone cannot be removed from here
         $other = self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM push_device');
@@ -434,8 +434,8 @@ final class PushNotificationsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="push-card"]'));
         self::assertCount(1, $crawler->filter('[data-native-push-mode-value="sync"]'));
         $html = (string) $browser->getResponse()->getContent();
-        self::assertStringNotContainsString('Open phone settings', $html);
-        self::assertStringNotContainsString('turned off in your phone settings', $html);
+        self::assertStringNotContainsString('Open device settings', $html);
+        self::assertStringNotContainsString('turned off in your device settings', $html);
     }
 
     public function testSettingsLinkNotificationSettingsEverywhere(): void

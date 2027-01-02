@@ -82,7 +82,7 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.ns.ns-web'));
         self::assertCount(1, $crawler->filter('body.ns-body-web'));
         self::assertSame(
-            ['Topics', 'Phones receiving notifications'],
+            ['Topics', 'Devices receiving notifications'],
             $crawler->filter('h2.ns-section-title')->each(static fn (Crawler $node): string => $node->text()),
         );
         $topics = $crawler->filter('[data-testid="notification-topics"] a');
@@ -129,7 +129,7 @@ final class NotificationSettingsTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::URL);
         self::assertSame(
-            ['Bell Phone E-mail', 'Bell Phone E-mail', 'Bell Phone E-mail', 'Bell', 'Off'],
+            ['Bell Device E-mail', 'Bell Device E-mail', 'Bell Device E-mail', 'Bell', 'Off'],
             $crawler->filter('[data-testid="topic-ways"]')->each(static fn (Crawler $node): string => $node->text()),
         );
         self::assertCount(1, $crawler->filter('[data-testid="push-phone"]'));
@@ -270,7 +270,7 @@ final class NotificationSettingsTest extends WebTestCase
         $topic = $browser->request('GET', self::URL)->filter('[data-testid="notification-topic-lock-screen"]');
         self::assertSame(self::URL . '/lock-screen', $topic->attr('href'));
         // Not a push: said without a phone that receives them
-        self::assertSame('Phone', $topic->filter('[data-testid="topic-ways"] .ns-way:not([hidden])')->text());
+        self::assertSame('Device', $topic->filter('[data-testid="topic-ways"] .ns-way:not([hidden])')->text());
 
         $crawler = $browser->request('GET', self::URL . '/lock-screen');
         self::assertResponseIsSuccessful();
@@ -339,7 +339,7 @@ final class NotificationSettingsTest extends WebTestCase
             self::assertCount(1, $crawler->filter('[data-testid="push-turn-on"][data-action="native-push#enable"]:not([hidden])'));
             self::assertCount(1, $crawler->filter('[data-testid="push-open-settings"][data-action="native-push#openSettings"][hidden]'));
             // Fredrik's sentence: phone notifications off, the bell still has everything
-            self::assertStringContainsString("Phone notifications are off. You'll still see everything in the bell, with the count on it.", $state->filter('#push-notifications')->text());
+            self::assertStringContainsString("Notifications on this device are off. You'll still see everything in the bell, with the count on it.", $state->filter('#push-notifications')->text());
             // "Phone" joins the ways of the four topics it has once it is allowed (native_push_controller.js)
             self::assertCount(4, $state->filter('[data-testid="topic-ways"] [data-native-push-target="way"][hidden]'));
             self::assertCount(1, $crawler->filter('[data-testid="push-phones"]'));

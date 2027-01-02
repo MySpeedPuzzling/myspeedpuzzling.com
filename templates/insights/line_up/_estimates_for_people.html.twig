@@ -1,0 +1,40 @@
+{#
+    "Choose people…" of "Estimates for" (EstimatesForController `?people=1`, docs/features/pair-team-predictions/README.md D4):
+    one tick list - one person makes a pair, more make a team. The people are ViewerLineUps::peopleToChoose(), as on the
+    puzzle page; the codes are posted and checked again (ChangeEstimatesLineUpHandler). The group chosen last is ticked.
+    Inputs: people (list<LineUpMember>), current (null|LineUp), is_step, puzzle_id, return_path, in_frame
+#}
+{%- set filterable = people|length >= 8 -%}
+<div class="lu-people" data-controller="line-up-people"{% if is_step %} data-line-up-people-to-top-value="true"{% endif %}
+     data-line-up-people-min-value="1"
+     data-line-up-people-max-value="{{ constant('SpeedPuzzling\\Web\\Services\\Insights\\ViewerLineUps::MAX_NEW_LINE_UP_SIZE') - 1 }}"
+     data-line-up-people-submit-label-value="{{ 'insights.line_up.people.submit_team'|trans }}"
+     data-line-up-people-submit-pair-label-value="{{ 'insights.line_up.people.submit_pair'|trans }}"
+     data-line-up-people-pick-more-label-value="{{ 'insights.line_up.people.pick_one'|trans }}"
+     data-testid="estimates-for-people">
+    {{ include('insights/line_up/_step_back.html.twig', {is_step: is_step, href: path('estimates_for', {puzzle: puzzle_id, return: return_path, from: 'people'}), testid: 'estimates-for-back'}, with_context = false) }}
+    {%- if people is empty -%}
+        <p class="lu-people__none">{{ 'insights.line_up.people.none'|trans }}</p>
+    {%- else -%}
+        <p class="lu-people__hint">{{ 'insights.line_up.people.tick_hint'|trans }}</p>
+        {%- if filterable -%}
+            {{ include('filters/_search.html.twig', {
+                id: 'estimates-for-people-search',
+                value: '',
+                placeholder: 'insights.line_up.people.filter'|trans,
+                attributes: {'data-action': 'input->line-up-people#filter', 'data-testid': 'estimates-for-people-filter'},
+            }, with_context = false) }}
+        {%- endif -%}
+        <form method="post" action="{{ path('change_estimates_line_up', return_path is not null ? {return: return_path} : {}) }}" class="lu-people__form" data-turbo-frame="_top" data-testid="estimates-for-people-form">
+            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Estimates\\ChangeEstimatesLineUpController::CSRF_TOKEN_ID')) }}">
+            {%- if not in_frame and not is_web() %}<input type="hidden" name="in_sheet" value="1">{% endif -%}
+            {{ include('insights/line_up/_people_ticks.html.twig', {
+                people: people,
+                filterable: filterable,
+                name: 'with',
+                submit: 'insights.line_up.people.pick_one'|trans,
+                ticked: current is not null and current.teamId is null ? current.memberCodes : [],
+            }, with_context = false) }}
+        </form>
+    {%- endif -%}
+</div>

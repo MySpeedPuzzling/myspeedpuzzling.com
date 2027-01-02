@@ -312,7 +312,7 @@ final class SuspiciousTimeClassifierTest extends TestCase
         self::assertSame('duo', $pair->reasons[0]->param('puzzling_type'));
         self::assertSame(6667, $pair->reasons[0]->param('median'));
 
-        self::assertSame(SuspicionCheckOutcome::Clear, $this->classify(1000, 60000, type: PuzzlingType::Duo)->outcome);
+        self::assertSame(SuspicionCheckOutcome::NoData, $this->classify(1000, 60000, type: PuzzlingType::Duo)->outcome);
         self::assertSame(SuspicionCheckOutcome::Raised, $this->classify(1000, 60000, type: PuzzlingType::Team)->outcome);
         // The solo floor of the range is lower still (0.509 PPM = 32.7 h)
         self::assertSame(SuspicionCheckOutcome::NoData, $this->classify(1000, 70000)->outcome);
@@ -320,12 +320,98 @@ final class SuspiciousTimeClassifierTest extends TestCase
         self::assertSame(SuspicionCheckOutcome::NoData, $this->classify(500, 999999, type: PuzzlingType::Duo)->outcome);
     }
 
-    public function testPairAndTeamResultsAreNeverJudgedAsFast(): void
+    public function testAPairFarFasterThanItsPrediction(): void
     {
-        $assessment = $this->classify(1000, 60, type: PuzzlingType::Team, predicted: 3600, baseline: 3600, pace: 1.0);
+        // A pair expected to take 1:10:00 for 1000 pieces
+        $raised = $this->classifyPredictedPair(2100, predicted: 4200);
+        $this->assertRaised($raised, SuspicionDirection::Fast, SuspiciousTimeTier::Possible, ExpectedTimeSource::Prediction);
+        self::assertSame(['faster_than_predicted'], $raised->reasonCodes());
+        self::assertSame(4200, $raised->expectedSeconds);
 
-        self::assertSame(SuspicionCheckOutcome::Clear, $assessment->outcome);
-        self::assertNull($assessment->expectedSeconds, 'A pair/team result has no personal expectation');
+        self::assertSame(SuspicionCheckOutcome::Clear, $this->classifyPredictedPair(2101, predicted: 4200)->outcome, 'Not twice as fast');
+        $this->assertRaised($this->classifyPredictedPair(2000, predicted: 20000), SuspicionDirection::Fast, SuspiciousTimeTier::Strong, ExpectedTimeSource::Prediction);
+
+        // An hour left out: 40:00 + 1 h is the 1:40:00
+        $hours = $this->classifyPredictedPair(2400, predicted: 6000);
+        self::assertTrue($hours->hasReason(SuspiciousTimeReasonCode::HoursLeftOut));
+        self::assertSame(6000, $hours->suggestedSeconds);
+
+        // Predicted to need 10 hours, took 2: still slower than most pairs of the range (9 PPM = 1:51:07) - the
+        // prediction is what is off
+        self::assertSame(SuspicionCheckOutcome::Clear, $this->classifyPredictedPair(7200, predicted: 36000)->outcome);
+        // A team at the same time is slower than most teams from 1:23:20 on
+        self::assertSame(SuspicionCheckOutcome::Clear, $this->classifyPredictedPair(5001, predicted: 36000, type: PuzzlingType::Team)->outcome);
+        self::assertSame(SuspicionCheckOutcome::Raised, $this->classifyPredictedPair(5000, predicted: 36000, type: PuzzlingType::Team)->outcome);
+    }
+
+    public function testAPairWithoutAPredictionIsJudgedByTheCommunitysFastestPairs(): void
+    {
+        // Pairs at 1000 pieces: 99.9 % are slower than 30 PPM = 33:20
+        $beyond = $this->classifyPredictedPair(1999, predicted: null);
+        $this->assertRaised($beyond, SuspicionDirection::Fast, SuspiciousTimeTier::Strong, null);
+        self::assertSame(['beyond_known_pace'], $beyond->reasonCodes());
+
+        self::assertSame(SuspicionCheckOutcome::NoData, $this->classifyPredictedPair(2000, predicted: null)->outcome, 'Nothing to compare it with - never clear');
+        self::assertSame(SuspicionCheckOutcome::Raised, $this->classifyPredictedPair(1499, predicted: null, type: PuzzlingType::Team)->outcome, 'Teams: 40 PPM = 25:00');
+        self::assertSame(SuspicionCheckOutcome::NoData, $this->classifyPredictedPair(1999, predicted: null, type: PuzzlingType::Team)->outcome);
+        // No pair reference for the 500-750 range
+        self::assertSame(SuspicionCheckOutcome::NoData, $this->classifyPredictedPair(60, predicted: null, pieces: 500)->outcome);
+
+        // As expected for these people, whatever the community does
+        self::assertSame(SuspicionCheckOutcome::Clear, $this->classifyPredictedPair(1900, predicted: 2500)->outcome);
+    }
+
+    public function testAPairNobodyPredictedYetIsNeverFastNorClear(): void
+    {
+        $assessment = $this->classify(1000, 60, type: PuzzlingType::Duo);
+
+        self::assertSame(SuspicionCheckOutcome::NoData, $assessment->outcome, 'The scan looks again once the daily run has predicted it');
+        self::assertNull($assessment->expectedSeconds);
+    }
+
+    public function testOtherPairsAsFastOnThePuzzleKeepTheScanQuiet(): void
+    {
+        self::assertSame(SuspicionCheckOutcome::Clear, $this->classifyPredictedPair(2400, predicted: 6000, othersAsFast: true)->outcome);
+        self::assertSame(SuspicionCheckOutcome::NoData, $this->classifyPredictedPair(1999, predicted: null, othersAsFast: true)->outcome);
+        // ... about a fast time only
+        self::assertSame(SuspicionCheckOutcome::Raised, $this->classifyPredictedPair(90000, predicted: 6000, othersAsFast: true)->outcome);
+    }
+
+    public function testAPredictionFromAFarTooSlowResultOfTheSamePeopleCountsAsNone(): void
+    {
+        self::assertSame(SuspicionCheckOutcome::NoData, $this->classifyPredictedPair(2400, predicted: 90000, fromSlowResult: true)->outcome);
+        $beyond = $this->classifyPredictedPair(1999, predicted: 90000, fromSlowResult: true);
+        self::assertSame(['beyond_known_pace'], $beyond->reasonCodes());
+    }
+
+    public function testAPairsExplanations(): void
+    {
+        // The evidence of a solo time that somebody else helped with says nothing about a pair; another edition does:
+        // at the 300-piece edition the pair would be expected to take about 23 minutes
+        $evidence = new SuspicionEvidence(
+            comment: 'Team of 4',
+            sameDayGroupResults: [['time_id' => 'other', 'seconds' => 1500, 'puzzling_type' => 'duo']],
+            groupResults: array_fill(0, 5, ['pieces' => 1000, 'seconds' => 1500]),
+            otherEditions: [['puzzle_id' => 'small', 'name' => 'Lighthouse', 'pieces' => 300, 'similarity' => 0.9]],
+            otherResultsOnPuzzle: 20,
+            fastestOtherSeconds: 4000,
+        );
+        $references = new PaceReferences([
+            ...self::references()->all(),
+            new PaceReference(SuspicionPiecesRange::From200, PuzzlingType::Duo, 12.0, 30.0, 4000),
+        ]);
+
+        $assessment = $this->classifier->classify(new SuspicionInput(1000, 1500, PuzzlingType::Duo, 6000, null, null, null, $references, $evidence, groupPredictionMade: true));
+
+        self::assertSame(['faster_than_predicted', 'hours_left_out', 'other_edition'], $assessment->reasonCodes());
+        self::assertSame('small', $assessment->reason(SuspiciousTimeReasonCode::OtherEdition)?->param('puzzle_id'));
+    }
+
+    public function testSoloAndGroupResultsHaveADetectorVersionEach(): void
+    {
+        self::assertSame(SuspiciousTimeClassifier::VERSION, SuspiciousTimeClassifier::versionFor(PuzzlingType::Solo));
+        self::assertSame(SuspiciousTimeClassifier::GROUP_VERSION, SuspiciousTimeClassifier::versionFor(PuzzlingType::Duo));
+        self::assertSame(SuspiciousTimeClassifier::GROUP_VERSION, SuspiciousTimeClassifier::versionFor(PuzzlingType::Team));
     }
 
     public function testMinutesInTheHoursBoxOfAPairAgainstTheCommunity(): void
@@ -615,7 +701,7 @@ final class SuspiciousTimeClassifierTest extends TestCase
     {
         // A pair at 1000 pieces: most pairs take 1:51:07 - 25 h is 13.5× that, below the floor (10×) but within 15×
         self::assertSame(SuspicionCheckOutcome::Raised, $this->classify(1000, 90000, type: PuzzlingType::Duo)->outcome);
-        self::assertSame(SuspicionCheckOutcome::Clear, $this->classify(1000, 90000, type: PuzzlingType::Duo, slowThreshold: 15.0)->outcome);
+        self::assertSame(SuspicionCheckOutcome::NoData, $this->classify(1000, 90000, type: PuzzlingType::Duo, slowThreshold: 15.0)->outcome);
 
         $beyond = $this->classify(1000, 110000, type: PuzzlingType::Duo, slowThreshold: 15.0);
         $this->assertRaised($beyond, SuspicionDirection::Slow, SuspiciousTimeTier::Strong, null);
@@ -658,6 +744,32 @@ final class SuspiciousTimeClassifierTest extends TestCase
         self::assertFalse(SuspiciousTimeClassifier::needsPace(3600, null, 1801, 900), 'Not raised against the prediction anyway');
         self::assertFalse(SuspiciousTimeClassifier::needsPace(3600, null, 100, null), 'Not a personal prediction');
         self::assertFalse(SuspiciousTimeClassifier::needsPace(3600, 3000, 100, 900), 'The baseline comes first');
+    }
+
+    /**
+     * A pair/team result the daily run has seen; $predicted null = it could not predict it.
+     */
+    private function classifyPredictedPair(
+        int $seconds,
+        null|int $predicted,
+        PuzzlingType $type = PuzzlingType::Duo,
+        int $pieces = 1000,
+        bool $othersAsFast = false,
+        bool $fromSlowResult = false,
+    ): SuspicionAssessment {
+        return $this->classifier->classify(new SuspicionInput(
+            piecesCount: $pieces,
+            seconds: $seconds,
+            puzzlingType: $type,
+            predictedSeconds: $predicted,
+            baselineSeconds: null,
+            difficultyScore: null,
+            paceFactor: null,
+            references: self::references(),
+            previousAttemptRaisedSlow: $fromSlowResult,
+            groupPredictionMade: true,
+            otherLineUpsAsFast: $othersAsFast,
+        ));
     }
 
     private function classify(

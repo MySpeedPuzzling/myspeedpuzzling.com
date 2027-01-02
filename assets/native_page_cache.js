@@ -141,6 +141,9 @@ export function prepareSnapshot(body, refreshes = false) {
     // "This did not load. Try again" under a list (frame_more.js): its button would do nothing in the copy
     body.querySelectorAll('.show-more-late').forEach((words) => words.remove());
     body.querySelectorAll(SAID_ONCE).forEach((element) => element.remove());
+    // Rows a "Show more" put in (puzzle_load_more_controller.js) are ordinary rows of the copy: the library never saw a script
+    // add them, so the refresh compares them with the server's. With the mark it took them all out and built them again
+    body.querySelectorAll('[data-msp-appended]').forEach((row) => row.removeAttribute('data-msp-appended'));
     takeWidgetsBack(body);
 
     body.setAttribute(RESTORED, '');

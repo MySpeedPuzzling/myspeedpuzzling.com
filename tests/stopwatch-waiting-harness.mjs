@@ -91,11 +91,13 @@ let pages = 0;
 // The server's clock is 5 s ahead of the phone's; an answer takes 200 ms there and 200 ms back
 const AHEAD = 5000;
 let asked = [];
+let onTheWay = 0;
 let answer = {};
 const reply = (status, data) => ({ status, ok: status === 200, json: async () => data });
 window.fetch = (url) => {
     const sentAt = Date.now();
     asked.push([url, sentAt - began]);
+    onTheWay++;
 
     return new Promise((resolve, reject) => setTimeout(() => {
         const serverNowMs = Date.now() + AHEAD;
@@ -111,7 +113,15 @@ window.fetch = (url) => {
                 resolve(reply(200, { stopwatchId: 'one', startsAtMs: null, ownStopwatchId: null, mark: 'a', ...now, serverNowMs }));
             }
         }, 200);
-    }, 200));
+    }, 200)).finally(() => { onTheWay--; });
+};
+// Time passes until it is so
+const until = async (done, cap = 5000) => {
+    for (const end = Date.now() + cap; !done(); await clock.advance(10)) {
+        if (Date.now() > end) {
+            throw new Error(`never so: ${done}`);
+        }
+    }
 };
 let began = 0;
 const seconds = () => asked.map(([, at]) => Math.round(at / 100) / 10);
@@ -129,6 +139,7 @@ async function mount(joined, runsFor = null) {
     acquire(`https://hub.example.test/${++pages}`, {});
     connected();
     asked = [];
+    onTheWay = 0;
     began = Date.now();
     document.body.innerHTML = `
         <div data-controller="stopwatch-waiting" data-stopwatch-waiting-id-value="one" data-stopwatch-waiting-joined-value="${joined}" data-stopwatch-waiting-url-value="/en/stopwatch/__STOPWATCH_ID__" data-stopwatch-waiting-ask-url-value="/ask"${runsFor === null ? '' : ` data-stopwatch-waiting-runs-for-value="${runsFor}"`}>
@@ -201,6 +212,8 @@ const scenarios = {
     async rhythm() {
         await mount(true);
         await clock.advance(120000);
+        // It asks at moments of chance. Cut while an answer is on its way, it would count the three seconds from that answer
+        await until(() => onTheWay === 0);
         const live = seconds();
         refused();
         asked = [];

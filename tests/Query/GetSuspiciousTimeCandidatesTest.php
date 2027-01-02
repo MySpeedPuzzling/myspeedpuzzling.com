@@ -10,7 +10,6 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\GetSuspiciousTimeCandidates;
 use SpeedPuzzling\Web\Results\SuspicionCandidate;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
-use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -65,7 +64,7 @@ final class GetSuspiciousTimeCandidatesTest extends KernelTestCase
         $this->database->beginTransaction();
 
         try {
-            foreach ($candidates->batches(SuspiciousTimeClassifier::VERSION, new DateTimeImmutable('2000-01-01'), 1000, $puzzleId) as $batch) {
+            foreach ($candidates->batches(new DateTimeImmutable('2000-01-01'), 1000, $puzzleId) as $batch) {
                 foreach ($batch as $candidate) {
                     if ($candidate->timeId === $timeId) {
                         return $candidate;

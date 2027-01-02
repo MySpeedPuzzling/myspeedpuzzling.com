@@ -305,10 +305,9 @@ that would otherwise be forgotten. Newest section on top.
       window with a form's end in its foot (`form/_end.html.twig`).
 - [ ] "Choose your rounds" at 200 % letters: the card with "Save" takes about a quarter of the screen. While nothing is changed yet, the sentence
       alone without the pale button gives more room, but nothing may jump under the finger at the first tick
-- [ ] The wide table of results (from 992 px, `_result-row.scss`) needs a layout of its own for large letters, for example the phone's rows.
-      Until then an iPad lying down at 200 %: the number of comments touches the date, a player's comments' sign lies on the place ("#10")
-      and long names of people and puzzles are cut there from 115 %. On an iPad standing up at 200 % PPM touches the day by 5 px.
-      Worst in a player's results (seen in the iPad app, 1 January 2027): the day lies under the time and the pills' words stand out of them
+- [ ] An iPad standing up at 200 %: in a player's results PPM touches the day by 5 px
+- [ ] The rows of results with large letters, on an iPad standing up and lying down alike (`result-phone-rows`): PPM belongs right under the time, today an
+      empty line is between them; and the dot before the day has no space at 200 % in the apps ("Ravensburger•16. Sept.")
 - [ ] An iPad standing up at 200 %: in a player's results an applause of three digits ("120") touches the bubble beside it (`_result-social.scss`)
 - [ ] The iPad app standing up: a filter sheet in the middle of the screen ends above the glass bar with square corners, the strip under it is
       the dimmed page (`filter-sheet-from-the-bottom`, `.bottom-edge`). Round them or let the sheet go on behind the bar: a question of looks
@@ -503,6 +502,8 @@ On both phones with an app 1.4.0:
 - [ ] After 28 February: check-in gets `checkin` in `event_manage/more`, `event_manage/overview` and `events/_manage_items`, a team in
   `standing/_public_table` and `_stages_table` (the embeds print them) gets `team`, the participants in
   `official_results/_round_tool_links` and `seating/round_seating` get `participants`; the places leave `OwnIconMeaningsTest`
+- [ ] After 28 February: the page a competitor opens at an event says "device" as every other page does: `competitor_page.proposal.offline`,
+  `.sign_in_again`, `.reload` and `time_proposal.reason.clock_ahead`, 6 languages (translations.md)
 - [ ] After 28 February: no grey 0 on the letter of the phone's header on those pages either: `#messages-number` under `links-as-before`
   in `app.scss` goes
 - [ ] After 28 February: the pages of online events get the ring in the button too: `body.links-as-before` in `assets/sending.js`, `inMiddle` in
@@ -1311,10 +1312,14 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 
 ## Pair and team estimates - UI (`docs/features/pair-team-predictions/README.md` "As built: steps 4-5", PR #760, 2026-12-11)
 
-- [ ] "Choose people…" in the lists' "Estimates for" as well (a player asked; being built since 2027-01-01): the chosen people's ids on the viewer's own row (a migration), block and privacy checked on every read, still one statement for 50 rows. For a new pair most rows are rough only on a list of rare puzzles; where the puzzles have enough first solo tries they are not
-- [ ] "Estimates for", all pairs and teams (with "Choose people…" there, it has the same Back): while somebody searches, the small
-      line of a team with its own name says who is in it ("Petr, Anna • 3 together"); Back returns to the row that was tapped;
-      on Android the system's Back goes to the short list first, then closes the sheet
+- [ ] Somebody in no pair or team yet sees no "Estimates for" on the lists: after "Choose people…" on a puzzle's page, offer to
+      use the same people for the lists
+- [ ] Puzzle page, a team of three or more: the card's head cuts the names ("with Alexandra Wintersberger-La…"), the last ones are
+      not named at all; let it take two lines, as "Estimates for" on the lists does
+- [ ] "Choose people…", several people ticked: the sheet is scrolled by the lines their chips took; back to its top when somebody
+      starts to type in the search field
+- [ ] On a real Android phone: the system's Back from "Choose people…" and from "Show all your pairs and teams" leads to the list
+      first, a second Back closes the sheet; the same in the puzzle page's sheet
 - [ ] Walk the chooser and "Estimates for" in the real apps (iOS medium-detent sheet, Android modal sheet, the
       `replace` visit from a sheet row and the 303 to `/refresh_historical_location`) - only emulated user agents so far
 - [ ] Look at the card and the chooser with real estimates (a v2 fit + its forward state) - walked only with the
@@ -3542,8 +3547,13 @@ The rest:
       although they were told about the mark before. Rare (a marked time that was also an automatically removed copy);
       restore the case and notices from the removal snapshot, or record the restored notices as already told.
 - [ ] After a few weeks of decisions: read Numbers (precision per reason, what players did) and decide the thresholds of
-      `SuspiciousTimeClassifier::VERSION` 2 (`--dry-run` first); also whether pair/team fast times are worth
-      a version ("Not in v1").
+      `SuspiciousTimeClassifier::VERSION` 2 (`--dry-run` first).
+- [ ] Repeats of a far too fast attempt look normal: a personal prediction built on it is far too low (one big puzzle
+      entered several times at the time of a part of it - only the first one is raised). A prediction built on a far too
+      *slow* attempt is already left out (`predictionBuiltOnSlowAttempt()`), the mirror is missing. An earlier attempt with
+      a pending or marked fast case → judge by the baseline or pace (pairs/teams: by the `group_baseline` row). Two things
+      make it more than a line: attempts imported together are checked in the same run, before the first one has its
+      case, and it raises the repeats of real record attempts too - with a solo `VERSION` bump and a dry run.
 
 ## Round reveal delay (`docs/features/competitions-management/README.md` "Automatic reveal delay")
 
@@ -4462,6 +4472,11 @@ looked at. To try on a phone (390 px) and a desktop, with an import that has all
 - [ ] `source_row_id` is stored but not used yet: reading a newer version of a file must match rows by it first
   (README "Keys, exactly") - the versions stage.
 - [ ] A puzzle name in a second "Name" column loses to the first one and is not offered as "solved with".
+- [ ] A ready-made "one of a list" field takes only our own stored words (`new`, `wood` ...): "Brand new" of Puzzle
+  Tracker's `Puzzle type`, or "Wooden" of a `Material` column, is counted as left out and the player gets an empty field
+  (`WriteImportRowCustomValuesHandler`). Read the words seen in real files; then `Material` can be taken from Puzzle Tracker too.
+- [ ] `unlisted_result` has no column for "without the box" (read from the row when it is paired): add one with the next
+  migration there, before "Forget the spreadsheet's content" can clear `data_import_row.parsed`.
 
 ## Data import - reading the file (stage 3b, `docs/features/data-import/reading.md`)
 
@@ -4892,7 +4907,7 @@ What goes is taken off the list in `BrowserBoxGuardTest`.
 
 ## `:has()` rules every page pays for (`HasRulesGuardTest`, 2026-12-29)
 
-- [ ] The 41 rules that look for "anything" inside `:has()` (`:has(> *)`, `:has(:checked)`; the list: `node assets/build/has-rules.js`) cost about 28 ms of a page with 150 puzzles on a Mac: name what is looked for when such a place is touched anyway.
+- [ ] The 32 rules (41 when they were measured) that look for "anything" inside `:has()` (`:has(> *)`, `:has(:checked)`; the list: `node assets/build/has-rules.js`) cost up to 28 ms of a page with 150 puzzles on a Mac: name what is looked for when such a place is touched anyway.
 
 ## Warnings of the assets' build (2026-12-29)
 

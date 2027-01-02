@@ -43,6 +43,8 @@ readonly final class ImportedResult
      * @param list<string> $groupPlayers the other people, **one person per entry**: a name, or `#code` of a
      *     registered player. Empty = solo. Unlike the add form's guest box, an entry is never split at commas -
      *     the import has already decided who the people of a row are ("Smith, John" is one guest)
+     * @param bool $withoutBox the file says it was solved without looking at the box picture (`unboxed`) - with a time or
+     *     without one, as in the add form
      * @param int $position where the row stands among the rows of its sheet (its row number) - only the order counts
      */
     public function __construct(
@@ -58,6 +60,7 @@ readonly final class ImportedResult
         public null|string $comment = null,
         public int $position = 0,
         public DatePrecision $precision = DatePrecision::Day,
+        public bool $withoutBox = false,
     ) {
         $day = DateTimeImmutable::createFromFormat('!Y-m-d', $solvedDay, new DateTimeZone('UTC'));
 

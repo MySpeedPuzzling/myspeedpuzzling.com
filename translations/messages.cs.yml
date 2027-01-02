@@ -639,16 +639,14 @@ puzzle_result:
     "stop_label": "Zastavit stopky „%title%“"
     "delete_label": "Smazat stopky „%title%“"
   "sync":
-    "offline": "Jsi offline. Tvoje klepnutí se ukládají v telefonu a odešlou se, jakmile budeš zase online."
-    "offline_device": "Jsi offline. Tvoje klepnutí se ukládají v tomto zařízení a odešlou se, jakmile budeš zase online."
+    "offline": "Jsi offline. Tvoje klepnutí se ukládají v tomto zařízení a odešlou se, jakmile budeš zase online."
     "offline_idle": "Jsi offline. Stopky běží dál – klepnutí se odešlou, až budeš zase online."
     "waiting": "Zatím neodesláno – další pokus za %seconds% s."
     "sending": "Odesílám na server…"
     "saved": "Uloženo"
     "try_now": "Zkusit hned"
     "dropped": "Server jednu změnu nepřijal. Načti stránku znovu a uvidíš, co na něm je."
-    "finish_waits": "Tvůj čas je bezpečně v telefonu. K jeho přidání je potřeba připojení – zkus to za chvilku."
-    "finish_waits_device": "Tvůj čas je bezpečně v tomto zařízení. K jeho přidání je potřeba připojení – zkus to za chvilku."
+    "finish_waits": "Tvůj čas je bezpečně v tomto zařízení. K jeho přidání je potřeba připojení – zkus to za chvilku."
     "not_sent": "Zatím neodesláno."
     "needs_connection": "Na tohle je potřeba připojení – zkus to, až budeš zase online."
   "switch":
@@ -1500,7 +1498,7 @@ competition_referees:
     "default_label": "Ukazovat nové fotky ostatním"
     "older_confirm": "Ukázat ostatním 1 starší fotku? U jejího výsledku ji můžeš zase skrýt.|Ukázat ostatním všechny %count% starší fotky? U každého výsledku je můžeš zase skrýt.|Ukázat ostatním všech %count% starších fotek? U každého výsledku je můžeš zase skrýt."
     "older_shown": "Fotky 1 výsledku teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní."
-  notify_followed_times_help: "Vypnuto = nepřijdou ani do telefonu. Vždy je najdeš na Domů pod „Sledovaní“."
+  notify_followed_times_help: "Vypnuto = nepřijdou ani do zařízení. Vždy je najdeš na Domů pod „Sledovaní“."
   notify_faster_feed_help: "Vypnuto = ani žádná karta na Domů."
   ask_me_questions: "Ptát se mě na puzzle, která jsem složil(a)"
   ask_me_questions_help: "Otázku k puzzle, které jsi složil(a), pošleme několika hráčům, kteří ho složili - nejvýš dvě týdně."
@@ -2825,7 +2823,7 @@ badges:
   "instructions": "Namiř kameru na EAN (čárový kód) na krabici a zkus své štěstí - pokud jsou puzzle v naší databázi, najdeme je ;-)."
   "not_found": "Bohužel puzzle s EAN %code% u nás nejsou. Budeme moc vděční, když k nám přidáš svůj čas s těmito puzzlemi."
   "puzzle_ean_barcode": "Naskenovat kód"
-  "hint": "Drž kód asi 20 cm od telefonu. Klepnutím na obraz zaostříš."
+  "hint": "Drž kód asi 20 cm od zařízení. Klepnutím na obraz zaostříš."
   "torch": "Světlo"
   "zoom_level": "Přiblížení %zoom%×"
   "zoom_in": "Přiblížit"
@@ -2833,7 +2831,7 @@ badges:
   "camera_why": "Kamera jen přečte čárový kód na krabici - žádný snímek se neukládá ani neodesílá."
   "camera_problem":
     "denied_title": "Kamera není povolená"
-    "denied_app": "Pro skenování čárových kódů povol aplikaci MySpeedPuzzling přístup ke kameře v nastavení telefonu."
+    "denied_app": "Pro skenování čárových kódů povol aplikaci MySpeedPuzzling přístup ke kameře v nastavení zařízení."
     "denied_web": "Pro skenování čárových kódů povol tomuto webu přístup ke kameře v nastavení prohlížeče a zkus to znovu."
     "failed_title": "Kamera se nespustila"
     "failed_text": "Možná ji používá jiná aplikace. Zavři ji a zkus to znovu."
@@ -3104,7 +3102,7 @@ recap_progress:
         "title": "Statistiky sérií"
         "text": "Tvoje aktuální a nejdelší série vedle kalendáře aktivity."
       "streak_widget":
-        "title": "Tvoje série na ploše telefonu"
+        "title": "Tvoje série na ploše"
         "text": "Widget aplikace s tvými statistikami ukazuje tvoji běžící sérii a aktivní dny i bez otevření aplikace."
       "achievements":
         "title": "Úspěchy"
@@ -9183,7 +9181,7 @@ auth:
     in_app:
         title: "Jsi v prohlížeči aplikace %app%"
         google: "Přihlášení přes Google tady nefunguje."
-        open_elsewhere: "Přihlašování nejlépe funguje ve vlastním prohlížeči telefonu."
+        open_elsewhere: "Přihlašování nejlépe funguje ve vlastním prohlížeči zařízení."
         ios_hint: "Klepni na ••• (vpravo nahoře) a pak na „Otevřít v externím prohlížeči“."
         open_android: "Otevřít v Chromu"
         copy: "Zkopírovat odkaz"
@@ -9276,7 +9274,7 @@ email_preferences:
     feature_request_emails_description: "E-mail, když je návrh na funkci dokončen nebo zamítnut."
     frequency_label: "Jak často nejvýše?"
     save_button: "Uložit nastavení"
-    more_hint: "Hledáš víc? Všechna nastavení notifikací - v aplikaci, v telefonu i e-mailem - najdeš na jedné stránce."
+    more_hint: "Hledáš víc? Všechna nastavení notifikací - v aplikaci, v zařízení i e-mailem - najdeš na jedné stránce."
     more_link: "Otevřít nastavení notifikací"
 
 account_activity:
@@ -12058,7 +12056,7 @@ participants_sheet_people:
     "all_countries": "Všechny země"
     "more_countries": "Další země…"
     "guessed": "Odhadnuto podle tvého prohlížeče"
-    "guessed_app": "Odhadnuto podle tvého telefonu"
+    "guessed_app": "Odhadnuto podle tvého zařízení"
   "sheet":
     "title": "Země"
     "search_placeholder": "Hledat země"
@@ -14861,7 +14859,7 @@ player_timezone:
     help: "Díky němu ti MySpeedPuzzling ukáže časy podle tvého místního času. Vidíš ho jen ty."
     placeholder: "Vyber své časové pásmo"
     detected: "Zjištěno z tvého prohlížeče - uloží se, až uložíš profil."
-    detected_app: "Zjištěno z tvého telefonu - uloží se, až uložíš profil."
+    detected_app: "Zjištěno z tvého zařízení - uloží se, až uložíš profil."
     region:
         europe: "Evropa"
         america: "Amerika"
@@ -15049,15 +15047,18 @@ insights:
             none: "Zatím není koho vybrat. Lidé se tu objeví, jakmile budou mít vlastní časy."
             pair_hint: "Váš společný čas s každým z nich. Klepnutím ho ukážeš."
             team_hint: "Zaškrtni všechny ze svého týmu."
+            tick_hint: "Zaškrtni, kdo s tebou skládá. Jeden člověk je pár, víc lidí je tým."
             filter: "Najít člověka"
             no_match: "Nikdo neodpovídá."
             you: "Ty"
             back: "Zpět"
             submit_team: "Ukázat pro váš tým (%count%)"
             pick_more: "Zaškrtni alespoň 2 lidi"
+            submit_pair: "Ukázat pro vaši dvojici"
+            pick_one: "Zaškrtni alespoň jednoho člověka"
         estimates_for:
             title: "Odhady pro"
-            hint: "Čí časy ukazují tvoje seznamy: jen tvoje, nebo pár či tým, se kterým skládáš."
+            hint: "Čí časy ukazují tvoje seznamy: jen tvoje, nebo tvoje společné s dalšími lidmi."
             sheet_title: "Ukazovat odhady pro"
             solo: "Jen já"
             solo_short: "Ty"
@@ -16251,7 +16252,7 @@ quiet_notice:
     yes: "Příště mi dej vědět"
     no: "Ne, díky"
     done: "Hotovo, dáme ti vědět."
-    done_phone_off: "Hotovo. V tomhle telefonu jsou ale upozornění vypnutá."
+    done_phone_off: "Hotovo. V tomto zařízení jsou ale upozornění vypnutá."
     settings: "Nastavení"
     turn_on: "Zapnout"
     failed: "To se nepovedlo. Načti prosím stránku znovu."
@@ -16927,6 +16928,7 @@ data_import:
         daily_limit: "Přidáváme nejvýše %limit% výsledků denně. Dnes: %today%. Zbývajících %later% se dá přidat zítra - nic se neztratí."
         with_guests: "s: %people%"
         first_try: "první pokus"
+        unboxed: "naslepo"
         button: "Přidat na můj profil (%number%)"
         button_keep: "Ponechat %number% jen pro mě"
         button_part: "Přidat teď %number% z %total% - zbytek zítra"
@@ -18017,7 +18019,7 @@ import_guide:
     first:
         file:
             title: "Soubor"
-            text: "Excelový soubor (.xlsx) nebo CSV z telefonu či počítače."
+            text: "Excelový soubor (.xlsx) nebo CSV z tvého zařízení."
         google:
             title: "Odkaz na Google Tabulky"
             text: "Nasdílej tabulku všem, kdo mají odkaz, a odkaz vlož - šikovné na telefonu."
@@ -21412,7 +21414,7 @@ native_app:
             import: "Import"
     # The apps' photo fields: no "drag and drop" on a phone
     forms:
-        drop_photo: "Pořiď fotku, nebo ji vyber z telefonu"
+        drop_photo: "Pořiď fotku, nebo ji vyber ze zařízení"
         choose_photo: "Vybrat fotku"
     # The apps' notifications page with nothing in it
     # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
@@ -21482,7 +21484,7 @@ native_app:
                 help: "Tvoje navržené změny, nahlášené duplicity a novinky pro moderátory"
             followed:
                 label: "Nové časy lidí, které sleduješ"
-                help: "Upozornění v telefonu na každý čas, který přidají - může jich být hodně"
+                help: "Upozornění v zařízení na každý čas, který přidají - může jich být hodně"
             reactions:
                 label: "Reakce"
                 help: "Potlesk u tvých výsledků"
@@ -21519,31 +21521,31 @@ native_app:
         settings:
             expired: "Formulář vypršel. Zkus to prosím znovu."
         card:
-            title: "Upozornění v tomto telefonu"
-            text: "Nové zprávy, odpovědi na tvoje žádosti a tvoje výsledky - přímo do telefonu. Co přesně, si vybereš."
+            title: "Upozornění v tomto zařízení"
+            text: "Nové zprávy, odpovědi na tvoje žádosti a tvoje výsledky - přímo do tvého zařízení. Co přesně, si vybereš."
             enable: "Zapnout upozornění"
             failed: "Upozornění se nepodařilo zapnout. Zkus to prosím znovu."
-            update_app: "Aktualizuj aplikaci MySpeedPuzzling, aby ti chodila upozornění i do tohoto telefonu."
+            update_app: "Aktualizuj aplikaci MySpeedPuzzling, aby ti chodila upozornění i do tohoto zařízení."
         phones:
-            title: "Telefony, kterým chodí upozornění"
-            empty: "Zatím ti upozornění nechodí do žádného telefonu."
-            ios: "iPhone"
+            title: "Zařízení, kterým chodí upozornění"
+            empty: "Zatím ti upozornění nechodí do žádného zařízení."
+            ios: "iPhone / iPad"
             android: "Android"
             app_version: "aplikace %version%"
-            this_phone: "Tento telefon"
+            this_phone: "Toto zařízení"
             last_registered: "Naposledy registrován %date%"
             remove: "Odebrat"
-            remove_question: "Odebrat tento telefon? Upozornění mu nebudou chodit, dokud na něm znovu neotevřeš aplikaci."
-            removed: "Telefon je odebraný a upozornění mu už chodit nebudou."
+            remove_question: "Odebrat toto zařízení? Upozornění mu nebudou chodit, dokud na něm znovu neotevřeš aplikaci."
+            removed: "Zařízení je odebrané a upozornění mu už chodit nebudou."
         ask:
             allow: "Povolit upozornění"
             not_now: "Teď ne"
             chat_sent:
                 title: "Chceš vědět, až ti odpoví?"
-                text: "Povol upozornění a telefon ti dá vědět, jakmile přijde nová zpráva."
+                text: "Povol upozornění a zařízení ti dá vědět, jakmile přijde nová zpráva."
             conversation_opened:
                 title: "Ať ti neuteče žádná zpráva"
-                text: "Povol upozornění a nové zprávy uvidíš přímo v telefonu."
+                text: "Povol upozornění a nové zprávy uvidíš přímo v zařízení."
             result_saved:
                 title: "Dáme ti vědět, až kamarád přidá složení"
                 text: "Povol upozornění a dozvíš se, když skládač, kterého sleduješ, přidá složení. Změnit to můžeš kdykoli v Nastavení notifikací."
@@ -25516,15 +25518,15 @@ notification_settings:
     topics: "Témata"
     switched_off: "Vypnuto"
     always_on: "Vždy zapnuto"
-    off_in_bell: "Výše máš vypnuto pro zvoneček, takže nepřijdou ani do telefonu."
+    off_in_bell: "Výše máš vypnuto pro zvoneček, takže nepřijdou ani do zařízení."
     footer: "Zprávy, žádosti a akce se ve zvonečku objeví vždy."
     way:
         bell: "Zvoneček"
-        phone: "Telefon"
+        phone: "Zařízení"
         email: "E-mail"
     way_on:
         bell: "Ve zvonečku"
-        phone: "V telefonu"
+        phone: "V zařízení"
         email: "E-mailem"
     phone_help:
         reactions: "Nejvýš jednou za 3 hodiny."
@@ -25565,15 +25567,15 @@ notification_settings:
             help: "Běžící stopky, tvůj nejlepší čas"
             help_with_competitions: "Běžící stopky, tvoje soutěže, tvůj nejlepší čas"
     lock_screen:
-        forbidden: "Telefon tohle aplikaci nedovoluje. Povolit to jde v nastavení telefonu."
+        forbidden: "Zařízení tohle aplikaci nedovoluje. Povolit to jde v nastavení zařízení."
     phone:
-        state_label: "Upozornění v telefonu"
+        state_label: "Upozornění v tomto zařízení"
         allowed: "Povoleno"
         turn_on: "Zapnout"
-        open_settings: "Otevřít nastavení telefonu"
-        granted_note: "U každého tématu vyber, o čem ti má tento telefon dát vědět."
+        open_settings: "Otevřít nastavení zařízení"
+        granted_note: "U každého tématu vyber, o čem ti má toto zařízení dát vědět."
         undetermined_note: "Nejsou zapnutá. Všechno uvidíš ve zvonečku i s počtem nových."
-        denied_note: "Upozornění v telefonu jsou vypnutá. Všechno uvidíš ve zvonečku i s počtem nových."
+        denied_note: "Upozornění v tomto zařízení jsou vypnutá. Všechno uvidíš ve zvonečku i s počtem nových."
         web_text: "Upozornění do telefonu posílá aplikace MySpeedPuzzling pro iPhone a Android - zapneš je v aplikaci."
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
@@ -26382,7 +26384,7 @@ settings:
         private_messages_off: "Soukromý profil, zprávy vypnuté"
         features_on: "Série, rating, XP, komentáře"
         features_off: "1 vypnutá|%count% vypnuté|%count% vypnutých"
-        notifications: "V aplikaci, v telefonu, e-mailem"
+        notifications: "V aplikaci, v zařízení, e-mailem"
         fields: "Vlastní poznámky k výsledkům a puzzlím"
         developers: "Tokeny a aplikace"
         help: "Nápověda a právní informace"
@@ -28732,7 +28734,7 @@ two_factor:
         lead: "Po přihlášení na novém zařízení zadáš ještě kód z aplikace v telefonu. Se samotným heslem se k tobě nikdo nedostane."
         lead_admin: "Tvůj účet má přístup do administrace, takže potřebuje druhé ověření: kód z aplikace v telefonu."
         scan: "Naskenuj v ověřovací aplikaci (Google Authenticator, 1Password, Hesla od Applu…):"
-        key: "Jsi na tomhle telefonu? Zkopíruj klíč do aplikace:"
+        key: "Je aplikace v tomto zařízení? Zkopíruj do ní klíč:"
         copy: "Zkopírovat klíč"
         copied: "Zkopírováno"
         password: "Současné heslo"

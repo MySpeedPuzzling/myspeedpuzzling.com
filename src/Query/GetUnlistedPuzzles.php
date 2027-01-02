@@ -282,7 +282,7 @@ SQL, ['ownerPlayerId' => $ownerPlayerId, 'matchedSince' => $matchedSince?->forma
      *     id: string, name: string, brandText: null|string, piecesCount: null|int, eans: list<string>, brandCodes: list<string>,
      *     pictureUrl: null|string, picturePath: null|string, pictureThumbnailPath: null|string, addedByHand: bool, hasImports: bool, createdAt: DateTimeImmutable, fileName: null|string, importId: null|string,
      *     pairedPuzzleId: null|string, pairedAt: null|DateTimeImmutable, suggestedPuzzleId: null|string, unlistedLeft: int,
-     *     results: list<array{id: string, seconds: null|int, solvedOn: null|string, datePrecision: null|string, type: string, people: list<string>, firstAttempt: null|bool, comment: null|string, unlisted: bool, solvingTimeId: null|string, keptReason: null|string, byHand: bool}>,
+     *     results: list<array{id: string, seconds: null|int, solvedOn: null|string, datePrecision: null|string, type: string, people: list<string>, firstAttempt: null|bool, withoutBox: bool, comment: null|string, unlisted: bool, solvingTimeId: null|string, keptReason: null|string, byHand: bool}>,
      *     marks: list<array{id: string, kind: string, comment: null|string, collectionLabel: null|string, unlisted: bool, keptReason: null|string}>,
      *     pairings: list<array{id: string, puzzleId: string, state: string, startedAt: DateTimeImmutable, finishedAt: null|DateTimeImmutable, undoneAt: null|DateTimeImmutable, resultsAdded: int, resultsAlreadyYours: int, resultsKept: int, itemsAdded: int, itemsAlreadyYours: int, resultsTakenBack: int, resultsKeptByUndo: int, waitsForTomorrow: bool}>
      * }
@@ -330,7 +330,7 @@ SQL, $parameters)->fetchAssociative();
             throw new UnlistedPuzzleNotFound();
         }
 
-        /** @var list<array{id: string, seconds_to_solve: null|int, solved_on: null|string, date_precision: null|string, puzzling_type: string, people: string, first_attempt: null|bool, comment: null|string, converted_at: null|string, converted_solving_time_id: null|string, kept_reason: null|string, by_hand: bool}> $results */
+        /** @var list<array{id: string, seconds_to_solve: null|int, solved_on: null|string, date_precision: null|string, puzzling_type: string, people: string, first_attempt: null|bool, without_box: bool, comment: null|string, converted_at: null|string, converted_solving_time_id: null|string, kept_reason: null|string, by_hand: bool}> $results */
         $results = $this->database->executeQuery(<<<SQL
 SELECT
     result.id,
@@ -340,12 +340,15 @@ SELECT
     result.puzzling_type,
     result.people,
     result.first_attempt,
+    COALESCE(import_row.parsed -> 'withoutBox' = 'true'::jsonb, FALSE) AS without_box,
     result.comment,
     result.converted_at,
     result.converted_solving_time_id,
     result.kept_reason,
     result.import_row_id IS NULL AS by_hand
 FROM unlisted_result result
+-- "Without the box picture" has no column of its own: the row of the file still says it
+LEFT JOIN data_import_row import_row ON import_row.id = result.import_row_id
 WHERE result.unlisted_puzzle_id = :unlistedPuzzleId
     AND result.player_id = :ownerPlayerId
 ORDER BY result.solved_on NULLS LAST, result.row_number, result.id
@@ -409,6 +412,7 @@ SQL, $parameters)->fetchAllAssociative();
                 'type' => $result['puzzling_type'],
                 'people' => self::strings($result['people']),
                 'firstAttempt' => $result['first_attempt'],
+                'withoutBox' => $result['without_box'],
                 'comment' => $result['comment'],
                 'unlisted' => $result['converted_at'] === null,
                 'solvingTimeId' => $result['converted_at'] === null ? null : $result['converted_solving_time_id'],

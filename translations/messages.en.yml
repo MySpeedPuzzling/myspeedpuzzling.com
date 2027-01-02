@@ -650,16 +650,14 @@ stopwatch:
         stop_label: "Stop “%title%”"
         delete_label: "Delete “%title%”"
     sync:
-        offline: "You're offline. Your taps are saved on this phone and sent as soon as you're back online."
-        offline_device: "You're offline. Your taps are saved on this device and sent as soon as you're back online."
+        offline: "You're offline. Your taps are saved on this device and sent as soon as you're back online."
         offline_idle: "You're offline. The stopwatch keeps counting - your taps are sent when you're back online."
         waiting: "Not sent yet - next try in %seconds% s."
         sending: "Sending to the server…"
         saved: "Saved"
         try_now: "Try now"
         dropped: "The server did not take one change. Reload the page to see what it has."
-        finish_waits: "Your time is safe on this phone. Adding it needs the connection - try again in a moment."
-        finish_waits_device: "Your time is safe on this device. Adding it needs the connection - try again in a moment."
+        finish_waits: "Your time is safe on this device. Adding it needs the connection - try again in a moment."
         not_sent: "Not sent yet."
         needs_connection: "This needs the connection - try again when you're back online."
     switch:
@@ -1221,7 +1219,7 @@ events_page:
         all_countries: "All countries"
         more_countries: "More countries…"
         guessed: "Guessed from your browser"
-        guessed_app: "Guessed from your phone"
+        guessed_app: "Guessed from your device"
     sheet:
         title: "Countries"
         search_placeholder: "Search countries"
@@ -1942,7 +1940,7 @@ edit_profile:
         default_label: "Show new photos to others"
         older_confirm: "Show 1 older photo to others? You can switch it off again on its result.|Show all %count% older photos to others? You can switch them off again on each result."
         older_shown: "The photos of 1 result are now shown to others.|The photos of %count% results are now shown to others."
-    notify_followed_times_help: "Off = not on your phone either. They're always on Home under Following."
+    notify_followed_times_help: "Off = not on your device either. They're always on Home under Following."
     notify_faster_feed_help: "Off = no card on Home either."
     ask_me_questions: "Ask me about puzzles I solved"
     ask_me_questions_help: "We send a question about a puzzle you solved to a few players who solved it - at most two a week."
@@ -3299,7 +3297,7 @@ scan:
     camera_why: "The camera only reads the barcode on the box - no picture is saved or sent."
     camera_problem:
         denied_title: "The camera is not allowed"
-        denied_app: "To scan barcodes, allow MySpeedPuzzling to use the camera in your phone's settings."
+        denied_app: "To scan barcodes, allow MySpeedPuzzling to use the camera in your device's settings."
         denied_web: "To scan barcodes, allow this site to use the camera in your browser's settings, then try again."
         failed_title: "The camera did not start"
         failed_text: "Another app may be using it. Close that app and try again."
@@ -9621,7 +9619,7 @@ auth:
     in_app:
         title: "You're in %app%'s browser"
         google: "Google sign-in doesn't work here."
-        open_elsewhere: "Signing in works best in your phone's own browser."
+        open_elsewhere: "Signing in works best in your device's own browser."
         ios_hint: "Tap ••• (top right), then “Open in external browser”."
         open_android: "Open in Chrome"
         copy: "Copy link"
@@ -9714,7 +9712,7 @@ email_preferences:
     feature_request_emails_description: "An e-mail when a feature request is completed or declined."
     frequency_label: "How often at most?"
     save_button: "Save my preferences"
-    more_hint: "Looking for more? Every notification setting - in the app, on your phone and by e-mail - is on one page."
+    more_hint: "Looking for more? Every notification setting - in the app, on your device and by e-mail - is on one page."
     more_link: "Open notification settings"
 
 account_activity:
@@ -15115,7 +15113,7 @@ player_timezone:
     help: "Lets MySpeedPuzzling show your times in your own time of day. Only you see it."
     placeholder: "Choose your time zone"
     detected: "Detected from your browser - it is saved once you save your profile."
-    detected_app: "Detected from your phone - it is saved once you save your profile."
+    detected_app: "Detected from your device - it is saved once you save your profile."
     region:
         europe: "Europe"
         america: "Americas"
@@ -15304,15 +15302,18 @@ insights:
             none: "Nobody to choose yet. People show up here once they have times of their own."
             pair_hint: "Your time together with each of them. Tap one to show it."
             team_hint: "Tick everyone in your team."
+            tick_hint: "Tick who puzzles with you. One person makes a pair, more make a team."
             filter: "Find a person"
             no_match: "Nobody matches."
             you: "You"
             back: "Back"
             submit_team: "Show for your team (%count%)"
             pick_more: "Tick at least 2 people"
+            submit_pair: "Show for you two"
+            pick_one: "Tick at least one person"
         estimates_for:
             title: "Estimates for"
-            hint: "Whose times your lists show: yours alone, or a pair or team you puzzle with."
+            hint: "Whose times your lists show: yours alone, or yours together with others."
             sheet_title: "Show estimates for"
             solo: "Just me"
             solo_short: "You"
@@ -16506,7 +16507,7 @@ quiet_notice:
     yes: "Tell me next time"
     no: "No, thanks"
     done: "Done, you will hear from us."
-    done_phone_off: "Done. On this phone notifications are still off."
+    done_phone_off: "Done. On this device notifications are still off."
     settings: "Settings"
     turn_on: "Turn them on"
     failed: "That did not work. Please load the page again."
@@ -17182,6 +17183,7 @@ data_import:
         daily_limit: "We add up to %limit% results a day. Today: %today%. The other %later% can be added tomorrow - nothing is lost."
         with_guests: "with %people%"
         first_try: "first try"
+        unboxed: "unboxed"
         button: "Add %number% to my profile"
         button_keep: "Keep %number% just for me"
         button_part: "Add %number% of %total% now - the rest tomorrow"
@@ -18272,7 +18274,7 @@ import_guide:
     first:
         file:
             title: "A file"
-            text: "An Excel file (.xlsx) or a CSV file from your phone or computer."
+            text: "An Excel file (.xlsx) or a CSV file from your device."
         google:
             title: "A Google Sheets link"
             text: "Share the sheet with anyone who has the link and paste the link - handy on a phone."
@@ -21677,7 +21679,7 @@ native_app:
             import: "Import"
     # The apps' photo fields: no "drag and drop" on a phone
     forms:
-        drop_photo: "Take a photo or pick one from your phone"
+        drop_photo: "Take a photo or pick one from your device"
         choose_photo: "Choose a photo"
     # The apps' notifications page with nothing in it
     # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
@@ -21747,7 +21749,7 @@ native_app:
                 help: "Your suggested changes, duplicate reports and moderator news"
             followed:
                 label: "New times from people you follow"
-                help: "A phone notification for every time they add - this can be a lot"
+                help: "A notification on your device for every time they add - this can be a lot"
             reactions:
                 label: "Reactions"
                 help: "Applause on your results"
@@ -21784,31 +21786,31 @@ native_app:
         settings:
             expired: "The form expired. Please try again."
         card:
-            title: "Get notified on this phone"
-            text: "New messages, answers to your requests and your results - right on your phone. You choose what."
+            title: "Get notified on this device"
+            text: "New messages, answers to your requests and your results - right on your device. You choose what."
             enable: "Turn on notifications"
             failed: "Notifications could not be turned on. Please try again."
-            update_app: "Update the MySpeedPuzzling app to get notifications on this phone."
+            update_app: "Update the MySpeedPuzzling app to get notifications on this device."
         phones:
-            title: "Phones receiving notifications"
-            empty: "No phone receives your notifications yet."
-            ios: "iPhone"
+            title: "Devices receiving notifications"
+            empty: "No device receives your notifications yet."
+            ios: "iPhone / iPad"
             android: "Android"
             app_version: "app %version%"
-            this_phone: "This phone"
+            this_phone: "This device"
             last_registered: "Last registered %date%"
             remove: "Remove"
-            remove_question: "Remove this phone? It gets no notifications until you open the app on it again."
-            removed: "The phone was removed and gets no more notifications."
+            remove_question: "Remove this device? It gets no notifications until you open the app on it again."
+            removed: "The device was removed and gets no more notifications."
         ask:
             allow: "Allow notifications"
             not_now: "Not now"
             chat_sent:
                 title: "Want to know when they reply?"
-                text: "Allow notifications and your phone tells you as soon as a new message arrives."
+                text: "Allow notifications and your device tells you as soon as a new message arrives."
             conversation_opened:
                 title: "Never miss a message"
-                text: "Allow notifications and new messages show up right on your phone."
+                text: "Allow notifications and new messages show up right on your device."
             result_saved:
                 title: "We'll tell you when a friend adds a solve"
                 text: "Allow notifications to hear when a puzzler you follow adds a solve. You can change it anytime in Notification settings."
@@ -25784,15 +25786,15 @@ notification_settings:
     topics: "Topics"
     switched_off: "Off"
     always_on: "Always on"
-    off_in_bell: "Switched off for the bell above, so your phone doesn't get these either."
+    off_in_bell: "Switched off for the bell above, so your device doesn't get these either."
     footer: "Messages, requests and events always reach the bell."
     way:
         bell: "Bell"
-        phone: "Phone"
+        phone: "Device"
         email: "E-mail"
     way_on:
         bell: "In the bell"
-        phone: "On your phone"
+        phone: "On your device"
         email: "By e-mail"
     phone_help:
         reactions: "At most once every 3 hours."
@@ -25833,15 +25835,15 @@ notification_settings:
             help: "Running stopwatch, your best time"
             help_with_competitions: "Running stopwatch, your competitions, your best time"
     lock_screen:
-        forbidden: "Your phone doesn't let the app show this. You can allow it in the phone's settings."
+        forbidden: "Your device doesn't let the app show this. You can allow it in the device's settings."
     phone:
-        state_label: "Phone notifications"
+        state_label: "Notifications on this device"
         allowed: "Allowed"
         turn_on: "Turn on"
-        open_settings: "Open phone settings"
-        granted_note: "Choose in each topic what this phone tells you about."
+        open_settings: "Open device settings"
+        granted_note: "Choose in each topic what this device tells you about."
         undetermined_note: "Not turned on. You'll still see everything in the bell, with the count on it."
-        denied_note: "Phone notifications are off. You'll still see everything in the bell, with the count on it."
+        denied_note: "Notifications on this device are off. You'll still see everything in the bell, with the count on it."
         web_text: "Phone notifications come from the MySpeedPuzzling app for iPhone and Android - turn them on in the app."
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
@@ -26653,7 +26655,7 @@ settings:
         private_messages_off: "Private profile, messages off"
         features_on: "Streak, rating, XP, comments"
         features_off: "1 switched off|%count% switched off"
-        notifications: "In the app, on your phone, by e-mail"
+        notifications: "In the app, on your device, by e-mail"
         fields: "Your own notes on results and puzzles"
         developers: "Tokens and applications"
         help: "Help and legal"
@@ -29004,7 +29006,7 @@ two_factor:
         lead: "After signing in on a new device, you also enter a code from an app on your phone. Nobody gets in with your password alone."
         lead_admin: "Your account can open the admin pages, so it needs a second factor: a code from an app on your phone."
         scan: "Scan this with an authenticator app (Google Authenticator, 1Password, Apple Passwords…):"
-        key: "On this phone? Copy the key into the app:"
+        key: "Is the app on this device? Copy the key into it:"
         copy: "Copy key"
         copied: "Copied"
         password: "Your current password"

@@ -34,7 +34,6 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\ReconstructionScopeProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RepeatResiduals;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
-use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -698,7 +697,7 @@ class ShownModelV7Test extends KernelTestCase
         /** @var GetSuspiciousTimeCandidates $candidates */
         $candidates = self::getContainer()->get(GetSuspiciousTimeCandidates::class);
 
-        foreach ($candidates->batches(SuspiciousTimeClassifier::VERSION, new DateTimeImmutable(TestClock::FROZEN_NOW), 1000, PuzzleFixture::PUZZLE_500_02) as $batch) {
+        foreach ($candidates->batches(new DateTimeImmutable(TestClock::FROZEN_NOW), 1000, PuzzleFixture::PUZZLE_500_02) as $batch) {
             foreach ($batch as $candidate) {
                 if ($candidate->timeId === $timeId) {
                     return $candidate->predictedSeconds;

@@ -57,7 +57,8 @@ const APPENDED = 'data-msp-appended';
  * page of nothing else goes straight on.
  * The address names its list. Is it another one for the server (signed out in another tab, a new release), it answers 409 and
  * the component draws its list itself. A copy the apps kept for Back has its rows, but its component starts anew: it is told the
- * size again, so the refresh in the background (native_page_refresh.js) brings all of them.
+ * size again, so the refresh in the background (native_page_refresh.js) brings all of them. Its rows have no `data-msp-appended` any
+ * more (native_page_cache.js): each is compared with the server's and stays the same element, none is taken out and built again.
  */
 export default class extends Controller {
     static targets = ['grid', 'footer', 'button', 'all', 'kept'];

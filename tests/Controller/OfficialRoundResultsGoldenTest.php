@@ -108,10 +108,10 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
      */
     private static function withoutTheViewersWords(string $html): string
     {
-        $words = ' data-gallery-texts-value="{&quot;close&quot;:&quot;Close&quot;,&quot;previous&quot;:&quot;Previous photo&quot;,&quot;next&quot;:&quot;Next photo&quot;}"';
+        $words = ' data-gallery-texts-value="{&quot;close&quot;:&quot;Close&quot;,&quot;previous&quot;:&quot;Previous photo&quot;,&quot;next&quot;:&quot;Next photo&quot;,&quot;zoom&quot;:&quot;Zoom&quot;,&quot;fullscreen&quot;:&quot;Full screen&quot;}"';
         self::assertSame(1, substr_count($html, 'data-gallery-texts-value'), 'The words of the viewer stand on the page once');
         self::assertSame(1, preg_match('~<body [^>]*>~', $html, $body));
-        self::assertStringContainsString($words, $body[0], 'Its three words, on <body>');
+        self::assertStringContainsString($words, $body[0], 'Its five words, on <body>');
 
         return str_replace($words, '', $html);
     }

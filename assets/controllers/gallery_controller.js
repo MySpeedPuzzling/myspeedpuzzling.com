@@ -109,7 +109,7 @@ export default class extends Controller {
                 zoomFromOrigin: false,
                 mobileSettings: ON_A_PHONE,
                 // A picture that does not come says what it always did here
-                strings: wordsOfButtons({ failed: 'Oops... Failed to load content...', ...this.textsValue }),
+                ...wordsOfButtons({ failed: 'Oops... Failed to load content...', ...this.textsValue }),
             });
             wordsAsTyped(gallery);
             readyToZoom(gallery);

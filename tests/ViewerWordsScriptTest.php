@@ -46,13 +46,16 @@ final class ViewerWordsScriptTest extends TestCase
         $process->setTimeout(60);
         $process->mustRun();
 
-        $viewer = ['drawn' => ['.lg-close'], 'word' => 'Zavřít', 'inTheViewer' => true, 'back' => true, 'left' => true];
+        // ✕ is the viewer's own word, the others are the page's; a result's photo has no full screen
+        $words = ['.lg-close' => 'Zavřít', '.lg-zoom-in' => 'Přiblížení', '.lg-fullscreen' => 'Celá obrazovka'];
+        $viewer = ['drawn' => ['.lg-close'], 'words' => $words, 'inTheViewer' => true, 'back' => true, 'left' => true];
 
-        self::assertSame(['gallery' => $viewer, 'photo-viewer' => $viewer], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+        self::assertSame(['gallery' => $viewer, 'photo-viewer' => [...$viewer, 'words' => [...$words, '.lg-fullscreen' => null]]], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
 
         // The page's language comes with the page
         $page = (string) file_get_contents(__DIR__ . '/../templates/base.html.twig');
         self::assertStringContainsString("data-gallery-texts-value=\"{{ {close: 'forms.close'|trans,", $page);
+        self::assertStringContainsString("zoom: 'settings.photo.zoom'|trans, fullscreen: 'competition_display.page.fullscreen'|trans}", $page);
     }
 
     /**

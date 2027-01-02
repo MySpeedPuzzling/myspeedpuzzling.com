@@ -132,10 +132,24 @@ final class MspTabBarController: HotwireTabBarController {
         updateContrast(attempts: 10)
     }
 
+    /// Tabs at the bottom in a wide window that has no room for all of them (TabsPlace.topFrom). UIKit moves them as when a window
+    /// gets narrow: the screens stay, only the bar changes. Called by RootController before each layout
+    func placeTabs(width: CGFloat, isWide: Bool) {
+        guard traitCollection.userInterfaceIdiom == .pad else { return }
+        let atBottom = TabsPlace.isHeldAtBottom(width: width, isWide: isWide)
+        guard atBottom != traitOverrides.contains(UITraitHorizontalSizeClass.self) else { return }
+        if atBottom {
+            traitOverrides.horizontalSizeClass = .compact
+        } else {
+            traitOverrides.remove(UITraitHorizontalSizeClass.self)
+        }
+    }
+
     /// The bar lays its buttons out after this controller's own layout: tried again until they are there (at most a second)
     private func updateContrast(attempts: Int) {
         DispatchQueue.main.asyncAfter(deadline: .now() + (attempts == 10 ? 0 : 0.1)) { [weak self] in
-            guard let self, !self.contrast.update(self.tabBar, selectedIndex: self.selectedIndex), attempts > 1 else { return }
+            // At the top of an iPad's window the tabs are words between our buttons: nothing to put behind them
+            guard let self, !TabsPlace.isAtTop(in: self), !self.contrast.update(self.tabBar, selectedIndex: self.selectedIndex), attempts > 1 else { return }
             self.updateContrast(attempts: attempts - 1)
         }
     }

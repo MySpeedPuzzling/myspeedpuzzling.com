@@ -28,9 +28,7 @@ final class ShareComponent: BridgeComponent {
 
         guard !items.isEmpty else { return }
 
-        let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        sheet.popoverPresentationController?.sourceView = viewController.view
-        sheet.popoverPresentationController?.sourceRect = CGRect(x: viewController.view.bounds.midX, y: viewController.view.bounds.midY, width: 0, height: 0)
+        let sheet = SharePopover.make(items, for: viewController, web: (viewController as? Visitable)?.visitableView.webView)
         viewController.present(sheet, animated: true)
     }
 

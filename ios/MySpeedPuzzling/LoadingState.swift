@@ -215,6 +215,11 @@ final class LoadingState {
         hideLogo(after: 0, animated: false)
     }
 
+    /// Hotwire's picture of the page was taken away: the screen waits like a blank one, with the logo when it takes long
+    func pictureTakenAway() {
+        screenshotHasPage = false
+    }
+
     /// The tab's one web view arrives on this screen: a fade another screen started never leaves it see-through here
     func webViewActivated(_ webView: WKWebView) {
         webView.layer.removeAllAnimations()

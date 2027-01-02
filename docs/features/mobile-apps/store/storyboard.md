@@ -89,7 +89,8 @@ assets" - recommendations, but pictures that ignore them are not shown in Play's
 
 | Store | Required | Notes |
 |---|---|---|
-| App Store, iPhone | **6.9" portrait 1320 × 2868** (1290 × 2796 and 1260 × 2736 are accepted too) - App Store Connect scales the largest set down for every smaller iPhone | PNG or JPEG, no transparency. Up to 10 per locale; we ship 10. iPhone only, no iPad set. The en-GB locale reuses the en-US images |
+| App Store, iPhone | **6.9" portrait 1320 × 2868** (1290 × 2796 and 1260 × 2736 are accepted too) - App Store Connect scales the largest set down for every smaller iPhone | PNG or JPEG, no transparency. Up to 10 per locale; we ship 10. The en-GB locale reuses the en-US images |
+| App Store, iPad (from 1.6.0) | **13" portrait 2064 × 2752** (2048 × 2732 is accepted too) - scaled down for every smaller iPad | At least one, up to 10. Five are prepared: the slides 4, 5, 6, 7 and 9, the ones with one device ([ipad.md](../ipad.md) "What the store needs") |
 | Google Play, phone | **1080 × 1920** PNG/JPEG, 9:16 (sides 320-3840 px, long side ≤ 2.3 × short side, ≤ 8 MB) | 2-8 per device type; we ship 8 (captions.json). At least 4 at ≥ 1080 px are needed to be eligible for promotion. fastlane uploads `images/phoneScreenshots/` in file-name order: keep the frame ids as file names |
 | Google Play, feature graphic | **1024 × 500** JPEG or 24-bit PNG, no transparency | See below |
 | Icons | App Store 1024 × 1024 PNG, no transparency, no rounded corners (Apple masks it); Google Play 512 × 512 32-bit PNG, full square (Google masks it) | See the icon brief below |

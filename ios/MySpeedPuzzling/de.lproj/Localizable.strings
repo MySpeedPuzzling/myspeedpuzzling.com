@@ -17,7 +17,7 @@
 "error.generic.title" = "Die Seite konnte nicht geladen werden";
 "error.generic.message" = "Versuche es gleich noch einmal.";
 "error.ended.title" = "Diese Seite bricht immer wieder ab";
-"error.ended.message" = "Dein iPhone hat sie zweimal hintereinander beendet, wahrscheinlich weil der Speicher knapp ist. Meist hilft es, andere Apps zu schließen.";
+"error.ended.message" = "Dein Gerät hat sie zweimal hintereinander beendet, wahrscheinlich weil der Speicher knapp ist. Meist hilft es, andere Apps zu schließen.";
 "error.retry" = "Erneut versuchen";
 "alert.ok" = "OK";
 "alert.cancel" = "Abbrechen";

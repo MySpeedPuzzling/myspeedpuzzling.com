@@ -98,6 +98,12 @@ enum CrashReporting {
 
     static var isRunning: Bool { SentrySDK.isEnabled }
 
+    /// How much room an iPad's window has, on every event: `wide` = the tabs stand at the top (ipad.md)
+    static func window(isWide: Bool) {
+        guard isRunning else { return }
+        SentrySDK.configureScope { $0.setTag(value: isWide ? "wide" : "narrow", key: "app.window") }
+    }
+
     // MARK: Scrubbing (DiagnosticsScrubber)
 
     static func scrub(_ crumb: Breadcrumb) -> Breadcrumb? {

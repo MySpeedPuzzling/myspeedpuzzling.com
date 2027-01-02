@@ -256,12 +256,40 @@ extension MspTabBarController {
     }
 }
 
+/// Where the system shows the five tabs. In a wide window of an iPad they float at the top, between the buttons of the
+/// navigation bar (iPadOS 18+), else they are the bar at the bottom. It changes while a window is resized
+/// (docs/features/mobile-apps/ipad.md)
+enum TabsPlace {
+    /// Pure: what UIKit goes by
+    static func isAtTop(idiom: UIUserInterfaceIdiom, width: UIUserInterfaceSizeClass) -> Bool {
+        guard #available(iOS 18.0, *) else { return false }
+        return idiom == .pad && width == .regular
+    }
+
+    @MainActor static func isAtTop(in controller: UITabBarController) -> Bool {
+        isAtTop(idiom: controller.traitCollection.userInterfaceIdiom, width: controller.traitCollection.horizontalSizeClass)
+    }
+
+    /// The tabs stand at the top only in a window at least this wide, else at the bottom, so Messages and Notifications stay in
+    /// sight with their dots (Jan, 2026-12-31): the system would put what does not fit behind "…" and ">". One width for every
+    /// language: from here on all fits in the longest one (a guest's bar in French), and never under 840, so every 11 inch iPad held upright has them at the
+    /// bottom. IPadTests fails when a word gets too long for it
+    static let topFrom: CGFloat = 912
+
+    /// Pure: a wide window (UIKit would put the tabs at the top) without room for everything
+    static func isHeldAtBottom(width: CGFloat, isWide: Bool) -> Bool {
+        isWide && width < topFrom
+    }
+}
+
 /// iOS 26+ (review R1-2): the page scrolls on under the floating Liquid Glass tab bar, as native lists do - the glass
 /// shows the content through it instead of a hard edge and an empty band around the capsule. MspWebViewController gives
 /// the web view the bar's strip as obscured inset (WebKit's layout viewport ends above the bar, so `position: fixed`
 /// elements stay above it) and as scroll inset (the last row scrolls up above the bar); MspWebView keeps the strip out
 /// of `env(safe-area-inset-bottom)`. The page sees the same viewport as when it ended above the bar (simulator iOS 26.1
 /// and 27.2, native-chrome.md "Night 2026-12-04"). iOS 17-18 keep the page ending at the opaque classic bar.
+///
+/// On an iPad the bar may stand at the top (TabsPlace): it covers nothing at the bottom then.
 enum GlassTabBar {
     static var extendedEdges: UIRectEdge {
         if #available(iOS 26.0, *) { return .bottom }
@@ -306,9 +334,42 @@ final class MspWebView: WKWebView {
 
     let answerClock = AnswerClock()
 
+    /// An iPad's only (TopStrip.swift), from the first window on
+    private(set) var topStrip: TopStrip?
+
+    /// The bar covers more or less of the page than before: the iPad was turned with a window open
+    @available(iOS 26.0, *)
+    func moveTopStrip() {
+        topStrip?.reach(down: obscuredContentInsets.top)
+    }
+
+    /// A sheet's page has no strip: it begins under its bar
+    func wearTopStrip(_ said: String) {
+        guard #available(iOS 26.0, *), topStrip != nil || TopStrip.colour(of: said) != nil else { return }
+        let strip = topStrip ?? TopStrip()
+        if topStrip == nil {
+            addSubview(strip)
+            topStrip = strip
+        }
+        strip.reach(down: obscuredContentInsets.top)
+        strip.wear(said)
+    }
+
+    /// Where the page was touched last, and when (seconds since the start of the device): the share sheet of an iPad comes from
+    /// there (SharePopover)
+    private(set) var lastTouch: (point: CGPoint, at: TimeInterval)?
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let view = super.hitTest(point, with: event)
+        // Not a pointer that only passes over the page
+        if view != nil, let event, event.type == .touches { lastTouch = (point, event.timestamp) }
+        return view
+    }
+
     @discardableResult
     override func load(_ request: URLRequest) -> WKNavigation? {
         hasEnded = false
+        wearTopStrip("")
         let navigation = super.load(LoadLimit.limited(request))
         // Only where somebody takes the failure (Hotwire's cold boot). Its session's delegate does not: a new window's address
         // loaded over the page in use is cancelled there, and giving up later would stop that page's own requests.
@@ -367,6 +428,7 @@ final class MspWebView: WKWebView {
     /// The web content process ended: reported, then who brings the page back - true: Hotwire (EndedPage.Recovery)
     private func processEnded() -> Bool {
         hasEnded = true
+        wearTopStrip("")
         awaitsPage = true
         let appState = UIApplication.shared.applicationState
         CrashReporting.webContentProcessTerminated(url: url, inFront: WebProcessWatch.isInFront(inWindow: window != nil, appState: appState))

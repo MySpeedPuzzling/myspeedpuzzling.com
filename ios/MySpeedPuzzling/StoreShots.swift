@@ -28,16 +28,57 @@ enum StoreShots {
         enterSandbox()
 
         Task { @MainActor in
-            await pause(5)
+            let leave = Double(value("MSP_SHOT_LEAVE", default: ""))
+            await pause(leave == nil ? 5 : 2)
             if let index = Int(value("MSP_SHOT_TAB", default: "")), HotwireTab.all.indices.contains(index) {
                 tabBarController.selectTab(named: HotwireTab.all[index].name)
             }
-            await pause(4)
+            if let leave {
+                await leaveAtOnce(tabBarController.activeNavigator.activeWebView, after: leave)
+            } else {
+                await pause(4)
+                await settled(tabBarController.activeNavigator.activeWebView)
+            }
             if let url = URL(string: value("MSP_SHOT_URL", default: "")) {
                 tabBarController.activeNavigator.route(url)
             }
+            if leave != nil { await noteWhereItEnded(tabBarController.activeNavigator.activeWebView) }
             await pause(3)
             await shoot(tabBarController.activeNavigator.activeWebView)
+        }
+    }
+
+    /// MSP_SHOT_LEAVE: as somebody who taps on before the page is there. The seconds count from the page's address on, so two
+    /// walks leave it at the same moment; `Documents/shot-left` says what it was doing then
+    private static func leaveAtOnce(_ web: WKWebView, after seconds: Double) async {
+        for _ in 0..<1000 where web.url.map({ $0.path.hasPrefix("/native/") }) ?? true { await pause(0.02) }
+        await pause(seconds)
+        note("\(seconds) s after \(web.url?.path ?? "-"): \(web.isLoading ? "loading" : "loaded"), \(Int(web.estimatedProgress * 100)) %")
+    }
+
+    /// The page on the screen once all is quiet again: it has to be the one asked for
+    private static func noteWhereItEnded(_ web: WKWebView) async {
+        await pause(4)
+        for _ in 0..<16 where web.isLoading { await pause(1) }
+        await pause(3)
+        note("   ended on \(web.url?.path ?? "-")\(web.isLoading ? ", still loading" : "")\n")
+    }
+
+    private static func note(_ words: String) {
+        let before = (try? String(contentsOf: file("shot-left"), encoding: .utf8)) ?? ""
+        try? (before + words).write(to: file("shot-left"), atomically: true, encoding: .utf8)
+    }
+
+    /// The tab's own page, complete, and nothing more fetched for two seconds
+    private static func settled(_ web: WKWebView) async {
+        let fetched = "document.readyState==='complete' && location.protocol.startsWith('http') && !location.pathname.startsWith('/native/') ? performance.getEntriesByType('resource').length : -1"
+        var before = -1
+        var quiet = 0
+        for _ in 0..<60 where quiet < 2 {
+            await pause(1)
+            let now = await evaluate(fetched, in: web) as? Int ?? -1
+            quiet = now >= 0 && now == before ? quiet + 1 : 0
+            before = now
         }
     }
 

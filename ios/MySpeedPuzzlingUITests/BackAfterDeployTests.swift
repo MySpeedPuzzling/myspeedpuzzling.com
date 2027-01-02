@@ -159,7 +159,7 @@ extension XCTestCase {
     /// With MSP_WALK_EMAIL / MSP_WALK_PASSWORD, for the walks that need an account (MeTabWalkTests too)
     func signInIfNeeded(_ app: XCUIApplication) {
         let environment = ProcessInfo.processInfo.environment
-        let signIn = app.navigationBars.buttons["Sign in"].firstMatch
+        let signIn = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Sign in', 'Anmelden'}")).firstMatch
         guard signIn.waitForExistence(timeout: 12) else { return }
         signIn.tap()
         let email = app.webViews.textFields.firstMatch

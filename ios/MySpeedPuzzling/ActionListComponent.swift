@@ -32,6 +32,17 @@ final class ActionListComponent: BridgeComponent {
     }
 }
 
+/// Only a name, and only an iPad says it: the page gives its lists to Apple's menu in a wide window too, not only in one as narrow
+/// as a phone (docs/design-system/action-lists.md "In the apps"). Without it a wide window keeps the page's own list beside the
+/// button: an Android tablet, and 1.5.0. Handles no message, the list comes through ActionListComponent.
+final class WideActionListCapability: BridgeComponent {
+    override class var name: String { "action-list-wide" }
+
+    static func isNeeded(on idiom: UIUserInterfaceIdiom) -> Bool { idiom == .pad }
+
+    override func onReceive(message: Message) {}
+}
+
 struct ActionList: Decodable {
     struct Place: Decodable {
         let x, y, width, height: Double
@@ -111,6 +122,16 @@ struct ActionList: Decodable {
 final class ActionListButton: UIButton {
     private var ended: ((Int?) -> Void)?
     private var line: Int?
+    private(set) var isMenuOpen = false
+    /// Apple opens one menu at a time
+    private(set) static weak var shown: ActionListButton?
+
+    /// An iPad was turned or its window resized: the page lays itself out anew and its ⋯ is somewhere else now, so the menu goes,
+    /// without a choice (RootController)
+    @MainActor static func windowChanged() {
+        guard let button = shown else { return }
+        if button.isMenuOpen { button.contextMenuInteraction?.dismissMenu() } else { button.end() }
+    }
 
     @MainActor static func open(_ list: ActionList, in web: WKWebView, ended: @escaping (Int?) -> Void) {
         let scale = web.scrollView.zoomScale
@@ -124,21 +145,29 @@ final class ActionListButton: UIButton {
         button.preferredMenuElementOrder = .fixed
         button.menu = list.menu { [weak button] in button?.line = $0 }
         web.scrollView.addSubview(button)
+        shown = button
         button.performPrimaryAction()
+    }
+
+    override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, willDisplayMenuFor configuration: UIContextMenuConfiguration, animator: (any UIContextMenuInteractionAnimating)?) {
+        super.contextMenuInteraction(interaction, willDisplayMenuFor: configuration, animator: animator)
+        isMenuOpen = true
     }
 
     override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, willEndFor configuration: UIContextMenuConfiguration, animator: (any UIContextMenuInteractionAnimating)?) {
         super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
-        let finish = { [self] in
-            removeFromSuperview()
-            ended?(line)
-            ended = nil
-        }
 
         if let animator {
-            animator.addCompletion(finish)
+            animator.addCompletion { [self] in end() }
         } else {
-            finish()
+            end()
         }
+    }
+
+    /// The page is answered once, whatever closed the menu
+    private func end() {
+        removeFromSuperview()
+        ended?(line)
+        ended = nil
     }
 }

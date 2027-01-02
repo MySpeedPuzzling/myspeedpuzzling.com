@@ -42,6 +42,9 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         load: { [weak self] in self?.loadLostPage() }
     )
 
+    /// How wide the window was when the web view left this screen, and Hotwire took a picture of its page
+    private var widthLeft: CGFloat?
+
     /// The page has something that is not saved (LeaveGuardComponent): the ✕ and pulling the sheet down ask it first
     private var asksBeforeClose: (() -> Void)?
     /// The sheet could be pulled down before its page held it
@@ -70,6 +73,11 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         super.viewDidLoad()
         paintGround()
         loading.install(in: visitableView)
+        // An iPad's window got narrow or wide: the tabs change their place, and with them the room the page has
+        registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (page: MspWebViewController, _) in
+            BarMiddlePlace.settle(on: page)
+            page.insetUnderGlassBars()
+        }
 
         guard isSheetRoot else { return }
 
@@ -86,6 +94,12 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         reattachment = RevealedPage.reattach(self, hold: holdAtAppear) ?? reattachment
         // The template, never the path itself: paths carry tokens
         LostPage.logger.debug("appears \(DiagnosticsScrubber.pathTemplate(of: self.initialVisitableURL), privacy: .public): \(self.reattachment?.rawValue ?? self.holdAtAppear?.rawValue ?? "-", privacy: .public), reason \(String(describing: self.appearReason), privacy: .public)")
+        // Before Hotwire shows its picture of the page: one of another width would flash in an iPad's resized window
+        if let widthLeft, let width = navigationController?.view.bounds.width, width != widthLeft {
+            visitableView.clearScreenshot()
+            loading.pictureTakenAway()
+        }
+        widthLeft = nil
         super.viewWillAppear(animated)
         pageLook.wear()
         pageLook.coverOldPicture()
@@ -196,6 +210,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
     }
 
     override func visitableWillDeactivateWebView() {
+        widthLeft = navigationController?.view.bounds.width
         loading.webViewWillLeave()
         super.visitableWillDeactivateWebView()
         lostPage.check()
@@ -249,6 +264,14 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
     private func insetUnderGlassBars() {
         insetUnderGlassTopBar()
         insetUnderGlassTabBar()
+        settleTopEdge()
+    }
+
+    private func settleTopEdge() {
+        // Before it is loaded it may be a sheet's screen that does not know it yet (insetUnderGlassTopBar)
+        guard #available(iOS 26.0, *), isViewLoaded, let webView = visitableView.webView else { return }
+        GlassTopBar.settleEdge(of: webView.scrollView, runsUnderBar: edgesForExtendedLayout.contains(.top),
+                               tabsAtTop: tabBarController.map { TabsPlace.isAtTop(in: $0) } ?? false)
     }
 
     /// iOS 26+ (GlassTopBar): a tab's page runs under the Liquid Glass top bar. Its strip (status bar + bar) is the web
@@ -272,6 +295,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         // shown, so its page loaded without the inset - it would sit under the bar once the inset arrives
         let atTop = GlassTopBar.isAtTop(offset: scrollView.contentOffset.y, adjustedTop: scrollView.adjustedContentInset.top)
         webView.obscuredContentInsets.top = overlap
+        (webView as? MspWebView)?.moveTopStrip()
         // MspWebView reports its safe area net of this inset: let WebKit read it again
         webView.safeAreaInsetsDidChange()
         let automatic = scrollView.adjustedContentInset.top - scrollView.contentInset.top
@@ -302,16 +326,18 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
         }
     }
 
-    /// How far the tab bar reaches over the tab's screens from the bottom (0 without a visible bar). Measured in the tab
+    /// How far the tab bar reaches over the tab's screens from the bottom (0 without a visible bar, and with the tabs at the top
+    /// of an iPad's window). Measured in the tab
     /// bar controller, whose full height a tab's screen spans - also for a tab loading in the background (TabPreload)
     private var tabBarOverlap: CGFloat {
-        guard let controller = tabBarController, !controller.tabBar.isHidden else { return 0 }
+        guard let controller = tabBarController, !controller.tabBar.isHidden, !TabsPlace.isAtTop(in: controller) else { return 0 }
         let bar = controller.tabBar.frame
         return GlassTabBar.overlap(barTop: bar.minY, barHeight: bar.height, viewHeight: controller.view.bounds.height)
     }
 
     override func visitableDidRender() {
         super.visitableDidRender()
+        BarMiddlePlace.settle(on: self)
         loading.pageRendered(in: visitableView.webView)
         PageName.rendered(visitableView.webView?.url, on: navigationItem)
         pageLook.rendered()

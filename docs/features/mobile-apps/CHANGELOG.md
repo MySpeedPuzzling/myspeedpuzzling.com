@@ -25,6 +25,12 @@ request moves its item from here to the version's lines below when it merges; a 
 
 Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go in: "Planned versions" above.
 
+- The app for the iPad: the whole screen, both ways up, a window of any size; the five tabs at the top where there is room for them,
+  else at the bottom. The strip behind the top bar dims with the page under a sheet, and the share window opens at the finger and stays
+  there. Beside tabs at the top the page is only a pale, blurred trace behind the bar, and the lists behind ⋯ are Apple's own menu at every width.
+  Once released it can never be taken back *(iOS)* - [ipad.md](ipad.md)
+- The app's own words say "this device" instead of "your iPhone" (a page that keeps stopping) *(iOS)* and, in Spanish, instead of "your phone"
+  (no answer from the network) *(both)* - [ipad.md](ipad.md)
 - On Android: the card as a quiet ongoing notification with a running clock, on Android 16 a Live Update with the clock in
   the status bar; back after a restart of the phone; "Start stopwatch" in the quick settings, and the icon's quick action "Start the
   stopwatch" really starts it *(Android)* - [lock-screen.md](lock-screen.md) "As built on Android"

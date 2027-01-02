@@ -29,8 +29,11 @@ draw() {
     local part="out/.part-$1"
     rm -rf "$part"
     "${py[@]}" slides.py --captures captures/ios --out "$part/ios" --locales "$@" ${ios[@]+"${ios[@]}"}
+    # The iPad's five, once its screenshots were taken (capture/all.py --ipad)
+    [ ! -d captures/ipad ] || "${py[@]}" slides.py --device ipad --captures captures/ipad --out "$part/ipad" --locales "$@" ${ios[@]+"${ios[@]}"}
     "${py[@]}" play.py --captures captures/android --out "$part/android" --locales "$@" ${android[@]+"${android[@]}"}
-    for platform in ios android; do
+    for platform in ios ipad android; do
+        [ -d "$part/$platform" ] || continue
         for code in "$@"; do
             mkdir -p "out/$platform"
             rm -rf "out/$platform/$code"

@@ -30,6 +30,7 @@ fi
 if [ "${1:-}" = "--capture" ]; then
     xcodebuild -version >/dev/null 2>&1 || { echo "Install Xcode from the App Store, with an iOS simulator." >&2; exit 1; }
     xcrun simctl list devicetypes | grep -q "iPhone 18 Pro Max" || echo "No \"iPhone 18 Pro Max\" here: create a 6.9\" simulator (1320 x 2868) and pass it with --device."
+    xcrun simctl list devicetypes | grep -q "iPad Pro 13-inch (M5)" || echo "No \"iPad Pro 13-inch (M5)\" here: create a 13\" iPad simulator (2064 x 2752) and pass it with --device (only for the iPad set)."
     adb="$(command -v adb || echo "${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}/platform-tools/adb")"
     [ -x "$adb" ] || echo "No Android SDK: docs/features/mobile-apps/development.md \"One-time setup\" (only for the Google Play set)."
 fi

@@ -1,6 +1,7 @@
 """The ten App Store slides: one wave background through the whole row, whole phones with the real app.
 
     .venv/bin/python slides.py --captures DIR --out DIR [--locales en cs ..] [--slides 1 2 ..]
+    .venv/bin/python slides.py --device ipad --captures DIR --out DIR      the 13" iPad's five (IPAD_SLIDES)
 
 DIR/<locale>/<name>.png are simulator screenshots at 1320 x 2868 (capture/capture.py takes them; never committed). Texts: slides.json.
 DIR/board.json (also from capture.py) holds the three rows of the leaderboard tile, [[name, time, "face.png"], ..]: real players who agreed, so
@@ -12,6 +13,7 @@ import argparse
 import json
 import math
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -21,12 +23,40 @@ from lib.render import JP_FONTS, RUBIK, font_css, render_html
 
 HERE = Path(__file__).resolve().parent
 W, H, COUNT = 1320, 2868, 10
+
+
+@dataclass(frozen=True)
+class Device:
+    """The screen a capture shows, and how a slide with one device is laid out"""
+    screen: tuple[int, int]
+    bezel: float  # of the device's width, like the corner
+    corner: float
+    island: tuple[int, int, int, int, int] | None  # left, top, width, height, corner
+    at: tuple[int, int, int]  # left, top, width on the slide
+    text: tuple[int, int]  # widest headline, widest small line
+    headline: int
+    small: tuple[int, int]  # largest and smallest size of the small line
+
+
+IPHONE = Device((1320, 2868), .021, .128, (474, 40, 372, 108, 60), (150, 930, 1020), (1190, 1220), 206, (54, 46))
+IPAD = Device((2064, 2752), .026, .05, None, (232, 860, 1600), (1880, 1900), 250, (72, 60))
+# The ones with one device and nothing cut out of a phone's screenshot. Apple asks for one, and takes ten
+IPAD_SLIDES = [4, 5, 6, 7, 9]
+DEVICE = IPHONE
 # The store shows the slides with a gap, and the background runs on behind it, so the waves meet again on the other side
 # like one picture behind ten windows. Measured on an iPhone 18 Pro (2026-12-14), in slide pixels: 101 in search results,
 # 55 on the product page. 80 sits between them: a wave is then off by 1-2 points at most in either place. The phones
 # over slides 1 and 2 skip it too.
 GAP = 80
 STEP = W + GAP
+
+
+def draw_for(device: Device) -> None:
+    global DEVICE, W, H, STEP
+    DEVICE, (W, H) = device, device.screen
+    STEP = W + GAP
+
+
 # The logo's own colours (public/img/speedpuzzling-logo.svg) and the brand coral.
 NAVY, CORAL, RED = "#2C3679", "#FE696A", "#F95053"
 # One gradient per layer over all ten slides: the background, then three waves in front of each other. Slide 1
@@ -43,7 +73,6 @@ FIRST_EDGE = "#10153D"  # a darker blue: the navy edge of the other slides would
 BARS = [(0, 8), (14, 4), (24, 12), (42, 4), (52, 4), (62, 12), (80, 8), (94, 4), (104, 4), (114, 12), (132, 4), (142, 8),
         (156, 12), (174, 4), (184, 4), (194, 12), (212, 8), (226, 4), (236, 12), (254, 4), (264, 8)]  # x, width
 STORE_LOCALE = {"en": "en-US", "cs": "cs", "de": "de-DE", "es": "es-ES", "fr": "fr-FR", "ja": "ja"}
-TEXT_W = 1190
 
 
 def first_edge(y: float) -> float:
@@ -81,12 +110,17 @@ def background(n: int) -> str:
 
 
 def phone(src: Path, x: float, y: float, w: float, z: int = 1) -> str:
-    b, r = w * .021, w * .128
-    s = (w - 2 * b) / 1320
-    island = f"left:{474 * s}px;top:{40 * s}px;width:{372 * s}px;height:{108 * s}px;border-radius:{60 * s}px"
-    return (f'<div class="ph" style="left:{x}px;top:{y}px;width:{w}px;height:{2868 * s + 2 * b}px;border-radius:{r}px;'
+    b, r = w * DEVICE.bezel, w * DEVICE.corner
+    width, height = DEVICE.screen
+    s = (w - 2 * b) / width
+    island = ""
+    if DEVICE.island is not None:
+        left, top, across, high, round_ = DEVICE.island
+        island = (f'<u style="left:{left * s}px;top:{top * s}px;width:{across * s}px;height:{high * s}px;'
+                  f'border-radius:{round_ * s}px"></u>')
+    return (f'<div class="ph" style="left:{x}px;top:{y}px;width:{w}px;height:{height * s + 2 * b}px;border-radius:{r}px;'
             f'padding:{b}px;z-index:{z}"><i style="border-radius:{r - b}px"><img src="{src.as_uri()}" '
-            f'style="width:{1320 * s}px"><u style="{island}"></u></i></div>')
+            f'style="width:{width * s}px">{island}</i></div>')
 
 
 def tilted(src: Path, n: int, cx: float, cy: float, w: float, angle: float, z: int) -> str:
@@ -103,7 +137,8 @@ class Locale:
         small = JP_FONTS / "MPLUSRounded1c-Medium.ttf" if self.ja else RUBIK / "Rubik-Medium.ttf"
         self.bold, self.small = ImageFont.truetype(str(bold), 200), ImageFont.truetype(str(small), 200)
 
-    def size(self, lines: list[str], top: int, width: int = TEXT_W) -> int:
+    def size(self, lines: list[str], top: int, width: int | None = None) -> int:
+        width = width or DEVICE.text[0]
         return min(top, *(int(width / (self.bold.getlength(t) / 200 * (1 if self.ja else .965))) for t in lines))
 
     def cap(self, name: str) -> Path:
@@ -112,8 +147,9 @@ class Locale:
             sys.exit(f"{p}: missing or not {W} x {H}")
         return p
 
-    def small_line(self, text: str, rows: int, width: int = 1220) -> str:
-        for size in range(54, 45, -1):
+    def small_line(self, text: str, rows: int, width: int | None = None) -> str:
+        width, (largest, smallest) = width or DEVICE.text[1], DEVICE.small
+        for size in range(largest, smallest - 1, -1):
             if self.small.getlength(text) / 200 * size / width <= rows * .95:
                 return f'<p style="font-size:{size}px">{text}</p>'
         sys.exit(f'{self.code}: "{text}" does not fit into {rows} line(s)')
@@ -123,10 +159,10 @@ class Locale:
         lines = t["h"].split("|")
         z = self.size(lines + (self.texts["2"]["h"].split("|") if n == 1 else self.texts["1"]["h"].split("|") if n == 2 else []), top)
         return (f'<div class="t"><h1 style="font-size:{z}px">{"<br>".join(lines)}</h1>'
-                f'{self.small_line(t["p"], rows, 1120 if n < 3 else 1220)}</div>')
+                f'{self.small_line(t["p"], rows, 1120 if n < 3 else None)}</div>')
 
     def slide(self, n: int) -> str:
-        one = lambda name: phone(self.cap(name), 150, 930, 1020)  # noqa: E731
+        one = lambda name: phone(self.cap(name), *DEVICE.at)  # noqa: E731
         if n < 3:
             return (self.say(n, 250, 1) + tilted(self.cap("year"), n - 1, W * .80, 2120, 1180, 13, 2)
                     + tilted(self.cap("board"), n - 1, STEP + W * .30, 2180, 1180, -13, 3))
@@ -139,7 +175,7 @@ class Locale:
                     + one("activity"))
         if n == 10:
             return self.say(10, 206) + phone(self.cap("cmp-d"), 490, 860, 790) + phone(self.cap("cmp-f"), 60, 1450, 960, 2)
-        return self.say(n, 206) + one({4: "lent", 5: "prediction", 6: "picker", 7: "10-community", 9: "progress"}[n])
+        return self.say(n, DEVICE.headline) + one({4: "lent", 5: "prediction", 6: "picker", 7: "10-community", 9: "progress"}[n])
 
     def crop(self, name: str, box: tuple[int, int, int, int]) -> str:
         p = self.dir / ".crops" / f"{name}.png"
@@ -178,7 +214,7 @@ class Locale:
 body{{width:{W}px;height:{H}px;overflow:hidden;position:relative;font-family:{family},sans-serif}}.bg{{position:absolute;inset:0}}
 .ph{{position:absolute;background:#0d0c14;box-shadow:0 0 0 3px #3b3a46,0 50px 90px rgba(40,10,50,.34),0 12px 26px rgba(40,10,50,.22)}}
 .ph i{{display:block;position:relative;overflow:hidden;width:100%;height:100%;background:#fff}}.ph img{{display:block}}.ph u{{position:absolute;background:#000}}
-.t{{position:absolute;left:50px;top:{110 if self.ja else 130}px;width:1220px;text-align:center;z-index:5;color:#fff}}
+.t{{position:absolute;left:50px;top:{110 if self.ja else 130}px;width:{W - 100}px;text-align:center;z-index:5;color:#fff}}
 h1{{font-weight:800;line-height:{1.14 if self.ja else 1.02};letter-spacing:{track};white-space:nowrap;text-shadow:{edge(13)},0 26px 44px {sh}}}
 h2{{font-weight:{800 if self.ja else 700};line-height:1.06;letter-spacing:-.024em;margin-top:30px;white-space:nowrap;text-shadow:{edge(7)},0 14px 26px {sh}}}
 p{{font-weight:500;line-height:1.25;margin-top:42px;text-wrap:balance;{'word-break:auto-phrase;' if self.ja else ''}text-shadow:0 2px 3px {sh},0 6px 18px {sh}}}
@@ -193,7 +229,7 @@ p{{font-weight:500;line-height:1.25;margin-top:42px;text-wrap:balance;{'word-bre
 
 def contrast(bg: Path, n: int, box: tuple[int, int, int, int] | None = None) -> float:
     """Lowest contrast of white text on the bare background behind the headline and the small line."""
-    q = np.asarray(Image.open(bg).convert("RGB").crop(box or (60, 110, 1260, 360 if n == 3 else 760))) / 255
+    q = np.asarray(Image.open(bg).convert("RGB").crop(box or (60, 110, W - 60, 360 if n == 3 else 760))) / 255
     lum = np.where(q <= .04045, q / 12.92, ((q + .055) / 1.055) ** 2.4) @ np.array([.2126, .7152, .0722])
     return float((1.05 / (lum + .05)).min())
 
@@ -210,9 +246,16 @@ def main() -> None:
     ap.add_argument("--captures", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--locales", nargs="*")
-    ap.add_argument("--slides", nargs="*", type=int, default=list(range(1, COUNT + 1)))
-    ap.add_argument("--install", type=Path, help="also write <store locale>/NN.jpg here (ios/fastlane/screenshots)")
+    ap.add_argument("--device", choices=("iphone", "ipad"), default="iphone")
+    ap.add_argument("--slides", nargs="*", type=int)
+    ap.add_argument("--install", type=Path, help="also write <store locale>/NN.jpg here (ios/fastlane/screenshots); the iPad's as ipad-NN.jpg")
     a = ap.parse_args()
+    ipad = a.device == "ipad"
+    if ipad:
+        draw_for(IPAD)
+        if set(a.slides or []) - set(IPAD_SLIDES):
+            sys.exit(f"The iPad has the slides {IPAD_SLIDES}")
+    a.slides = a.slides or (IPAD_SLIDES if ipad else list(range(1, COUNT + 1)))
     texts = {k: v for k, v in json.loads((HERE / "slides.json").read_text("utf-8")).items() if k != "_about"}
     work = a.out / ".work"
     page = '<!doctype html><meta charset="utf-8"><html lang="{}"><style>{}</style>{}'
@@ -230,7 +273,7 @@ def main() -> None:
                        for _ in range(4)):
                 sys.exit(f"{code} slide {n}: Chrome keeps leaving a blank strip")
             if a.install:
-                to = a.install / STORE_LOCALE[code] / f"{n:02d}.jpg"
+                to = a.install / STORE_LOCALE[code] / f"{'ipad-' if ipad else ''}{n:02d}.jpg"
                 to.parent.mkdir(parents=True, exist_ok=True)
                 Image.open(a.out / code / f"{n:02d}.png").convert("RGB").save(to, quality=93, subsampling=0, optimize=True)
         print(code, "done")

@@ -114,9 +114,9 @@
 	     picture follows the phone, and once the app runs Appearance.swift decides -->
 	<key>UIUserInterfaceStyle</key>
 	<string>$(MSP_INTERFACE_STYLE)</string>
-	<!-- All four: App Store validation (2026 SDK) refused a portrait-only list (84a54e098). The app is portrait only
-	     all the same (Jan 2026-12-04): AppDelegate's supportedInterfaceOrientationsFor answers .portrait (AppOrientation),
-	     which replaces this list once the app runs - native-chrome.md "Portrait only" -->
+	<!-- All four: the iPad shows them all, and App Store validation refused a shorter list (84a54e098). The iPhone is portrait
+	     only all the same (Jan 2026-12-04): AppDelegate's supportedInterfaceOrientationsFor answers .portrait there
+	     (AppOrientation), which replaces this list once the app runs - native-chrome.md "Portrait only", ipad.md -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

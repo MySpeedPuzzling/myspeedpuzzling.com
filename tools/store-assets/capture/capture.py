@@ -4,6 +4,7 @@
     capture.py ios open [--app sandbox]       open it by hand, to sign in once
     capture.py ios shoot [--locales en ..] [--names year ..]
     capture.py ios language --locales cs [--app sandbox]     the signed-in account's language, see LANGUAGE
+    capture.py ipad build | open | shoot | language      the same on a 13" iPad
     capture.py android build | open | shoot | language   the same on an emulator
 
 The screenshots go to captures/<platform>/ (gitignored: they show real players, and the repository is public).
@@ -45,15 +46,16 @@ def run(*cmd, **kw) -> str:
 class IOS:
     size = (1320, 2868)
     hook = "MSP_STORE_SHOTS"
+    simulator, model = "msp-store-shots", "iPhone 18 Pro Max"
 
     def __init__(self, device: str | None):
-        self.name = device or "msp-store-shots"
+        self.name = device or self.simulator
 
     @property
     def udid(self) -> str:
         found = re.findall(rf"^\s+(.+?) \(([0-9A-F-]{{36}})\)", run("xcrun", "simctl", "list", "devices", "available"), re.M)
         hits = [u for n, u in found if self.name in (n, u)]
-        return hits[0] if hits else run("xcrun", "simctl", "create", self.name, "iPhone 18 Pro Max").strip()
+        return hits[0] if hits else run("xcrun", "simctl", "create", self.name, self.model).strip()
 
     def boot(self) -> str:
         u = self.udid
@@ -152,6 +154,12 @@ class IOS:
         self.device = self.boot()
 
 
+class IPad(IOS):
+    """Upright and over the whole screen, as Apple's 13" size wants it. The same pages as on the iPhone"""
+    size = (2064, 2752)
+    simulator, model = "msp-store-shots-ipad", "iPad Pro 13-inch (M5)"
+
+
 class Android:
     size = (1080, 2400)
     ports = {"production": 9333, "sandbox": 9334}
@@ -236,16 +244,16 @@ class Android:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("platform", choices=("ios", "android"))
+    ap.add_argument("platform", choices=("ios", "ipad", "android"))
     ap.add_argument("action", choices=("build", "open", "shoot", "language"))
-    ap.add_argument("--device", help="simulator name or udid (created when missing: msp-store-shots); adb serial (emulator-5554)")
+    ap.add_argument("--device", help="simulator name or udid (created when missing: msp-store-shots, msp-store-shots-ipad); adb serial (emulator-5554)")
     ap.add_argument("--app", choices=tuple(APP), default="production")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--locales", nargs="*", choices=pages.LOCALES, default=pages.LOCALES)
     ap.add_argument("--names", nargs="*")
     ap.add_argument("--again", action="store_true", help="also take the ones that are there already")
     a = ap.parse_args()
-    device = (IOS if a.platform == "ios" else Android)(a.device)
+    device = {"ios": IOS, "ipad": IPad, "android": Android}[a.platform](a.device)
     if a.action == "build":
         return device.build()
     if a.action == "open":

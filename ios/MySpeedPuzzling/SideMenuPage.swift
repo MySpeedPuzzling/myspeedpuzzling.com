@@ -19,6 +19,7 @@ final class SideMenuPage: NSObject {
     private var alerts: UIController?
     private var renderedAt: Date?
     private var failed = false
+    private var windowControls: CGFloat = 0
 
     /// A line was tapped: its address with the rules of the path configuration
     var onProposal: (VisitProposal) -> Void = { _ in }
@@ -87,6 +88,7 @@ final class SideMenuPage: NSObject {
         let screen = SideMenuViewController(url: Environment.baseURL.appendingPathComponent(Self.path))
         screen.onRender = { [weak self] in self?.renderedAt = Date() }
         screen.visitableView.allowsPullToRefresh = false
+        screen.additionalSafeAreaInsets.top = windowControls
         self.session = session
         self.screen = screen
         self.alerts = alerts
@@ -108,6 +110,13 @@ final class SideMenuPage: NSObject {
     /// The page stays loaded and visible to itself: what can have changed since (the chosen look's word) it reads again now
     func tellOpened() {
         webView?.evaluateJavaScript("document.dispatchEvent(new Event('msp:menu-opened'))")
+    }
+
+    /// The page starts below the clock by itself, and by this below the window's three dots on an iPad
+    func keepClear(of height: CGFloat) {
+        windowControls = height
+        guard let screen, screen.additionalSafeAreaInsets.top != height else { return }
+        screen.additionalSafeAreaInsets.top = height
     }
 
     func scrollToTop() {

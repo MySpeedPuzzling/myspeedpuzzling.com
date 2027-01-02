@@ -4,7 +4,7 @@
  * its rule a phone can know: a tap of its own, made on the last one it has heard of. Both are tested with tests/stopwatch-same-clock.json.
  *
  * The clock is the one of the server's answer: {status, laps, totalMs (the finished laps), lastStartAtMs, tapId, tappedAtMs}.
- * A pure module, it reads no time and no storage. No page uses it yet
+ * A pure module, it reads no time and no storage
  */
 
 // As in SharedStopwatchClock: the moment of a Stop comes from two clocks, what the phone showed is exact

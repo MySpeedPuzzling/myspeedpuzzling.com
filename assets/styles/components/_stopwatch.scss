@@ -398,6 +398,23 @@
     }
 }
 
+// A button with a second, smaller line that says what it does to the clock
+.stopwatch-two-lines {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    &__more {
+        font-size: $font-size-sm;
+        font-weight: $font-weight-medium;
+        font-variant-numeric: tabular-nums; // it counts on
+    }
+}
+
 // Large letters: the words of the big buttons stay whole, with their sign beside them
 .stopwatch-actions .btn {
     @include any-large-letters {
@@ -564,7 +581,7 @@
 
 .stopwatch-shelf-row {
     // The narrowest phones: "Vorbereitet" and the title have no room beside "Öffnen"
-    &[data-stopwatch-shelf-prepared] {
+    &:is([data-stopwatch-shelf-prepared], [data-stopwatch-shelf-shared]) {
         @container (max-width: 19rem) {
             @include stopwatch-shelf-storeys;
         }

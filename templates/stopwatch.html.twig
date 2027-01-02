@@ -77,7 +77,6 @@
                 stopIsRight: 'stopwatch_people.same.stop_is_right'|trans({'%name%': '%name%'}),
                 stopIsRightNobody: 'stopwatch_people.same.stop_is_right_nobody'|trans,
                 offline: 'stopwatch_people.same.offline'|trans,
-                noLongerIn: 'stopwatch_people.same.no_longer_in'|trans,
             },
         }|json_encode }}"
         {%- endif %}
@@ -331,6 +330,10 @@
             <div class="swp-under-clock" id="stopwatch-people-row" data-stopwatch-target="people">
                 {{- include('stopwatch_people/_same_row.html.twig', {shared: shared, stopwatch: active_stopwatch, timezone: logged_user.profile.timezone}, with_context = false) -}}
             </div>
+            {% if logged_user.profile.isAdmin %}
+                {# For the try with two real phones, English like the admin pages (stopwatch_tap_lag.js) #}
+                <p class="swp-tap-lag" data-stopwatch-target="tapLag"></p>
+            {% endif %}
             {% if not shared.isMine %}
                 {# Not while it runs: it is in the way of nobody then, and a tap beside Stop would be a mistake #}
                 <form method="post" action="{{ path('stopwatch_leave', {stopwatchId: active_stopwatch.stopwatchId}) }}" data-turbo-action="replace" data-stopwatch-target="leave"{% if stopwatch_status == 'running' %} class="d-none"{% endif %} data-action="turbo:submit-start->stopwatch#leaves turbo:submit-end->stopwatch#stays">

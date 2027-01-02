@@ -57,6 +57,7 @@ final class SharedStopwatchScriptTest extends WebTestCase
         };
         $pages['owner'] = $draw(self::OWNER, '/en/stopwatch/' . $id);
         $pages['joined'] = $draw(self::EVA, '/en/stopwatch/' . $id);
+        $pages['admin'] = $draw(PlayerFixture::PLAYER_ADMIN, '/en/stopwatch/' . $this->stopwatchOnPhones(self::OWNER, [PlayerFixture::PLAYER_ADMIN]));
 
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new TapSharedStopwatch(Uuid::fromString($id), PlayerFixture::PLAYER_REGULAR_USER_ID, Uuid::uuid7(), null, StopwatchTapAction::Start, null, 60_000));
         $pages['list'] = $draw(self::EVA, '/en/stopwatch?new=1');

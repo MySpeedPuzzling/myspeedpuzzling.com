@@ -62,6 +62,7 @@ final class SharedStopwatchPagesTest extends WebTestCase
         self::assertSame(["With {$owner}, {$ben} and Aunt Zoe", "Prepared by {$owner}"], $this->row($evasPage));
         self::assertCount(1, $ownersPage->filter('.swp-with .swp-party-face--waits'), 'who has an account and does not follow it yet. A guest has no phone');
         self::assertCount(0, $ownersPage->filter(self::LEAVE));
+        self::assertCount(0, $ownersPage->filter('[data-stopwatch-target="tapLag"]'), 'only for admins');
         self::assertCount(1, $evasPage->filter(self::LEAVE));
         self::assertCount(1, $ownersPage->filter('.swp-prepared'));
         self::assertCount(0, $evasPage->filter('.swp-prepared, ' . self::TO_ZERO), 'deleting it and back to 0:00 are its owner\'s');

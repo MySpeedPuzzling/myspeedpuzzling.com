@@ -178,6 +178,30 @@ await scenario('a tap of somebody else', async () => {
     await time.advance(1000);
 });
 
+await scenario('how long the taps of others need, for an admin', async () => {
+    const shared = await open('admin');
+    const lag = () => target('tapLag').textContent;
+    const news = () => window.document.dispatchEvent(new window.CustomEvent('mercure:message', { detail: { type: 'stopwatch', stopwatchId: shared.clock.stopwatchId, goesOnAs: null, tappedAtMs: server.answer(me).tappedAtMs } }));
+    await time.advance(200);
+    other('owner', 'start');
+    await time.advance(300);
+    news();
+    assert.match(lag(), /^Last 20 taps of others: until the news typical 0\.3 s, worst 0\.3 s \(1\)$/);
+    await time.advance(200);
+    assert.match(lag(), /until the screen typical 0\.[45] s, worst 0\.[45] s \(1\)$/);
+
+    // A tap of one's own, and one from before the phone was looked at again
+    tap('pauseBtn');
+    await time.advance(200);
+    news();
+    window.document.dispatchEvent(new window.Event('visibilitychange'));
+    other('owner', 'continue', { agoMs: 100 });
+    await time.advance(500);
+    news();
+    await time.advance(5000);
+    assert.match(lag(), /\(1\); until the screen .* \(1\)$/);
+});
+
 await scenario('a Stop that came late', async () => {
     const shared = await open('owner');
     tap('startBtn');
@@ -185,9 +209,10 @@ await scenario('a Stop that came late', async () => {
     other(eva(shared), 'stop', { agoMs: 10 * MINUTE });
     await time.advance(4500);
     assert.deepEqual([shown(), digits()], [['late'], '00:02:00']);
-    assert.match(target('lateGoesTo').textContent, /^The clock goes to 00:12:0\d$/);
+    assert.match(target('lateGoesTo').textContent, /^The clock goes to 0:12:0\d$/);
     assert.equal(target('lateIsRight').textContent, `${pages.names.eva}’s stop is right`);
-    assert.equal(target('lateStoppedAt').textContent, '00:02:00, 10 minutes ago');
+    assert.equal(target('lateStoppedAt').textContent, '0:02:00, 10 minutes ago');
+    assert.equal(line(), `${pages.names.eva} stopped at 0:02:00`);
     const before = target('lateGoesTo').textContent;
     await time.advance(2000);
     assert.notEqual(target('lateGoesTo').textContent, before, 'it counts on');
@@ -227,7 +252,7 @@ await scenario('without a signal', async () => {
     window.dispatchEvent(new window.Event('online'));
     await time.advance(1000);
     assert.deepEqual([digits(), shown()], ['00:03:00', ['resumeBtn', 'finishLink']]);
-    assert.equal(sync(), `${pages.names.eva} stopped at 00:03:00. This phone showed 00:05:00.`);
+    assert.equal(sync(), `${pages.names.eva} stopped at 0:03:00. This phone showed 0:05:00.`);
     await time.advance(10_000);
     assert.equal(sync(), null);
 

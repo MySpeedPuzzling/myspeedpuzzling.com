@@ -8,6 +8,7 @@ import { dateLocale } from '../date_locale.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { beganAt, createPartyAsker, createServerClock } from '../stopwatch_party.js';
 import { createSharedClock, keptServerClock } from '../stopwatch_shared_clock.js';
+import { createTapLag } from '../stopwatch_tap_lag.js';
 import {
     browserRandomBytes,
     elapsedAt,
@@ -63,7 +64,7 @@ export default class extends Controller {
         'wakeLockToggle', 'wakeLockCheckbox',
         'otherStopwatches',
         'rankDisplay',
-        'nameInstead', 'people', 'peopleLink', 'peopleWhen', 'prepared',
+        'nameInstead', 'people', 'peopleLink', 'peopleWhen', 'prepared', 'tapLag',
         'timer', 'countdown', 'getReady', 'code', 'mistake',
         'late', 'lateGoesTo', 'lateIsRight', 'lateStoppedAt', 'leave',
     ];
@@ -436,13 +437,21 @@ export default class extends Controller {
             onGone: () => this._goOnFrom(this.stopwatchIdValue, this.stopwatchIdValue),
         });
         this._onSharedMessage = (event) => {
-            if (event.detail?.type === 'stopwatch' && event.detail.stopwatchId === this.stopwatchIdValue) this._asker.askNow();
+            if (event.detail?.type !== 'stopwatch' || event.detail.stopwatchId !== this.stopwatchIdValue) return;
+
+            this._noteTapLag('news', event.detail.tappedAtMs);
+            this._asker.askNow();
         };
         this._onSharedAsk = () => this._asker.askNow();
         this._onSharedRhythm = () => this._asker.rhythmChanged();
-        this._onSharedVisibility = () => (document.visibilityState === 'hidden' ? this._asker.rhythmChanged() : this._asker.askNow());
+        this._onSharedVisibility = () => {
+            this._watchingSince = Date.now();
+            document.visibilityState === 'hidden' ? this._asker.rhythmChanged() : this._asker.askNow();
+        };
         // Somebody added or taken out in the window over this page
         this._onSharedSent = (event) => event.detail?.success && this._asker.askNow();
+        this._watchingSince = Date.now();
+        this._tapLag = this.hasTapLagTarget ? createTapLag(sessionStorage) : null;
         this._listenToOthers('addEventListener');
         this._unfollow = [
             onSharedAnswer((answer) => {
@@ -536,6 +545,7 @@ export default class extends Controller {
 
         // A start of this phone that the card has not heard of yet is told as one. What others did is only what the page shows now
         if (this._shared.shown().tappedBy !== this.sharedValue.me) {
+            this._noteTapLag('screen', this._shared.shown().tappedAtMs);
             this._heldStart = false;
             this._untoldTap = false;
         }
@@ -565,6 +575,18 @@ export default class extends Controller {
         if (this._shared && this._asker && this.statusValue === 'running') this._applyState(this._shared.state());
     }
 
+    // For admins: how long a tap of somebody else needed to this phone (stopwatch_tap_lag.js)
+    _noteTapLag(until, tappedAtMs) {
+        const { tappedBy, tappedAtMs: shownAtMs } = this._shared.shown();
+
+        // The news of a tap comes to who tapped too
+        if (!this._tapLag || !tappedAtMs || (tappedBy === this.sharedValue.me && Math.abs(shownAtMs - tappedAtMs) < 50)) return;
+
+        const offset = this._shared.offsetMs();
+        this._tapLag.note(until, tappedAtMs, Date.now() + offset, this._watchingSince + offset);
+        this.tapLagTarget.textContent = this._tapLag.words();
+    }
+
     _nameOf(key) {
         return this.sharedValue.names[key] ?? null;
     }
@@ -575,6 +597,11 @@ export default class extends Controller {
         const { tappedBy } = this._shared.shown();
         const at = this._shared.tappedAt();
         const name = this._nameOf(tappedBy);
+
+        // What the clock showed: the question above goes by it, and by no time of day
+        if (this._shared.isAsking()) {
+            return (name === null ? texts.stoppedClockNobody : texts.stoppedClock).replace('%time%', () => this._clockInWords(this._totalPreviousMs)).replace('%name%', () => name);
+        }
 
         if (at === null || (tappedBy !== me && name === null)) return null;
 
@@ -602,18 +629,18 @@ export default class extends Controller {
 
         const { texts } = this.sharedValue;
         const name = this._nameOf(this._shared.shown().tappedBy);
-        const stoppedAt = this._formatClock(Math.floor(this._totalPreviousMs / 1000));
+        const stoppedAt = this._clockInWords(this._totalPreviousMs);
         const minutes = Math.round((Date.now() - this._shared.tappedAt()) / 60_000);
         const ago = new Intl.RelativeTimeFormat(document.documentElement.lang || 'en');
         this.lateIsRightTarget.textContent = name === null ? texts.stopIsRightNobody : texts.stopIsRight.replace('%name%', () => name);
         this.lateStoppedAtTarget.textContent = `${stoppedAt}, ${minutes < 60 ? ago.format(-minutes, 'minute') : ago.format(-Math.round(minutes / 60), 'hour')}`;
-        this.lateGoesToTarget.textContent = texts.goesTo.replace('%time%', () => this._formatClock(Math.floor(this._shared.totalIfKeptGoing(Date.now()) / 1000)));
+        this.lateGoesToTarget.textContent = texts.goesTo.replace('%time%', () => this._clockInWords(this._shared.totalIfKeptGoing(Date.now())));
         // The clock it would go to counts on, and after ten minutes nobody is asked any more
         this._lateTick ??= window.setInterval(() => (this._shared.isAsking() ? this._renderLate() : this._updateButtons()), 1000);
     }
 
     _sayNotCounted({ tappedBy, totalMs, shownMs }) {
-        const [time, shown] = [totalMs, shownMs].map((ms) => this._formatClock(Math.floor(ms / 1000)));
+        const [time, shown] = [totalMs, shownMs].map((ms) => this._clockInWords(ms));
 
         // Both stopped it in the same second
         if (time === shown) return;
@@ -1770,6 +1797,11 @@ export default class extends Controller {
 
     _pad(n) {
         return n < 10 ? '0' + n : String(n);
+    }
+
+    // In a sentence, without the first zero of the big digits: "1:20:14"
+    _clockInWords(ms) {
+        return this._formatClock(Math.floor(ms / 1000)).replace(/^0/, '');
     }
 
     _formatClock(totalSeconds) {

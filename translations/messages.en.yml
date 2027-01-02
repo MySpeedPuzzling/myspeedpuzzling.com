@@ -29749,7 +29749,6 @@ stopwatch_people:
         not_counted: "%name% stopped at %time%. This phone showed %shown%."
         not_counted_nobody: "Somebody stopped at %time%. This phone showed %shown%."
         offline: "You’re offline. Your taps are saved on this phone, the others see them later."
-        no_longer_in: "You are no longer in this stopwatch."
         # The window "Who is solving"
         prepared_it: "prepared it"
         in_it: "in it"

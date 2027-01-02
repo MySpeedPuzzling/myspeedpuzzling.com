@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use DateTimeInterface;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
+use SpeedPuzzling\Web\Query\GetStopwatch;
 use SpeedPuzzling\Web\Results\StopwatchToJoin;
+use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Environment;
@@ -19,6 +22,7 @@ readonly final class StopwatchJoinPage
 {
     public function __construct(
         private GetPuzzleOverview $getPuzzleOverview,
+        private GetStopwatch $getStopwatch,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private UrlGeneratorInterface $urlGenerator,
         private Environment $twig,
@@ -31,6 +35,8 @@ readonly final class StopwatchJoinPage
      */
     public function show(StopwatchToJoin $stopwatch, null|string $code = null): Response
     {
+        $now = $this->clock->now();
+        $clock = $stopwatch->kind->isOneResult() ? $this->getStopwatch->byId($stopwatch->stopwatchId) : null;
         $isPuzzleShown = $stopwatch->puzzleId !== null && $this->secretPuzzleAccess->isHiddenFromViewer($stopwatch->puzzleId) === false;
 
         return $this->answer('stopwatch_people/join.html.twig', [
@@ -39,8 +45,13 @@ readonly final class StopwatchJoinPage
             'join_url' => $code !== null
                 ? $this->urlGenerator->generate('stopwatch_join_by_code', ['token' => $code])
                 : $this->urlGenerator->generate('stopwatch_join_from_list', ['stopwatchId' => $stopwatch->stopwatchId]),
-            // Less than 0 while it is counted down to
-            'runs_for' => $stopwatch->startsAt === null ? null : (int) $this->clock->now()->format('Uv') - (int) $stopwatch->startsAt->format('Uv'),
+            'clock' => $clock,
+            // Less than 0 while it is counted down to. One clock also stands still, and has run before
+            'runs_for' => match (true) {
+                $clock === null => $stopwatch->startsAt === null ? null : self::millisecondsBetween($stopwatch->startsAt, $now),
+                $clock->status === StopwatchStatus::Running => $clock->totalMilliseconds + max(0, self::millisecondsBetween($clock->lastStart, $now)),
+                default => null,
+            },
         ]);
     }
 
@@ -71,5 +82,10 @@ readonly final class StopwatchJoinPage
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         return $response;
+    }
+
+    private static function millisecondsBetween(DateTimeInterface $from, DateTimeInterface $to): int
+    {
+        return (int) $to->format('Uv') - (int) $from->format('Uv');
     }
 }

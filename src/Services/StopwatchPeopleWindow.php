@@ -49,6 +49,8 @@ readonly final class StopwatchPeopleWindow
         private GetStopwatchPeople $getStopwatchPeople,
         private StopwatchPeopleSuggestions $suggestions,
         private StopwatchTogether $stopwatchTogether,
+        private StopwatchSameClock $stopwatchSameClock,
+        private SharedStopwatchViews $sharedStopwatchViews,
         private MessageBusInterface $messageBus,
         private CsrfTokenManagerInterface $csrf,
         private UrlGeneratorInterface $urlGenerator,
@@ -61,7 +63,7 @@ readonly final class StopwatchPeopleWindow
     /**
      * @param string $url of this window
      * @param string $backUrl the page it was opened on
-     * @param Closure(list<string>, StopwatchKind): list<object> $messages what adds the people chosen
+     * @param Closure(list<string>, StopwatchKind, bool): list<object> $messages what adds the people chosen, the last one: and tells them
      * @param null|StopwatchKind $kind what it is now, null: it has started and stays that
      * @param bool $isEach it has started, and everybody has their own clock
      */
@@ -78,7 +80,7 @@ readonly final class StopwatchPeopleWindow
 
             if ($refusal === null) {
                 try {
-                    foreach ($messages($chosen, $kind ?? StopwatchKind::Own) as $message) {
+                    foreach ($messages($chosen, $kind ?? StopwatchKind::Own, $request->request->has('invite')) as $message) {
                         $this->messageBus->dispatch($message);
                     }
 
@@ -103,20 +105,39 @@ readonly final class StopwatchPeopleWindow
             'own_code' => '#' . strtoupper($player->code),
             'kind' => $kind?->value,
             'is_each' => $isEach,
+            'can_invite' => $isEach === false && $this->stopwatchSameClock->isOnForPlayer($player),
         ], $refusal !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
     }
 
+    /**
+     * With one clock on several phones everybody in it may look, as far as they may see the others. Only its owner changes the list
+     *
+     * @throws StopwatchNotFound
+     */
     public function people(Request $request, PlayerProfile $player, string $stopwatchId): Response
     {
-        $people = $this->getStopwatchPeople->ofStopwatch($stopwatchId);
+        $stopwatch = $this->getStopwatch->usedBy($stopwatchId, $player->playerId);
+
+        if ($stopwatch->kind !== StopwatchKind::Together) {
+            $this->assertTakesPeople($stopwatch);
+        }
+
+        $shared = $stopwatch->kind === StopwatchKind::Together
+            ? $this->sharedStopwatchViews->ofPlayer($stopwatchId, $player->playerId, (string) $player->userId) ?? throw new StopwatchNotFound()
+            : null;
+        $people = $shared === null ? $this->getStopwatchPeople->ofStopwatch($stopwatchId) : $shared->others();
+        $canChange = $shared === null || ($shared->isMine() && $stopwatch->status !== StopwatchStatus::Finished);
 
         return $this->answer('people', $request, [
             'player' => $player,
             'people' => $people,
+            'shared' => $shared,
             'stopwatch_id' => $stopwatchId,
-            'can_add' => $this->stopwatchTogether->isOn() && count($people) < PuzzlersGrouping::MOST_CO_PUZZLERS,
+            'can_change' => $canChange,
+            'can_show_code' => $canChange && $stopwatch->kind->isOneResult() && $this->stopwatchTogether->isOn() && $this->stopwatchSameClock->isOnForPlayer($player),
+            'can_add' => $canChange && $this->stopwatchTogether->isOn() && count($people) < PuzzlersGrouping::MOST_CO_PUZZLERS,
             'was_removed' => $request->isMethod('POST'),
-            'stopwatch' => $this->getStopwatch->byId($stopwatchId, $player->playerId),
+            'stopwatch' => $stopwatch,
         ]);
     }
 
@@ -145,12 +166,19 @@ readonly final class StopwatchPeopleWindow
     public function assertCanChangePeople(string $stopwatchId, PlayerProfile $player): StopwatchDetail
     {
         $stopwatch = $this->getStopwatch->byId($stopwatchId, $player->playerId);
+        $this->assertTakesPeople($stopwatch);
 
+        return $stopwatch;
+    }
+
+    /**
+     * @throws StopwatchNotFound
+     */
+    private function assertTakesPeople(StopwatchDetail $stopwatch): void
+    {
         if ($stopwatch->status === StopwatchStatus::Finished && $stopwatch->kind->canBeJoined($stopwatch->status, $stopwatch->firstStart, $this->clock->now()) === false) {
             throw new StopwatchNotFound();
         }
-
-        return $stopwatch;
     }
 
     public function isTokenValid(Request $request): bool

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Stopwatch;
+use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Value\CollectionWindowAudience;
 use SpeedPuzzling\Web\Value\StopwatchKind;
 
@@ -23,6 +24,23 @@ readonly final class StopwatchSameClock
     }
 
     public function isOnFor(Player $owner): bool
+    {
+        return match ($this->audience()) {
+            CollectionWindowAudience::Nobody => false,
+            CollectionWindowAudience::Admins => $owner->isAdmin,
+            CollectionWindowAudience::Everybody => true,
+        };
+    }
+
+    /**
+     * Can anybody have joined one. While it is off for everybody the pages ask nothing about it
+     */
+    public function isOnForSomebody(): bool
+    {
+        return $this->audience() !== CollectionWindowAudience::Nobody;
+    }
+
+    public function isOnForPlayer(PlayerProfile $owner): bool
     {
         return match ($this->audience()) {
             CollectionWindowAudience::Nobody => false,

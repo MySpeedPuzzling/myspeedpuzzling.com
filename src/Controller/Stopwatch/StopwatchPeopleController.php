@@ -34,8 +34,6 @@ final class StopwatchPeopleController extends AbstractController
     public function __invoke(string $stopwatchId, Request $request): Response
     {
         $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw new StopwatchNotFound();
-        $this->window->assertCanChangePeople($stopwatchId, $player);
-
         return $this->window->people($request, $player, $stopwatchId);
     }
 }

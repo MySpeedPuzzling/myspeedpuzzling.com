@@ -4,11 +4,14 @@
             <h2 class="modal-title h5">{{ 'stopwatch_people.who'|trans }}</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
         </div>
-        <div class="modal-body">{{ include('stopwatch_people/_people.html.twig', {in_window: true}) }}</div>
+        <div class="modal-body">{{ include(shared is null ? 'stopwatch_people/_people.html.twig' : 'stopwatch_people/_same_people.html.twig', {in_window: true}) }}
+            {%- if can_show_code %}{{ include('stopwatch_people/_show_code.html.twig', {stopwatch_id: stopwatch_id, in_window: true}, with_context = false) }}{% endif %}
+            {%- if shared is not null and is_native_app() %}<p class="swp-note">{{ 'stopwatch_people.same.locked_phone'|trans }}</p>{% endif -%}
+        </div>
         {%- if was_removed %}
 
         {# The row on the page behind, without the one who left #}
-        <turbo-stream action="update" target="stopwatch-people-row"><template>{{ include('stopwatch_people/_row.html.twig', {stopwatch: stopwatch, people: people, puzzle_id: null, timezone: player.timezone}, with_context = false) }}</template></turbo-stream>
+        <turbo-stream action="update" target="stopwatch-people-row"><template>{% if shared is null %}{{ include('stopwatch_people/_row.html.twig', {stopwatch: stopwatch, people: people, puzzle_id: null, timezone: player.timezone}, with_context = false) }}{% else %}{{ include('stopwatch_people/_same_row.html.twig', {stopwatch: stopwatch, shared: shared, timezone: player.timezone}, with_context = false) }}{% endif %}</template></turbo-stream>
         {%- endif %}
 
     </div>

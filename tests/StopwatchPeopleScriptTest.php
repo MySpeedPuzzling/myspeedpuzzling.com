@@ -41,6 +41,14 @@ final class StopwatchPeopleScriptTest extends TestCase
             'late' => [[true, 'Add'], [false, 'Add'], [false, 'Add and invite']],
         ], $facts['invite']);
 
+        // [is it off, its words, its name, is "Add without a message" hidden]
+        self::assertSame([
+            'nobody' => [true, 'Add', '', true],
+            'guest' => [false, 'Add', '', true],
+            'account' => [false, 'Add and invite', 'invite', false],
+            'guestAgain' => [false, 'Add', '', true],
+        ], $facts['sameClock']);
+
         // [what cannot be ticked, is "That is the maximum" still hidden]
         self::assertSame([
             'start' => ['A,B,C'],

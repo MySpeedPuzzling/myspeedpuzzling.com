@@ -41,6 +41,14 @@ readonly final class SharedStopwatchAnswer
     }
 
     /**
+     * @return array<string, bool|int|string>
+     */
+    public function stillOfOnePhone(string $stopwatchId): array
+    {
+        return ['stopwatchId' => strtolower($stopwatchId), 'isShared' => false, 'serverNowMs' => (int) $this->clock->now()->format('Uv')];
+    }
+
+    /**
      * Not in it, left, taken out, blocked, deleted, of one phone, never there: all the same
      */
     public function notThere(): JsonResponse

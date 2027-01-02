@@ -54,7 +54,7 @@ final class PrepareStopwatchController extends AbstractController
             $stopwatchId->toString(),
             url: $this->generateUrl('stopwatch_people_new', array_filter(['puzzle' => $puzzleId])),
             backUrl: $puzzleId !== null ? $this->generateUrl('stopwatch_puzzle', ['puzzleId' => $puzzleId]) : $this->generateUrl('stopwatch'),
-            messages: static fn (array $people, StopwatchKind $kind): array => [new PrepareStopwatch($stopwatchId, $user->getUserIdentifier(), $puzzleId, $people, $kind)],
+            messages: static fn (array $people, StopwatchKind $kind, bool $isInviting): array => [new PrepareStopwatch($stopwatchId, $user->getUserIdentifier(), $puzzleId, $people, $kind, $isInviting)],
             kind: StopwatchKind::Own,
         );
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use DateTimeImmutable;
 
 /**
@@ -34,6 +35,7 @@ readonly final class StopwatchToJoin
         public null|string $ownStopwatchId,
         // The common start, also while the phones still count down to it. null: it waits for it
         public null|DateTimeImmutable $startsAt = null,
+        public StopwatchKind $kind = StopwatchKind::Each,
     ) {
     }
 }

@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Type;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Doctrine\LapsArrayDoctrineType;
+use SpeedPuzzling\Web\Results\SharedStopwatchSavedResult;
 use SpeedPuzzling\Web\Results\SharedStopwatchState;
 use SpeedPuzzling\Web\Services\StopwatchJoinRules;
 use SpeedPuzzling\Web\Value\Lap;
@@ -55,7 +56,7 @@ SELECT
     shared.tap_late_ms,
     {$tappedBy} AS tapped_by,
     {$savedBy} AS saved_by,
-    md5(jsonb_build_array(shared.status, shared.laps, shared.tap_id, shared.tapped_by_id, shared.saved_by_id, shared.saved_time_id, shared.name, shared.puzzle_id, (
+    md5(jsonb_build_array(shared.name, shared.puzzle_id, (
         SELECT string_agg(person.id || CASE WHEN person.joined_at IS NULL THEN '' ELSE '+' END, ',' ORDER BY person.position, person.id)
         FROM stopwatch_person person
         WHERE person.stopwatch_id = shared.id AND person.gone_at IS NULL
@@ -92,6 +93,41 @@ SQL,
             savedBy: $row['saved_by'],
             mark: $row['mark'],
         );
+    }
+
+    /**
+     * For who is in it: where its result is. A hidden one is only said to be there: its owner chose when it is shown, and everybody who
+     * puzzled along knows of it (docs/features/hidden-results.md). Null: deleted since
+     */
+    public function savedResult(string $stopwatchId): null|SharedStopwatchSavedResult
+    {
+        /** @var false|array{time_id: string, is_shown: bool, is_hidden: bool} $row */
+        $row = $this->database->fetchAssociative(
+            <<<SQL
+SELECT
+    stopwatch.saved_time_id AS time_id,
+    EXISTS (SELECT 1 FROM puzzle_solving_time WHERE puzzle_solving_time.id = stopwatch.saved_time_id) AS is_shown,
+    EXISTS (SELECT 1 FROM hidden_result WHERE hidden_result.id = stopwatch.saved_time_id) AS is_hidden
+FROM stopwatch
+WHERE stopwatch.id = :stopwatchId AND stopwatch.saved_time_id IS NOT NULL
+SQL,
+            ['stopwatchId' => $stopwatchId],
+        );
+
+        return $row === false || ($row['is_shown'] === false && $row['is_hidden'] === false)
+            ? null
+            : new SharedStopwatchSavedResult(timeId: $row['is_shown'] ? $row['time_id'] : null);
+    }
+
+    /**
+     * Is it the player's own, and nobody has joined it yet. Its page waits for the first one and asks until then
+     */
+    public function isStillOfOnePhone(string $stopwatchId, string $userId): bool
+    {
+        return Uuid::isValid($stopwatchId) && $this->database->fetchOne(
+            'SELECT 1 FROM stopwatch INNER JOIN player ON player.id = stopwatch.player_id WHERE stopwatch.id = :stopwatchId AND player.user_id = :userId AND stopwatch.kind = :own',
+            ['stopwatchId' => $stopwatchId, 'userId' => $userId, 'own' => StopwatchKind::Own->value],
+        ) !== false;
     }
 
     private static function rowOf(string $playerId): string

@@ -8,8 +8,10 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
+use SpeedPuzzling\Web\Results\JoinedStopwatch;
 use SpeedPuzzling\Web\Results\StopwatchDetail;
 use SpeedPuzzling\Web\Services\StopwatchJoinRules;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 
@@ -146,6 +148,74 @@ SQL,
      */
     public function allForPlayer(string $playerId): array
     {
+        $now = $this->clock->now();
+
+        return array_map(
+            static fn (array $row): StopwatchDetail => StopwatchDetail::fromDatabaseRow($row, $now),
+            $this->notFinished('stopwatch.player_id = :playerId', ['playerId' => $playerId]),
+        );
+    }
+
+    /**
+     * Those of other people with one clock on several phones that the player has joined: never one of their own stopwatches, they only open it.
+     * Its owner is named, as on the page with "Join"; of the others only how many they are
+     *
+     * @return list<JoinedStopwatch>
+     */
+    public function joinedBy(string $playerId): array
+    {
+        $now = $this->clock->now();
+        $noBlock = StopwatchJoinRules::sqlNoBlock('stopwatch', ':playerId');
+
+        return array_map(
+            static fn (array $row): JoinedStopwatch => new JoinedStopwatch(
+                stopwatch: StopwatchDetail::fromDatabaseRow($row, $now),
+                ownerName: PlayerDisplayName::of($row['owner_name'] ?? null, $row['owner_code'] ?? ''),
+                othersCount: ($row['on_list'] ?? 1) - 1,
+            ),
+            $this->notFinished(
+                <<<SQL
+stopwatch.kind = :together
+    AND stopwatch.id IN (SELECT person.stopwatch_id FROM stopwatch_person person WHERE person.player_id = :playerId AND person.joined_at IS NOT NULL AND person.gone_at IS NULL)
+    AND {$noBlock}
+SQL,
+                ['playerId' => $playerId, 'together' => StopwatchKind::Together->value],
+                <<<SQL
+,
+  (SELECT owner.name FROM player owner WHERE owner.id = stopwatch.player_id) AS owner_name,
+  (SELECT owner.code FROM player owner WHERE owner.id = stopwatch.player_id) AS owner_code,
+  (SELECT COUNT(*) FROM stopwatch_person person WHERE person.stopwatch_id = stopwatch.id AND person.gone_at IS NULL) AS on_list
+SQL,
+            ),
+        );
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     *
+     * @return list<array{
+     *     stopwatch_id: string,
+     *     total_seconds: null|int,
+     *     last_start_time: null|string,
+     *     last_end_time: null|string,
+     *     status: string,
+     *     puzzle_id: null|string,
+     *     puzzle_name: null|string,
+     *     puzzle_image: null|string,
+     *     puzzle_pieces_count: null|int,
+     *     manufacturer_name: null|string,
+     *     first_start_time: null|string,
+     *     lap_count: int,
+     *     stopwatch_name: null|string,
+     *     prepared_at: null|string,
+     *     kind: string,
+     *     owner_name?: null|string,
+     *     owner_code?: string,
+     *     on_list?: int,
+     * }>
+     */
+    private function notFinished(string $whose, array $parameters, string $more = ''): array
+    {
         $query = <<<SQL
 SELECT
   stopwatch.id AS stopwatch_id, status,
@@ -164,7 +234,7 @@ SELECT
   (laps->(jsonb_array_length(laps::jsonb) - 1)->>'start')::timestamp AS last_start_time,
   (laps->(jsonb_array_length(laps::jsonb) - 1)->>'end')::timestamp AS last_end_time,
   -- A prepared one gets its id when it is made
-  uuid_extract_timestamp(stopwatch.id) AT TIME ZONE 'UTC' AS prepared_at
+  uuid_extract_timestamp(stopwatch.id) AT TIME ZONE 'UTC' AS prepared_at{$more}
 FROM
   stopwatch
   LEFT JOIN puzzle ON puzzle.id = stopwatch.puzzle_id
@@ -172,7 +242,7 @@ FROM
   -- One that never ran has no lap, and is there all the same
   LEFT JOIN LATERAL JSONB_ARRAY_ELEMENTS(laps::jsonb) AS lap ON true
 WHERE
-    stopwatch.player_id = :playerId
+    {$whose}
     AND stopwatch.status != :finishedStatus
 GROUP BY
   stopwatch.id, puzzle.id, manufacturer.id
@@ -186,39 +256,37 @@ ORDER BY
   ) DESC NULLS LAST
 SQL;
 
-        $data = $this->database
+        /**
+         * @var list<array{
+         *     stopwatch_id: string,
+         *     total_seconds: null|int,
+         *     last_start_time: null|string,
+         *     last_end_time: null|string,
+         *     status: string,
+         *     puzzle_id: null|string,
+         *     puzzle_name: null|string,
+         *     puzzle_image: null|string,
+         *     puzzle_pieces_count: null|int,
+         *     manufacturer_name: null|string,
+         *     first_start_time: null|string,
+         *     lap_count: int,
+         *     stopwatch_name: null|string,
+         *     prepared_at: null|string,
+         *     kind: string,
+         *     owner_name?: null|string,
+         *     owner_code?: string,
+         *     on_list?: int,
+         * }> $rows
+         */
+        $rows = $this->database
             ->executeQuery($query, [
-                'playerId' => $playerId,
+                ...$parameters,
                 'finishedStatus' => StopwatchStatus::Finished->value,
                 'runningStatus' => StopwatchStatus::Running->value,
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             ])
             ->fetchAllAssociative();
 
-        $now = $this->clock->now();
-
-        return array_map(static function (array $row) use ($now): StopwatchDetail {
-            /**
-             * @var array{
-             *     stopwatch_id: string,
-             *     total_seconds: null|int,
-             *     last_start_time: null|string,
-             *     last_end_time: null|string,
-             *     status: string,
-             *     puzzle_id: null|string,
-             *     puzzle_name: null|string,
-             *     puzzle_image: null|string,
-             *     puzzle_pieces_count: null|int,
-             *     manufacturer_name: null|string,
-             *     first_start_time: null|string,
-             *     lap_count: int,
-             *     stopwatch_name: null|string,
-             *     prepared_at: null|string,
-             *     kind: string,
-             * } $row
-             */
-
-            return StopwatchDetail::fromDatabaseRow($row, $now);
-        }, $data);
+        return $rows;
     }
 }

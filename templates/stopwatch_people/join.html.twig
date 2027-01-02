@@ -2,8 +2,9 @@
     A stopwatch of somebody else: "Join", or after it the wait for its start. The clock stands at the same place in both, and where
     it stands on the page of an own one.
     Every form takes this page's place in the history: after it the address sends the person on, and Back would lead to the same page again.
-    stopwatch (StopwatchToJoin), puzzle (null|PuzzleOverview: none, or secret for this viewer), join_url, runs_for (null|int: how many
-    milliseconds ago it started, less than 0 while it is counted down to, null before)
+    stopwatch (StopwatchToJoin), puzzle (null|PuzzleOverview: none, or secret for this viewer), join_url, clock (null|StopwatchDetail: one
+    clock for everybody, null: everybody has their own), runs_for (null|int: how many milliseconds the clock that runs has counted, less
+    than 0 while the start is counted down to, null: none runs)
 #}
 {% extends 'base.html.twig' %}
 
@@ -51,7 +52,7 @@
                 >
             {% endif %}
             <div class="flex-grow-1 min-width-0">
-                <h2 class="stopwatch-title-heading"><span class="stopwatch-title"><span class="stopwatch-title-text">{{ puzzle is not null ? puzzle.puzzleName : 'stopwatch.untitled'|trans({'%date%': now()|format_date('medium')}) }}</span>{{ own_icon('edit', 'line', 'bi stopwatch-title-icon') }}</span></h2>
+                <h2 class="stopwatch-title-heading"><span class="stopwatch-title"><span class="stopwatch-title-text">{{ puzzle is not null ? puzzle.puzzleName : 'stopwatch.untitled'|trans({'%date%': (clock is not null ? clock.day() : now())|format_date('medium')}) }}</span>{{ own_icon('edit', 'line', 'bi stopwatch-title-icon') }}</span></h2>
                 <div class="stopwatch-subline{{ puzzle is null ? ' stopwatch-subline--ask' }}">{% if puzzle is not null %}<span class="text-truncate stopwatch-puzzle-facts">{{ puzzle.manufacturerName }} &middot; {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span><span class="flex-shrink-0 d-none"><span class="stopwatch-dot">&nbsp;&middot; </span><span class="link-button link-button--quiet stopwatch-puzzle-change">{{ 'stopwatch.puzzle.change'|trans }}</span></span>{% else %}<span class="link-button link-button--quiet stopwatch-pick-compact invisible" aria-hidden="true">{{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'stopwatch.puzzle.pick_short'|trans }}</span>{% endif %}</div>
             </div>
         </div>
@@ -59,7 +60,7 @@
         <div class="card mt-2 stopwatch-timer-card">
             <div class="card-body text-center">
                 <div class="stopwatch-timer-wrap py-3">
-                    {%- set seconds = stopwatch.isJoined ? 0 : max(0, runs_for ?? 0) // 1000 -%}
+                    {%- set seconds = stopwatch.isJoined ? 0 : max(0, runs_for ?? clock.totalMilliseconds ?? 0) // 1000 -%}
                     <div class="stopwatch-digits">{% for part in [seconds|hoursElapsed, seconds|minutesElapsed, seconds|secondsElapsed] %}{% if not loop.first %}<span class="stopwatch-separator">:</span>{% endif %}<span class="stopwatch-digit" data-stopwatch-waiting-target="digits">{{ part }}</span>{% endfor %}</div>
                 </div>
 
@@ -101,6 +102,10 @@
                 {%- if stopwatch.isJoined -%}
                     <strong class="swj-who__first">{{ at_table }}</strong>
                     <span class="swj-who__more">{{ 'stopwatch_people.join.get_ready'|trans }}</span>
+                {%- elseif clock is not null -%}
+                    <strong class="swj-who__first">{{ 'stopwatch_people.invitation.asks'|trans({'%name%': stopwatch.ownerName}) }}</strong>
+                    <span class="swj-who__more">{{ ('stopwatch_people.same.table_' ~ clock.status.value)|trans({'%count%': stopwatch.peopleCount}) }}</span>
+                    <span class="swj-who__more">{{ 'stopwatch_people.same.just_look'|trans }}</span>
                 {%- elseif runs_for is not null and runs_for > 0 -%}
                     <strong class="swj-who__first">{{ 'stopwatch_people.join.puzzling'|trans({'%name%': stopwatch.ownerName, '%count%': stopwatch.peopleCount - 1}) }}</strong>
                     <span class="swj-who__more">{{ 'stopwatch_people.party.started_together'|trans({'%time%': stopwatch.startsAt|format_time('short', timezone: logged_user.profile.timezone)}) }}</span>

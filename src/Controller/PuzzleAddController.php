@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\SharedStopwatchResult;
+use SpeedPuzzling\Web\Services\SharedStopwatchViews;
 use SpeedPuzzling\Web\Services\SecretPuzzleRefusalMessage;
 use SpeedPuzzling\Web\Value\CollectionOrder;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -127,6 +128,7 @@ final class PuzzleAddController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetStopwatch $getStopwatch,
         readonly private GetStopwatchPeople $getStopwatchPeople,
+        readonly private SharedStopwatchViews $sharedStopwatchViews,
         readonly private SharedStopwatchResult $sharedStopwatchResult,
         readonly private TranslatorInterface $translator,
         readonly private CoPuzzlerPicker $coPuzzlerPicker,
@@ -255,7 +257,7 @@ final class PuzzleAddController extends AbstractController
                 $activeStopwatch->status === StopwatchStatus::Finished
                 && $savedWithFormId === null
             ) {
-                return $this->toSavedStopwatch($activeStopwatch);
+                return $this->toSavedStopwatch($activeStopwatch, $userProfile->playerId, $user->getUserIdentifier(), $request->isMethod('POST'));
             }
 
             // One clock on several phones: who joined saves it only when nobody would be missing in the result. Asked before anything
@@ -264,6 +266,15 @@ final class PuzzleAddController extends AbstractController
                 $sharedGroup = $this->getStopwatchPeople->groupWithout($activeStopwatch->stopwatchId, $userProfile->playerId);
 
                 if ($sharedGroup === null && $savedWithFormId === null) {
+                    // Who typed something is told why it is not there; the page says the same where "Done" would be
+                    if ($request->isMethod('POST')) {
+                        $owner = $this->sharedStopwatchViews->ofPlayer($activeStopwatch->stopwatchId, $userProfile->playerId, $user->getUserIdentifier())?->savedOnlyBy;
+
+                        if ($owner !== null) {
+                            $this->addFlash('warning', $this->translator->trans('stopwatch_people.same.saved_only_by', ['%name%' => $owner]));
+                        }
+                    }
+
                     return $this->redirectToRoute('stopwatch', ['stopwatchId' => $activeStopwatch->stopwatchId]);
                 }
             }
@@ -587,7 +598,7 @@ final class PuzzleAddController extends AbstractController
         ) {
             // A stopwatch saves one result - its save form changed after the save is no second one
             if ($activeStopwatch !== null && ($activeStopwatch->status === StopwatchStatus::Finished || $sharedGroup === null)) {
-                return $this->toSavedStopwatch($activeStopwatch);
+                return $this->toSavedStopwatch($activeStopwatch, $userProfile->playerId, $user->getUserIdentifier(), true);
             }
 
             $timeId = Uuid::uuid7();
@@ -1198,9 +1209,20 @@ final class PuzzleAddController extends AbstractController
     /**
      * A stopwatch saves one result. Where several people have one clock it may be somebody else's: its page says whose, and leads to it
      */
-    private function toSavedStopwatch(StopwatchDetail $stopwatch): Response
+    private function toSavedStopwatch(StopwatchDetail $stopwatch, string $playerId, string $userId, bool $isSent): Response
     {
         if ($stopwatch->kind === StopwatchKind::Together) {
+            $shared = $this->sharedStopwatchViews->ofPlayer($stopwatch->stopwatchId, $playerId, $userId);
+
+            if ($shared?->state->savedBy !== null) {
+                $name = $shared->nameOf($shared->state->savedBy);
+                $this->addFlash($isSent ? 'warning' : 'info', match (true) {
+                    $shared->state->savedBy === $shared->me()->key => $this->translator->trans('stopwatch_people.same.saved_already_by_you'),
+                    $name !== null => $this->translator->trans('stopwatch_people.same.saved_already_by', ['%name%' => $name]),
+                    default => $this->translator->trans('stopwatch_people.same.saved_already'),
+                });
+            }
+
             return $this->redirectToRoute('stopwatch', ['stopwatchId' => $stopwatch->stopwatchId]);
         }
 

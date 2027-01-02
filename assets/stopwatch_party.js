@@ -45,6 +45,34 @@ export function beganAt(element, runsForMs, nowMs) {
 }
 
 /**
+ * The server's clock less the phone's. The quickest answer knows it best: it is at most half its way off
+ *
+ * @param {{read: function(): object[], write: function(object[]): void}} [kept] where the samples stay from page to page
+ */
+export function createServerClock(kept = null) {
+    let samples = kept === null ? [] : kept.read();
+
+    const best = (nowMs) => {
+        samples = samples.filter((sample) => nowMs - sample.at < SAMPLE_MAX_AGE_MS && nowMs >= sample.at);
+
+        return samples.length === 0 ? null : samples.reduce((one, sample) => (sample.way <= one.way ? sample : one)).offsetMs;
+    };
+
+    return {
+        /** @returns {?number} null: no answer yet, or too long ago */
+        offsetMs: best,
+        /** @returns {number} */
+        heard(serverNowMs, sentAt, heardAt) {
+            samples.push({ at: heardAt, way: heardAt - sentAt, offsetMs: serverNowMs - (sentAt + heardAt) / 2 });
+            const offsetMs = best(heardAt);
+            kept?.write(samples);
+
+            return offsetMs;
+        },
+    };
+}
+
+/**
  * @param {object} options
  * @param {function(): string} options.url           asked anew each time: "Back to 0:00" goes on with another stopwatch
  * @param {function(string, object): Promise<Response>} options.fetchFn
@@ -54,12 +82,14 @@ export function beganAt(element, runsForMs, nowMs) {
  * @param {function(): number} options.random        0 to 1
  * @param {number} [options.askMs]                  without the connection
  * @param {number[]} [options.liveMs]               with it, from and to
- * @param {function(object): void} options.onState   the answer, with `offsetMs`: the server's clock less the phone's
+ * @param {object} [options.serverClock]             createServerClock(), for a page that asks in other ways too
+ * @param {function(object): void} options.onState   the answer, with `offsetMs`: the server's clock less the phone's, and `sentAt`: when
+ *                                                  it was asked for
  * @param {function(): void} options.onGone          it is not there for this player. Asks no more
  * @param {function(boolean): void} [options.onSignedOut] true: their session is over, false: it answers again. Goes on asking, somebody
  *                                                  may sign in on another page
  */
-export function createPartyAsker({ url, fetchFn, now, setTimer, clearTimer, isLive, isHidden, random, onState, onGone, onSignedOut = () => {}, askMs = ASK_MS, liveMs = [ASK_LIVE_MIN_MS, ASK_LIVE_MAX_MS] }) {
+export function createPartyAsker({ url, fetchFn, now, setTimer, clearTimer, isLive, isHidden, random, serverClock = createServerClock(), onState, onGone, onSignedOut = () => {}, askMs = ASK_MS, liveMs = [ASK_LIVE_MIN_MS, ASK_LIVE_MAX_MS] }) {
     let timer = null;
     let asking = null;
     let askAgain = false;
@@ -67,7 +97,6 @@ export function createPartyAsker({ url, fetchFn, now, setTimer, clearTimer, isLi
     let signedOut = 0;
     let since = 0;
     let isOn = false;
-    let samples = [];
 
     const wait = () => {
         if (failures > 0) {
@@ -93,14 +122,6 @@ export function createPartyAsker({ url, fetchFn, now, setTimer, clearTimer, isLi
                 ask();
             }, wait());
         }
-    };
-
-    // The quickest answer knows the server's clock best: it is at most half its way off
-    const offsetWith = (serverNowMs, sentAt, heardAt) => {
-        samples = samples.filter((sample) => heardAt - sample.at < SAMPLE_MAX_AGE_MS && heardAt >= sample.at);
-        samples.push({ at: heardAt, way: heardAt - sentAt, offsetMs: serverNowMs - (sentAt + heardAt) / 2 });
-
-        return samples.reduce((best, sample) => (sample.way <= best.way ? sample : best)).offsetMs;
     };
 
     const request = async () => {
@@ -134,7 +155,7 @@ export function createPartyAsker({ url, fetchFn, now, setTimer, clearTimer, isLi
                 return null;
             }
 
-            return { ...data, offsetMs: offsetWith(data.serverNowMs, sentAt, heardAt) };
+            return { ...data, sentAt, offsetMs: serverClock.heard(data.serverNowMs, sentAt, heardAt) };
         } catch {
             return null;
         } finally {

@@ -87,7 +87,7 @@ final class SharedStopwatchControllersTest extends WebTestCase
         self::assertSame([true, 'counted'], [$answer['ok'], $answer['outcome']]);
         $running = $this->clockOf($answer);
         self::assertSame(['running', 1, 0, $now - 60_000, $start, $person], [$running['status'], $running['laps'], $running['totalMs'], $running['lastStartAtMs'], $running['tapId'], $running['tappedBy']]);
-        self::assertNotSame($fresh['mark'], $running['mark']);
+        self::assertSame($fresh['mark'], $running['mark'], 'a tap needs no other page');
         self::assertSame($running, $this->clock($browser, $id), 'the other address says the same');
 
         // The owner's phone, which has never heard the server's clock
@@ -153,7 +153,25 @@ final class SharedStopwatchControllersTest extends WebTestCase
         // Of one phone, and its owner
         $this->database()->executeStatement("UPDATE stopwatch SET kind = 'own' WHERE id = ?", [$id]);
         TestingLogin::asPlayer($browser, self::OWNER);
-        self::assertSame([...$allowed, 'clock' => 404, 'tap' => 404, 'tap of nonsense' => 404, 'reset' => 200], $this->answers($browser, $id));
+        self::assertSame([...$allowed, 'tap' => 404, 'tap of nonsense' => 404, 'reset' => 200], $this->answers($browser, $id));
+    }
+
+    /**
+     * The page of an own one waits for the first who joins
+     */
+    public function testAnOwnOneSaysOnlyThatNobodyHasJoinedYet(): void
+    {
+        $browser = self::createClient();
+        $id = $this->stopwatchOnPhones(self::OWNER, []);
+
+        foreach ([self::OWNER => 200, self::EVA => 404] as $player => $status) {
+            TestingLogin::asPlayer($browser, $player);
+            self::assertSame($status, $this->answered($browser, 'GET', "/api/stopwatch/{$id}/clock"));
+        }
+
+        TestingLogin::asPlayer($browser, self::OWNER);
+        $this->answered($browser, 'GET', "/api/stopwatch/{$id}/clock");
+        self::assertSame(['stopwatchId' => $id, 'isShared' => false], array_diff_key($this->json($browser), ['serverNowMs' => 1]));
     }
 
     public function testNobodySignedInGetsNothing(): void
@@ -230,13 +248,14 @@ final class SharedStopwatchControllersTest extends WebTestCase
 
         if ($table === 'puzzle_solving_time') {
             self::assertSame('stopwatch', $this->database()->fetchOne('SELECT created_via FROM puzzle_solving_time WHERE id = ?', [$timeId]));
-
-            // The first answer was lost before the clock was written: sent again it is
-            $this->database()->executeStatement("UPDATE stopwatch SET status = 'paused', saved_time_id = NULL, saved_by_id = NULL WHERE id = ?", [$id]);
-            $browser->request('POST', $url, $submission);
-            self::assertResponseRedirects('/en/time-added/' . $timeId);
-            self::assertSame($saved, $this->database()->fetchAssociative('SELECT status, saved_time_id, saved_by_id FROM stopwatch WHERE id = ?', [$id]));
         }
+
+        // The first answer was lost before the clock was written: sent again it is, and there is still one result
+        $this->database()->executeStatement("UPDATE stopwatch SET status = 'paused', saved_time_id = NULL, saved_by_id = NULL WHERE id = ?", [$id]);
+        $browser->request('POST', $url, $submission);
+        self::assertResponseRedirects($table === 'puzzle_solving_time' ? '/en/time-added/' . $timeId : null);
+        self::assertSame($saved, $this->database()->fetchAssociative('SELECT status, saved_time_id, saved_by_id FROM stopwatch WHERE id = ?', [$id]));
+        self::assertSame(1, $this->database()->fetchOne("SELECT COUNT(*) FROM {$table} WHERE id = ?", [$timeId]));
 
         // The other one's form is late: one stopwatch, one result
         TestingLogin::asPlayer($browser, $other);

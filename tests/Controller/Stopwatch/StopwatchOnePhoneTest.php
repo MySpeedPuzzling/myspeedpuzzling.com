@@ -117,6 +117,7 @@ final class StopwatchOnePhoneTest extends WebTestCase
         $now = TestClock::milliseconds();
         $storage = [];
         $afternoon = [];
+        $asked = 0;
 
         foreach ($visits as $steps) {
             $this->clockAt($now);
@@ -129,6 +130,9 @@ final class StopwatchOnePhoneTest extends WebTestCase
             $now = $visit['phoneMs'];
             $storage = $visit['storage'];
             $address = $isInList ? $address : $visit['address'];
+            // "Has anybody joined?", only where somebody could. It is no part of the recording
+            $asked += $visit['asked'];
+            unset($visit['asked']);
             $answers = [];
 
             foreach ($visit['requests'] as $request) {
@@ -143,6 +147,7 @@ final class StopwatchOnePhoneTest extends WebTestCase
 
         $this->clockAt($now);
         $afternoon[] = $this->saved($browser, $address);
+        self::assertSame($sameClock === 'everybody' && $people !== null, $asked > 0);
 
         /** @var array<string, mixed> $recording */
         $recording = json_decode((string) file_get_contents(self::RECORDING), true, flags: JSON_THROW_ON_ERROR);
@@ -163,7 +168,7 @@ final class StopwatchOnePhoneTest extends WebTestCase
      * @param array<string, string> $storage
      * @param list<array{string, null|bool|string, int}> $steps
      *
-     * @return array{phoneMs: int, requests: list<array{at: int, method: string, url: string, headers: array<string, string>, body: string}>, storage: array<string, string>, address: string}
+     * @return array{phoneMs: int, asked: int, requests: list<array{at: int, method: string, url: string, headers: array<string, string>, body: string}>, storage: array<string, string>, address: string}
      */
     private function onThePhone(Crawler $page, string $address, int $now, array $storage, array $steps): array
     {
@@ -179,7 +184,7 @@ final class StopwatchOnePhoneTest extends WebTestCase
         ], JSON_THROW_ON_ERROR), timeout: 60);
         $process->mustRun();
 
-        /** @var array{phoneMs: int, requests: list<array{at: int, method: string, url: string, headers: array<string, string>, body: string}>, storage: array<string, string>, address: string} $visit */
+        /** @var array{phoneMs: int, asked: int, requests: list<array{at: int, method: string, url: string, headers: array<string, string>, body: string}>, storage: array<string, string>, address: string} $visit */
         $visit = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         return $visit;

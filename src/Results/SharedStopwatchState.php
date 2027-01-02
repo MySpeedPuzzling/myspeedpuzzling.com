@@ -31,7 +31,7 @@ readonly final class SharedStopwatchState
         // How long after it the server heard of it
         public null|int $tapLateMs,
         public null|string $savedBy,
-        // Another one as soon as anything on the page is, also its people, name and puzzle
+        // Another one as soon as its name, its puzzle or its people are: what the page draws and no other field here says
         public string $mark,
     ) {
     }

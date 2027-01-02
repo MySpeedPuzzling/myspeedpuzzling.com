@@ -1,0 +1,32 @@
+{#
+    "Who is solving" with one clock on several phones. Its owner takes people off, adds somebody and shows the code; everybody else reads.
+    shared (SharedStopwatchView), stopwatch_id, can_change, can_add, was_removed (the list after a tap on ×), in_window
+#}
+<ul class="swp-list" data-testid="stopwatch-people">
+    {%- for member in [shared.me]|merge(shared.others) -%}
+        {%- set name = member.isViewer ? 'copuzzler_picker.you'|trans : member.name ?? 'stopwatch_people.party.somebody'|trans -%}
+        <li class="swp-line">
+            <div class="swp-row">
+                <span class="swp-party-face{{ member.hasJoined or member.isGuest ? '' : ' swp-party-face--waits' }}">
+                    {{- include('stopwatch_people/_face.html.twig', {person: {isGuest: member.isGuest, label: name, playerId: member.playerId, avatar: member.avatar, countryCode: member.countryCode, isHidden: member.isHidden}, size: 44}, with_context = false) -}}
+                </span>
+                <span class="swp-row__words">
+                    <span class="swp-row__name">{{ name }}</span>
+                    {%- if not member.isGuest %} <span class="swp-row__meta">{{ (member.isOwner ? 'stopwatch_people.same.prepared_it' : (member.hasJoined ? 'stopwatch_people.same.in_it' : 'stopwatch_people.same.not_opened'))|trans }}</span>
+                    {%- endif -%}
+                </span>
+                {%- if can_change and not member.isViewer -%}
+                    <form method="post" action="{{ path('stopwatch_people_remove', {stopwatchId: stopwatch_id, personId: member.key}) }}"{% if in_window %} data-turbo-frame="modal-frame"{% endif %}>
+                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\StopwatchPeopleWindow::CSRF_TOKEN_ID')) }}">
+                        <button type="submit" class="swp-remove" aria-label="{{ 'copuzzler_picker.remove'|trans({'%name%': name}) }}"{{ was_removed and not can_add and loop.index0 == 1 ? ' autofocus' }}><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                    </form>
+                {%- endif -%}
+            </div>
+        </li>
+    {%- endfor -%}
+    {%- if can_add -%}
+        <li class="swp-line">
+            <a class="swp-row swp-row--add" href="{{ path('stopwatch_people_add', {stopwatchId: stopwatch_id}) }}"{% if in_window %} data-turbo-frame="modal-frame"{% endif %}{{ was_removed ? ' autofocus' }}><span class="swp-add" aria-hidden="true">{{ own_icon('plus', 'line', 'bi') }}</span>{{ 'stopwatch_people.add_somebody'|trans }}</a>
+        </li>
+    {%- endif -%}
+</ul>

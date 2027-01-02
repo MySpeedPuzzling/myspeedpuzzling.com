@@ -10,6 +10,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Results\SharedStopwatchState;
 use SpeedPuzzling\Web\Results\StopwatchParty;
 use SpeedPuzzling\Web\Results\StopwatchPartyGoingOn;
 use SpeedPuzzling\Web\Results\StopwatchPartyMember;
@@ -116,11 +117,12 @@ SQL,
     }
 
     /**
-     * Who is done first, the fastest on top, then who still puzzles in the order of the list
+     * Who is done first, the fastest on top, then who still puzzles in the order of the list. With one clock on several phones the
+     * owner first, then that order: there nobody has a time of their own, and only who they are counts
      *
      * @return list<StopwatchPartyMember> nobody when the viewer is not in it
      */
-    public function members(string $stopwatchId, string $viewerId): array
+    public function members(string $stopwatchId, string $viewerId, StopwatchKind $kind = StopwatchKind::Each): array
     {
         if (Uuid::isValid($stopwatchId) === false || Uuid::isValid($viewerId) === false) {
             return [];
@@ -135,11 +137,11 @@ SQL,
 WITH party AS (
     SELECT -1 AS position, NULL::uuid AS person_id, shared.player_id, NULL AS guest_name, true AS has_joined, NULL::int AS done_after, shared.laps, shared.status
     FROM stopwatch shared
-    WHERE shared.id = :stopwatchId AND shared.kind = :each AND NOT {$isBlocked}
+    WHERE shared.id = :stopwatchId AND shared.kind = :kind AND NOT {$isBlocked}
     UNION ALL
     SELECT person.position, person.id, person.player_id, person.guest_name, person.joined_at IS NOT NULL, person.done_after_milliseconds, clock.laps, clock.status
     FROM stopwatch_person person
-    INNER JOIN stopwatch shared ON shared.id = person.stopwatch_id AND shared.kind = :each
+    INNER JOIN stopwatch shared ON shared.id = person.stopwatch_id AND shared.kind = :kind
     LEFT JOIN stopwatch clock ON clock.id = person.own_stopwatch_id AND person.joined_at IS NOT NULL
     WHERE person.stopwatch_id = :stopwatchId AND person.gone_at IS NULL
 )
@@ -167,7 +169,7 @@ WHERE EXISTS (SELECT 1 FROM party viewer WHERE viewer.player_id = :viewerId AND 
     AND EXISTS (SELECT 1 FROM party owner WHERE owner.position = -1)
 ORDER BY party.position, party.person_id
 SQL,
-            ['stopwatchId' => $stopwatchId, 'viewerId' => $viewerId, 'each' => StopwatchKind::Each->value],
+            ['stopwatchId' => $stopwatchId, 'viewerId' => $viewerId, 'kind' => $kind->value],
         );
 
         $members = [];
@@ -196,6 +198,7 @@ SQL,
             $isFaceless = $isPrivate || $isNameless;
 
             $members[] = new StopwatchPartyMember(
+                key: $row['person_id'] ?? SharedStopwatchState::OWNER,
                 name: match (true) {
                     $isNameless => null,
                     $row['player_code'] === null => $row['guest_name'] ?? '',

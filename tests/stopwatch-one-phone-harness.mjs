@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 const stimulus = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
 const STAND_INS = {
-    '@hotwired/turbo': 'export const visit = (url, options = {}) => { globalThis.visits.push([url, options]); };',
+    '@hotwired/turbo': 'export const visit = (url, options = {}) => { globalThis.visits.push([url, options]); }; export const connectStreamSource = () => {}; export const disconnectStreamSource = () => {};',
     bootstrap: `export class Modal {
         constructor(element) { this.element = element; }
         static getOrCreateInstance(element) { return new Modal(element); }
@@ -61,6 +61,9 @@ Object.defineProperty(globalThis, 'crypto', { value: random, configurable: true 
 Object.defineProperty(window, 'crypto', { value: random, configurable: true });
 
 const requests = [];
+// With the same clock switched on the page also asks whether somebody has joined (stopwatch_first_join_controller.js). Counted apart: it
+// is no tap, and nothing else may be different
+const asked = [];
 const told = [];
 const shown = [];
 const errors = [];
@@ -71,6 +74,13 @@ window.confirm = () => true;
 globalThis.fetch = window.fetch = async (url, { method = 'GET', headers = {}, body = null, credentials = null, redirect = null } = {}) => {
     if (!device.onLine) {
         throw new TypeError('Failed to fetch');
+    }
+
+    if (method === 'GET' && /^\/api\/stopwatch\/[0-9a-f-]{36}\/clock$/.test(String(url))) {
+        asked.push(String(url));
+        const answer = { stopwatchId: String(url).split('/')[3], isShared: false, serverNowMs: clock.now() };
+
+        return { status: 200, ok: true, type: 'basic', json: async () => answer, text: async () => '' };
     }
 
     requests.push({ at: clock.now(), method, url: String(url), headers, body, credentials, redirect });
@@ -141,6 +151,7 @@ if (errors.length > 0) {
 console.log(JSON.stringify({
     phoneMs: clock.now(),
     requests,
+    asked: asked.length,
     told,
     shown,
     visits: globalThis.visits,

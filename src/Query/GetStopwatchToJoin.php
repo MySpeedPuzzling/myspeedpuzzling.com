@@ -84,6 +84,7 @@ readonly final class GetStopwatchToJoin
 SELECT
     stopwatch.id AS stopwatch_id,
     stopwatch.puzzle_id,
+    stopwatch.kind,
     stopwatch.laps->0->>'start' AS started_at,
     owner.id AS owner_id,
     owner.name AS owner_name,
@@ -115,7 +116,7 @@ SQL,
             return null;
         }
 
-        /** @var array{stopwatch_id: string, puzzle_id: null|string, owner_id: string, owner_name: null|string, owner_code: string, owner_country: null|string, owner_avatar: null|string, owner_private: bool, is_on_list: bool, is_joined: bool, on_list: int, has_blocked: bool, person_id: null|string, own_stopwatch_id: null|string, started_at: null|string} $row */
+        /** @var array{stopwatch_id: string, puzzle_id: null|string, kind: string, owner_id: string, owner_name: null|string, owner_code: string, owner_country: null|string, owner_avatar: null|string, owner_private: bool, is_on_list: bool, is_joined: bool, on_list: int, has_blocked: bool, person_id: null|string, own_stopwatch_id: null|string, started_at: null|string} $row */
         return new StopwatchToJoin(
             stopwatchId: $row['stopwatch_id'],
             isOwner: $row['owner_id'] === strtolower($viewerId),
@@ -133,6 +134,7 @@ SQL,
             personId: $row['person_id'],
             ownStopwatchId: $row['own_stopwatch_id'],
             startsAt: $row['started_at'] === null ? null : new DateTimeImmutable($row['started_at'], new DateTimeZone('UTC')),
+            kind: StopwatchKind::from($row['kind']),
         );
     }
 

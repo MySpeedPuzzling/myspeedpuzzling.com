@@ -113,10 +113,10 @@ final class StopwatchAccessTest extends WebTestCase
 
         $answers = $this->answers($browser);
 
-        self::assertSame(['rename' => '200', 'puzzle' => '200', 'save form' => '200'], array_filter($answers, static fn (string $answer, string $asked): bool => $answer === '200' && $asked !== 'page', ARRAY_FILTER_USE_BOTH));
+        self::assertSame(['rename' => '200', 'puzzle' => '200', 'save form' => '200', 'people' => '200'], array_filter($answers, static fn (string $answer, string $asked): bool => $answer === '200' && $asked !== 'page', ARRAY_FILTER_USE_BOTH));
         self::assertSame(
-            ['start again' => '409', 'pause' => '404', 'resume' => '404', 'people' => '404', 'add people' => '404', 'add people, sent' => '404', 'remove somebody' => '404', 'back to zero' => '404', 'waiting for it' => '404', 'somebody is done' => '404', 'reset' => '404', 'old reset' => '404'],
-            array_intersect_key($answers, array_flip(['start again', 'pause', 'resume', 'people', 'add people', 'add people, sent', 'remove somebody', 'back to zero', 'waiting for it', 'somebody is done', 'reset', 'old reset'])),
+            ['start again' => '409', 'pause' => '404', 'resume' => '404', 'add people' => '404', 'add people, sent' => '404', 'remove somebody' => '404', 'back to zero' => '404', 'waiting for it' => '404', 'somebody is done' => '404', 'reset' => '404', 'old reset' => '404'],
+            array_intersect_key($answers, array_flip(['start again', 'pause', 'resume', 'add people', 'add people, sent', 'remove somebody', 'back to zero', 'waiting for it', 'somebody is done', 'reset', 'old reset'])),
         );
         self::assertSame($laps, array_column($this->stored(), 'laps', 'id'), 'it runs on');
     }

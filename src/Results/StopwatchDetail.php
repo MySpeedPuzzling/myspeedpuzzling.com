@@ -97,6 +97,7 @@ readonly final class StopwatchDetail
      *     kind: string,
      *     party_id?: null|string,
      *     party_person_id?: null|string,
+     *     ...
      * } $row
      */
     public static function fromDatabaseRow(array $row, DateTimeImmutable $now): self

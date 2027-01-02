@@ -1,0 +1,20 @@
+{#
+    Under one clock on several phones: the others, and who did what. As tall as the row of one phone (_row.html.twig).
+    Grey faces are those with an account who do not follow it on their phone yet: their name is in the result all the same.
+    shared (SharedStopwatchView), stopwatch (StopwatchDetail), timezone (null|string)
+#}
+{%- set others = shared.others -%}
+<a class="swp-with" href="{{ path('stopwatch_people', {stopwatchId: stopwatch.stopwatchId}) }}" rel="nofollow" data-turbo-frame="modal-frame" data-turbo-prefetch="false" data-action="stopwatch#openPeople" data-testid="stopwatch-with">
+    <span class="swp-with__faces" aria-hidden="true">
+        {%- for member in others|slice(0, 3) -%}
+            <span class="swp-party-face{{ member.hasJoined or member.isGuest ? '' : ' swp-party-face--waits' }}">
+                {{- include('stopwatch_people/_face.html.twig', {person: {isGuest: member.isGuest, label: member.name ?? '', playerId: member.playerId, avatar: member.avatar, countryCode: member.countryCode, isHidden: member.isHidden}, size: 32}, with_context = false) -}}
+            </span>
+        {%- endfor -%}
+    </span>
+    <span class="swp-with__words">
+        {{ include('stopwatch_people/_with.html.twig', {people: others|map(member => {label: member.name ?? 'stopwatch_people.party.somebody'|trans}), class: 'swp-with__names'}, with_context = false) }}
+        <span class="swp-with__when" data-stopwatch-target="peopleWhen">{{ include('stopwatch_people/_same_when.html.twig', {shared: shared, stopwatch: stopwatch, timezone: timezone}, with_context = false) }}</span>
+    </span>
+    <i class="bi bi-chevron-right swp-with__go" aria-hidden="true"></i>
+</a>

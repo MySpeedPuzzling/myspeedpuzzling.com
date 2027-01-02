@@ -15,6 +15,13 @@ import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import com.myspeedpuzzling.app.live.LiveCardComponent
+import com.myspeedpuzzling.app.live.LiveCardIntents
+import com.myspeedpuzzling.app.live.LiveCardKind
+import com.myspeedpuzzling.app.live.LiveCardNotifications
+import com.myspeedpuzzling.app.live.LiveCardTaps
+import com.myspeedpuzzling.app.live.LiveCards
+import com.myspeedpuzzling.app.live.StopwatchTileService
 import com.myspeedpuzzling.app.widget.redrawWidgets
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import dev.hotwire.core.config.Hotwire
@@ -46,6 +53,8 @@ class MainActivity : HotwireActivity() {
         private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // A quick action that starts the stopwatch counts from here, not from when the page is there (openLiveCard)
+        val openedAt = System.currentTimeMillis()
         // Before super.onCreate: switches MspTheme.Starting -> MspTheme. On a launch kept until the first page is on
         // screen (FirstPaint), never longer than FirstPaint.MAX_HOLD_MS. Not on a recreation (a configuration change
         // the activity does not handle): no splash shows then, and the condition would hold back its first frames
@@ -125,10 +134,12 @@ class MainActivity : HotwireActivity() {
         // sign-in link opened twice says "already used" (review S6)
         // A tapped push that launched the app the same way (the old push must not open again either)
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
-            openPush(intent)
+            if (!openLiveCard(intent, openedAt)) openPush(intent)
             openIncoming(intent)
             openWidget(intent)
         }
+        // A phone that stopped the app by force took the lock screen cards with it
+        if (savedInstanceState == null) LiveCards.of(this).restore()
         // Only in a build with -Pmsp.sentryTestHooks=true (crash-reporting.md "As built")
         CrashReporting.testHook(this, intent)
 
@@ -250,6 +261,8 @@ class MainActivity : HotwireActivity() {
         mainTabs().forEachIndexed { index, tab -> if (index < menu.size()) menu.getItem(index).title = tab.title }
         AppShortcuts.publish(this)
         if (PushNotifications.isAvailable(this)) PushNotifications.createChannels(this)
+        LiveCardNotifications.createChannels(this)
+        StopwatchTileService.rename(this)
         lifecycleScope.launch { redrawWidgets(applicationContext, language) }
     }
 
@@ -257,14 +270,61 @@ class MainActivity : HotwireActivity() {
     fun isFrontPageTracked() = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     override fun onNewIntent(intent: Intent) {
+        val openedAt = System.currentTimeMillis()
         super.onNewIntent(intent)
         // The Custom Tab fallback of social sign-in comes back through the app's custom scheme
         if (nativeSignIn.handleCallbackIntent(intent)) return
         CrashReporting.testHook(this, intent)
-        openPush(intent)
+        if (!openLiveCard(intent, openedAt)) openPush(intent)
         openIncoming(intent)
         openWidget(intent)
     }
+
+    /** The page that last asked to be told of a tap (LiveCardComponent) */
+    var liveCardPage = java.lang.ref.WeakReference<LiveCardComponent>(null)
+
+    /**
+     * A tap on the lock screen card or its button, "Start stopwatch" in the quick settings or on the app's icon
+     * (docs/features/mobile-apps/lock-screen.md "As built on Android"): opens the page and keeps the moment for it - the page
+     * starts or continues the stopwatch, never the app. Only through our non-exported alias, like a push. True = it was one.
+     */
+    private fun openLiveCard(intent: Intent?, openedAt: Long): Boolean {
+        if (intent?.action != LiveCardIntents.ACTION || intent.component?.className != PushNotifications.OPEN_ALIAS) return false
+        // Used up: a recreation of the activity must not start it again
+        setIntent(Intent(Intent.ACTION_MAIN))
+
+        if (intent.getStringExtra(LiveCardIntents.EXTRA_TAP) == "start") {
+            val url = IncomingLinks.shortcutUrl(AppShortcuts.STOPWATCH, BuildConfig.BASE_URL) ?: return true
+            val tab = tabFor(url) ?: LiveCardKind.STOPWATCH.tab
+            LiveCardTaps.shared.start(intent.getLongExtra(LiveCardIntents.EXTRA_AT, openedAt), tab)
+            openInTab(tabs.indexOfFirst { it.configuration.name == tab }, tab, url)
+            return true
+        }
+
+        val path = PushNotifications.openablePath(intent.component?.className, intent.getStringExtra(PushNotifications.EXTRA_PATH)) ?: return true
+        val card = intent.getStringExtra(LiveCardIntents.EXTRA_CARD)
+        val continues = card != null && intent.hasExtra(LiveCardIntents.EXTRA_TAP)
+        if (card != null && continues) LiveCardTaps.shared.`continue`(card, openedAt, path)
+
+        val url = BuildConfig.BASE_URL + path
+        val tab = tabFor(url) ?: (LiveCardKind.of(intent.getStringExtra(LiveCardIntents.EXTRA_KIND)) ?: LiveCardKind.STOPWATCH).tab
+        val load = { openInTab(tabs.indexOfFirst { it.configuration.name == tab }, tab, url) }
+
+        // Its page is in front already: nothing to load, the running clock stays as it is - unless it cannot take the
+        // "Continue" (it did not ask for taps, or a page of another tab asked after it): then loading it hands it over
+        val front = if (delegate.currentNavigator?.isReady() == true) delegate.currentNavigator?.currentDestination?.location else null
+        if (LiveCardTaps.leadsTo(path, front)) {
+            sideMenu?.close()
+            findViewById<View>(R.id.root).post { if (continues && liveCardPage.get()?.offerTap(this) != true) load() }
+        } else {
+            load()
+        }
+        return true
+    }
+
+    /** The tab the path configuration names for [url] */
+    private fun tabFor(url: String): String? = (Hotwire.config.pathConfiguration.properties(url)["tab"] as? String)
+        ?.takeIf { name -> tabs.any { it.configuration.name == name } }
 
     /**
      * A tap on the home-screen widget (docs/features/mobile-apps/widget.md): the community's live feed
@@ -298,8 +358,7 @@ class MainActivity : HotwireActivity() {
         intent?.removeExtra(PushNotifications.EXTRA_PATH)
 
         val url = BuildConfig.BASE_URL + path
-        val tab = (Hotwire.config.pathConfiguration.properties(url)["tab"] as? String)
-            ?.takeIf { name -> tabs.any { it.configuration.name == name } } ?: pushTab
+        val tab = tabFor(url) ?: pushTab
         val index = tabs.indexOfFirst { it.configuration.name == tab }
         if (index < 0 || tab == null) return
 
@@ -393,6 +452,7 @@ class MainActivity : HotwireActivity() {
      * one moment a REPLACE of a visible first screen does not leave it blank in Hotwire Android 1.4.1.
      */
     private fun routeIncoming(navigator: dev.hotwire.navigation.navigator.Navigator, url: String) {
+        if (url == IncomingLinks.shortcutUrl(AppShortcuts.STOPWATCH, BuildConfig.BASE_URL)) LiveCardTaps.shared.startSent()
         val atRoot = navigator.isReady() && navigator.isAtStartDestination()
         val move = AddFlow.incomingMove(
             url = url,

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lock screen cards' channels and the quick settings tile, at most 18 characters (live/, docs/features/mobile-apps/lock-screen.md) -->
+<resources>
+    <string name="live_tile_stopwatch">Start stopwatch</string>
+    <string name="live_channel_stopwatch">Running stopwatch</string>
+    <string name="live_channel_stopwatch_description">Your running stopwatch on the lock screen, without a sound</string>
+    <string name="live_channel_round">My competitions</string>
+    <string name="live_channel_round_description">Your table, the countdown and the time left on the lock screen, without a sound</string>
+</resources>

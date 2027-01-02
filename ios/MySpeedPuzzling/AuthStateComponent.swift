@@ -36,6 +36,8 @@ final class AuthStateComponent: BridgeComponent {
             }
             Self.onAvatar?(data.signedIn, data.avatar, data.initials)
             IconNumber.heard(signedIn: data.signedIn)
+            // Signed out or somebody else: the lock screen cards go
+            LiveCards.shared.heard(signedIn: data.signedIn, account: data.account)
             let change = Self.change(signedIn: data.signedIn, account: data.account.flatMap { $0.isEmpty ? nil : $0 })
             if change != .none {
                 Self.onChange?(data.signedIn, reporter)

@@ -10,6 +10,10 @@ struct MySpeedPuzzlingWidgets: WidgetBundle {
         QuickAddWidget()
         MyPuzzlingWidget()
         FollowingWidget()
+        LiveCardWidget()
+        if #available(iOS 18.0, *) {
+            StopwatchControl()
+        }
     }
 }
 

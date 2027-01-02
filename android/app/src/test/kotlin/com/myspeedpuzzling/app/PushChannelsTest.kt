@@ -1,7 +1,10 @@
 package com.myspeedpuzzling.app
 
 import android.app.NotificationManager
+import com.myspeedpuzzling.app.live.LiveCardKind
+import com.myspeedpuzzling.app.live.LiveCardNotifications
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PushChannelsTest {
@@ -43,5 +46,13 @@ class PushChannelsTest {
             listOf("messages", "marketplace", "together", "events", "catalogue", "followed", "reactions", "comments", "faster", "questions"),
             PushNotifications.categories
         )
+    }
+
+    @Test
+    fun theLockScreenCardsHaveQuietChannelsOfTheirOwn() {
+        // Never a category of the server's pushes; DEFAULT keeps them on the lock screen, the channel has no sound
+        assertEquals(listOf("live-stopwatch", "live-round"), LiveCardKind.entries.map { it.channel })
+        assertTrue(LiveCardKind.entries.none { it.channel in PushNotifications.categories })
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, LiveCardNotifications.IMPORTANCE)
     }
 }

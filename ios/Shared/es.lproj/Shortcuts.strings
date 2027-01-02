@@ -1,0 +1,4 @@
+/* "Start stopwatch" by voice, button and control (lock-screen.md "As built on the iPhone") - all 6 locales together.
+   The key is the English text */
+"Start stopwatch" = "Iniciar cronómetro";
+"Opens your stopwatch and starts it from this moment." = "Abre tu cronómetro y lo pone en marcha desde este momento.";

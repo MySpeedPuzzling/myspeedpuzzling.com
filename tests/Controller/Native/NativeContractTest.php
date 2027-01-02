@@ -118,6 +118,9 @@ final class NativeContractTest extends WebTestCase
         // The page's name in the bar once its heading is out of sight (native-chrome.md "The page's name in the bar"):
         // `state` {name, gone}, no reply - native_page_name_controller.js
         'page-name',
+        // The running stopwatch and the competition on the lock screen (lock-screen.md "The bridge component"), from 1.6.0 -
+        // native_live_card_controller.js
+        PlatformDetector::LIVE_CARD_COMPONENT,
     ];
 
     /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */
@@ -244,15 +247,6 @@ final class NativeContractTest extends WebTestCase
             self::assertContains($name, $webNames, "Nothing on the web asks for the bridge component {$name}");
             self::assertStringContainsString('BridgeComponentFactory("' . $name . '"', $android, "Android lost the bridge component {$name}");
         }
-    }
-
-    /**
-     * The card on the lock screen (lock-screen.md), apps 1.6.0: the web's half of the name. The apps' halves are built on their
-     * own - once they are here, `live-card` moves to BRIDGE_COMPONENTS
-     */
-    public function testTheWebNamesTheLiveCard(): void
-    {
-        self::assertStringContainsString("static component = '" . PlatformDetector::LIVE_CARD_COMPONENT . "'", (string) file_get_contents(self::ROOT . '/assets/controllers/native_live_card_controller.js'));
     }
 
     /**

@@ -25,6 +25,13 @@ request moves its item from here to the version's lines below when it merges; a 
 
 Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go in: "Planned versions" above.
 
+- On Android: the card as a quiet ongoing notification with a running clock, on Android 16 a Live Update with the clock in
+  the status bar; back after a restart of the phone; "Start stopwatch" in the quick settings, and the icon's quick action "Start the
+  stopwatch" really starts it *(Android)* - [lock-screen.md](lock-screen.md) "As built on Android"
+- On iPhone *(iOS)*: the card on the lock screen, in the Dynamic Island, in StandBy, on a paired Apple
+  Watch and in CarPlay; its clock runs by itself, a tap opens the page, "Continue" goes on from that moment
+- "Start stopwatch" for Siri, Spotlight, the Action button and Shortcuts, from iOS 18 also in Control Center *(iOS)* -
+  [lock-screen.md](lock-screen.md) "As built on the iPhone"
 - The bundled path configuration knows the file of "Add to my calendar": it opens in the phone's browser, which hands it to the
   calendar. A copy of the server's, which reaches every installed version *(both)* - [event-calendar.md](../event-calendar.md)
 - The QR code of a stopwatch for several people opens in the app, tab Add. Android needs this version (its list of links is part

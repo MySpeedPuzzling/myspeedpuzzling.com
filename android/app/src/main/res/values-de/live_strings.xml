@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_tile_stopwatch">Stoppuhr starten</string>
+    <string name="live_channel_stopwatch">Laufende Stoppuhr</string>
+    <string name="live_channel_stopwatch_description">Deine laufende Stoppuhr auf dem Sperrbildschirm, ohne Ton</string>
+    <string name="live_channel_round">Meine Wettbewerbe</string>
+    <string name="live_channel_round_description">Dein Tisch, der Countdown und die verbleibende Zeit auf dem Sperrbildschirm, ohne Ton</string>
+</resources>

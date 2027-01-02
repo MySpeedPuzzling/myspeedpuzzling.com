@@ -16,6 +16,10 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Push notifications (docs/features/mobile-apps/push-notifications.md): asked for only from the page, Android 13+ -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The lock screen cards (docs/features/mobile-apps/lock-screen.md): a Live Update on Android 16+, and back after the phone
+         was restarted. Both normal permissions, no prompt -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Social sign-in asks which browser opens Custom Tabs and whether it has Auth Tab (NativeSignIn): on Android 11+
          the browser apps are visible to us only through this query -->
@@ -149,7 +153,7 @@
                 <data android:scheme="com.myspeedpuzzling.app" />
             </intent-filter>
         </activity>
-        <!-- A tap on a push (R3-6, native-chrome.md "Night 2026-12-04"): the system's notification (FCM
+        <!-- A tap on a push or a lock screen card (R3-6, native-chrome.md "Night 2026-12-04"): the system's notification (FCM
              click_action, FcmClient on the server - an intent with this action and our package, sent as this app) and
              our own foreground one (MspMessagingService) come through this alias, path + tab as extras. Not exported:
              no other app can hand MainActivity a path to open - MainActivity reads the extras only when the intent came
@@ -163,6 +167,31 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>
+        <!-- The lock screen cards: one was swiped away or its time is over, the phone or the app was restarted (LiveCardReceiver).
+             Not exported: the system reaches it all the same -->
+        <receiver
+            android:name=".live.LiveCardReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- "Start stopwatch" in the quick settings, for whoever puts it there (StopwatchTileService). Its name is how a placed
+             tile is found: never rename it. ACTIVE_TILE: the app is not started each time the quick settings open -->
+        <service
+            android:name=".live.StopwatchTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_stopwatch"
+            android:label="@string/live_tile_stopwatch"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
         <!-- The result images the share sheet takes (ShareComponent) -->
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -1,0 +1,4 @@
+/* "Start stopwatch" by voice, button and control (lock-screen.md "As built on the iPhone") - all 6 locales together.
+   The key is the English text */
+"Start stopwatch" = "ストップウォッチを開始";
+"Opens your stopwatch and starts it from this moment." = "ストップウォッチを開き、この瞬間から計測を始めます。";

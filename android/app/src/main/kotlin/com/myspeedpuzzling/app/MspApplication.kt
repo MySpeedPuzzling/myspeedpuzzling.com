@@ -6,6 +6,8 @@ import dev.hotwire.core.bridge.BridgeComponentFactory
 import com.myspeedpuzzling.app.billing.PlayBillingClientGateway
 import com.myspeedpuzzling.app.billing.StoreBilling
 import com.myspeedpuzzling.app.billing.StoreSubscriptionComponent
+import com.myspeedpuzzling.app.live.LiveCardComponent
+import com.myspeedpuzzling.app.live.LiveCardNotifications
 import dev.hotwire.core.config.Hotwire
 import dev.hotwire.core.logging.HotwireLogLevel
 import dev.hotwire.core.turbo.config.PathConfiguration
@@ -88,7 +90,11 @@ class MspApplication : Application() {
             BridgeComponentFactory("picture-share", ::PictureShareComponent), // = PictureShareComponent.NAME
             // The file picker's camera works: the add form's "Take photo" tile (PhotoCamera.kt, docs/features/result-photos.md)
             BridgeComponentFactory("photo-camera", ::PhotoCameraCapability), // = PhotoCameraCapability.NAME
+            // The running stopwatch and the round one is in on the lock screen (live/, lock-screen.md)
+            BridgeComponentFactory("live-card", ::LiveCardComponent), // = LiveCardComponent.NAME
         )
+        // Also without Firebase: the page draws the cards, a push only changes them
+        LiveCardNotifications.createChannels(this)
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `-Pmsp.storeBilling=false`
         // makes the library-only bundle, whose user agent must not offer them
         if (BuildConfig.STORE_BILLING) {

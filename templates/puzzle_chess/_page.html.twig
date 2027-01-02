@@ -19,7 +19,7 @@
     'i_begin', 'how', 'you_begin', 'starts_when', 'tap_to_start', 'first_piece', 'your_turn', 'your_turn_keys', 'their_turn', 'last_minute',
     'paused', 'paused_your_turn', 'wins', 'wins_by', 'only_more', 'more', 'time_up', 'well_played', 'tie', 'each_minutes',
     'label_begins', 'label_starts', 'label_turn', 'limit_none', 'limit_open', 'limit_minutes', 'limit_each', 'limit_same', 'limit_different',
-    'limit_title', 'beside', 'opposite', 'whole_screen', 'whole_screen_off',
+    'limit_title', 'beside', 'opposite', 'whole_screen', 'whole_screen_off', 'not_playing',
 ] %}
     {% set texts = texts|merge({(key): ('puzzle_chess.' ~ key)|trans}) %}
 {% endfor %}
@@ -53,7 +53,7 @@
         </div>
 
         {% set offers_people = me is not empty %}
-        <form data-action="submit->puzzle-chess#play{{ offers_people ? ' mousedown->puzzle-chess-people#hold' }}" data-turbo="false" autocomplete="off"
+        <form data-action="submit->puzzle-chess#play{{ offers_people ? ' mousedown->puzzle-chess-people#hold puzzle-chess-people:picked->puzzle-chess#whoPlays' }}" data-turbo="false" autocomplete="off"
               {%- if offers_people %} data-controller="puzzle-chess-people" data-puzzle-chess-people-url-value="{{ path('puzzle_chess_people') }}"{% endif %}>
             {% for colour in colours %}
                 <div class="field puzzle-chess-player">
@@ -66,6 +66,11 @@
                     </div>
                 </div>
             {% endfor %}
+
+            {% if offers_people %}
+                {# Always there, empty until it has something to say: that is what a screen reader reads out #}
+                <p class="text-muted mb-0" role="status" data-puzzle-chess-target="notPlaying"></p>
+            {% endif %}
 
             <div class="puzzle-chess-limit">
                 <span data-puzzle-chess-target="limitSummary">{{ 'puzzle_chess.limit_none'|trans }}</span>

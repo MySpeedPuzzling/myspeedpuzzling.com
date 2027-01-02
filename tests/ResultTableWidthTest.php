@@ -78,6 +78,9 @@ final class ResultTableWidthTest extends TestCase
             // At 150 % the sides of the page take 18 px more of it, a side column 36
             self::assertLessThan((float) $limit[1], (max($tables) - ($size < 1 ? 36 : 18)) / (27 * $size), 'The widest table stays at 150 %');
         }
+
+        // Beside a side column already at 125 %: the names of people were cut there and the longest words of a puzzle's name broke
+        self::assertLessThan((float) $limit[1], (max(self::BESIDE_A_COLUMN) - 18) / (22.5 * (float) $beside[1]), 'The table beside a side column stays at 125 %');
     }
 
     public function testOnlyTheTableItselfSaysHowWideItsColumnsAre(): void

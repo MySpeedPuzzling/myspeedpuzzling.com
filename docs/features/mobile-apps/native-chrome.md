@@ -2868,6 +2868,14 @@ live page), `ShownAgainTest`, `NativeAccountNoticesTest`, `NativeSnapshotPolicyT
   only (two reports in a row were not produced on the emulator). With a first page slower than 20 s, a quick action is
   routed before the tab's start redirect and the redirect still replaces it (the generic gate) - older than this change.
 
+## A screen reader is on (Android 1.6.0, 2027-01-02)
+
+- `window.mspScreenReader` is `'on'` or `'off'` before any script of our page runs (`ScreenReader.kt`: a document-start script in every web
+  view of ours, the main frame of our own origin only). When it changes, every page, on screen or not, gets the new value and then
+  `msp:screen-reader` on `document`. Missing = not known: a browser, iOS, older versions, an old Android System WebView.
+- **Not an attribute in the HTML**: the server would have to be told, and it says something about a person's health. So it never goes
+  into a request, the user agent, a log, a breadcrumb or a beacon, by the app or by our scripts. The HTML would also be wrong after a change.
+
 ## Open RC issues #8, #9, #11 (2026-12-07, branch `apps-open-issues`)
 
 The last open low-severity rows of STATUS.md "Known issues (RC)", each checked again on main first (own walk server on

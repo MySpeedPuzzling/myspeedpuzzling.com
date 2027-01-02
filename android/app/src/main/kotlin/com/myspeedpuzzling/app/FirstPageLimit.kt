@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.webkit.ValueCallback
+import androidx.webkit.ScriptHandler
 import dev.hotwire.core.turbo.errors.WebError
 import dev.hotwire.core.turbo.session.Session
 import dev.hotwire.core.turbo.webview.HotwireWebView
@@ -102,6 +103,13 @@ object FirstPageLimit {
 
 /** The web view of every tab and of the menu */
 class MspWebView(context: Context) : HotwireWebView(context, null) {
+    /** What its next page is told, and the handle to take that back (ScreenReader.kt) */
+    var toldScreenReader: Pair<Boolean, ScriptHandler>? = null
+
+    init {
+        ScreenReader.tell(this)
+    }
+
     /**
      * A web view whose first load was given up has no address, and Hotwire 1.4.1's `refresh` does nothing without one: "Try
      * again" and pulling the error screen down were dead. It says about:blank then, as browsers do.

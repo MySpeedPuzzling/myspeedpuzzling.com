@@ -239,6 +239,8 @@ dependencies {
     hotwireLibrary("dev.hotwire:core:1.4.1@aar")
     // The version Hotwire brings; the error screen asks whether it is being pulled down (ErrorScreen.kt)
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    // The version Hotwire brings; a script before the page's own (ScreenReader.kt)
+    implementation("androidx.webkit:webkit:1.13.0")
     // Live Updates and the progress bar of the lock screen cards (docs/features/mobile-apps/lock-screen.md): from 1.17.0 on.
     // 1.18.0 wants compileSdk 36.1
     implementation("androidx.core:core-ktx:1.17.0")

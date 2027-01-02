@@ -31,6 +31,7 @@ export default class extends BridgeComponent {
         shown: Boolean,
         serverNow: Number,
         facts: Object,
+        withoutCard: Array,
         words: Object,
         pageUrlTemplate: String,
         newUrl: String,
@@ -71,6 +72,7 @@ export default class extends BridgeComponent {
                 playerId: this.playerIdValue,
                 shown: this.shownValue,
                 facts: this.factsValue,
+                withoutCard: this.withoutCardValue,
                 words: this.wordsValue,
                 pathOf: (stopwatchId) => this.pathOf(stopwatchId),
             });

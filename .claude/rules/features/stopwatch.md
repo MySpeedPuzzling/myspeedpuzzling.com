@@ -81,7 +81,7 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   by `tests/stopwatch-same-clock.json`. Only joining asks the switch. Start, Stop and Continue of one phone stay untouched, on a shared clock they are
   written as taps (`StopwatchOldPage`). `tests/stopwatch-one-phone.json` is never recorded again.
   The page goes by the server (`_shared` in the controller, `stopwatch_shared_clock.js`): no anchor, an outbox of its own, others' taps reach the card
-  as `opened` only. It never counts down. No name for somebody the player may not read, and never that somebody was invited.
+  as `opened` only. No card at all without our pushes: `StopwatchCardAccess::mayHaveCard()` is the one place that says so. It never counts down. No name for somebody the player may not read, and never that somebody was invited.
 - **The names window on a phone**: while somebody types the button steps aside and the field stands at the top, nothing moves with the number of
   found people (`liftField()`, windows.md "A list over the keyboard"). "… is not added yet" only for a press of the button (`StopwatchPeopleScriptTest`).
 - **The card on the apps' lock screen** (1.6.0, docs/features/mobile-apps/lock-screen.md): after every change `_tell(cause, …)` once the tap is in the

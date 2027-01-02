@@ -14,6 +14,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] On a real iPhone and a real Android phone, against APNs and FCM themselves, before `LIVE_CARD_PUSHES=1`: what the phone does with a start when
   Live Activities are off in its settings (does it still say the alert?), whether the card's token comes with the app closed, the second start at the
   beginning of the round, one round after another, the countdown at 0:00, the count every minute
+- [ ] Before `LIVE_CARD_PUSHES=1`, which also brings back the card of one clock on several phones: a change of that clock told to the Android phones
+  of everybody in it. `SendStopwatchCardsHandler` asks only for its owner's; an iPhone is found by the card (`lock-screen.md` "One clock on several phones")
 - [ ] `own_round` in the apps opens the competition page without what the path configuration says for `compete_page` (no pull to refresh), like
   the personal link `compete_link`. A rule for it, or the app follows the redirect
 - [ ] After 28 February 2027: `GetRoundCard::people()` loses its condition with `GetDueEventReminders::ONLINE_EVENTS_FROM`

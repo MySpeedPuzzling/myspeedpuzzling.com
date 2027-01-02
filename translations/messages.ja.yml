@@ -29480,5 +29480,4 @@ stopwatch_people:
         in_it: "参加中"
         at_table: "同じテーブルにいますか？"
         show_code: "コードを表示"
-        locked_phone: "ロック中のスマートフォンでは、ほかの人が停止しても、ロックを解除するまで時計が進み続けます。"
         add_silently: "知らせずに追加"

@@ -138,9 +138,10 @@ function writeJson(storage, key, value) {
  * a page can end the card of a stopwatch that is over, and Settings the one that is switched off.
  *
  * - clockOffset: this phone's clock less the server's; shown: the switch "Running stopwatch"; facts: {<stopwatch id>: {name, title, shortTitle, bestSeconds, stoppedAtMs}},
- *   '' = a stopwatch not started yet; playerId: somebody else's card is never touched (the app takes it away itself)
+ *   '' = a stopwatch not started yet; withoutCard: the ids of stopwatches that may have none, whatever happens to them;
+ *   playerId: somebody else's card is never touched (the app takes it away itself)
  */
-export function createLiveCard({ storage, now, clockOffset = 0, playerId, shown, facts, words, pathOf }) {
+export function createLiveCard({ storage, now, clockOffset = 0, playerId, shown, facts, withoutCard = [], words, pathOf }) {
     const stoppedAt = new Map(Object.entries(facts).map(([id, fact]) => [id, Number.isFinite(fact.stoppedAtMs) ? fact.stoppedAtMs + clockOffset : null]));
 
     const remembered = () => {
@@ -190,6 +191,10 @@ export function createLiveCard({ storage, now, clockOffset = 0, playerId, shown,
     const reconcile = (change) => {
         const current = remembered();
 
+        if (current !== null && current.id !== change.stopwatchId && withoutCard.includes(current.id)) {
+            return end(current.id);
+        }
+
         if (current === null || current.id === change.stopwatchId || (change.pending ?? []).includes(current.id)) {
             return [];
         }
@@ -225,6 +230,11 @@ export function createLiveCard({ storage, now, clockOffset = 0, playerId, shown,
         }
 
         const first = cause === 'opened' ? reconcile(change) : [];
+
+        // The page says so without asking whether one stands there: what is remembered here may be another stopwatch's
+        if (withoutCard.includes(stopwatchId)) {
+            return cause === 'opened' || remembered()?.id === stopwatchId ? [...first, ...end(stopwatchId)] : first;
+        }
 
         if (!stopwatchId || (state.status !== 'running' && state.status !== 'paused')) {
             return stopwatchId && remembered()?.id === stopwatchId ? [...first, ...end(stopwatchId)] : first;

@@ -390,6 +390,8 @@ final class SharedStopwatchControllersTest extends WebTestCase
      */
     public function testASecretPuzzleStaysSecretForWhoJoined(): void
     {
+        // Without our pushes this clock has no card that could name anything
+        $this->overrideFeatureFlagEnv('LIVE_CARD_PUSHES', true);
         $browser = self::createClient();
         $id = $this->stopwatchOnPhones(self::OWNER, [self::EVA], puzzleId: PuzzleFixture::PUZZLE_500_02);
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new TapSharedStopwatch(Uuid::fromString($id), self::OWNER_USER, Uuid::uuid7(), null, StopwatchTapAction::Start, null, 60_000));

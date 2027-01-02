@@ -29764,5 +29764,4 @@ stopwatch_people:
         in_it: "in it"
         at_table: "Sitting at the same table?"
         show_code: "Show a code"
-        locked_phone: "On a locked phone the clock counts on after somebody else’s Stop, until you open it."
         add_silently: "Add without a message"

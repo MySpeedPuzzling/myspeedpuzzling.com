@@ -29491,5 +29491,4 @@ stopwatch_people:
         in_it: "dentro"
         at_table: "¿Están en la misma mesa?"
         show_code: "Mostrar un código"
-        locked_phone: "En un teléfono bloqueado el reloj sigue contando después de la parada de otra persona, hasta que lo desbloqueas."
         add_silently: "Añadir sin mensaje"

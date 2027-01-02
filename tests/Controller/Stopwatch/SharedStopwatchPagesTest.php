@@ -6,16 +6,20 @@ namespace SpeedPuzzling\Web\Tests\Controller\Stopwatch;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\BlockUser;
 use SpeedPuzzling\Web\Message\PrepareStopwatch;
+use SpeedPuzzling\Web\Message\RegisterLiveCardToken;
 use SpeedPuzzling\Web\Message\TapSharedStopwatch;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\StopwatchFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\StopwatchesToJoin;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PushEnvironment;
 use SpeedPuzzling\Web\Value\StopwatchTapAction;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -213,6 +217,38 @@ final class SharedStopwatchPagesTest extends WebTestCase
         $this->database()->executeStatement("DELETE FROM stopwatch WHERE player_id = ?", [self::EVA]);
         $browser->request('GET', '/en/stopwatch');
         self::assertResponseRedirects('/en/stopwatch/' . $id);
+    }
+
+    /**
+     * Somebody else stops it, and a locked phone hears of that only by our push: without them (LIVE_CARD_PUSHES) none of its phones has a
+     * card on the lock screen, neither from the page nor by a token. Their other stopwatches keep theirs
+     */
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testACardOnTheLockScreenOnlyTogetherWithOurPushes(bool $pushes): void
+    {
+        $this->overrideFeatureFlagEnv('LIVE_CARD_PUSHES', $pushes);
+        $browser = self::createClient(server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.6.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [top-bar push live-card]']);
+        $id = $this->stopwatchOnPhones(self::OWNER, [self::EVA]);
+        $this->tap($id, self::OWNER_USER, StopwatchTapAction::Start, 60_000);
+        $withoutCard = $pushes ? null : json_encode([$id]);
+        $ofPage = static fn (Crawler $page): null|string => $page->filter('[data-native-live-card-mode-value="stopwatch"]')->attr('data-native-live-card-without-card-value');
+
+        foreach ([self::OWNER, self::EVA] as $player) {
+            foreach (['stopwatch-' . $id, 'stopwatch-' . StopwatchFixture::STOPWATCH_PAUSED] as $card) {
+                self::getContainer()->get(MessageBusInterface::class)->dispatch(new RegisterLiveCardToken($player, 'iphone-' . $player, PushEnvironment::Sandbox, $card, hash('sha256', $player . $card)));
+            }
+        }
+        $kept = $this->database()->fetchFirstColumn('SELECT card_id FROM live_card_token ORDER BY card_id');
+        $own = 'stopwatch-' . StopwatchFixture::STOPWATCH_PAUSED;
+        self::assertEqualsCanonicalizing($pushes ? [$own, 'stopwatch-' . $id, 'stopwatch-' . $id] : [$own], $kept);
+
+        foreach ($this->pages($browser, $id) as $page) {
+            self::assertSame($withoutCard, $ofPage($page));
+        }
+
+        TestingLogin::asPlayer($browser, self::OWNER);
+        self::assertSame($withoutCard, $ofPage($browser->request('GET', '/en/stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED)), 'the page of another one knows of it too');
     }
 
     public function testThePeopleAndTheCode(): void

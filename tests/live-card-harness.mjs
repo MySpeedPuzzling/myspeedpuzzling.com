@@ -106,7 +106,7 @@ const appSays = (event, data) => window.HotwireNative.web.receive({ id: app.mess
 
 const attributes = (prefix, values) => Object.entries(values).map(([name, value]) => ` data-${prefix}-${name}-value="${String(typeof value === 'object' ? JSON.stringify(value) : value).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join('');
 
-function page({ own = null, rows = [], facts = {}, shown = true, element = true, name = '', together = false } = {}) {
+function page({ own = null, rows = [], facts = {}, shown = true, element = true, name = '', together = false, withoutCard = [] } = {}) {
     const iso = (at) => (at === null ? '' : new Date(at).toISOString());
     const row = (entry) => `<li data-stopwatch-shelf-id="${entry.id}" data-stopwatch-shelf-title="${entry.title}" data-stopwatch-shelf-running="${entry.running ? 1 : 0}" data-stopwatch-shelf-lap-count="${entry.laps}" data-stopwatch-shelf-total-ms="${entry.totalMs}" data-stopwatch-shelf-last-start="${iso(entry.lastStartAt)}">
         <button id="continue-${entry.id}" data-action="stopwatch#continueOther" data-stopwatch-stopwatch-id-param="${entry.id}" data-stopwatch-url-param="/en/stopwatch/${entry.id}"></button>
@@ -141,7 +141,7 @@ function page({ own = null, rows = [], facts = {}, shown = true, element = true,
         <ul>${rows.map(row).join('')}</ul>
         <div id="question" data-stopwatch-target="switchDialog"><b data-stopwatch-target="switchTitle"></b>
             <button id="stop-other" data-action="stopwatch#switchPause"></button><button id="keep-both" data-action="stopwatch#switchKeep"></button></div>
-    </div>${element ? bridge({ facts, shown }) : ''}`;
+    </div>${element ? bridge({ facts, shown, more: withoutCard.length > 0 ? { 'without-card': withoutCard } : {} }) : ''}`;
 }
 
 const bridge = ({ facts = {}, shown = true, mode = 'stopwatch', more = {} } = {}) => `<div id="card" data-controller="native-live-card" data-action="change->native-live-card#switched"${attributes('native-live-card', {
@@ -712,6 +712,42 @@ const scenarios = {
         await clock.advance(MINUTE);
         await open(page({ rows: [stopped(SECOND)], facts: { [SECOND]: { ...PLAIN, stoppedAtMs: clock.now() - 1000 } } }));
         assert.deepEqual([lastCard().id, lastCard().action], [`stopwatch-${SECOND}`, 'continue']);
+    },
+
+    async 'somebody joined it: the card from before goes, and no tap, look or start slept through brings one'() {
+        await open(page({ own: running(FIRST), facts: { [FIRST]: MARKET } }));
+        assert.equal(lastCard().id, `stopwatch-${FIRST}`);
+        const shown = heard('show').length;
+        const shared = { own: running(FIRST), facts: { [FIRST]: MARKET }, withoutCard: [FIRST] };
+        await open(page(shared));
+        assert.deepEqual(heard('end').map((data) => data.id), [`stopwatch-${FIRST}`]);
+        // The app comes back to the page
+        document.dispatchEvent(new window.Event('native:restore'));
+        await clock.advance(20);
+        assert.equal(heard('end').length, 2);
+        await click('stop');
+        await clock.advance(MINUTE);
+        await click('continue');
+        assert.equal(server.sent.length, 2, 'the taps count as ever');
+        window.sessionStorage.setItem('stopwatch-carried-start', JSON.stringify(FIRST));
+        await open(page(shared));
+        assert.equal(heard('show').length, shown);
+    },
+
+    async 'the card of another stopwatch stays while one of several phones is open, and the other way round'() {
+        await open(page({ own: running(SECOND), facts: { [SECOND]: PLAIN } }));
+        const own = { rows: [running(SECOND)], facts: { [FIRST]: MARKET, [SECOND]: PLAIN }, withoutCard: [FIRST] };
+        await open(page({ ...own, own: running(FIRST) }));
+        await click('stop');
+        assert.equal(heard('end').filter((data) => data.id === `stopwatch-${SECOND}`).length, 0);
+        await click(`stop-${SECOND}`);
+        assert.deepEqual([lastCard().id, lastCard().action], [`stopwatch-${SECOND}`, 'continue'], 'and it is told what happens to it');
+
+        // Joined while its card stood there, and another page is opened first
+        await fresh();
+        await open(page({ own: running(FIRST), facts: { [FIRST]: MARKET } }));
+        await open(page({ own: running(SECOND), rows: [running(FIRST)], facts: { [FIRST]: MARKET, [SECOND]: PLAIN }, withoutCard: [FIRST] }));
+        assert.deepEqual([heard('end').map((data) => data.id), lastCard().id], [[`stopwatch-${FIRST}`], `stopwatch-${SECOND}`]);
     },
 
     async 'switched off: no card, but the app\'s taps still count'() {

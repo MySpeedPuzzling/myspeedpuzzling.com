@@ -150,6 +150,7 @@ The page knows from the user agent whether the app has `live-card`; older apps a
   ordinary quiet notification: Google keeps the chip for what is still going on.
 - **Swiped away**: stays away until the person starts or continues again. Google asks for it, and it is what a person means.
 - **Signed out, or somebody else signs in**: every card goes at once.
+- **One clock on several phones** has no card on any of them, the owner's included, until our server pushes changes (next section).
 - **The best time** is the player's own best solo time of that puzzle: their own number, so free for everybody. The rank and other
   people's times stay for members and never stand on the card.
 - **The phone that made the tap gets no push about it**: a push carries the server's clock, the tap the phone's.
@@ -246,9 +247,21 @@ Which phones hear of a change, tokens, the secret and what an operator can switc
   `SecretPuzzleListsCanaryTest`, and with every state of a card (`SaysRoundCards`) `BlocklistCanaryTest`, `PrivateProfileCanaryTest`,
   `HiddenResultCanaryTest`.
 
-### Kept open: one stopwatch for several people
+### One clock on several phones: no card without our pushes
 
-Planned apart from 1.6.0. The card already fits: it changes without a tap on this phone (pushes, `rev`), and who takes part or who
+`StopwatchKind::Together` ([stopwatch.md](../stopwatch.md) "The same clock"). Somebody else's Stop reaches a locked phone only by a push. Without
+one the card would count on for hours after the table has stopped, and that is worse than no card: nothing stale in the apps.
+
+- **One question in one place**: `StopwatchCardAccess::mayHaveCard()`. The page asks it (`StopwatchCards::forPage()` hands the script the ids that may have none,
+  `withoutCard`), and so do a phone's token and a push (`openStopwatch()`). It reads `LIVE_CARD_PUSHES`, so the card comes back together with the pushes.
+- **Before that switch goes on** the pushes have to reach everybody in it: an Android phone is found through its player, and today only the
+  owner's are asked (`SendStopwatchCardsHandler`).
+- **The card from before**: the owner's own stopwatch had one until the first person joined. It ends when the page is drawn as the shared one, or
+  any page of their stopwatches is. The cards of their other stopwatches stay.
+- **Stays open**: an owner whose phone is locked while the first one joins keeps that card until they look at a page of their stopwatches, and it counts on after
+  somebody else's Stop. Nothing but a push could end it.
+
+With the pushes the card already fits: it changes without a tap on this phone (pushes, `rev`), and who takes part or who
 stopped it are words in `note`. A phone whose owner did not start it hears of it by an ordinary push; its card comes when they open the
 stopwatch: Google does not allow a Live Update that somebody else set off.
 

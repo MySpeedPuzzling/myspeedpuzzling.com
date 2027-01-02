@@ -76,7 +76,7 @@ own ("Add a solve", "Reveal it"), and a followed player's star is the filled one
   page for a screen reader.
 - **A hidden private profile has no tabs** and so no line under it: it gets the thin line while the page runs under it.
 - **From 992 px it becomes a bar of 58 px**, as on the puzzle page, once it has scrolled away: the same elements in one row
-  (`is-stuck`). Its place in the page keeps its height, so nothing under it moves. Going back it takes its own place as soon as
+  (`is-thin`, set together with the height that keeps its place, so nothing under it moves). Going back it takes its own place as soon as
   that is as low as the bar, so there is never a moment without either.
 - **`--compact-bar-height`** is the height of whichever stands there. "Jump to me", anchors, the search that goes to the top and the
   names of the columns land below it. What gets the focus by Tab or Shift+Tab stops below it too (`scroll-margin-top`).

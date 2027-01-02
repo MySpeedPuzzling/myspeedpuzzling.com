@@ -1,6 +1,6 @@
 // The player header on every page of a player (docs/features/player-header.md "The header"): one row of 52 px - picture with its
 // ring, name over "#CODE · Member", a button, ⋯ - and the tabs right under it, at every width. It is in the page once. Below 992 px it stays under the site's header while the page scrolls, where the window is high enough; from 992 px it
-// becomes the thin bar there once it has scrolled away (slim_header_controller.js: `is-stuck`). Loaded after _player-header.scss and
+// becomes the thin bar there once it has scrolled away (slim_header_controller.js: `is-thin`). Loaded after _player-header.scss and
 // _progression-profile.scss, whose parts it makes smaller.
 
 $slim-side: 1rem; // the page's own side room (base.html.twig, `px-3`)
@@ -10,7 +10,7 @@ $slim-line-below: .25rem; // not over the tabs
 $slim-tuck: 1px;  // the row reaches this far under the site's header, so a rounded height never leaves a line between them
 
 // The page's own box is around it; as the bar it is one itself (`.container`)
-.player-header--slim:not(.is-stuck) .player-slim-inner {
+.player-header--slim:not(.is-thin) .player-slim-inner {
     max-width: none;
     padding: 0;
 }
@@ -222,7 +222,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
     white-space: nowrap;
 
     // The thin bar of a computer has no room under the picture
-    .player-header--slim.is-stuck & {
+    .player-header--slim.is-thin & {
         @media (min-width: 992px) {
             display: none;
         }
@@ -369,7 +369,7 @@ a.xp-level-tab {
         display: none;
     }
 
-    .player-header--slim.is-stuck {
+    .player-header--slim.is-thin {
         .player-slim {
             position: fixed;
             z-index: $zindex-sticky - 10;

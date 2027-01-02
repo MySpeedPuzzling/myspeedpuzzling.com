@@ -110,14 +110,23 @@ final class TurnedWindowsScriptTest extends TestCase
 
     /**
      * In the iPad app the puzzle's page jumped to its top with the change to two columns. The row that stood at the top of the
-     * screen stands there again, 100 px from it; where the browser keeps the place, or a finger moves the page, nothing is done
+     * screen stands there again, 100 px from it; where the browser keeps the place, or a person moves the page, nothing is done
      */
     public function testThePuzzlesPageKeepsTheRowThatStoodAtTheTop(): void
     {
         self::assertSame([
             'lost' => ['turned' => [1600, 1900, 1600, 1900], 'finger' => 0, 'went' => 4, 'listening' => [2, 0]],
+            // As walked on an iPad: the first events still have the old place, it is cut 90 ms later, with `resize`. Put back once, it is
+            // at the next turn put back at both
+            'lostLater' => ['turned' => [1600, 1900, 1600, 1900], 'finger' => 0, 'went' => 5, 'listening' => [2, 0]],
             'kept' => ['turned' => [1900, 1900, 1900, 1900], 'finger' => 0, 'went' => 0, 'listening' => [2, 0]],
             'web' => ['turned' => [1900, 1900, 1900, 1900], 'finger' => 0, 'went' => 0, 'listening' => [0, 0]],
+            // Cut twice in one turn, put back twice
+            'again' => [1600, 2],
+            // No longer than 1500 px on its side: as near as it goes, and upright the row stands at the top again
+            'shorter' => [1500, 1900, 4],
+            // To the top without a touch on the page, a second after the turn: the place had been lost, it had not
+            'clock' => [0, 0],
         ], self::$facts['puzzlePage']);
     }
 

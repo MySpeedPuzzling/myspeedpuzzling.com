@@ -264,7 +264,7 @@ out.eventsBar = {
 // The puzzle's page in the app: its list has no height for a moment when the columns change, and WebKit cuts the scroll position.
 // The row stands at 2000 px in one column and at 1700 px in two
 const { default: PlaceAtTurn } = await import('../assets/controllers/place_at_turn_controller.js');
-const turnedPuzzle = async (platform, cutTo) => {
+const puzzlePage = async (platform, longest = Infinity) => {
     screen = answer = TABLET_UPRIGHT;
     window.nativePlatform = platform;
     const row = document.body.appendChild(document.createElement('div'));
@@ -274,33 +274,92 @@ const turnedPuzzle = async (platform, cutTo) => {
     Object.defineProperty(window, 'scrollY', { configurable: true, get: () => y });
     row.getBoundingClientRect = () => ({ top: (screen.width >= 992 ? 1700 : 2000) - y });
     document.elementFromPoint = () => row;
-    window.scrollTo = ({ top }) => { y = top; went.push(top); window.dispatchEvent(new window.Event('scroll')); };
+    const moves = (to) => { y = to; window.dispatchEvent(new window.Event('scroll')); };
+    // A browser goes no further than the page is long, and says nothing when nothing moved
+    window.scrollTo = ({ top }) => {
+        const to = Math.min(top, screen.width >= 992 ? longest : Infinity);
+        went.push(top);
+        if (to !== y) moves(to);
+    };
     const before = listening;
     const page = Object.create(PlaceAtTurn.prototype);
     page.connect();
     await clock.advance(200);
     const listens = listening - before;
-    const turn = async (to, order) => {
-        screen = to;
-        y = cutTo ?? y;
-        window.dispatchEvent(new window.Event('scroll'));
-        order.forEach((event) => say[event](to));
-        await clock.advance(200);
 
-        return y;
+    return {
+        y: () => y,
+        moves,
+        // Cut to the top before the first event (`first`), as seen from the side to upright, or 90 ms after the query's answer, with
+        // the `resize` (`later`), as seen from upright to the side; or not at all
+        turn: async (to, order, cut) => {
+            screen = to;
+            moves(cut === 'first' ? 0 : y);
+            if (cut === 'later') {
+                say.query(to);
+                await clock.advance(90);
+                y = 0;
+                say.resize();
+                moves(y);
+            } else {
+                order.forEach((event) => say[event](to));
+            }
+            await clock.advance(200);
+
+            return y;
+        },
+        finger: () => document.dispatchEvent(new window.Event('pointerdown', { bubbles: true })),
+        leave: () => {
+            page.disconnect();
+            row.remove();
+
+            return { went: went.length, listening: [listens, listening - before] };
+        },
     };
-    const turned = [await turn(TABLET_SIDE, late), await turn(TABLET_UPRIGHT, late), await turn(TABLET_SIDE, early), await turn(TABLET_UPRIGHT, early)];
-    // A finger scrolls to the top: that is no lost place
-    document.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
-    y = 0;
-    window.dispatchEvent(new window.Event('scroll'));
-    await clock.advance(200);
-    page.disconnect();
-    row.remove();
-
-    return { turned, finger: y, went: went.length, listening: [listens, listening - before] };
 };
-out.puzzlePage = { lost: await turnedPuzzle('ios', 0), kept: await turnedPuzzle('ios', null), web: await turnedPuzzle('web', null) };
+const turnedPuzzle = async (platform, toTheSide, toUpright) => {
+    const page = await puzzlePage(platform);
+    const turned = [
+        await page.turn(TABLET_SIDE, late, toTheSide),
+        await page.turn(TABLET_UPRIGHT, late, toUpright),
+        await page.turn(TABLET_SIDE, early, toTheSide),
+        await page.turn(TABLET_UPRIGHT, early, toUpright),
+    ];
+    // A finger scrolls to the top: that is no lost place
+    page.finger();
+    page.moves(0);
+    await clock.advance(200);
+
+    return { turned, finger: page.y(), ...page.leave() };
+};
+out.puzzlePage = {
+    lost: await turnedPuzzle('ios', 'first', 'first'),
+    lostLater: await turnedPuzzle('ios', 'later', 'first'),
+    kept: await turnedPuzzle('ios'),
+    web: await turnedPuzzle('web'),
+};
+// Cut again after it was put back
+const again = await puzzlePage('ios');
+await again.turn(TABLET_SIDE, late, 'later');
+again.moves(0);
+out.puzzlePage.again = [again.y(), again.leave().went];
+// On its side the page ends before the row's place; nobody cuts anything on the way back
+const shorter = await puzzlePage('ios', 1500);
+out.puzzlePage.shorter = [await shorter.turn(TABLET_SIDE, late, 'later'), await shorter.turn(TABLET_UPRIGHT, late), shorter.leave().went];
+// A tap on the clock or on the tab, VoiceOver: no touch on the page. In the turn itself, and after it
+const clockTapped = async (cut) => {
+    const page = await puzzlePage('ios');
+    await page.turn(TABLET_SIDE, late, cut);
+    await clock.advance(1000);
+    page.moves(900);
+    page.moves(0);
+    await clock.advance(200);
+    const top = page.y();
+    page.leave();
+
+    return top;
+};
+out.puzzlePage.clock = [await clockTapped('later'), await clockTapped()];
 out.errors = clock.errors.map(String);
 
 process.stdout.write(JSON.stringify(out), () => process.exit(0));

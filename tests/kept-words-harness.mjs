@@ -294,12 +294,12 @@ await open('<p>signed out</p>');
 facts.questionSignedOut = stored.size;
 
 // A solve on a private puzzle (unlisted_puzzles/solve.html.twig): its time starts at 0, its day at today, a tick box at no
-const solve = ({ day = '02.01.2027', hours = '0', refused = false } = {}) => {
+const solve = ({ day = '02.01.2027', today = day, hours = '0', refused = false } = {}) => {
     const kept = (name, fresh = null) => `data-controller="kept-words" data-kept-words-player-value="ada" data-kept-words-place-value="solve-${name}"`
         + (fresh === null ? '' : ` data-kept-words-fresh-value="${fresh}"`) + (refused ? ` data-kept-words-refused-at-value="solve-${name}"` : '');
 
     return `<form method="post" action="/solve"><input type="number" name="hours" value="${hours}" ${kept('hours', '0')}><input type="number" name="minutes" value="0" ${kept('minutes', '0')}>
-        <input name="day" value="${day}" ${kept('day', refused ? null : '02.01.2027')}><input type="checkbox" name="first" value="1" ${kept('first')}></form>`;
+        <input name="day" value="${day}" ${kept('day', refused ? null : today)} data-kept-words-with-the-rest-value="true"><input type="checkbox" name="first" value="1" ${kept('first')}></form>`;
 };
 const solved = () => [...['hours', 'minutes', 'day'].map((name) => $(`[name=${name}]`).value), $('[name=first]').checked];
 const tickFirst = (checked) => {
@@ -329,6 +329,25 @@ typeInto('minutes', '5');
 send(true);
 await open(solve());
 facts.solveSaved = { fields: solved(), left: stored.size };
+// Typed before midnight, the day untouched, opened again after it
+typeInto('hours', '1');
+await open(solve({ day: '03.01.2027' }));
+facts.solveAfterMidnight = solved();
+await fresh(solve());
+typeInto('hours', '1');
+typeInto('hours', '0');
+await open(solve({ day: '03.01.2027' }));
+facts.solveNothingTypedAfterMidnight = solved();
+// Its calendar was there first
+await fresh(solve());
+typeInto('day', '31.12.2026');
+await open('<p>the puzzle</p>');
+await open(solve().replace('data-controller="kept-words" data-kept-words-player-value="ada" data-kept-words-place-value="solve-day"', 'data-kept-words-player-value="ada" data-kept-words-place-value="solve-day"'));
+let shownDay = null;
+$('[name=day]')._flatpickr = { setDate: (day) => { shownDay = day; } };
+$('[name=day]').dataset.controller = 'kept-words';
+await tick();
+facts.solveCalendarFirst = [solved()[2], shownDay];
 
 console.log(JSON.stringify(facts));
 process.exit(0);

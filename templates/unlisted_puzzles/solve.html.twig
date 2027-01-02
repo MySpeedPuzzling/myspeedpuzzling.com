@@ -75,7 +75,7 @@
                 {% set date_wrong = form.finishedAt.vars.errors|length > 0 %}
                 {{ form_label(form.finishedAt) }}
                 <div class="position-relative" style="max-width: 24rem;">
-                    {{ form_widget(form.finishedAt, {attr: {class: 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}|merge(keep.day)|merge(result_id or refused ? {} : {'data-starts-today': form.finishedAt.vars.value})|merge(date_wrong ? {'aria-invalid': 'true', 'aria-describedby': form.finishedAt.vars.id ~ '_error1'} : {'aria-describedby': form.finishedAt.vars.id ~ '_help'})}) }}
+                    {{ form_widget(form.finishedAt, {attr: {class: 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}|merge(keep.day)|merge(result_id ? {} : {'data-kept-words-with-the-rest-value': 'true'})|merge(result_id or refused ? {} : {'data-starts-today': form.finishedAt.vars.value})|merge(date_wrong ? {'aria-invalid': 'true', 'aria-describedby': form.finishedAt.vars.id ~ '_error1'} : {'aria-describedby': form.finishedAt.vars.id ~ '_help'})}) }}
                     {{ own_icon('cal', 'line', 'bi position-absolute top-50 end-0 translate-middle-y me-3 pe-none') }}
                 </div>
                 {{ date_wrong ? form_errors(form.finishedAt) : form_help(form.finishedAt) }}

@@ -50,6 +50,9 @@ final class KeptWordsScriptTest extends TestCase
         self::assertSame(['3', '0', '02.01.2027', false], self::$facts['solveServerWins']);
         self::assertSame(['4', '0', '30.12.2026', false], self::$facts['solveRefusedAndLeft']);
         self::assertSame(['fields' => ['0', '0', '02.01.2027', false], 'left' => 0], self::$facts['solveSaved']);
+        self::assertSame(['1', '0', '02.01.2027', false], self::$facts['solveAfterMidnight'], 'The day the time was typed on');
+        self::assertSame(['0', '0', '03.01.2027', false], self::$facts['solveNothingTypedAfterMidnight'], 'Nothing typed: the new today');
+        self::assertSame(['31.12.2026', '31.12.2026'], self::$facts['solveCalendarFirst'], 'The field people see has the day too');
     }
 
     public function testEachFieldOfAFormKeepsItsOwnAndOnlyTheSentFormForgets(): void

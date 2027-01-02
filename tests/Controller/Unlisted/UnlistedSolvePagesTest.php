@@ -55,6 +55,7 @@ final class UnlistedSolvePagesTest extends WebTestCase
         $crawler = $browser->submit($this->form($crawler, ['timeMinutes' => '75', 'finishedAt' => '01.01.2090', 'people' => 'Zq Anna']));
         self::assertResponseStatusCodeSame(422);
         self::assertSame('Zq Anna', $crawler->filter('input[name="unlisted_solve[people]"]')->attr('value'));
+        self::assertCount(1, $crawler->filter('input[name="unlisted_solve[finishedAt]"][data-kept-words-with-the-rest-value="true"]'));
         self::assertCount(7, $crawler->filter('[data-kept-words-refused-at-value]'), 'The words are kept again');
         self::assertNull($crawler->filter('input[name="unlisted_solve[finishedAt]"]')->attr('data-kept-words-fresh-value'), 'The day is the one typed');
         self::assertStringContainsString('This date is in the future.', $crawler->filter('[data-testid="unlisted-solve-form"]')->text());

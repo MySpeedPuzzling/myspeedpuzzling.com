@@ -237,7 +237,9 @@ relaxed without one**. So a puzzle and its solve can be private or public, each 
   "don't show this result yet" have no room in it and do not stand there. Everything may stay empty; a new one starts with today.
 - **Back loses nothing of a new one**: every field (time, day, who with, first try, comment) waits on the device for a day, until the
   solve is saved (`kept-words`). `fresh` tells the script what an untouched field holds (0, today): that is not kept, and only such a
-  field is filled again. Time and day go together - a time that came back beside today's day would be a wrong solve.
+  field is filled again. Time and day go together: the day is kept as it stands as soon as anything else is filled in
+  (`withTheRest`), so a time typed before midnight does not come back beside the next day. Known limit: a date emptied on purpose
+  is today again after Back.
 - **The form says at once** that only they see the solve and that it counts nowhere until the puzzle is matched.
 - **"Who with?" takes names, separated by commas.** They are guests: nobody is told, and a code typed there is only a name
   (`ImportRowAdder::people()` takes the `#` away), also after the match. Pair or team comes from how many they are.

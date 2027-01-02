@@ -178,6 +178,32 @@ const scenarios = {
         await play();
         assert.deepEqual(people(), [[TOM], [me]]);
     },
+    'two others are picked: it says before the game that the reader cannot keep it, and "Play" still plays': async () => {
+        const line = window.document.querySelector('[data-puzzle-chess-target="notPlaying"]');
+        const isSaid = () => line.textContent.includes('not one of the players');
+        assert.equal(line.getAttribute('role'), 'status');
+        assert.equal(isSaid(), false);
+        await touch(1);
+        await pick(1, 'Tom');
+        assert.equal(isSaid(), false, 'the reader against Tom');
+        await touch(0);
+        await pick(0, 'Éva');
+        assert.equal(isSaid(), true, 'Éva against Tom');
+        await type(0, 'Év');
+        assert.equal(isSaid(), false, 'a typed name');
+        await touch(0);
+        await pick(0, 'Grandma');
+        assert.equal(isSaid(), false, 'a guest');
+        await touch(0);
+        await pick(0, 'Éva');
+        assert.equal(isSaid(), true);
+        await type(1, myName());
+        assert.equal(isSaid(), false, 'the reader on the other side');
+        await touch(1);
+        await pick(1, 'Tom');
+        await play();
+        assert.deepEqual(people(), [['018d0000-0000-0000-0000-00000000000b'], [TOM]]);
+    },
     'no answer, or a page that is no list: nothing is shown, a name is typed, the next touch asks again': async () => {
         for (const [at, nothing] of [() => { throw new TypeError('offline'); }, () => new Response('', { status: 404 }), () => new Response('<h1>Sign in</h1>')].entries()) {
             answer = nothing;
@@ -201,6 +227,7 @@ const scenarios = {
         window.document.body.innerHTML = page;
         await moment();
         assert.equal(field(1).dataset.playerId, TOM);
+        assert.equal(window.document.querySelector('[data-puzzle-chess-target="notPlaying"]').textContent, '');
         await type(1, 'Tim');
         assert.equal(field(1).dataset.playerId, undefined);
     },

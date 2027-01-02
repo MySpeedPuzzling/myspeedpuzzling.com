@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { wordsAsTyped } from '../viewer_words.js';
+import { swipesAnew } from '../viewer_swipe.js';
 import { readyToZoom } from '../viewer_zoom.js';
 
 /**
@@ -104,6 +105,7 @@ export default class extends Controller {
             });
             wordsAsTyped(gallery);
             readyToZoom(gallery);
+            swipesAnew(gallery);
             this.galleries.push(gallery);
 
             const container = document.getElementById('lg-container-' + gallery.lgId);

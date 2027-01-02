@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { hideRing, showRing } from '../button_ring.js';
 import { giveFocus } from '../give_focus.js';
 import { haptic } from '../haptics.js';
+import { rememberSave } from '../native_visit_limit.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { isShownTo, leftOf, limitsOf, newGame, standingOf, withEntry } from '../puzzle_chess/game.js';
 import { forgetGame, keepGame, KEY, readGame } from '../puzzle_chess/kept_game.js';
@@ -30,7 +31,7 @@ const hasAccount = ({ people }) => people.some(({ playerId }) => Boolean(playerI
  * say is worked out from it (puzzle_chess/words.js). The server is asked for nothing but to keep a finished game (`isWaiting`).
  */
 export default class extends Controller {
-    static targets = ['setup', 'name', 'limitSummary', 'limitGroup', 'limitOwner', 'different', 'broken', 'game', 'half', 'tap', 'words', 'face', 'shownName', 'big', 'line', 'small', 'goOn', 'on', 'tossed', 'seats', 'window', 'asked', 'goBack', 'again', 'said', 'wholeScreen', 'save', 'who', 'play', 'playOver'];
+    static targets = ['setup', 'name', 'notPlaying', 'limitSummary', 'limitGroup', 'limitOwner', 'different', 'broken', 'game', 'half', 'tap', 'words', 'face', 'shownName', 'big', 'line', 'small', 'goOn', 'on', 'tossed', 'seats', 'window', 'asked', 'goBack', 'again', 'said', 'wholeScreen', 'save', 'who', 'play', 'playOver'];
     static values = { texts: Object, player: Object, copy: String, save: String, saved: String };
 
     connect() {
@@ -226,6 +227,7 @@ export default class extends Controller {
         this.limitGroupTargets.forEach((group, side) => group.querySelectorAll('input').forEach((input) => { input.checked = input.value === minutes[side]; }));
         this.isDifferent = minutes[0] !== minutes[1];
         this.limitChanged();
+        this.whoPlays();
     }
 
     minutes() {
@@ -238,6 +240,15 @@ export default class extends Controller {
     nameTyped({ currentTarget }) {
         delete currentTarget.dataset.playerId;
         this.limitChanged();
+        this.whoPlays();
+    }
+
+    /** Two accounts and neither is the reader's: the server keeps no such game (`not_theirs`). Said before it is played, nobody is stopped */
+    whoPlays() {
+        if (this.hasNotPlayingTarget) {
+            const picked = this.nameTargets.map((field) => field.dataset.playerId ?? null);
+            this.notPlayingTarget.textContent = picked.includes(null) || picked.includes(this.playerValue.id) ? '' : this.textsValue.not_playing;
+        }
     }
 
     limitChanged() {
@@ -514,6 +525,7 @@ export default class extends Controller {
         }
 
         if (state === 'kept') {
+            rememberSave();
             window.Turbo.visit(this.savedValue.replace('__GAME__', id));
         } else if (state === 'refused') {
             this.wait(false);

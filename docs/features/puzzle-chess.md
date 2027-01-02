@@ -83,6 +83,9 @@ with every letter. A name that stands there already hides nobody: whoever is tap
   list. A guest's page and the copy without a signal do not know it at all.
 - **The account belongs to the tapped name:** the first letter typed after it makes it a typed name again. One account stands on one side.
 - "Which one are you?" offers only a side without an account: nobody says "that was me" about somebody else's.
+- **Two accounts, and neither is the reader's:** such a game cannot be saved (`not_theirs`), because it would stand with two people by somebody who did
+  not play, and only the people who played may read a game. So a quiet line under the names says it before the game, not only at "Save". Nobody is
+  stopped: "Play" plays. It goes as soon as one side is the reader or a typed name, and a screen reader says it when it appears.
 
 Scripts: `puzzle_chess_people_controller.js` (the list), `puzzle_chess_controller.js` (`data-player-id` of a field). Test: `PuzzleChessTest` with
 `tests/puzzle-chess-people-harness.mjs`.

@@ -406,6 +406,12 @@ a.wz-step-line {
     width: 1.5rem;
     height: 1.4875rem;
     font-size: 1.5rem;
+
+    // In the apps the drawing grows, the rem around it do not
+    @include any-large-letters {
+        min-width: max-content;
+        height: auto;
+    }
 }
 
 .wz-way-card-title {
@@ -413,6 +419,14 @@ a.wz-step-line {
     min-width: 0;
     font-weight: 600;
     overflow-wrap: anywhere;
+
+    // Beside the sign and the arrow a line has room for some twelve letters: a word gets a hyphen, never "Veranstaltun" and "g"
+    @include any-large-letters {
+        hyphens: auto;
+        hyphenate-limit-chars: 10 4 4;
+        -webkit-hyphenate-limit-before: 4;
+        -webkit-hyphenate-limit-after: 4;
+    }
 }
 
 .wz-way-card-text {

@@ -68,6 +68,24 @@ final class LoadReasonTests: XCTestCase {
         XCTAssertEqual(wait(800, afterOutage: true), 0)
     }
 
+    /// "Try again" after a 599: the server was there, no second load by itself. Every other error screen keeps its rescue
+    func testTryAgainWithASlowServerIsTheOnlyTry() throws {
+        defer { LoadAutoRetry.forget() }
+        let url = try XCTUnwrap(URL(string: "https://myspeedpuzzling.com/en/hub"))
+        let now = Date()
+        for kind: ErrorKind in [.offline, .timeout, .notFound, .forbidden, .server, .generic, .ended, .slow] {
+            LoadAutoRetry.forget()
+            LoadAutoRetry.triedByHand(url, kind: kind, now: now)
+            func wait(_ seconds: TimeInterval, afterOutage: Bool) -> TimeInterval? {
+                LoadAutoRetry.wait(url, afterOutage: afterOutage, now: now.addingTimeInterval(seconds))
+            }
+            XCTAssertEqual(wait(16, afterOutage: false), kind == .slow ? nil : 0, kind.rawValue)
+            // The server away meanwhile: it still comes back by itself
+            XCTAssertEqual(wait(16, afterOutage: true), kind == .slow ? 44 : 0, kind.rawValue)
+            XCTAssertEqual(wait(121, afterOutage: false), 0, kind.rawValue)
+        }
+    }
+
     func testEveryTextExistsInEveryLanguage() {
         let keys = LoadReason.allCases.flatMap { [$0.titleKey, $0.messageKey] }
             + ["error.reason.finding.title", "error.reason.finding.message", "loading.slow", "error.mail.subject", "error.mail.intro"]

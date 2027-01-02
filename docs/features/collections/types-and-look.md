@@ -240,7 +240,7 @@ As built (1b part B):
 
 ## Library page
 
-- Tiles (two columns on phones): Lend & borrow, Sell & swap, Wishlist, Solved, Unsolved - name, icon, count; visibility
+- Tiles (two columns on phones, one where large letters leave no room for a whole "Wunschliste"): Lend & borrow, Sell & swap, Wishlist, Solved, Unsolved - name, icon, count; visibility
   and settings stay reachable from the list's own page and the tile's menu.
 - Rows: icon, name, "type · who can see it · Default", count, ⋯ menu. Descriptions move to the collection's page.
 - Order: `collection.position` / a position for the main collection on `player`. Never ordered = main first, then newest

@@ -32,10 +32,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] On an Android phone with gestures the empty strip under "Done" in "Time for each side" looks meant, not like a hole
 - [ ] Saving, in both apps: "Save" on the whole screen leads to the page of the game, the sign-in and back, and no signal at the finish
 - [ ] Before `everybody`, on a real iPhone and Android phone: the people under a name, with the keyboard up
-- [ ] Before `everybody`, a condition for the switch: whoever picks two other accounts plays a whole game and hears only at "Save" that it cannot be
-  kept (the server answers `not_theirs`). Either a sentence before "Play" in six languages, or a way to keep it. Suggestion: the sentence, under
-  the names as soon as both sides are other accounts, and "Play" still works. Keeping it would put a game on two accounts by somebody who did not
-  play, and only the people who played may read a game
+- [x] Before `everybody`, a condition for the switch: whoever picks two other accounts is told before the game that they cannot save it (the server
+  answers `not_theirs`): a line under the names, and "Play" still works (2027-01-02, docs/features/puzzle-chess.md "Who plays")
 - [ ] On a computer "Keep this game?" covers a part of the winner's line: "Not now" in one row with the two buttons, or the window a little lower
 - [ ] The page of a saved game: a quiet "Play again" with the same two names, and "In your solved puzzles" as a link to the result
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
@@ -249,6 +247,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: the standings of an online event name the rounds not published yet on a phone too - `names_waiting`
   goes from `standing/_public_table.html.twig` with `isOnline` of `PublicStandingHead` and `PublicStandingTableView`
 
+## A slow server in the apps (`docs/features/mobile-apps/native-chrome.md` "The reason on the error screen", 2027-01-02)
+
+- [ ] Walk `NoEndlessLoadingTests.testAPageFromALinkOurServerIsSlowWith` on the simulator, and the same once by hand on Android
+
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
 - [ ] The stopwatch (`assets/stopwatch_text_zoom.js`) and the app menu (`native_menu_controller.js`) still measure the
@@ -259,6 +261,8 @@ that would otherwise be forgotten. Newest section on top.
   photo need nothing. Left after 28 February 2027:
   the lists of events (`times-list-event`) and the medal of a public standing (`_event-rounds.scss`, `--medal`)
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
+- [ ] After 28 February 2027: `:where(body:not(.desk-as-before) *)` in `_own-icons.scss` goes: on the Results desk and the participants sheet an
+  icon's place is never narrower than its drawing either. The pages of online events get it with the line above
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
   `@media (max-width: 18.75rem)`), in the number of messages and the bell and in `.navbar-tool-icon-box` below them: until then the header
   of an online event's page is wider than a phone with large letters (an organiser at 320 px from 165 %, up to 390 px at 200 %)

@@ -98,6 +98,12 @@ enum LoadAutoRetry {
         tries[url, default: []].append(now)
     }
 
+    /// "Try again" on an error screen. A slow server has just answered the page itself, so there is no dead connection to
+    /// rescue: this try counts as the automatic one, and the person hears after one request. Every other kind keeps its rescue
+    static func triedByHand(_ url: URL, kind: ErrorKind, now: Date = Date()) {
+        if kind == .slow { tried(url, now: now) }
+    }
+
     /// Set by SceneController: is this the page in front (not under a sheet, not in a hidden tab), and try it again
     static var isInFront: (URL) -> Bool = { _ in false }
     static var retryInFront: (URL) -> Bool = { _ in false }

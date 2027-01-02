@@ -64,6 +64,10 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
   [unlisted-puzzles.md](../data-import/unlisted-puzzles.md) "A solve by hand"
 - Back, or a tap on Me, after the app was away for long: the page below loads at once. When iOS had ended the tab's page meanwhile, it
   stood as a picture for a second and a half first *(iOS)* - [native-chrome.md](native-chrome.md) "Back after a deploy"
+- A page our server is slow with says "This page didn't load" with Try again and Contact support, and is not loaded again by itself;
+  1.5.0 and older show "Something went wrong" there *(both)* - [native-chrome.md](native-chrome.md) "The reason on the error screen"
+- The report about a screen without a page says "request ended" instead of "request finished": it also meant a request that failed
+  *(Android)* - [crash-reporting.md](crash-reporting.md) "Stuck screen watchdog"
 - A page learns from the app whether a screen reader is on, before its first script and when it changes; nothing looks different yet
   *(Android)* - [native-chrome.md](native-chrome.md) "A screen reader is on"
 

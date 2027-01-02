@@ -34,6 +34,9 @@ final class BlockCheckTests: XCTestCase {
         XCTAssertTrue(BlockClassifier.shouldProbe(statusCode: nil, turboMissing: true))
         XCTAssertFalse(BlockClassifier.shouldProbe(statusCode: 404, turboMissing: false))
         XCTAssertFalse(BlockClassifier.shouldProbe(statusCode: 500, turboMissing: false))
+        // A slow server (native_visit_limit.js): not one more request for the page
+        XCTAssertFalse(BlockClassifier.shouldProbe(statusCode: 599, turboMissing: false))
+        XCTAssertNil(BlockClassifier.limitReport(statusCode: 599))
         XCTAssertFalse(BlockClassifier.shouldProbe(statusCode: nil, turboMissing: false))
         // A limit says so by itself - another request would only add to it
         XCTAssertFalse(BlockClassifier.shouldProbe(statusCode: 429, turboMissing: false))

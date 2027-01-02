@@ -248,8 +248,8 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   }
 
   // Letters so large that the name would get less than half of the line: "Reserved" and the price go under it, as the price does
-  // on every other card. An em here is the letter the browser is set to, so a 320 px phone (20em) is not among them
-  @media (max-width: 17em) {
+  // on every other card. 17rem are 272 px at normal letters, so a 320 px phone is not among them
+  @include offer-without-room(17rem) {
     display: flex;
 
     .offer-name {
@@ -282,6 +282,20 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   font-weight: $font-weight-medium;
   line-height: 1.3;
   overflow-wrap: anywhere;
+
+  // The same 5.5rem in the letters of the name: rem does not grow in the apps, and the price squeezed the name to "Weihnac" and "htsmarkt"
+  // The sign in "Swap" grows too and takes its room from the name: a fourth line before it is cut
+  :where([data-letters]) & {
+    flex-basis: 11.28ex;
+    -webkit-line-clamp: 4;
+  }
+
+  // On a phone a long word has no room beside the price from here on: every card has the price under the name
+  @include media-breakpoint-down(sm) {
+    :where([data-letters="165"], [data-letters="200"]) & {
+      flex-basis: 100%;
+    }
+  }
 }
 
 .offer-price {

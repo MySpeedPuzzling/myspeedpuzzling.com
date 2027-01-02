@@ -127,6 +127,11 @@ $members-months: 35 50 30 60 45 70 55 40 65 80 60 90;
         gap: .625rem;
         align-items: center;
         padding: .5rem .875rem .625rem;
+
+        // The lock grows with the letters, its 18 px do not: it stood on the words
+        @include any-large-letters {
+            grid-template-columns: max-content minmax(0, 1fr);
+        }
     }
 
     .members-glass__lock {

@@ -67,6 +67,22 @@ class LoadReasonTest {
         LoadAutoRetry.forget()
     }
 
+    /** "Try again" after a 599: the server was there, no second load by itself. Every other error screen keeps its rescue */
+    @Test
+    fun tryAgainWithASlowServerIsTheOnlyTry() {
+        val page = "https://myspeedpuzzling.com/en/hub"
+        for (kind in ErrorKind.entries) {
+            LoadAutoRetry.forget()
+            LoadAutoRetry.triedByHand(page, kind, now = 0)
+            val slow = kind == ErrorKind.SLOW
+            assertEquals(kind.key, if (slow) null else 0L, LoadAutoRetry.waitMs(page, afterOutage = false, now = 16_000))
+            // The server away meanwhile: it still comes back by itself
+            assertEquals(kind.key, if (slow) 44_000L else 0L, LoadAutoRetry.waitMs(page, afterOutage = true, now = 16_000))
+            assertEquals(kind.key, 0L, LoadAutoRetry.waitMs(page, afterOutage = false, now = 120_000))
+        }
+        LoadAutoRetry.forget()
+    }
+
     @Test
     fun aTryNothingEndsIsGivenUpOnlyWhileItIsSeen() {
         val lost = LostTry()

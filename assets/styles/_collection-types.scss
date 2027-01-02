@@ -183,10 +183,19 @@
 }
 
 // The library page (templates/puzzle_library.html.twig): the five lists as tiles, the collections as one-line rows
+.library-lists {
+    @include large-letters-container(library-lists);
+}
+
 .library-tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .5rem;
+
+    // Half a phone holds no "Wunschliste" in large letters, and the language divides it nowhere before "Wunsch-": one under the other
+    @include large-letters(17.5rem, $of: library-lists) {
+        grid-template-columns: minmax(0, 1fr);
+    }
 
     // An odd number of tiles: the first one, with the longest line under its name, takes the whole row
     > :first-child:nth-last-child(odd) {
@@ -259,6 +268,13 @@
         white-space: normal;
     }
 
+    // Alone in its column, without a word to be as large as: from 165 % on it stays, or it stood at the card's edge
+    .library-lock {
+        @include any-large-letters {
+            font-size: min(1.125rem, 1.856rem / var(--letters, 1));
+        }
+    }
+
     @include media-breakpoint-down(lg) {
         --library-gap: .375rem;
 
@@ -272,6 +288,10 @@
             width: 30px;
             height: 30px;
             font-size: .95rem;
+
+            @include any-large-letters {
+                font-size: min(.95rem, 1.125rem / var(--letters, 1));
+            }
         }
 
         .library-name {
@@ -289,6 +309,11 @@
     border-radius: 10px;
     color: $white;
     font-size: 1.05rem;
+
+    // The square stays as it is while the letters grow: the drawing takes at most 60 % of it. At 200 % the square cut it off
+    @include any-large-letters {
+        font-size: min(1.05rem, 1.275rem / var(--letters, 1));
+    }
 
     &:not([class*="bg-"]) {
         background: var(--collection-color, #d23a3e);
@@ -415,6 +440,11 @@
     padding: 0;
     color: var(--#{$prefix}secondary-color, #{$quiet});
     font-size: 1.125rem;
+
+    // Large dots are wider than the button and would begin at its left edge
+    @include any-large-letters {
+        place-content: center;
+    }
 }
 
 .library-menu-toggle {

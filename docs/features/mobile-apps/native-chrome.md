@@ -157,8 +157,8 @@ minimum version compares `app.version` only; the minimum build compares the buil
 - **Visit-error beacon** (no crash SDK in v1, V1-PLAN §7 #8): when the error screen shows (not for offline), the shell
   posts `{url, kind, status}` with its user agent to `POST /native/visit-error` (`NativeVisitErrorController`: apps
   only, 2 KB cap, 60 per 15 min per IP, the path without the query string). One info line on the `native_app` channel
-  - its own prod handler, counted in Loki, never a Sentry issue (a 500 behind it is one already). Kind `no_answer` comes
-  from the page ("No endless loading").
+  - its own prod handler, counted in Loki, never a Sentry issue (a 500 behind it is one already). Kinds `no_answer` and
+  `slow_server` come from the page ("No endless loading").
 - **JS error beacon** (architecture review R3-3, 2026-12-04; no browser Sentry, so app-only web code - the paywall,
   push, the bridge controllers - failing was invisible): an inline ES5 listener at the end of `base.html.twig`, rendered
   only under `is_native_app()` (inside the `{%~` block - the web's output stays byte-identical), reports `error` and
@@ -827,16 +827,36 @@ and answers none). Now it ends in the error screen with Try again.
 - **A page opened inside the apps** (a Turbo visit; Turbo's fetches have no time limit): `assets/native_visit_limit.js`,
   website code, so it works in every installed version. 12 s without the first byte of an answer, 40 s for the whole page
   once the server answers, only time with the page visible. Then the request is cancelled (a late answer changes nothing)
-  and the visit fails as Turbo's timeout (-1). Only a visit's own GET: never a form or a frame, and never a
-  refresh of the page on screen (the app back after 15 minutes, a saved edit): that one hangs unseen, a failure would put
+  and the visit fails: as Turbo's timeout (-1), or as a slow server (599, next entry). Only a visit's own GET: never a form or a
+  frame, and never a refresh of the page on screen (the app back after 15 minutes, a saved edit): that one hangs unseen, a failure would put
   the error screen over a good page with what was typed into it. The same page at another address (a filter or
   tab that is a link or a `Turbo.visit`, not a submitted form) has the limit: the shells open it as a new screen, so the
   old page is off the screen with the tap.
   **Why 12 s**: 7 days of "Navigation timing" in December 2026, ~14,800 visits: 99.9 % had their page within 3.8 s, one took
   longer than 12 s (loads that never end are not in that data).
+- **A slow server is said at once** (2027-01-02). -1 makes both shells ask for the same page again before they show anything:
+  Hotwire Android looks for a redirect with a whole GET (up to 30 s, its answer is thrown away), iOS asks too (8 s) and then
+  loads the page once more (15 s). Right when the web view's connection is dead; with a server that is only slow it was half a
+  minute of the logo more and two or three heavy requests more per tap. So a visit without an answer for 8 s (plus a random
+  0-1.5 s, not everybody at once) asks our smallest address once (`/-/health-check/liveness`: no database, never cached, no
+  cookies, 3 s at most). If that answers and the page's headers are still missing at 12 s, the visit fails with **599**:
+  Hotwire passes any status above 0 straight on (`visitRequestFailedWithStatusCode` in both `turbo.js`, Android 1.4.1, iOS
+  1.3.1), and every installed shell shows its server error ("Something went wrong") with Try again - no second request, no
+  check for the site's protection (only 401, 403 and a page without Turbo), nothing of "offline". No answer, an error or a
+  page of the edge's: -1 as before.
+  - The price in versions before 1.6.0: their server error does not load the page by itself later, the player taps Try again.
+  - **Forms**: a save is never cut off, however long it takes. The browser follows its redirect inside the same request and the
+    page comes along with the visit. When Android lost that text ("The answer stays in the page") the page is asked for with a
+    GET: a page opened within 10 s after a form was sent, in any web view of the app, fails with -1 as before, because "our
+    server had a problem" right after a save makes people save twice. A script that saves by itself and then opens a page says so
+    with `rememberSave()` (puzzle chess, a store purchase, event photos). Try again is always a plain load of the page's address.
+  - **Something readable on screen** keeps -1 too, because iOS puts its error screen over it: a preview of Turbo's (our app pages
+    allow none: `no-preview`, `no-cache`) and Back without a kept copy, where the apps show their picture of the page. Back to
+    a kept copy asks for nothing.
+  - Once the headers are there only the 40 s count, whatever the question said; a body that stops is a broken line (-1).
 - **A web view's first page on iOS** (the start, a tab, a sheet, a reload): `LoadLimit.silence`, 15 s without any data
   (WebKit's own is 60 s), set in `MspWebView.load`. It starts again with every piece of data, so it is no limit for a slow page.
-- **iOS after a failed visit**: Hotwire asks for the page itself (`LoadLimit.check`, 8 s instead of 30 s) and loads it once
+- **iOS after a failed visit** (-1): Hotwire asks for the page itself (`LoadLimit.check`, 8 s instead of 30 s) and loads it once
   more. Kept on purpose: when only the web view's connection is dead, the page comes by itself (not one that needs sign-in:
   the check has no session, is redirected, and the error screen shows at once).
 - **Measured**: iOS 26.1 simulator the start ~21 s, a page from a link 36-38 s; iOS 27.2 up to ~40 s and 40-54 s: iOS sends
@@ -844,7 +864,7 @@ and answers none). Now it ends in the error screen with Try again.
 - **The app's own limit** (1.1.1, `AnswerClock`): 16 s without an answer to a first page, however often iOS asks, then the
   load fails as timed out. Only seconds with the app open; a redirect starts them again, the first byte of the page ends them.
   With it 16 s and 36-38 s on both. The request's own limit stays for a page that stops coming in.
-- **Android after a failed visit** (Hotwire 1.4.1, read from its code): it checks for a redirect first (up to 30 s), so the
+- **Android after a failed visit** (-1; Hotwire 1.4.1, read from its code): it checks for a redirect first (up to 30 s), so the
   error screen comes after about 42 s.
 - **The first page on Android** (`FirstPageLimit.kt`, 1.1.0): its WebView has no limit of its own. 16 s without an answer, or
   40 s without progress once the page comes in, end the load as Hotwire ends a failed one. Every load from the start has
@@ -852,7 +872,8 @@ and answers none). Now it ends in the error screen with Try again.
   Hotwire's `refresh` does nothing without one, so Try again was dead: `MspWebView` answers about:blank. Walked on the
   emulator: start, Try again, pulling down, other tabs, the app left meanwhile, a server answering after 12 s.
 - **Counted**: `POST /native/visit-error` with kind `no_answer` (Loki, channel `native_app`) for each visit given up, also
-  when iOS then loads the page by itself. Android's first page: kind `timeout`.
+  when iOS then loads the page by itself; `slow_server` for one given up while our server answered the question - the shell's
+  own line follows it (kind `server`, status 599). Android's first page: kind `timeout`.
 - **Tests**: `NativeVisitLimitScriptTest` (real Turbo, virtual clock), `LoadLimitTests`; walks `NoEndlessLoadingTests`
   through `ios/ci/deploy_probe_proxy.py` (CI has no site and skips them): the start, a link, a late answer, Back, a form sent
   once.
@@ -881,6 +902,16 @@ server was away meanwhile (else after two), at most 3 times in 10 minutes per ad
 loop. Not counted: the tries when the phone is online again or the tab or app is opened again ("Back online"). A page
 under a sheet waits until the sheet is gone.
 
+- **A slow server** (1.6.0, `ErrorKind` slow): the website gives a visit up with status 599 when our server answered a tiny question and
+  not the page ("No endless loading"). The reason is known, so nothing is asked: the "page" screen at once, with Try again and
+  Contact support. It never loads by itself, not when the phone is online again either: the server is slow as it is. The page
+  has reported it (`slow_server`), the shell sends no line of its own. Versions before show their server error. Walk:
+  `testAPageFromALinkOurServerIsSlowWith` (the proxy's `stuck`).
+  **Try again while the server is still slow** loads the page from the start, where the website's script does not run, so the 12 s do not
+  hold: 16 s and one request, then "This page didn't load" again. 1.5.0 takes 32 s and two requests (measured on the iPhone),
+  because the app finds our server answering and loads the page once more by itself. That repeat rescues a web view whose
+  connection is dead; after a 599 the web view has just had an answer of ours, so there the person's own try counts as it
+  (`LoadAutoRetry.triedByHand`). Every other error screen keeps the repeat.
 - **"page" names no culprit on purpose**: a network that lets only small answers through (the HTTP/3 fault of 2026-12-15)
   looks exactly like a fault of the page or the app.
 - A Wi-Fi's sign-in page cannot answer for Cloudflare or Apple over https, so it is never "our side".
@@ -1561,6 +1592,8 @@ least 90 % as wide as the page, 4 px inside it), and it looks **only when a fixe
 - **A photo at full size on an iPad** (2027-01-02): the app hears its colour over the page's in every frame while the viewer fades or a
   finger pulls it away (`COVER`, `fade`): black at once stood above a page still light, and white above a viewer still black. The
   copy's photo (a `<dialog>`) has no fade. What does not reach the upper edge (a question) has an empty word as before.
+  The **lower** strip stays as it is on the iPhone and the iPad: black in one step a moment before the page is, white again after it.
+  CSS cannot fade it (WebKit looks only when a fixed box comes or goes), only a box for every frame as for a dim.
 - **After closing** on iOS 26 the one at the top stays half a second in the page's own colour: iOS follows a strip's colour with
   the tint of its bar, and without the box the strip went grey once more. On iOS 27 both go at once: it has no such tint, and the
   page's content under the bars would come back late (told apart by `overflow-anchor`; between 26.1 and 27.2 nothing was seen).

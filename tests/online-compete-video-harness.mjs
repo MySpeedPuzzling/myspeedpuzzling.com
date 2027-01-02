@@ -4240,6 +4240,145 @@ const scenarios = {
         assert.equal(again.page.hostsWish(), 'hear');
     },
 
+    'the row in a draft\'s lobby: "Hear the hosts" by one tap where the Stage itself is not shown - no connection before it, never a picture'() {
+        const unseen = { live: true, container: {}, cameras: [], voices: ['h:ida'], unseen: true };
+
+        for (const [name, round] of [['the simple timer', simpleTimerState()], ['photos only', listeningState()]]) {
+            const storage = memoryStorage();
+            const page = videoPage({ storage });
+            const row = rowOf(page);
+            const waiting = { ...pageInput(), state: round, screen: 'waiting', cameraTrack: null, cameraStatus: 'off' };
+            page.snapshot.hall = 'off';
+            page.page.lounge({ owns: true, hear: true, voices: ['p:someone'], tiles: [{ identity: 'p:someone' }] });
+            page.page.plan(waiting);
+            assert.equal(row(), 'none', `${name}: nobody live`);
+
+            // A Stage this page sees has its own button, the row stays empty as ever
+            page.page.stage({ ...unseen, cameras: ['h:ida'], unseen: false });
+            page.page.plan(waiting);
+            assert.equal(row(), 'none', `${name}: a published event`);
+
+            page.page.stage(unseen);
+            page.page.plan(waiting);
+            assert.equal(row(), 'hear', name);
+            assert.equal(page.shown.get('hostsHear'), true);
+            assert.equal(page.applied.at(-1).hall, null, `${name}: a connection each, none before the tap`);
+            assert.equal(page.page.hearing(), 'waiting', `${name}: the hosts see that this page may not hear them`);
+
+            page.page.hearHosts();
+            page.page.plan(waiting);
+            row();
+            assert.deepEqual([page.applied.at(-1).hall, page.applied.at(-1).publish, page.applied.at(-1).camera, page.applied.at(-1).strip, page.applied.at(-1).hostVideo], ['camera', false, null, false, false], name);
+            assert.equal(page.lounge.hear, false, `${name}: never the Lounge`);
+            page.snapshot.hall = 'connected';
+            page.snapshot.talking = ['Ida'];
+            assert.equal(row(), 'talking', name);
+            assert.equal(page.page.hearing(), 'on');
+
+            // "Sound off" leaves, "Sound on" comes back
+            page.page.silenceHosts();
+            page.page.plan(waiting);
+            assert.equal(row(), 'silenced', name);
+            assert.equal(page.applied.at(-1).hall, null, `${name}: no connection for nothing`);
+            page.page.hearHosts();
+            page.page.plan(waiting);
+            row();
+            assert.equal(page.applied.at(-1).hall, 'camera');
+
+            // Loaded again in the same round: heard on without another tap
+            const again = videoPage({ storage });
+            again.page.stage(unseen);
+            again.page.plan(waiting);
+            again.page.tick();
+            assert.equal(again.applied.at(-1).hall, 'camera', name);
+        }
+
+        // After Done: a phone that only listens is asked there too; a simple timer's Lounge brings the voices, as for a Stage it sees
+        const done = videoPage();
+        done.page.stage(unseen);
+
+        for (const screen of ['finished', 'timeup', 'after']) {
+            done.page.plan({ ...pageInput(), state: listeningState(), screen });
+            assert.equal(rowOf(done)(), 'hear', screen);
+        }
+
+        // A device without the sound, before "I'm ready", a taken over page, a camera round's own phone (it hears them anyway)
+        for (const change of [{ soundHere: false }, { ready: false }, { takenOver: true }, { practice: true }, { screen: 'checklist' }]) {
+            const other = videoPage();
+            other.page.stage(unseen);
+            other.page.plan({ ...pageInput(), state: listeningState(), screen: 'waiting', ...change });
+            assert.equal(rowOf(other)(), 'none', JSON.stringify(change));
+        }
+
+        const live = videoPage();
+        live.page.stage(unseen);
+        live.page.plan({ ...pageInput(), screen: 'waiting' });
+        live.snapshot.hall = 'connected';
+        live.snapshot.talking = ['Ida'];
+        assert.equal(rowOf(live)(), 'talking', 'with Live video: by itself');
+        assert.equal(live.applied.at(-1).hall, 'camera');
+    },
+
+    'the row in a draft: a pair\'s phone that only follows hears the hosts by the same tap, in the hall as a screen for the stage alone'() {
+        const page = videoPage();
+        const row = rowOf(page);
+        const following = { ...pageInput(), state: { ...state(), team: { id: 'team-1' } }, screen: 'waiting', ready: false };
+        page.page.plan(following);
+        assert.equal(row(), 'none');
+        page.page.stage({ live: true, container: {}, cameras: ['h:ida'] });
+        page.page.plan(following);
+        assert.equal(row(), 'none', 'a Stage it sees has its own button');
+        page.page.stage({ live: true, container: {}, voices: ['h:ida'], unseen: true });
+        page.page.plan(following);
+        assert.equal(row(), 'hear');
+        assert.equal(page.applied.at(-1).hall, null, 'never by itself');
+        page.page.hearHosts();
+        page.page.plan(following);
+        row();
+        assert.deepEqual([page.applied.at(-1).hall, page.applied.at(-1).publish, page.applied.at(-1).hostVideo, page.applied.at(-1).strip], ['screen', false, false, false]);
+        page.snapshot.hall = 'connected';
+        page.snapshot.talking = ['Ida'];
+        assert.equal(row(), 'talking');
+        // The stage panel goes (stage_panel.js unmount): out again
+        page.page.stage({});
+        page.page.watchStage(false);
+        page.page.plan({ ...following, screen: 'running' });
+        row();
+        assert.equal(page.applied.at(-1).hall, null);
+    },
+
+    'the countdown: the phone that hears the hosts in the lobby stays in the video while the panels change - no second key, no voice cut off'() {
+        for (const [name, round] of [['the simple timer', simpleTimerState()], ['photos only', listeningState()]]) {
+            const page = videoPage();
+            const waiting = { ...pageInput(), state: round, screen: 'waiting', cameraTrack: null, cameraStatus: 'off' };
+            page.page.stage({ live: true, container: {}, cameras: ['h:ida'], voices: ['h:ida'] });
+            page.page.plan(waiting);
+            page.page.watchStage(true);
+            page.page.plan(waiting);
+            page.page.tick();
+            assert.equal(page.applied.at(-1).hall, 'camera');
+
+            // compete_controller.js render(): the video is planned and brought there before the panels hear of the new screen
+            page.page.plan({ ...waiting, screen: 'countdown' });
+            page.page.tick();
+            assert.equal(page.applied.at(-1).hall, 'camera', `${name}: still there in the frame of the change`);
+            page.page.stage({});
+            page.page.watchStage(false);
+            page.page.stage({ live: true, voices: ['h:ida'] });
+            page.page.plan({ ...waiting, screen: 'countdown' });
+            page.page.tick();
+            assert.equal(page.applied.at(-1).hall, 'camera');
+            assert.deepEqual([...new Set(page.applied.slice(-2).map(({ hall }) => hall))], ['camera'], name);
+
+            // Silenced in the lobby: nothing to keep
+            page.page.silenceHosts();
+            page.page.stage({ live: true, container: {}, voices: ['h:ida'] });
+            page.page.plan({ ...waiting, screen: 'countdown' });
+            page.page.tick();
+            assert.equal(page.applied.at(-1).hall, null, `${name}: silenced`);
+        }
+    },
+
     'the row is on the one device with the sound that holds the entry - not on the filming phone, a taken over page or a practice'() {
         const page = videoPage();
         const row = rowOf(page);

@@ -6,7 +6,8 @@
  *
  * - **A round with the camera**: everybody hears the hosts and whoever stands on the Stage by themselves, no switch before.
  * - **The simple timer**: its page is in no video (every connection is billed), so "Hear the hosts" asks first; the tap
- *   counts for the round, also after a reload.
+ *   counts for the round, also after a reload. In the lobby the Stage itself is what one taps ("Watch the stage here",
+ *   stage_panel.js) - a draft's Stage is its team's alone, so there the row offers its voices (`offered`).
  * - **"Sound off"** silences the hosts and their guests for this round on this device, also after a reload. The beeps, GO,
  *   the time's-up alarm and the messages stay. Another round begins with the sound on. Never the Lounge's own switch
  *   (round_settings.js `hearTalk`).
@@ -115,13 +116,19 @@ export class HostsVoice {
      * @param {boolean} facts.offline      no connection: neither voices nor news
      * @param {boolean} facts.blocked      the browser waits for a tap before it plays anything
      * @param {boolean} facts.tapAsked     the page asks for that tap already ("Tap here once")
+     * @param {boolean} [facts.offered]    the hosts of a Stage this page may not see wait for a tap here (a draft's)
      * @returns {{state: 'none'|'offline'|'silenced'|'hear'|'tap'|'lost'|'talking'|'quiet'|'not_live', name: string}}
      */
-    view({ screen, may, byTap, live, talking, calling, listed = null, lost, present, offline, blocked, tapAsked }) {
+    view({ screen, may, byTap, live, talking, calling, listed = null, lost, present, offline, blocked, tapAsked, offered = false }) {
         const none = { state: 'none', name: '' };
 
-        if (!may || !SCREENS.includes(screen)) {
+        if (!SCREENS.includes(screen)) {
             return none;
+        }
+
+        if (!may) {
+            // A pair's phone that only follows is in no video until it taps
+            return offered ? { state: 'hear', name: '' } : none;
         }
 
         this.seen ||= live || calling || talking.length > 0;
@@ -156,7 +163,7 @@ export class HostsVoice {
         }
 
         if (byTap && !this.asked) {
-            return live && SOLVING.includes(screen) ? { state: 'hear', name: '' } : none;
+            return offered || (live && SOLVING.includes(screen)) ? { state: 'hear', name: '' } : none;
         }
 
         // One question at a time: the same tap brings the voices too

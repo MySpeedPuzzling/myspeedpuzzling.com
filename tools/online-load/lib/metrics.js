@@ -76,6 +76,8 @@ export const stageWatchClosed = new Counter('stage_watch_closed');
 export const stageWatchUnreadable = new Counter('stage_watch_unreadable');
 // A board read within 3 s of GO (the panel's unspread read at the start)
 export const boardAtGo = new Trend('board_at_go', true);
+// The call's reads of `people` (CALL_AFTER_GO, SHOW_EVERY) - also counted under the endpoint `people`
+export const peopleShown = new Trend('people_shown', true);
 
 export const sseConnect = new Trend('sse_connect', true);
 export const sseEventLatency = new Trend('sse_event_latency', true);

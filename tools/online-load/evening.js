@@ -25,6 +25,8 @@
  *   UPLOADS        full = presign → PUT to the store the server names → media.uploaded (default) | off = no picture
  *                  is sent (counted as `uploads_skipped`) - for a run that must not touch object storage
  *   BOARD_RUNNING  the board's cadence while the round runs (3s - the pushes' worst case)
+ *   CALL_AFTER_GO  1 = every device reads `people` once more 10-15 s after GO (0); SHOW_EVERY: "Show to everybody" so
+ *                  often after GO, 5m = at 5, 10, 15 … minutes, every device within 2 s (off) - the puzzlers' call
  *   DURATION, JOIN_SPREAD, PROFILE, FINISH_*, UNDO_SHARE, SSE, PAGE, SPOOF_IPS, PHOTO, BURST, BURST_MANIFEST, OUT
  *                  as participants.js (README.md)
  */
@@ -108,6 +110,14 @@ const withPage = (env.PAGE ?? '1') !== '0';
 const spoofIps = env.SPOOF_IPS === '1';
 const moreRounds = (env.MORE_ROUNDS ?? '1') !== '0';
 const boardRunningMs = duration(env.BOARD_RUNNING, 3000);
+const callAfterGo = env.CALL_AFTER_GO === '1';
+const showEveryMs = duration(env.SHOW_EVERY, 0);
+
+// Each show takes 2 s and a page reads at most every 3 s
+if (showEveryMs !== 0 && showEveryMs < 10000) {
+    throw new Error('SHOW_EVERY is at least 10s');
+}
+
 const out = env.OUT || '/out';
 
 const maxDuration = `${Math.ceil(runMs / 1000) + 60}s`;
@@ -223,7 +233,7 @@ export async function participant(data) {
     const settings = config(data);
     const token = tokens[offset + index];
     const paired = index < seconds;
-    const phone = new Phone({ index, token, config: settings, media, role: paired ? 'camera' : 'both', reader: new VenueReader({ boardRunningMs, metrics }) });
+    const phone = new Phone({ index, token, config: settings, media, role: paired ? 'camera' : 'both', reader: new VenueReader({ boardRunningMs, callAfterGo, showEveryMs, metrics }) });
 
     sleepUntil(data.startedAtMs + joinDelayMs(index));
     phone.start();
@@ -237,7 +247,7 @@ export async function participant(data) {
 
         if (pairAt !== null && Date.now() >= pairAt) {
             pairAt = null;
-            const controls = new Phone({ index, token, config: settings, media, role: 'controls', reader: new VenueReader({ boardRunningMs, metrics }) });
+            const controls = new Phone({ index, token, config: settings, media, role: 'controls', reader: new VenueReader({ boardRunningMs, callAfterGo, showEveryMs, metrics }) });
 
             if (pairSecondDevice({ baseUrl: site.baseUrl, token, cameraDeviceId: phone.deviceId, controlsDeviceId: controls.deviceId, headers: phone.headers })) {
                 controls.start();
@@ -346,11 +356,13 @@ export function handleSummary(data) {
         startWindowMs: START_WINDOW_MS,
         // Every device shows GO - the second devices too
         devices: participants + seconds,
+        call: callAfterGo || showEveryMs > 0,
         evening: [
             ['Target', `${site.target}${site.windowEndMs !== null ? ' (stops at 07:00 Prague time)' : ''}`],
             ['Devices', `${participants} phones, ${seconds} of them with a second device`],
             ['Hosts', hostTabs === 0 ? 'none' : `${hostTabs} control-room tabs`],
             ['Spectators', spectators === 0 ? 'none' : `${spectators}${watchSignedIn ? ' (signed in as the host)' : ''}`],
+            ...(callAfterGo || showEveryMs > 0 ? [["The puzzlers' call", `people read again after GO: ${callAfterGo ? 'yes' : 'no'}; "Show to everybody": ${showEveryMs > 0 ? `every ${showEveryMs / 1000} s` : 'never'}`]] : []),
             ['Uploads', uploads === 'off' ? 'off - no picture sent' : 'presign → PUT → media.uploaded'],
             ['Pairings', `${data.metrics.pairings?.values?.count ?? 0} paired, ${data.metrics.pairing_failures?.values?.count ?? 0} failed`],
             ['Stage keys', `${data.metrics.stage_watch_tokens?.values?.count ?? 0} given, ${data.metrics.stage_full?.values?.count ?? 0} stage_full, ${data.metrics.stage_watch_closed?.values?.count ?? 0} found the stage closed (404), ${data.metrics.stage_watch_unreadable?.values?.count ?? 0} got no stage page`],

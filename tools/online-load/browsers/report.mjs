@@ -3,6 +3,8 @@
  * cameras' main layer (median and worst fps) with the box's CPU. Self-contained - no script, no outside file.
  */
 
+import { voiceHtml } from './voice.mjs';
+
 const escape = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ms = (value) => (Number.isFinite(value) ? (value >= 10000 ? `${(value / 1000).toFixed(1)} s` : `${Math.round(value)} ms`) : '-');
 const num = (value, digits = 1) => (Number.isFinite(value) ? value.toFixed(digits) : '-');
@@ -64,6 +66,7 @@ tr.ok td:last-child{color:#1a7f37}h1{font-size:20px}h2{font-size:16px;margin-top
 <h2>Devices</h2>
 <table><tr><th>Device</th><th>Role</th><th>Join</th><th>Camera fps</th><th>Main layer fps median / p5</th><th>Main layer kbit/s</th><th>Healthy samples</th><th>Heights sent</th><th>Limits</th><th>Received fps</th><th>Loss p95</th><th>Lounge tiles: tiles · fps median / p5 · height · healthy · dropped</th><th>Stage: picture / sound samples (host: its microphone)</th><th>Connected</th><th>Rejoin: video back</th><th>Errors</th><th>Codes</th><th>Verdict</th></tr>${rows}</table>
 <p>Main layer = the puzzle camera's <code>h</code> layer (at most 24 fps; healthy ≥ ${num(report.thresholds?.healthyFps)} fps) or a host's camera (30 fps; the stage host's against its clip's rate). Lounge tiles = the painted frames of each tile's &lt;video&gt; after the viewer's Finished tap (the small layer: healthy ≥ ${num(report.thresholds?.tileHealthyFps)} fps, ≥ ${report.thresholds?.tileMinHeight ?? 180}p; a tile's first 10 s not judged). Stage = 5-s samples in which this page's stage card painted new frames / received sound. Join =from opening the page to the first frame sent (cameras, hosts) or received (everybody else).</p>
+${voiceHtml(report.voice)}
 <h2>Cameras over time</h2>${fpsChart}
 <h2>The box</h2>${cpuChart}
 ${report.calibration ? `<h2>Calibration</h2><table>${report.calibration.steps.map((step) => `<tr><td>${step.browsers} browsers</td><td>CPU ${pct(step.cpuBusy)}</td><td>${escape(step.stop ?? 'ok')}</td></tr>`).join('')}</table><p><strong>${escape(report.calibration.result)}</strong></p>` : ''}

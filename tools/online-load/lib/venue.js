@@ -11,12 +11,20 @@
  *
  * The filming phone of a pairing reads only what its video needs (people, stage); the Done button and a single phone
  * read everything.
+ *
+ * Two more moments of `people` for the puzzlers' call, both off by default (then nothing here changes):
+ * - callAfterGo: every device once, 10-15 s after GO (people.js UNSEEN_DELAY_MS + its spread: cameras nobody has a name for);
+ * - showEveryMs: "Show to everybody" so often after GO - one live message, every device reads within the same 0-2 s. The
+ *   moments come from the server's clock, so the phones of every generator read together.
+ * Each of them takes the place of the next read of the 60 s cadence; its time goes to the trend `people_shown`.
  */
 
 const SPREAD_MS = 2000;
 const LOBBY_BOARD_MS = 20000;
 const ENDED_BOARD_MS = 10000;
 const START_WINDOW_MS = 3000;
+const AFTER_GO_MS = 10000;
+const AFTER_GO_SPREAD_MS = 5000;
 
 const CADENCES = {
     people: 60000,
@@ -29,13 +37,19 @@ export class VenueReader {
     /**
      * @param {object} options
      * @param {number} options.boardRunningMs   the board's cadence while the round runs (3000)
+     * @param {boolean} [options.callAfterGo]   `people` once more 10-15 s after GO (false)
+     * @param {number} [options.showEveryMs]    "Show to everybody" so often after GO (0 = never)
      * @param {object} options.metrics          metrics.js
      */
-    constructor({ boardRunningMs = 3000, metrics }) {
+    constructor({ boardRunningMs = 3000, callAfterGo = false, showEveryMs = 0, metrics }) {
         this.boardRunningMs = Math.max(3000, boardRunningMs);
+        this.callAfterGo = callAfterGo;
+        this.showEveryMs = showEveryMs;
         this.metrics = metrics;
         this.next = {};
         this.boardAtGoFor = null;
+        // The call's own reads of this start: {startedAtMs, at: [epoch ms on this machine's clock], shows}
+        this.call = null;
     }
 
     reads(phone) {
@@ -87,6 +101,8 @@ export class VenueReader {
             }
         }
 
+        this.readForCall(phone, view);
+
         for (const name of reads) {
             if ((this.next[name] ?? 0) <= now) {
                 this.read(phone, name);
@@ -95,8 +111,42 @@ export class VenueReader {
         }
     }
 
+    readForCall(phone, view) {
+        // Only while the round runs: a read left over from it would be due for ever
+        if (view.screen !== 'running' || view.startedAtMs === null || (!this.callAfterGo && this.showEveryMs <= 0)) {
+            this.call = null;
+
+            return;
+        }
+
+        const now = Date.now();
+
+        if (this.call?.startedAtMs !== view.startedAtMs) {
+            this.call = { startedAtMs: view.startedAtMs, at: [], shows: 0 };
+
+            if (this.callAfterGo && view.elapsedMs < AFTER_GO_MS) {
+                this.call.at.push(now - view.elapsedMs + AFTER_GO_MS + Math.random() * AFTER_GO_SPREAD_MS);
+            }
+        }
+
+        // The next "show" is planned before it comes: noticed only by a tick it would be up to a second late
+        const passed = this.showEveryMs > 0 ? Math.floor(view.elapsedMs / this.showEveryMs) : 0;
+
+        if (this.showEveryMs > 0 && this.call.shows <= passed) {
+            this.call.shows = passed + 1;
+            this.call.at.push(now - view.elapsedMs + this.call.shows * this.showEveryMs + Math.random() * SPREAD_MS);
+        }
+
+        if (this.call.at.some((at) => at <= now)) {
+            this.call.at = this.call.at.filter((at) => at > now);
+            const answer = this.read(phone, 'people');
+            this.metrics.peopleShown.add(answer.res.timings.duration);
+            this.next.people = Date.now() + CADENCES.people + Math.random() * SPREAD_MS;
+        }
+    }
+
     nextDue() {
-        const times = Object.values(this.next);
+        const times = [...Object.values(this.next), ...(this.call?.at ?? [])];
 
         return times.length === 0 ? Date.now() + 1000 : Math.min(...times);
     }

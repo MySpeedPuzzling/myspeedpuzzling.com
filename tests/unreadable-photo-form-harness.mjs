@@ -148,6 +148,10 @@ const { default: FileDropAreaController } = await import('../assets/controllers/
 const { default: KeptPhotoController } = await import('../assets/controllers/kept_photo_controller.js');
 const { default: PpmValidatorController } = await import('../assets/controllers/ppm_validator_controller.js');
 
+// As assets/app.js does, before the controllers. No event here is the browser's own: the scenarios mark theirs (`byBrowser`)
+const { installChosenPhotoKept } = await import('../assets/chosen_photo_kept.js');
+installChosenPhotoKept((event) => event.byBrowser === true);
+
 const application = Application.start(window.document.documentElement);
 application.register('submit-prevention', SubmitPreventionController);
 application.register('ppm-validator', PpmValidatorController);
@@ -328,6 +332,18 @@ function buildForm({ uploads = true, newPuzzle = false, ppm = false, mode = null
             empty() {
                 files = [];
                 input.dispatchEvent(new window.Event('change', { bubbles: true }));
+            },
+            // The button of the area opens the window of files
+            look() {
+                input.click();
+            },
+            // ... and it is left without a choice, or with one: the WebView of the Android app says both events, one after the other
+            leave(chosen = []) {
+                files = chosen;
+
+                for (const name of ['input', 'change']) {
+                    input.dispatchEvent(Object.assign(new window.Event(name, { bubbles: true }), { byBrowser: true }));
+                }
             },
             pick(file, silently = false) {
                 files = [file];
@@ -625,6 +641,130 @@ const scenarios = {
         await until(() => sent.length === 2);
 
         return facts(form, { seen });
+    },
+
+    // The window of files opened again and left with Back: the photo stays, its one upload too, however often somebody looks
+    async 'looked-and-left'() {
+        const { form, inputs } = buildForm();
+        const area = liveArea(form);
+        await settle();
+        const { finishedPuzzlesPhoto: field } = inputs;
+        field.pick(named('first.jpg'));
+        await until(() => look(form).statuses.finishedPuzzlesPhoto[0] === 'DONE' && area().tools === 1);
+        const held = field.input.files[0];
+        const heard = [];
+        form.addEventListener('input', (event) => heard.push(event.type));
+        form.addEventListener('change', (event) => heard.push(event.type));
+        const before = area();
+
+        for (let i = 0; i < 2; i++) {
+            field.look();
+            field.leave();
+            await settle();
+        }
+
+        const after = area();
+        const theSame = field.input.files[0] === held;
+        save(form);
+        await settle();
+
+        return facts(form, { before, after, theSame, heard });
+    },
+
+    // Opened again while the photo is still being read: its copy takes the place behind the open window, and is the one that stays
+    async 'looked-while-the-photo-is-read'() {
+        const { form, inputs } = buildForm();
+        await settle();
+        const { finishedPuzzlesPhoto: field } = inputs;
+        const picked = phoneFile(1000, { whole: 'ok', ms: 30 });
+        field.pick(picked);
+        field.look();
+        await until(() => look(form).statuses.finishedPuzzlesPhoto[0] === 'DONE');
+        field.leave();
+        await settle();
+        const held = asCopy(field.input.files[0], picked);
+        save(form);
+        await settle();
+
+        return facts(form, { held });
+    },
+
+    // What still wins over the photo of before: another choice, a script that took it out, a field whose window nobody opened -
+    // and a form that is on its way
+    async 'looked-and-decided'() {
+        const seen = {};
+
+        for (const kind of ['another', 'taken-out', 'unreadable', 'not-opened', 'other-field', 'sent', 'refuses-files']) {
+            const { form, inputs } = buildForm({ newPuzzle: true });
+            await settle();
+            const { finishedPuzzlesPhoto: field } = inputs;
+            field.pick(kind === 'unreadable' ? unreadablePhoto() : named('first.jpg'));
+
+            if (kind !== 'unreadable') {
+                await until(() => look(form).statuses.finishedPuzzlesPhoto[0] === 'DONE');
+            }
+
+            if (kind !== 'not-opened') {
+                field.look();
+            }
+
+            if (kind === 'unreadable') {
+                // Found out behind the open window
+                await until(() => look(form).notes.finishedPuzzlesPhoto.length === 1);
+            } else if (kind === 'taken-out') {
+                field.empty();
+            } else if (kind === 'other-field') {
+                inputs.puzzlePhoto.look();
+            } else if (kind === 'sent') {
+                form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+            } else if (kind === 'refuses-files') {
+                Object.defineProperty(field.input, 'files', { get: () => [], set: () => { throw new TypeError('read only'); } });
+            }
+
+            field.leave(kind === 'another' ? [named('second.jpg')] : []);
+            await settle();
+            seen[kind] = [field.input.files[0]?.name ?? null, look(form).statuses.finishedPuzzlesPhoto.length];
+        }
+
+        return { seen };
+    },
+
+    // A photo the phone could only lend, not read whole (no memory): put back, and gone by the time of Save
+    async 'looked-and-the-file-is-gone'() {
+        world.startAnswer = { status: 422, body: { error: 'too_large' } };
+        const { form, inputs } = buildForm();
+        await settle();
+        const { finishedPuzzlesPhoto: field } = inputs;
+        const state = { whole: 'no-memory' };
+        const picked = phoneFile(1000, state);
+        field.pick(picked);
+        await until(() => look(form).statuses.finishedPuzzlesPhoto[0] === 'WITH FORM');
+        field.look();
+        field.leave();
+        await settle();
+        const stays = field.input.files[0] === picked;
+        picked.slice = () => ({ arrayBuffer: picked.arrayBuffer });
+        save(form);
+        await until(() => sent.length === 1);
+
+        return facts(form, { stays });
+    },
+
+    // A browser that hands out another object for the same photo: heard like a photo just picked, so the form knows it
+    async 'looked-and-got-another-object'() {
+        const { form, inputs } = buildForm();
+        await settle();
+        const { finishedPuzzlesPhoto: field } = inputs;
+        field.pick(named('first.jpg'));
+        await until(() => look(form).statuses.finishedPuzzlesPhoto[0] === 'DONE');
+        world.givesAnother = true;
+        field.look();
+        field.leave();
+        await until(() => world.puts === 2 && look(form).statuses.finishedPuzzlesPhoto[0] === 'DONE');
+        save(form);
+        await settle();
+
+        return facts(form);
     },
 
     // The photo is uploaded, the save dies, the field is emptied: the token of that save must not bring the photo along

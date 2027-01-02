@@ -57,6 +57,8 @@ January 2027, windows of 1024 to 1366 px). So the table gives way to the rows th
 - **A browser at 125 %** (Chrome's "Large") keeps the table, and the day's column grows with the letters (`result-day()` in `_result-row.scss`): in px alone
   the day lay on the time in another player's list, in German by 16 px, in Japanese by 38. At usual letters it is as wide as before. Beside a side column the
   day takes two lines and needs no more; at 125 % the rows come there, because names of people were cut and the longest words of a puzzle's name broke.
+- **The labels' column grows with a browser's letters too** (`max(130px, 6.8rem)`, 126 px with Who), or "Blind gelegt" and "Resuelto 12×" stood over the edge of their
+  pill at 125 %. At usual letters the px are the larger number.
 - **115 % in the apps**: the table stays, with a wider date column in Japanese ("2026年10月28日") and German, and a wider one for the labels in German
   ("Überprüfung" broke inside the word).
 - Safari 15 has no container queries: it keeps the table.
@@ -109,7 +111,7 @@ Tests: `ResultRowNumbersTest`.
    year shows that (`data-import/date-precision.md`).
 3. The people of a pair or team: two, then "+2".
 4. Pills and facts: first the pills (needs verification, 1st try, Unboxed, Solved N×, the team, the camera) with PPM at the end of
-   the line, on the next line the place, the best time, the estimated finish time or, in its place, "finished in 2:15:00". **Applause and comments stand at the bottom right in every
+   the line, on the next line the place, the best time, the estimated finish time or, in its place, "finished in 2:15:00" (both before the event's name: after it, it read as if the event had finished). **Applause and comments stand at the bottom right in every
    row**, beside the last line. PPM takes its room from the pills alone, applause and ⋯ theirs from the last words
    alone; every line between them is as wide as the row, so "best 00:30:00 · #32 of 34 · top 94.2%" needs two lines at 360 px, not three. In a row without pills
    (Recent activity) only the day leaves them the room.

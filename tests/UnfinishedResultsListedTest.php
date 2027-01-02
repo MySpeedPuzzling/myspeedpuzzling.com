@@ -35,7 +35,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
     private const string LIMIT = '[data-testid="unfinished-result-limit"]';
 
     /** Among the facts of a phone's row; the table says it under the pieces */
-    private const string FINISHED_LATER = '.ps-tags > .result-row-phone[data-testid="finished-later"]';
+    private const string FINISHED_LATER = '.ps-tags .result-row-phone[data-testid="finished-later"]';
 
     private KernelBrowser $browser;
 
@@ -84,7 +84,12 @@ final class UnfinishedResultsListedTest extends WebTestCase
 
         $html = $this->render('RecentActivity', ['playerId' => self::PLAYER, 'limit' => 20, 'isOnProfile' => true]);
 
-        self::assertSame('finished in 01:48:12', new Crawler($html)->filter(self::FINISHED_LATER)->text());
+        $later = new Crawler($html)->filter(self::FINISHED_LATER);
+        self::assertSame('finished in 01:48:12', $later->text());
+
+        // Before the event's name: after it, it read as if the event had finished
+        self::assertStringContainsString('result-row-before-event', (string) $later->attr('class'));
+        self::assertMatchesRegularExpression('/finished in 01:48:12\s*WJPC/', $later->closest('.ps-tags')?->text() ?? '');
     }
 
     public function testTheActivityCalendarMarksTheDayAndListsThePiecesPlaced(): void

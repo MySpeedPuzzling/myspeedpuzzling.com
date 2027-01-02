@@ -4,13 +4,22 @@
 // By hand: echo '["opens","closes"]' | node tests/native-window-strips-harness.mjs
 
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { DIM_AS_BEFORE, installNativeWindowDim } from '../assets/native_window_dim.js';
 import { installNativeWindowStrips } from '../assets/native_window_strips.js';
 import { prepareSnapshot } from '../assets/native_page_cache.js';
 
-const { JSDOM } = createRequire(import.meta.url)('jsdom');
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const stimulus = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+registerHooks({
+    resolve: (specifier, context, nextResolve) => (specifier === '@hotwired/stimulus'
+        ? { url: stimulus, format: 'module', shortCircuit: true }
+        : nextResolve(specifier, context)),
+});
 const DIM = 'rgba(0, 0, 0, 0.5)';
 const EDGE = '<div class="bottom-edge"></div>';
 
@@ -23,13 +32,17 @@ globalThis.clearTimeout = (id) => timers.delete(id);
 const wait = () => { [...timers].forEach(([id, callback]) => { timers.delete(id); callback(); }); };
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
 
-function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE, bar = null, ground = null } = {}) {
+function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE, bar = null, ground = null, told = null } = {}) {
     timers.clear();
     const { window } = new JSDOM(`<!doctype html><html class="native-app"><body>${body}</body></html>`, { url: 'https://example.test/en' });
     const { document } = window;
     let frames = [];
     let state = 'visible';
     window.nativePlatform = platform;
+    // Only an iPad's app listens
+    if (told !== null) {
+        window.webkit = { messageHandlers: { mspTopStrip: { postMessage: (colour) => { told.push(colour); } } } };
+    }
     window.CSS = { supports: (feature) => (feature === 'overflow-anchor' ? webkit27 : webkit26) };
     const looks = new window.EventTarget();
     window.matchMedia = (query) => (query.includes('color-scheme') ? looks : { matches: true });
@@ -132,6 +145,175 @@ const scenarios = {
         wait();
 
         return { told };
+    },
+    /** The puzzle page's own small bar, docked under the app's bar (compact_bar_controller.js) */
+    async dockedBar() {
+        const BAR = 'rgb(200, 210, 220)';
+        const body = `<div class="compact-bar" style="background-color: ${BAR}"></div>`;
+        const told = [];
+        const it = page({ told, body: body + EDGE });
+        const bar = it.document.querySelector('.compact-bar');
+        const dock = (there, on = it) => {
+            on.document.querySelector('.compact-bar').classList.toggle('is-visible', there);
+            on.say('msp:page-bar-changed');
+        };
+        const heard = () => told.splice(0);
+        const facts = {};
+        dock(false);
+        facts.atFirst = heard();
+        dock(true);
+        facts.docked = heard();
+
+        const dim = it.dim(1);
+        it.say('show.bs.modal');
+        it.run();
+        facts.windowOpen = heard();
+        dim.remove();
+        it.say('hidden.bs.modal');
+        it.run();
+        wait();
+        facts.windowClosed = heard();
+
+        const { documentElement } = it.document;
+        documentElement.classList.add('lg-on');
+        await settle();
+        facts.photo = heard();
+        documentElement.classList.remove('lg-on');
+        await settle();
+        facts.photoClosed = heard();
+        it.document.body.insertAdjacentHTML('beforeend', '<dialog class="question"></dialog>');
+        const question = it.document.querySelector('dialog');
+        question.setAttribute('open', '');
+        await settle();
+        facts.question = heard();
+        question.removeAttribute('open');
+        await settle();
+        facts.answered = heard();
+
+        bar.style.backgroundColor = 'rgb(28, 36, 58)';
+        it.turn('rgb(15, 21, 38)');
+        facts.dark = heard();
+        dock(false);
+        facts.away = heard();
+        documentElement.classList.add('lg-on');
+        await settle();
+        documentElement.classList.remove('lg-on');
+        await settle();
+        facts.photoWithoutTheBar = heard();
+        dock(true);
+        bar.remove();
+        it.say('msp:page-bar-changed');
+        facts.pageLeft = heard();
+        facts.boxes = [it.strips().length, it.moving()];
+
+        const clear = page({ told, body: body + EDGE });
+        clear.document.querySelector('.compact-bar').style.backgroundColor = 'rgba(200, 210, 220, 0.9)';
+        dock(true, clear);
+        facts.seeThrough = heard();
+        dock(true, page({ told, body }));
+        facts.ownSheet = heard();
+        const iPhone = page({ body: body + EDGE });
+        dock(true, iPhone);
+        facts.iPhone = [iPhone.strips().length, iPhone.moving()];
+
+        return facts;
+    },
+    /** A player's page with the real script of its header, in the thin form and in the one of an upright iPad */
+    async playersRow() {
+        const { default: SlimHeader } = await import('../assets/controllers/slim_header_controller.js');
+        const DARK = 'rgb(28, 36, 58)';
+        const told = [];
+        const it = page({ told, body: `<div class="player-header--slim"><i></i><div class="player-slim" style="background-color: rgb(200, 210, 220)"></div></div>${EDGE}` });
+        const { document, window } = it;
+        let computer = true;
+        let high = true;
+        const observers = [];
+        window.matchMedia = (query) => ({ get matches() { return query.includes('min-width') ? computer : high; } });
+        Object.assign(globalThis, {
+            window,
+            document,
+            CustomEvent: window.CustomEvent,
+            getComputedStyle: window.getComputedStyle,
+            IntersectionObserver: class {
+                constructor(tell) { this.tell = tell; }
+                observe() { observers.push(this); }
+                disconnect() { observers.splice(observers.indexOf(this), 1); }
+            },
+        });
+        const element = () => document.querySelector('.player-header--slim');
+        // What Stimulus gives it
+        const connect = () => {
+            const header = Object.create(SlimHeader.prototype, Object.fromEntries(Object.entries({
+                element: element(),
+                startTarget: element().querySelector('i'),
+                rowTarget: element().querySelector('.player-slim'),
+            }).map(([name, value]) => [name, { value }])));
+            header.connect();
+
+            return header;
+        };
+        const dock = () => observers[0].tell([{ isIntersecting: false, boundingClientRect: { top: -200 } }]);
+        const back = () => observers.at(-1).tell([{ isIntersecting: true, boundingClientRect: { top: 200 } }]);
+        const resize = () => window.dispatchEvent(new window.Event('resize'));
+        const heard = () => told.splice(0);
+        const facts = {};
+        let header = connect();
+        facts.atFirst = heard();
+        dock();
+        facts.docked = [heard(), element().className.includes('is-arriving')];
+        dock();
+        resize();
+        facts.stays = heard();
+        element().querySelector('.player-slim').style.backgroundColor = DARK;
+        it.turn('rgb(15, 21, 38)');
+        facts.dark = heard();
+        back();
+        facts.away = heard();
+        resize();
+        facts.measured = heard();
+
+        // The iPad is turned: the other form decides anew
+        dock();
+        heard();
+        computer = false;
+        resize();
+        facts.turned = heard();
+        dock();
+        facts.upright = heard();
+        high = false;
+        resize();
+        facts.lowWindow = heard();
+        high = true;
+        resize();
+        facts.highAgain = heard();
+
+        // Another page comes, and Back puts the copy in: once from a page without a bar, once from the puzzle page
+        dock();
+        heard();
+        const copy = element().cloneNode(true);
+        element().remove();
+        header.disconnect();
+        facts.left = heard();
+        document.body.prepend(copy.cloneNode(true));
+        header = connect();
+        facts.back = heard();
+        element().remove();
+        header.disconnect();
+        heard();
+        document.body.insertAdjacentHTML('afterbegin', '<div class="compact-bar is-visible" style="background-color: rgb(1, 2, 3)"></div>');
+        it.say('msp:page-bar-changed');
+        facts.puzzlePage = heard();
+        document.querySelector('.compact-bar').remove();
+        document.body.prepend(copy);
+        it.say('msp:page-bar-changed');
+        header = connect();
+        facts.backFromThePuzzle = heard();
+        back();
+        element().remove();
+        header.disconnect();
+        facts.leftAtTheTop = heard();
+
+        return facts;
     },
     closes() {
         const it = opened();

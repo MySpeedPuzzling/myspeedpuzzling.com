@@ -156,6 +156,7 @@ final class FieldMarkTest extends KernelTestCase
 
         self::assertSame('2 things are missing. Go to the first one', $page->filter('.form-end-wrong')->text());
         self::assertSame('#form_name', $page->filter('.form-end-wrong a')->attr('href'));
+        self::assertSame('[["One thing is missing.","Go there"]]', $page->filter('.form-end-wrong')->attr('data-fewer'), 'the words once one of them is there');
         // Left to the apps the tap would load the page again
         self::assertCount(1, $page->filter('.form-end-wrong a[data-turbo="false"][data-controller="jump-link"][data-action="jump-link#field"]'));
     }

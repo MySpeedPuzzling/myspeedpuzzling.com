@@ -35,12 +35,21 @@ const wrong = (id) => `<div class="field"><div><input id="${id}" class="form-con
 const right = '<div class="field"><textarea id="note"></textarea></div>';
 
 // The line at the end stands in the foot of the window, outside the form (lend-borrow/lend_modal.html.twig)
-async function open(fields, first = 'code') {
+async function open(fields, first = 'code', compares = false) {
     document.body.innerHTML = '';
     await clock.advance(10);
-    document.body.innerHTML = `<div class="modal"><form data-controller="refused-field" data-action="input->refused-field#changed change->refused-field#changed">${fields}</form><div class="modal-footer"><p class="form-end-wrong invalid-feedback d-block">One field needs another look. <a href="#${first}">Go there</a></p></div></div>`;
+    document.body.innerHTML = `<div class="modal"><form data-controller="refused-field"${compares ? ' data-refused-field-compares-value="true"' : ''} data-action="input->refused-field#changed change->refused-field#changed">${fields}</form><div class="modal-footer"><p class="form-end-wrong invalid-feedback d-block">One field needs another look. <a href="#${first}">Go there</a></p></div></div>`;
     await clock.advance(10);
 }
+
+// The form of a result: its fields have names, a script may fill them
+const sent = (id, inside) => `<div class="field"><div>${inside}</div><div class="invalid-feedback d-block" id="${id}_error1">Too many pieces.</div></div>`;
+const pieces = sent('pieces', '<input id="pieces" name="pieces" value="99999" class="is-invalid" aria-invalid="true" aria-describedby="pieces_help pieces_error1">');
+const puzzle = sent('puzzle', '<input id="puzzle" name="puzzle" value="Blue Harbour" class="is-invalid" aria-invalid="true" aria-describedby="puzzle_help puzzle_error1"><input id="puzzle-search">');
+const fill = (id, value, type = 'input') => {
+    byId(id).value = value;
+    change(id, type);
+};
 
 const change = (id, type = 'input') => byId(id).dispatchEvent(new window.Event(type, { bubbles: true }));
 const marks = (id) => [byId(id).classList.contains('is-invalid'), byId(id).getAttribute('aria-invalid'), byId(id).getAttribute('aria-describedby'), byId(`${id}_error1`) !== null];
@@ -71,6 +80,73 @@ const scenarios = {
         change('code');
         assert.deepEqual(marks('second'), [true, 'true', 'second_help second_error1', true]);
         assert.equal(line().querySelector('a').getAttribute('href'), '#second');
+    },
+    async 'the line counts along, with the sentences the page has for it'() {
+        await open(wrong('code') + wrong('second') + wrong('third') + wrong('fourth'));
+        line().dataset.fewer = JSON.stringify([['One field.', 'Go there'], ['2 fields.', 'Go to the first one'], ['3 fields.', 'Go to the first one']]);
+        // Two sentences about one field
+        byId('code_error1').insertAdjacentHTML('afterend', '<div class="invalid-feedback" id="code_error2">And too short.</div>');
+        change('code');
+        assert.equal(line().textContent, '3 fields. Go to the first one');
+        change('code');
+        assert.equal(line().textContent, '3 fields. Go to the first one');
+        change('third');
+        assert.equal(line().textContent, '2 fields. Go to the first one');
+        change('second');
+        assert.equal(line().textContent, 'One field. Go there');
+        assert.equal(line().querySelector('a').getAttribute('href'), '#fourth');
+        change('fourth');
+        assert.equal(line(), null);
+    },
+    async 'more marks than the server counted: the line stays, never at none'() {
+        await open(wrong('code') + wrong('second') + wrong('third'));
+        line().dataset.fewer = JSON.stringify([['One field.', 'Go there']]);
+        change('code');
+        change('second');
+        assert.equal(line().textContent, 'One field. Go there');
+    },
+    async 'form of a result: a script reports the value that was sent, the mark stays'() {
+        await open(pieces + puzzle, 'pieces', true);
+        change('puzzle', 'change');
+        assert.deepEqual(marks('puzzle'), [true, 'true', 'puzzle_help puzzle_error1', true]);
+        assert.notEqual(line(), null);
+    },
+    async 'form of a result: typing into the search of a list is no answer yet'() {
+        await open(puzzle, 'puzzle', true);
+        fill('puzzle-search', 'Red');
+        assert.equal(marks('puzzle')[0], true);
+        fill('puzzle', 'Red Mill', 'change');
+        assert.deepEqual(marks('puzzle'), [false, null, 'puzzle_help', false]);
+        assert.equal(line(), null);
+    },
+    async 'form of a result: another value takes the marks of that field only'() {
+        await open(pieces + puzzle, 'pieces', true);
+        fill('pieces', '500');
+        assert.deepEqual(marks('pieces'), [false, null, 'pieces_help', false]);
+        assert.equal(marks('puzzle')[0], true);
+        assert.equal(line().querySelector('a').getAttribute('href'), '#puzzle');
+    },
+    async 'form of a result: one of several boxes, a tick and a photo count as another value'() {
+        await open(sent('time', '<input id="time" name="hours" value="0" class="is-invalid"><input id="minutes" name="minutes" value="0" class="is-invalid">')
+            + sent('tick', '<input type="checkbox" id="tick" name="tick" class="is-invalid">')
+            + sent('photo', '<input type="file" id="photo" name="photo" class="is-invalid">'), 'time', true);
+        fill('minutes', '5');
+        assert.equal(marks('time')[3], false);
+        byId('tick').checked = true;
+        change('tick', 'change');
+        assert.equal(marks('tick')[3], false);
+        change('photo', 'change');
+        assert.equal(marks('photo')[3], true);
+        Object.defineProperty(byId('photo'), 'files', { value: [{ name: 'box.jpg', size: 10 }] });
+        change('photo', 'change');
+        assert.equal(marks('photo')[3], false);
+    },
+    async 'form of a result: what a script marks later is not taken off here'() {
+        await open('<div class="field"><input id="brand" name="brand" value=""></div>', 'brand', true);
+        byId('brand').classList.add('is-invalid');
+        byId('brand').insertAdjacentHTML('afterend', '<div class="invalid-feedback" id="brand_error1">Missing</div>');
+        fill('brand', 'Trefl');
+        assert.equal(marks('brand')[3], true);
     },
 };
 

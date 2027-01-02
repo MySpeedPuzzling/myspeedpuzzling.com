@@ -5,6 +5,9 @@ const COMPUTER = '(min-width: 992px)';
 // As in _player-header-slim.scss: a phone held sideways and one with very large letters let the row scroll away
 const HIGH_ENOUGH = '(min-height: 26em)';
 
+// An iPad's app goes on in the row's colour above it (native_window_strips.js)
+const CHANGED_EVENT = 'msp:page-bar-changed';
+
 /**
  * The small header of the player pages (components/PlayerHeader.html.twig, _player-header-slim.scss) while the page
  * scrolls. It is in the page once, so there is one ⋯ and one row of tabs to reach.
@@ -54,6 +57,11 @@ export default class extends Controller {
         }
 
         this.watch();
+
+        // A page kept for Back brings the class along, so nothing changes any more
+        if (this.isStuck()) {
+            this.tell();
+        }
     }
 
     disconnect() {
@@ -68,6 +76,11 @@ export default class extends Controller {
 
         // Turbo keeps <html> between pages - the next one may have no header
         document.documentElement.style.removeProperty('--compact-bar-height');
+
+        // The row has left the page already
+        if (this.isStuck()) {
+            this.tell();
+        }
     }
 
     /** Anew after every change of the window: the site's header may have another height, the row another form */
@@ -76,15 +89,16 @@ export default class extends Controller {
 
         // Turned from one form into the other (a tablet on its side): the next look decides anew
         if (this.asComputer !== undefined && this.asComputer !== this.computer.matches) {
-            this.element.classList.remove('is-stuck', 'is-arriving');
+            this.element.classList.remove('is-arriving');
             this.element.style.height = '';
+            this.letScroll();
         }
 
         this.asComputer = this.computer.matches;
         this.publishHeight();
 
         if (!this.stays()) {
-            this.element.classList.remove('is-stuck');
+            this.letScroll();
 
             return;
         }
@@ -123,8 +137,24 @@ export default class extends Controller {
         this.observers = [];
     }
 
+    isStuck() {
+        return this.element.classList.contains('is-stuck');
+    }
+
+    letScroll() {
+        if (this.isStuck()) {
+            this.element.classList.remove('is-stuck');
+            this.tell();
+        }
+    }
+
+    /** Never from heightOfTheBar(), where the class comes and goes unseen */
+    tell() {
+        document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
+    }
+
     stick(stuck) {
-        if (this.element.classList.contains('is-stuck') === stuck) {
+        if (this.isStuck() === stuck) {
             return;
         }
 
@@ -138,6 +168,7 @@ export default class extends Controller {
         }
 
         this.element.classList.toggle('is-stuck', stuck);
+        this.tell();
     }
 
     /** The height of the row while it stays, also before it does */

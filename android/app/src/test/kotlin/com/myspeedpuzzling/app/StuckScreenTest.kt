@@ -85,6 +85,16 @@ class StuckScreenTest {
         assertEquals(Progress.PAGE_LOADED, watch.progress)
     }
 
+    /** Turbo says it for a failed request too: never "finished" */
+    @Test
+    fun aRequestThatEndedIsNotCalledFinished() {
+        val watch = Watch()
+        watch.progressed(Progress.VISIT_STARTED)
+        watch.progressed(Progress.REQUEST_ENDED)
+        assertEquals(Progress.REQUEST_ENDED, watch.progress)
+        assertEquals(listOf("screen-stuck", "request ended, not rendered"), StuckScreen.fingerprint("/en/puzzle", watch.progress))
+    }
+
     @Test
     fun theEventSaysWhereThePageItselfStopped() {
         val event = StuckScreen.event(

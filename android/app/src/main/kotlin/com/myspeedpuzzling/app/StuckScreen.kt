@@ -29,7 +29,12 @@ object StuckScreen {
         COLD_BOOT_STARTED("cold boot started"),
         VISIT_STARTED("visit started"),
         PAGE_LOADED("page loaded, not rendered"),
-        REQUEST_FINISHED("request finished, not rendered"),
+
+        /**
+         * Turbo's "request finished" is said when the answer's headers are in, and also when the request failed or was given
+         * up: so the page may still be coming in, or Hotwire is asking for it again before it shows the error screen
+         */
+        REQUEST_ENDED("request ended, not rendered"),
     }
 
     enum class Tick { WAIT, FIRE, DONE }

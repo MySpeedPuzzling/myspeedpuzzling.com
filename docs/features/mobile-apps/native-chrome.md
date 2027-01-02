@@ -881,6 +881,11 @@ server was away meanwhile (else after two), at most 3 times in 10 minutes per ad
 loop. Not counted: the tries when the phone is online again or the tab or app is opened again ("Back online"). A page
 under a sheet waits until the sheet is gone.
 
+- **A slow server** (1.6.0, `ErrorKind` slow): the website gives a visit up with status 599 when our server answered a tiny question and
+  not the page ("No endless loading"). The reason is known, so nothing is asked: the "page" screen at once, with Try again and
+  Contact support. It never loads by itself, not when the phone is online again either: the server is slow as it is. The page
+  has reported it (`slow_server`), the shell sends no line of its own. Versions before show their server error. Walk:
+  `testAPageFromALinkOurServerIsSlowWith` (the proxy's `stuck`).
 - **"page" names no culprit on purpose**: a network that lets only small answers through (the HTTP/3 fault of 2026-12-15)
   looks exactly like a fault of the page or the app.
 - A Wi-Fi's sign-in page cannot answer for Cloudflare or Apple over https, so it is never "our side".

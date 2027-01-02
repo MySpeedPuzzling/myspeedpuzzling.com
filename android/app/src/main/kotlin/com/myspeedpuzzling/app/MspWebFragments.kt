@@ -419,7 +419,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
 
     override fun onVisitRequestFinished(location: String) {
         super.onVisitRequestFinished(location)
-        stuck.watch.progressed(StuckScreen.Progress.REQUEST_FINISHED)
+        stuck.watch.progressed(StuckScreen.Progress.REQUEST_ENDED)
     }
 
     // An error with the page's snapshot still on screen: there is a page

@@ -38,9 +38,15 @@ import org.json.JSONObject
  * the visit-error beacon reports. Mirrors ios/MySpeedPuzzling/ErrorScreen.swift.
  */
 enum class ErrorKind(val key: String) {
-    OFFLINE("offline"), TIMEOUT("timeout"), NOT_FOUND("not_found"), FORBIDDEN("forbidden"), SERVER("server"), GENERIC("generic");
+    OFFLINE("offline"), TIMEOUT("timeout"), NOT_FOUND("not_found"), FORBIDDEN("forbidden"), SERVER("server"), GENERIC("generic"),
+
+    /** Our server was there and the page took too long (the website's native_visit_limit.js, [SLOW_STATUS]) */
+    SLOW("slow");
 
     companion object {
+        /** Nobody's real answer: the page gives a visit up with it after 12 s, and Hotwire asks for nothing again */
+        const val SLOW_STATUS = 599
+
         fun of(statusCode: Int?, isTimeout: Boolean, isNetwork: Boolean): ErrorKind = when {
             isTimeout -> TIMEOUT
             isNetwork -> OFFLINE
@@ -50,6 +56,7 @@ enum class ErrorKind(val key: String) {
             statusCode != null && statusCode <= 0 -> OFFLINE
             statusCode == 404 || statusCode == 410 -> NOT_FOUND
             statusCode == 401 || statusCode == 403 -> FORBIDDEN
+            statusCode == SLOW_STATUS -> SLOW
             statusCode != null && statusCode in 500..599 -> SERVER
             else -> GENERIC
         }
@@ -91,6 +98,8 @@ object ErrorScreen {
                     if (report != null) showBlocked(view, report, location, retry) else showPlain(view, error, retry)
                 }
             }
+            // The reason is known already. Never loaded again by itself: the server is slow as it is, the player decides
+            location != null && ErrorKind.of(error) == ErrorKind.SLOW -> showReason(view, LoadReason.PAGE, location, retry)
             location != null && ConnectionReturn.retries(ErrorKind.of(error)) -> lookAgain = findReason(view, location, host)
             else -> showPlain(view, error, retry)
         }
@@ -214,6 +223,7 @@ object ErrorScreen {
                 ErrorKind.NOT_FOUND -> R.string.msp_error_not_found_title
                 ErrorKind.FORBIDDEN -> R.string.msp_error_forbidden_title
                 ErrorKind.SERVER -> R.string.msp_error_server_title
+                ErrorKind.SLOW -> R.string.msp_reason_page_title
                 ErrorKind.GENERIC -> R.string.msp_error_generic_title
             }
         )
@@ -224,6 +234,7 @@ object ErrorScreen {
                 ErrorKind.NOT_FOUND -> R.string.msp_error_not_found_message
                 ErrorKind.FORBIDDEN -> R.string.msp_error_forbidden_message
                 ErrorKind.SERVER -> R.string.msp_error_server_message
+                ErrorKind.SLOW -> R.string.msp_reason_page_message
                 ErrorKind.GENERIC -> R.string.msp_error_generic_message
             }
         )
@@ -315,12 +326,13 @@ object ErrorScreen {
 
 /**
  * Tells our server that a page failed to load in the app (the crash report only gets a breadcrumb, ShellTrail): the URL, the kind of
- * failure, the HTTP status, the app version (in the user agent). Fire and forget; offline it cannot arrive.
+ * failure, the HTTP status, the app version (in the user agent). Fire and forget; offline it cannot arrive, and a slow
+ * server the page has reported itself (native_visit_limit.js, kind `slow_server`).
  */
 object VisitErrorBeacon {
     fun send(location: String, error: VisitError) {
         val kind = ErrorKind.of(error)
-        if (kind == ErrorKind.OFFLINE) return
+        if (kind == ErrorKind.OFFLINE || kind == ErrorKind.SLOW) return
 
         val body = JSONObject()
             .put("url", location)

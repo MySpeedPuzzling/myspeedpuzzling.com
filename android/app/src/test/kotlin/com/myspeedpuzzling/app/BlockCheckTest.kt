@@ -44,6 +44,9 @@ class BlockCheckTest {
         assertTrue(BlockClassifier.shouldProbe(null, turboMissing = true))
         assertFalse(BlockClassifier.shouldProbe(404, turboMissing = false))
         assertFalse(BlockClassifier.shouldProbe(500, turboMissing = false))
+        // A slow server (native_visit_limit.js): not one more request for the page
+        assertFalse(BlockClassifier.shouldProbe(599, turboMissing = false))
+        assertNull(BlockClassifier.limitReport(599))
         assertFalse(BlockClassifier.shouldProbe(null, turboMissing = false))
         // A limit says so by itself - another request would only add to it
         assertFalse(BlockClassifier.shouldProbe(429, turboMissing = false))

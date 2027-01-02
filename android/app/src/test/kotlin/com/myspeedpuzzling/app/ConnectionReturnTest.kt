@@ -13,6 +13,8 @@ class ConnectionReturnTest {
         assertFalse(ConnectionReturn.retries(ErrorKind.NOT_FOUND))
         assertFalse(ConnectionReturn.retries(ErrorKind.FORBIDDEN))
         assertFalse(ConnectionReturn.retries(ErrorKind.SERVER))
+        // Slow as it is: no load by itself on top
+        assertFalse(ConnectionReturn.retries(ErrorKind.SLOW))
         assertFalse(ConnectionReturn.retries(ErrorKind.GENERIC))
         assertFalse(ConnectionReturn.retries(null))
     }
@@ -27,6 +29,15 @@ class ConnectionReturnTest {
         assertTrue(ErrorKind.of(statusCode = null, isTimeout = true, isNetwork = false) == ErrorKind.TIMEOUT)
         assertTrue(ErrorKind.of(statusCode = 500, isTimeout = false, isNetwork = false) == ErrorKind.SERVER)
         assertTrue(ErrorKind.of(statusCode = null, isTimeout = false, isNetwork = false) == ErrorKind.GENERIC)
+    }
+
+    /** The website gives a visit up with this status (assets/native_visit_limit.js) */
+    @Test
+    fun aSlowServerIsAKindOfItsOwn() {
+        fun kind(statusCode: Int) = ErrorKind.of(statusCode, isTimeout = false, isNetwork = false)
+        assertTrue(kind(599) == ErrorKind.SLOW)
+        assertTrue(kind(504) == ErrorKind.SERVER)
+        assertTrue(kind(598) == ErrorKind.SERVER)
     }
 
     @Test

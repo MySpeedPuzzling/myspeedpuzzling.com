@@ -46,6 +46,8 @@ struct ErrorScreen: ErrorPresentableView {
             _phase = State(initialValue: .blocked(limit))
         } else if BlockClassifier.shouldProbe(statusCode: error.statusCode, turboMissing: error.isTurboMissing) {
             _phase = State(initialValue: .checking)
+        } else if ErrorKind(error) == .slow {
+            _phase = State(initialValue: .reason(.page))
         } else if ConnectionReturn.retries(ErrorKind(error)) {
             _phase = State(initialValue: .reason(nil))
         } else {
@@ -71,6 +73,8 @@ struct ErrorScreen: ErrorPresentableView {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.palette(Palette.page))
         .task {
+            // The reason is known already. Never loaded again by itself: the server is slow as it is, the player decides
+            if ErrorKind(error) == .slow { return }
             if case .reason = phase { return await findReason() }
             guard phase == .checking else { return }
             let report = await withCheckedContinuation { continuation in
@@ -351,6 +355,11 @@ extension HotwireNativeError {
 /// What went wrong, in the words the player sees. Also the `kind` the visit-error beacon reports.
 enum ErrorKind: String {
     case offline, timeout, notFound = "not_found", forbidden, server, generic, ended
+    /// Our server was there and the page took too long (the website's native_visit_limit.js, `slowStatus`)
+    case slow
+
+    /// Nobody's real answer: the page gives a visit up with it after 12 s, and Hotwire asks for nothing again
+    static let slowStatus = 599
 
     /// No code of URLError's or Turbo's
     static let keepsEndingCode = -730_100
@@ -372,6 +381,7 @@ enum ErrorKind: String {
             switch httpError.statusCode {
             case 404, 410: self = .notFound
             case 401, 403: self = .forbidden
+            case Self.slowStatus: self = .slow
             case 500...599: self = .server
             default: self = .generic
             }
@@ -390,15 +400,15 @@ enum ErrorKind: String {
         case .timeout: return "hourglass"
         case .notFound: return "questionmark.circle"
         case .forbidden: return "lock"
-        case .server, .generic, .ended: return "exclamationmark.triangle"
+        case .server, .generic, .ended, .slow: return "exclamationmark.triangle"
         }
     }
 
     var title: String {
-        AppLanguage.text("error.\(rawValue).title")
+        AppLanguage.text(self == .slow ? LoadReason.page.titleKey : "error.\(rawValue).title")
     }
 
     var message: String {
-        AppLanguage.text("error.\(rawValue).message")
+        AppLanguage.text(self == .slow ? LoadReason.page.messageKey : "error.\(rawValue).message")
     }
 }

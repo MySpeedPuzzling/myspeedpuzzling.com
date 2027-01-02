@@ -43,18 +43,19 @@ object ScreenReader {
     /** Every web view hears of a change, on screen or not, as long as [owner] lives */
     fun follow(context: Context, owner: LifecycleOwner) {
         val manager = manager(context)
-        val listener = AccessibilityManager.TouchExplorationStateChangeListener {
-            val on = isOn(manager)
-            pages.toList().forEach { page ->
-                if (register(page, on)) page.evaluateJavascript(changeScript(on, BuildConfig.BASE_URL), null)
-            }
-        }
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { tellAll(isOn(manager)) }
         manager.addTouchExplorationStateChangeListener(listener)
+        // A restored activity made its web views before this: a change since then
+        tellAll(isOn(manager))
         owner.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
                 manager.removeTouchExplorationStateChangeListener(listener)
             }
         })
+    }
+
+    private fun tellAll(on: Boolean) = pages.toList().forEach { page ->
+        if (register(page, on)) page.evaluateJavascript(changeScript(on, BuildConfig.BASE_URL), null)
     }
 
     /** False when nothing is new, or the phone's WebView cannot do it */

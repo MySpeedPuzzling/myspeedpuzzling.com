@@ -3,6 +3,8 @@
 // what the open viewer shows of a photo's name and caption. The names on stdin as JSON, per name one fact object on stdout.
 //
 // By hand: echo '["Sheep <Valais Blacknose>"]' | node tests/viewer-words-harness.mjs
+//
+// With `phone` as an argument: what both draw on a phone, and who has the focus (the names are not read then).
 
 import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
@@ -129,6 +131,63 @@ function fromPhotos(name) {
     host.append(item);
 
     return openedFrom(host, item);
+}
+
+if (process.argv[2] === 'phone') {
+    Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)' }, configurable: true });
+    // The library's fades, twenty times as fast
+    const { setTimeout: later } = globalThis;
+    globalThis.setTimeout = (callback, ms = 0, ...others) => later(callback, ms / 20, ...others);
+    window.scrollTo = () => {};
+    const facts = {};
+
+    for (const kind of ['gallery', 'photo-viewer']) {
+        const host = document.createElement('div');
+        host.dataset.controller = kind;
+        host.className = kind;
+        host.setAttribute(`data-${kind}-texts-value`, JSON.stringify({ close: 'Zavřít' }));
+        // The second of two: the focus goes back to the one opened
+        const [, item] = ['Goat', 'Sheep'].map((name) => {
+            const picture = link(name);
+            picture.className = 'gallery-item';
+            picture.dataset.photoViewerTarget = 'item';
+            picture.dataset.action = 'photo-viewer#open';
+            host.append(picture);
+
+            return picture;
+        });
+        const before = viewer();
+        document.body.append(host);
+        await until(() => kind === 'photo-viewer' ? application.getControllerForElementAndIdentifier(host, kind) : viewer() !== before);
+        const open = async () => {
+            item.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+            await until(() => viewer() !== before && viewer() === document.activeElement);
+        };
+        const close = async () => {
+            viewer().querySelector('.lg-close')?.click();
+            await until(() => !viewer().classList.contains('lg-show'));
+        };
+        await open();
+        const drawn = ['.lg-close', '.lg-prev', '.lg-next', '.lg-download'].filter((button) => viewer().querySelector(button) !== null);
+        const word = viewer().querySelector('.lg-close')?.getAttribute('aria-label');
+        const inTheViewer = viewer() === document.activeElement;
+        await close();
+        const back = document.activeElement === item;
+
+        // Something else has it meanwhile
+        await open();
+        const field = document.createElement('input');
+        document.body.append(field);
+        viewer().querySelector('.lg-close')?.click();
+        field.focus();
+        await until(() => !viewer().classList.contains('lg-show'));
+        facts[kind] = { drawn, word, inTheViewer, back, left: document.activeElement === field };
+        field.remove();
+        host.remove();
+    }
+
+    process.stdout.write(JSON.stringify(facts));
+    process.exit(0);
 }
 
 const answers = [];

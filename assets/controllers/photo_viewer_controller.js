@@ -1,6 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 import { moreIcon } from '../more_icon.js';
-import { wordsAsTyped } from '../viewer_words.js';
+import { focusComesBack } from '../viewer_focus.js';
+import { ON_A_PHONE } from '../viewer_settings.js';
+import { wordsAsTyped, wordsOfButtons } from '../viewer_words.js';
 import { swipesAnew } from '../viewer_swipe.js';
 import { readyToZoom } from '../viewer_zoom.js';
 import { ownIconHtml } from '../own_icon.js';
@@ -133,7 +135,6 @@ export default class extends Controller {
     }
 
     build(lightGallery, lgZoom) {
-        const texts = this.textsValue;
         const gallery = lightGallery(this.element, {
             dynamic: true,
             dynamicEl: this.itemTargets.map((item) => ({
@@ -150,21 +151,14 @@ export default class extends Controller {
             // Swipe down closes (iOS), the × is there on phones too - the iOS app draws it round
             swipeToClose: true,
             closeOnTap: true,
-            mobileSettings: { controls: false, showCloseIcon: true, download: false },
-            strings: {
-                closeGallery: texts.close || 'Close',
-                previousSlide: texts.previous || 'Previous',
-                nextSlide: texts.next || 'Next',
-                download: '',
-                playVideo: '',
-                mediaLoadingFailed: texts.failed || '',
-                toggleMaximize: '',
-            },
+            mobileSettings: ON_A_PHONE,
+            strings: wordsOfButtons(this.textsValue),
         });
 
         wordsAsTyped(gallery);
         readyToZoom(gallery);
         swipesAnew(gallery);
+        focusComesBack(gallery, this.element, () => this.itemTargets);
         this.addMenu(gallery);
 
         return gallery;

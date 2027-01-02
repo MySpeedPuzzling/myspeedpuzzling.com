@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { hasRing, hideRing, showRing } from '../button_ring.js';
+import { photoReplaced } from '../chosen_photo_kept.js';
 import { compressImage, shouldCompress, smallerOrOriginal } from '../image_compression.js';
 import { PhotoUpload, reportPhotoUpload } from '../photo_upload.js';
 import { photoMetadataOf, readPhotoMetadata, rememberPhotoMetadata } from '../photo_metadata.js';
@@ -223,6 +224,7 @@ export default class extends Controller {
                 const transfer = new DataTransfer();
                 transfer.items.add(prepared);
                 input.files = transfer.files;
+                photoReplaced(input);
             }
         }
 
@@ -516,6 +518,7 @@ export default class extends Controller {
             const transfer = new DataTransfer();
             transfer.items.add(copy);
             input.files = transfer.files;
+            photoReplaced(input);
         } catch (error) {
             // As before: the photo goes as it was picked
         }
@@ -598,6 +601,7 @@ export default class extends Controller {
                 return false;
             }
 
+            photoReplaced(input);
             this.uploads.get(input)?.upload.abort();
             this.uploads.delete(input);
             this.photosDropped += 1;

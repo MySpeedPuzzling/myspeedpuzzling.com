@@ -68,7 +68,7 @@ function draw() {
     return 'never';
 }
 
-async function freshPage({ moved = true, drawn = false, online = false } = {}) {
+async function freshPage({ moved = true, drawn = false, online = false, matchMedia = () => ({ matches: wide }) } = {}) {
     application?.stop();
     window?.close();
     clock.reset();
@@ -80,7 +80,7 @@ async function freshPage({ moved = true, drawn = false, online = false } = {}) {
     wide = true;
     fits = 0;
     window.fitDeskBar = () => { fits += 1; };
-    window.matchMedia = () => ({ matches: wide });
+    window.matchMedia = matchMedia;
     window.Element.prototype.getClientRects = () => (wide ? [{}] : []);
     bell = { hide: () => $('bell').classList.remove('show') };
     if (drawn) {
@@ -357,6 +357,69 @@ const scenarios = {
         await clock.advance(1);
 
         return { first, same, letters, room, lessThanAPixel, hidden, shownAgain, phone, word, left: [observer.seen.size, header.querySelectorAll('[data-desk-letters]').length] };
+    },
+    /**
+     * `resize` and the queries' `change` in either order, what the observer of the widths is told in between. A phone: on its side it
+     * has the tablet's bar, upright none
+     */
+    async aTurnedTablet() {
+        const turn = async (from, to, order, online = false) => {
+            let says = from;
+            const queries = new Map();
+            await freshPage({
+                drawn: true,
+                online,
+                matchMedia: (query) => {
+                    if (!queries.has(query)) {
+                        const width = Number(/\d+/.exec(query)[0]);
+                        queries.set(query, Object.defineProperty(new window.EventTarget(), 'matches', { get: () => says >= width }));
+                    }
+                    return queries.get(query);
+                },
+            });
+            // The widest query that is true each time the bar is fitted
+            const fitted = [];
+            window.fitDeskBar = () => fitted.push([992, 576, 0].find((width) => width === 0 || window.matchMedia(`(min-width: ${width}px)`).matches));
+            widths.bar = from;
+            if (!online) draw();
+            fitted.splice(0);
+            // Upright a phone has no word to tap
+            if (from >= 576) click('word-more');
+            let closed = 0;
+            const watcher = new window.MutationObserver(() => { closed += opened() === 'none' ? 1 : 0; });
+            watcher.observe($('word-more'), { attributes: true, attributeFilter: ['aria-expanded'] });
+            const events = {
+                resize: () => { widths.bar = to; window.dispatchEvent(new window.Event('resize')); },
+                queries: () => {
+                    const before = [...queries.values()].map((query) => [query, query.matches]);
+                    says = to;
+                    before.forEach(([query, matched]) => matched !== query.matches && query.dispatchEvent(new window.Event('change')));
+                },
+            };
+            for (const event of order) {
+                events[event]();
+                await clock.advance(1);
+                if (!online) draw();
+            }
+            const facts = { fitted: [...fitted], menu: opened(), closed };
+            watcher.disconnect();
+            window.document.querySelector('header').remove();
+            await clock.advance(1);
+            says = from;
+            queries.forEach((query) => query.dispatchEvent(new window.Event('change')));
+
+            return { ...facts, afterwards: fitted.length - facts.fitted.length };
+        };
+        const late = ['resize', 'queries'];
+        const early = ['queries', 'resize'];
+
+        return {
+            onItsSide: [await turn(800, 1200, late), await turn(800, 1200, early)],
+            upright: [await turn(1200, 800, late), await turn(1200, 800, early)],
+            phoneOnItsSide: [await turn(400, 900, late), await turn(400, 900, early)],
+            phoneUpright: [await turn(900, 400, late), await turn(900, 400, early)],
+            online: [await turn(800, 1200, late, true), await turn(800, 1200, early, true)],
+        };
     },
     async aKeptCopyComesBack() {
         await freshPage({ drawn: true });

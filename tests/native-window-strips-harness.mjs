@@ -9,7 +9,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { DIM_AS_BEFORE, installNativeWindowDim } from '../assets/native_window_dim.js';
-import { installNativeWindowStrips } from '../assets/native_window_strips.js';
+import { installNativeWindowStrips, watchDockedRow } from '../assets/native_window_strips.js';
 import { prepareSnapshot } from '../assets/native_page_cache.js';
 
 const require = createRequire(import.meta.url);
@@ -215,6 +215,296 @@ const scenarios = {
         const iPhone = page({ body: body + EDGE });
         dock(true, iPhone);
         facts.iPhone = [iPhone.strips().length, iPhone.moving()];
+
+        return facts;
+    },
+    /** A tablet is turned: `resize` and the media query's `change` come in either order, and the looks of the observers in between */
+    async turnedRow() {
+        const { default: SlimHeader } = await import('../assets/controllers/slim_header_controller.js');
+        const turn = async ({ from, order, scrolled = 1040, before = () => {} }) => {
+            const told = [];
+            const it = page({ told, body: `<div class="player-header--slim"><i></i><div class="player-slim" style="background-color: rgb(200, 210, 220)"><button data-bs-toggle="dropdown"></button></div></div>${EDGE}` });
+            const { document, window } = it;
+            const element = document.querySelector('.player-header--slim');
+            const start = element.querySelector('i');
+            const row = element.querySelector('.player-slim');
+            let wide = from === 'wide';
+            const computer = Object.defineProperty(new window.EventTarget(), 'matches', { get: () => wide });
+            const high = Object.assign(new window.EventTarget(), { matches: true });
+            window.matchMedia = (query) => (query.includes('min-width') ? computer : high);
+            let hidden = 0;
+            window.bootstrap = { Dropdown: { getInstance: () => ({ hide: () => { hidden++; } }) } };
+            Object.defineProperty(row, 'offsetHeight', { get: () => (wide && element.classList.contains('is-stuck') ? 59 : 110) });
+            element.getBoundingClientRect = () => ({ top: -scrolled, height: 110 });
+            let observers = [];
+            Object.assign(globalThis, {
+                window,
+                document,
+                CustomEvent: window.CustomEvent,
+                getComputedStyle: window.getComputedStyle,
+                IntersectionObserver: class {
+                    constructor(tell, { rootMargin }) { Object.assign(this, { tell, line: -Number.parseFloat(rootMargin) }); }
+                    observe(target) { this.target = target; observers.push(this); }
+                    disconnect() { observers = observers.filter((observer) => observer !== this); }
+                },
+            });
+            // What a browser says of each in its next frame: the start line has no box in the wide form
+            const look = () => observers.forEach(({ target, line, tell }) => {
+                const box = target === start && wide ? { top: 0, bottom: 0 } : { top: -scrolled, bottom: -scrolled + (target === start ? 1 : 110) };
+                tell([{ isIntersecting: box.bottom > line, boundingClientRect: box }]);
+            });
+            const header = Object.create(SlimHeader.prototype, { element: { value: element }, startTarget: { value: start }, rowTarget: { value: row } });
+            header.connect();
+            look();
+            before(it);
+            told.splice(0);
+            hidden = 0;
+            const events = {
+                resize: () => window.dispatchEvent(new window.Event('resize')),
+                query: () => { wide = !wide; computer.dispatchEvent(new window.Event('change')); },
+            };
+            events[order[0]]();
+            look();
+            const closed = hidden;
+            events[order[1]]();
+            look();
+            look();
+            const facts = {
+                stuck: element.classList.contains('is-stuck'),
+                height: element.style.height,
+                bar: document.documentElement.style.getPropertyValue('--compact-bar-height'),
+                watched: observers.map(({ target, line }) => `${target === start ? 'start' : 'header'} ${Math.abs(line)}`),
+                told: told.at(-1) ?? null,
+                kept: element.classList.contains('is-kept'),
+                // By the second of the two
+                menusClosed: hidden - closed,
+            };
+            row.dispatchEvent(new window.Event('animationend'));
+            facts.arriving = element.classList.contains('is-arriving');
+            header.disconnect();
+            events.query();
+            facts.afterwards = observers.length;
+
+            return facts;
+        };
+        const late = ['resize', 'query'];
+        const early = ['query', 'resize'];
+        const openWindow = (it) => {
+            it.document.body.insertAdjacentHTML('beforeend', '<div class="modal show"></div>');
+            it.say('show.bs.modal');
+        };
+
+        return {
+            onItsSide: [await turn({ from: 'narrow', order: late }), await turn({ from: 'narrow', order: early })],
+            upright: [await turn({ from: 'wide', order: late }), await turn({ from: 'wide', order: early })],
+            // Nothing is docked at the top of the page
+            atTheTop: [await turn({ from: 'narrow', order: late, scrolled: -2 }), await turn({ from: 'wide', order: late, scrolled: -2 })],
+            withAWindow: [await turn({ from: 'narrow', order: late, before: openWindow }), await turn({ from: 'wide', order: late, before: openWindow })],
+        };
+    },
+
+    /** Home's chips: a sticky row in the feed's column, narrower than the page (home_feed_controller.js) */
+    async chipsRow() {
+        const home = ({ told = null, row = 'rgb(255, 255, 255)', ground = 'rgb(255, 255, 255)', width = 672, column = '' } = {}) => {
+            const it = page({ told, ground, body: `<main><div class="hf-main" style="${column}"><div class="hf-chips-bar" style="background-color: ${row}"></div></div></main>${EDGE}` });
+            const { document, window } = it;
+            const bar = document.querySelector('.hf-chips-bar');
+            const sizes = { '.hf-chips-bar': width, '.hf-main': width };
+            Object.defineProperty(window, 'innerWidth', { value: 756 });
+            Object.defineProperty(window.HTMLElement.prototype, 'offsetWidth', { get() { return sizes[Object.keys(sizes).find((name) => this.matches(name))] ?? 756; } });
+            it.observers = [];
+            window.IntersectionObserver = class {
+                constructor(tell, { rootMargin }) { Object.assign(this, { tell, rootMargin }); }
+                observe() { it.observers.push(this); }
+                disconnect() { it.observers.splice(it.observers.indexOf(this), 1); }
+            };
+            it.at = (isIntersecting) => it.observers.at(-1).tell([{ isIntersecting }]);
+
+            return { it, bar, window, document };
+        };
+        const told = [];
+        const heard = () => told.splice(0);
+        const facts = {};
+        const { it, bar, window, document } = home({ told });
+        let leave = watchDockedRow(bar, window);
+        it.at(false);
+        facts.atRest = [heard(), bar.className];
+        facts.line = it.observers[0].rootMargin;
+        it.at(true);
+        facts.docked = heard();
+        window.dispatchEvent(new window.Event('resize'));
+        it.at(true);
+        facts.turned = heard();
+        bar.style.backgroundColor = 'rgb(15, 21, 38)';
+        it.turn('rgb(15, 21, 38)');
+        facts.dark = heard();
+        it.dim(1);
+        it.say('show.bs.modal');
+        it.run();
+        document.querySelector('.modal-backdrop').remove();
+        it.say('hidden.bs.modal');
+        it.run();
+        wait();
+        facts.window = heard();
+        it.at(false);
+        facts.away = [heard(), bar.className];
+
+        // Another page comes, and Back puts the copy in
+        it.at(true);
+        heard();
+        const copy = bar.cloneNode(true);
+        const column = bar.parentElement;
+        bar.remove();
+        leave();
+        facts.left = [heard(), it.observers.length];
+        column.append(copy);
+        leave = watchDockedRow(copy, window);
+        facts.back = heard();
+        it.at(false);
+        facts.backAtTheTop = heard();
+        leave();
+        facts.leftAtTheTop = heard();
+
+        // Another colour beside it, or a ground of the column alone; a row from edge to edge needs neither
+        const docks = (options) => {
+            const other = home({ told, ...options });
+            watchDockedRow(other.bar, other.window);
+            other.it.at(true);
+
+            return heard();
+        };
+        facts.otherGround = docks({ ground: 'rgb(240, 240, 240)' });
+        facts.groundOfTheColumn = docks({ ground: 'rgb(240, 240, 240)', column: 'background-color: rgb(255, 255, 255)' });
+        facts.seeThrough = docks({ row: 'rgba(255, 255, 255, .9)' });
+        facts.fullWidth = docks({ ground: 'rgb(240, 240, 240)', width: 756 });
+
+        const iPhone = home();
+        watchDockedRow(iPhone.bar, iPhone.window)();
+        facts.iPhone = [iPhone.it.observers.length, iPhone.bar.className];
+        watchDockedRow(null, window)();
+
+        return facts;
+    },
+
+    /** A photo at full size: lightGallery's black comes and goes in a fade, and a finger pulls it away (photo_viewer_controller.js) */
+    async fullSize() {
+        const told = [];
+        const heard = () => told.splice(0);
+        const VIEWER = '<div class="lg-container"><div class="lg-backdrop" style="background-color: rgb(0, 0, 0); opacity: 0"></div></div>';
+        const viewer = (it) => {
+            it.document.body.insertAdjacentHTML('beforeend', VIEWER);
+            const container = it.document.body.lastElementChild;
+            const backdrop = container.firstElementChild;
+            const html = it.document.documentElement.classList;
+            backdrop.getBoundingClientRect = () => ({ top: 0, width: it.window.innerWidth });
+            // Nothing tells of a step of the fade: only the frames see it
+            const through = (steps) => steps.forEach((opacity) => { backdrop.style.opacity = opacity; it.frame(); });
+
+            return {
+                backdrop,
+                open: async (steps) => {
+                    container.classList.add('lg-show');
+                    html.add('lg-on');
+                    await settle();
+                    backdrop.classList.add('in');
+                    await settle();
+                    through(steps);
+                },
+                close: async (steps) => {
+                    html.remove('lg-on');
+                    backdrop.classList.remove('in');
+                    await settle();
+                    through(steps);
+                },
+                gone: async () => {
+                    container.classList.remove('lg-show');
+                    await settle();
+                    it.run();
+                },
+            };
+        };
+        const facts = {};
+        const it = page({ told });
+        const photo = viewer(it);
+        await photo.open([.25, .5, 1]);
+        facts.opens = heard();
+        it.run();
+        facts.stands = [heard(), it.moving()];
+        photo.backdrop.style.opacity = .6;
+        await settle();
+        facts.pulled = heard();
+        photo.backdrop.style.opacity = 1;
+        await settle();
+        facts.letGo = heard();
+        await photo.close([.5, .25, 0]);
+        facts.closes = heard();
+        await photo.gone();
+        facts.closed = [heard(), it.moving(), it.strips().length];
+
+        // Over a docked bar in the dark look
+        const dark = page({ told, ground: 'rgb(15, 21, 38)', body: `<div class="compact-bar is-visible" style="background-color: rgb(28, 36, 58)"></div>${EDGE}` });
+        dark.say('msp:page-bar-changed');
+        const overTheBar = viewer(dark);
+        await overTheBar.open([.5, 1]);
+        await overTheBar.close([.5, 0]);
+        facts.docked = heard();
+
+        // Over a window: its dim is there again under the photo that fades
+        const window = page({ told });
+        window.dim(1);
+        window.say('show.bs.modal');
+        window.run();
+        const overTheWindow = viewer(window);
+        heard();
+        await overTheWindow.open([.5, 1]);
+        await overTheWindow.close([.5, 0]);
+        window.run();
+        facts.window = [heard(), window.colours()];
+
+        // On a nearly black page the colour stands still long before the fade ends: the last frame is still seen
+        const black = page({ told, ground: 'rgb(1, 1, 1)' });
+        const overBlack = viewer(black);
+        await overBlack.open([1]);
+        black.run();
+        heard();
+        await overBlack.close([.95, .9, .85, .8, .75, .7, .65, 0]);
+        facts.nearlyBlack = heard();
+
+        // The photo of one's own copy: a <dialog>, there and gone at once
+        const copy = page({ told });
+        copy.document.body.insertAdjacentHTML('beforeend', '<dialog style="background-color: rgba(0, 0, 0, 0.94); opacity: 1"></dialog>');
+        const dialog = copy.document.body.lastElementChild;
+        dialog.getBoundingClientRect = () => ({ top: 0, width: copy.window.innerWidth });
+        dialog.setAttribute('open', '');
+        await settle();
+        copy.run();
+        facts.copy = heard();
+        dialog.removeAttribute('open');
+        await settle();
+        facts.copyClosed = heard();
+        // Another page comes while it is open
+        dialog.setAttribute('open', '');
+        await settle();
+        dialog.remove();
+        copy.say('turbo:render');
+        facts.pageLeft = heard();
+        copy.document.body.append(dialog);
+        dialog.removeAttribute('open');
+        await settle();
+        heard();
+        // A question is a card in the middle
+        dialog.getBoundingClientRect = () => ({ top: 200, width: 420 });
+        dialog.setAttribute('open', '');
+        await settle();
+        facts.question = heard();
+
+        // The desks and the pages of online events stay as they are, and an iPhone's WebKit looks for itself
+        const desk = page({ told, body: `<div data-controller="results-desk"></div>${EDGE}` });
+        await viewer(desk).open([1]);
+        facts.desk = [heard(), desk.moving()];
+        const iPhone = page();
+        await viewer(iPhone).open([1]);
+        facts.iPhone = [iPhone.moving(), iPhone.strips().length];
 
         return facts;
     },

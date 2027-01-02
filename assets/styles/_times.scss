@@ -994,6 +994,18 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     }
 }
 
+// A tablet: applause and comments stand in the gaps' line. A row whose numbers need more room than every row has gives it to them, so they
+// are not cut at the edge; its gaps move on. Both signs, the space between them and every digit grow with the letters
+@container times-large (min-width: #{$times-wide}) {
+    .times-row:not(.times-row-event, .board-row) {
+        --times-social: calc(var(--times-signs-on) * max(5.375rem, (2.2rem + var(--times-social-digits, 0) * .475rem) * var(--letters, 1) + .5rem));
+
+        .times-social {
+            width: calc(var(--times-social) - .5rem);
+        }
+    }
+}
+
 // A small phone, a zoomed one
 @container times (max-width: 345px) {
     .times-row {

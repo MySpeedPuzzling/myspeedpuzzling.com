@@ -52,6 +52,7 @@ import { installFormSetAside } from './form_set_aside.js';
 import { installActionLists } from './action_list.js';
 import { installDropdownAfterRedraw } from './dropdown_after_redraw.js';
 import { installClearedFilters } from './cleared_filters.js';
+import { installChosenPhotoKept } from './chosen_photo_kept.js';
 import { installCreateOptionLabels } from './tom_select_create_option.js';
 import { installDefaultOptionBadges } from './tom_select_default_option.js';
 import { installCursorRoom } from './tom_select_cursor_room.js';
@@ -140,6 +141,8 @@ installActionLists(Dropdown);
 installDropdownAfterRedraw(Dropdown);
 // "Clear all" in an empty place: the focus goes to the list (cleared_filters.js)
 installClearedFilters();
+// The window of files opened again and left: the photo chosen before stays (chosen_photo_kept.js)
+installChosenPhotoKept();
 // Comments and messages not sent yet: what was kept for a day, a signed-out or another account goes (kept_words.js)
 installKeptWords();
 // The ring in a button while its form is on its way, and what a form says that could not be sent (sending.js)

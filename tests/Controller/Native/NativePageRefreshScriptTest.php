@@ -668,25 +668,28 @@ final class NativePageRefreshScriptTest extends TestCase
     /**
      * A player's results: "Show more" put rows in by script and told the component its size. The same list drawn again has them all;
      * a copy kept for Back too, quietly, with what was open and at the row that was looked at; another list starts from its top.
-     * In the copy every row is compared with the server's: one that is still there stays the same element, also far down where only
-     * the script put rows, one that is gone goes, a new one comes in at its place
+     * Every row is compared with the server's, in the copy and in a page that is drawn or shown again: one that is still there stays the
+     * same element, also far down where only the script put rows, one that is gone goes, a new one comes in at its place
      */
     public function testAListGrownByAScriptKeepsItsRowsOverARefresh(): void
     {
         $lists = $this->harness(['scenario' => 'grown-list', 'start' => 'live', 'real' => true])['growing'];
         $rows = static fn (string $version, int $to): array => array_map(static fn (int $row): string => "{$row} {$version}", range(1, $to));
 
+        $ids = static fn (int ...$rows): array => array_map(static fn (int $row): string => "solo-{$row}", $rows);
+
         self::assertSame([
             'grown' => ['rows' => $rows('v1', 4), 'sent' => [], 'y' => 0],
-            'drawnAgain' => ['rows' => $rows('v3', 4), 'sent' => [['limit' => 4]], 'y' => 0],
-            'cameBack' => ['rows' => $rows('v3', 6), 'sent' => [['limit' => 6]], 'y' => 900, 'quiet' => [true], 'open' => true, 'text' => 'puzzle v2'],
+            'drawnAgain' => ['rows' => $rows('v3', 4), 'sent' => [['limit' => 4]], 'y' => 0, 'same' => $ids(1, 2, 3, 4)],
+            'shownAgain' => ['rows' => ['0 v3', '1 v3', '2 v3', '3 v3', '4 v3', '6 v3'], 'sent' => [['limit' => 6]], 'y' => 0, 'same' => $ids(1, 2, 3, 4, 6)],
+            'cameBack' => ['rows' => $rows('v3', 8), 'sent' => [['limit' => 8]], 'y' => 900, 'quiet' => [true], 'open' => true, 'text' => 'puzzle v2'],
             'changed' => [
-                'rows' => ['0 v3', '1 v3', '2 v3', '3 v3', '4 v3', '5 v3', '6 v3', '8 v3'],
-                'sent' => [['limit' => 8]],
-                'copy' => 8,
-                'same' => ['solo-1', 'solo-2', 'solo-3', 'solo-4', 'solo-5', 'solo-6', 'solo-8'],
+                'rows' => ['0 v3', '1 v3', '2 v3', '3 v3', '4 v3', '5 v3', '6 v3', '7 v3', '8 v3', '10 v3'],
+                'sent' => [['limit' => 10]],
+                'copy' => 10,
+                'same' => $ids(1, 2, 3, 4, 5, 6, 7, 8, 10),
             ],
-            'filtered' => ['rows' => $rows('v3', 2), 'sent' => [['category' => 'pair']], 'y' => 500],
+            'filtered' => ['rows' => $rows('v3', 2), 'sent' => [['limit' => 12, 'category' => 'pair']], 'y' => 500],
         ], $lists);
     }
 

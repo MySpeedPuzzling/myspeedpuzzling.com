@@ -7,6 +7,8 @@ export const CLOSES_AFTER_MS = 500;
 
 /** Narrower than that no page has the bar */
 const HAS_BAR = '(min-width: 576px)';
+/** From here on it is the computer's, before that the tablet's: window.fitDeskBar asks it */
+const IS_WIDE = '(min-width: 992px)';
 
 /**
  * The menus of the computer's top bar: More, Me, the shield and a guest's languages (templates/desk_bar/,
@@ -46,6 +48,9 @@ export default class extends Controller {
         document.addEventListener('turbo:visit', () => this.close(), { signal });
         document.addEventListener('turbo:before-cache', () => this.close(), { signal });
         window.addEventListener('resize', () => this.resized(), { signal, passive: true });
+        // Turned: WebKit often sends `resize` before a media query has its new answer, and no other one after it
+        this.queries = [HAS_BAR, IS_WIDE].map((query) => window.matchMedia(query));
+        this.queries.forEach((query) => query.addEventListener?.('change', () => this.resized(), { signal }));
 
         window.fitDeskBar?.();
         this.watch();

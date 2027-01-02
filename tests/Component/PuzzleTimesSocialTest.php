@@ -63,9 +63,23 @@ final class PuzzleTimesSocialTest extends WebTestCase
             "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at) VALUES (gen_uuid_v7(), :time, :player, 'applause', " . TestClock::SQL_NOW . ')',
             ['time' => $timeId, 'player' => PlayerFixture::PLAYER_WITH_FAVORITES],
         );
-        $signIn = $component->refresh()->render()->crawler()->filter('#sc-lb-' . $timeId . ' a.rx-clap');
+        $crawler = $component->refresh()->render()->crawler();
+        $signIn = $crawler->filter('#sc-lb-' . $timeId . ' a.rx-clap');
         self::assertCount(1, $signIn);
         self::assertStringContainsString('return=/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, (string) $signIn->attr('href'));
+        // The row with a number, and no other, says how many digits need room with large letters (_times.scss)
+        self::assertSame(['--times-social-digits: 1'], $crawler->filter('tr.lb-row[style]')->extract(['style']));
+        self::assertSame($timeId, self::linkedTimeOf($crawler->filter('tr.lb-row[style]')));
+
+        // Somebody who hid applause sees the comments only - and nothing tells how long the other number is
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET reactions_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $component = $this->createLiveComponent('PuzzleTimes', ['puzzleId' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => 500, 'category' => 'solo'], $this->browser);
+        $component->setRouteLocale('en');
+        $crawler = $component->render()->crawler();
+        self::assertGreaterThan(0, $crawler->filter('tr.lb-row .social-compact')->count());
+        self::assertCount(0, $crawler->filter('tr.lb-row .rx-clap'));
+        self::assertCount(0, $crawler->filter('tr.lb-row[style]'));
     }
 
     private function assertEveryRowCarriesItsOwnControl(Crawler $crawler, string $viewerId): void

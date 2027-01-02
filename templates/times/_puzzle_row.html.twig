@@ -36,6 +36,7 @@
         team_page_label: best.players is defined and not nobody_claimed ? (category == 'duo' ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans : null,
     }, with_context = false),
     social: row_social,
+    social_digits: result_social_digits(social, best.timeId),
     when: best,
     behind_fastest: gap_to_leader,
     behind_above: gap_to_faster ?? gap_to_leader,

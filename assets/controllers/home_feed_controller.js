@@ -7,6 +7,7 @@ import { say } from '../floating_message.js';
 import { giveFocus } from '../give_focus.js';
 import { announce } from '../live_region.js';
 import { COALESCE_MS } from '../refresh_coalesce.js';
+import { watchDockedRow } from '../native_window_strips.js';
 import { keepsPlaceOnce } from '../scroll_anchoring.js';
 import { pressAgain, wordsUnder, wordsWithAgain } from '../show_more_late.js';
 
@@ -107,6 +108,8 @@ export default class extends Controller {
 
         this.watchChipsSlot();
         this.watchChipsEdges();
+        // In the apps CSS alone keeps the row under the bar; an iPad's app goes on in its colour above it
+        this.leaveDockedRow = watchDockedRow(this.element.querySelector('.hf-chips-bar'));
 
         // A copy kept for Back: its "Try again" does nothing any more
         if (this.rowsOf !== this.chip) {
@@ -116,6 +119,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.leaveDockedRow?.();
         this.slotObserver?.disconnect();
         window.removeEventListener('resize', this.onSlotResize);
         this.chipsResize?.disconnect();

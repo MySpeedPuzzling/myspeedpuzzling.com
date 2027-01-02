@@ -296,6 +296,13 @@ Tests: `VisitorsWishlistTest`, `VisitorListsWindowTest`, the canaries of secret 
     app is shown again after another tab, or the order changes (also the marketplace's offers, also on the web). **Why:** the rows that
     "Show more" had put in were taken out and built again - several seconds on a slow phone with hundreds of rows, for a list that was
     there already. With the rows gone for a moment the page was short, and the reader's place was lost
+  - In the Android app a player's results of more than 200 rows leave the rows out of sight undrawn (`far_list_rows.js`, `data-far-rows`
+    on the list): every row is in the page and keeps its height, so the place, the keyboard and a search in the page work as before. **Why:** the browser worked out the styles of every row several times while the list came back. Only there: a usual
+    list has nothing to win, WebKit won a tenth of a second and moved the place by some pixels, and a wide screen shows a real table,
+    which a browser cannot leave undrawn in part. A list that is not kept for Back has no use for it. The row with the focus in it is always a
+    usual one: what opens out of a row (the list behind its dots, on a tablet) would be cut off at the row's edge.
+    Only in an app that has told the page that no screen reader is on (`window.mspScreenReader`, from 1.6.0): over undrawn rows TalkBack
+    fell silent for many swipes. What the app says stays in the page, it is about a person's health
 - **After a save or a delete in a window over the list** the answer is `_refresh_in_place_stream.html.twig`: it closes the window and
   loads the page again in its place, with the opened rows, on the web and in the apps (`stay_in_place.js`; the rows are asked for with
   the header Back uses). The visit keeps its history entry, so a list opened in steps finds "Show all" and the reader's row again

@@ -119,6 +119,11 @@ The ten App Store screenshots (Jan, 2026-12-14; why and what was rejected: story
 `slides.json`, 6 locales; one wave background runs through all ten and on behind the store's gap (`GAP`, measured on a
 phone).
 
+**The iPad's five** (apps 1.6.0): slides 4, 5, 6, 7 and 9 at 2064 × 2752, the same texts and waves with an iPad instead of the phone. Its
+screenshots are taken with `capture.py ipad ..` (a simulator of its own, `msp-store-shots-ipad`, signed in once by hand) or by
+`all.py --ipad msp-store-shots-ipad`; from then on `build.sh` draws them too. **Not tried yet**: how far a page is scrolled for the
+picture (`pages.py`) was measured on the iPhone, so look at each one.
+
 ```sh
 $PY tools/store-assets/slides.py --captures tools/store-assets/captures/ios --out tools/store-assets/out/ios                  # 60 PNGs; --locales en --slides 3 for some
 $PY tools/store-assets/slides.py --captures tools/store-assets/captures/ios --out tools/store-assets/out/ios --install ios/fastlane/screenshots

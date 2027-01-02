@@ -513,7 +513,7 @@
                                         <div class="file-drop-icon"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i></div>
                                     {% endif %}
                                     {{ include('photo_stash/_drop_message.html.twig', {kept_photo: kept_photo}, with_context = false) }}
-                                    {{ form_widget(solving_time_form.puzzlePhoto, {'attr': {'class': 'file-drop-input', 'aria-describedby': (who_needed ? (photo_wrong ? solving_time_form.puzzlePhoto.vars.id ~ '_error1 ' : '') ~ 'puzzle-for-photo' : solving_time_form.puzzlePhoto.vars.id ~ (photo_wrong ? '_error1' : '_help'))}|merge(photo_wrong ? {'aria-invalid': 'true'} : {})|merge(who_needed)}) }}
+                                    {{ form_widget(solving_time_form.puzzlePhoto, {'attr': {'class': 'file-drop-input', 'aria-describedby': (who_needed ? (photo_wrong ? solving_time_form.puzzlePhoto.vars.id ~ '_error1 ' : '') ~ 'puzzle-for-photo' : solving_time_form.puzzlePhoto.vars.id ~ (photo_wrong ? '_error1' : '_help'))}|merge(photo_wrong ? {'aria-invalid': 'true'} : {})|merge(who_needed)|merge(photo_field_attributes())}) }}
                                     {{ include('photo_stash/_drop_button.html.twig', with_context = false) }}
                                     {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'puzzlePhoto', quiet: true}) }}
                                 </div>
@@ -702,7 +702,7 @@
                         </div>
 
                         {{ include('photo_stash/_drop_message.html.twig', {kept_photo: kept_photo}, with_context = false) }}
-                        {{ form_widget(solving_time_form.finishedPuzzlesPhoto, {'attr': {'class': 'file-drop-input'}}) }}
+                        {{ form_widget(solving_time_form.finishedPuzzlesPhoto, {'attr': {'class': 'file-drop-input'}|merge(photo_field_attributes())}) }}
                         {{ include('photo_stash/_drop_button.html.twig', with_context = false) }}
                         {{ include('photo_stash/_kept_photo_input.html.twig', {photo: kept_photo, field: 'finishedPuzzlesPhoto', quiet: true}) }}
                     </div>

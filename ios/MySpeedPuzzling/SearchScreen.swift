@@ -33,7 +33,8 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate, HasPage
         // field's own trailing icon (the bookmark slot - it gives way to the clear button while there is text)
         searchBar.placeholder = AppLanguage.text("search.placeholder")
         searchBar.searchBarStyle = .minimal
-        searchBar.showsCancelButton = true
+        // An iPad ignores this one, and the screen covers everything: nobody would get out (ipad.md)
+        searchBar.showsCancelButton = !Self.needsOwnClose(on: traitCollection.userInterfaceIdiom)
         searchBar.showsBookmarkButton = true
         searchBar.autocapitalizationType = .none
         searchBar.autocorrectionType = .no
@@ -44,6 +45,21 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate, HasPage
         showScanIcon()
         navigationItem.titleView = searchBar
         navigationItem.hidesBackButton = true
+        if Self.needsOwnClose(on: traitCollection.userInterfaceIdiom) {
+            navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
+                self?.close()
+            })
+        }
+    }
+
+    /// Apple shows a search bar's Cancel on the iPhone only
+    static func needsOwnClose(on idiom: UIUserInterfaceIdiom) -> Bool {
+        idiom == .pad
+    }
+
+    private func close() {
+        searchBar.resignFirstResponder()
+        dismiss(animated: true)
     }
 
     /// Added to the modal's navigation controller before it is presented: it fades in where the bar already is
@@ -148,8 +164,7 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate, HasPage
     }
 
     func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {
-        searchBar.resignFirstResponder()
-        dismiss(animated: true)
+        close()
     }
 
     func searchBarTextDidEndEditing(_ searchBar: UISearchBar) {
@@ -164,6 +179,7 @@ final class SearchScreen: HotwireWebViewController, UISearchBarDelegate, HasPage
     /// on the disabled button falls through to the field: it only brings the keyboard back, the second tap closes. The
     /// system's search screens (UISearchController) keep it enabled while they are shown - so does this one.
     private func keepCancelEnabled() {
+        guard searchBar.showsCancelButton else { return }
         Self.cancelButton(in: searchBar)?.isEnabled = true
     }
 

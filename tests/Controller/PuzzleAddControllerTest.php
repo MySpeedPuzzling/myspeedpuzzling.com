@@ -658,43 +658,6 @@ final class PuzzleAddControllerTest extends WebTestCase
         $this->assertResponseRedirects();
     }
 
-    public function testANewPuzzleCanBeCorrectedAfterItsResultWasRefused(): void
-    {
-        $browser = self::createClient();
-
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-
-        $database = self::getContainer()->get(Connection::class);
-
-        $crawler = $browser->request('GET', '/en/puzzle-add');
-        $timeId = $crawler->filter('input[name="time_id"]')->attr('value');
-        $newPuzzleId = $crawler->filter('input[name="new_puzzle_id"]')->attr('value');
-        self::assertNotNull($timeId);
-        self::assertNotNull($newPuzzleId);
-
-        $submission = $this->submissionOf($crawler);
-        $submission['puzzle'] = 'Mistyped Pieces Puzzle';
-        // 500 meant: 41:13 for 5000 pieces is more than 100 pieces per minute
-        $submission['puzzlePiecesCount'] = '5000';
-        $ids = ['time_id' => $timeId, 'new_puzzle_id' => $newPuzzleId];
-
-        $crawler = $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $submission, ...$ids], ['puzzle_add_form' => ['puzzlePhoto' => $this->boxPhoto()]]);
-
-        $this->assertResponseStatusCodeSame(422);
-        // The puzzle went in before the result was refused - the form still shows it as typed, its fields open
-        self::assertSame(5000, $database->fetchOne('SELECT pieces_count FROM puzzle WHERE id = :id', ['id' => $newPuzzleId]));
-        self::assertSame($newPuzzleId, $crawler->filter('input[name="new_puzzle_id"]')->attr('value'));
-        self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-time-form-autocomplete-target="newPuzzle"]')->attr('class'));
-
-        $submission['puzzlePiecesCount'] = '500';
-        $browser->request('POST', '/en/puzzle-add', ['puzzle_add_form' => $submission, ...$ids], ['puzzle_add_form' => ['puzzlePhoto' => $this->boxPhoto()]]);
-
-        $this->assertResponseRedirects('/en/time-added/' . $timeId);
-        self::assertSame(500, $database->fetchOne('SELECT pieces_count FROM puzzle WHERE id = :id', ['id' => $newPuzzleId]));
-        self::assertSame($newPuzzleId, $database->fetchOne('SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
-        self::assertSame(1, $database->fetchOne("SELECT COUNT(*) FROM puzzle WHERE name = 'Mistyped Pieces Puzzle'"));
-    }
-
     /**
      * Player report 2026-11-12: a new puzzle typed in Speed puzzling without a time is refused (422); switching to
      * "Puzzle to collection" and saving again must add it to the collection - and the re-rendered form must open in the

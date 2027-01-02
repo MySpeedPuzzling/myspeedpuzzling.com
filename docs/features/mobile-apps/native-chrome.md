@@ -56,11 +56,12 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `tab-links` | none (a name: `native_bridge_component('tab-links')` in `native/welcome.html.twig`) | - | - | - (a link to another tab's start URL `/native/tab/<name>` selects that tab - "Open RC issues #8, #9, #11" below) |
 | `shown-again` (Android only) | none (a name: `hasNativeBridgeComponent('shown-again')` in `native_page_refresh.js`) | - | - | the shell dispatches the DOM event `msp:shown-again` on the page of the tab selected / in front when the app comes back ("Fresh when shown again" below) |
 | `top-bar-lift` (Android only) | none (a name: `native_bridge_component('top-bar-lift')` in `base.html.twig` → `html.native-top-bar-lift`) | - | - | - ("Glass top bar" below: a docked strip takes the lifted bar's grey) |
-| `photo-camera` (Android only) | none (a name: `native_bridge_component('photo-camera')` in `result_photos/_form_row.html.twig` → the add form's "Take photo" tile) | - | - | - (`PhotoCamera.kt`: the file picker asks for CAMERA before offering the camera, `capture` opens the camera at once - [result-photos.md](../result-photos.md) "Camera on Android") |
+| `photo-camera` (Android only) | none (a name: `native_bridge_component('photo-camera')` in `result_photos/_form_row.html.twig` → the add form's "Take photo" tile; `photo_field_attributes()` → `accept="image/*"` on the fields that take one photo) | - | - | - (`PhotoCamera.kt`: the file picker asks for CAMERA before offering the camera, `capture` opens the camera at once - [result-photos.md](../result-photos.md) "Camera on Android") |
 | `overlay` (Android only) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
 | `leave-guard` | `native_leave_guard_controller.js` (one in `base.html.twig` for what is open; one on the element of a page that can hold Back; only when advertised) | `change`; `asked`; `leave` | `change` → `{held: bool, covered: bool}` (`covered` = something lies over the page, iPhone only) - something is open over the page or typed and not saved; `asked` (at once after Back), `leave` (the player leaves) → none | `change` (the last one) on Back → the page closes what is on top ("Back closes what is open" below) or asks ("Back over unsaved text") |
 | `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
 | `action-list` | `native_action_list.js` (called by `action_list.js` on a phone) | `open` | `{title, note, row, picture, button: {x, y, width, height} in the page, lines: [{label, note, spare, end, members, icon (PNG data URL, shape only), group, heading, chosen, danger, off}]}` | `open` → `{line}`: the number of the tapped one, null = closed ([action-lists.md](../../design-system/action-lists.md#in-the-apps)) |
+| `action-list-wide` (the iPad's app only, from 1.6.0) | none (a name: `action_list.js` gives the app its lists in a wide window too, not only under 576 px) | - | - | - ([ipad.md](ipad.md) "What the shell needs for it") |
 | `link-menu` | iOS: none (a name: `native_bridge_component('link-menu')` in `base.html.twig` → `html.native-link-menu`); Android: `native_link_menu_controller.js` (in `base.html.twig`) | Android: `show` | `{url, title}` - a long-pressed link the page counts as a navigation | `show` → `{action: open}` - Open in the sheet: the page clicks the link ("Link menu" below) |
 
 ### Path-configuration properties
@@ -194,7 +195,8 @@ minimum version compares `app.version` only; the minimum build compares the buil
   scanner asks once (the system prompt). **Permission strings** in 6 locales (`InfoPlist.strings`), including
   `NSMicrophoneUsageDescription`: the site's photo fields have no `accept`, so iOS offers video, which records sound -
   without the string that crashed the app. The add-result form itself is unchanged.
-- **Portrait only** (Jan 2026-12-04, "yes portrait only including android"; reverses V1-PLAN §8 row 9): iOS answers
+- **Portrait only** (Jan 2026-12-04, "yes portrait only including android"; reverses V1-PLAN §8 row 9; an iPad turns from 1.6.0 on,
+  [ipad.md](ipad.md)): iOS answers
   `.portrait` from `AppDelegate.application(_:supportedInterfaceOrientationsFor:)` (`AppOrientation`) - `Info.plist`
   keeps all four orientations, because App Store upload validation refused a portrait-only list (84a54e098); the
   running app's answer replaces the list (`AppOrientationTests`). Android `screenOrientation="portrait"` on
@@ -458,7 +460,8 @@ multiplied by: `1` on the two phones, where it grows with the words, the size on
 change. The styles ask with one mixin for both worlds, `large-letters($limit)` in `_mixins.scss`: the container query in rem for the
 browser, and the same limit that many times wider for each step. So a narrow phone changes earlier than a wide one, there as here.
 A height in rem that has to hold words is `calc(… * var(--letters, 1))`, never one in `em`: Android's words outgrow it (the line under a
-seller's name on an offer was cut). A letter that is only a drawing in a dot of fixed size divides by it: the dot stays, so does the letter. Its
+seller's name on an offer was cut). The day in a date field was cut the same way by Bootstrap's `1.5em`: there `calc()` is
+for Android only, the iPhone's `em` has grown already (`_date-picker.scss`). A letter that is only a drawing in a dot of fixed size divides by it: the dot stays, so does the letter. Its
 line height has no unit, or is multiplied by `--line-letters` and divided by `--letters`.
 **Chrome is no stand-in for the iPad**: its own `text-size-adjust` enlarges line heights in px too, as the phones do, and WebKit on
 a Mac ignores the percentage. Multiply the font sizes in px and rem in the styles and leave the line heights: that is the iPad's picture. `LetterSizeScriptTest`.
@@ -1465,6 +1468,8 @@ an Android build that advertises `top-bar-lift`.
   the area under the glass (the iOS 26 scroll pocket, as in Safari 26): the compact bar of the player and puzzle pages
   and the events page's toolbar (back on a scroll up) read as one white block with the bar. Pages without a strip (the
   Hub, lists, ladders) show their content blurred under the glass.
+- **Beside tabs at the top of an iPad's window the edge is Apple's firm one** (apps 1.6.0, `GlassTopBar.settleEdge`): the page is
+  only a pale, blurred trace between the buttons and the tabs. Everywhere else, and on every iPhone, the soft one stays - [ipad.md](ipad.md)
 - **A modal's or sheet's backdrop never turns the bar's area black** (2026-12-06): the same extension took Bootstrap's
   `.modal-backdrop` / `.offcanvas-backdrop` (a fixed box docked at the top edge, opaque black dimmed by `opacity`) and
   filled the area under the glass with black at full strength - also with a translucent `rgba` colour (walked). In the

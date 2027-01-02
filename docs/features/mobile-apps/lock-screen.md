@@ -349,7 +349,9 @@ Apps 1.6.0. A Live Activity in the widget extension; no capability in Apple's de
 - **The card's buttons are links** (`com.myspeedpuzzling.app:/live-card/…`, not registered, the path checked like a push's), not intents. The
   moment of "Continue" is noted when iOS hands the link over, so after Face ID on a locked phone.
 - **A start** is noted in the Keychain group the app and the extension share, so it does not matter which process runs the intent. From iOS 26 it is
-  noted before the app comes up, on 17 and 18 after. The app then opens `/native/shortcut/stopwatch`.
+  noted before the app comes up (from Spotlight after it), on 17 and 18 after. The app then opens `/native/shortcut/stopwatch`.
+  The moment is the one iOS runs the intent at, not the tap: nothing is lost after that, but with the app closed iOS starts it first
+  (3 to 8 seconds on a busy simulator, under one with the app open in front; not measured on a phone yet).
 - **Languages**: the control's label follows the app's language. The names in Shortcuts, Spotlight and the control gallery are looked up by iOS.
   Siri knows no Czech; the Czech phrases help in Spotlight and Shortcuts only.
 - The narrow Dynamic Island of iOS 27 gets a ring instead of the clock; that part is compiled by Xcode 27 and later only.

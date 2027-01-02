@@ -88,11 +88,6 @@ final class UIController: WKUIController {
     /// From the screen in front - the tab's stack, or its sheet when one is open
     private func share(_ url: URL, from webView: WKWebView?) {
         guard let presenter = (presenter as? Navigator)?.activeNavigationController else { return }
-        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        if let webView {
-            sheet.popoverPresentationController?.sourceView = webView
-            sheet.popoverPresentationController?.sourceRect = CGRect(x: webView.bounds.midX, y: webView.bounds.midY, width: 0, height: 0)
-        }
-        presenter.present(sheet, animated: true)
+        presenter.present(SharePopover.make([url], for: presenter, web: webView), animated: true)
     }
 }

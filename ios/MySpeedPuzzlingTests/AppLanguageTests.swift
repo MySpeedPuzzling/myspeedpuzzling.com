@@ -46,6 +46,21 @@ final class AppLanguageTests: XCTestCase {
         }
     }
 
+    /// The same words on an iPad: they name "this device"
+    func testNoTextCallsTheDeviceAPhone() throws {
+        for language in AppLanguage.supported {
+            let bundle = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)), language)
+            for table in ["Localizable", "InfoPlist", "AppShortcuts", "Shortcuts"] {
+                guard let url = bundle.url(forResource: table, withExtension: "strings") else { continue }
+                let texts = try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: String], "\(language) \(table)")
+                for (key, text) in texts {
+                    XCTAssertNil(text.range(of: #"\bi?phone|telefon|handy|teléfono|téléphone|電話|スマホ|スマートフォン"#, options: [.regularExpression, .caseInsensitive]), "\(language) \(key): \(text)")
+                }
+            }
+            XCTAssertNotEqual(AppLanguage.text("error.ended.message", language: language), "error.ended.message", language)
+        }
+    }
+
     func testEveryQuickActionOpensItsShortcut() {
         for action in QuickActions.all {
             XCTAssertNotNil(IncomingLinks.shortcutURL(type: "com.myspeedpuzzling.app.shortcut.\(action.name)", baseURL: Environment.baseURL), action.name)

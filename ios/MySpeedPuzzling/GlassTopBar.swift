@@ -63,6 +63,17 @@ enum GlassTopBar {
         max(0, reported - obscured)
     }
 
+    /// Beside the tabs at the top of an iPad's window the page's words stood between our buttons and the tabs, readable through the
+    /// system's soft edge. There the edge is Apple's firm one: the page is a pale, blurred trace, and a thin line ends the bar (ipad.md).
+    /// The tabs at the bottom, a sheet and every iPhone keep the system's own. One web view serves a whole stack and the tabs move
+    /// with the window, so every screen says it again; written only when it changes
+    @available(iOS 26.0, *)
+    @MainActor static func settleEdge(of scrollView: UIScrollView, runsUnderBar: Bool, tabsAtTop: Bool) {
+        let isFirm = runsUnderBar && tabsAtTop
+        guard (scrollView.topEdgeEffect.style == .hard) != isFirm else { return }
+        scrollView.topEdgeEffect.style = isFirm ? .hard : .automatic
+    }
+
     /// AppDelegate, before the first bar exists: today's solid white bar on every bar, so every bar that is not a tab's
     /// web screen keeps exactly its look - sheets (over it: TopBarAppearance.applySheet) and the full-screen search
     /// (SearchScreen: without it, its bar showed the black behind the modal). A screen under the glass bar sets the

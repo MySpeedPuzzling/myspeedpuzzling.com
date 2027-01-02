@@ -133,6 +133,7 @@ Sizes (storyboard.md "Sizes"; `check.py` checks every committed image):
 | Asset | Size | Count | Folder |
 |---|---|---|---|
 | App Store iPhone 6.9" | 1320 × 2868 PNG/JPEG, no alpha | 10 per locale (the slides of `slides.json`); en-GB uses the en-US set unless it has its own | `ios/fastlane/screenshots/<locale>/01.jpg` … `10.jpg` |
+| App Store iPad 13", from 1.6.0 | 2064 × 2752 PNG/JPEG, no alpha | 5 per locale, in every locale or in none (`slides.py --device ipad`) | the same folder, `ipad-04.jpg` … `ipad-09.jpg`: the store sorts them by size |
 | Google Play phone | 1080 × 1920, no alpha (sides 320-3840, ≤ 2.3:1, ≤ 8 MB) | 8 per locale (`captions.json`) | `android/fastlane/metadata/android/<locale>/images/phoneScreenshots/01-….jpg` |
 | Play feature graphic | 1024 × 500, no alpha | 1 per locale | `…/<locale>/images/featureGraphic.png` |
 | Play icon | 512 × 512 | en-US (the default) | `…/en-US/images/icon.png` |

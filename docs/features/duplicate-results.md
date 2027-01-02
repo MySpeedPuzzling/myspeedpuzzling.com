@@ -177,8 +177,17 @@ exactly like first-try integrity - a case involving them is still detected and s
   now); a finished stopwatch's form changed after its save is turned away like a second tab. The checks' own
   early return (`FirstTryAssessor::check()`, the form's `time_id` among the rows) applies only to the same time and
   day. API: 422 `application/problem+json`, `type` `/errors/idempotency_key_reused` (`Api\V1\IdempotencyKeyReused`).
-- **The new puzzle can still be corrected**: when `AddPuzzle` committed but the result was refused (e.g. a mistyped
-  piece count → `SuspiciousPpm`), the re-rendered form shows the typed name with the new-puzzle fields open, and the
+- **A refused save leaves no new puzzle behind** (2027-01-02): the add form saves a new puzzle first (`AddPuzzle`, its own
+  transaction, public at once) and its result after it, so what the result can be refused for is asked before both. The impossible
+  time was the one left to the handler (`SuspiciousPpm`): a mistyped piece count put the puzzle into the database, "Everybody
+  sees your new puzzle now" stood above the refusal, whoever left the form left the puzzle there, and "Only me" came too late.
+  Now `PuzzleAddController` asks `SolvingTime::isTooFastFor()` with the typed pieces (also of a new bag, also for a time of a
+  stopwatch), and `EditTimeController` does before it makes a new bag - the limit, formula and sentence of the handlers, which
+  stay the last net and the only ones asked for a puzzle of the database. `PuzzlersGrouping::atMostPeople()` never counts fewer
+  people than the save does, so the form refuses nothing the handler would take. Relax has no time to judge, a hidden result
+  asks the same in `AddFormHiddenUntil`. Guard: `NewPuzzleTooFastTest`.
+- **The new puzzle can still be corrected** when `AddPuzzle` committed and the handler then refused the result all the same (a
+  group with only the player, a race): the re-rendered form shows the typed name with the new-puzzle fields open, and the
   corrected resubmit (same `new_puzzle_id`) updates that puzzle through `Puzzle::correctNewlyAdded()` (name, pieces,
   brand, EAN, code, photo) - only while it is the player's own, unapproved and nothing uses it (`Query\IsPuzzleInUse`:
   results, lists, lendings, stopwatches, events, moderation requests). A new brand typed again under the same name

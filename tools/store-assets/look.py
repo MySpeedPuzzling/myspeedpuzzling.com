@@ -38,6 +38,8 @@ def main() -> None:
         sys.exit(__doc__)
     what, wrong = sys.argv[1], []
     for platform, names in pages.NAMES.items():
+        if platform == "ipad" and not (HERE / "captures/ipad").exists():
+            continue  # no iPad pictures were taken
         for code in pages.LOCALES:
             if what == "drawn":
                 files = sorted((HERE / "out" / platform / code).glob("*.png"))

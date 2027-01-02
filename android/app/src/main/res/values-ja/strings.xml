@@ -26,7 +26,7 @@
     <string name="push_channel_questions">パズルについての質問</string>
     <string name="push_channel_questions_description">完成させたパズルについての質問と、あなたの質問への回答</string>
     <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
-    <string name="store_billing_error_not_allowed">このデバイスまたはアカウントでは購入が許可されていません。</string>
+    <string name="store_billing_error_not_allowed">この端末またはアカウントでは購入が許可されていません。</string>
     <string name="store_billing_error_network">Google Play に接続できません。インターネット接続を確認して、もう一度お試しください。</string>
     <string name="store_billing_error_store_unavailable">現在 Google Play を利用できません。しばらくしてからもう一度お試しください。</string>
     <string name="store_billing_error_product_unavailable">このメンバーシップは現在、お住まいの国の Google Play では利用できません。</string>

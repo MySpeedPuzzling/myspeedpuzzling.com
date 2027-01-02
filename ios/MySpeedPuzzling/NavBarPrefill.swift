@@ -45,7 +45,7 @@ enum NavBarPrefill {
         // A screen whose page connected before it first appeared (a tab loaded in the background - TabPreload) has
         // its own items already
         let item = viewController.navigationItem
-        guard (item.leftBarButtonItems ?? []).isEmpty, (item.rightBarButtonItems ?? []).isEmpty, item.titleView == nil,
+        guard (item.leftBarButtonItems ?? []).isEmpty, (item.rightBarButtonItems ?? []).isEmpty, item.titleView == nil, !BarMiddlePlace.isAside(on: item),
               let stack = viewController.navigationController, !isPresented(viewController),
               let last = lastByStack.object(forKey: stack)?.data else { return nil }
         let atTabRoot = stack.viewControllers.first === viewController
@@ -63,6 +63,7 @@ enum NavBarPrefill {
             }
         }
         items.install(on: viewController.navigationItem)
+        BarMiddlePlace.settle(on: viewController)
         return items
     }
 
@@ -194,6 +195,7 @@ final class NavBarItems {
         let mine = left + right
         item.leftBarButtonItems = (item.leftBarButtonItems ?? []).filter { !mine.contains($0) }
         item.rightBarButtonItems = (item.rightBarButtonItems ?? []).filter { !mine.contains($0) }
+        BarMiddlePlace.forget(titleView, on: item)
         if let titleView, item.titleView === titleView {
             item.titleView = nil
         }

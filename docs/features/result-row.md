@@ -46,17 +46,17 @@ January 2027, windows of 1024 to 1366 px). So the table gives way to the rows th
 |---|---|---|
 | the apps on an iPad lying down | 100 and 115 % | from 130 % |
 | a browser, the table over the whole page | until it is 45.5rem wide (about 125 %) | below |
-| a browser, the list beside a profile's side column | until 30rem | below |
+| a browser, the list beside a profile's side column | until it is 36rem wide (100 %) | below, so from 125 % |
 
 - **One question for both worlds** (`result-table-too-small`): em in a container query is the letter size of the container itself. `.result-rows`
-  takes 1rem, beside the side column .6593rem (`--result-letters`, 30 / 45.5), in the apps 3rem from 130 % on, and the query asks for 45.5em.
+  takes 1rem, beside the side column .7912rem (`--result-letters`, 36 / 45.5), in the apps 3rem from 130 % on, and the query asks for 45.5em.
   A new place with a narrower table says its own size there, or it gets the rows at usual letters (`ResultTableWidthTest`).
 - **The phone's rules stand once**, in the mixin `result-phone-rows`, and are printed twice. So no rule in it may look for "anything" inside `:has()`:
   a row without a pill and a fact has the class `result-row-no-tags` from its template (`HasRulesGuardTest`).
 - **No fact of the table is left out**: "Personal best", the place beside a prediction and everybody of a team stay in these rows. A phone's row does without them.
 - **A browser at 125 %** (Chrome's "Large") keeps the table, and the day's column grows with the letters (`result-day()` in `_result-row.scss`): in px alone
-  the day lay on the time in another player's list, in German by 16 px, in Japanese by 38. At usual letters it is as wide as before. Beside a side column the day takes two lines and
-  needs no more.
+  the day lay on the time in another player's list, in German by 16 px, in Japanese by 38. At usual letters it is as wide as before. Beside a side column the
+  day takes two lines and needs no more; at 125 % the rows come there, because names of people were cut and the longest words of a puzzle's name broke.
 - **115 % in the apps**: the table stays, with a wider date column in Japanese ("2026年10月28日") and German, and a wider one for the labels in German
   ("Überprüfung" broke inside the word).
 - Safari 15 has no container queries: it keeps the table.

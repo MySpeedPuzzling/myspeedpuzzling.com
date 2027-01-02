@@ -42,12 +42,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         PushNotifications.shared.didFailToRegister()
     }
 
-    /// Portrait only (Jan 2026-12-04, docs/features/mobile-apps/native-chrome.md "Portrait only"): the app no longer
-    /// turns with the phone - every sheet, the system browser sheets and the camera pages included. Locked here rather
+    /// Portrait only on the iPhone (Jan 2026-12-04, docs/features/mobile-apps/native-chrome.md "Portrait only"): the app no
+    /// longer turns with the phone - every sheet, the system browser sheets and the camera pages included. Locked here rather
     /// than in Info.plist: App Store upload validation refused a portrait-only UISupportedInterfaceOrientations (commit
     /// 84a54e098), and once the app runs this answer replaces that list.
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        AppOrientation.supported
+        AppOrientation.supported(on: UIDevice.current.userInterfaceIdiom)
     }
 
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
@@ -99,6 +99,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             // A page without Turbo (the edge's check page) fails at once, not after Hotwire's 30 s (BlockCheck.swift)
             contentController.addUserScript(TurboLessPage.script)
             contentController.add(ConfirmHints.handler, name: ConfirmHints.handlerName)
+            // The strip behind an iPad's top bar dims with the page (TopStrip.swift). The page looks for the handler
+            if TopStrip.isNeeded(on: UIDevice.current.userInterfaceIdiom) {
+                contentController.add(TopStrip.handler, name: TopStrip.handlerName)
+            }
             configuration.userContentController = contentController
             let webView = MspWebView(frame: .zero, configuration: configuration)
             // On for the link menu (LinkMenu.swift): WebKit asks UIController for a context menu only with this on - and
@@ -166,6 +170,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         if Environment.sideMenuEnabled {
             components.append(SideMenuCapability.self)
         }
+        // The lists behind ⋯ as Apple's menu in a wide window too (ActionListComponent.swift, ipad.md)
+        if WideActionListCapability.isNeeded(on: UIDevice.current.userInterfaceIdiom) {
+            components.append(WideActionListCapability.self)
+        }
         Hotwire.registerBridgeComponents(components)
         // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.swift); the rest as
         // Hotwire does by default
@@ -184,7 +192,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-/// The orientations the app shows (AppDelegate) - portrait only, the button at the bottom
+/// The orientations the app shows (AppDelegate): on the iPhone portrait only, the button at the bottom; an iPad every one -
+/// iPadOS turns the window whatever an app says (docs/features/mobile-apps/ipad.md)
 enum AppOrientation {
-    static let supported: UIInterfaceOrientationMask = .portrait
+    static func supported(on idiom: UIUserInterfaceIdiom) -> UIInterfaceOrientationMask {
+        idiom == .pad ? .all : .portrait
+    }
 }

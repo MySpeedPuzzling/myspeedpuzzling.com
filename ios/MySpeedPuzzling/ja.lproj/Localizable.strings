@@ -17,14 +17,14 @@
 "error.generic.title" = "ページを読み込めませんでした";
 "error.generic.message" = "しばらくしてからもう一度お試しください。";
 "error.ended.title" = "このページが繰り返し停止しています";
-"error.ended.message" = "メモリ不足のため、iPhoneがこのページを2回続けて閉じた可能性があります。ほかのアプリを閉じると改善することがあります。";
+"error.ended.message" = "メモリ不足のため、端末がこのページを2回続けて閉じた可能性があります。ほかのアプリを閉じると改善することがあります。";
 "error.retry" = "再試行";
 "alert.ok" = "OK";
 "alert.cancel" = "キャンセル";
 /* native-chrome end */
 
 /* Store billing failures (store-subscription bridge component), a fallback text for the page */
-"store_billing.error.not_allowed" = "このデバイスでは購入が許可されていません。";
+"store_billing.error.not_allowed" = "この端末では購入が許可されていません。";
 "store_billing.error.network" = "App Store に接続できません。インターネット接続を確認して、もう一度お試しください。";
 "store_billing.error.store_unavailable" = "現在 App Store を利用できません。しばらくしてからもう一度お試しください。";
 "store_billing.error.product_unavailable" = "このメンバーシップは現在、お住まいの国の App Store では利用できません。";

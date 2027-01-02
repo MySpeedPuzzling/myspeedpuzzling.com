@@ -148,6 +148,7 @@ final class NavButtonComponent: BridgeComponent {
         shown = items
         observeBadges()
         items.install(on: item)
+        BarMiddlePlace.settle(on: viewController)
     }
 
     /// Another page (or tab) reported new counts: redraw this bar's badges in place

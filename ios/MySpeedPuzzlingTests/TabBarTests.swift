@@ -233,6 +233,8 @@ final class TabBarTests: XCTestCase {
     func testTheLookFindsItsPlaceInTheSystemBar() throws {
         try XCTSkipUnless(TabBarContrast.isAvailable, "The classic bar is unchanged")
         let controller = UITabBarController()
+        // An iPad has this bar in a narrow window only (TabsPlace)
+        if UIDevice.current.userInterfaceIdiom == .pad { controller.traitOverrides.horizontalSizeClass = .compact }
         controller.viewControllers = ["Home", "Puzzles", "Add", "Community", "Me"].map { title in
             let page = UIViewController()
             page.tabBarItem = UITabBarItem(title: title, image: UIImage(systemName: "circle"), selectedImage: nil)
@@ -253,7 +255,7 @@ final class TabBarTests: XCTestCase {
 
         let buttons = TabBarContrast.buttons(in: controller.tabBar)
         let tabs = TabBarContrast.tabFrames(buttons, in: controller.tabBar)
-        XCTAssertEqual(tabs.count, 5)
+        guard tabs.count == 5 else { return XCTFail("\(tabs.count) tabs") }
         XCTAssertTrue(buttons.allSatisfy { $0.traitCollection.userInterfaceStyle == .light })
         XCTAssertIdentical(contrast.plate, controller.tabBar.subviews.first, "behind the glass")
         XCTAssertTrue(tabs.allSatisfy { contrast.plate.frame.contains($0) })

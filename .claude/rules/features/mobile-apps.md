@@ -159,8 +159,8 @@ progress: `STATUS.md` there.
   Turbo visits from `turbo:load`'s timing + cold loads (PerformanceNavigationTiming), each with `hidden_ms` (flagged,
   never dropped), batches of 10 (pagehide, 3 s hidden, or 10 gathered);
   one info line per sample on channel `native_timing` (own handler, excluded from Sentry) - labels only: route name,
-  platform, version/build, `NetworkRegion` continent from the profile; never IP, player, path. **Portrait only** (iOS in `AppDelegate`, the
-  plist keeps all four for upload validation; Android `screenOrientation`, large screens still turn).
+  platform, version/build, `NetworkRegion` continent from the profile; never IP, player, path. **Portrait only** on phones (`AppDelegate`,
+  Android `screenOrientation`); an iPad turns: `ipad.md`, share sheets only by `SharePopover`.
   `NATIVE_APP_MIN_VERSION_IOS/_ANDROID` + `NATIVE_APP_MIN_BUILD_IOS/_ANDROID` = the "please update" page (off; GET pages
   only, the shells' and widgets' JSON exempt - `ALWAYS_ALLOWED_ROUTES`). Sentry tags
   `app.platform` / `app.version` / `app.build`. Every layout the apps visit has the `turbo-cache-control` meta

@@ -222,9 +222,33 @@ export function takeMistakeOff(place, root) {
 
     if (!next) {
         line?.remove();
-    } else if (next.id !== '') {
+
+        return;
+    }
+
+    if (next.id !== '') {
         line?.querySelector('a')?.setAttribute('href', `#${next.id}`);
     }
+
+    // A field may have said two sentences: form_name_error1, form_name_error2
+    line && countDown(line, new Set(gone.map(id => id.replace(/_error\d+$/, ''))).size);
+}
+
+/** "3 fields need another look" with one of them corrected. The sentences are the page's (form/_end.html.twig): plural forms differ */
+function countDown(line, corrected) {
+    const fewer = JSON.parse(line.dataset.fewer ?? '[]');
+    // There is a mistake left, or the line would be gone
+    const left = Math.max(1, fewer.length + 1 - corrected);
+    const words = fewer[left - 1];
+
+    if (!words) {
+        return;
+    }
+
+    const link = line.querySelector('a');
+    link.textContent = words[1];
+    line.replaceChildren(`${words[0]} `, link);
+    line.dataset.fewer = JSON.stringify(fewer.slice(0, left - 1));
 }
 
 /** What a script has just refused stands here: a name that was not added, a photo that is too large. The focus is the caller's */

@@ -81,6 +81,30 @@ const scenarios = {
         assert.deepEqual(marks('second'), [true, 'true', 'second_help second_error1', true]);
         assert.equal(line().querySelector('a').getAttribute('href'), '#second');
     },
+    async 'the line counts along, with the sentences the page has for it'() {
+        await open(wrong('code') + wrong('second') + wrong('third') + wrong('fourth'));
+        line().dataset.fewer = JSON.stringify([['One field.', 'Go there'], ['2 fields.', 'Go to the first one'], ['3 fields.', 'Go to the first one']]);
+        // Two sentences about one field
+        byId('code_error1').insertAdjacentHTML('afterend', '<div class="invalid-feedback" id="code_error2">And too short.</div>');
+        change('code');
+        assert.equal(line().textContent, '3 fields. Go to the first one');
+        change('code');
+        assert.equal(line().textContent, '3 fields. Go to the first one');
+        change('third');
+        assert.equal(line().textContent, '2 fields. Go to the first one');
+        change('second');
+        assert.equal(line().textContent, 'One field. Go there');
+        assert.equal(line().querySelector('a').getAttribute('href'), '#fourth');
+        change('fourth');
+        assert.equal(line(), null);
+    },
+    async 'more marks than the server counted: the line stays, never at none'() {
+        await open(wrong('code') + wrong('second') + wrong('third'));
+        line().dataset.fewer = JSON.stringify([['One field.', 'Go there']]);
+        change('code');
+        change('second');
+        assert.equal(line().textContent, 'One field. Go there');
+    },
     async 'form of a result: a script reports the value that was sent, the mark stays'() {
         await open(pieces + puzzle, 'pieces', true);
         change('puzzle', 'change');

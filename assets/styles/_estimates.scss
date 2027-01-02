@@ -780,6 +780,11 @@ $est-question-ground: $stays-dark !default; // under the white "?" at a guessed 
             margin: 0;
         }
 
+        &.lu-sheet--middle .lu-sheet__dialog {
+            top: 50%;
+            translate: 0 -50%;
+        }
+
         .modal-content {
             max-height: var(--lu-max-height, 70vh);
             overflow-y: auto;

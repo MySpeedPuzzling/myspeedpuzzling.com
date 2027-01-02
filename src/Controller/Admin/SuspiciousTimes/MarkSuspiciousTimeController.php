@@ -75,7 +75,7 @@ final class MarkSuspiciousTimeController extends AbstractController
             throw $exception;
         }
 
-        $this->addFlash('success', 'Marked as needing verification. The time no longer counts; the player is told with the next run.');
+        $this->addFlash('success', 'Marked as needing verification. The time no longer counts. The player sees a notice about it within 12 hours.');
 
         return $this->redirectToRoute('admin_time_verification', $back);
     }

@@ -66,6 +66,8 @@ final class FormTextLengthTest extends TestCase
         'RankingSettingsFormData::period',
         // The fingerprint of the picture shown, compared with the puzzle's before it is stored
         'ProposePuzzleChangesFormData::wrongBoxPicture',
+        // The fingerprint of the entry the moderator looked at, compared with the result's own and never stored
+        'MarkResultTimeFormData::fingerprint',
         // The browser's time zone, kept only when TimezoneIdentifier lists it
         'RegistrationFormData::timezone',
         // The address of a page: UrlField and the slug generators refuse one that is too long

@@ -10,6 +10,10 @@ use SpeedPuzzling\Web\Query\GetPuzzleResultDetail;
 use SpeedPuzzling\Web\Query\GetRelayResultRound;
 use SpeedPuzzling\Web\Query\GetResultComments;
 use SpeedPuzzling\Web\Query\GetResultReactions;
+use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Results\PuzzleResultAttempt;
+use SpeedPuzzling\Web\Security\SuspiciousResultsVoter;
 use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesOnResults;
@@ -40,6 +44,7 @@ final class PuzzleResultDetailController extends AbstractController
         readonly private CommentsVisibility $commentsVisibility,
         readonly private GetResultComments $getResultComments,
         readonly private ReactionsVisibility $reactionsVisibility,
+        readonly private PuzzleSolvingTimeRepository $puzzleSolvingTimeRepository,
         #[Autowire(param: 'resultPhotos')]
         readonly private bool $resultPhotos,
     ) {
@@ -114,6 +119,8 @@ final class PuzzleResultDetailController extends AbstractController
             'comment_summaries' => $commentSummaries,
             'comment_thread' => $commentThread,
             'comment_focus' => $focusComment ?? ($request->query->getString('focus') === 'comments' ? 'comments' : null),
+            // "Needs verification" for whoever decides about times (docs/features/suspicious-time-review.md "On the result itself")
+            'can_mark_time' => $viewer !== null && $this->canMarkTime($result->focusAttempt(), $viewer),
             // "Photo" on the viewer's own result (KeepResultPicturePhotoController)
             'max_photos' => $this->resultPhotos ? ResultPhoto::MAX_PHOTOS : 0,
             'round_choice_refusal' => match ($request->query->getString('round_choice')) {
@@ -127,6 +134,22 @@ final class PuzzleResultDetailController extends AbstractController
         $response->setVary('Turbo-Frame', false);
 
         return $response;
+    }
+
+    private function canMarkTime(null|PuzzleResultAttempt $attempt, PlayerProfile $viewer): bool
+    {
+        if (
+            $attempt === null
+            || $attempt->time === null
+            || $attempt->suspicious
+            || $this->isGranted(SuspiciousResultsVoter::REVIEW_SUSPICIOUS_TIMES) === false
+        ) {
+            return false;
+        }
+
+        // A private player's time is an admin's decision, also where the player lets this moderator see it. Asked only for
+        // a moderator, so nobody else's window costs more
+        return $viewer->isAdmin || $this->puzzleSolvingTimeRepository->get($attempt->timeId)->player?->isPrivate !== true;
     }
 
     private function relayResult(Request $request, string $timeId): null|Response

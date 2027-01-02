@@ -161,7 +161,8 @@ the attempts, the opened attempt's comments. Styles: `_puzzle-result.scss`.
   language writes one. A round's results still have one (`decimals: 1`, docs/TODO.md "Result window").
 - **Your own**: under the opened attempt Share, Edit and Photo as buttons (Photo adds it right there,
   `result_photo_controller.js`), on every other one ⋯. Its applause and comments stand under the line.
-- **⋯ in the corner** (`_menu.html.twig`): somebody else's Share link and Report, your own Add to gallery. No ⋯ when it
+- **⋯ in the corner** (`_menu.html.twig`): somebody else's Share link and Report, your own Add to gallery, and for a
+  moderator "Needs verification" (English) on somebody else's counted time (`suspicious-time-review.md` "On the result itself"). No ⋯ when it
   would be empty. Words on another attempt keep a small Report of their own.
 - Days are short ("8 Dec"), with the year in another year, and "Mar 2021" / "2021" when no more is known.
 - The chart (132 px) has two dashed lines, the puzzle's **fastest** (`standing.leaderTime`) and **median**

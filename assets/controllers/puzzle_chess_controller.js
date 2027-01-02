@@ -21,6 +21,8 @@ const TOSS_MS = 900;
 const SEATS_KEY = 'puzzle-chess-seats';
 const PLAYS = 'plays-puzzle-chess';
 const storage = () => window.localStorage;
+// Somebody's own side: nobody else can say "that was me"
+const hasAccount = ({ people }) => people.some(({ playerId }) => Boolean(playerId));
 
 /**
  * Puzzle chess on one phone (docs/features/puzzle-chess.md): who plays, then the whole screen in two halves, each a button with its
@@ -184,11 +186,14 @@ export default class extends Controller {
     }
 
     begin() {
-        const people = this.nameTargets.map((field) => {
+        const picked = this.nameTargets.map((field) => field.dataset.playerId ?? null);
+        const { id: me, name: myName } = this.playerValue;
+        const people = this.nameTargets.map((field, side) => {
             const name = field.value.trim();
-            const isMe = this.playerValue.id && name === this.playerValue.name;
+            // On the blue side, or on the other one while somebody else was picked for blue
+            const isMe = me && name === myName && picked[side] === null && !picked.includes(me) && (side === 0 || picked[0] !== null);
 
-            return name === '' ? [] : [{ playerId: isMe && field === this.nameTargets[0] ? this.playerValue.id : null, name }];
+            return name === '' ? [] : [{ playerId: isMe ? me : picked[side], name }];
         });
         const minutes = this.minutes();
         const sides = people.map((onSide, side) => ({ people: onSide, limitMs: minutes[side] === null ? null : minutes[side] * 60 * 1000 }));
@@ -209,7 +214,14 @@ export default class extends Controller {
     }
 
     fillIn({ sides }) {
-        this.nameTargets.forEach((field, side) => { field.value = nameOf(sides[side], ''); });
+        this.nameTargets.forEach((field, side) => {
+            field.value = nameOf(sides[side], '');
+            delete field.dataset.playerId;
+
+            if (this.playerValue.id && sides[side].people.length === 1 && sides[side].people[0].playerId) {
+                field.dataset.playerId = sides[side].people[0].playerId;
+            }
+        });
         const minutes = sides.map(({ limitMs }) => (limitMs === null ? '' : String(limitMs / 60000)));
         this.limitGroupTargets.forEach((group, side) => group.querySelectorAll('input').forEach((input) => { input.checked = input.value === minutes[side]; }));
         this.isDifferent = minutes[0] !== minutes[1];
@@ -220,6 +232,12 @@ export default class extends Controller {
         const chosen = this.limitGroupTargets.map((group) => Number(group.querySelector('input:checked')?.value) || null);
 
         return this.isDifferent ? chosen : [chosen[0], chosen[0]];
+    }
+
+    /** An account belongs to the name that was tapped (puzzle_chess_people_controller.js), not to one typed over it */
+    nameTyped({ currentTarget }) {
+        delete currentTarget.dataset.playerId;
+        this.limitChanged();
     }
 
     limitChanged() {
@@ -444,11 +462,15 @@ export default class extends Controller {
             this.openWindow('later');
         } else if (!this.playerValue.id) {
             this.openWindow('guest');
-        } else if (!this.game.sides.some(({ people }) => people.some(({ playerId }) => playerId === this.playerValue.id))) {
-            this.whoTargets.forEach((name, side) => { name.textContent = nameOf(this.game.sides[side], this.textsValue.colours[side]); });
-            this.openWindow('who');
-        } else {
+        } else if (this.game.sides.some(({ people }) => people.some(({ playerId }) => playerId === this.playerValue.id)) || this.game.sides.every(hasAccount)) {
+            // Two other accounts: the server says that it is not theirs to keep
             this.send();
+        } else {
+            this.whoTargets.forEach((name, side) => {
+                name.textContent = nameOf(this.game.sides[side], this.textsValue.colours[side]);
+                name.closest('button').hidden = hasAccount(this.game.sides[side]);
+            });
+            this.openWindow('who');
         }
     }
 

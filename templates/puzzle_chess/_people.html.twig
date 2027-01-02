@@ -1,0 +1,15 @@
+{# The people under the name somebody is writing (puzzle_chess_people_controller.js). people (list<PersonToChoose>) #}
+<ul class="swp-list" aria-label="{{ 'copuzzler_picker.people'|trans }}">
+    {%- for person in people -%}
+        <li class="swp-line" data-text="{{ person.isGuest ? person.label : person.label ~ ' ' ~ person.value }}">
+            <button type="button" class="swp-row swp-row--offer" data-name="{{ person.label }}"{% if person.playerId is not null %} data-player-id="{{ person.playerId }}"{% endif %} data-action="puzzle-chess-people#pick">
+                {{ include('stopwatch_people/_face.html.twig', {person: person, size: 44}, with_context = false) }}
+                <span class="swp-row__words">
+                    <span class="swp-row__name">{{ person.label }}</span>
+                    {%- if person.resultsTogether > 0 %}<span class="swp-row__meta">{{ 'copuzzler_picker.times_together'|trans({'%count%': person.resultsTogether}) }}</span>{% endif -%}
+                </span>
+                <span class="swp-row__plus" aria-hidden="true">{{ own_icon('plus', 'line', 'bi') }}</span>
+            </button>
+        </li>
+    {%- endfor -%}
+</ul>

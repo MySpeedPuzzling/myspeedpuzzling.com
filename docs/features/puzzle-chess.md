@@ -69,6 +69,24 @@ Side 0 is the lower or left half, blue; side 1 the upper or right one, amber. `b
 - **Who wins:** `out` decides first. Then less time, by the seconds people read (added up, then rounded down): the same shown time is a
   tie, so nobody wins "by 0:00". The lead is the difference of the two shown times.
 
+## Who plays
+
+Two names, both may stay empty. Whoever is signed in stands on the blue side by name, and that name is their account.
+
+**The people one puzzles with** open under a name at the first touch of it, for whoever is signed in: face, name, "3× together", five at a time, less
+with every letter. A name that stands there already hides nobody: whoever is tapped takes its place. A tap puts that account on that side, and only so does "Our games" have a score "3 : 2" and the other one the game, too.
+
+- **Who is offered** is the stopwatch's "Who is solving with you?" (`StopwatchPeopleSuggestions`), so a block, an archived pair and the order are the
+  same. Without teams (a side is one field here) and without the search. A player whose profile is hidden from the reader is left out: the game
+  needs the id, and that is never printed for them. "Others can start a stopwatch with me" is about a message, and here nobody gets one.
+- **Nothing waits for it.** The list has an address of its own (`puzzle_chess_people`), asked when a name is touched. Without an answer there is no
+  list. A guest's page and the copy without a signal do not know it at all.
+- **The account belongs to the tapped name:** the first letter typed after it makes it a typed name again. One account stands on one side.
+- "Which one are you?" offers only a side without an account: nobody says "that was me" about somebody else's.
+
+Scripts: `puzzle_chess_people_controller.js` (the list), `puzzle_chess_controller.js` (`data-player-id` of a field). Test: `PuzzleChessTest` with
+`tests/puzzle-chess-people-harness.mjs`.
+
 ## How a turn is measured
 
 Both `performance.now()` and `Date.now()` are read first thing at a tap. Awake all the time (no gap over 2 seconds between two
@@ -92,7 +110,7 @@ pictures): the first one. Slept or hidden: the longer of the two. Loaded again: 
   the finger has to come down after it was there).
 - **The one button stops both clocks from the moment it is touched.** The window turns to whoever is on turn.
 - Side by side the window lies under both times, 24 px above the halves' lower edge; where it would cover them, in the middle.
-- Words shrink until they fit, never under 14 px; then the pieces and seconds go. They are never cut (a name has two lines).
+- Words shrink until they fit, never under 14 px (pixels, a `rem` grows with the letters of a browser); then the pieces and seconds go. They are never cut (a name has two lines).
 - Whose turn it is: the filled half, thick numbers, the words. The colour is never alone; blue has a circle, amber a triangle.
 - Blue carries white words, amber always the dark ones: `$chess-blue…`, `$chess-amber…` (`_variables.scss`), for this page only.
 - Above and below with the upper half turned round; wider than high: left and right. "Side by side" turns nothing round.

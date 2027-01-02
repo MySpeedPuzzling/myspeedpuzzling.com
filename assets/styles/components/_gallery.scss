@@ -88,6 +88,13 @@
 .lg-on { overflow: hidden; }
 // The strip behind the iPhone app's menu is as dark as the viewer, also over a white window (_window.scss)
 html.lg-on body > .bottom-edge { z-index: $zindex-lightbox-content + 5; display: block; background: $black; }
+// lightGallery 2.7.2 does not ask whether it is closing (0.4 s without `lg-show-in`): a finger that scrolled on pulled at the
+// photo once more, and the whole page went black for a moment. Its ground only goes now, whatever a finger says ...
+.lg-container.lg-show:not(.lg-show-in) .lg-backdrop { opacity: 0 !important; }
+// ... and no new pull begins: the finger lands beside the photo, still on the viewer, so a second tap presses nothing under it
+@media (any-pointer: coarse) {
+  .lg-container.lg-show:not(.lg-show-in) .lg-inner { pointer-events: none; }
+}
 .lg-item:focus, .lg:focus, .lg-outer:focus,
 .lg-inner:focus { outline: none; }
 

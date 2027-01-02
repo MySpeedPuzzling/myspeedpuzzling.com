@@ -1561,6 +1561,8 @@ least 90 % as wide as the page, 4 px inside it), and it looks **only when a fixe
 - **A photo at full size on an iPad** (2027-01-02): the app hears its colour over the page's in every frame while the viewer fades or a
   finger pulls it away (`COVER`, `fade`): black at once stood above a page still light, and white above a viewer still black. The
   copy's photo (a `<dialog>`) has no fade. What does not reach the upper edge (a question) has an empty word as before.
+  The **lower** strip stays as it is on the iPhone and the iPad: black in one step a moment before the page is, white again after it.
+  CSS cannot fade it (WebKit looks only when a fixed box comes or goes), only a box for every frame as for a dim.
 - **After closing** on iOS 26 the one at the top stays half a second in the page's own colour: iOS follows a strip's colour with
   the tint of its bar, and without the box the strip went grey once more. On iOS 27 both go at once: it has no such tint, and the
   page's content under the bars would come back late (told apart by `overflow-anchor`; between 26.1 and 27.2 nothing was seen).

@@ -18,6 +18,7 @@ are read to compare them, and times that stand under each other are the quickest
   readers only.
 - **Below 992 px: the row of the puzzle lists.** The table's cells give up their boxes (`display: contents`) and their content
   joins one grid. A white card until 576 px, from edge to edge on phones.
+- **From 992 px with large letters: the phone's row again**, when the table has no room for the letters ("When letters are large" below).
 - What only one look shows carries `result-row-phone` or `result-row-wide`.
 
 ## How wide the columns are
@@ -35,6 +36,30 @@ profile it is 740 to 800 px wide on the widest screen. With widths by the window
 - The name has about 240 px or more, beside a side column at a window of 1200 px 212; over the full page (1224 px) one's own Results with Place, applause and ⋯ leave it 205, Recent
   activity with ⋯ 220. `ResultTableWidthTest` adds the columns up for every list and allows no less than 200. A column's width is
   said in `_result-row.scss` only; another place gives the narrow form its two words (`--result-when`, `--result-time`: the profile).
+
+## When letters are large
+
+A table's columns are px, its words grow: from 130 % on the date ran into the time, at 165 % it lay under it in every row (measured in German,
+January 2027, windows of 1024 to 1366 px). So the table gives way to the rows that an iPad standing up already has:
+
+| | The table stays | The rows come |
+|---|---|---|
+| the apps on an iPad lying down | 100 and 115 % | from 130 % |
+| a browser, the table over the whole page | until it is 45.5rem wide (about 125 %) | below |
+| a browser, the list beside a profile's side column | until 30rem | below |
+
+- **One question for both worlds** (`result-table-too-small`): em in a container query is the letter size of the container itself. `.result-rows`
+  takes 1rem, beside the side column .6593rem (`--result-letters`, 30 / 45.5), in the apps 3rem from 130 % on, and the query asks for 45.5em.
+  A new place with a narrower table says its own size there, or it gets the rows at usual letters (`ResultTableWidthTest`).
+- **The phone's rules stand once**, in the mixin `result-phone-rows`, and are printed twice. So no rule in it may look for "anything" inside `:has()`:
+  a row without a pill and a fact has the class `result-row-no-tags` from its template (`HasRulesGuardTest`).
+- **No fact of the table is left out**: "Personal best", "finished later in …", the place beside a prediction and everybody of a team stay in these rows. A phone's row does without them.
+- **A browser at 125 %** (Chrome's "Large") keeps the table, and the day's column grows with the letters (`result-day()` in `_result-row.scss`): in px alone
+  the day lay on the time in another player's list, in German by 16 px, in Japanese by 38. At usual letters it is as wide as before. Beside a side column the day takes two lines and
+  needs no more.
+- **115 % in the apps**: the table stays, with a wider date column in Japanese ("2026年10月28日") and German, and a wider one for the labels in German
+  ("Überprüfung" broke inside the word).
+- Safari 15 has no container queries: it keeps the table.
 
 ## The numbers of a row
 

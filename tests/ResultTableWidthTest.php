@@ -60,6 +60,26 @@ final class ResultTableWidthTest extends TestCase
         }
     }
 
+    /**
+     * With large letters the table gives way to the phone's rows: `.result-rows` has a letter size of its own, the query asks for em of
+     * it. At usual letters no table may be that narrow, and at 150 % in a browser each one has to be.
+     */
+    public function testTheTableGivesWayOnlyToLargeLetters(): void
+    {
+        self::assertSame(1, preg_match('/^\$result-table-letters: ([\d.]+)em;$/m', self::read('_result-row.scss'), $limit));
+        self::assertSame(1, preg_match('/\.result-rows \{\s+--result-letters: ([\d.]+)rem;/', self::read('_profile-page.scss'), $beside));
+
+        foreach ([[self::FULL_PAGE, 1.0], [self::BESIDE_A_COLUMN, (float) $beside[1]]] as [$tables, $size]) {
+            foreach ($tables as $table) {
+                // The root grows to 18 px at a window of 1200 px. The larger one is the harder one here
+                self::assertGreaterThan((float) $limit[1], $table / (($table < 941 || $table > 1140 ? 18 : 17) * $size), sprintf('A table of %d px gives way at usual letters', $table));
+            }
+
+            // At 150 % the sides of the page take 18 px more of it, a side column 36
+            self::assertLessThan((float) $limit[1], (max($tables) - ($size < 1 ? 36 : 18)) / (27 * $size), 'The widest table stays at 150 %');
+        }
+    }
+
     public function testOnlyTheTableItselfSaysHowWideItsColumnsAre(): void
     {
         $offenders = [];
@@ -136,9 +156,19 @@ final class ResultTableWidthTest extends TestCase
         }
 
         // Columns without a width share the rest with the puzzle
-        $rest = $tableWidth - array_sum(array_map(static fn (string $width): float => (float) $width, $widths));
+        $rest = $tableWidth - array_sum(array_map(self::atUsualLetters(...), $widths));
 
         return $rest / (1 + count(array_keys($widths, 'auto', true))) - self::CELL_PADDING;
+    }
+
+    /**
+     * `calc(88px * min(var(--letters, 1), 1.4) + 10px)` is 98, `result-day(114px)` is 114
+     */
+    private static function atUsualLetters(string $width): float
+    {
+        preg_match_all('/([\d.]+)px/', $width, $px);
+
+        return array_sum(array_map(floatval(...), $px[1]));
     }
 
     /**

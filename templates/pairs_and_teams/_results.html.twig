@@ -27,7 +27,14 @@
                 {%- set day = time.datePrecision.value == 'day' -%}
                 {#- Under the pill in the table, among the row's facts on phones (result/_row.html.twig) -#}
                 {%- set relay_total = time.isRelay ? 'relay_result.profile_total'|trans({'%count%': time.relayPuzzleCount, '%time%': time.relayTotalSeconds|puzzlingTime}) : null -%}
-                <tr class="result-row" data-controller="row-link" data-action="click->row-link#open">
+                {%- set tags -%}
+                    {%- if time.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif -%}
+                    {%- if time.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}{% endif -%}
+                    {%- if time.piecesPlaced is not null %}{{ include('_unfinished_result_limit.html.twig', {time_limit: time.timeLimitSeconds}, with_context = false) }}{% endif -%}
+                    {%- if time.suspicious %}{{ include('_result_pill.html.twig', {kind: 'verification', testid: 'suspicious-badge'}, with_context = false) }}{% endif -%}
+                    {%- if relay_total is not null %}<span class="result-row-phone result-row-relay">{{ relay_total }}</span>{% endif -%}
+                {%- endset -%}
+                <tr class="result-row{{ tags|trim is empty ? ' result-row-no-tags' }}" data-controller="row-link" data-action="click->row-link#open">
                     <td class="result-row-picture">
                         <div class="position-relative diff-corner-host">
                             <a href="{{ puzzle_url }}"{{ opens_card|raw }}>{{ include('_puzzle_row_image.html.twig', {image: time.puzzleImage, alt: 'puzzle_img_alt'|trans({'%puzzle%': time.manufacturerName ~ ' ' ~ time.puzzleName}), position: loop.index, ratio: null}) }}</a>
@@ -42,13 +49,7 @@
                         </div>
                     </td>
                     <td class="result-row-labels">
-                        <div class="ps-tags">
-                            {%- if time.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif -%}
-                            {%- if time.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}{% endif -%}
-                            {%- if time.piecesPlaced is not null %}{{ include('_unfinished_result_limit.html.twig', {time_limit: time.timeLimitSeconds}, with_context = false) }}{% endif -%}
-                            {%- if time.suspicious %}{{ include('_result_pill.html.twig', {kind: 'verification', testid: 'suspicious-badge'}, with_context = false) }}{% endif -%}
-                            {%- if relay_total is not null %}<span class="result-row-phone result-row-relay">{{ relay_total }}</span>{% endif -%}
-                        </div>
+                        <div class="ps-tags">{{ tags }}</div>
                     </td>
                     <td class="result-row-day result-row-wide"><time class="ps-date" datetime="{{ result_date_machine(time.solvedAt, time.datePrecision) }}">{{ result_date(time.solvedAt, time.datePrecision, 'compact') }}</time></td>
                     <td class="result-row-time">

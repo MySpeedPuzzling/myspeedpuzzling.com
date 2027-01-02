@@ -33,7 +33,7 @@ final class HasRulesGuardTest extends TestCase
     /**
      * Selectors that look for "anything" inside `:has()`: together a fifth of that time. Fewer never fails
      */
-    private const int BARE_AT_MOST = 41;
+    private const int BARE_AT_MOST = 32;
 
     /**
      * Selector => why what it styles behind the `:has()` may have no name

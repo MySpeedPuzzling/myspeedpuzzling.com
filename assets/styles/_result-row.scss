@@ -17,20 +17,52 @@ $result-table-ppm: 1140px;
 $result-table-wide: 1140px;
 $result-table-wide-more: 1220px;
 
+// Large letters: from 130 % on in the apps, between 125 and 150 % in a browser, the date lies under the time. The table then gives way to
+// the rows of phones. One question for both worlds: em in a container query is the letter size of the container itself, and `.result-rows`
+// takes its own from the reader's letters (below). In the apps, where a rem does not grow, it is 3rem from 130 % on
+$result-table-letters: 45.5em;
+
+// The day's column. At usual letters it is as wide as given: a rem is 18 px at most. With a browser's larger letters, until the rows come, it
+// grows so much that the longest day keeps 12 px before the time. `--day-spare`: what a list does not need of it
+@function result-day($width) {
+    @return max(#{$width}, 11.2rem - #{201.6px - $width} - var(--day-spare, 0px));
+}
+
+@mixin result-table-too-small {
+    @media (min-width: $result-row-wide) {
+        @container result-table (max-width: #{$result-table-letters}) {
+            @content;
+        }
+    }
+}
+
+// In the rows of a wide table letters are always large
+@mixin result-large-letters($always) {
+    @if $always {
+        @content;
+    } @else {
+        @include any-large-letters {
+            @content;
+        }
+    }
+}
+
 // Safari 15 cannot ask: always the narrow form
 @mixin result-table-narrow {
-    @container result-table (max-width: #{$result-table-narrow - .02px}) {
+    $letters-fit: '(min-width: #{$result-table-letters + .02em})';
+
+    @container result-table (max-width: #{$result-table-narrow - .02px}) and #{$letters-fit} {
         @content;
     }
 
-    @container result-table (max-width: #{$result-table-narrow-more - .02px}) {
+    @container result-table (max-width: #{$result-table-narrow-more - .02px}) and #{$letters-fit} {
         &.result-table-place,
         &.result-table-people {
             @content;
         }
     }
 
-    @container result-table (max-width: #{$result-table-narrow-most - .02px}) {
+    @container result-table (max-width: #{$result-table-narrow-most - .02px}) and #{$letters-fit} {
         &.result-table-people.result-table-menu {
             @content;
         }
@@ -84,6 +116,12 @@ $you-edge-in-row: $primary !default;
     @media (min-width: $result-row-wide) {
         &:not(.result-rows-small) {
             @include container-with-menus(result-table puzzle-list);
+            // Asked by `result-table-too-small`. Nothing is written in it: the table has its own size
+            font-size: var(--result-letters, 1rem);
+
+            :where([data-letters="130"], [data-letters="165"], [data-letters="200"]) & {
+                font-size: 3rem;
+            }
         }
     }
 }
@@ -289,7 +327,9 @@ $you-edge-in-row: $primary !default;
     }
 }
 
-@media (max-width: $result-row-phone) {
+// The rows of phones and of an iPad standing up. `$in-a-table`: the same rows where a wide table has no room for large letters (the end
+// of this file)
+@mixin result-phone-rows($in-a-table: false) {
     .result-table,
     .result-table > tbody {
         display: block;
@@ -448,9 +488,15 @@ $you-edge-in-row: $primary !default;
             margin-left: 0;
         }
 
-        .result-row-crowd > .lb-anonymous-more,
-        .result-row-crowd > .lb-player:nth-child(n + 3) {
-            display: none;
+        @if $in-a-table {
+            .result-row-more.result-row-more {
+                display: none !important;
+            }
+        } @else {
+            .result-row-crowd > .lb-anonymous-more,
+            .result-row-crowd > .lb-player:nth-child(n + 3) {
+                display: none;
+            }
         }
 
         .result-row-more,
@@ -471,11 +517,12 @@ $you-edge-in-row: $primary !default;
             // The most of what stands at the end of its lines: PPM, applause and comments before the ⋯, the ⋯ alone
             padding-right: max(var(--pace-room, 0px), var(--social-room, 0px), var(--menu-room, 0px));
             font-size: .8125rem;
+        }
 
-            // Nothing in it: no line
-            &:not(:has(> *)) {
-                display: none;
-            }
+        // Nothing in it: no line. The template says so, `:has()` would be asked about every element of every page (HasRulesGuardTest)
+        // `:where()`: the class makes no rule stronger than the ones for large letters
+        &:where(.result-row-no-tags) .ps-tags {
+            display: none;
         }
 
         .result-pill-verification {
@@ -592,17 +639,19 @@ $you-edge-in-row: $primary !default;
         }
 
         // The narrowest phones: "Überprüfung erforderlich" and PPM have no room on one line, so PPM stays under the time
-        @media (max-width: 359.98px) {
-            &.result-row-paced:has(.result-pill):has(.result-pill-verification) {
-                --pills-room: 0px;
+        @if not $in-a-table {
+            @media (max-width: 359.98px) {
+                &.result-row-paced:has(.result-pill):has(.result-pill-verification) {
+                    --pills-room: 0px;
 
-                .result-row-pace {
-                    grid-row: 2;
-                    margin-top: .1rem;
-                }
+                    .result-row-pace {
+                        grid-row: 2;
+                        margin-top: .1rem;
+                    }
 
-                .ps-puzzle-meta {
-                    padding-right: var(--pace-beside, 4.25rem);
+                    .ps-puzzle-meta {
+                        padding-right: var(--pace-beside, 4.25rem);
+                    }
                 }
             }
         }
@@ -629,7 +678,7 @@ $you-edge-in-row: $primary !default;
 
             // One piece with the last words, so they go to the next line together
             .result-row-best-time > :where(.text-nowrap, .rank-share):last-child::after,
-            .result-row-best-time:not(:has(> *))::after,
+            .result-row-best-time-alone::after,
             .result-row-rank .rank-share::after {
                 content: '';
                 display: inline-block;
@@ -665,7 +714,7 @@ $you-edge-in-row: $primary !default;
             }
 
             // The day is on the last line: it ends before the ⋯ under it
-            &:not(.result-row-paced, :has(.ps-tags > *)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
+            &:where(.result-row-no-tags):not(.result-row-paced):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
                 padding-right: 2rem;
             }
         }
@@ -682,14 +731,14 @@ $you-edge-in-row: $primary !default;
             // Large letters, "My time": the time stays with its words. Without room beside it only the empty place goes to the next line,
             // and applause and comments have that one
             &:has(.result-row-mine) .ps-tags {
-                @include any-large-letters {
+                @include result-large-letters($in-a-table) {
                     --social-room: 0px;
                     --menu-room: 0px;
                 }
             }
 
             .result-row-mine {
-                @include any-large-letters {
+                @include result-large-letters($in-a-table) {
                     --mine-room: 0px;
 
                     &::after {
@@ -701,12 +750,12 @@ $you-edge-in-row: $primary !default;
             }
 
             // No pill and no fact: they stand beside the details, under PPM where the day may have gone to the second line
-            &.result-row-paced:not(.result-row-own, :has(.ps-tags > *, .result-row-fact, .result-row-later)) .ps-puzzle-meta {
+            &:where(.result-row-no-tags).result-row-paced:not(.result-row-own, :has(.result-row-fact, .result-row-later)) .ps-puzzle-meta {
                 grid-row: var(--row-details, 2) / span 5;
                 padding-right: var(--signs-room);
             }
 
-            &:not(.result-row-paced, :has(.ps-tags > *, .result-row-fact, .result-row-later)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
+            &:where(.result-row-no-tags):not(.result-row-paced, :has(.result-row-fact, .result-row-later)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
                 --day-last-room: var(--last-room);
 
                 grid-row: var(--row-last, 6);
@@ -726,8 +775,27 @@ $you-edge-in-row: $primary !default;
     }
 }
 
+@media (max-width: $result-row-phone) {
+    @include result-phone-rows;
+}
+
 @media (min-width: $result-row-wide) {
     .result-table {
+        // The longest day is the Japanese one ("2026年10月28日"), and before the ⋯ the time needs no room of its own
+        --day-spare: 21px;
+
+        &.result-table-menu {
+            --day-spare: 41px;
+        }
+
+        &:lang(ja) {
+            --day-spare: 0px;
+
+            &.result-table-menu {
+                --day-spare: 20px;
+            }
+        }
+
         table-layout: fixed;
 
         th,
@@ -788,7 +856,7 @@ $you-edge-in-row: $primary !default;
         }
 
         .result-col-day {
-            width: 114px;
+            width: result-day(114px);
         }
 
         // "18 minutes ago" on one line, a longer one takes two
@@ -1077,7 +1145,7 @@ $you-edge-in-row: $primary !default;
         --result-who: 0px;
         --result-social: 0px;
         --result-place: 0px;
-        --result-when: 114px;
+        --result-when: #{result-day(114px)};
         --result-time: 156px;
         --result-menu-column: 0px;
 
@@ -1261,6 +1329,46 @@ $you-edge-in-row: $primary !default;
     }
 }
 
+@mixin result-time-under-the-name {
+    --row-time: 2;
+    --row-details: 3;
+    --row-last: 7;
+    --pills-room: 0px;
+    --pace-beside: 0px;
+
+    &.result-row-people {
+        --row-time: 3;
+    }
+
+    .ps-puzzle-name {
+        grid-column: 2 / -1;
+        -webkit-line-clamp: none;
+    }
+
+    .ps-time-value {
+        grid-row: var(--row-time);
+        grid-column: 2;
+        justify-self: start;
+        // As large and strong as the name above it: not one name of two lines
+        margin-top: .25rem;
+        text-align: left;
+    }
+
+    &.result-row-paced .result-row-pace {
+        grid-row: 2;
+        grid-column: 3;
+        margin-top: .5rem;
+    }
+
+    @include result-people-whole;
+
+    .ps-tags {
+        --pace-room: 0px;
+
+        min-height: 0;
+    }
+}
+
 @media (max-width: $result-row-phone) {
     .result-rows .result-table .result-row.result-row {
         // Two long names need more than the puzzle's: on every width
@@ -1269,43 +1377,7 @@ $you-edge-in-row: $primary !default;
         }
 
         @include large-letters(21.25rem, puzzle-list, $screen: 19.98rem) {
-            --row-time: 2;
-            --row-details: 3;
-            --row-last: 7;
-            --pills-room: 0px;
-            --pace-beside: 0px;
-
-            &.result-row-people {
-                --row-time: 3;
-            }
-
-            .ps-puzzle-name {
-                grid-column: 2 / -1;
-                -webkit-line-clamp: none;
-            }
-
-            .ps-time-value {
-                grid-row: var(--row-time);
-                grid-column: 2;
-                justify-self: start;
-                // As large and strong as the name above it: not one name of two lines
-                margin-top: .25rem;
-                text-align: left;
-            }
-
-            &.result-row-paced .result-row-pace {
-                grid-row: 2;
-                grid-column: 3;
-                margin-top: .5rem;
-            }
-
-            @include result-people-whole;
-
-            .ps-tags {
-                --pace-room: 0px;
-
-                min-height: 0;
-            }
+            @include result-time-under-the-name;
         }
     }
 }
@@ -1429,6 +1501,111 @@ $you-edge-in-row: $primary !default;
 
                 min-height: 0;
             }
+        }
+    }
+}
+
+// The rows of phones in the place of a wide table with large letters: an iPad lying down, a computer's browser. No fact of the table is
+// left out: "Personal best", the place beside a prediction and "finished later" stay, which a phone's row does without
+@include result-table-too-small {
+    // Stronger than every rule of the table
+    .result-rows:not(.result-rows-small):not(.result-rows-small) {
+        @include result-phone-rows($in-a-table: true);
+
+        .result-row-phone {
+            display: revert !important;
+
+            &.result-row-rank {
+                display: inline-flex !important;
+            }
+        }
+
+        .result-row-wide:not(.result-row-best) {
+            display: none !important;
+        }
+
+        .result-row {
+            @include result-people-whole;
+
+            &:hover {
+                background: $fill;
+            }
+
+            &.result-row-you:hover {
+                background: $primary-tint;
+            }
+
+            &:first-child {
+                border-top-left-radius: $card-border-radius;
+                border-top-right-radius: $card-border-radius;
+            }
+
+            &:last-child,
+            .ra-list:not(.is-expanded) &.ra-last {
+                border-bottom-right-radius: $card-border-radius;
+                border-bottom-left-radius: $card-border-radius;
+            }
+
+            > td {
+                text-align: left;
+            }
+
+            .ps-puzzle-name {
+                -webkit-line-clamp: none;
+            }
+
+            .result-row-best {
+                font-size: inherit;
+            }
+
+            .unfinished-result-later {
+                display: block;
+            }
+
+            .lb-event {
+                max-width: 100%;
+            }
+
+            .ps-actions {
+                position: absolute !important;
+            }
+
+            // Beside a profile's side column, a browser's letters at 200 %
+            @container result-table (max-width: 21.25rem) {
+                &.result-row.result-row.result-row {
+                    @include result-time-under-the-name;
+                }
+            }
+        }
+    }
+}
+
+// 115 %: the table stays, and two languages need a little more. In Japanese a day ("2026年10月28日") ran into the time; in German the day came
+// close to it and "Überprüfung" broke. A wide table has the room
+@media (min-width: $result-row-wide) {
+    [data-letters="115"] .result-table:has(.result-col-day) {
+        @container result-table (max-width: #{$result-table-wide-more - .02px}) {
+            &:lang(ja) {
+                --result-when: 138px;
+
+                .result-col-day {
+                    width: 138px;
+                }
+            }
+
+            &:lang(de) {
+                --result-when: 120px;
+
+                .result-col-day {
+                    width: 120px;
+                }
+            }
+        }
+    }
+
+    [data-letters="115"] .result-table:lang(de):not(.result-table-people):has(.social-compact) .result-col-labels {
+        @container result-table (max-width: #{$result-table-ppm - .02px}) {
+            width: 142px;
         }
     }
 }

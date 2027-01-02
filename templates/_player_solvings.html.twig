@@ -33,7 +33,7 @@
 <div class="result-rows">
     <table class="result-table{{ columns.place ? ' result-table-place' }}{{ columns.menu ? ' result-table-menu' }}">
         {{ include('result/_list_head.html.twig', {with_place: columns.place, with_ppm: columns.ppm, with_menu: columns.menu}, with_context = false) }}
-        <tbody data-puzzle-load-more-target="grid">
+        <tbody data-puzzle-load-more-target="grid" data-far-rows="{{ list.category }}-{{ list.playerId }}">
             {{ include('result/_solved_rows.html.twig', {list: list}, with_context = false) }}
         </tbody>
     </table>

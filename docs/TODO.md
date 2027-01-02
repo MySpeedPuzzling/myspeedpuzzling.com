@@ -464,6 +464,18 @@ On both phones with an app 1.4.0:
 - [ ] `popular_strip_controller.js` `scrollByView()`: `scrollBy()` without animation (reduced motion) may move the strip twice in WebKit, as
       `keyboard.md` "Fields above the keyboard" says; its buttons are for a mouse only, so measure it in Safari on a Mac first, then `scrollTo()`
 
+## A very long list on Back in the apps (`docs/design-system/long-lists.md` "The place in a list", 2027-01-01)
+
+Measured in Chrome slowed six times, an invented list of 700 rows: the list comes back after about 8 s, in the Android app, where the rows out of
+sight are not drawn, after about 2.5 s. What is left to win:
+
+- [ ] Three scripts write a measure on `<html>` while they connect (`header_height_controller.js`, `slim_header_controller.js`,
+      `native_keyboard_fields_controller.js`), and the next one reads a size: each time the styles of the whole page are worked out. Written
+      once, and only when the value is another one: about 3 s less. Not a few lines: the last two take their measures away in `disconnect()`
+- [ ] One listener for a list instead of a `row-link` and a photo viewer in every row: with the rows out of sight not drawn, connecting the
+      rows' scripts is most of the 3 s that stay
+- Measured and left: without any `:has()` rule in the sheet the list comes back only about half a second sooner
+
 ## A player's Results page (`docs/features/player-results-page.md`, 2026-12-26)
 
 - [ ] After an import of old results the own profile's five are the latest saved, Results (and what others see) starts with the newest solved: two orders on purpose, look at it once with a player who imported a spreadsheet

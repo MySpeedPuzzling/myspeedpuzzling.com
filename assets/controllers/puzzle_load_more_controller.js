@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { session } from '@hotwired/turbo';
+import { leaveFarRowsUndrawn } from '../far_list_rows.js';
 import { askForRows, shownRows } from '../kept_rows.js';
 
 // native_page_refresh.js REFRESH_HOLD (not imported: that module is the apps' own bundle part)
@@ -63,6 +64,9 @@ const APPENDED = 'data-msp-appended';
  * server's like the first ones and stays the same element; one that is gone goes, a new one comes in at its place. Taken out and built
  * again, hundreds of rows cost seconds and the page lost its place. Only what somebody else put in since (the stream of a reserved
  * offer) still leaves before a render.
+ *
+ * A very long one of these lists leaves its rows out of sight undrawn in the Android app (far_list_rows.js): told here whenever the
+ * rows or the width change, and before the page is left.
  */
 export default class extends Controller {
     static targets = ['grid', 'footer', 'button', 'all', 'kept'];
@@ -107,6 +111,12 @@ export default class extends Controller {
         };
         window.addEventListener('scroll', this.onScroll, { passive: true });
         this.watching = true;
+
+        this.rowsChanged = () => this.leaveFarRows();
+        this.widthChanged = () => this.leaveFarRows(true);
+        document.addEventListener('turbo:before-cache', this.rowsChanged);
+        window.addEventListener('resize', this.widthChanged);
+        this.leaveFarRows(true);
     }
 
     disconnect() {
@@ -115,8 +125,12 @@ export default class extends Controller {
         if (this.component) {
             this.component.off('render:started', this.dropAppended);
             this.component.off('request:started', this.dropLast);
+            this.component.off('render:finished', this.rowsChanged);
             this.component = null;
         }
+
+        document.removeEventListener('turbo:before-cache', this.rowsChanged);
+        window.removeEventListener('resize', this.widthChanged);
 
         if (this.onScroll) {
             window.removeEventListener('scroll', this.onScroll);
@@ -162,6 +176,7 @@ export default class extends Controller {
                     this.component = component;
                     component.on('render:started', this.dropAppended);
                     component.on('request:started', this.dropLast);
+                    component.on('render:finished', this.rowsChanged);
                     this.grow(JSON.parse(this.element.querySelector('[data-grown]')?.dataset.grown ?? '{}'));
                 }
             })
@@ -203,6 +218,12 @@ export default class extends Controller {
         this.restoreKey = this.keyForHere();
         if (this.hasGridTarget) {
             this.gridTarget.querySelectorAll(`[${HOLD}]`).forEach((mark) => mark.remove());
+        }
+    }
+
+    leaveFarRows(known = false) {
+        if (this.hasGridTarget) {
+            leaveFarRowsUndrawn(this.gridTarget, known);
         }
     }
 
@@ -432,6 +453,7 @@ export default class extends Controller {
                 this.appended.add(row.id);
             });
             this.putIn(page.content);
+            this.leaveFarRows(true);
             this.pages = (this.pages ?? 0) + 1;
             if (this.hasKeptTarget) {
                 this.shifted += again;

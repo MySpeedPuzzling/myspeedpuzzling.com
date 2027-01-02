@@ -41,12 +41,20 @@ export default class extends Controller {
     /**
      * `--compact-bar-height` on <html>: anchors on the page ("Jump to me" in the leaderboard) land below the bar,
      * which is always shown by the time they are reached. Measured while hidden too - only translated, never collapsed.
+     *
+     * `--bar-in-page` on the page's own part is the same height for what sticks under the bar while it is shown (the names of the
+     * leaderboard's columns, _times.scss). A page kept for Back brings it along, so they stand in their place at once: <html>
+     * has none by then, and they would slide there. Written only when it changes - a write restyles everything below it.
      */
     publishHeight() {
         const height = Math.round(this.barTarget.getBoundingClientRect().height);
 
         if (height > 0) {
-            document.documentElement.style.setProperty('--compact-bar-height', `${height}px`);
+            [[document.documentElement, '--compact-bar-height'], [this.element, '--bar-in-page']].forEach(([{ style }, name]) => {
+                if (style.getPropertyValue(name) !== `${height}px`) {
+                    style.setProperty(name, `${height}px`);
+                }
+            });
         }
     }
 

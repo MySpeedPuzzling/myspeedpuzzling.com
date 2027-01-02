@@ -29488,5 +29488,4 @@ stopwatch_people:
         in_it: "dabei"
         at_table: "Sitzt ihr am selben Tisch?"
         show_code: "Code zeigen"
-        locked_phone: "Auf einem gesperrten Handy zählt die Uhr nach dem Stopp einer anderen Person weiter, bis du es entsperrst."
         add_silently: "Ohne Nachricht hinzufügen"

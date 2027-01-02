@@ -63,7 +63,14 @@ readonly final class StopwatchCards
             return new StopwatchPageCard(false, ['' => $this->facts(null, null, null, null, null)], $now);
         }
 
-        return new StopwatchPageCard(true, $this->factsOf($playerId, $stopwatches, $puzzle, $settings, isSoloTime: $isSoloTime), $now);
+        $withoutCard = array_filter($stopwatches, fn (StopwatchDetail $stopwatch): bool => $this->stopwatchCardAccess->mayHaveCard($stopwatch) === false);
+
+        return new StopwatchPageCard(
+            true,
+            $this->factsOf($playerId, $stopwatches, $puzzle, $settings, isSoloTime: $isSoloTime),
+            $now,
+            array_values(array_unique(array_map(static fn (StopwatchDetail $stopwatch): string => $stopwatch->stopwatchId, $withoutCard))),
+        );
     }
 
     /**

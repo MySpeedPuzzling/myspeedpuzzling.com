@@ -6,7 +6,6 @@
         </div>
         <div class="modal-body">{{ include(shared is null ? 'stopwatch_people/_people.html.twig' : 'stopwatch_people/_same_people.html.twig', {in_window: true}) }}
             {%- if can_show_code %}{{ include('stopwatch_people/_show_code.html.twig', {stopwatch_id: stopwatch_id, in_window: true}, with_context = false) }}{% endif %}
-            {%- if shared is not null and is_native_app() %}<p class="swp-note">{{ 'stopwatch_people.same.locked_phone'|trans }}</p>{% endif -%}
         </div>
         {%- if was_removed %}
 

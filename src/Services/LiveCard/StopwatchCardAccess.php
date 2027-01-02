@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\LiveCard;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Query\GetStopwatch;
 use SpeedPuzzling\Web\Results\StopwatchDetail;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 
 /**
@@ -18,7 +19,18 @@ final readonly class StopwatchCardAccess
 {
     public function __construct(
         private GetStopwatch $getStopwatch,
+        private LiveCardPushSwitch $pushSwitch,
     ) {
+    }
+
+    /**
+     * May this stopwatch have a card on a phone now? Asked for the page and for a phone's token alike. One clock on several phones is
+     * stopped by somebody else, and a locked phone hears of that only by a push: without our pushes its card would count on for hours
+     * after the table has stopped, which is worse than no card (lock-screen.md "One clock on several phones")
+     */
+    public function mayHaveCard(StopwatchDetail $stopwatch): bool
+    {
+        return $stopwatch->kind !== StopwatchKind::Together || $this->pushSwitch->isOn;
     }
 
     /**
@@ -29,6 +41,10 @@ final readonly class StopwatchCardAccess
         try {
             $stopwatch = $this->getStopwatch->usedBy($stopwatchId, $playerId);
         } catch (StopwatchNotFound) {
+            return null;
+        }
+
+        if ($this->mayHaveCard($stopwatch) === false) {
             return null;
         }
 

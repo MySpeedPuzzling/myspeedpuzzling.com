@@ -30,6 +30,11 @@
          data-native-live-card-shown-value="{{ card.isShown ? 'true' : 'false' }}"
          data-native-live-card-server-now-value="{{ card.serverNowMs }}"
          data-native-live-card-facts-value="{{ card.facts|json_encode|e('html_attr') }}"
+         {%- if card.withoutCard is not empty %}
+
+         data-native-live-card-without-card-value="{{ card.withoutCard|json_encode|e('html_attr') }}"
+         {%- endif %}
+
          data-native-live-card-words-value="{{ stopwatch_card_words()|json_encode|e('html_attr') }}"
          data-native-live-card-page-url-template-value="{{ path('stopwatch', {stopwatchId: '__STOPWATCH_ID__'}) }}"
          data-native-live-card-new-url-value="{{ path('stopwatch', {new: 1}) }}"></div>

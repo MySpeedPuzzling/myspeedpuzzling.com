@@ -29484,5 +29484,4 @@ stopwatch_people:
         in_it: "de la partie"
         at_table: "Vous êtes à la même table ?"
         show_code: "Afficher un code"
-        locked_phone: "Sur un téléphone verrouillé, le chrono continue après l’arrêt d’une autre personne, jusqu’à ce que vous le déverrouilliez."
         add_silently: "Ajouter sans message"

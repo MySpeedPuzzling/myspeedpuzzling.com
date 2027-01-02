@@ -413,7 +413,9 @@ says (`assets/stopwatch_shared_clock.js`) and keeps no anchor of its own.
 - **The first who joins** turns the owner's page into this one: `stopwatch_first_join_controller.js` asks `/clock`, which answers 200 only then.
   It is there only with the switch on.
 - **The card on the lock screen** hears only the taps of its own phone as such. What others did is told as `opened`, and where the clock went back,
-  `over` comes first (to the card an older state is no news). A locked phone counts on after somebody else's Stop until it is opened, and the window says so in the apps.
+  `over` comes first (to the card an older state is no news).
+  But as long as our server pushes nothing to the cards (`LIVE_CARD_PUSHES`) this clock has none at all: on a locked phone it would count on after
+  somebody else's Stop (docs/features/mobile-apps/lock-screen.md "One clock on several phones").
 - **For admins** one line under the names says how long the last 20 taps of others needed (`assets/stopwatch_tap_lag.js`): until the live news
   was here and until the screen changed. One of more than 10 s (a phone without a signal) is only counted. It is for the try with two real
   phones and goes when that is done.

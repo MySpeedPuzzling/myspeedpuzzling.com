@@ -703,9 +703,11 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   everything about the card of a competition round, its switch "Your competitions" in the settings and the card on the pages included.
 - **Flag:** env var `LIVE_CARD_PUSHES`, **default `0`** (`.env`), read by `Services\LiveCard\LiveCardPushSwitch`.
 - **Off:** nothing is queued or sent. The page still tells its own app about every tap, phones still register their cards' tokens, so
-  switching on needs no waiting. A stopped card can stay on an iPhone for up to 8 hours.
+  switching on needs no waiting. A stopped card can stay on an iPhone for up to 8 hours. One clock on several phones has no card
+  (`StopwatchCardAccess::mayHaveCard()`).
 - **On:** `LIVE_CARD_PUSHES=1` in the environment of the web **and** of the workers (Infisical, then a deploy): the web queues, the workers
-  send. Before that: the apps 1.6.0 on a real iPhone and a real Android phone, against APNs and FCM themselves.
+  send. Before that: the apps 1.6.0 on a real iPhone and a real Android phone, against APNs and FCM themselves, and the changes of one
+  clock on several phones told to everybody in it, for its card comes with this switch.
 - **Remove when:** the apps 1.6.0 have been out for a while without trouble; the switch in the player's settings stays.
 
 ## Photos of the player's own copy (`COPY_PHOTOS`)

@@ -59,6 +59,23 @@ final class TurnedWindowsScriptTest extends TestCase
     }
 
     /**
+     * Its bar slides away on a phone and a tablet upright. Turned on its side it stayed away until somebody scrolled
+     */
+    public function testTheBarOfTheEventsPageIsBackOnceTheTabletLiesOnItsSide(): void
+    {
+        // With the room the month heads leave for it
+        $there = ['there', '20px'];
+        $away = ['away', '0px'];
+        $turn = static fn (array $before, array $after): array => ['before' => $before, 'after' => $after, 'listening' => [1, 0]];
+
+        self::assertSame([
+            'onItsSide' => array_fill(0, 2, $turn($away, $there)),
+            'upright' => array_fill(0, 2, $turn($there, $there)),
+            'phone' => array_fill(0, 2, $turn($away, $away)),
+        ], self::$facts['eventsBar']);
+    }
+
+    /**
      * @param array{string, string} $beside
      * @param array{array{string, string}, array{string, string}} $onATablet
      *

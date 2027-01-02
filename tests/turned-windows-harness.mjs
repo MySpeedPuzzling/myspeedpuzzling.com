@@ -1,7 +1,7 @@
 // A tablet or a phone is turned while a small window is open: the player's card, an event's ⋯ menu and the line-up window
 // (players_card_controller.js, event_manage_menu_controller.js, line_up_sheet_controller.js, the real Stimulus in jsdom) for
 // tests/TurnedWindowsScriptTest.php. WebKit often sends `resize` before a media query has its new answer, and nothing after it:
-// both orders are played. jsdom has no layout: what was tapped stands where PLACES says. Prints the observed facts as JSON.
+// both orders are played. And the events page, whose bar has slid away (events_page_controller.js). jsdom has no layout: what was tapped stands where PLACES says. Prints the observed facts as JSON.
 
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
@@ -16,6 +16,7 @@ const bootstrap = 'data:text/javascript,export const Modal = { getOrCreateInstan
 registerHooks({
     resolve(specifier, context, next) {
         if (specifier === '@hotwired/stimulus') return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        if (specifier === '@hotwired/turbo') return { url: 'data:text/javascript,export const visit = null, session = null;', format: 'module', shortCircuit: true };
         if (specifier === 'bootstrap') return { url: bootstrap, format: 'module', shortCircuit: true };
 
         return next(specifier, context);
@@ -55,8 +56,8 @@ const counted = (target, name) => {
 counted(window, 'resize');
 window.matchMedia = (query) => {
     if (!queries.has(query)) {
-        const width = Number(/min-width: (\d+)px/.exec(query)?.[1] ?? Infinity);
-        queries.set(query, counted(Object.defineProperty(new window.EventTarget(), 'matches', { get: () => answer.width >= width }), 'change'));
+        const [, side, width] = /(min|max)-width: ([\d.]+)px/.exec(query) ?? [null, 'min', Infinity];
+        queries.set(query, counted(Object.defineProperty(new window.EventTarget(), 'matches', { get: () => (side === 'min' ? answer.width >= width : answer.width <= width) }), 'change'));
     }
 
     return queries.get(query);
@@ -68,7 +69,7 @@ window.Element.prototype.getClientRects = () => [{}];
 Object.defineProperties(window.HTMLElement.prototype, { offsetWidth: { get: () => 300 }, offsetHeight: { get: () => 200 } });
 
 globalThis.window = window;
-for (const name of ['document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'CSS']) {
+for (const name of ['document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'CSS', 'getComputedStyle']) {
     globalThis[name] = window[name];
 }
 
@@ -130,6 +131,8 @@ const say = {
     },
 };
 
+const late = ['resize', 'query'];
+const early = ['query', 'resize'];
 const out = {};
 for (const [name, it] of Object.entries(windows)) {
     const turn = async (from, to, order) => {
@@ -146,8 +149,6 @@ for (const [name, it] of Object.entries(windows)) {
 
         return { ...facts, listening: [open, listening] };
     };
-    const late = ['resize', 'query'];
-    const early = ['query', 'resize'];
     out[name] = {
         upright: [await turn(SIDE, UPRIGHT, late), await turn(SIDE, UPRIGHT, early)],
         onItsSide: [await turn(UPRIGHT, SIDE, late), await turn(UPRIGHT, SIDE, early)],
@@ -155,6 +156,37 @@ for (const [name, it] of Object.entries(windows)) {
         tablet: [await turn(TABLET_SIDE, TABLET_UPRIGHT, late)],
     };
 }
+
+// Scrolled down upright, the bar of the events page is away; nobody scrolls after the turn
+const { default: EventsPage } = await import('../assets/controllers/events_page_controller.js');
+const turnedEvents = async (from, to, order) => {
+    screen = answer = from;
+    const element = document.createElement('div');
+    const toolbar = element.appendChild(document.createElement('div'));
+    const page = Object.create(EventsPage.prototype, { element: { value: element }, hasToolbarTarget: { value: true }, toolbarTarget: { value: toolbar } });
+    const look = () => [toolbar.classList.contains('is-away') ? 'away' : 'there', element.style.getPropertyValue('--ev-toolbar-height')];
+    let y = 0;
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => y });
+    page.startToolbar();
+    y = 600;
+    window.dispatchEvent(new window.Event('scroll'));
+    await clock.advance(300);
+    const before = look();
+    const open = listening;
+    screen = to;
+    order.forEach((event) => say[event](to));
+    await clock.advance(300);
+    const after = look();
+    page.stopToolbar();
+
+    return { before, after, listening: [open, listening] };
+};
+out.eventsBar = {
+    onItsSide: [await turnedEvents(TABLET_UPRIGHT, TABLET_SIDE, late), await turnedEvents(TABLET_UPRIGHT, TABLET_SIDE, early)],
+    upright: [await turnedEvents(TABLET_SIDE, TABLET_UPRIGHT, late), await turnedEvents(TABLET_SIDE, TABLET_UPRIGHT, early)],
+    // Turned and still narrow: it stays away
+    phone: [await turnedEvents(UPRIGHT, SIDE, late), await turnedEvents(UPRIGHT, SIDE, early)],
+};
 out.errors = clock.errors.map(String);
 
 process.stdout.write(JSON.stringify(out), () => process.exit(0));

@@ -878,6 +878,8 @@ On both phones with an app 1.4.0:
 - [ ] The hosts' microphone in the control room is gone (2026-12-29, venue-parts.md §3 "As built: one live sign"): after the next release drop the puzzlers' side of a call too (`h:…call` in `host_voices.js`)
 - [ ] Load test: 150 pages, a host goes live and off three times, during the round - each time every page reads `/stage` within 2 s, about 75 requests a second (venue-parts.md §2 "As built: hearing the hosts")
 - [x] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - PR #1113, venue-parts.md §4 "As built: F3"
+- [ ] After January 2027: a tablet turned with the lounge or the stage open keeps the number of cameras of the width before until the next draw
+  (`wide()` in `assets/online/lounge_panel.js` and `stage_panel.js` is asked only then): draw again on the query's `change`
 - [ ] F3: Report / Hide on a table's chat lines and on knock names (the hall chat has both; at a table only Leave and the hosts' Delete)
 - [ ] F3: the device's own "Hide" set of the hall (`hidden`) is not applied to a table's seats, knocks and lines
 - [ ] F3: a host's visit needs live video for the day (the visit card stands under `canListen`); on a day without it the visit is shown to the table, but closing the page does not end it - only Leave the table does

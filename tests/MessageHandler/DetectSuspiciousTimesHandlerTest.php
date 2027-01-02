@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Message\DetectSuspiciousTimes;
+use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspicious;
 use SpeedPuzzling\Web\Message\SetPuzzleSlowThreshold;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
 use SpeedPuzzling\Web\Results\SuspiciousTimeRaisedRow;
@@ -18,11 +19,13 @@ use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeDecisionRecorder;
+use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeScan;
 use SpeedPuzzling\Web\Tests\ClonesSolvingTimes;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\HoldsSuspiciousTimeCaseLock;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
 use SpeedPuzzling\Web\Value\SuspiciousTimeDecisionKind;
+use SpeedPuzzling\Web\Value\SuspiciousTimeReasonCode;
 use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -468,6 +471,33 @@ final class DetectSuspiciousTimesHandlerTest extends KernelTestCase
         $this->scan();
 
         self::assertSame('pending', $this->caseOf($later)['status'], 'Judged with its prediction, however long ago it was solved');
+    }
+
+    public function testAPairNobodyHasDecidedAboutChangesNothingForThePlayers(): void
+    {
+        $timeId = $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_PARTNERS_PAIR, ['seconds_to_solve' => 9000, 'days_ago' => 5]);
+        $this->predictGroup($timeId, 27000);
+        $result = $this->database->fetchAssociative('SELECT * FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        $notifications = $this->database->fetchOne('SELECT COUNT(*) FROM notification');
+        $notices = fn (): mixed => $this->database->fetchOne('SELECT COUNT(*) FROM suspicious_time_notice notice INNER JOIN suspicious_time_case c ON c.id = notice.case_id WHERE c.time_id = :id', ['id' => $timeId]);
+
+        // The whole cron: the scan, then the notice run - every banner, list and e-mail about a mark reads its notices
+        $this->clearEntityManager();
+        self::getContainer()->get(SuspiciousTimeScan::class)->run();
+
+        self::assertSame(['pending', 'fast'], [$this->caseOf($timeId)['status'], $this->caseOf($timeId)['direction']]);
+        self::assertSame($result, $this->database->fetchAssociative('SELECT * FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]), 'The result stays as it was, on every board');
+        self::assertSame(0, $notices());
+        self::assertSame($notifications, $this->database->fetchOne('SELECT COUNT(*) FROM notification'));
+        self::assertEmailCount(0);
+
+        // Only a person's mark is told, to both of them
+        $case = self::getContainer()->get(SuspiciousTimeCaseRepository::class)->findByTime($timeId);
+        self::assertNotNull($case);
+        $this->messageBus->dispatch(new MarkSolvingTimeSuspicious($case->id->toString(), PlayerFixture::PLAYER_ADMIN, [SuspiciousTimeReasonCode::FasterThanPredicted->value], null, $case->fingerprint));
+        self::getContainer()->get(SuspiciousTimeScan::class)->run();
+
+        self::assertSame(2, $notices());
     }
 
     public function testAPredictionOfAnotherEntryIsNone(): void

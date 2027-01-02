@@ -181,6 +181,9 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   puzzle". Not offered while the puzzle is secret for the player or `BOXES_IN_ADD_FORM` is off. "Only me" is not asked there: a
   result moves only to a puzzle of the database. Test: `MoveResultToPuzzleTest`.
 - A new puzzle joins its box with the approval (`NewPuzzleJoinsItsBox`, a ticked box on the review).
+- **The barcode of that line in the add form** counts however it came: scanned, through "Type it", or typed straight into "EAN code" (since 2027-01-01). A complete,
+  valid number there is looked up after a pause or on leaving the field, once per number, and can only show the line: nothing typed
+  changes, no puzzle is offered, a failed lookup says nothing, and it is no missed scan (`?quiet=1`).
 - **The box page** `/en/box/{id}` (every puzzle, the player's times and progress; "Edit box" for moderators), linked from the strip; the puzzle search
   finds a box by its name - only what the box page shows: two or more approved puzzles without a secret.
 - A barcode of separate boxes, or of two boxes, suggests nothing from the add form: it does not say which box it is.

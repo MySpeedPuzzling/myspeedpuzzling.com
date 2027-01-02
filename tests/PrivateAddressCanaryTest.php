@@ -107,6 +107,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         'appTransactionId' => ['AppleIntroOfferEligibilityController' => 'the app asks, answered with JSON'],
         'merge_request' => ['PuzzleBoxCardController' => 'the id of a merge request, for moderators only'],
         'door' => ['OnlineVenueQrController' => 'a switch (=1) for the download with the door key - the organisation\'s team only, a file, no page'],
+        'quiet' => ['SearchPuzzleByEanController' => 'a switch (=1): a barcode nobody has is not written down as a missed scan - answered with JSON, no page'],
     ];
 
     /** They draw the layout also for a token that opens nothing - so the walk below can not pass by finding no page */

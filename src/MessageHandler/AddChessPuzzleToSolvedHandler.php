@@ -8,12 +8,14 @@ use LogicException;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleChessGame;
+use SpeedPuzzling\Web\Entity\PuzzleChessPlayer;
 use SpeedPuzzling\Web\Exceptions\PuzzleChessGameCannotBeSolved;
 use SpeedPuzzling\Web\Exceptions\PuzzleChessGameNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Message\AddChessPuzzleToSolved;
 use SpeedPuzzling\Web\Message\AddPuzzleTracking;
+use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChessGameRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
@@ -33,6 +35,7 @@ readonly final class AddChessPuzzleToSolvedHandler
         private PuzzleChessGameRepository $gameRepository,
         private PuzzleSolvingTimeRepository $solvingTimeRepository,
         private SecretPuzzleAccess $secretPuzzleAccess,
+        private GetUserBlocks $getUserBlocks,
         private MessageBusInterface $messageBus,
     ) {
     }
@@ -84,24 +87,25 @@ readonly final class AddChessPuzzleToSolvedHandler
 
     /**
      * Who else played, as PuzzlersGrouping reads what is typed into the form: "#CODE" is an account, anything else a name. It splits at
-     * commas and takes every "#" for an account, so a typed name loses both on this way. Somebody without a name cannot be written down
+     * commas and takes every "#" for an account, so a typed name loses both on this way. Somebody without a name cannot be written down.
+     * A block since the game, either way: a guest, so that nothing comes to their account (as in an import, data-import/people.md)
      *
      * @return list<string>
      */
     private function othersAsInputs(PuzzleChessGame $game, Player $player): array
     {
         $inputs = [];
+        $people = array_filter($this->gameRepository->people($game), static fn (PuzzleChessPlayer $person): bool => $person->player?->id->equals($player->id) !== true);
+        $blocked = $this->getUserBlocks->blockedEitherWay($player->id->toString(), array_values(array_filter(array_map(static fn (PuzzleChessPlayer $person): null|string => $person->player?->id->toString(), $people))));
 
-        foreach ($this->gameRepository->people($game) as $person) {
-            if ($person->player !== null) {
-                if ($person->player->id->equals($player->id) === false) {
-                    $inputs[] = '#' . $person->player->code;
-                }
+        foreach ($people as $person) {
+            if ($person->player !== null && in_array($person->player->id->toString(), $blocked, true) === false) {
+                $inputs[] = '#' . $person->player->code;
 
                 continue;
             }
 
-            $name = trim(ltrim((string) preg_replace('/[\s,]+/u', ' ', (string) $person->guestName), '# '));
+            $name = trim(ltrim((string) preg_replace('/[\s,]+/u', ' ', (string) $person->nameWithoutAccount()), '# '));
 
             if ($name !== '') {
                 $inputs[] = $name;

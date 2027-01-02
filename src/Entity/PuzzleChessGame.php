@@ -99,6 +99,14 @@ class PuzzleChessGame
         return $this->record == $record->toArray();
     }
 
+    /**
+     * Said after the game: the page asks for no puzzle before "Play"
+     */
+    public function playedWith(Puzzle $puzzle): void
+    {
+        $this->puzzle = $puzzle;
+    }
+
     public function addedToSolved(PuzzleSolvingTime $solvedTime): void
     {
         $this->solvedTime = $solvedTime;

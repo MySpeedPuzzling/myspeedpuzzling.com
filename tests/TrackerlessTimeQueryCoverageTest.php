@@ -157,6 +157,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetPlayerPuzzleTimes.php' => self::OWN,
         'Query/GetTimesOnListedPuzzles.php' => self::OWN,
         'Value/PuzzleCardLines.php' => self::OWN,
+        'Query/GetPuzzleChessGames.php' => 'By its id, whether everybody who played a kept game of puzzle chess is in the one result made of it (docs/features/puzzle-chess.md): always tracked by whoever added it.',
         'Query/GetPuzzleCardTimes.php' => self::OWN,
         'Query/GetPlayerReviewCounts.php' => self::OWN,
         'Query/GetPlayerSolvedPuzzles.php' => self::PER_PLAYER,

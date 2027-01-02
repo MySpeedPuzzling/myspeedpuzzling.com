@@ -446,6 +446,28 @@ final class PrivateProfileCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * A kept game of puzzle chess: whoever played with her sees "another puzzler", her friend her name
+     */
+    public function testAKeptGameOfPuzzleChessNamesHerForTheFriendOnly(): void
+    {
+        $this->overrideFeatureFlagEnvValue('PUZZLE_CHESS', 'everybody');
+        $browser = self::createClient();
+
+        PuzzleChessGameSeeding::withoutTheBlockOfThePrivatePlayer(self::getContainer()->get(Connection::class));
+
+        foreach ([[PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR_USER_ID, false], [self::FRIEND, PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID, true]] as [$reader, $userId, $isNamed]) {
+            TestingLogin::asPlayer($browser, $reader);
+            $game = PuzzleChessGameSeeding::kept(self::getContainer()->get(MessageBusInterface::class), $userId, [$reader], [self::OWNER]);
+
+            foreach (['', '/' . $game] as $page) {
+                $content = $browser->request('GET', '/en/puzzle-chess/games' . $page)->filter('.chess-kept')->html();
+                self::assertSame($isNamed, str_contains($content, self::OWNER_NAME), $reader . $page);
+                self::assertStringNotContainsString(self::OWNER, $content);
+            }
+        }
+    }
+
     #[DataProvider('providePagesWhereFriendsSeeThePrivatePlayer')]
     public function testOnlyTheAllowedFriendSeesThePrivatePlayer(string $url, string $needle = self::OWNER_NAME): void
     {

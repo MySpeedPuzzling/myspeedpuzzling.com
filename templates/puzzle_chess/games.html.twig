@@ -1,0 +1,49 @@
+{# "Our games": kept games of puzzle chess. games (list<KeptPuzzleChessGame>), scores (list<PuzzleChessScore>), from, next_from #}
+{% extends 'base.html.twig' %}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'puzzle_chess.games.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {% set is_empty = games is empty and from == 0 %}
+    <div class="chess-kept" data-testid="puzzle-chess-games">
+        {{ include('_page_head.html.twig', {title: 'puzzle_chess.games.title'|trans, buttons: is_empty ? [] : [{label: 'puzzle_chess.play'|trans, url: path('puzzle_chess')}]}, with_context = false) }}
+
+        {% if is_empty %}
+            {{ include('_nothing_here.html.twig', {
+                icon: 'time',
+                title: 'puzzle_chess.games.empty'|trans,
+                text: 'puzzle_chess.games.empty_text'|trans,
+                button: {url: path('puzzle_chess'), label: 'puzzle_chess.play'|trans},
+                test_id: 'puzzle-chess-no-games',
+            }, with_context = false) }}
+        {% endif %}
+
+        {% if scores is not empty %}
+            {% set at_once = 5 %}
+            <div class="card mb-3">
+                <div class="card-body" data-testid="puzzle-chess-scores">
+                    <ul class="chess-kept-list">{% for score in scores|slice(0, at_once) %}{{ _self.score(score) }}{% endfor %}</ul>
+                    {% if scores|length > at_once %}
+                        <details class="show-rest-list" data-controller="show-rest">
+                            {{ include('_show_rest.html.twig', {count: scores|length - at_once, summary: true}, with_context = false) }}
+                            <ul class="chess-kept-list" data-show-rest-target="rows">{% for score in scores|slice(at_once) %}{{ _self.score(score) }}{% endfor %}</ul>
+                        </details>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if games is not empty %}
+            <div class="card">
+                <div class="card-body">
+                    <ul class="chess-kept-list">{{ include('puzzle_chess/_games_rows.html.twig') }}</ul>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% macro score(score) %}<li class="chess-kept-row"><span>{{ 'puzzle_chess.games.you_and'|trans({'%name%': score.name}) }}</span> <b>{{ score.mine }} : {{ score.theirs }}</b></li>{% endmacro %}

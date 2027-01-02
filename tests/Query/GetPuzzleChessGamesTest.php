@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Results\PuzzleChess\KeptPuzzleChessGame;
 use SpeedPuzzling\Web\Results\PuzzleChess\PuzzleChessPersonInGame;
+use SpeedPuzzling\Web\Results\PuzzleChess\PuzzleChessScore;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -70,6 +71,7 @@ final class GetPuzzleChessGamesTest extends KernelTestCase
 
     public function testAPrivatePlayerHasNoNameButForThemselves(): void
     {
+        PuzzleChessGameSeeding::withoutTheBlockOfThePrivatePlayer($this->database);
         $this->game([PlayerFixture::PLAYER_REGULAR], [PlayerFixture::PLAYER_PRIVATE]);
 
         $person = $this->seenBy(PlayerFixture::PLAYER_REGULAR)[0]->sides[1][0];
@@ -78,6 +80,24 @@ final class GetPuzzleChessGamesTest extends KernelTestCase
         $self = $this->seenBy(PlayerFixture::PLAYER_PRIVATE)[0]->sides[1][0];
         self::assertSame([PlayerFixture::PLAYER_PRIVATE, true], [$self->playerId, $self->isReader]);
         self::assertNotNull($self->name);
+    }
+
+    public function testTheScoreIsOnlyWithSomebodyTheReaderSees(): void
+    {
+        PuzzleChessGameSeeding::withoutTheBlockOfThePrivatePlayer($this->database);
+        $this->game([PlayerFixture::PLAYER_REGULAR], [PlayerFixture::PLAYER_PRIVATE]);
+        $this->game([PlayerFixture::PLAYER_REGULAR], [PlayerFixture::PLAYER_WITH_FAVORITES]);
+
+        $this->seenBy(PlayerFixture::PLAYER_REGULAR);
+        $scores = fn (): array => array_map(static fn (PuzzleChessScore $score): array => [$score->name, $score->mine, $score->theirs], self::getContainer()->get(GetPuzzleChessGames::class)->scores(PlayerFixture::PLAYER_REGULAR));
+        self::assertSame([[PlayerFixture::PLAYER_WITH_FAVORITES_NAME, 0, 1]], $scores());
+
+        $this->database->executeStatement(
+            'INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (?, ?, ?, ' . TestClock::SQL_NOW . ", 'self')",
+            [Uuid::uuid7()->toString(), PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES],
+        );
+        $this->seenBy(PlayerFixture::PLAYER_REGULAR);
+        self::assertSame([], $scores());
     }
 
     public function testABlockTakesTheNameAwayForWhoBlockedAlone(): void

@@ -150,6 +150,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetPiecesHub.php' => self::PERFORMANCE,
         'Query/GetPlayerBaselineProgress.php' => self::PERFORMANCE,
         'Query/GetSkillTierProgress.php' => self::PERFORMANCE,
+        'Query/GetPuzzleChessGames.php' => 'neutral: whether everybody who played a kept game of puzzle chess is in the one result made of it (docs/features/puzzle-chess.md), no time is read.',
         'Query/GetPlayerBestSoloTimes.php' => self::PERFORMANCE,
         'Query/GetPlayerCard.php' => self::PERFORMANCE,
         'Query/GetPlayerDuplicateCases.php' => self::NEUTRAL,

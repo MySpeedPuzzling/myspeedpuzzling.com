@@ -1,11 +1,13 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { hideRing, showRing } from '../button_ring.js';
 import { giveFocus } from '../give_focus.js';
 import { haptic } from '../haptics.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { isShownTo, leftOf, limitsOf, newGame, standingOf, withEntry } from '../puzzle_chess/game.js';
 import { forgetGame, keepGame, KEY, readGame } from '../puzzle_chess/kept_game.js';
 import { askForCopy } from '../puzzle_chess/offline_copy.js';
+import { isTooOld, sendGame } from '../puzzle_chess/send_game.js';
 import { readClocks, Stretch } from '../puzzle_chess/stretch.js';
 import { faces, limitText, nameOf } from '../puzzle_chess/words.js';
 import { prefersReducedMotion } from '../reduced_motion.js';
@@ -23,11 +25,11 @@ const storage = () => window.localStorage;
 /**
  * Puzzle chess on one phone (docs/features/puzzle-chess.md): who plays, then the whole screen in two halves, each a button with its
  * own clock. The game is a list of entries (puzzle_chess/game.js), kept on the phone in the same breath as the tap; what the halves
- * say is worked out from it (puzzle_chess/words.js). Nothing is asked of the server.
+ * say is worked out from it (puzzle_chess/words.js). The server is asked for nothing but to keep a finished game (`isWaiting`).
  */
 export default class extends Controller {
-    static targets = ['setup', 'name', 'limitSummary', 'limitGroup', 'limitOwner', 'different', 'broken', 'game', 'half', 'tap', 'words', 'face', 'shownName', 'big', 'line', 'small', 'goOn', 'on', 'tossed', 'seats', 'window', 'asked', 'goBack', 'again', 'said', 'wholeScreen'];
-    static values = { texts: Object, player: Object, copy: String };
+    static targets = ['setup', 'name', 'limitSummary', 'limitGroup', 'limitOwner', 'different', 'broken', 'game', 'half', 'tap', 'words', 'face', 'shownName', 'big', 'line', 'small', 'goOn', 'on', 'tossed', 'seats', 'window', 'asked', 'goBack', 'again', 'said', 'wholeScreen', 'save', 'who', 'play', 'playOver'];
+    static values = { texts: Object, player: Object, copy: String, save: String, saved: String };
 
     connect() {
         this.game = null;
@@ -62,17 +64,24 @@ export default class extends Controller {
         };
         this.onDown = () => { this.downSince = this.stageSince; };
         this.onWholeScreen = () => this.wholeScreenChanged();
+        this.onOnline = () => this.game?.isWaiting && this.sendAgain();
         document.addEventListener('visibilitychange', this.onVisibility);
         document.addEventListener('keydown', this.onKey);
         document.addEventListener('keyup', this.onKeyUp);
         document.addEventListener('pointerdown', this.onDown, true);
         document.addEventListener('fullscreenchange', this.onWholeScreen);
         window.addEventListener('storage', this.onStored);
+        window.addEventListener('online', this.onOnline);
         this.wide.addEventListener('change', this.onTurned);
         window.addEventListener('resize', this.onTurned);
         this.wholeScreenTarget.hidden = document.fullscreenEnabled !== true;
         this.limitChanged();
         this.open();
+
+        // "Save" was tapped before: back from the sign-in, or there was no signal then
+        if (this.game?.isWaiting && this.saveValue !== '') {
+            this.keepOnServer();
+        }
 
         if (this.copyValue !== '') {
             askForCopy(navigator.serviceWorker, this.copyValue);
@@ -88,6 +97,7 @@ export default class extends Controller {
         document.removeEventListener('pointerdown', this.onDown, true);
         document.removeEventListener('fullscreenchange', this.onWholeScreen);
         window.removeEventListener('storage', this.onStored);
+        window.removeEventListener('online', this.onOnline);
         this.wide.removeEventListener('change', this.onTurned);
         window.removeEventListener('resize', this.onTurned);
         this.wakeLock.release();
@@ -98,9 +108,16 @@ export default class extends Controller {
     /** What this phone keeps: straight into the game, or who plays */
     open() {
         const now = readClocks();
-        const { game, isBroken } = readGame(storage);
+        const { game: found, isBroken } = readGame(storage);
+        const game = found !== null && this.isOver(found) && isTooOld(found, now.date) ? null : found;
+
+        if (found !== game) {
+            forgetGame(storage);
+        }
+
         const isMine = game !== null && isShownTo(game, this.playerValue.id ?? null);
         this.brokenTarget.hidden = !isBroken;
+        this.playAsks(game?.isWaiting === true && !isMine);
         this.begins = null;
         this.isTossed = false;
         this.take(isMine ? game : null, now);
@@ -115,6 +132,10 @@ export default class extends Controller {
 
         this.show();
         this.tick(now);
+    }
+
+    isOver(game) {
+        return ['finished', 'out'].includes(standingOf({ limits: limitsOf(game), entries: game.entries }).state);
     }
 
     take(game, now) {
@@ -145,6 +166,24 @@ export default class extends Controller {
 
     play(event) {
         event.preventDefault();
+
+        // Enter in a name goes the way of the button that is there
+        if (this.hasPlayOverTarget && !this.playOverTarget.hidden) {
+            this.playOverTarget.click();
+        } else {
+            this.begin();
+        }
+    }
+
+    /** Somebody else's game waits here and they are not signed in now, but there is room for one: the button asks (assets/question.js) */
+    playAsks(isAsked) {
+        if (this.hasPlayOverTarget) {
+            this.playTarget.hidden = isAsked;
+            this.playOverTarget.hidden = !isAsked;
+        }
+    }
+
+    begin() {
         const people = this.nameTargets.map((field) => {
             const name = field.value.trim();
             const isMe = this.playerValue.id && name === this.playerValue.name;
@@ -158,6 +197,7 @@ export default class extends Controller {
     }
 
     start(sides, begins) {
+        this.playAsks(false);
         const game = newGame(uuidv7(), sides, this.playerValue.id ?? null);
         keepGame(storage, game);
         this.brokenTarget.hidden = true;
@@ -349,23 +389,25 @@ export default class extends Controller {
 
     goOnWithoutLimit(event) {
         if (this.isMeant(event)) {
+            // It is not over, so there is nothing to save
+            this.wait(false);
             this.add({ type: 'nolimit' }, readClocks());
         }
     }
 
     askToDrop(event) {
         if (this.isMeant(event)) {
-            this.showAsked(true);
+            this.showFace('asked');
         }
     }
 
     keepPlaying() {
-        this.showAsked(false);
+        this.showFace('stopped');
     }
 
     /** Kept nowhere: an ended game, one nobody has begun and one that was closed */
     close(event) {
-        if (!this.isMeant(event)) {
+        if (!this.isMeant(event) || this.isAskedFirst('close')) {
             return;
         }
 
@@ -377,12 +419,148 @@ export default class extends Controller {
         }
 
         this.show();
-        giveFocus(this.nameTargets[0].form.querySelector('[type="submit"]'));
+        giveFocus(this.playTarget);
     }
 
     playAgain(event) {
-        if (this.isMeant(event)) {
+        if (this.isMeant(event) && !this.isAskedFirst('playAgain')) {
             this.start(this.game.sides, 1 - this.game.entries[0].side);
+        }
+    }
+
+    // A finished game that is to be kept: it waits on the phone (`isWaiting`) until the server has said yes
+
+    save(event) {
+        if (this.isMeant(event) && !this.isSending) {
+            this.wait(true);
+            this.keepOnServer();
+        }
+    }
+
+    /** What is still missing, one after the other: an account, whose side it was, the server */
+    keepOnServer() {
+        if (this.saveValue === '') {
+            // The copy without a signal knows nobody
+            this.openWindow('later');
+        } else if (!this.playerValue.id) {
+            this.openWindow('guest');
+        } else if (!this.game.sides.some(({ people }) => people.some(({ playerId }) => playerId === this.playerValue.id))) {
+            this.whoTargets.forEach((name, side) => { name.textContent = nameOf(this.game.sides[side], this.textsValue.colours[side]); });
+            this.openWindow('who');
+        } else {
+            this.send();
+        }
+    }
+
+    chooseWho(event) {
+        if (!this.isMeant(event)) {
+            return;
+        }
+
+        const mine = Number(event.currentTarget.dataset.side);
+        const sides = this.game.sides.map((side, index) => (index !== mine ? side : {
+            ...side,
+            people: [{ name: this.playerValue.name, ...side.people[0], playerId: this.playerValue.id }, ...side.people.slice(1)],
+        }));
+        this.game = { ...this.game, sides };
+        keepGame(storage, this.game);
+        this.closeWindow();
+        this.send();
+    }
+
+    async send() {
+        if (this.isSending) {
+            return;
+        }
+
+        this.isSending = true;
+        this.saveTarget.disabled = true;
+        showRing(this.saveTarget);
+        const { id } = this.game;
+        const { state } = await sendGame((...request) => window.fetch(...request), this.saveValue, this.game);
+        this.isSending = false;
+        this.saveTarget.disabled = false;
+        hideRing(this.saveTarget);
+
+        if (state === 'kept' && readGame(storage).game?.id === id) {
+            forgetGame(storage);
+        }
+
+        // Thrown away since, or the page is gone
+        if (this.game?.id !== id || !this.element.isConnected) {
+            return;
+        }
+
+        if (state === 'kept') {
+            window.Turbo.visit(this.savedValue.replace('__GAME__', id));
+        } else if (state === 'refused') {
+            this.wait(false);
+            this.openWindow('refused');
+        } else {
+            // The page believes somebody is signed in and the server does not: only a new page knows
+            this.isPageOld = state === 'signIn';
+            this.openWindow('later');
+        }
+    }
+
+    sendAgain() {
+        this.closeWindow();
+
+        if (this.isPageOld || this.saveValue === '') {
+            window.location.reload();
+        } else {
+            this.keepOnServer();
+        }
+    }
+
+    wait(isWaiting) {
+        if (this.game.isWaiting !== isWaiting) {
+            this.game = { ...this.game, isWaiting };
+            keepGame(storage, this.game);
+        }
+    }
+
+    notNow() {
+        this.wait(false);
+        this.closeWindow();
+    }
+
+    /**
+     * There is room for one game on the phone: closing it and the next one both throw away the one that waits. The × also asks about
+     * a finished game nobody has decided about; "Play again" stands beside "Save", who taps it has seen both
+     */
+    isAskedFirst(next) {
+        const isUndecided = next === 'close' && this.game !== null && this.game.isWaiting === undefined && this.isOver(this.game);
+
+        if (!this.game?.isWaiting && !isUndecided) {
+            return false;
+        }
+
+        this.next = next;
+        this.openWindow('waits');
+
+        return true;
+    }
+
+    /** What waits goes on waiting, what was not asked for yet is saved now */
+    keepIt(event) {
+        if (!this.isMeant(event)) {
+            return;
+        }
+
+        this.closeWindow();
+
+        if (!this.game.isWaiting) {
+            this.wait(true);
+            this.keepOnServer();
+        }
+    }
+
+    throwAway(event) {
+        if (this.isMeant(event)) {
+            this.wait(false);
+            this.closeWindow();
+            this[this.next](event);
         }
     }
 
@@ -424,8 +602,11 @@ export default class extends Controller {
             if (state === 'running') {
                 event.preventDefault();
                 this.pause();
-            } else {
-                this.showAsked(false);
+            } else if (state === 'paused') {
+                this.showFace('stopped');
+            } else if (!this.windowTarget.hidden) {
+                event.preventDefault();
+                this.closeWindow();
             }
         }
     }
@@ -594,19 +775,39 @@ export default class extends Controller {
     /** "Take back" leaves the window open, it may turn to the other one then */
     showWindow(isThere) {
         const wasThere = !this.windowTarget.hidden;
-        this.windowTarget.hidden = !isThere;
-        this.element.querySelectorAll('[data-behind-window]').forEach((part) => { part.inert = isThere; });
 
         if (isThere) {
-            this.stageSince = performance.now();
-            this.windowTarget.classList.toggle('is-turned', this.standing.turn === 1);
             this.goBackTarget.hidden = this.standing.lastTurn === null;
-            this.showAsked(false);
-            this.placeWindow();
-            giveFocus(this.windowTarget);
-        } else if (wasThere) {
+            this.openWindow('stopped', this.standing.turn === 1);
+        } else {
+            this.coverGame(false);
+        }
+
+        if (wasThere && !isThere) {
             giveFocus(this.standing.state === 'running' ? this.tapTargets[this.standing.turn] : this.againTarget);
         }
+    }
+
+    /** After the end it stands as the strip's buttons do: for who sits below */
+    openWindow(face, isTurned = false) {
+        this.coverGame(true);
+        this.stageSince = performance.now();
+        this.windowTarget.classList.toggle('is-turned', isTurned);
+        this.showFace(face);
+        this.placeWindow();
+        giveFocus(this.windowTarget);
+    }
+
+    closeWindow() {
+        if (!this.windowTarget.hidden) {
+            this.coverGame(false);
+            giveFocus(this.saveTarget);
+        }
+    }
+
+    coverGame(isCovered) {
+        this.windowTarget.hidden = !isCovered;
+        this.element.querySelectorAll('[data-behind-window]').forEach((part) => { part.inert = isCovered; });
     }
 
     /** Under both times where there is room for it, else in the middle; the question stays where the window was */
@@ -617,9 +818,9 @@ export default class extends Controller {
         classList.toggle('is-low', this.bigTargets.every((time) => time.getBoundingClientRect().bottom <= top));
     }
 
-    showAsked(isAsked) {
-        this.windowTarget.classList.toggle('is-asked', isAsked);
-        this.faceTargets.forEach((face) => { face.hidden = (face.dataset.face === 'asked') !== isAsked; });
+    showFace(name) {
+        this.faceTargets.forEach((face) => { face.hidden = face.dataset.face !== name; });
+        this.windowTarget.setAttribute('aria-labelledby', `puzzle-chess-window-${name}`);
         // With very large letters the button that asks is reached by scrolling, and the question began out of sight
         this.windowTarget.scrollTop = 0;
     }

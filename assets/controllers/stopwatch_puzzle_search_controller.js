@@ -7,7 +7,8 @@ import { showWaitingRows } from '../waiting_rows.js';
  * code or a barcode (typed or from a hardware scanner: digits + Enter pick the one puzzle found) - the site's own search
  * (PuzzleSearchAutocompleteController), the same as the event wizard's (puzzle_search_picker_controller.js).
  * A pick dispatches `stopwatch-puzzle-search:picked` with the puzzle's id; stopwatch_controller.js saves it.
- * Focuses itself when its dialog opens.
+ * Focuses itself when its dialog opens. `keeps`: the field of a form, it keeps the pick and the form sends it ("Which puzzle was it?"
+ * of a kept game of puzzle chess).
  */
 export default class extends Controller {
     static targets = ['input'];
@@ -15,6 +16,7 @@ export default class extends Controller {
     static values = {
         url: String,
         noResultsLabel: String,
+        keeps: Boolean,
     };
 
     connect() {
@@ -103,7 +105,7 @@ export default class extends Controller {
     }
 
     picked(value) {
-        if (!value) {
+        if (!value || this.keepsValue) {
             return;
         }
 

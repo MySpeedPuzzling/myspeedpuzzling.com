@@ -1,0 +1,11 @@
+{# The words of a kept game (KeptPuzzleChessGame). Less time wins, nobody loses #}
+{% macro side(people) %}{% for person in people %}{{ not loop.first ? ' + ' }}{{ person.isReader ? 'puzzle_chess.games.you'|trans : person.name ?? 'puzzle_chess.games.somebody'|trans }}{% endfor %}{% endmacro %}
+
+{% macro result(game) %}
+    {%- set lead = game.leadSeconds -%}
+    {%- set words = {'%name%': game.winner is not null ? _self.side(game.sides[game.winner])|striptags|trim : '', '%time%': lead is not null ? game.clock(lead) : ''} -%}
+    {%- if game.winner is null -%}{{ 'puzzle_chess.games.tie'|trans }}
+    {%- elseif game.winner == game.readersSide -%}{{ (lead is not null ? 'puzzle_chess.games.you_win_by' : 'puzzle_chess.games.you_win')|trans(words) }}
+    {%- else -%}{{ (lead is not null ? 'puzzle_chess.games.wins_by' : 'puzzle_chess.games.wins')|trans(words) }}
+    {%- endif -%}
+{% endmacro %}

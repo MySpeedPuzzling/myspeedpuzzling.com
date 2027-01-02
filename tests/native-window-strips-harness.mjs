@@ -4,13 +4,22 @@
 // By hand: echo '["opens","closes"]' | node tests/native-window-strips-harness.mjs
 
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { DIM_AS_BEFORE, installNativeWindowDim } from '../assets/native_window_dim.js';
 import { installNativeWindowStrips } from '../assets/native_window_strips.js';
 import { prepareSnapshot } from '../assets/native_page_cache.js';
 
-const { JSDOM } = createRequire(import.meta.url)('jsdom');
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const stimulus = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+registerHooks({
+    resolve: (specifier, context, nextResolve) => (specifier === '@hotwired/stimulus'
+        ? { url: stimulus, format: 'module', shortCircuit: true }
+        : nextResolve(specifier, context)),
+});
 const DIM = 'rgba(0, 0, 0, 0.5)';
 const EDGE = '<div class="bottom-edge"></div>';
 
@@ -206,6 +215,103 @@ const scenarios = {
         const iPhone = page({ body: body + EDGE });
         dock(true, iPhone);
         facts.iPhone = [iPhone.strips().length, iPhone.moving()];
+
+        return facts;
+    },
+    /** A player's page with the real script of its header, in the thin form and in the one of an upright iPad */
+    async playersRow() {
+        const { default: SlimHeader } = await import('../assets/controllers/slim_header_controller.js');
+        const DARK = 'rgb(28, 36, 58)';
+        const told = [];
+        const it = page({ told, body: `<div class="player-header--slim"><i></i><div class="player-slim" style="background-color: rgb(200, 210, 220)"></div></div>${EDGE}` });
+        const { document, window } = it;
+        let computer = true;
+        let high = true;
+        const observers = [];
+        window.matchMedia = (query) => ({ get matches() { return query.includes('min-width') ? computer : high; } });
+        Object.assign(globalThis, {
+            window,
+            document,
+            CustomEvent: window.CustomEvent,
+            getComputedStyle: window.getComputedStyle,
+            IntersectionObserver: class {
+                constructor(tell) { this.tell = tell; }
+                observe() { observers.push(this); }
+                disconnect() { observers.splice(observers.indexOf(this), 1); }
+            },
+        });
+        const element = () => document.querySelector('.player-header--slim');
+        // What Stimulus gives it
+        const connect = () => {
+            const header = Object.create(SlimHeader.prototype, Object.fromEntries(Object.entries({
+                element: element(),
+                startTarget: element().querySelector('i'),
+                rowTarget: element().querySelector('.player-slim'),
+            }).map(([name, value]) => [name, { value }])));
+            header.connect();
+
+            return header;
+        };
+        const dock = () => observers[0].tell([{ isIntersecting: false, boundingClientRect: { top: -200 } }]);
+        const back = () => observers.at(-1).tell([{ isIntersecting: true, boundingClientRect: { top: 200 } }]);
+        const resize = () => window.dispatchEvent(new window.Event('resize'));
+        const heard = () => told.splice(0);
+        const facts = {};
+        let header = connect();
+        facts.atFirst = heard();
+        dock();
+        facts.docked = [heard(), element().className.includes('is-arriving')];
+        dock();
+        resize();
+        facts.stays = heard();
+        element().querySelector('.player-slim').style.backgroundColor = DARK;
+        it.turn('rgb(15, 21, 38)');
+        facts.dark = heard();
+        back();
+        facts.away = heard();
+        resize();
+        facts.measured = heard();
+
+        // The iPad is turned: the other form decides anew
+        dock();
+        heard();
+        computer = false;
+        resize();
+        facts.turned = heard();
+        dock();
+        facts.upright = heard();
+        high = false;
+        resize();
+        facts.lowWindow = heard();
+        high = true;
+        resize();
+        facts.highAgain = heard();
+
+        // Another page comes, and Back puts the copy in: once from a page without a bar, once from the puzzle page
+        dock();
+        heard();
+        const copy = element().cloneNode(true);
+        element().remove();
+        header.disconnect();
+        facts.left = heard();
+        document.body.prepend(copy.cloneNode(true));
+        header = connect();
+        facts.back = heard();
+        element().remove();
+        header.disconnect();
+        heard();
+        document.body.insertAdjacentHTML('afterbegin', '<div class="compact-bar is-visible" style="background-color: rgb(1, 2, 3)"></div>');
+        it.say('msp:page-bar-changed');
+        facts.puzzlePage = heard();
+        document.querySelector('.compact-bar').remove();
+        document.body.prepend(copy);
+        it.say('msp:page-bar-changed');
+        header = connect();
+        facts.backFromThePuzzle = heard();
+        back();
+        element().remove();
+        header.disconnect();
+        facts.leftAtTheTop = heard();
 
         return facts;
     },

@@ -14,8 +14,8 @@
  * On an iPad WebKit looks at the upper edge no more once a finger has touched the page (WebKit's `canSampleTopFixedContainerEdge()`;
  * the iPhone looks always), so the app paints that strip itself: every colour of the box at the top also goes to its message
  * handler `mspTopStrip` (apps 1.6.0, only on an iPad), and an empty word when the box is gone. For the same reason the page was
- * seen above its own small bar once that docks under the app's (compact_bar_controller.js): as long as it stands there and
- * nothing dims, the app hears its colour (`rest`).
+ * seen above its own small bar once that docks under the app's (compact_bar_controller.js), and above a player's header
+ * (slim_header_controller.js): as long as one stands there and nothing dims, the app hears its colour (`rest`).
  *
  * This only reads what is on the screen and never opens, closes or dims anything. Without it - an older iOS, an error -
  * the strips are as before: `.bottom-edge` (_window.scss) and WebKit's own choice at the top.
@@ -51,8 +51,8 @@ const QUESTION_INSIDE = '.modal .modal.show';
 const WINDOW = '.modal';
 const NOT_FROM_THE_BOTTOM = '.modal-question';
 const PHONE = '(max-width: 575.98px)';
-// The page's own bar right under the app's, and what says that it came or went
-const DOCKED_BAR = '.compact-bar.is-visible';
+// The page's own bar right under the app's, the element with its ground, and what says that it came or went. A page has one kind
+const DOCKED_BAR = '.compact-bar.is-visible, .player-header--slim.is-stuck .player-slim';
 const BAR_CHANGED = 'msp:page-bar-changed';
 
 // Only on a page under the bars (base.html.twig): one the app shows as its own sheet has none

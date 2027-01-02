@@ -134,6 +134,40 @@ final class NativeWindowStripsScriptTest extends TestCase
         self::assertStringContainsString('class="compact-bar" data-compact-bar-target="bar"', (string) file_get_contents(__DIR__ . '/../templates/puzzle_detail.html.twig'));
     }
 
+    /**
+     * The same above a player's header (slim_header_controller.js), from the first moment in the colour it ends in
+     */
+    public function testAnIPadsAppGoesOnInTheColourOfAPlayersHeader(): void
+    {
+        [$row] = $this->scenarios(['playersRow']);
+        $dark = 'rgb(28, 36, 58)';
+
+        self::assertSame([
+            // Its height is read with the class on: nobody hears that
+            'atFirst' => [],
+            'docked' => [['rgb(200, 210, 220)'], true],
+            'stays' => [],
+            'dark' => [$dark],
+            'away' => [''],
+            'measured' => [],
+            'turned' => [''],
+            'upright' => [$dark],
+            'lowWindow' => [''],
+            'highAgain' => [],
+            'left' => [''],
+            'back' => [$dark],
+            'puzzlePage' => ['rgb(1, 2, 3)'],
+            'backFromThePuzzle' => [$dark, $dark],
+            'leftAtTheTop' => [''],
+        ], $row);
+
+        $styles = (string) file_get_contents(__DIR__ . '/../assets/styles/_player-header-slim.scss');
+        self::assertSame(1, preg_match('/^@keyframes slim-header-arrives \{(.*?)^\}/ms', $styles, $arrives));
+        self::assertDoesNotMatchRegularExpression('/background|color/', $arrives[1], 'The app would hear a colour in between');
+        self::assertStringContainsString('<div class="player-slim" ', (string) file_get_contents(__DIR__ . '/../templates/components/PlayerHeader.html.twig'));
+        self::assertStringNotContainsString('PlayerHeader', (string) file_get_contents(__DIR__ . '/../templates/puzzle_detail.html.twig'), 'One kind of bar on a page');
+    }
+
     public function testNoBoxIsEverLeftBehind(): void
     {
         [$leftovers] = $this->scenarios(['leftovers']);

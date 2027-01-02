@@ -5,7 +5,7 @@
 //
 // Input: {answerAfter: ms|null (never), bodyAfter: ms|null after the answer, health: ms|null (never, the default), healthAnswer: what
 //         the health address says, healthStatus, random: 0..1 (the spread of the question), textLost: the app gives a form's answer
-//         back without its text, later: a page opened this long after the form, kind: 'visit'|'form-redirected'|'preview'|'back-to-a-copy'|'back-without-a-copy'|'refresh'|'filter'|'filter-twice'|'filter-and-back'|'refresh-of-filtered'|'refresh-address-put-back'|'with-response'|'form'|'superseded'|'at-once',
+//         back without its text, later: a page opened this long after the form, kind: 'visit'|'form-redirected'|'preview'|'back-to-a-copy'|'back-without-a-copy'|'after-a-save'|'refresh'|'filter'|'filter-twice'|'filter-and-back'|'refresh-of-filtered'|'refresh-address-put-back'|'with-response'|'form'|'superseded'|'at-once',
 //         hidden: [from, to] ms, wait: ms}
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
@@ -182,7 +182,7 @@ async function run(input) {
             return false;
         },
     });
-    const { installNativeVisitLimit } = await import('../assets/native_visit_limit.js');
+    const { installNativeVisitLimit, rememberSave } = await import('../assets/native_visit_limit.js');
     installNativeVisitLimit(Turbo, w, () => input.random ?? 0);
 
     const visit = (path, options = {}) => Turbo.navigator.startVisit(new URL(path, 'https://msp.test'), path, { action: 'advance', ...options });
@@ -256,6 +256,11 @@ async function run(input) {
                 }
                 visit('/en/faq', { action: 'restore' });
             }
+            break;
+        // A script saved by itself and opens a page (puzzle chess, a store purchase)
+        case 'after-a-save':
+            rememberSave(w);
+            visit('/en/puzzle');
             break;
         case 'superseded':
             visit('/en/puzzle');

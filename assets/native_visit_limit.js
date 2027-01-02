@@ -47,6 +47,15 @@ function report(win, visit, kind) {
     }
 }
 
+/** Something was just saved. Turbo's forms are heard below; a script that saves by itself and then opens a page calls this */
+export function rememberSave(win = window) {
+    try {
+        win.localStorage.setItem(FORM_SENT_KEY, String(Date.now()));
+    } catch {
+        // Its page counts as any other
+    }
+}
+
 export function installNativeVisitLimit(Turbo, win = window, random = Math.random) {
     const doc = win.document;
     let watch = null;
@@ -137,13 +146,8 @@ export function installNativeVisitLimit(Turbo, win = window, random = Math.rando
 
     // Also a form in a window or a frame. The page may open in another web view (another tab, the page under a sheet)
     doc.addEventListener('turbo:submit-end', (event) => {
-        if (event.detail.formSubmission.isSafe) {
-            return;
-        }
-        try {
-            win.localStorage.setItem(FORM_SENT_KEY, String(Date.now()));
-        } catch {
-            // Its page counts as any other
+        if (!event.detail.formSubmission.isSafe) {
+            rememberSave(win);
         }
     });
 

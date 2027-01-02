@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import * as Turbo from '@hotwired/turbo';
 import { photoToSend, shouldCompress } from '../image_compression.js';
+import { rememberSave } from '../native_visit_limit.js';
 import { PhotoUpload, photoType, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
 import { ask } from '../question.js';
@@ -377,6 +378,7 @@ export default class extends Controller {
         }
 
         if (asked !== null) {
+            rememberSave();
             Turbo.visit(asked.url);
         } else {
             Turbo.visit(window.location.href, { action: 'replace' });

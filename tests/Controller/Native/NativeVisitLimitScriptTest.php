@@ -256,6 +256,10 @@ final class NativeVisitLimitScriptTest extends TestCase
         self::assertSame([-1], array_column($result['log'], 'statusCode'));
         self::assertSame([], $result['questions']);
 
+        // A script that saves by itself says so
+        $afterASave = $this->harness(['kind' => 'after-a-save', 'answerAfter' => null, 'health' => 50]);
+        self::assertSame([[-1], []], [array_column($afterASave['log'], 'statusCode'), $afterASave['questions']]);
+
         // A page opened later is any page
         self::assertSame([599], array_column($this->harness(['later' => 10500] + $input)['log'], 'statusCode'));
     }

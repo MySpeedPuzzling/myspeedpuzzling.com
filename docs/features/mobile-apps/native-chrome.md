@@ -848,7 +848,8 @@ and answers none). Now it ends in the error screen with Try again.
   - **Forms**: a save is never cut off, however long it takes. The browser follows its redirect inside the same request and the
     page comes along with the visit. When Android lost that text ("The answer stays in the page") the page is asked for with a
     GET: a page opened within 10 s after a form was sent, in any web view of the app, fails with -1 as before, because "our
-    server had a problem" right after a save makes people save twice. Try again is always a plain load of the page's address.
+    server had a problem" right after a save makes people save twice. A script that saves by itself and then opens a page says so
+    with `rememberSave()` (puzzle chess, a store purchase, event photos). Try again is always a plain load of the page's address.
   - **Something readable on screen** keeps -1 too, because iOS puts its error screen over it: a preview of Turbo's (our app pages
     allow none: `no-preview`, `no-cache`) and Back without a kept copy, where the apps show their picture of the page. Back to
     a kept copy asks for nothing.

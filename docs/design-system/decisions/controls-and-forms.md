@@ -1083,3 +1083,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **"Drag and drop" only where there is a mouse:** the new puzzle's photo says on a phone's browser what the apps say.
 - **Turned down:** both photos staying on the result (thousands of results would show the same box); one field where every photo gets
   a name afterwards (nobody sees beforehand that a photo of the box is welcome).
+
+## A solve on a puzzle only the player sees (January 2027)
+
+- **What:** "Add a solve" on the private puzzle's own page opens a small form: time, day, who with, first try, comment. ⋯ at each solve
+  typed there has Edit and Delete.
+- **Why:** a puzzle can be private or public, with a time or without one (Jan). Until now a time made it public.
+- **A form of its own, not the add form with parts hidden** (ours): a private solve has room for five things, and the add form must never break.
+- **The sentence about who sees it stands over the fields**, before anything is typed: afterwards it would be too late to matter.
+- **Names are typed, not picked** (ours): a list of players would promise that the other person gets the result too, and nobody is told.
+- **The quiet button:** on this page matching the puzzle stays the main thing to do, so "Add a solve" has an outline.
+- **Turned down:** Edit and Delete at solves from a spreadsheet (the next reading of the file would bring the old ones back).

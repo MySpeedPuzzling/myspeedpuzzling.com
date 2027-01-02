@@ -18265,6 +18265,16 @@ unlisted_puzzles:
         question: "Dieses nicht gelistete Puzzle entfernen? Das lässt sich nicht rückgängig machen."
         hint: "Es wird samt seinen nicht gelisteten Ergebnissen und der Angabe, ob du es besitzt oder dir wünschst, entfernt. In deinem Profil ändert sich nichts. Das erneute Einlesen derselben Datei bringt es nicht zurück."
         button: "Entfernen"
+    solve:
+        edit_title: "Ergebnis bearbeiten"
+        only_you: "Nur du siehst dieses Ergebnis. Es zählt in keiner Statistik oder Rangliste, bis du das Puzzle mit einem aus der Datenbank verknüpfst."
+        time_help: "Leer lassen, wenn du entspannt ohne Zeit gepuzzelt hast."
+        date_help: "Leer lassen, wenn du es nicht weißt. Ohne Datum bleibt das Ergebnis nur hier, wenn du das Puzzle verknüpfst."
+        people_help: "Namen, durch Kommas getrennt. Sie bekommen keine Benachrichtigung."
+        comment_help: "Nur du siehst ihn. Sobald du das Puzzle verknüpfst, ist er öffentlich wie jeder Kommentar zu einem Ergebnis."
+        already_there: "Dieses Ergebnis ist schon hier, mit demselben Tag und derselben Zeit."
+        too_many_people: "Hier passen höchstens %max% Personen hinein."
+        name_too_long: "Einer der Namen ist zu lang, höchstens %max% Zeichen."
     flash:
         removed: "Das nicht gelistete Puzzle wurde entfernt."
         paused: "Das Hinzufügen ist von MySpeedPuzzling kurz angehalten. Nichts geht verloren - versuche es später erneut."
@@ -18275,7 +18285,11 @@ unlisted_puzzles:
         nothing: "Bei diesem Puzzle ist nichts mehr nicht gelistet."
         undo_already_running: "Dieses Puzzle wird gerade bearbeitet. Versuche es gleich noch einmal."
         undo_nothing: "Diese Verknüpfung kann nicht mehr rückgängig gemacht werden."
+        solve_saved: "Gespeichert. Nur du siehst dieses Ergebnis."
+        solve_deleted: "Das Ergebnis ist gelöscht."
+        solve_matched: "Dieses Puzzle ist verknüpft. Trage das Ergebnis beim Puzzle aus der Datenbank ein."
     reason:
+        add_date: "Das Ergebnis hat kein Datum und bleibt daher nicht gelistet. Ergänze das Datum und versuche es dann noch einmal."
         needs_exact_day: "Das Ergebnis hat kein Datum und bleibt daher nicht gelistet. Ohne Datum kann es deinem Profil nicht hinzugefügt werden."
         similar_result_exists: "Dein Profil hat bereits ein Ergebnis dieses Puzzles, das wie dieses aussieht - dieselbe Zeit an einem anderen Tag oder derselbe Tag mit einer anderen Zeit. Es bleibt nicht gelistet, damit nichts doppelt hinzugefügt wird."
         somebody_elses_result: "Jemand anderes hat bereits ein Paar- oder Teamergebnis dieses Puzzles mit diesem Tag und dieser Zeit eingetragen. Es bleibt nicht gelistet - wenn ihr gemeinsam gepuzzelt habt, bitte um eine Verknüpfung."

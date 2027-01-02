@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
 use Doctrine\ORM\Mapping\UniqueConstraint;
 use JetBrains\PhpStorm\Immutable;
+use LogicException;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\DatePrecision;
@@ -25,12 +26,15 @@ use SpeedPuzzling\Web\Value\PuzzlingType;
  * and only its owner ever sees it. It holds what the row of the file said, as it said it (a day known to the month
  * only stays a month - and becomes a result known to its month when the puzzle is paired).
  *
+ * **Or the player typed it by hand** on the puzzle's page (`importRowId` null, isByHand()): with a time or without one, the
+ * day or no date. Only such a one can be changed or deleted by itself - what a file said stays as the file said it.
+ *
  * When its puzzle is paired with a catalogue puzzle it becomes a real result through the import's writer
  * (ImportedResultWriter) - then `convertedSolvingTimeId` names that result (one the pairing made, or one the player
  * already had: `convertedCreated`) - or it stays unlisted with the reason (`keptReason`).
  */
 #[Entity]
-// One per row of a file: a row applied twice makes one
+// One per row of a file: a row applied twice makes one (typed by hand: no row, as many as the player likes)
 #[UniqueConstraint(columns: ['import_row_id'])]
 #[Index(columns: ['player_id', 'source_key'])]
 #[Index(columns: ['pairing_id'])]
@@ -89,33 +93,34 @@ class UnlistedResult
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public Player $player,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(nullable: true)]
         public null|int $secondsToSolve,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 10, nullable: true)]
         public null|string $solvedOn,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 8, nullable: true)]
         public null|string $datePrecision,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 8, enumType: PuzzlingType::class)]
         public PuzzlingType $puzzlingType,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '[]'])]
         public array $people,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(nullable: true)]
         public null|bool $firstAttempt,
         /** The column the player mapped to "Public comment" - public only once the result is a real one */
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::TEXT, nullable: true)]
         public null|string $comment,
-        /** The row of the file it came from - a plain id */
+        /** The row of the file it came from - a plain id. Null: typed by hand */
         #[Immutable]
-        #[Column(type: UuidType::NAME)]
-        public UuidInterface $importRowId,
-        /** The row's result key (`<version>:<sha256>`): the same data in a later import is "already yours" */
+        #[Column(type: UuidType::NAME, nullable: true)]
+        public null|UuidInterface $importRowId,
+        /** The row's result key (`<version>:<sha256>`): the same data in a later import is "already yours".
+         * By hand: a key of its own (byHandKey()), which no row ever has */
         #[Immutable]
         #[Column(length: 80)]
         public string $sourceKey,
@@ -135,6 +140,37 @@ class UnlistedResult
         #[Column(options: ['default' => false])]
         public bool $countedOnItsOwn = false,
     ) {
+    }
+
+    public static function byHandKey(UuidInterface $resultId): string
+    {
+        return 'hand:' . $resultId->toString();
+    }
+
+    public function isByHand(): bool
+    {
+        return $this->importRowId === null;
+    }
+
+    /**
+     * The player changed what they typed. What the last pairing said of it was said of the old words.
+     *
+     * @param list<string> $people
+     */
+    public function typedAnew(null|int $secondsToSolve, null|string $solvedOn, PuzzlingType $puzzlingType, array $people, bool $firstAttempt, null|string $comment): void
+    {
+        if ($this->isByHand() === false || $this->isUnlisted() === false) {
+            throw new LogicException('Only an unlisted result typed by hand can be changed.');
+        }
+
+        $this->secondsToSolve = $secondsToSolve;
+        $this->solvedOn = $solvedOn;
+        $this->datePrecision = $solvedOn === null ? null : DatePrecision::Day->value;
+        $this->puzzlingType = $puzzlingType;
+        $this->people = $people;
+        $this->firstAttempt = $firstAttempt;
+        $this->comment = $comment;
+        $this->keptReason = null;
     }
 
     public function isUnlisted(): bool

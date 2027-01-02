@@ -18519,6 +18519,16 @@ unlisted_puzzles:
         question: "Remove this unlisted puzzle? This cannot be undone."
         hint: "It goes with its unlisted results and with whether you own or wish for it. Nothing on your profile is touched. Reading the same file again does not bring it back."
         button: "Remove"
+    solve:
+        edit_title: "Edit the solve"
+        only_you: "Only you see this solve. It counts in no statistics or rankings until you match the puzzle with one from the database."
+        time_help: "Leave it empty if you solved it relaxed, without a time."
+        date_help: "Leave it empty if you do not know it. Without a date, the solve stays only here when you match the puzzle."
+        people_help: "Names, separated by commas. They get no notification."
+        comment_help: "Only you see it. Once you match the puzzle, it is public like any comment on a result."
+        already_there: "This solve is here already, with the same day and the same time."
+        too_many_people: "At most %max% people fit here."
+        name_too_long: "One of the names is too long, at most %max% characters."
     flash:
         removed: "The unlisted puzzle was removed."
         paused: "Adding is paused for a moment by MySpeedPuzzling. Nothing is lost - try again later."
@@ -18529,7 +18539,11 @@ unlisted_puzzles:
         nothing: "Nothing unlisted is left on this puzzle."
         undo_already_running: "This puzzle is being worked on right now. Try again in a moment."
         undo_nothing: "This pairing can not be undone any more."
+        solve_saved: "Saved. Only you see this solve."
+        solve_deleted: "The solve is deleted."
+        solve_matched: "This puzzle is matched. Add the solve to the puzzle from the database."
     reason:
+        add_date: "It has no date, so it stays unlisted. Add the date, then try to add it again."
         needs_exact_day: "The result has no date, so it stays unlisted. There is nothing to add it to your profile with."
         similar_result_exists: "Your profile already has a result of that puzzle that looks like this one - the same time on another day, or the same day with another time. It stays unlisted so nothing is added twice."
         somebody_elses_result: "Somebody else already logged a pair or team result of that puzzle with this day and time. It stays unlisted - if you solved it together, ask them to link you."

@@ -650,6 +650,8 @@
                 "^/de/geloeste-puzzles-bearbeiten/[^/?]+(?:\\?.*)?$",
                 "^/two-factor(?:\\?.*)?$",
                 "^/(?:en|cs|de|es|fr|ja)/unlisted-puzzles/[^/?]+/add-to-catalogue(?:\\?.*)?$",
+                "^/(?:en|cs|de|es|fr|ja)/unlisted-puzzles/[^/?]+/solves/new(?:\\?.*)?$",
+                "^/(?:en|cs|de|es|fr|ja)/unlisted-puzzles/[^/?]+/solves(?:/[^/?]+)?/edit(?:\\?.*)?$",
                 "^/upravit-wish-list/[^/?]+(?:\\?.*)?$",
                 "^/en/edit-wish-list/[^/?]+(?:\\?.*)?$",
                 "^/es/editar-lista-de-deseos/[^/?]+(?:\\?.*)?$",

@@ -45,6 +45,9 @@ use SpeedPuzzling\Web\Value\SolvingTimeSource;
  * Called inside a handler's transaction (stage 6b's ApplyImportRow): it persists and never flushes. Everything that
  * can refuse the row is checked before anything is created, so a refused row leaves nothing in the entity manager.
  *
+ * **A result without a row** (typed by hand on an unlisted puzzle, `importRowId` null) is written the same way; only what
+ * is about the row is left out: whose it is, the results it or its key made, and the link to the new result.
+ *
  * What the add form does per result and an import does once per batch is not done here - the outcome names it and
  * ImportedResultsFollowUp does it.
  */
@@ -85,10 +88,10 @@ readonly final class ImportedResultWriter
         $this->lock->lockUntilCommit($result->playerId);
 
         $player = $this->playerRepository->get($result->playerId);
-        $row = $this->rowRepository->find($result->importRowId)
+        $row = $result->importRowId === null ? null : $this->rowRepository->find($result->importRowId)
             ?? throw new LogicException(sprintf('Import row %s does not exist.', $result->importRowId));
 
-        if ($row->import->isOwnedBy($player->id->toString()) === false) {
+        if ($row !== null && $row->import->isOwnedBy($player->id->toString()) === false) {
             throw new LogicException(sprintf('Import row %s is not of player %s.', $result->importRowId, $result->playerId));
         }
 
@@ -96,13 +99,15 @@ readonly final class ImportedResultWriter
         // link is read from the database now, under the lock - the loaded row may be as old as the caller's first
         // look at it. Only a result that still exists counts: one that was deleted or undone since may be added
         // again (README "Never twice")
-        $linkedTimeId = $this->rowRepository->linkedSolvingTimeId($result->importRowId);
+        $linkedTimeId = $result->importRowId === null ? null : $this->rowRepository->linkedSolvingTimeId($result->importRowId);
 
         if ($linkedTimeId !== null && $this->resultExists($linkedTimeId)) {
             return ImportedResultOutcome::alreadyAdded($result->importRowId, $linkedTimeId, ImportedResultKnownBy::Row);
         }
 
-        foreach ($this->rowRepository->solvingTimeIdsOfSourceKey($player->id->toString(), $result->sourceKey, $result->importRowId) as $knownTimeId) {
+        $madeByTheKey = $result->importRowId === null ? [] : $this->rowRepository->solvingTimeIdsOfSourceKey($player->id->toString(), $result->sourceKey, $result->importRowId);
+
+        foreach ($madeByTheKey as $knownTimeId) {
             if ($this->resultExists($knownTimeId)) {
                 return ImportedResultOutcome::alreadyAdded($result->importRowId, $knownTimeId, ImportedResultKnownBy::SourceKey);
             }
@@ -162,7 +167,7 @@ readonly final class ImportedResultWriter
         // if it still names what was read above: whoever loses that race wrote nothing yet
         $solvingTimeId = Uuid::uuid7();
 
-        if ($this->rowRepository->linkSolvingTime($result->importRowId, $linkedTimeId, $solvingTimeId->toString(), $this->clock->now()) === false) {
+        if ($result->importRowId !== null && $this->rowRepository->linkSolvingTime($result->importRowId, $linkedTimeId, $solvingTimeId->toString(), $this->clock->now()) === false) {
             $winner = $this->rowRepository->linkedSolvingTimeId($result->importRowId)
                 ?? throw new LogicException(sprintf('Import row %s lost its link while it was written.', $result->importRowId));
 
@@ -201,7 +206,7 @@ readonly final class ImportedResultWriter
 
         $this->entityManager->persist($solvingTime);
         // The loaded row in step with what the database already says
-        $row->resultCreated($solvingTime->id, $this->clock->now());
+        $row?->resultCreated($solvingTime->id, $this->clock->now());
 
         return ImportedResultOutcome::added(
             importRowId: $result->importRowId,

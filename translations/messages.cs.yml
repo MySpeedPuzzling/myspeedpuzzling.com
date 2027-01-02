@@ -18264,6 +18264,16 @@ unlisted_puzzles:
         question: "Odebrat toto puzzle mimo databázi? Nejde to vrátit."
         hint: "Odebere se i s výsledky mimo databázi a s tím, zda ho vlastníš nebo si ho přeješ. Na tvém profilu se nic nezmění. Opětovné načtení stejného souboru ho nevrátí."
         button: "Odebrat"
+    solve:
+        edit_title: "Upravit složení"
+        only_you: "Toto složení vidíš jen ty. Do statistik ani žebříčků se nepočítá, dokud puzzle nespáruješ s puzzle z databáze."
+        time_help: "Nech prázdné, pokud šlo o pohodové skládání bez času."
+        date_help: "Nech prázdné, pokud datum neznáš. Bez data zůstane složení po spárování puzzle jen tady."
+        people_help: "Jména oddělená čárkami. Nedostanou žádné upozornění."
+        comment_help: "Vidíš ho jen ty. Až puzzle spáruješ, bude veřejný jako každý komentář u výsledku."
+        already_there: "Toto složení tu už je, se stejným dnem a stejným časem."
+        too_many_people: "Vejde se sem nejvýše %max% lidí."
+        name_too_long: "Jedno ze jmen je moc dlouhé, nejvýše %max% znaků."
     flash:
         removed: "Puzzle mimo databázi bylo odebráno."
         paused: "Přidávání je na chvíli pozastaveno ze strany MySpeedPuzzling. Nic se neztratilo - zkus to později."
@@ -18274,7 +18284,11 @@ unlisted_puzzles:
         nothing: "U tohoto puzzle už nic mimo databázi nezbývá."
         undo_already_running: "S tímto puzzle se právě pracuje. Zkus to za chvíli."
         undo_nothing: "Toto spárování už nelze vrátit zpět."
+        solve_saved: "Uloženo. Toto složení vidíš jen ty."
+        solve_deleted: "Složení je smazané."
+        solve_matched: "Toto puzzle je spárované. Přidej složení k puzzle z databáze."
     reason:
+        add_date: "Složení nemá datum, proto zůstává mimo databázi. Doplň datum a zkus ho přidat znovu."
         needs_exact_day: "Výsledek nemá žádné datum, proto zůstává mimo databázi. Bez data ho nelze přidat na profil."
         similar_result_exists: "Na profilu už máš výsledek tohoto puzzle, který vypadá jako tento - stejný čas v jiný den, nebo stejný den s jiným časem. Zůstává mimo databázi, aby se nic nepřidalo dvakrát."
         somebody_elses_result: "Někdo jiný už zapsal párový nebo týmový výsledek tohoto puzzle se stejným dnem a časem. Zůstává mimo databázi - pokud to bylo vaše společné skládání, požádej je o propojení."

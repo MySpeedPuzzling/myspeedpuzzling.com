@@ -293,6 +293,13 @@ Fix, per platform:
   files). It advertises `photo-camera`; only then does the form show "Take photo" in the app - older binaries keep the
   file picker without a camera (the field stays without `accept` in the app either way, so the gallery tile never
   asks for the camera). Rules unit-tested in `FileChooserCameraTest`. Needs the next binary.
+- **Android app, the fields that take one photo** (2027-01-02: the box of a new puzzle or of a round's puzzle, a profile's
+  or an artist's picture): their words say "Take a photo or pick one from your device", yet without `accept` the app
+  opened only its files. They have no "Take photo" tile, so here the app's own chooser offers the
+  camera: `photo_field_attributes()` (`PlatformTwigExtension`) gives `accept="image/*"` to an app with `photo-camera`
+  and nothing to anybody else - an older app's camera fails without a word, Chrome's picker for `image/*` has none.
+  What a field accepts by itself stays (a logo, a suggested change: `image/jpeg` in it offers the camera too). The organisers' forms of an online event (`as_before`) follow after
+  28 February 2027 (docs/TODO.md). `PhotoFieldCameraTest`.
 - **iOS**: unchanged - one Add tile with the system menu (Take Photo is in it).
 
 The shell change is app-wide: every image input in the app (copy photos, event photos, admin pictures) asks for

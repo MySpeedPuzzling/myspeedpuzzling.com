@@ -32,7 +32,7 @@
                 </div>
 
                 {{ include('photo_stash/_drop_message.html.twig', with_context = false) }}
-                {{ form_widget(form.avatar, {attr: {class: 'file-drop-input'}|merge(form.avatar.vars.errors|length > 0 ? {'aria-invalid': 'true', 'aria-describedby': form.avatar.vars.id ~ '_error1'} : {})}) }}
+                {{ form_widget(form.avatar, {attr: {class: 'file-drop-input'}|merge(photo_field_attributes())|merge(form.avatar.vars.errors|length > 0 ? {'aria-invalid': 'true', 'aria-describedby': form.avatar.vars.id ~ '_error1'} : {})}) }}
                 {{ include('photo_stash/_drop_button.html.twig', with_context = false) }}
             </div>
             {{ form_errors(form.avatar) }}

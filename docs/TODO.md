@@ -1793,8 +1793,10 @@ every modal and sheet on the site and in the apps and unify:
   Chrome on Android (result-photos.md "Camera on Android", 2026-12-12)
 - [ ] "Take photo" on real phones: Chrome on Android (camera at once, photo joins the row, the gallery tile = the
   system photo picker), the Android app's next binary (permission prompt, allowed / refused / "don't ask again",
-  the camera at once, other pages' image inputs: copy photos, event photos, multiscan) - result-photos.md
-  "Camera on Android"
+  the camera at once, other pages' image inputs: copy photos, event photos, multiscan, the box of a new puzzle) -
+  result-photos.md "Camera on Android"
+- [ ] After 28 February 2027: the photo fields of an online event's organiser (`as_before` in
+  `photo_stash/_photo_drop_area.html.twig`) offer the Android app's camera as all others do
 
 ## Multiscan quick-add (`docs/features/multiscan/README.md`)
 

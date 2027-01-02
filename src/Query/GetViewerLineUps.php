@@ -75,7 +75,9 @@ readonly final class GetViewerLineUps
         $recentSince = $now->modify('-' . GetCoPuzzlers::RECENT_DAYS . ' days')->format('Y-m-d H:i:s');
 
         $query = <<<SQL
-WITH teams AS (
+-- Both MATERIALIZED, each worked out once: left to choose, PostgreSQL took the few rows it expected of `teams` as a reason to walk over
+-- every team there is and to count the habit anew for each of them - 20 s for somebody with many pairs and teams
+WITH teams AS MATERIALIZED (
     SELECT
         team.id AS team_id,
         team.name AS team_name,
@@ -116,7 +118,7 @@ WITH teams AS (
             WHERE unseen.team_id = team.id AND unseen.id <> me.id AND {$unseenIsPrivate}
         ))
 ),
-habit AS (
+habit AS MATERIALIZED (
     SELECT json_build_object(
         'solo', COUNT(*) FILTER (WHERE recent.size IS NULL),
         'pair', COUNT(*) FILTER (WHERE recent.size = 2),

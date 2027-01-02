@@ -577,7 +577,7 @@ bash node.sh browsers/run.mjs --target sandbox --name dry20 --offset 120 --camer
   --spectators 5 --stage 1 --lounge 2 --lounge-after 120 --lounge-min-tiles 7 --max-browsers 29 --start-in 60 \
   --duration 660 --rejoin 3 --rejoin-after 240                                                          # CCX63
 #    the report's "stageReached" must say the picture and sound reached every camera and lounge page
-#    at the same time three cameras that only listen, on the other box (links 132-134): the report's "The voice" of both
+#    at the same time three more cameras, on the other box (links 132-134): the report's "The voice" of both
 #    boxes together tells whether a silence comes everywhere at once (the host's line, the service) or on single lines
 bash node.sh browsers/run.mjs --target sandbox --name dry20-ears --offset 132 --cameras 3 --duration 720   # CPX62
 SCRIPT=evening bash k6.sh dry20-k6 -e TARGET=sandbox -e ROSTER=/input/roster.json -e OFFSET=140 -e N=20 \
@@ -598,7 +598,9 @@ the report's timeline).
 while the host's page sent on, and Chrome said "0 lost" (it does not count a jump of over 50 packets, 1 s of voice, unless it
 may ask for lost voice packets again). So every page reads the voice's packets once a second,
 and the report also tells the time from one hole to the next: in that browser they came
-about every 32 s, or every second time. With the reports copied:
+about every 32 s, or every second time. There the silence ended each
+time the browser itself sent a packet, so it shows only on pages that send seldom; the report counts those, and "no hole" is
+an answer only for them. With the reports copied:
 `node tools/online-load/browsers/voice-together.mjs out/dry20/report.json out/dry20-ears/report.json`. Cost, tried in one
 Chrome on a Mac without a server: 0.3 ms a reading, and no difference in the browser's CPU above the noise; not tried with 28
 browsers on a box - `--voice-every 2000` halves it.

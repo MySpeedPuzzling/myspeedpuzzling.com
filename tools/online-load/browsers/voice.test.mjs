@@ -9,7 +9,7 @@ const T0 = Date.UTC(2027, 0, 4, 4, 0, 0);
 /**
  * A page's readings once a second, 50 packets a second but for the silences (seconds from T0): `late` = they come after it
  */
-function reads({ seconds = 60, holes = [], late = false, perS = 50, dropEvery = null, lost = 0, nack = null, pictures = 0, picturesStop = false, service = null, offset = 0.3, id = 'heard:1:77:0' } = {}) {
+function reads({ seconds = 60, holes = [], late = false, perS = 50, dropEvery = null, lost = 0, nack = null, pictures = 0, picturesStop = false, service = null, own = null, offset = 0.3, id = 'heard:1:77:0' } = {}) {
     const quiet = (t) => holes.some(([from, length]) => t >= from && t < from + length);
     const rows = [];
 
@@ -33,7 +33,7 @@ function reads({ seconds = 60, holes = [], late = false, perS = 50, dropEvery = 
         // The service tells its count every 5 s only
         const told = i - (i % 5) + offset;
         const toldRow = i % 5 === 0 ? sent : rows[i - (i % 5)]?.serviceSent;
-        rows.push({ at: T0 + now * 1000, id, packets, lost, way: way + packets, nack, serviceSent: service === null ? null : toldRow, serviceAt: service === null ? null : T0 + told * 1000 });
+        rows.push({ at: T0 + now * 1000, id, packets, lost, way: way + packets, own: own === null ? null : Math.round(own(i)), nack, serviceSent: service === null ? null : toldRow, serviceAt: service === null ? null : T0 + told * 1000 });
     }
 
     return rows;
@@ -140,8 +140,20 @@ test('the line: each page at its own moment', () => {
 test('the line: a part of the pages, one page alone, none', () => {
     assert.equal(voiceReport([1, 2, 3, 4, 5, 6].map((n) => page(`Camera ${n}`, n <= 3 ? { holes: [[20, 1.8]] } : {}))).together.verdict, 'part');
     assert.equal(voiceReport([page('Camera 1', { holes: [[20, 2]] })]).together.verdict, 'alone');
-    assert.match(voiceReport([page('Camera 1', {}), page('Camera 2', {})]).line, /^The voice: no hole over 0\.5 s\. 2 pages heard a voice for 2 minutes together\.$/);
+    assert.match(voiceReport([page('Camera 1', {}), page('Camera 2', {})]).line, /^The voice: no hole over 0\.5 s\. 2 pages heard a voice for 2 minutes together\. How often the pages sent themselves was not told\.$/);
     assert.match(voiceReport([{ label: 'Camera 1', role: 'camera', voice: voiceOf([]) }]).line, /no page heard a steady voice/);
+});
+
+test('a clean run counts only for pages that send seldom themselves', () => {
+    // A receipt every 2 s all along; the other page receives pictures (20 packets a second of its own) until second 120
+    const alone = page('Camera 1', { seconds: 240, own: (i) => i / 2 });
+    const pictures = page('Camera 2', { seconds: 240, own: (i) => Math.min(i, 120) * 20 + i / 2 });
+    const report = voiceReport([alone, pictures]);
+
+    assert.ok(Math.abs(alone.voice.heard.seldomMinutes - 4) <= 0.1, String(alone.voice.heard.seldomMinutes));
+    assert.ok(Math.abs(pictures.voice.heard.seldomMinutes - 2) <= 0.1, String(pictures.voice.heard.seldomMinutes));
+    assert.equal(report.couldShow, 1);
+    assert.match(report.line, /no hole over .* 1 of 2 pages sent seldom themselves for 3 minutes or more: only they could show a way that closes every 30 s\./);
 });
 
 test('a beat: seen on one page, also when a beat passes without a hole', () => {
@@ -203,7 +215,7 @@ test('VOICE_WATCH in a page: only voices, received and sent, one look at a time'
     const pc = {
         connectionState: 'connected', signalingState: 'stable', addEventListener: (name, listener) => listeners.push(listener),
         getTransceivers: () => [
-            { currentDirection: 'recvonly', receiver: source('audio in', [{ type: 'inbound-rtp', kind: 'audio', ssrc: 7, timestamp: 1, packetsReceived: 50, packetsLost: 0, nackCount: 2 }, { type: 'remote-outbound-rtp', kind: 'audio', packetsSent: 51, timestamp: 1 }, { type: 'transport', packetsReceived: 90 }]), sender: {} },
+            { currentDirection: 'recvonly', receiver: source('audio in', [{ type: 'inbound-rtp', kind: 'audio', ssrc: 7, timestamp: 1, packetsReceived: 50, packetsLost: 0, nackCount: 2 }, { type: 'remote-outbound-rtp', kind: 'audio', packetsSent: 51, timestamp: 1 }, { type: 'transport', packetsReceived: 90, packetsSent: 4 }]), sender: {} },
             { currentDirection: 'recvonly', receiver: source('video in', []), sender: {} },
             { currentDirection: 'inactive', receiver: source('audio closed', []), sender: {} },
             { currentDirection: 'sendonly', receiver: source('audio unused', []), sender: source('audio out', [{ type: 'outbound-rtp', kind: 'audio', ssrc: 8, timestamp: 1, packetsSent: 40 }]) },
@@ -225,7 +237,7 @@ test('VOICE_WATCH in a page: only voices, received and sent, one look at a time'
 
         assert.deepEqual(asked, ['audio in', 'audio out']);
         const voice = globalThis.window.__mspVoice;
-        assert.deepEqual(voice.reads.map(({ id, packets, lost, nack, serviceSent, way }) => [id.replace(/:\d+$/, ''), packets, lost, nack, serviceSent, way]), [['heard:0:7', 50, 0, 2, 51, 90], ['sent:0:8', 40, null, null, null, null]]);
+        assert.deepEqual(voice.reads.map(({ id, packets, lost, nack, serviceSent, way, own }) => [id.replace(/:\d+$/, ''), packets, lost, nack, serviceSent, way, own]), [['heard:0:7', 50, 0, 2, 51, 90, 4], ['sent:0:8', 40, null, null, null, null, null]]);
         listeners[0]();
         assert.equal(voice.agreed.length, 1);
         assert.equal(voice.tookMs.length, 1);

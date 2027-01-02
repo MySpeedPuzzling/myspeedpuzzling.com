@@ -139,6 +139,9 @@ if (process.argv[2] === 'phone') {
     const { setTimeout: later } = globalThis;
     globalThis.setTimeout = (callback, ms = 0, ...others) => later(callback, ms / 20, ...others);
     window.scrollTo = () => {};
+    // The page's words, and a browser that can do full screen
+    document.body.dataset.galleryTextsValue = JSON.stringify({ close: 'Close', zoom: 'Přiblížení', fullscreen: 'Celá obrazovka' });
+    Object.defineProperty(document, 'fullscreenEnabled', { value: true });
     const facts = {};
 
     for (const kind of ['gallery', 'photo-viewer']) {
@@ -169,7 +172,7 @@ if (process.argv[2] === 'phone') {
         };
         await open();
         const drawn = ['.lg-close', '.lg-prev', '.lg-next', '.lg-download'].filter((button) => viewer().querySelector(button) !== null);
-        const word = viewer().querySelector('.lg-close')?.getAttribute('aria-label');
+        const words = Object.fromEntries(['.lg-close', '.lg-zoom-in', '.lg-fullscreen'].map((button) => [button, viewer().querySelector(button)?.getAttribute('aria-label') ?? null]));
         const inTheViewer = viewer() === document.activeElement;
         await close();
         const back = document.activeElement === item;
@@ -181,7 +184,7 @@ if (process.argv[2] === 'phone') {
         viewer().querySelector('.lg-close')?.click();
         field.focus();
         await until(() => !viewer().classList.contains('lg-show'));
-        facts[kind] = { drawn, word, inTheViewer, back, left: document.activeElement === field };
+        facts[kind] = { drawn, words, inTheViewer, back, left: document.activeElement === field };
         field.remove();
         host.remove();
     }

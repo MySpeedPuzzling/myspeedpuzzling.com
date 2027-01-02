@@ -152,7 +152,7 @@ export default class extends Controller {
             swipeToClose: true,
             closeOnTap: true,
             mobileSettings: ON_A_PHONE,
-            strings: wordsOfButtons(this.textsValue),
+            ...wordsOfButtons(this.textsValue),
         });
 
         wordsAsTyped(gallery);

@@ -57,6 +57,11 @@ final class BagQuestionScriptTest extends TestCase
             'saidAgain' => ['field'],
             'whileTyping' => [],
             'takenByHand' => [],
+            'takenBeforeTheAnswer' => [],
+            'fingerRestsOnIt' => [],
+            'theTapItself' => ['field'],
+            'fingerFromBefore' => ['field'],
+            'movedUnderTheFinger' => 0,
             'pageStillMoves' => ['field'],
             'littleRoom' => ['picker'],
         ], $facts['sight'], 'brought into sight once after a choice, never by itself');

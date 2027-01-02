@@ -58,8 +58,12 @@ document.body.innerHTML = `
     </form>`;
 
 const asked = [];
+/** What happens while the question is asked for */
+let onTheWay = async () => {};
 globalThis.fetch = async (url) => {
     asked.push(url);
+
+    await onTheWay();
 
     return { status: 200, text: async () => question(url.split('/').pop()) };
 };
@@ -151,8 +155,13 @@ Element.prototype.getBoundingClientRect = function () {
 Element.prototype.scrollIntoView = function () { page.moves.push(this.id || this.className); page.field = 116; };
 const big = (id, chosen = true) => puzzle(id, 9000, chosen);
 /** Another puzzle is chosen with its field at this height: what was brought up, and when */
-const choose = async (field, { chosen = true, before = () => {}, each = () => {} } = {}) => {
+// An event of a person, `after` ms from the choice: jsdom's own times are no times of this clock
+let now = 1000;
+window.performance.now = () => now;
+const person = (name, after, touches = 0) => window.dispatchEvent(Object.defineProperties(new Event(name), { timeStamp: { value: now + after }, touches: { value: { length: touches } } }));
+const choose = async (field, { chosen = true, during = async () => {}, before = () => {}, each = () => {} } = {}) => {
     await puzzle('', null);
+    onTheWay = during;
     Object.assign(page, { field, moves: [] });
     await big(OTHER, chosen);
     before();
@@ -176,7 +185,20 @@ facts.sight.saidAgain = page.moves;
 find('#hours').focus();
 facts.sight.whileTyping = await choose(-400);
 find('#hours').blur();
-facts.sight.takenByHand = await choose(-400, { before: () => window.dispatchEvent(new Event('touchstart')) });
+facts.sight.takenByHand = await choose(-400, { before: () => person('wheel', 300) });
+// The answer comes late: the page was scrolled before it, or the finger still rests on it
+facts.sight.takenBeforeTheAnswer = await choose(-400, { during: async () => { person('touchstart', 80, 1); person('touchend', 200); } });
+facts.sight.fingerRestsOnIt = await choose(-400, { during: async () => person('touchstart', 80, 1) });
+person('touchend', 0);
+// The tap that chose, told only after the choice, and a finger that was there before it: once it is gone
+facts.sight.theTapItself = await choose(-400, { during: async () => { person('touchstart', -20, 1); person('pointerdown', -20); person('touchend', -5); } });
+let held = 0;
+let movedUnderIt = 0;
+facts.sight.fingerFromBefore = await choose(-400, {
+    during: async () => person('touchstart', -20, 1),
+    each: () => { held += 1; movedUnderIt = held <= 10 ? page.moves.length : movedUnderIt; held === 10 && person('touchend', 500); },
+});
+facts.sight.movedUnderTheFinger = movedUnderIt;
 // The keyboard leaves and the page goes back: seen for a moment, and then not
 let goesBack = 0;
 facts.sight.pageStillMoves = await choose(300, { each: () => { goesBack += 1; page.field = goesBack <= 4 ? 300 - goesBack * 150 : page.field; } });

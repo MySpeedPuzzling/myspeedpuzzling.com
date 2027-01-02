@@ -245,6 +245,41 @@ final class BagQuestionTest extends WebTestCase
         self::assertCount(0, $browser->followRedirect()->filter('[data-testid="bags-after"]'));
     }
 
+    /**
+     * "Who can see this puzzle?" is about a new puzzle, "What did you solve?" about one of the database. The form may send both:
+     * an answer given before another puzzle was picked means nothing
+     */
+    public function testAPuzzleIsNeverAskedBothWhoSeesItAndWhatWasSolvedOfIt(): void
+    {
+        $browser = $this->browser();
+        $this->bags();
+        $onlyMe = ['puzzle_for' => 'me'];
+
+        // A bag, known or added here, is everybody's
+        self::assertSame(self::BAG_A, $this->savedOn($browser, [...$onlyMe, 'bag_answer' => 'bag', 'bag' => self::BAG_A]));
+        $newBag = [...$onlyMe, 'bag_answer' => 'bag', 'bag' => 'new', 'bag_label' => 'C', 'bag_pieces' => '3000'];
+        $withoutPhoto = $this->post($browser, $newBag, minutes: '41');
+        self::assertResponseStatusCodeSame(422, 'it needs its photo like every puzzle everybody sees');
+        $this->assertStillAboutTheWhole($withoutPhoto);
+        self::assertSame('everybody', $withoutPhoto->filter('.result-form')->attr('data-puzzle-for'));
+        self::assertNotNull($withoutPhoto->filter('[data-testid="who-sees-puzzle"]')->closest('.d-none'));
+        $bagC = $this->savedOn($browser, $newBag, minutes: '41', photo: true);
+        self::assertSame(1, $this->database()->fetchOne("SELECT count(*) FROM puzzle WHERE id = :id AND name LIKE '%, Bag C'", ['id' => $bagC]));
+        self::assertSame(0, $this->privatePuzzles());
+
+        // A new puzzle for the player alone is no bag, also with the answer about the one before it
+        $before = $this->results();
+        $private = [...$onlyMe, 'bag_answer' => 'bag', 'bag' => self::BAG_A];
+        $refused = $this->post($browser, $private, minutes: 'x', puzzle: 'Zq Orchard in Fog');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('me', $refused->filter('.result-form')->attr('data-puzzle-for'));
+        self::assertCount(0, $refused->filter('[data-testid="bag-question"]'));
+        $this->post($browser, $private, minutes: '43', puzzle: 'Zq Orchard in Fog');
+        self::assertResponseRedirects();
+        self::assertSame(1, $this->privatePuzzles());
+        self::assertSame($before, $this->results(), 'nobody else sees it');
+    }
+
     public function testAResultMovesToABagInEditTime(): void
     {
         $browser = $this->browser();
@@ -421,6 +456,14 @@ final class BagQuestionTest extends WebTestCase
         self::assertIsString($puzzleId);
 
         return $puzzleId;
+    }
+
+    private function privatePuzzles(): int
+    {
+        $count = $this->database()->fetchOne("SELECT count(*) FROM unlisted_puzzle WHERE name LIKE 'Zq %' OR name LIKE '%Bag C%'");
+        self::assertIsInt($count);
+
+        return $count;
     }
 
     private function results(): int

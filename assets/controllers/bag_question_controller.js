@@ -1,6 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { bringIntoSight } from '../bring_into_sight.js';
+import { bringIntoSight, watchHands } from '../bring_into_sight.js';
 import { takeMistakeOff } from '../first_wrong_field.js';
 import { NEW_BAG, pickedBag } from '../picked_bag.js';
 
@@ -58,6 +58,8 @@ export default class extends Controller {
         }
 
         this.request = new AbortController();
+        const hands = chosen ? watchHands() : null;
+        this.leaveInPlace = hands?.stop;
 
         try {
             const response = await fetch(this.urlValue.replace('__PUZZLE__', puzzleId), { credentials: 'same-origin', signal: this.request.signal });
@@ -73,18 +75,20 @@ export default class extends Controller {
             // No connection, or another puzzle by now: the form works without the question
         }
 
-        if (chosen && this.askedFor() === puzzleId) {
-            this.bringIntoSight();
+        if (hands && !hands.taken && this.askedFor() === puzzleId) {
+            this.bringIntoSight(hands);
+        } else {
+            hands?.stop();
         }
     }
 
     /** The page may have moved on with the list: without an answer the whole puzzle is saved, by somebody who was never asked */
-    bringIntoSight() {
+    bringIntoSight(hands) {
         const puzzle = this.form.querySelector(PUZZLE);
         const answers = this.element.querySelectorAll('[name="bag_answer"]');
         const last = answers[answers.length - 1];
 
-        this.leaveInPlace = bringIntoSight(puzzle.closest('.field, .mb-3') ?? this.element, this.element, last.closest('.field-choice') ?? last);
+        this.leaveInPlace = bringIntoSight(puzzle.closest('.field, .mb-3') ?? this.element, this.element, last.closest('.field-choice') ?? last, hands);
     }
 
     show(event) {

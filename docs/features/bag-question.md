@@ -36,8 +36,11 @@ On for everybody; the switch `BAG_QUESTION` (`feature_flags.md`) is the way back
   card's place, and the question moves there with its answers, so only one is ever sent.
 - **The question is seen once** (`assets/bring_into_sight.js`): flicking through the list moves the page too, and the question came
   300 px above what was visible. After a choice, once the page stands still, the puzzle and its question go under the header - only
-  when the question or one of its two answers is out of sight, never while somebody types or has touched the page since, and not
-  when the list merely arrives (`chosen` in `ppm:piecesCountUpdated`). An open answer still saves the whole.
+  when the question or one of its two answers is out of sight, never while somebody types, and not when the list merely arrives
+  (`chosen` in `ppm:piecesCountUpdated`). Whoever has touched or scrolled the page since the choice is left alone, also while the
+  question is still on its way (`watchHands()`). An open answer still saves the whole.
+- **Never together with "Who can see this puzzle?"**: that one is about a new puzzle, this one about a puzzle of the database. A new
+  bag is everybody's, an "Only me" left from a name typed before is dropped.
 - A refused form shows the whole again with the answer under it (`PuzzleAddFormType::showWholeOfBag()`).
 - `assets/picked_bag.js` tells the other scripts of the form which puzzle and how many pieces they judge (pace, first try).
 - The name of a bag in the catalogue is "Whole, Bag C" (`PuzzleBagName`).

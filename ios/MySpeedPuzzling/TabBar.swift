@@ -341,6 +341,15 @@ final class MspWebView: WKWebView {
     @available(iOS 26.0, *)
     func moveTopStrip() {
         topStrip?.reach(down: obscuredContentInsets.top)
+        (window?.rootViewController as? RootController)?.fitClock()
+    }
+
+    /// This page comes to the front or leaves it: a tab's other page may have a strip of another colour, or none
+    override func willMove(toWindow newWindow: UIWindow?) {
+        super.willMove(toWindow: newWindow)
+        let root = (newWindow ?? window)?.rootViewController as? RootController
+        // Once the tab or the screen has changed
+        DispatchQueue.main.async { root?.fitClock() }
     }
 
     /// A sheet's page has no strip: it begins under its bar
@@ -353,6 +362,7 @@ final class MspWebView: WKWebView {
         }
         strip.reach(down: obscuredContentInsets.top)
         strip.wear(said)
+        (window?.rootViewController as? RootController)?.fitClock()
     }
 
     /// Where the page was touched last, and when (seconds since the start of the device): the share sheet of an iPad comes from

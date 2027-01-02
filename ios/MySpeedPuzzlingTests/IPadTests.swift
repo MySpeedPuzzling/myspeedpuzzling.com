@@ -58,6 +58,14 @@ final class IPadTests: XCTestCase {
         }
     }
 
+    /// Whatever lies there: a photo's black, its fade, a dim, the page's own bar in the light and the dark look
+    func testTheClockFitsTheStrip() throws {
+        for (said, clock) in [("rgb(0, 0, 0)", UIStatusBarStyle.lightContent), ("rgb(23, 25, 33)", .lightContent), ("rgb(117, 117, 117)", .lightContent),
+                              ("rgb(119, 119, 119)", .darkContent), ("rgb(160, 164, 171)", .darkContent), ("rgb(255, 255, 255)", .darkContent)] {
+            XCTAssertEqual(TopStrip.clock(on: try XCTUnwrap(TopStrip.colour(of: said))), clock, said)
+        }
+    }
+
     // MARK: Share
 
     private let page = CGRect(x: 0, y: 0, width: 1024, height: 1200)

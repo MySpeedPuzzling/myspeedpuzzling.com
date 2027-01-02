@@ -1,4 +1,5 @@
 import HotwireNative
+import WebKit
 import XCTest
 @testable import MySpeedPuzzling
 
@@ -71,6 +72,44 @@ final class RootControllerTests: XCTestCase {
         window.layoutIfNeeded()
         XCTAssertFalse(puzzles.isInFront)
         XCTAssertTrue(pushed.isInFront)
+    }
+
+    /// The clock above an open photo on an iPad (TopStrip): by the strip's colour while there is one, else the system's choice
+    func testTheClockGoesByTheStripOfThePageInFront() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("No glass bar, no strip") }
+        let home = page("home"), puzzles = page("puzzles")
+        let tabs = tabBar(with: [home, puzzles])
+        let root = show(tabs)
+        let web = MspWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        home.visitableView.activateWebView(web, forVisitable: home)
+        window.layoutIfNeeded()
+        func open(_ colour: String, under bar: CGFloat = 80) {
+            web.obscuredContentInsets.top = bar
+            web.wearTopStrip(colour)
+        }
+
+        open("rgb(0, 0, 0)")
+        XCTAssertNil(root.childForStatusBarStyle)
+        XCTAssertEqual(root.preferredStatusBarStyle, .lightContent)
+
+        web.obscuredContentInsets.top = 74
+        web.moveTopStrip()
+        XCTAssertEqual(root.preferredStatusBarStyle, .lightContent, "Turned with the photo open")
+
+        open("rgb(255, 255, 255)")
+        XCTAssertEqual(root.preferredStatusBarStyle, .darkContent, "Closed, and the page's own bar stands there")
+
+        open("")
+        XCTAssertIdentical(root.childForStatusBarStyle, tabs, "Closed: the system's again")
+
+        open("rgb(0, 0, 0)")
+        tabs.selectedIndex = 1
+        root.fitClock()
+        XCTAssertIdentical(root.childForStatusBarStyle, tabs, "Another tab has no strip")
+        tabs.selectedIndex = 0
+        window.layoutIfNeeded()
+        root.fitClock()
+        XCTAssertEqual(root.preferredStatusBarStyle, .lightContent, "Back in the tab with the photo")
     }
 
     /// A sheet is presented by the root now. The tab bar controller still names it, which half of the app asks for

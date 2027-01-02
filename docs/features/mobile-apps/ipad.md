@@ -71,6 +71,9 @@ version with the iPad is **released**. A TestFlight build is not that: builds up
   commit.
 - **The strip at the top dims with the page** (`TopStrip.swift`): on an iPad WebKit gives it a colour only until a finger touches the page, so the
   page tells the app and the app paints it (native-chrome.md "The strips and the dim"). A script's click hides the fault: always look with a finger.
+- **The clock goes by that strip** (`RootController.fitClock`, 2027-01-02): black or white, whichever is easier to read on the colour the page said.
+  The app used to leave it to the system, which chose black above an open photo on a mini on its side, and white held upright. Without a
+  colour of the page's it is the system's as before.
 - Not touched: push, quick actions, links from other apps, the scanner (the page's own camera), the icon (one picture of 1024 for all), crash
   reports (Sentry sends the model, so "iPad" is there; the size of the window is added as `app.window` = `narrow` / `wide`).
 

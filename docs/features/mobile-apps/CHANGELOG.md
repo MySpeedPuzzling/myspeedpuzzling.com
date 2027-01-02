@@ -70,6 +70,8 @@ Opened on 2027-01-01, the day 1.5.0 was out in both stores. What is meant to go 
   *(Android)* - [crash-reporting.md](crash-reporting.md) "Stuck screen watchdog"
 - A page learns from the app whether a screen reader is on, before its first script and when it changes; nothing looks different yet
   *(Android)* - [native-chrome.md](native-chrome.md) "A screen reader is on"
+- The clock and the battery can be read above a photo at full size on an iPad mini on its side; they were black on black *(iOS)* -
+  [ipad.md](ipad.md) "What the shell needs for it"
 
 ## 1.5.0 - public 2026-12-31 on Google Play (build 2310), 2027-01-01 on the App Store (build 1936)
 

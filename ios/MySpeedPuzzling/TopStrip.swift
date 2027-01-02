@@ -37,6 +37,19 @@ final class TopStrip: UIView {
         frame = CGRect(x: 0, y: 0, width: superview?.bounds.width ?? 0, height: height)
     }
 
+    /// The clock and the battery stand on this strip while it has a colour; nil = the system's to choose, as without it
+    var clock: UIStatusBarStyle? {
+        isHidden || bounds.height == 0 ? nil : backgroundColor.map(Self.clock(on:))
+    }
+
+    /// Black or white, whichever is easier to read on it (WCAG's contrast: both are equal at a luminance of 0.179)
+    nonisolated static func clock(on colour: UIColor) -> UIStatusBarStyle {
+        var (red, green, blue): (CGFloat, CGFloat, CGFloat) = (0, 0, 0)
+        colour.getRed(&red, green: &green, blue: &blue, alpha: nil)
+        let light = [red, green, blue].map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        return light[0] * 0.2126 + light[1] * 0.7152 + light[2] * 0.0722 > 0.179 ? .darkContent : .lightContent
+    }
+
     nonisolated static func colour(of said: String) -> UIColor? {
         guard said.hasPrefix("rgb("), said.hasSuffix(")") else { return nil }
         let parts = said.dropFirst(4).dropLast().split(separator: ",").map { Double($0.trimmingCharacters(in: .whitespaces)) }

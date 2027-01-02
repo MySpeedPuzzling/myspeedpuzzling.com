@@ -1,3 +1,4 @@
+import HotwireNative
 import UIKit
 
 /// The window's root: the card, the tab bar controller with everything of the app in it, and under it the place of the
@@ -128,8 +129,24 @@ final class RootController: UIViewController {
         onAccessibilityEscape() || super.accessibilityPerformEscape()
     }
 
+    /// An iPad paints the strip behind the clock itself while the page has said its colour (TopStrip.swift), so the clock goes by
+    /// that colour. Left to the system it stayed black above a photo on an iPad mini on its side. nil = the system chooses
+    private(set) var clock: UIStatusBarStyle?
+
+    /// Asked whenever the strip or the page in front changes
+    func fitClock() {
+        let stack = (content as? UITabBarController)?.selectedViewController as? UINavigationController
+        let webView = (stack?.topViewController as? Visitable)?.visitableView.webView as? MspWebView
+        let fits = webView?.window == nil ? nil : webView?.topStrip?.clock
+        guard fits != clock else { return }
+        clock = fits
+        setNeedsStatusBarAppearanceUpdate()
+    }
+
+    override var childForStatusBarStyle: UIViewController? { clock == nil ? content : nil }
+    override var preferredStatusBarStyle: UIStatusBarStyle { clock ?? super.preferredStatusBarStyle }
+
     // What the system asks the window's root is the content's to answer
-    override var childForStatusBarStyle: UIViewController? { content }
     override var childForStatusBarHidden: UIViewController? { content }
     override var childForHomeIndicatorAutoHidden: UIViewController? { content }
     override var childForScreenEdgesDeferringSystemGestures: UIViewController? { content }

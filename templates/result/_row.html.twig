@@ -114,6 +114,13 @@
     {%- if own -%}<span class="result-row-you-pill">{{ 'result_row.you'|trans }}</span>{%- endif -%}
     {% set row_facts %}
         {%- if result.isUnfinished %}{{ include('_unfinished_result_limit.html.twig', {time_limit: result.timeLimitSeconds}, with_context = false) }}{% endif -%}
+        {#- How long it took to the end: the estimate or, once it is known, the time. Before the event's name. The table says it under the pieces -#}
+        {%- set before_event = result.competitionName or result.competitionSeriesName ? ' result-row-before-event' -%}
+        {%- if finish_estimate -%}
+            <span class="result-row-phone result-row-quiet{{ before_event }}">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}) }}</span>
+        {%- elseif result.isUnfinished and result.finishedLaterSeconds is not null -%}
+            <span class="result-row-phone result-row-quiet{{ before_event }}" data-testid="finished-later">{{ 'unfinished_result.finished_later'|trans({'%time%': result.finishedLaterSeconds|puzzlingTime}) }}</span>
+        {%- endif -%}
         {%- if rank|default(null) is not null -%}
             <span class="result-row-phone result-row-rank">{{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers, you: mine}) }}</span>
         {%- endif -%}
@@ -150,9 +157,6 @@
         {{ include('result_photos/_viewer.html.twig', gallery) }}
     {%- endif -%}
     {#- The last facts, before applause and comments. One person's PPM stands under the time -#}
-    {%- if finish_estimate -%}<span class="result-row-phone result-row-quiet">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}) }}</span>{%- endif -%}
-    {#- In the place of the estimate, which a later finish leaves empty. The table says it under the pieces -#}
-    {%- if result.isUnfinished and result.finishedLaterSeconds is not null -%}<span class="result-row-phone result-row-quiet" data-testid="finished-later">{{ 'unfinished_result.finished_later'|trans({'%time%': result.finishedLaterSeconds|puzzlingTime}) }}</span>{%- endif -%}
     {%- if pace_words is not null and result.players is not null -%}<span class="result-row-phone result-row-quiet">{{ pace_words }}</span>{%- endif -%}
     {%- if relay_total is not null -%}
         <span class="result-row-phone result-row-relay">{{ relay_total }}</span>

@@ -96,8 +96,14 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
             container-name: times times-large;
         }
 
-        // Beside the puzzle's own column
+        // The widest look has no room for larger words: the head's signs stood alone on a line, a name broke before its last letter.
+        // The date goes under the time there, as in a browser with large letters
         &:not(.times-list-puzzles) {
+            :where([data-letters="115"], [data-letters="130"]) & {
+                container-name: times times-free times-signs;
+            }
+
+            // Beside the puzzle's own column
             @media (min-width: 992px) and (max-width: 1099.98px) {
                 :where([data-letters="130"]) & {
                     container-name: times times-large;
@@ -1044,7 +1050,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
         --times-behind-fastest: calc(4.7rem * var(--times-letters, 1));
         --times-behind-above: calc(4.7rem * var(--times-letters, 1));
         --times-time: calc(4.5rem * var(--times-letters, 1));
-        --times-social: calc(var(--times-signs-on) * 4.875rem);
+        --times-social: calc(var(--times-signs-on) * 4.875rem * var(--times-letters, 1));
         --times-who: [who] minmax(0, 1fr);
         --times-columns: [place] var(--times-place) var(--times-who) [value] var(--times-time) [fastest] var(--times-behind-fastest) [above] var(--times-behind-above) [end];
     }
@@ -1167,7 +1173,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
             grid-row: 2;
             grid-column: fastest / end;
             justify-self: end;
-            width: 4.875rem;
+            width: calc(4.875rem * var(--times-letters, 1));
         }
 
         &.times-row-lines .times-facts {
@@ -1263,7 +1269,7 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
         }
 
         .times-gap {
-            max-width: 5.3rem;
+            max-width: calc(5.3rem * var(--times-letters, 1));
             font-size: .7rem;
             white-space: normal;
         }
@@ -1431,6 +1437,28 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     // Two lines, as wide as their numbers
     .times-head .times-gap {
         font-size: .65rem;
+    }
+
+    // Between the two heads the eye needs a little more than the numbers do
+    .times-table:is(:lang(de), :lang(fr)) {
+        --times-above: 4.7rem;
+    }
+
+    // Only the words wrap: the sign stays before the first one, never alone on a line
+    .times-head .times-gap {
+        white-space: nowrap;
+
+        > .times-wide {
+            white-space: normal;
+        }
+
+        // "auf den davor", "con el anterior", "le précédent" are longer than the numbers: they begin in the space before the column, the
+        // date after it stays where it is
+        + .times-gap:is(:lang(de), :lang(es), :lang(fr)) {
+            justify-self: end;
+            width: max-content;
+            max-width: calc(100% + var(--times-gap));
+        }
     }
 }
 

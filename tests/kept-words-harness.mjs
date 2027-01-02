@@ -293,5 +293,42 @@ cookie = 'msp_signed_out=1800000000';
 await open('<p>signed out</p>');
 facts.questionSignedOut = stored.size;
 
+// A solve on a private puzzle (unlisted_puzzles/solve.html.twig): its time starts at 0, its day at today, a tick box at no
+const solve = ({ day = '02.01.2027', hours = '0', refused = false } = {}) => {
+    const kept = (name, fresh = null) => `data-controller="kept-words" data-kept-words-player-value="ada" data-kept-words-place-value="solve-${name}"`
+        + (fresh === null ? '' : ` data-kept-words-fresh-value="${fresh}"`) + (refused ? ` data-kept-words-refused-at-value="solve-${name}"` : '');
+
+    return `<form method="post" action="/solve"><input type="number" name="hours" value="${hours}" ${kept('hours', '0')}><input type="number" name="minutes" value="0" ${kept('minutes', '0')}>
+        <input name="day" value="${day}" ${kept('day', refused ? null : '02.01.2027')}><input type="checkbox" name="first" value="1" ${kept('first')}></form>`;
+};
+const solved = () => [...['hours', 'minutes', 'day'].map((name) => $(`[name=${name}]`).value), $('[name=first]').checked];
+const tickFirst = (checked) => {
+    $('[name=first]').checked = checked;
+    $('[name=first]').dispatchEvent(new window.Event('input', { bubbles: true }));
+};
+await fresh(solve());
+typeInto('hours', '1');
+typeInto('day', '31.12.2026');
+tickFirst(true);
+await open('<p>the puzzle</p>');
+await open(solve());
+facts.solve = solved();
+typeInto('hours', '0');
+typeInto('day', '02.01.2027');
+tickFirst(false);
+facts.solveAsFresh = stored.size;
+await open(solve());
+facts.solveUntouched = solved();
+typeInto('hours', '2');
+await open(solve({ hours: '3' }));
+facts.solveServerWins = solved();
+await fresh(solve({ hours: '4', day: '30.12.2026', refused: true }));
+await open(solve());
+facts.solveRefusedAndLeft = solved();
+typeInto('minutes', '5');
+send(true);
+await open(solve());
+facts.solveSaved = { fields: solved(), left: stored.size };
+
 console.log(JSON.stringify(facts));
 process.exit(0);

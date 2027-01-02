@@ -7,7 +7,6 @@
 
 {% set hide_comparison_launcher = true %}
 {% set heading = (result_id ? 'unlisted_puzzles.solve.edit_title' : 'add_solving')|trans %}
-{% set keep = {'data-controller': 'kept-words', 'data-kept-words-player-value': logged_user.profile.playerId} %}
 {% set refused = app.request.isMethod('POST') %}
 
 {% block title %}{{ heading }} - {{ puzzle.name }}{% endblock %}
@@ -21,6 +20,18 @@
     ])}) }}
     {{ include('_page_head.html.twig', {title: heading, facts: [puzzle.name]}, with_context = false) }}
     {{ include('_status_line.html.twig', {icon: 'hidden', text: 'unlisted_puzzles.solve.only_you'|trans, testid: 'unlisted-solve-only-you'}, with_context = false) }}
+
+    {# What is typed into a new solve stays on the device until it is saved, each field under its own name. `fresh`: what stands in
+       a field nobody touched #}
+    {% set keep = {} %}
+    {% for name, fresh in {hours: '0', minutes: '0', seconds: '0', day: refused ? null : form.finishedAt.vars.value, people: null, first_try: null, comment: null} %}
+        {% set place = 'unlisted-solve-' ~ puzzle.id ~ '-' ~ name %}
+        {% set keep = keep|merge({(name): result_id ? {} : {
+            'data-controller': 'kept-words',
+            'data-kept-words-player-value': logged_user.profile.playerId,
+            'data-kept-words-place-value': place,
+        }|merge(fresh is null ? {} : {'data-kept-words-fresh-value': fresh})|merge(refused ? {'data-kept-words-refused-at-value': place} : {})}) %}
+    {% endfor %}
 
     {% form_theme form 'form/fields.html.twig' %}
     {% import '_leave_question.html.twig' as leave_question %}
@@ -43,13 +54,13 @@
                 {% set time_wrong = time_error ? {class: 'form-control text-center time-input is-invalid', 'aria-invalid': 'true', 'aria-describedby': time_error.vars.id ~ '_error1'} : {'aria-describedby': time_id} %}
                 <div class="d-flex align-items-center gap-1" style="max-width: 24rem;">
                     {% for part in [
-                        {field: form.timeHours, unit: 'forms.hours_short', name: 'forms.hours'},
-                        {field: form.timeMinutes, unit: 'forms.minutes_short', name: 'forms.minutes'},
-                        {field: form.timeSeconds, unit: 'forms.seconds_short', name: 'forms.seconds'},
+                        {field: form.timeHours, unit: 'forms.hours_short', name: 'forms.hours', keep: keep.hours},
+                        {field: form.timeMinutes, unit: 'forms.minutes_short', name: 'forms.minutes', keep: keep.minutes},
+                        {field: form.timeSeconds, unit: 'forms.seconds_short', name: 'forms.seconds', keep: keep.seconds},
                     ] %}
                         {% if not loop.first %}<span class="fs-4 text-muted pb-3">:</span>{% endif %}
                         <div class="flex-grow-1">
-                            {{ form_widget(part.field, {attr: part.field.vars.attr|merge({'aria-label': part.name|trans})|merge(time_wrong)}) }}
+                            {{ form_widget(part.field, {attr: part.field.vars.attr|merge(part.keep)|merge({'aria-label': part.name|trans})|merge(time_wrong)}) }}
                             <div class="text-center text-muted small">{{ part.unit|trans }}</div>
                         </div>
                     {% endfor %}
@@ -64,15 +75,15 @@
                 {% set date_wrong = form.finishedAt.vars.errors|length > 0 %}
                 {{ form_label(form.finishedAt) }}
                 <div class="position-relative" style="max-width: 24rem;">
-                    {{ form_widget(form.finishedAt, {attr: {class: 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}|merge(result_id or refused ? {} : {'data-starts-today': form.finishedAt.vars.value})|merge(date_wrong ? {'aria-invalid': 'true', 'aria-describedby': form.finishedAt.vars.id ~ '_error1'} : {'aria-describedby': form.finishedAt.vars.id ~ '_help'})}) }}
+                    {{ form_widget(form.finishedAt, {attr: {class: 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}|merge(keep.day)|merge(result_id or refused ? {} : {'data-starts-today': form.finishedAt.vars.value})|merge(date_wrong ? {'aria-invalid': 'true', 'aria-describedby': form.finishedAt.vars.id ~ '_error1'} : {'aria-describedby': form.finishedAt.vars.id ~ '_help'})}) }}
                     {{ own_icon('cal', 'line', 'bi position-absolute top-50 end-0 translate-middle-y me-3 pe-none') }}
                 </div>
                 {{ date_wrong ? form_errors(form.finishedAt) : form_help(form.finishedAt) }}
             </div>
 
-            {{ form_row(form.people, {attr: form.people.vars.attr|merge(result_id ? {} : keep|merge({'data-kept-words-place-value': 'unlisted-solve-' ~ puzzle.id ~ '-people'})|merge(refused ? {'data-kept-words-refused-at-value': 'unlisted-solve-' ~ puzzle.id ~ '-people'} : {}))}) }}
-            {{ form_row(form.firstAttempt, {label_attr: {class: 'checkbox-switch'}, result_pill: 'first_try'}) }}
-            {{ form_row(form.comment, {attr: form.comment.vars.attr|merge(result_id ? {} : keep|merge({'data-kept-words-place-value': 'unlisted-solve-' ~ puzzle.id ~ '-comment'})|merge(refused ? {'data-kept-words-refused-at-value': 'unlisted-solve-' ~ puzzle.id ~ '-comment'} : {}))}) }}
+            {{ form_row(form.people, {attr: form.people.vars.attr|merge(keep.people)}) }}
+            {{ form_row(form.firstAttempt, {attr: form.firstAttempt.vars.attr|merge(keep.first_try), label_attr: {class: 'checkbox-switch'}, result_pill: 'first_try'}) }}
+            {{ form_row(form.comment, {attr: form.comment.vars.attr|merge(keep.comment)}) }}
         </div>
 
         {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: {href: path('unlisted_puzzle', {unlistedPuzzleId: puzzle.id})}, form: form}, with_context = false) }}

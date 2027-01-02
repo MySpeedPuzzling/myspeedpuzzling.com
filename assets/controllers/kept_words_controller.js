@@ -11,6 +11,9 @@ import { clearOldWords, forgetWords, keepWords, keptWords } from '../kept_words.
  * Sending takes the words away at once; only a clear no brings them back. A page left before the answer came may have sent
  * them, and the same message twice is worse than one typed again.
  *
+ * A field that never starts empty says in `fresh` what a new form holds there (0 minutes, today's day): that counts as
+ * empty. A tick box keeps its tick.
+ *
  * A form that came back refused holds its words (`refusedAt`: the place they were written for): they are kept again, under
  * the field's place of now - a first message to somebody who has a conversation with the player goes on in that one.
  */
@@ -21,6 +24,7 @@ export default class extends Controller {
         // Names of the form's fields that belong to the words
         also: Array,
         refusedAt: String,
+        fresh: String,
     };
 
     connect() {
@@ -61,21 +65,41 @@ export default class extends Controller {
     keep() {
         const also = Object.fromEntries(this.alsoFields().map((field) => [field.name, field.value]));
 
-        keepWords(this.playerValue, this.placeValue, this.element.value, also);
+        keepWords(this.playerValue, this.placeValue, this.isUntouched() ? '' : this.written, also);
     }
 
     putBack() {
-        const words = this.element.value === '' ? keptWords(this.playerValue, this.placeValue) : null;
+        const words = this.isUntouched() ? keptWords(this.playerValue, this.placeValue) : null;
 
         if (words === null) {
             return;
         }
 
-        this.element.value = words.text;
+        this.written = words.text;
         this.alsoFields().forEach((field) => {
             field.value = words.also?.[field.name] ?? '';
         });
         this.dispatch('back');
+    }
+
+    isUntouched() {
+        return this.written === '' || (this.hasFreshValue && this.written === this.freshValue);
+    }
+
+    get isTickBox() {
+        return this.element.type === 'checkbox';
+    }
+
+    get written() {
+        return this.isTickBox && !this.element.checked ? '' : this.element.value;
+    }
+
+    set written(text) {
+        if (this.isTickBox) {
+            this.element.checked = true;
+        } else {
+            this.element.value = text;
+        }
     }
 
     alsoFields() {

@@ -16,7 +16,7 @@
       - team_name (null|string), claim (null|map: time_id, competition_id): _anonymous_puzzlers, "This was my team"
       - pills (markup): 1st try, Unboxed - never left out; facts (markup): times/_facts.html.twig
       - social (markup): applause and comments, a cell of their own: the same place in every row
-      - social_digits (int, optional): result_social_digits() of the row - how many digits it shows, for their room with large letters
+      - social_digits (string, optional): result_social_digits() of the row - how many digits it shows, for their room with large letters
       - when (null|object with finishedAt, datePrecision): the day in its own column
       - behind_fastest, behind_above (null|int): seconds; left out = a list or a row without places
       - value (string|markup), href, label: the result the row opens
@@ -37,8 +37,8 @@
 {#- The gaps as the narrow list says them: the facts beside them keep that much room free (_times.scss) -#}
 {%- set gap_texts = (same_gap ? [behind_above] : [behind_fastest|default(null), behind_above|default(null)])|filter(seconds => seconds is not null)|map(seconds => seconds|plainTime) -%}
 {#- Nobody of the row shown to the viewer: no numbers, so nothing about them either -#}
-{%- set social_digits = social|default('')|trim is empty ? 0 : social_digits|default(0) -%}
-<tr id="{{ row_id }}" class="lb-row times-row{{ with_puzzle ? ' times-row-puzzle' : (lines ? ' times-row-lines') ~ (team ? ' times-row-team') }}{{ named is empty ? ' times-row-faceless' }}{{ not dated ? ' times-row-undated' }}{{ own ? ' is-own' }}{{ class|default('') is not empty ? ' ' ~ class }}" role="row"{% if social_digits > 0 %} style="--times-social-digits: {{ social_digits }}"{% endif %} data-controller="row-link" data-action="click->row-link#open"{% if testid|default(null) %} data-testid="{{ testid }}"{% endif %}>
+{%- set social_digits = social|default('')|trim is empty ? '' : social_digits|default('') -%}
+<tr id="{{ row_id }}" class="lb-row times-row{{ with_puzzle ? ' times-row-puzzle' : (lines ? ' times-row-lines') ~ (team ? ' times-row-team') }}{{ named is empty ? ' times-row-faceless' }}{{ not dated ? ' times-row-undated' }}{{ own ? ' is-own' }}{{ class|default('') is not empty ? ' ' ~ class }}" role="row"{% if social_digits is not empty %} style="{{ social_digits }}"{% endif %} data-controller="row-link" data-action="click->row-link#open"{% if testid|default(null) %} data-testid="{{ testid }}"{% endif %}>
     <td class="times-place" role="cell"{% if place_title|default(null) %} title="{{ place_title }}"{% endif %}>{{ place }}</td>
     <td class="times-people" role="cell">
         {%- for line in team ? named|batch(2) : named|map(person => [person]) -%}

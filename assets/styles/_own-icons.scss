@@ -98,6 +98,17 @@
     }
 }
 
+// The disc of a notice and those in a picture's corner stay as they are, and so does the drawing in them
+.notice-icon,
+.puzzle-row-disc,
+.offer-heart {
+    > .own-icon {
+        @include any-large-letters {
+            min-width: 0;
+        }
+    }
+}
+
 // In a circle, which stays as it is, the drawing takes at most 60 % of it
 .puzzle-status-toggle-disc,
 .players-card-shortcut-icon,

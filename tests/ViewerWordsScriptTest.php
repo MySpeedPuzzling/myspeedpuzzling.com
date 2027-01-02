@@ -35,6 +35,27 @@ final class ViewerWordsScriptTest extends TestCase
     }
 
     /**
+     * A puzzle's picture had no ✕ in the apps, a result's photo had one
+     */
+    public function testBothViewersCloseTheSameWayOnAPhoneAndGiveTheFocusBack(): void
+    {
+        $node = new ExecutableFinder()->find('node');
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/viewer-words-harness.mjs', 'phone']);
+        $process->setTimeout(60);
+        $process->mustRun();
+
+        $viewer = ['drawn' => ['.lg-close'], 'word' => 'Zavřít', 'inTheViewer' => true, 'back' => true, 'left' => true];
+
+        self::assertSame(['gallery' => $viewer, 'photo-viewer' => $viewer], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+
+        // The page's language comes with the page
+        $page = (string) file_get_contents(__DIR__ . '/../templates/base.html.twig');
+        self::assertStringContainsString("data-gallery-texts-value=\"{{ {close: 'forms.close'|trans,", $page);
+    }
+
+    /**
      * @param list<string> $names
      * @return list<array<string, mixed>>
      */

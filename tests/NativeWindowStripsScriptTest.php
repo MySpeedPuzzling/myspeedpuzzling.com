@@ -168,6 +168,96 @@ final class NativeWindowStripsScriptTest extends TestCase
         self::assertStringNotContainsString('PlayerHeader', (string) file_get_contents(__DIR__ . '/../templates/puzzle_detail.html.twig'), 'One kind of bar on a page');
     }
 
+    /**
+     * The feed stood sharp above the chips, up into the status bar
+     */
+    public function testAnIPadsAppGoesOnInTheColourOfHomesChips(): void
+    {
+        [$chips] = $this->scenarios(['chipsRow']);
+        $dark = 'rgb(15, 21, 38)';
+
+        self::assertSame([
+            'atRest' => [[], 'hf-chips-bar'],
+            // In per cent: the window's height may still be the old one when a turn is told
+            'line' => '0px 0px -99.9% 0px',
+            'docked' => [self::WHITE],
+            'turned' => [],
+            'dark' => [$dark],
+            'window' => ['rgb(8, 11, 19)', $dark, $dark],
+            'away' => [[''], 'hf-chips-bar'],
+            'left' => [[''], 0],
+            'back' => [$dark],
+            'backAtTheTop' => [''],
+            'leftAtTheTop' => [],
+            'otherGround' => [],
+            'groundOfTheColumn' => [],
+            'seeThrough' => [],
+            'fullWidth' => [self::WHITE],
+            'iPhone' => [0, 'hf-chips-bar'],
+        ], $chips);
+
+        $home = (string) file_get_contents(__DIR__ . '/../assets/controllers/home_feed_controller.js');
+        self::assertStringContainsString("this.leaveDockedRow = watchDockedRow(this.element.querySelector('.hf-chips-bar'));", $home);
+        self::assertStringContainsString("disconnect() {\n        this.leaveDockedRow?.();", $home);
+
+        // The class is for the script alone: the row looks the same with it
+        foreach (glob(__DIR__ . '/../assets/styles/{,*/}*.scss', GLOB_BRACE) ?: [] as $file) {
+            self::assertDoesNotMatchRegularExpression('/hf-chips-bar[^{};,]*is-docked|(?<!\.ev-month-header)\.is-docked/', (string) file_get_contents($file), $file);
+        }
+    }
+
+    /**
+     * WebKit often sends `resize` before the media query has its new answer, and nothing after it: the thin bar was missing
+     */
+    public function testATurnedTabletHasItsBarWhicheverComesFirst(): void
+    {
+        [$turned] = $this->scenarios(['turnedRow']);
+        $colour = 'rgb(200, 210, 220)';
+        $wide = ['stuck' => true, 'height' => '110px', 'bar' => '59px', 'watched' => ['header 0', 'header 59'], 'told' => $colour, 'kept' => false, 'menusClosed' => 0, 'arriving' => false, 'afterwards' => 0];
+        $upright = ['stuck' => true, 'height' => '', 'bar' => '110px', 'watched' => ['start 0'], 'told' => $colour, 'kept' => false, 'menusClosed' => 0, 'arriving' => false, 'afterwards' => 0];
+
+        self::assertSame([
+            // The form changes with the query: a menu that stands open closes then, and only then
+            'onItsSide' => [array_replace($wide, ['menusClosed' => 1]), $wide],
+            'upright' => [$upright, $upright],
+            'atTheTop' => [array_replace($wide, ['stuck' => false, 'height' => '', 'told' => null]), array_replace($upright, ['stuck' => false, 'told' => null])],
+            'withAWindow' => [array_replace($wide, ['menusClosed' => 1, 'kept' => true]), array_replace($upright, ['kept' => true])],
+        ], $turned);
+    }
+
+    /**
+     * Above a photo at full size the strip stayed white: it goes dark and light with the viewer, never before or after it
+     */
+    public function testAnIPadsStripFadesWithAPhotoAtFullSize(): void
+    {
+        [$photo] = $this->scenarios(['fullSize']);
+        $black = 'rgb(0, 0, 0)';
+        $bar = 'rgb(28, 36, 58)';
+        $half = 'rgb(14, 18, 29)';
+
+        self::assertSame([
+            'opens' => [self::WHITE, self::HALF, self::DIMMED, $black],
+            'stands' => [[], false],
+            'pulled' => ['rgb(102, 102, 102)'],
+            'letGo' => [$black],
+            'closes' => [self::DIMMED, self::HALF, ''],
+            'closed' => [[], false, 0],
+            'docked' => [$bar, $half, $black, $half, $bar],
+            'window' => [['rgb(64, 64, 64)', $black, 'rgb(64, 64, 64)', self::DIMMED], [self::DIMMED, self::DIMMED]],
+            'nearlyBlack' => [''],
+            'copy' => ['rgb(8, 8, 8)'],
+            'copyClosed' => [''],
+            'pageLeft' => ['rgb(8, 8, 8)', ''],
+            'question' => [],
+            'desk' => [[], false],
+            'iPhone' => [false, 0],
+        ], $photo);
+
+        // The library's own names: the ground is the container's child
+        $library = (string) file_get_contents(__DIR__ . '/../node_modules/lightgallery/lightgallery.es5.js');
+        self::assertSame(1, preg_match('~role=\W+dialog\W+n\s+>\W+n\s+<div id=[^<>]+ class=\W+lg-backdrop\W~', $library));
+    }
+
     public function testNoBoxIsEverLeftBehind(): void
     {
         [$leftovers] = $this->scenarios(['leftovers']);

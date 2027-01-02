@@ -46,6 +46,8 @@ export default class extends Controller {
         this.arrived();
         this.rowTarget.addEventListener('animationend', this.arrived);
         window.addEventListener('resize', this.arrange, { passive: true });
+        // A tablet that is turned: WebKit often sends `resize` while the query still has its old answer, and no other one after it
+        this.computer.addEventListener?.('change', this.arrange);
         this.highEnough.addEventListener?.('change', this.arrange);
         document.addEventListener('show.bs.modal', this.keep);
         document.addEventListener('hidden.bs.modal', this.letGo);
@@ -69,6 +71,7 @@ export default class extends Controller {
         this.sizes?.disconnect();
         this.rowTarget.removeEventListener('animationend', this.arrived);
         window.removeEventListener('resize', this.arrange);
+        this.computer.removeEventListener?.('change', this.arrange);
         this.highEnough.removeEventListener?.('change', this.arrange);
         document.removeEventListener('show.bs.modal', this.keep);
         document.removeEventListener('hidden.bs.modal', this.letGo);

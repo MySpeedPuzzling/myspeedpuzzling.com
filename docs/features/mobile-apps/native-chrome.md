@@ -460,7 +460,8 @@ multiplied by: `1` on the two phones, where it grows with the words, the size on
 change. The styles ask with one mixin for both worlds, `large-letters($limit)` in `_mixins.scss`: the container query in rem for the
 browser, and the same limit that many times wider for each step. So a narrow phone changes earlier than a wide one, there as here.
 A height in rem that has to hold words is `calc(… * var(--letters, 1))`, never one in `em`: Android's words outgrow it (the line under a
-seller's name on an offer was cut). A letter that is only a drawing in a dot of fixed size divides by it: the dot stays, so does the letter. Its
+seller's name on an offer was cut). The day in a date field was cut the same way by Bootstrap's `1.5em`: there `calc()` is
+for Android only, the iPhone's `em` has grown already (`_date-picker.scss`). A letter that is only a drawing in a dot of fixed size divides by it: the dot stays, so does the letter. Its
 line height has no unit, or is multiplied by `--line-letters` and divided by `--letters`.
 **Chrome is no stand-in for the iPad**: its own `text-size-adjust` enlarges line heights in px too, as the phones do, and WebKit on
 a Mac ignores the percentage. Multiply the font sizes in px and rem in the styles and leave the line heights: that is the iPad's picture. `LetterSizeScriptTest`.

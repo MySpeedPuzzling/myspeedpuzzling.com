@@ -1,4 +1,4 @@
-const TAKEN = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
+import { BY_A_PERSON } from './keep_place.js';
 
 /**
  * A tablet was turned: WebKit moves the page after `resize` too, in several steps and nobody knows how many. What stands beside
@@ -9,7 +9,7 @@ export class Turn {
         this.width = pageWidth();
         this.isSettling = false;
         this.end = () => { this.isSettling = false; };
-        TAKEN.forEach((name) => window.addEventListener(name, this.end, { capture: true, passive: true }));
+        BY_A_PERSON.forEach((name) => window.addEventListener(name, this.end, { capture: true, passive: true }));
     }
 
     /** Asked at every `resize` and scroll. A keyboard or a browser's bar changes only the height: no turn */
@@ -22,7 +22,7 @@ export class Turn {
     }
 
     stop() {
-        TAKEN.forEach((name) => window.removeEventListener(name, this.end, { capture: true }));
+        BY_A_PERSON.forEach((name) => window.removeEventListener(name, this.end, { capture: true }));
     }
 }
 

@@ -244,6 +244,46 @@ out.eventsBar = {
     // Turned and still narrow: it stays away
     phone: [await turnedEvents(UPRIGHT, SIDE, late), await turnedEvents(UPRIGHT, SIDE, early)],
 };
+// The puzzle's page in the app: its list has no height for a moment when the columns change, and WebKit cuts the scroll position.
+// The row stands at 2000 px in one column and at 1700 px in two
+const { default: PlaceAtTurn } = await import('../assets/controllers/place_at_turn_controller.js');
+const turnedPuzzle = async (platform, cutTo) => {
+    screen = answer = TABLET_UPRIGHT;
+    window.nativePlatform = platform;
+    const row = document.body.appendChild(document.createElement('div'));
+    row.className = 'times-row';
+    let y = 1900;
+    const went = [];
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => y });
+    row.getBoundingClientRect = () => ({ top: (screen.width >= 992 ? 1700 : 2000) - y });
+    document.elementFromPoint = () => row;
+    window.scrollTo = ({ top }) => { y = top; went.push(top); window.dispatchEvent(new window.Event('scroll')); };
+    const before = listening;
+    const page = Object.create(PlaceAtTurn.prototype);
+    page.connect();
+    await clock.advance(200);
+    const listens = listening - before;
+    const turn = async (to, order) => {
+        screen = to;
+        y = cutTo ?? y;
+        window.dispatchEvent(new window.Event('scroll'));
+        order.forEach((event) => say[event](to));
+        await clock.advance(200);
+
+        return y;
+    };
+    const turned = [await turn(TABLET_SIDE, late), await turn(TABLET_UPRIGHT, late), await turn(TABLET_SIDE, early), await turn(TABLET_UPRIGHT, early)];
+    // A finger scrolls to the top: that is no lost place
+    document.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+    y = 0;
+    window.dispatchEvent(new window.Event('scroll'));
+    await clock.advance(200);
+    page.disconnect();
+    row.remove();
+
+    return { turned, finger: y, went: went.length, listening: [listens, listening - before] };
+};
+out.puzzlePage = { lost: await turnedPuzzle('ios', 0), kept: await turnedPuzzle('ios', null), web: await turnedPuzzle('web', null) };
 out.errors = clock.errors.map(String);
 
 process.stdout.write(JSON.stringify(out), () => process.exit(0));

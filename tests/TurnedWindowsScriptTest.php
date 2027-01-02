@@ -99,6 +99,19 @@ final class TurnedWindowsScriptTest extends TestCase
     }
 
     /**
+     * In the iPad app the puzzle's page jumped to its top with the change to two columns. The row that stood at the top of the
+     * screen stands there again, 100 px from it; where the browser keeps the place, or a finger moves the page, nothing is done
+     */
+    public function testThePuzzlesPageKeepsTheRowThatStoodAtTheTop(): void
+    {
+        self::assertSame([
+            'lost' => ['turned' => [1600, 1900, 1600, 1900], 'finger' => 0, 'went' => 4, 'listening' => [2, 0]],
+            'kept' => ['turned' => [1900, 1900, 1900, 1900], 'finger' => 0, 'went' => 0, 'listening' => [2, 0]],
+            'web' => ['turned' => [1900, 1900, 1900, 1900], 'finger' => 0, 'went' => 0, 'listening' => [0, 0]],
+        ], self::$facts['puzzlePage']);
+    }
+
+    /**
      * Its bar slides away on a phone and a tablet upright. Turned on its side it stayed away until somebody scrolled
      */
     public function testTheBarOfTheEventsPageIsBackOnceTheTabletLiesOnItsSide(): void

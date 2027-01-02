@@ -1336,6 +1336,8 @@ $you-edge-in-row: $primary !default;
 @mixin result-count-whole {
     .unfinished-result-badge {
         white-space: normal;
+        // "ピース" stays one word
+        word-break: keep-all;
     }
 }
 

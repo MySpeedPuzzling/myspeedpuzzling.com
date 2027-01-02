@@ -180,8 +180,8 @@ const scenarios = {
     },
     'two others are picked: it says before the game that the reader cannot keep it, and "Play" still plays': async () => {
         const line = window.document.querySelector('[data-puzzle-chess-target="notPlaying"]');
-        const isSaid = () => !line.hidden;
-        assert.equal(line.parentElement.getAttribute('role'), 'status');
+        const isSaid = () => line.textContent.includes('not one of the players');
+        assert.equal(line.getAttribute('role'), 'status');
         assert.equal(isSaid(), false);
         await touch(1);
         await pick(1, 'Tom');
@@ -227,7 +227,7 @@ const scenarios = {
         window.document.body.innerHTML = page;
         await moment();
         assert.equal(field(1).dataset.playerId, TOM);
-        assert.equal(window.document.querySelector('[data-puzzle-chess-target="notPlaying"]').hidden, true);
+        assert.equal(window.document.querySelector('[data-puzzle-chess-target="notPlaying"]').textContent, '');
         await type(1, 'Tim');
         assert.equal(field(1).dataset.playerId, undefined);
     },

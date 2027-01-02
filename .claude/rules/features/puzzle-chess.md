@@ -32,6 +32,7 @@ paths:
 - A kept game is for who played it: nothing of it anywhere else (`PuzzleChessReadersCoverageTest`). A private or blocked person has no name and no id.
 - The people offered under a name (`puzzle_chess_people`) are the stopwatch's, by its service. The page never waits for them, and a hidden player's id is
   never printed. An account is a field's `data-player-id`, gone with the first letter typed.
+- Two accounts picked, neither the reader's: the server keeps no such game, and a line under the names says so before it. "Play" is never stopped.
 - A block either way: a name instead of the account, in the game and in the result made of it. "Our games" comes in steps, its score from SQL.
 - Its pages say who sees a game: only what is surely true. Somebody without a name may be a private player (`KeptPuzzleChessGame::readers()`).
 - `AddPuzzleTracking` reads "," as two people and "#" as an account: typed names go through `AddChessPuzzleToSolvedHandler::othersAsInputs()`.

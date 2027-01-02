@@ -19,7 +19,7 @@
     'i_begin', 'how', 'you_begin', 'starts_when', 'tap_to_start', 'first_piece', 'your_turn', 'your_turn_keys', 'their_turn', 'last_minute',
     'paused', 'paused_your_turn', 'wins', 'wins_by', 'only_more', 'more', 'time_up', 'well_played', 'tie', 'each_minutes',
     'label_begins', 'label_starts', 'label_turn', 'limit_none', 'limit_open', 'limit_minutes', 'limit_each', 'limit_same', 'limit_different',
-    'limit_title', 'beside', 'opposite', 'whole_screen', 'whole_screen_off',
+    'limit_title', 'beside', 'opposite', 'whole_screen', 'whole_screen_off', 'not_playing',
 ] %}
     {% set texts = texts|merge({(key): ('puzzle_chess.' ~ key)|trans}) %}
 {% endfor %}
@@ -68,8 +68,8 @@
             {% endfor %}
 
             {% if offers_people %}
-                {# The frame is always there: a screen reader says what appears in it #}
-                <div role="status"><p class="text-muted mb-0" data-puzzle-chess-target="notPlaying" hidden>{{ 'puzzle_chess.not_playing'|trans }}</p></div>
+                {# Always there, empty until it has something to say: that is what a screen reader reads out #}
+                <p class="text-muted mb-0" role="status" data-puzzle-chess-target="notPlaying"></p>
             {% endif %}
 
             <div class="puzzle-chess-limit">

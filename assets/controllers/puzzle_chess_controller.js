@@ -246,7 +246,7 @@ export default class extends Controller {
     whoPlays() {
         if (this.hasNotPlayingTarget) {
             const picked = this.nameTargets.map((field) => field.dataset.playerId ?? null);
-            this.notPlayingTarget.hidden = picked.includes(null) || picked.includes(this.playerValue.id);
+            this.notPlayingTarget.textContent = picked.includes(null) || picked.includes(this.playerValue.id) ? '' : this.textsValue.not_playing;
         }
     }
 

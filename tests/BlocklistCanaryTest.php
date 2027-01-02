@@ -5013,8 +5013,8 @@ final class BlocklistCanaryTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
 
-            // Stopped by whom they blocked: in the row, in what the script is given, in the window and in the list of stopwatches
-            foreach ($this->pagesAfterStopOf($browser, self::BLOCKED, $id) as $address => $content) {
+            // Stopped and saved by whom they blocked: in the row, in what the script is given, in the window, in the list of stopwatches and in the message
+            foreach ($this->pagesAfterStopAndSavingBy($browser, self::BLOCKED, $id) as $address => $content) {
                 self::assertStringNotContainsString(self::BLOCKED_NAME, $content, $address);
             }
         } finally {

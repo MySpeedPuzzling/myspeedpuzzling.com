@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\ShowStopwatchJoinCode;
 use SpeedPuzzling\Web\Message\StartStopwatch;
 use SpeedPuzzling\Web\Message\TapSharedStopwatch;
 use SpeedPuzzling\Web\Services\StopwatchJoinCode;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchTapAction;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -136,11 +137,11 @@ trait StopwatchesToJoin
     }
 
     /**
-     * Somebody taps on a clock several phones share, and every page that then shows who has been there
+     * Somebody stops a clock several phones share and then saves its result: every page that shows who it was
      *
      * @return array<string, string> the address and what stands there
      */
-    private function pagesAfterStopOf(KernelBrowser $browser, string $playerId, string $stopwatchId): array
+    private function pagesAfterStopAndSavingBy(KernelBrowser $browser, string $playerId, string $stopwatchId): array
     {
         $database = self::getContainer()->get(Connection::class);
         $user = $database->fetchOne('SELECT user_id FROM player WHERE id = ?', [$playerId]);
@@ -155,6 +156,22 @@ trait StopwatchesToJoin
             self::assertSame(200, $browser->getResponse()->getStatusCode(), $address);
             $pages[$address] = (string) $browser->getResponse()->getContent();
             self::assertStringContainsString($stopwatchId, $pages[$address], $address);
+        }
+
+        // Saved, seen on its page and by somebody who opens the form too late ("... saved it already")
+        $database->executeStatement("UPDATE stopwatch SET status = 'finished', saved_by_id = ?, saved_time_id = ? WHERE id = ?", [$playerId, PuzzleSolvingTimeFixture::TIME_01, $stopwatchId]);
+
+        foreach (['/en/save-stopwatch/' . $stopwatchId, '/en/stopwatch-people/' . $stopwatchId] as $address) {
+            $browser->request('GET', $address);
+
+            if ($browser->getResponse()->isRedirect()) {
+                self::assertSame('/en/stopwatch/' . $stopwatchId, $browser->getResponse()->headers->get('Location'));
+                $browser->followRedirect();
+                self::assertStringContainsString('data-testid="stopwatch-together-saved"', (string) $browser->getResponse()->getContent());
+            }
+
+            self::assertSame(200, $browser->getResponse()->getStatusCode(), $address);
+            $pages['saved: ' . $address] = (string) $browser->getResponse()->getContent();
         }
 
         return $pages;

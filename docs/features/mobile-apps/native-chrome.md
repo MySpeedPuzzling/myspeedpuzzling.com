@@ -886,10 +886,11 @@ under a sheet waits until the sheet is gone.
   Contact support. It never loads by itself, not when the phone is online again either: the server is slow as it is. The page
   has reported it (`slow_server`), the shell sends no line of its own. Versions before show their server error. Walk:
   `testAPageFromALinkOurServerIsSlowWith` (the proxy's `stuck`).
-  **Try again while the server is still slow takes longer**: it loads the page from the start, where the website's script does not run,
-  so neither the 12 s nor the one request hold. The load ends after 16 s, the app finds our server answering and loads the page once
-  more by itself (`LoadAutoRetry`), and after another 16 s it says "This page didn't load": 32 s and two requests (measured on
-  the iPhone with 1.5.0; Android does the same by its code).
+  **Try again while the server is still slow** loads the page from the start, where the website's script does not run, so the 12 s do not
+  hold: 16 s and one request, then "This page didn't load" again. 1.5.0 takes 32 s and two requests (measured on the iPhone),
+  because the app finds our server answering and loads the page once more by itself. That repeat rescues a web view whose
+  connection is dead; after a 599 the web view has just had an answer of ours, so there the person's own try counts as it
+  (`LoadAutoRetry.triedByHand`). Every other error screen keeps the repeat.
 - **"page" names no culprit on purpose**: a network that lets only small answers through (the HTTP/3 fault of 2026-12-15)
   looks exactly like a fault of the page or the app.
 - A Wi-Fi's sign-in page cannot answer for Cloudflare or Apple over https, so it is never "our side".

@@ -302,6 +302,7 @@ struct ErrorScreen: ErrorPresentableView {
 
     private func retry() {
         BlockProbe.shared.forget()
+        if let pageURL { LoadAutoRetry.triedByHand(pageURL, kind: ErrorKind(error)) }
         handler?()
     }
 

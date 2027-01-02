@@ -222,6 +222,10 @@ final class NoEndlessLoadingTests: XCTestCase {
         openTheEvents(while: "stuck")
         assertTheReason("page", within: 20)
         XCTAssertTrue(app.buttons["Contact support"].firstMatch.exists)
+        // Still slow: one load of 16 s, not repeated by itself
+        retry.tap()
+        XCTAssertTrue(reason("page").waitForNonExistence(timeout: 5), "the loading logo")
+        assertTheReason("page", within: 24)
         tell("up")
         sleep(20)
         XCTAssertTrue(reason("page").exists, "not loaded by itself")

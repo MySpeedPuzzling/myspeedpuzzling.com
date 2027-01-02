@@ -99,7 +99,10 @@ object ErrorScreen {
                 }
             }
             // The reason is known already. Never loaded again by itself: the server is slow as it is, the player decides
-            location != null && ErrorKind.of(error) == ErrorKind.SLOW -> showReason(view, LoadReason.PAGE, location, retry)
+            location != null && ErrorKind.of(error) == ErrorKind.SLOW -> showReason(view, LoadReason.PAGE, location) {
+                LoadAutoRetry.triedByHand(location, ErrorKind.SLOW)
+                retry()
+            }
             location != null && ConnectionReturn.retries(ErrorKind.of(error)) -> lookAgain = findReason(view, location, host)
             else -> showPlain(view, error, retry)
         }

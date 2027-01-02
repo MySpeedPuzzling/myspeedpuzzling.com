@@ -20,6 +20,11 @@ const PART = 0.15;
 const EMPTY = 0.8;
 // Two pages' holes this far apart are still the same moment: one reading a second leaves the edges unsharp
 const SAME_MOMENT_MS = 500;
+// A beat: this many different distances at least, nearly all of them one, two or three beats long (give or take 8 %)
+const BEAT_DISTANCES = 4;
+const BEAT_SHARE = 0.8;
+const BEAT_OFF = 0.08;
+const BEAT_TIMES = 3;
 
 /**
  * Runs in the page before its scripts, after PEER_HOOK. Changes nothing of the page: it reads, and listens to
@@ -347,6 +352,57 @@ function union(streams) {
     return spans;
 }
 
+/** From the start of one hole to the start of the next on the same page, in ms */
+const distancesOf = (holes) => holes.slice(1).map((hole, i) => hole.from - holes[i].from);
+
+/**
+ * Do the holes keep a beat? A beat may pass without a hole, so a distance counts as one, two or three beats. Pages with
+ * the same two holes give one distance, not one each: twenty pages that saw one pair prove no beat
+ *
+ * @param {Array<{holes: Array<{from: number}>}>} pages
+ * @returns {{distances: number, medianMs: number, shortestMs: number, longestMs: number, beatMs: number|null}|null} null = no page had two
+ */
+export function beatOf(pages) {
+    const pairs = [];
+
+    for (const { holes } of pages) {
+        distancesOf(holes).forEach((ms, i) => {
+            const from = holes[i].from;
+
+            if (!pairs.some((pair) => Math.abs(pair.from - from) <= 2 * SAME_MOMENT_MS && Math.abs(pair.from + pair.ms - from - ms) <= 2 * SAME_MOMENT_MS)) {
+                pairs.push({ from, ms });
+            }
+        });
+    }
+
+    if (pairs.length === 0) {
+        return null;
+    }
+
+    const all = pairs.map(({ ms }) => ms);
+    const timesOf = (ms, beat) => {
+        const times = Math.round(ms / beat);
+
+        return times >= 1 && times <= BEAT_TIMES && Math.abs(ms - times * beat) <= beat * BEAT_OFF ? times : null;
+    };
+    let best = [];
+
+    for (const beat of all) {
+        const fitting = all.filter((ms) => timesOf(ms, beat) !== null).map((ms) => ms / timesOf(ms, beat));
+        best = fitting.length > best.length ? fitting : best;
+    }
+
+    const keeps = all.length >= BEAT_DISTANCES && best.length / all.length >= BEAT_SHARE;
+
+    return {
+        distances: all.length,
+        medianMs: median(all),
+        shortestMs: all.reduce((a, b) => Math.min(a, b)),
+        longestMs: all.reduce((a, b) => Math.max(a, b)),
+        beatMs: keeps ? median(best) : null,
+    };
+}
+
 const s = (value) => `${(value / 1000).toFixed(1)} s`;
 
 /**
@@ -363,7 +419,7 @@ export function voiceReport(devices) {
     const hostLine = hosts.length === 0 ? '' : hostHoles === 0 ? ' The host\'s own page sent without a break.' : ` The host's own page stopped sending ${hostHoles} times itself.`;
 
     if (pages.length === 0) {
-        return { line: `The voice: no page heard a steady voice, so nothing is judged.${hostLine}`, together: null, pages, hosts, cost };
+        return { line: `The voice: no page heard a steady voice, so nothing is judged.${hostLine}`, together: null, beat: null, pages, hosts, cost };
     }
 
     const minutes = pages.reduce((sum, page) => sum + page.minutes, 0);
@@ -374,7 +430,7 @@ export function voiceReport(devices) {
     const heard = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'} heard a voice for ${minutes.toFixed(0)} minutes together`;
 
     if (holes.length === 0) {
-        return { line: `The voice: no hole over ${HOLE_MS / 1000} s. ${heard}.${brokenLine}${hostLine}`, together: null, pages, hosts, cost };
+        return { line: `The voice: no hole over ${HOLE_MS / 1000} s. ${heard}.${brokenLine}${hostLine}`, together: null, beat: null, pages, hosts, cost };
     }
 
     // For every hole: how many of the other pages listening at that moment had one, too
@@ -388,16 +444,19 @@ export function voiceReport(devices) {
     // What chance alone gives: the part of the time a page spends within reach of one of its holes
     const chance = holes.reduce((sum, hole) => sum + hole.to - hole.from + 2 * SAME_MOMENT_MS, 0) / (minutes * 60000);
     const verdict = average === null ? 'alone' : average >= 0.7 ? 'same' : average <= Math.max(0.15, chance * 2) ? 'different' : 'part';
+    const beat = beatOf(pages);
     const words = {
         alone: 'No other page listened then, so nothing can be said about the same moment.',
         same: 'They come on nearly all pages at the same moment: that is the host\'s line, the service, or this server\'s own line.',
-        different: 'They come at different moments on each page: that is the single lines or pages, not the host and not the service as a whole.',
+        different: beat?.beatMs ? 'They come at different moments on each page, but in one beat: something each connection has for itself - its line, the browser, or the service\'s side of it.' : 'They come at different moments on each page: that is the single lines or pages, not the host and not the service as a whole.',
         part: 'They come on a part of the pages at the same moment: read the table.',
     }[verdict];
+    const between = beat === null ? ' No page had two, so a beat cannot be seen.'
+        : ` From one hole to the next on a page: ${beat.distances === 1 ? s(beat.medianMs) : `${s(beat.shortestMs)} to ${s(beat.longestMs)}`}${beat.distances < 3 ? '' : `, ${s(beat.medianMs)} in the middle`}; ${beat.beatMs !== null ? `they keep a beat of about ${s(beat.beatMs)}` : beat.distances < BEAT_DISTANCES ? 'too few to tell a beat' : 'no beat'}.`;
     const longest = holes.reduce((a, b) => (b.ms > a.ms ? b : a));
-    const line = `The voice: ${withHoles.length} of ${pages.length} pages had holes over ${HOLE_MS / 1000} s, ${holes.length} in all = ${(holes.length / minutes).toFixed(2)} per page and minute, the longest ${s(longest.ms)} (${longest.label}). ${words}${brokenLine}${hostLine}`;
+    const line = `The voice: ${withHoles.length} of ${pages.length} pages had holes over ${HOLE_MS / 1000} s, ${holes.length} in all = ${(holes.length / minutes).toFixed(2)} per page and minute, the longest ${s(longest.ms)} (${longest.label}). ${words}${between}${brokenLine}${hostLine}`;
 
-    return { line, together: { verdict, share: average, chance }, pages, hosts, cost };
+    return { line, together: { verdict, share: average, chance }, beat, pages, hosts, cost };
 }
 
 const escape = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -408,7 +467,7 @@ export function voiceHtml(voice) {
     }
 
     const clock = (at) => new Date(at).toISOString().slice(11, 21);
-    const row = (page, role) => `<tr class="${page.holes.length === 0 ? 'ok' : 'bad'}"><td>${escape(page.label)}</td><td>${escape(role)}</td><td>${page.minutes.toFixed(1)}</td><td>${page.perS.toFixed(0)}</td><td>${page.holes.length}</td><td>${(page.holes.length / page.minutes).toFixed(2)}</td><td>${page.longestMs === null ? '-' : s(page.longestMs)}</td><td>${page.brokenS}</td><td>${page.nackCount ?? 'not given'}</td><td>${page.holes.map((hole) => escape([
+    const row = (page, role) => `<tr class="${page.holes.length === 0 ? 'ok' : 'bad'}"><td>${escape(page.label)}</td><td>${escape(role)}</td><td>${page.minutes.toFixed(1)}</td><td>${page.perS.toFixed(0)}</td><td>${page.holes.length}</td><td>${(page.holes.length / page.minutes).toFixed(2)}</td><td>${page.longestMs === null ? '-' : s(page.longestMs)}</td><td>${distancesOf(page.holes).map(s).join(', ') || '-'}</td><td>${page.brokenS}</td><td>${page.nackCount ?? 'not given'}</td><td>${page.holes.map((hole) => escape([
         `${clock(hole.from)} ${s(hole.ms)}, ${hole.missing} packets missing`,
         hole.countedLost === null ? null : `${hole.countedLost} counted as lost`,
         hole.cameLate ? 'came late' : null,
@@ -418,6 +477,6 @@ export function voiceHtml(voice) {
     ].filter(Boolean).join(', '))).join('<br>') || '-'}</td></tr>`;
 
     return `<h2>The voice</h2><p><strong>${escape(voice.line)}</strong></p>
-<table><tr><th>Page</th><th>Role</th><th>Minutes heard</th><th>Packets a second</th><th>Holes over ${HOLE_MS / 1000} s</th><th>Per minute</th><th>Longest</th><th>Broken seconds</th><th>nackCount</th><th>Each hole (UTC)</th></tr>${voice.hosts.map((host) => row(host, 'sends')).join('')}${voice.pages.map((page) => row(page, page.role)).join('')}</table>
+<table><tr><th>Page</th><th>Role</th><th>Minutes heard</th><th>Packets a second</th><th>Holes over ${HOLE_MS / 1000} s</th><th>Per minute</th><th>Longest</th><th>From one hole to the next</th><th>Broken seconds</th><th>nackCount</th><th>Each hole (UTC)</th></tr>${voice.hosts.map((host) => row(host, 'sends')).join('')}${voice.pages.map((page) => row(page, page.role)).join('')}</table>
 <p>Packets read once a second: the edges of a hole are right to some tenths of a second, one inside a single second only to that second. A hole's length = the packets missing at the voice's own rate. "Counted as lost" can be 0 although packets are missing: without nackCount Chrome does not count a hole of over 1 s. "Service says" = its own count of sent packets; it may be handed on from the host's, so a hint only. ${voice.together?.share == null ? '' : `When a page had a hole, ${Math.round(voice.together.share * 100)} % of the other pages had one, too (by chance: ${Math.round(Math.min(1, voice.together.chance) * 100)} %). `}Reading it: ${voice.cost.readings} readings, ${voice.cost.tookMedianMs === null ? '-' : voice.cost.tookMedianMs.toFixed(1)} ms each in the middle, ${voice.cost.tookLongestMs === null ? '-' : voice.cost.tookLongestMs.toFixed(0)} ms at most (waiting included).</p>`;
 }

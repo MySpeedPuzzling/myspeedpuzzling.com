@@ -596,7 +596,9 @@ the report's timeline).
 
 **The voice** (since 2027-01-02, `browsers/voice.mjs`): a phone in a browser missed 1.6-2.5 s of a host's voice several times
 while the host's page sent on, and Chrome said "0 lost" (it does not count a jump of over 50 packets, 1 s of voice, unless it
-may ask for lost voice packets again). So every page reads the voice's packets once a second. With the reports copied:
+may ask for lost voice packets again). So every page reads the voice's packets once a second,
+and the report also tells the time from one hole to the next: in that browser they came
+about every 32 s, or every second time. With the reports copied:
 `node tools/online-load/browsers/voice-together.mjs out/dry20/report.json out/dry20-ears/report.json`. Cost, tried in one
 Chrome on a Mac without a server: 0.3 ms a reading, and no difference in the browser's CPU above the noise; not tried with 28
 browsers on a box - `--voice-every 2000` halves it.

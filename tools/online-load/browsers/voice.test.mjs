@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { summarise } from './stats.mjs';
-import { holesOf, voiceHtml, voiceOf, voiceReport, VOICE_WATCH } from './voice.mjs';
+import { beatOf, holesOf, voiceHtml, voiceOf, voiceReport, VOICE_WATCH } from './voice.mjs';
 
 const T0 = Date.UTC(2027, 0, 4, 4, 0, 0);
 
@@ -142,6 +142,36 @@ test('the line: a part of the pages, one page alone, none', () => {
     assert.equal(voiceReport([page('Camera 1', { holes: [[20, 2]] })]).together.verdict, 'alone');
     assert.match(voiceReport([page('Camera 1', {}), page('Camera 2', {})]).line, /^The voice: no hole over 0\.5 s\. 2 pages heard a voice for 2 minutes together\.$/);
     assert.match(voiceReport([{ label: 'Camera 1', role: 'camera', voice: voiceOf([]) }]).line, /no page heard a steady voice/);
+});
+
+test('a beat: seen on one page, also when a beat passes without a hole', () => {
+    // 32 s apart, the third one left out
+    const report = voiceReport([page('Camera 1', { seconds: 240, holes: [[20, 1.9], [52, 1.6], [116, 2.2], [147.5, 1.8], [180, 2]] })]);
+
+    assert.equal(report.beat.distances, 4);
+    assert.ok(Math.abs(report.beat.beatMs - 32000) <= 1000, String(report.beat.beatMs));
+    assert.match(report.line, /From one hole to the next on a page: 3\d\.\d s to 6\d\.\d s, .* they keep a beat of about 3[12]\.\d s\./);
+    assert.match(voiceHtml(report), /<td>3\d\.\d s, 6\d\.\d s, 3\d\.\d s, 3\d\.\d s<\/td>/);
+});
+
+test('a beat at each page\'s own moments does not clear the service', () => {
+    const report = voiceReport([0, 6, 12, 18, 24].map((n) => page(`Camera ${n}`, { seconds: 120, holes: [[10 + n, 1.8], [42 + n, 1.8], [74 + n, 1.8]] })));
+
+    assert.equal(report.together.verdict, 'different');
+    assert.ok(Math.abs(report.beat.beatMs - 32000) <= 500);
+    assert.match(report.line, /in one beat: something each connection has for itself/);
+});
+
+test('no beat: uneven distances, too few, the same pair of holes on many pages, one hole', () => {
+    const at = (...starts) => ({ holes: starts.map((from) => ({ from: from * 1000 })) });
+
+    assert.equal(beatOf([at(10, 21, 58, 75, 128, 133)]).beatMs, null);
+    assert.equal(beatOf([at(10, 42, 74)]).beatMs, null);
+    const same = beatOf(Array.from({ length: 20 }, (_, n) => at(10 + n / 50, 42 + n / 50)));
+    assert.equal(same.distances, 1);
+    assert.equal(same.beatMs, null);
+    assert.equal(beatOf([at(10), at()]), null);
+    assert.match(voiceReport([page('Camera 1', { holes: [[20, 2]] })]).line, /No page had two, so a beat cannot be seen\./);
 });
 
 test('the host\'s own page: whether it sent without a break', () => {

@@ -21436,7 +21436,7 @@ native_app:
                 help: "Demandes pour vos puzzles, réponses aux vôtres, puzzles prêtés et rendus, évaluations"
             together:
                 label: "Puzzler ensemble"
-                help: "Recherche de partenaires, paires et équipes, modifications de vos résultats communs"
+                help: "Recherche de partenaires, invitations à un chronomètre, paires et équipes, modifications de vos résultats communs"
             added_with_you:
                 label: "Résultats ajoutés avec vous"
                 help: "Quand quelqu'un ajoute un résultat en paire ou en équipe avec vous"

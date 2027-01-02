@@ -21440,7 +21440,7 @@ native_app:
                 help: "Anfragen zu deinen Puzzles, Antworten auf deine, verliehene und zurückgegebene Puzzles, Bewertungen"
             together:
                 label: "Gemeinsam puzzeln"
-                help: "Partnersuche, Paare und Teams, Änderungen an euren gemeinsamen Ergebnissen"
+                help: "Partnersuche, Einladungen zu einer Stoppuhr, Paare und Teams, Änderungen an euren gemeinsamen Ergebnissen"
             added_with_you:
                 label: "Ergebnisse mit dir"
                 help: "Wenn jemand ein Paar- oder Teamergebnis mit dir einträgt"

@@ -21439,7 +21439,7 @@ native_app:
                 help: "Žádosti o tvoje puzzle, odpovědi na tvoje žádosti, půjčené a vrácené puzzle, hodnocení"
             together:
                 label: "Skládání spolu"
-                help: "Hledání parťáka, dvojice a týmy, změny společných výsledků"
+                help: "Hledání parťáka, pozvánky ke stopkám, dvojice a týmy, změny společných výsledků"
             added_with_you:
                 label: "Výsledky přidané s tebou"
                 help: "Když někdo přidá výsledek dvojice nebo týmu, ve kterém jsi"

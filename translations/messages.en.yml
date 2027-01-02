@@ -21704,7 +21704,7 @@ native_app:
                 help: "Requests for your puzzles, answers to yours, lent and returned puzzles, ratings"
             together:
                 label: "Puzzling together"
-                help: "Partner finder, pairs and teams, changes to results you share"
+                help: "Partner finder, invitations to a stopwatch, pairs and teams, changes to results you share"
             added_with_you:
                 label: "Results added with you"
                 help: "When somebody adds a pair or team result with you"

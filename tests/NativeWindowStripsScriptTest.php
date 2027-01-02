@@ -168,6 +168,39 @@ final class NativeWindowStripsScriptTest extends TestCase
         self::assertStringNotContainsString('PlayerHeader', (string) file_get_contents(__DIR__ . '/../templates/puzzle_detail.html.twig'), 'One kind of bar on a page');
     }
 
+    /**
+     * Above a photo at full size the strip stayed white: it goes dark and light with the viewer, never before or after it
+     */
+    public function testAnIPadsStripFadesWithAPhotoAtFullSize(): void
+    {
+        [$photo] = $this->scenarios(['fullSize']);
+        $black = 'rgb(0, 0, 0)';
+        $bar = 'rgb(28, 36, 58)';
+        $half = 'rgb(14, 18, 29)';
+
+        self::assertSame([
+            'opens' => [self::WHITE, self::HALF, self::DIMMED, $black],
+            'stands' => [[], false],
+            'pulled' => ['rgb(102, 102, 102)'],
+            'letGo' => [$black],
+            'closes' => [self::DIMMED, self::HALF, ''],
+            'closed' => [[], false, 0],
+            'docked' => [$bar, $half, $black, $half, $bar],
+            'window' => [['rgb(64, 64, 64)', $black, 'rgb(64, 64, 64)', self::DIMMED], [self::DIMMED, self::DIMMED]],
+            'nearlyBlack' => [''],
+            'copy' => ['rgb(8, 8, 8)'],
+            'copyClosed' => [''],
+            'pageLeft' => ['rgb(8, 8, 8)', ''],
+            'question' => [],
+            'desk' => [[], false],
+            'iPhone' => [false, 0],
+        ], $photo);
+
+        // The library's own names: the ground is the container's child
+        $library = (string) file_get_contents(__DIR__ . '/../node_modules/lightgallery/lightgallery.es5.js');
+        self::assertSame(1, preg_match('~role=\W+dialog\W+n\s+>\W+n\s+<div id=[^<>]+ class=\W+lg-backdrop\W~', $library));
+    }
+
     public function testNoBoxIsEverLeftBehind(): void
     {
         [$leftovers] = $this->scenarios(['leftovers']);

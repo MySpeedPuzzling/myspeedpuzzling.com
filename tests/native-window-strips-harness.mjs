@@ -218,6 +218,128 @@ const scenarios = {
 
         return facts;
     },
+    /** A photo at full size: lightGallery's black comes and goes in a fade, and a finger pulls it away (photo_viewer_controller.js) */
+    async fullSize() {
+        const told = [];
+        const heard = () => told.splice(0);
+        const VIEWER = '<div class="lg-container"><div class="lg-backdrop" style="background-color: rgb(0, 0, 0); opacity: 0"></div></div>';
+        const viewer = (it) => {
+            it.document.body.insertAdjacentHTML('beforeend', VIEWER);
+            const container = it.document.body.lastElementChild;
+            const backdrop = container.firstElementChild;
+            const html = it.document.documentElement.classList;
+            backdrop.getBoundingClientRect = () => ({ top: 0, width: it.window.innerWidth });
+            // Nothing tells of a step of the fade: only the frames see it
+            const through = (steps) => steps.forEach((opacity) => { backdrop.style.opacity = opacity; it.frame(); });
+
+            return {
+                backdrop,
+                open: async (steps) => {
+                    container.classList.add('lg-show');
+                    html.add('lg-on');
+                    await settle();
+                    backdrop.classList.add('in');
+                    await settle();
+                    through(steps);
+                },
+                close: async (steps) => {
+                    html.remove('lg-on');
+                    backdrop.classList.remove('in');
+                    await settle();
+                    through(steps);
+                },
+                gone: async () => {
+                    container.classList.remove('lg-show');
+                    await settle();
+                    it.run();
+                },
+            };
+        };
+        const facts = {};
+        const it = page({ told });
+        const photo = viewer(it);
+        await photo.open([.25, .5, 1]);
+        facts.opens = heard();
+        it.run();
+        facts.stands = [heard(), it.moving()];
+        photo.backdrop.style.opacity = .6;
+        await settle();
+        facts.pulled = heard();
+        photo.backdrop.style.opacity = 1;
+        await settle();
+        facts.letGo = heard();
+        await photo.close([.5, .25, 0]);
+        facts.closes = heard();
+        await photo.gone();
+        facts.closed = [heard(), it.moving(), it.strips().length];
+
+        // Over a docked bar in the dark look
+        const dark = page({ told, ground: 'rgb(15, 21, 38)', body: `<div class="compact-bar is-visible" style="background-color: rgb(28, 36, 58)"></div>${EDGE}` });
+        dark.say('msp:page-bar-changed');
+        const overTheBar = viewer(dark);
+        await overTheBar.open([.5, 1]);
+        await overTheBar.close([.5, 0]);
+        facts.docked = heard();
+
+        // Over a window: its dim is there again under the photo that fades
+        const window = page({ told });
+        window.dim(1);
+        window.say('show.bs.modal');
+        window.run();
+        const overTheWindow = viewer(window);
+        heard();
+        await overTheWindow.open([.5, 1]);
+        await overTheWindow.close([.5, 0]);
+        window.run();
+        facts.window = [heard(), window.colours()];
+
+        // On a nearly black page the colour stands still long before the fade ends: the last frame is still seen
+        const black = page({ told, ground: 'rgb(1, 1, 1)' });
+        const overBlack = viewer(black);
+        await overBlack.open([1]);
+        black.run();
+        heard();
+        await overBlack.close([.95, .9, .85, .8, .75, .7, .65, 0]);
+        facts.nearlyBlack = heard();
+
+        // The photo of one's own copy: a <dialog>, there and gone at once
+        const copy = page({ told });
+        copy.document.body.insertAdjacentHTML('beforeend', '<dialog style="background-color: rgba(0, 0, 0, 0.94); opacity: 1"></dialog>');
+        const dialog = copy.document.body.lastElementChild;
+        dialog.getBoundingClientRect = () => ({ top: 0, width: copy.window.innerWidth });
+        dialog.setAttribute('open', '');
+        await settle();
+        copy.run();
+        facts.copy = heard();
+        dialog.removeAttribute('open');
+        await settle();
+        facts.copyClosed = heard();
+        // Another page comes while it is open
+        dialog.setAttribute('open', '');
+        await settle();
+        dialog.remove();
+        copy.say('turbo:render');
+        facts.pageLeft = heard();
+        copy.document.body.append(dialog);
+        dialog.removeAttribute('open');
+        await settle();
+        heard();
+        // A question is a card in the middle
+        dialog.getBoundingClientRect = () => ({ top: 200, width: 420 });
+        dialog.setAttribute('open', '');
+        await settle();
+        facts.question = heard();
+
+        // The desks and the pages of online events stay as they are, and an iPhone's WebKit looks for itself
+        const desk = page({ told, body: `<div data-controller="results-desk"></div>${EDGE}` });
+        await viewer(desk).open([1]);
+        facts.desk = [heard(), desk.moving()];
+        const iPhone = page();
+        await viewer(iPhone).open([1]);
+        facts.iPhone = [iPhone.moving(), iPhone.strips().length];
+
+        return facts;
+    },
     /** A player's page with the real script of its header, in the thin form and in the one of an upright iPad */
     async playersRow() {
         const { default: SlimHeader } = await import('../assets/controllers/slim_header_controller.js');

@@ -15,13 +15,15 @@
  * the iPhone looks always), so the app paints that strip itself: every colour of the box at the top also goes to its message
  * handler `mspTopStrip` (apps 1.6.0, only on an iPad), and an empty word when the box is gone. For the same reason the page was
  * seen above its own small bar once that docks under the app's (compact_bar_controller.js), and above a player's header
- * (slim_header_controller.js): as long as one stands there and nothing dims, the app hears its colour (`rest`).
+ * (slim_header_controller.js): as long as one stands there and nothing dims, the app hears its colour (`rest`). And above a photo at
+ * full size: it hears that one's colour as it is seen, in every frame of its fade (`fade`).
  *
  * This only reads what is on the screen and never opens, closes or dims anything. Without it - an older iOS, an error -
  * the strips are as before: `.bottom-edge` (_window.scss) and WebKit's own choice at the top.
  */
 import { DIM_AS_BEFORE } from './native_window_dim.js';
 import { whenPageIsReplaced } from './page_replaced.js';
+import { SHOWN_VIEWER } from './viewer_lock.js';
 
 export const STRIPS = 'window-strips';
 
@@ -45,6 +47,8 @@ const DIALOG = 'dialog.modal[open]';
 // Above every window and with a `.bottom-edge` of its own colour: the photo viewer, a photo full size, the stage's question.
 // While one is open the boxes are away, they would lie white above it
 const OWN_COLOUR = 'html.lg-on, dialog[open]:not(.modal)';
+// Of these the element with the ground. Only one that reaches the page's upper edge from side to side counts: a photo, not a question
+const COVER = `${SHOWN_VIEWER} > .lg-backdrop, dialog[open]:not(.modal)`;
 // A question inside a window brings its dim as a shadow, over that window too (_question.scss)
 const QUESTION_INSIDE = '.modal .modal.show';
 // From the bottom on a phone: the strip behind the menu goes on in the window's ground
@@ -110,6 +114,9 @@ export function installNativeWindowStrips(win = window) {
 
     if (strips.appListens()) {
         doc.addEventListener(BAR_CHANGED, strips.turned);
+        // A page that goes takes its open photo along, and nothing else tells of it
+        doc.addEventListener('turbo:render', strips.rest);
+        strips.listen();
     }
 
     return strips;
@@ -131,8 +138,12 @@ export class WindowStrips {
         this.watching = false;
         // The last word the app heard
         this.told = '';
-        // What covers a docked bar with a colour of its own says so on <html> or by its `open`. Watches only while a bar is docked
+        // What lies over the page with a colour of its own (COVER). It says so on <html> or by its `open`, then by its opacity
+        this.cover = null;
         this.covers = new win.MutationObserver(() => this.rest());
+        this.fading = null;
+        this.opacity = '';
+        this.still = 0;
     }
 
     wake = () => {
@@ -162,23 +173,104 @@ export class WindowStrips {
             return;
         }
 
-        this.covers.disconnect();
+        this.tellWhatIsSeen();
 
-        if (this.dockedColour() !== null) {
-            this.covers.observe(this.doc, { subtree: true, attributes: true, attributeFilter: ['open'] });
-            this.covers.observe(this.doc.documentElement, { attributes: true, attributeFilter: ['class'] });
-        }
-
-        if (this.host !== null || this.isDimmed()) {
-            return;
-        }
-
-        const colour = this.atRest();
-
-        if (colour !== '' || this.told !== '') {
-            this.tellTheApp(colour);
+        if (this.cover !== null) {
+            this.still = 0;
+            this.fading ??= this.win.requestAnimationFrame(this.fade);
         }
     };
+
+    /** A photo comes and goes in a fade, and the strip above it with it. Nothing runs once it stands still */
+    fade = () => {
+        this.fading = null;
+        this.tellWhatIsSeen();
+        // Not the colour: between black and a dark page it stays the same for many frames
+        const opacity = this.cover === null ? '' : this.win.getComputedStyle(this.cover).opacity;
+        this.still = opacity === this.opacity ? this.still + 1 : 0;
+        this.opacity = opacity;
+
+        if (this.cover !== null && this.still < QUIET_FRAMES) {
+            this.fading = this.win.requestAnimationFrame(this.fade);
+        }
+    };
+
+    tellWhatIsSeen() {
+        const before = this.cover;
+        this.cover = this.coverOverThePage();
+
+        if (this.cover !== before) {
+            this.listen();
+        }
+
+        if (this.cover !== null) {
+            const colour = inWords(this.coveredTop());
+
+            if (colour !== this.told) {
+                this.tellTheApp(colour);
+            }
+        } else if (this.host !== null || this.isDimmed()) {
+            // The window under a photo is seen again: its dim was painted while the photo still faded
+            if (before !== null) {
+                this.page ??= this.colourAtTheTop();
+                this.tellTheApp(inWords(this.colours().top));
+            }
+        } else {
+            if (before !== null) {
+                this.page = null;
+            }
+
+            const colour = this.atRest();
+
+            if (colour !== '' || this.told !== '') {
+                this.tellTheApp(colour);
+            }
+        }
+    }
+
+    /** Two attributes that seldom change, and while a photo lies there its own: a finger that pulls it away sets its opacity */
+    listen() {
+        this.covers.disconnect();
+        this.covers.observe(this.doc, { subtree: true, attributes: true, attributeFilter: ['open'] });
+        this.covers.observe(this.doc.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+        if (this.cover !== null) {
+            this.covers.observe(this.cover, { attributes: true, attributeFilter: ['class', 'style'] });
+        }
+    }
+
+    coverOverThePage() {
+        if (this.doc.querySelector(UNDER_THE_BARS) === null || this.doc.documentElement.classList.contains(DIM_AS_BEFORE)) {
+            return null;
+        }
+
+        const cover = this.all(COVER).pop() ?? null;
+
+        if (cover === null) {
+            return null;
+        }
+
+        const { top, width } = cover.getBoundingClientRect();
+        const { backgroundColor, opacity } = this.win.getComputedStyle(cover);
+
+        if (top > 4 || width < this.win.innerWidth * .9 || (colourOf(backgroundColor)?.[3] ?? 0) === 0) {
+            return null;
+        }
+
+        // Closed and faded out it stays in the page for a moment
+        return Number(opacity) === 0 && this.doc.querySelector(OWN_COLOUR) === null ? null : cover;
+    }
+
+    /** The colour at the upper edge in this frame: the cover's over what lies under it */
+    coveredTop() {
+        this.page ??= this.colourAtTheTop();
+
+        const { backgroundColor, opacity } = this.win.getComputedStyle(this.cover);
+        const backdrop = this.cover.matches('dialog') ? colourOf(this.win.getComputedStyle(this.cover, '::backdrop').backgroundColor) : null;
+        const under = this.colours().top;
+
+        return over(backdrop === null ? under : over(under, backdrop), colourOf(backgroundColor), Number(opacity));
+    }
 
     step = () => {
         this.frame = null;
@@ -216,7 +308,7 @@ export class WindowStrips {
         this.under = null;
         this.shown = '';
 
-        if (stood) {
+        if (stood && this.cover === null) {
             this.tellTheApp(this.atRest());
         }
     }
@@ -234,7 +326,7 @@ export class WindowStrips {
         }
     }
 
-    /** Without a dim: the docked bar's colour, unless a photo or a question lies over it */
+    /** Without a dim and a photo: the docked bar's colour, unless a question lies over it */
     atRest() {
         const colour = this.dockedColour();
 
@@ -399,7 +491,7 @@ export class WindowStrips {
         const width = this.win.innerWidth;
 
         for (const element of this.doc.elementsFromPoint(width / 2, 4)) {
-            if (element.closest(`${DIMS}, ${WINDOW}, .players-card-layer`) !== null) {
+            if (element.closest(`${DIMS}, ${WINDOW}, .players-card-layer, .lg-container, dialog`) !== null) {
                 continue;
             }
 
@@ -436,7 +528,11 @@ export class WindowStrips {
             this.host.attachShadow({ mode: 'open' });
         }
 
-        this.tellTheApp(colours[0]);
+        // A photo over the window: what is seen is told there (fade)
+        if (this.cover === null) {
+            this.tellTheApp(colours[0]);
+        }
+
         this.host.shadowRoot.replaceChildren(...colours.map((colour, index) => {
             const box = this.doc.createElement('div');
             box.setAttribute('part', `strip ${index === 0 ? 'top' : 'bottom'}`);

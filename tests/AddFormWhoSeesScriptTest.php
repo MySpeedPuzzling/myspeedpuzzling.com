@@ -14,7 +14,7 @@ use Symfony\Component\Process\Process;
  */
 final class AddFormWhoSeesScriptTest extends TestCase
 {
-    private const array EVERYBODY = ['answer' => 'everybody', 'question' => true, 'notice' => false, 'off' => false, 'typed' => 'Zq Garten', 'needed' => 'true', 'focus' => null];
+    private const array EVERYBODY = ['answer' => 'everybody', 'question' => true, 'notice' => false, 'off' => false, 'typed' => 'Zq Garten', 'switchedOn' => true, 'needed' => 'true', 'focus' => null];
 
     public function testTheAnswerChangesTheFormInPlaceAndEveryWayBackIsOpen(): void
     {
@@ -22,10 +22,10 @@ final class AddFormWhoSeesScriptTest extends TestCase
         $onlyMe = [...self::EVERYBODY, 'answer' => 'me', 'off' => true, 'needed' => 'false'];
 
         self::assertSame(self::EVERYBODY, $facts['start']);
-        self::assertSame($onlyMe, $facts['onlyMe'], 'What was typed into a field without a place stays in it');
-        self::assertSame(self::EVERYBODY, $facts['everybody']);
+        self::assertSame($onlyMe, $facts['onlyMe'], 'What was typed or switched on in a field without a place stays in it');
+        self::assertSame(self::EVERYBODY, $facts['everybody'], 'Back with "Everybody", unchanged');
 
-        // Speed and Relax do not ask - "Only me" taken along says why it cannot be
+        // The form of a stopwatch does not ask in Speed and Relax - "Only me" taken along says why it cannot be
         self::assertSame([...self::EVERYBODY, 'question' => false], $facts['everybodyInSpeed']);
         self::assertSame([...$onlyMe, 'question' => false, 'notice' => true], $facts['onlyMeInSpeed']);
         self::assertSame([...$onlyMe, 'focus' => 'collection'], $facts['backToCollection']);
@@ -36,7 +36,12 @@ final class AddFormWhoSeesScriptTest extends TestCase
         self::assertSame(self::EVERYBODY, $facts['connectedAgain']);
         self::assertSame(self::EVERYBODY['answer'], $facts['leftAlone'], 'A form that is gone hears nothing');
 
-        // Refused with a result: the notice is shown and has the focus, and a form that connects again stays where it is
+        // Every other form asks there too, and nothing is pale while an existing puzzle is chosen
+        self::assertSame($onlyMe, $facts['onlyMeWithASolve']);
+        self::assertSame(self::EVERYBODY, $facts['existingPuzzle']);
+        self::assertSame($onlyMe, $facts['newPuzzleAgain']);
+
+        // Refused with the time of a stopwatch: the notice is shown and has the focus, and a form that connects again stays where it is
         self::assertSame(['notice' => true, 'focus' => true], $facts['refused']);
         self::assertSame([[true, 'center']], $facts['shownAt']);
     }

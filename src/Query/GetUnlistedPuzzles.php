@@ -282,7 +282,7 @@ SQL, ['ownerPlayerId' => $ownerPlayerId, 'matchedSince' => $matchedSince?->forma
      *     id: string, name: string, brandText: null|string, piecesCount: null|int, eans: list<string>, brandCodes: list<string>,
      *     pictureUrl: null|string, picturePath: null|string, pictureThumbnailPath: null|string, addedByHand: bool, hasImports: bool, createdAt: DateTimeImmutable, fileName: null|string, importId: null|string,
      *     pairedPuzzleId: null|string, pairedAt: null|DateTimeImmutable, suggestedPuzzleId: null|string, unlistedLeft: int,
-     *     results: list<array{id: string, seconds: null|int, solvedOn: null|string, datePrecision: null|string, type: string, people: list<string>, firstAttempt: null|bool, withoutBox: bool, comment: null|string, unlisted: bool, solvingTimeId: null|string, keptReason: null|string, byHand: bool}>,
+     *     results: list<array{id: string, seconds: null|int, solvedOn: null|string, solvedAt: null|DateTimeImmutable, datePrecision: null|string, type: string, people: list<string>, firstAttempt: null|bool, withoutBox: bool, comment: null|string, unlisted: bool, solvingTimeId: null|string, keptReason: null|string, byHand: bool}>,
      *     marks: list<array{id: string, kind: string, comment: null|string, collectionLabel: null|string, unlisted: bool, keptReason: null|string}>,
      *     pairings: list<array{id: string, puzzleId: string, state: string, startedAt: DateTimeImmutable, finishedAt: null|DateTimeImmutable, undoneAt: null|DateTimeImmutable, resultsAdded: int, resultsAlreadyYours: int, resultsKept: int, itemsAdded: int, itemsAlreadyYours: int, resultsTakenBack: int, resultsKeptByUndo: int, waitsForTomorrow: bool}>
      * }
@@ -408,6 +408,8 @@ SQL, $parameters)->fetchAllAssociative();
                 'id' => $result['id'],
                 'seconds' => $result['seconds_to_solve'],
                 'solvedOn' => $result['solved_on'],
+                // "2024", "2024-03": the first day of it, for result_date() with the precision
+                'solvedAt' => $result['solved_on'] === null ? null : new DateTimeImmutable(substr($result['solved_on'] . '-01-01', 0, 10)),
                 'datePrecision' => $result['date_precision'],
                 'type' => $result['puzzling_type'],
                 'people' => self::strings($result['people']),

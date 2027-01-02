@@ -16,7 +16,7 @@
     Speed puzzling and relax only. The form's JavaScript hides the comment/photo card (the next element) in
     collection mode - this follows it through a sibling rule (_result-form.scss), so the form's controller stays as it is.
 #}
-<div class="own-fields-area"
+<div class="own-fields-area"{{ who_off|default('')|raw }}
      data-controller="my-fields-panel"
      data-my-fields-panel-panel-url-value="{{ path('my_fields') }}"
      data-my-fields-panel-block-url-value="{{ path('my_fields_add_form_block') }}"

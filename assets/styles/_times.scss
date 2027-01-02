@@ -1458,6 +1458,21 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
         background: $card;
     }
 
+    // The puzzle page has its small bar only once its buttons have scrolled away: under the menu until then, under the bar
+    // after, and in between together with the bar's own slide (_compact-bar.scss)
+    .compact-bar ~ .puzzle-main .times-table > thead {
+        top: var(--header-height, 97px);
+        transition: top .2s ease;
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
+
+    .compact-bar.is-visible ~ .puzzle-main .times-table > thead {
+        top: calc(var(--header-height, 97px) + var(--bar-in-page, 0px));
+    }
+
     .times-row {
         scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + 4rem);
     }

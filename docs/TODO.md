@@ -31,8 +31,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] With the largest letters "Finished, all pieces are in" takes four lines: less room at the button's sides
 - [ ] On an Android phone with gestures the empty strip under "Done" in "Time for each side" looks meant, not like a hole
 - [ ] Saving, in both apps: "Save" on the whole screen leads to the page of the game, the sign-in and back, and no signal at the finish
-- [ ] Signed in, the people one puzzles with are offered on both sides, as in "Who is solving with you?" on the stopwatch. Until then the other
-  side is a typed name, and no score "3 : 2" appears
+- [ ] Before `everybody`, on a real iPhone and Android phone: the people under a name, with the keyboard up
+- [ ] Before `everybody`, a condition for the switch: whoever picks two other accounts plays a whole game and hears only at "Save" that it cannot be
+  kept (the server answers `not_theirs`). Either a sentence before "Play" in six languages, or a way to keep it. Suggestion: the sentence, under
+  the names as soon as both sides are other accounts, and "Play" still works. Keeping it would put a game on two accounts by somebody who did not
+  play, and only the people who played may read a game
+- [ ] On a computer "Keep this game?" covers a part of the winner's line: "Not now" in one row with the two buttons, or the window a little lower
 - [ ] The page of a saved game: a quiet "Play again" with the same two names, and "In your solved puzzles" as a link to the result
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
 
@@ -89,9 +93,8 @@ that would otherwise be forgotten. Newest section on top.
 
 ## A solve on a private puzzle (`docs/features/data-import/unlisted-puzzles.md` "A solve by hand", January 2027)
 
-- [ ] "Only me" in Speed and Relax of the add form: both save the solve on the private puzzle; the fields an unlisted result has no room for go pale.
 - [ ] Tell the player who was promised it by e-mail once it is live.
-- [ ] The stopwatch on a private puzzle: finishing it needs a puzzle of the database today (`Stopwatch::finish()`), so its notice stays.
+- [ ] The time of a stopwatch on a private puzzle: today its save form refuses "Only me" in Speed and Relax. Solution: a stopwatch can also be finished with an unlisted puzzle (`Stopwatch::finish()` takes only a puzzle of the database), its time goes through `AddUnlistedSolve`, its pages show that puzzle to its owner only, and a match or the puzzle's removal keeps the stopwatch right. Then the notice and `AddFormWhoSeesState::$forCollectionOnly` go.
 - [ ] Moderators' import cards: a solve typed by hand and matched later has the source `spreadsheet_import`, so `results_imported` counts it and the "typed" pace (`GetSuspiciousTimeQueue::importPaces()`) leaves it out.
 
 ## Data export: what is still missing (`docs/features/data-import/unlisted-puzzles.md`, 2026-12-30)

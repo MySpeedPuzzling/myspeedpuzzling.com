@@ -130,7 +130,7 @@
                 {% endembed %}
             </div>
 
-            <div class="copuzzler-name mt-3" data-copuzzler-picker-target="nameRow" hidden>
+            <div class="copuzzler-name mt-3"{{ who_off|default('')|raw }} data-copuzzler-picker-target="nameRow" hidden>
                 <button type="button" class="link-button link-button--quiet small" data-copuzzler-picker-target="nameToggle" data-action="copuzzler-picker#showNameInput">
                     {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'copuzzler_picker.name_it'|trans }}
                 </button>

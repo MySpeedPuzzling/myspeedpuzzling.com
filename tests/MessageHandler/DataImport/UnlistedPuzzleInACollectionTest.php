@@ -114,7 +114,7 @@ final class UnlistedPuzzleInACollectionTest extends KernelTestCase
         $this->pairUnlisted($player, $id, $catalogueId);
 
         $this->put($player, 'Zq Matched Before', new UnlistedCollectionPlace(null));
-        self::assertEquals(new UnlistedPuzzleAdded($id, alreadyThere: true, matchedBefore: true), $this->added);
+        self::assertEquals(new UnlistedPuzzleAdded($id, alreadyThere: true, matchedBefore: true, matchedPuzzleId: $catalogueId), $this->added);
         self::assertSame([], $this->marks($id));
         self::assertSame([], $this->items($player));
     }
@@ -133,12 +133,13 @@ final class UnlistedPuzzleInACollectionTest extends KernelTestCase
         $this->addAndWork($import, $player);
         $id = $this->database->fetchOne('SELECT id FROM unlisted_puzzle WHERE player_id = :id', ['id' => $player->id->toString()]);
         self::assertIsString($id);
-        $pairingId = (string) $this->pairUnlisted($player, $id, $this->seedCataloguePuzzle('Zq File Fjord', 500, $this->seedBrand('Zqfjord')))->pairingId;
+        $catalogueId = $this->seedCataloguePuzzle('Zq File Fjord', 500, $this->seedBrand('Zqfjord'));
+        $pairingId = (string) $this->pairUnlisted($player, $id, $catalogueId)->pairingId;
         $shelf = $this->collection($player, 'Zq File Shelf');
 
         foreach ([$shelf, null] as $collectionId) {
             self::assertSame($id, $this->put($player, 'Zq File Fjord', new UnlistedCollectionPlace($collectionId), brand: 'Zqfjord'));
-            self::assertEquals(new UnlistedPuzzleAdded($id, alreadyThere: true, matchedBefore: true), $this->added);
+            self::assertEquals(new UnlistedPuzzleAdded($id, alreadyThere: true, matchedBefore: true, matchedPuzzleId: $catalogueId), $this->added);
             self::assertSame([['owned', $rowId, null]], $this->marksWithTheirRows($id));
             self::assertSame([], $this->namesIn($player, $collectionId));
         }

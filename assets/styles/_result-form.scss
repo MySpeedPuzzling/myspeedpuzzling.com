@@ -154,6 +154,11 @@
   }
 }
 
+// With large letters a long word of a help text is divided at a syllable ("zusammen-gesetzt") instead of running out of the screen
+.result-form .form-text {
+  @include any-large-letters { @include long-name-wraps; }
+}
+
 // "Who can see this puzzle?" (puzzle_add/_who_sees.html.twig): one quiet line, small question and small answers. The words of
 // both answers take the same place, so nothing below moves
 .who-sees-line {
@@ -178,6 +183,27 @@
   > * {
     grid-area: 1 / 1;
   }
+}
+
+// With a solve "Only me" says more than with a collection
+.who-words-solve,
+.result-form:has([data-puzzle-add-form-target='collectionSection'].d-none) .who-words-collection {
+  display: none;
+}
+
+.result-form:has([data-puzzle-add-form-target='collectionSection'].d-none) .who-words-solve {
+  display: inline;
+}
+
+// Said with "Only me" only, far below the question: nothing the player looks at moves. It belongs to the field above it, so it
+// takes the room below that field for its own
+.who-sees-comment {
+  margin-top: calc(#{$form-text-margin-top} - 1.125rem);
+  margin-bottom: 1.125rem;
+}
+
+.result-form:not([data-puzzle-for='me']) .who-sees-comment {
+  display: none;
 }
 
 .who-words-me,

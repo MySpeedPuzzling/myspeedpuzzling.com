@@ -1,10 +1,9 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import * as Turbo from '@hotwired/turbo';
-import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
+import { photoToSend, shouldCompress } from '../image_compression.js';
 import { PhotoUpload, photoType, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
-import { probePhoto } from '../photo_readability.js';
 import { ask } from '../question.js';
 import { uuidv7 } from '../uuid_v7.js';
 
@@ -241,25 +240,20 @@ export default class extends Controller {
         }
 
         if (entry.file === entry.original) {
-            try {
-                const probe = await probePhoto(entry.original);
-
-                if (probe && probe.unreadable !== null) {
-                    reportPhotoUpload(this.reportUrlValue, { event: 'photo_dropped', reason: probe.unreadable, detectedOn: 'pick', field: 'event_official', bytes: entry.original.size, error: probe.error || undefined });
-                    this.fail(entry, 'unreadable');
-                    return;
-                }
-            } catch (error) {
-                // A check that cannot tell = readable
-            }
-
             // What its EXIF says is read before shrinking - the canvas drops it (docs/features/upload-image-metadata.md)
-            const [prepared, read] = await Promise.all([
-                compressedOrOriginal(entry.original),
+            const [sending, read] = await Promise.all([
+                photoToSend(entry.original),
                 shouldCompress(entry.original) ? readPhotoMetadata(entry.original).catch(() => null) : Promise.resolve(null),
             ]);
-            entry.file = prepared;
-            entry.metadata = prepared !== entry.original ? read : null;
+
+            if (sending.unreadable !== null) {
+                reportPhotoUpload(this.reportUrlValue, { event: 'photo_dropped', reason: sending.unreadable, detectedOn: 'pick', field: 'event_official', bytes: entry.original.size, error: sending.error || undefined });
+                this.fail(entry, 'unreadable');
+                return;
+            }
+
+            entry.file = sending.file;
+            entry.metadata = sending.shrunk ? read : null;
         }
 
         if (!entry.previewUrl) {

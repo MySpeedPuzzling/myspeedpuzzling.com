@@ -59,6 +59,9 @@ final class EditCompetitionControllerTest extends WebTestCase
             self::assertCount($inPerson ? 2 : 0, $logo->filter('.drop-words-touch'), $event);
             self::assertStringStartsWith('Drag and drop a file here to upload', $logo->filter('.file-drop-message')->text(), $event);
             self::assertStringStartsWith('Or select a file', $logo->filter('.file-drop-btn')->text(), $event);
+            // A picked photo is read at once in both (assets/photo_drop_area.js), only the note is new
+            self::assertNotNull($logo->attr('data-photo-read'), $event);
+            self::assertSame($inPerson, $logo->attr('data-photo-unreadable-text') !== null, $event);
 
             // Both marks are there: competition_form_controller.js turns the class when the answer changes
             self::assertCount(1, $form->filter('label[data-competition-form-target="dateLabel"][for="competition_form_dateTo"] .field-optional'));

@@ -10525,6 +10525,11 @@ photo_upload:
     save_without_photo: "Uložit bez fotky"
     save_failed_photo_required: "Uložení se znovu nedokončilo - vypadá to, že se fotku nepodařilo z tvého zařízení odeslat. Všechny vyplněné údaje tu zůstávají. Nové puzzle potřebuje fotku: vyber ji prosím znovu a ulož."
     save_failed_either_required: "Uložení se nedokončilo. Může to být připojením, nebo se fotku nepodařilo z tvého zařízení odeslat. Všechny vyplněné údaje tu zůstávají. Nové puzzle potřebuje fotku - pokud nový pokus nepomůže, vyber fotku znovu."
+    save_failed_box_photo: "Uložení se znovu nedokončilo - vypadá to, že se fotku krabice nepodařilo z tvého zařízení odeslat. Všechny vyplněné údaje tu zůstávají. Ulož bez ní a použije se místo ní fotka složeného puzzle, nebo fotku krabice vyber znovu či vyfoť novou."
+    save_failed_box_either: "Uložení se nedokončilo. Může to být připojením, nebo se fotku krabice nepodařilo z tvého zařízení odeslat. Všechny vyplněné údaje tu zůstávají. Pokud nový pokus nepomůže, ulož bez ní: použije se místo ní fotka složeného puzzle."
+    save_failed_box_photo_required: "Uložení se znovu nedokončilo - vypadá to, že se fotku krabice nepodařilo z tvého zařízení odeslat. Všechny vyplněné údaje tu zůstávají. Nové puzzle tuhle fotku potřebuje: vyber ji znovu nebo vyfoť novou a pak ulož."
+    save_failed_box_either_required: "Uložení se nedokončilo. Může to být připojením, nebo se fotku krabice nepodařilo z tvého zařízení odeslat. Všechny vyplněné údaje tu zůstávají. Pokud nový pokus nepomůže, vyber fotku znovu nebo vyfoť novou."
+    save_without_box_photo: "Uložit bez fotky krabice"
     try_again: "Zkusit znovu"
 photo_stash:
     kept: "Tvoje fotka tu zůstala, nemusíš ji vybírat znovu."

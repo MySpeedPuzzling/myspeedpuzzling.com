@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
 import { say } from '../floating_message.js';
-import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
+import { photoToSend, shouldCompress } from '../image_compression.js';
 import { isTextField, keepDelta, sheetDelta, visibleClientTop } from '../native_keyboard_keep.js';
 import { createNotice } from '../notice.js';
 import { PhotoUpload, reportPhotoUpload } from '../photo_upload.js';
@@ -605,27 +605,26 @@ export default class extends Controller {
 
         this.renderPhoto(box, null, true);
 
-        // A photo of 0 bytes, or one the browser cannot read: not kept - the photo taken before (if any) stays
-        const unreadable = await this.unreadable(file);
+        // What its EXIF says is read before shrinking - the canvas drops it (docs/features/upload-image-metadata.md)
+        const [sending, read] = await Promise.all([
+            photoToSend(file),
+            shouldCompress(file) ? readPhotoMetadata(file) : Promise.resolve(null),
+        ]);
 
-        if (unreadable !== null) {
+        // A photo of 0 bytes, or one the browser cannot read: not kept - the photo taken before (if any) stays
+        if (sending.unreadable !== null) {
             input.value = '';
             this.renderPhoto(box, this.photos.get(ean) || null, false);
-            this.photoUnreadable(ean, unreadable.unreadable, 'pick', unreadable.error, file);
+            this.photoUnreadable(ean, sending.unreadable, 'pick', sending.error, file);
             return;
         }
 
         this.clearPhotoUnreadable(box);
-        // What its EXIF says is read before shrinking - the canvas drops it (docs/features/upload-image-metadata.md)
-        const [prepared, read] = await Promise.all([
-            compressedOrOriginal(file),
-            shouldCompress(file) ? readPhotoMetadata(file) : Promise.resolve(null),
-        ]);
         // Only for a shrunk photo - one sent as picked has its own EXIF, the server reads it
-        const metadata = prepared !== file ? read : null;
+        const metadata = sending.shrunk ? read : null;
         input.value = '';
 
-        this.keepPhoto(box, ean, prepared, metadata);
+        this.keepPhoto(box, ean, sending.file, metadata);
     }
 
     /** A sideways photo turned by a quarter: kept and uploaded like one taken again */

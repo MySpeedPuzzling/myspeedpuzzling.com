@@ -10964,6 +10964,11 @@ photo_upload:
     save_without_photo: "Save without the photo"
     save_failed_photo_required: "Saving didn't finish again - it looks like the photo could not be sent from your device. Everything you filled in is still here. A new puzzle needs its photo: please pick it again and save."
     save_failed_either_required: "Saving didn't finish. It may be the connection, or the photo could not be sent from your device. Everything you filled in is still here. A new puzzle needs its photo - if trying again does not help, pick the photo again."
+    save_failed_box_photo: "Saving didn't finish again - it looks like the photo of the box could not be sent from your device. Everything you filled in is still here. Save without it and the photo of the finished puzzle is used instead, or choose the photo of the box again or take a new one."
+    save_failed_box_either: "Saving didn't finish. It may be the connection, or the photo of the box could not be sent from your device. Everything you filled in is still here. If trying again does not help, save without it: the photo of the finished puzzle is used instead."
+    save_failed_box_photo_required: "Saving didn't finish again - it looks like the photo of the box could not be sent from your device. Everything you filled in is still here. A new puzzle needs this photo: choose it again or take a new one, then save."
+    save_failed_box_either_required: "Saving didn't finish. It may be the connection, or the photo of the box could not be sent from your device. Everything you filled in is still here. If trying again does not help, choose the photo again or take a new one."
+    save_without_box_photo: "Save without the photo of the box"
     try_again: "Try again"
 photo_stash:
     kept: "Your photo is still here, no need to choose it again."

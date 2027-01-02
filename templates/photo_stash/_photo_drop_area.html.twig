@@ -7,12 +7,13 @@
               photo or null
     Optional: kept_message - the translation key of the "still here" note; hint - a small line under the drop message
               that is read before choosing (which files work), hint_id - its id (the field's aria-describedby)
-              as_before - of an online event's organiser (_drop_message.html.twig)
+              as_before - of an online event's organiser (_drop_message.html.twig): no note about a photo that cannot be read either
+    data-photo-read: the picked photo is read into memory at once (readPickedPhoto() of assets/photo_drop_area.js).
     The icon carries data-role="drop-icon" - file_drop_area_controller rewrites its class for the preview, and
     assets/photo_drop_area.js finds it again to empty the area.
 #}
 <div data-controller="file-drop-area">
-    <div class="file-drop-area" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
+    <div class="file-drop-area" data-photo-turn-label="{{ 'image_editor.rotate_right'|trans }}" data-photo-read{% if not as_before|default(false) %} data-photo-unreadable-text="{{ 'photo_upload.unreadable_required'|trans }}"{% endif %} {{ include('photo_stash/_kept_photo_attributes.html.twig', {photo: kept_photo}) }}>
         {% if kept_photo is not null %}
             <div class="file-drop-icon" data-role="drop-icon">{{ include('photo_stash/_kept_photo_preview.html.twig', {photo: kept_photo}) }}</div>
         {% else %}

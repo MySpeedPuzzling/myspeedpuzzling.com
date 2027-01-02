@@ -2,6 +2,8 @@
 // styles and the two rules of assets/styles/components/_gallery.scss. jsdom knows no fade (an opacity is the one it ends at) and
 // does not look for what lies under a finger: `under()` does. Prints the facts with our rules and without them.
 //
+// And the first swipe in a viewer opened again after a photo was pulled away (assets/viewer_swipe.js), with it and without it.
+//
 // By hand: node tests/viewer-closing-harness.mjs
 
 import { readFileSync } from 'node:fs';
@@ -20,6 +22,8 @@ Object.assign(globalThis, { window, document: window.document, Element: window.E
 const { document } = window;
 const { default: lightGallery } = await import(pathToFileURL(path.join(library, 'lightgallery.es5.js')).href);
 
+const { swipesAnew } = await import('../assets/viewer_swipe.js');
+
 const until = async (ready) => {
     for (let waited = 0; !ready() && waited < 5000; waited += 5) {
         await new Promise((resolve) => { setTimeout(resolve, 5); });
@@ -32,7 +36,7 @@ async function viewer(rules) {
     document.body.replaceChildren(host);
     const gallery = lightGallery(host, {
         dynamic: true,
-        dynamicEl: [{ src: '/p/1.jpg' }, { src: '/p/2.jpg' }],
+        dynamicEl: [{ src: '/p/1.jpg' }, { src: '/p/2.jpg' }, { src: '/p/3.jpg' }],
         zoomFromOrigin: false,
         speed: 10,
         backdropDuration: 10,
@@ -63,9 +67,9 @@ async function viewer(rules) {
 
             return window.getComputedStyle(inner).pointerEvents === 'none' ? inner.parentElement : photo;
         },
-        finger: (target, type, pageY) => {
+        finger: (target, type, pageY, pageX = 100) => {
             const event = new window.Event(type, { bubbles: true, cancelable: true });
-            event.touches = type === 'touchend' ? [] : [{ pageX: 100, pageY }];
+            event.touches = type === 'touchend' ? [] : [{ pageX, pageY }];
             target.dispatchEvent(event);
 
             return event.defaultPrevented;
@@ -110,5 +114,42 @@ async function facts(rules) {
     return found;
 }
 
-process.stdout.write(JSON.stringify({ rules: ours.length, ours: await facts(ours), without: await facts([]) }));
+// Which photo is shown after a swipe to the next one: in a viewer just opened, and in the same one after a photo was pulled away
+async function swipes(around = () => {}) {
+    const it = await viewer(ours);
+    around(it.gallery);
+    const sideways = async () => {
+        const target = it.under();
+        it.finger(target, 'touchstart', 100, 300);
+        it.finger(target, 'touchmove', 104, 200);
+        it.finger(target, 'touchmove', 104, 100);
+        it.finger(target, 'touchend');
+        await new Promise((resolve) => { setTimeout(resolve, 20); });
+        const { index } = it.gallery;
+        await until(() => !it.gallery.lgBusy);
+
+        return index;
+    };
+    const pullAway = async () => {
+        const target = it.under();
+        it.finger(target, 'touchstart', 100);
+        it.finger(target, 'touchmove', 180);
+        it.finger(target, 'touchmove', 300);
+        it.finger(target, 'touchend');
+        await until(() => !it.gallery.lgOpened);
+    };
+    const first = await sideways();
+    await pullAway();
+    const isClosed = !it.gallery.lgOpened;
+    await it.open();
+
+    return { first, isClosed, again: await sideways(), then: await sideways() };
+}
+
+process.stdout.write(JSON.stringify({
+    rules: ours.length,
+    ours: await facts(ours),
+    without: await facts([]),
+    swipes: { ours: await swipes(swipesAnew), without: await swipes() },
+}));
 process.exit(0);

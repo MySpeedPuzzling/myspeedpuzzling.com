@@ -217,6 +217,7 @@ readonly final class MyDataResultEditor
                 $typedDay,
                 $seconds,
                 $time->puzzleId,
+                groupViewer: $viewer,
             );
 
             $paceConfirmed = $paceCheck?->isConfirmedBy($paceAnswer) === true;

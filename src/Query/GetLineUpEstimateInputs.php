@@ -46,14 +46,17 @@ readonly final class GetLineUpEstimateInputs
      * @param list<string> $puzzleIds unique
      * @return list<array{position: int|string, puzzle_id: string, pieces_count: int|string, secret: bool|int|string, sample_size: null|int|string, sum_log_indices: null|float|string, difficulty_score: null|float|string, image_log: null|float|string, team_results: null|int|string, team_weight_sum: null|float|string, team_residual_sum: null|float|string, team_last_ts: null|float|int|string, puzzle_weight_sum: null|float|string, puzzle_residual_sum: null|float|string, puzzle_last_ts: null|float|int|string, own_seconds: null|int|string, knowers: int|string, fit_parameters: null|string, scaling_exponent: null|float|string, members: null|string}>
      */
-    public function rows(string $viewerId, array $lineUps, array $puzzleIds, DateTimeImmutable $now, int $modelVersion): array
+    public function rows(string $viewerId, array $lineUps, array $puzzleIds, DateTimeImmutable $now, int $modelVersion, null|string $excludeTimeId = null): array
     {
         if ($lineUps === [] || $puzzleIds === []) {
             return [];
         }
 
         /** @var list<array{position: int|string, puzzle_id: string, pieces_count: int|string, secret: bool|int|string, sample_size: null|int|string, sum_log_indices: null|float|string, difficulty_score: null|float|string, image_log: null|float|string, team_results: null|int|string, team_weight_sum: null|float|string, team_residual_sum: null|float|string, team_last_ts: null|float|int|string, puzzle_weight_sum: null|float|string, puzzle_residual_sum: null|float|string, puzzle_last_ts: null|float|int|string, own_seconds: null|int|string, knowers: int|string, fit_parameters: null|string, scaling_exponent: null|float|string, members: null|string}> $rows */
-        $rows = $this->connection->fetchAllAssociative(self::statement(), self::parameters($viewerId, $lineUps, $puzzleIds, $now, $modelVersion));
+        $rows = $this->connection->fetchAllAssociative(self::statement($excludeTimeId !== null), [
+            ...self::parameters($viewerId, $lineUps, $puzzleIds, $now, $modelVersion),
+            ...($excludeTimeId !== null ? ['excludeTimeId' => $excludeTimeId] : []),
+        ]);
 
         return $rows;
     }
@@ -84,10 +87,12 @@ readonly final class GetLineUpEstimateInputs
 
     /**
      * The statement (:viewerId, :lineUps as JSON [{position, team_id, players, guests}], :puzzleIds as a uuid[] literal,
-     * :now, :version) - public for EXPLAIN on a copy (docs/features/puzzle-intelligence/README.md "the forward path").
+     * :now, :version; with $leavesOneOut also :excludeTimeId, a result that is being edited: neither somebody's earlier time
+     * of the puzzle nor the line-up's own) - public for EXPLAIN on a copy (docs/features/puzzle-intelligence/README.md "the forward path").
      */
-    public static function statement(): string
+    public static function statement(bool $leavesOneOut = false): string
     {
+        $notTheOne = $leavesOneOut ? 'AND pst.id <> CAST(:excludeTimeId AS uuid)' : '';
         $notSecret = StatisticalInputsSql::NOT_SECRET;
         $fingerprint = PuzzleImageFingerprint::sql('p.image');
         $fitAndBuild = self::fitAndBuildSql();
@@ -130,6 +135,7 @@ readonly final class GetLineUpEstimateInputs
                 SELECT pst.player_id, pst.puzzle_id
                 FROM puzzle_solving_time pst
                 WHERE pst.puzzling_type = 'solo'
+                    {$notTheOne}
                     AND pst.player_id IN (SELECT lp.player_id FROM line_up_players lp)
                     AND pst.puzzle_id IN (SELECT li.puzzle_id FROM listed li)
                 UNION
@@ -137,6 +143,7 @@ readonly final class GetLineUpEstimateInputs
                 FROM puzzle_solving_time pst
                 JOIN puzzling_team_member m ON m.team_id = pst.puzzling_team_id
                 WHERE pst.puzzling_type IN ('duo', 'team')
+                    {$notTheOne}
                     AND pst.puzzle_id IN (SELECT li.puzzle_id FROM listed li)
                     AND m.player_id IN (SELECT lp.player_id FROM line_up_players lp)
             ),
@@ -151,6 +158,7 @@ readonly final class GetLineUpEstimateInputs
                     AND pst.suspicious = false
                     AND pst.seconds_to_solve > 0
                     AND pst.unboxed = false
+                    {$notTheOne}
                     AND EXISTS (
                         SELECT 1
                         FROM puzzling_team_member om

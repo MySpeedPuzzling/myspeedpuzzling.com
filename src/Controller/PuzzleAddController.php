@@ -675,6 +675,8 @@ final class PuzzleAddController extends AbstractController
                 $data->finishedAt,
                 SolvingTime::fromHoursMinutesSeconds($data->timeHours, $data->timeMinutes, $data->timeSeconds)->seconds,
                 $timeId->toString(),
+                groupViewer: $userProfile,
+                unboxed: $data->unboxed,
             );
 
             $paceConfirmed = $paceCheck?->isConfirmedBy($paceAnswer) === true;

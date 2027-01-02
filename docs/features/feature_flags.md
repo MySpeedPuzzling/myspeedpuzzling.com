@@ -810,6 +810,19 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `templates/_solving_time_form.html.twig` (no URL)
 - **Remove when:** never - it is the off switch of a new part of the app's most important form.
 
+## A far too fast pair/team in the add/edit-time form (`TIME_QUESTION_TOGETHER`)
+
+- **Feature:** the form's "Please check the time before saving" for a pair's or team's time that is far faster than these
+  people would need together (`docs/features/suspicious-time-review.md`, "Pairs and teams while typing")
+- **Flag:** env var `TIME_QUESTION_TOGETHER` → parameter `timeQuestionTogether` (`config/services.php`, default `1` as the
+  parameter `env(TIME_QUESTION_TOGETHER)` - no `.env` line needed), injected into
+  `Services\SuspiciousTimes\GroupTimeExpectation`
+- **Default:** **ON** (`1`). It is the kill switch: `0` = a pair or team is asked about a far too slow time only, as before;
+  a solo time is asked about either way, and the scan judges every saved time whatever the switch says. Nothing stored
+  depends on it.
+- **Gated files:** `src/Services/SuspiciousTimes/GroupTimeExpectation.php` (`of()` answers null)
+- **Remove when:** never - it is the off switch of a question in the app's most important form.
+
 ## The online venue's time-lapse (`ONLINE_TIMELAPSE`)
 
 - **Owner:** Jan (online venue, `docs/features/online-competitions/venue.md` §5, part G).

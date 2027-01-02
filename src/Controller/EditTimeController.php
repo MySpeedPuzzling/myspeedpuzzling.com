@@ -319,6 +319,8 @@ final class EditTimeController extends AbstractController
                 $data->finishedAt,
                 SolvingTime::fromHoursMinutesSeconds($data->timeHours, $data->timeMinutes, $data->timeSeconds)->seconds,
                 $activePuzzle->puzzleId,
+                groupViewer: $player,
+                unboxed: $data->unboxed,
             );
 
             $paceConfirmed = $paceCheck?->isConfirmedBy($paceAnswer) === true;

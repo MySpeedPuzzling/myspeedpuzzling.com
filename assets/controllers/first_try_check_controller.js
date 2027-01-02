@@ -240,6 +240,12 @@ export default class extends Controller {
             if (this.hasPaceConfirmedTarget) {
                 params.set('pace_confirmed', this.paceConfirmedTarget.value);
             }
+
+            const unboxed = this.element.querySelector('input[type="checkbox"][name$="[unboxed]"]');
+
+            if (unboxed !== null) {
+                params.set('unboxed', unboxed.checked ? '1' : '0');
+            }
         }
 
         return params.toString();

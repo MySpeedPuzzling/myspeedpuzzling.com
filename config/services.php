@@ -209,6 +209,10 @@ return static function (ContainerConfigurator $configurator): void {
     // The add/edit form's "When was it?" day suggestion (docs/features/event-day-hint.md) - 0 = the form suggests nothing
     $parameters->set('env(EVENT_DAY_HINT)', '1');
     $parameters->set('eventDayHint', '%env(bool:EVENT_DAY_HINT)%');
+    // The add/edit form asks about a far too fast time of a pair or team too (docs/features/suspicious-time-review.md,
+    // "Pairs and teams while typing") - 0 = it asks them about a far too slow one only
+    $parameters->set('env(TIME_QUESTION_TOGETHER)', '1');
+    $parameters->set('timeQuestionTogether', '%env(bool:TIME_QUESTION_TOGETHER)%');
 
     // Boxes in the add form (docs/features/multi-box/README.md "The add form") - 0 = a scan lists the puzzles as before, no
     // "It comes in one box with …", no "Add the next puzzle"

@@ -10788,7 +10788,9 @@ suspicious_time:
     form:
         title: "Bitte prüfe die Zeit vor dem Speichern"
         comparison: "Du hast %entered% eingegeben – deine übliche Zeit liegt hier bei etwa %expected%."
+        comparison_together: "Du hast %entered% eingegeben – zusammen braucht ihr hier normalerweise etwa %expected%."
         with_others: "Hast du mit anderen gepuzzelt? Füge sie dem Ergebnis hinzu."
+        more_people: "Wart ihr noch mehr? Füge die anderen dem Ergebnis hinzu."
         error: "Bitte prüfe die Zeit – bestätige sie unten, wenn sie stimmt."
         action:
             use: "%time% übernehmen"

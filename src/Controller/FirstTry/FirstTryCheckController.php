@@ -29,7 +29,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *
  * `pace=1` also judges the time against the player's own times (docs/features/suspicious-time-review.md, "Catch it
  * while typing") - the script asks for it unless a stopwatch measured the time; `pace_confirmed` = the key of the
- * values "Yes, it's right" was chosen for (PaceFormCheck) - it counts only while the form still holds them.
+ * values "Yes, it's right" was chosen for (PaceFormCheck) - it counts only while the form still holds them; `unboxed` =
+ * the tick of that name, for a pair/team (nobody predicts an unboxed solve).
  */
 final class FirstTryCheckController extends AbstractController
 {
@@ -70,6 +71,8 @@ final class FirstTryCheckController extends AbstractController
         $timeId = $request->query->getString('time');
         $puzzleId = $request->query->getString('puzzle');
         $judgePace = $request->query->getString('pace') === '1' && $secondsToSolve !== null;
+        // Not sent = as the result is saved
+        $unboxed = $request->query->has('unboxed') ? $request->query->getString('unboxed') === '1' : null;
         $paceCheck = null;
 
         // A puzzle a competition keeps secret from this player is no puzzle to check against (SecretPuzzleAccess)
@@ -94,13 +97,13 @@ final class FirstTryCheckController extends AbstractController
             $check = $this->firstTryFormCheck->forEditedResult($viewer->playerId, $time, $groupPlayers, $solvedAt, $firstAttempt, $secondsToSolve, $pickedPuzzleId);
 
             if ($judgePace) {
-                $paceCheck = $this->suspiciousTimeFormCheck->forEditedResult($viewer->playerId, $viewer->code, $time, $groupPlayers, $solvedAt, $secondsToSolve, $pickedPuzzleId);
+                $paceCheck = $this->suspiciousTimeFormCheck->forEditedResult($viewer->playerId, $viewer->code, $time, $groupPlayers, $solvedAt, $secondsToSolve, $pickedPuzzleId, groupViewer: $viewer, unboxed: $unboxed);
             }
         } elseif (Uuid::isValid($puzzleId)) {
             $check = $this->firstTryFormCheck->forNewResult($viewer->playerId, $puzzleId, $groupPlayers, $solvedAt, $firstAttempt, $secondsToSolve);
 
             if ($judgePace) {
-                $paceCheck = $this->suspiciousTimeFormCheck->forNewResult($viewer->playerId, $viewer->code, $puzzleId, $groupPlayers, $solvedAt, $secondsToSolve);
+                $paceCheck = $this->suspiciousTimeFormCheck->forNewResult($viewer->playerId, $viewer->code, $puzzleId, $groupPlayers, $solvedAt, $secondsToSolve, groupViewer: $viewer, unboxed: $unboxed === true);
             }
         } else {
             return $this->notice(null);

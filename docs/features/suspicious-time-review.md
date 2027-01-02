@@ -164,9 +164,10 @@ times. Solo results keep their own version, so this judged no solo time again.
 many good pairs, and against a member's best solo time it finds none of the wrong results; rule 2 for everybody raises
 the top teams; a bar of 2.5 misses too many of the wrong ones.
 
-**The add/edit form does not ask about a far too fast pair/team yet** (`SingleTimeSuspicionCheck` answers `no_data`): an
-entry being typed has no stored prediction. A marked pair/team result whose entry changed outside the edit form goes
-back to the moderators for the same reason, it is never unmarked by itself.
+**The add/edit form asks by the same rules** with a live estimate: "Pairs and teams while typing". Everybody else who asks
+about one entry (`SingleTimeSuspicionCheck` without `$group`: the import, a change outside the edit form) gets `no_data`
+for a far too fast pair/team, because an entry without a stored prediction is the scan's to judge. So a marked pair/team
+result whose entry changed outside the edit form goes back to the moderators, it is never unmarked by itself.
 
 ### Explanations (computed for raised times only)
 
@@ -555,7 +556,7 @@ fetched on every change of puzzle, time, date or people, 250 ms debounce) and ag
 - Submit without that answer → 422 with the same notice (the duplicate check's `duplicate_confirmed` pattern, here
   `pace_confirmed`); the 422 keeps photos and ids like every refused add.
 - **The answer is bound to what was asked**: "Yes, it's right" carries the key of the values judged (puzzle, time, day,
-  number of people - `SuspiciousTimeFormCheck::confirmationKey()`), and the server accepts it only for exactly those
+  the people - `SuspiciousTimeFormCheck::confirmationKey()`), and the server accepts it only for exactly those
   values. The script drops the answer - and the notice's `data-pace-checked` - at once on any change (`input` and
   `change`), so a submit right after typing another time is never "confirmed" and the generic modal asks again until
   the new answer arrives.
@@ -572,6 +573,39 @@ fetched on every change of puzzle, time, date or people, 250 ms debounce) and ag
 (`SingleTimeSuspicionCheck::forEntry`, 200 random recent solo results as entered: 0.6 / 0.9 / 1.3 ms p50 / p95 / max).
 **Raised** (the same entries at a third of the time, every step runs): 200 random recent results 2.2 / 4.8 ms p50 / p95,
 the 10 heaviest players × the 5 most solved puzzles 4.8 / 7.2 ms. With the edition lookup it was 18-22 / 40-47 ms.
+
+### Pairs and teams while typing
+
+A pair's or team's time is asked about when it is far too fast for these people **together** (rules 1-3 of "Pairs and
+teams"), in the same notice: "You entered 0:15:00 - together you would usually need about 0:55:00 here. Were there more of
+you?". Too slow stays the community's floor. `GroupTimeExpectation` answers what the scan reads from the stored
+prediction:
+
+- **The estimate is made live** by the forward path behind the puzzle page's estimates (`GroupForwardInputs` +
+  `GroupPredictionModel::predictRow()`), with the members' paces as of the solve. Two differences from the stored row: an
+  event result has no event offset, and the puzzle's difficulty and the sums of what these people did together are
+  **today's**. For a result typed on its day that is the same; for an old one the form knows what came later - usually it
+  expects a faster time and asks less than the scan, which judges as of the solve.
+- **The result being edited is left out** (`excludeTimeId`) of these people's latest time on the puzzle, of who had seen
+  it, and of "others were as fast": a correction must not be compared with the mistake it corrects. The nightly sums (the
+  pair's/team's own offset, the puzzle's difficulty) still hold it until the next run, which again asks less, never more
+  for a mistake that was too fast.
+- **An estimate only for a line-up the viewer may see one for** (`ViewerLineUps`, the puzzle page's rule): their own pairs
+  and teams, or a new one of visible co-puzzlers with a pace, with or without people who have no account (a guest has no
+  pace to give away). Not for a private player they never puzzled with, a block either way, or the typed code of somebody
+  who is no co-puzzler - **also not as a question without the number**: typing one time after another finds where the
+  question starts, and with it how fast they are. Such a line-up gets rule 2 only, the limit of the known pace, which
+  depends on nobody; the scan judges the rest.
+- **Unboxed** has no prediction either (the live check sends the tick): rule 2.
+- **Membership and the predictions switch do not matter here**, as for a solo time: it is a question about a likely
+  mistake, and the number is said only when the time is far off.
+- A time slower than the median of its size and type can never be far too fast: nothing is looked up.
+- "Yes, it's right" counts for these people only - another partner is another question.
+- **Fails to the slow floor**: an error while reading the estimate costs this question only, never the save.
+- **Not asked here:** changing who solved several results at once (`ChangeWhoSolvedResultsHandler`) and the import.
+- Kill switch `TIME_QUESTION_TOGETHER` (`feature_flags.md`).
+
+**Measured** (2027-01, a local copy): a check takes about 1 ms (p50) / 15 ms (p95), a raised one 10 / 19 ms.
 
 ## Data model
 

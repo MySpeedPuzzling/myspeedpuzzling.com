@@ -36,7 +36,7 @@
         <section class="stopwatch-shelf mt-5" aria-labelledby="stopwatch-shelf-title">
             <h2 class="part-title mb-3" id="stopwatch-shelf-title">{{ 'stopwatch.shelf.title_empty'|trans }}</h2>
             <div class="card"><ul class="list-group list-group-flush"><li class="list-group-item p-0">
-                <a href="{{ path('stopwatch', {new: 1}) }}" class="stopwatch-shelf-new"><span class="stopwatch-shelf-new-icon" aria-hidden="true"><i class="bi bi-plus-lg"></i></span>{{ 'stopwatch.shelf.new'|trans }}</a>
+                <a href="{{ path('stopwatch', {new: 1}) }}" class="stopwatch-shelf-new"><span class="stopwatch-shelf-new-icon" aria-hidden="true">{{ own_icon('plus', 'line', 'bi') }}</span>{{ 'stopwatch.shelf.new'|trans }}</a>
             </li></ul></div>
         </section>
     </div>

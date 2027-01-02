@@ -29463,8 +29463,8 @@ stopwatch_people:
         # A Stop that came late, from a phone without a signal. %time% is what the clock shows
         keep_going: "まだ解いています、続ける"
         goes_to: "時計は %time% になります"
-        stop_is_right: "%name% さんの停止で合っています"
-        stop_is_right_nobody: "停止で合っています"
+        stop_is_right: "%name% さんの停止が正しい"
+        stop_is_right_nobody: "停止が正しい"
         stopped_clock: "%name% さんが %time% で停止"
         stopped_clock_nobody: "%time% で停止"
         not_counted: "%name% さんが %time% で停止しました。このスマートフォンの表示は %shown% でした。"

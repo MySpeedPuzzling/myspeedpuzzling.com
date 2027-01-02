@@ -6,6 +6,7 @@ import { disposeBootstrapInstance } from '../left_page_release.js';
 import { ask } from '../question.js';
 import { dateLocale } from '../date_locale.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
+import { isLive } from '../live_stream.js';
 import { beganAt, createPartyAsker, createServerClock } from '../stopwatch_party.js';
 import { createSharedClock, keptServerClock } from '../stopwatch_shared_clock.js';
 import { createTapLag } from '../stopwatch_tap_lag.js';
@@ -23,7 +24,6 @@ import {
     uuidv7,
 } from '../stopwatch_sync.js';
 import { undoTextZoom } from '../stopwatch_text_zoom.js';
-import { isLive } from './mercure_hub_controller.js';
 
 // Milestone labels are player names: whatever a player typed is escaped before it goes into innerHTML
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({

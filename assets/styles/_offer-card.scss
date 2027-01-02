@@ -284,8 +284,17 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   overflow-wrap: anywhere;
 
   // The same 5.5rem in the letters of the name: rem does not grow in the apps, and the price squeezed the name to "Weihnac" and "htsmarkt"
+  // The sign in "Swap" grows too and takes its room from the name: a fourth line before it is cut
   :where([data-letters]) & {
     flex-basis: 11.28ex;
+    -webkit-line-clamp: 4;
+  }
+
+  // On a phone a long word has no room beside the price from here on: every card has the price under the name
+  @include media-breakpoint-down(sm) {
+    :where([data-letters="165"], [data-letters="200"]) & {
+      flex-basis: 100%;
+    }
   }
 }
 

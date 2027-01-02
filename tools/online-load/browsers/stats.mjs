@@ -9,6 +9,8 @@
  * most 20 fps, `h` at most 24 fps); a layer counts as healthy at ≥ 90 % of its cap. 30 fps for a host's camera.
  */
 
+import { voiceOf } from './voice.mjs';
+
 export const LAYER_MAX_FPS = { q: 20, h: 24, host: 30 };
 export const HEALTHY_SHARE = 0.9;
 /**
@@ -162,7 +164,11 @@ export async function COLLECT() {
         videos.push({ area, where, track: track ? track.id : null, w: element.videoWidth, h: element.videoHeight, ready: element.readyState, frames: quality ? quality.totalVideoFrames : null, dropped: quality ? quality.droppedVideoFrames : null, shown: box.width > 0 && box.height > 0 });
     }
 
-    return { atMs: Date.now(), visible: document.visibilityState, rows, videos };
+    // The voice's readings since the last look (voice.mjs VOICE_WATCH): taken along, the page keeps nothing
+    const watched = window.__mspVoice;
+    const voice = watched ? { reads: watched.reads.splice(0), agreed: watched.agreed.splice(0), tookMs: watched.tookMs.splice(0) } : null;
+
+    return { atMs: Date.now(), visible: document.visibilityState, rows, videos, voice };
 }
 
 // A lounge tile is the small layer (320 × 180, ≤ 20 fps): healthy from 18 fps, the plan's "stays at 320 × 180" = 180 high
@@ -490,6 +496,7 @@ export function summarise(device, { sinceMs = null } = {}) {
         received: { fpsMedian: quantile(inFps, 0.5), lossP95: quantile(lossFractions, 0.95), heardSamples: audio.heardSamples, stageSamples: audio.stageSamples },
         audio: device.role === 'stage' ? { micEnergy: audio.micEnergy, micEnergyPerS: audio.micEnergyPerS, sentKb: audio.sentKb, sentKbps: audio.sentKbps, onAirAtMs: device.onAirAtMs ?? null } : null,
         tiles,
+        voice: voiceOf(device.samples),
         // What the page had on screen at most: <video> elements by area (tile, stage, other), and of them with a picture
         videoElements: videoCensus(device.samples),
         connectedShare: device.samples.length === 0 ? null : connectedSamples / device.samples.length,

@@ -24,6 +24,9 @@
  * height, qualityLimitationReason, received fps, loss, connection state; join time; console errors, the video
  * keys' errors and RealtimeKit's 1206 (meeting full) wherever it shows. out/<name>/report.json + report.html.
  *
+ * Every voice's packets are read once a second while one is heard (voice.mjs, --voice-every 1000, 0 = never): holes over
+ * 0.5 s per page and minute, the longest, and whether they come on all pages at the same moment.
+ *
  * Every Chromium gets --mute-audio, always (it is not an option): the pages beep and play voices.
  *
  *   node browsers/run.mjs --name walk1 --cameras 3 --seconds 1 --hosts 1 --spectators 1 --start-in 30
@@ -52,6 +55,7 @@ import { chromium } from 'playwright-core';
 import { originOf, redactTokens, resolveTarget } from '../lib/target.js';
 import { htmlReport } from './report.mjs';
 import { calibrationStop, codes1206Of, COLLECT, cpuBusyBetween, kind1206, runVerdict, LAYER_MAX_FPS, HEALTHY_SHARE, layerOf, PEER_HOOK, quantile, summarise, TILE_HEALTHY_FPS, TILE_MIN_HEIGHT } from './stats.mjs';
+import { voiceReport, VOICE_WATCH } from './voice.mjs';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SAMPLE_EVERY_MS = 5000;
@@ -82,6 +86,8 @@ const { values: args } = parseArgs({
         clip: { type: 'string', default: join(DIR, 'input', 'clip.y4m') },
         audio: { type: 'string', default: join(DIR, 'input', 'silence.wav') },
         'launch-gap': { type: 'string', default: '2000' },
+        // How often a page reads the packets of the voices it hears (voice.mjs), 0 = never
+        'voice-every': { type: 'string', default: '1000' },
         'max-browsers': { type: 'string', default: '8' },
         rejoin: { type: 'string', default: '0' },
         'rejoin-after': { type: 'string', default: '480' },
@@ -130,6 +136,7 @@ const stageLogin = { email: process.env.STAGE_HOST_EMAIL || process.env.HOST_EMA
 const offset = whole('offset');
 const maxBrowsers = whole('max-browsers', 1);
 const launchGapMs = whole('launch-gap');
+const voiceEveryMs = whole('voice-every');
 const startIn = Number(args['start-in']);
 const roundEndsMs = Date.parse(roster.startsAt) + (roster.minutes ?? 15) * 60000;
 const durationMs = args.duration ? Number(args.duration) * 1000 : Math.min(30 * 60000, Math.max(5 * 60000, roundEndsMs + 60000 - Date.now()));
@@ -284,6 +291,11 @@ async function openDevice(role, label) {
         userAgent: undefined,
     });
     await context.addInitScript(PEER_HOOK);
+
+    if (voiceEveryMs > 0) {
+        await context.addInitScript(VOICE_WATCH, { everyMs: voiceEveryMs });
+    }
+
     const page = await context.newPage();
     const device = { role, label, browser, context, page, startedAtMs: Date.now(), samples: [], errors: [], codes: {}, joinedAtMs: null };
     attachListeners(device);
@@ -1005,6 +1017,7 @@ try {
 
         return { ...summary, verdict, rejoins: device.rejoins };
     });
+    const voice = voiceEveryMs > 0 ? voiceReport(summaries) : null;
     const report = {
         run: {
             name: args.name,
@@ -1026,6 +1039,8 @@ try {
         thresholds: { layerMaxFps: LAYER_MAX_FPS, healthyFps: LAYER_MAX_FPS.h * HEALTHY_SHARE, tileMinHeight: TILE_MIN_HEIGHT, tileHealthyFps: TILE_HEALTHY_FPS },
         // Devices, then every 1206 of the run, the ones no device's verdict counts too (log lines, binary frames)
         verdict: `${runVerdict(summaries)}${stoppedByWindow ? '; stopped at 07:00 Prague time' : ''}`,
+        // Beside the verdict, never in it: a hole is a finding to read, not a broken device
+        voice,
         devices: summaries,
         timeline,
         calibration,
@@ -1051,6 +1066,10 @@ try {
     }
 
     log(`${report.verdict}${calibration?.result ? ` - ${calibration.result}` : ''}`);
+    if (voice !== null) {
+        log(voice.line);
+    }
+
     log(`report: out/${args.name}/report.html`);
 
     // A run cut at 07:00 is not a finished run

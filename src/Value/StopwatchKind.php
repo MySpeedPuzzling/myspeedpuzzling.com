@@ -15,7 +15,7 @@ enum StopwatchKind: string
     case Own = 'own';
     // The same start, and everybody stops their own clock
     case Each = 'each';
-    // One clock on several phones. Nothing writes it yet: here already, so that the release before the one that does can read it
+    // One clock on several phones. Nobody chooses it: one phone's becomes it when the first other person joins (Stopwatch::becomesTogether())
     case Together = 'together';
 
     public const int HOURS_TO_JOIN = 12;
@@ -38,12 +38,21 @@ enum StopwatchKind: string
     }
 
     /**
-     * Also after the owner saved their time: that ends only their own clock. GetStopwatchToJoin asks the same in SQL
+     * What was chosen in the window of the people: "Together" is one thing there, on one phone or on several
+     */
+    public function asChosen(): self
+    {
+        return $this === self::Together ? self::Own : $this;
+    }
+
+    /**
+     * With a clock for each also after the owner saved their time: that ends only their own clock. With one clock until its result is
+     * saved, on another day too. StopwatchJoinRules asks the same in SQL
      */
     public function canBeJoined(StopwatchStatus $status, null|DateTimeInterface $startedAt, DateTimeInterface $now): bool
     {
         if ($this !== self::Each) {
-            return false;
+            return $status !== StopwatchStatus::Finished;
         }
 
         return $status === StopwatchStatus::NotStarted

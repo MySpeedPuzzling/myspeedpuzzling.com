@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests;
 
 use SpeedPuzzling\Web\Tests\LiveCard\SaysRoundCards;
 use SpeedPuzzling\Web\Message\PrepareStopwatch;
+use SpeedPuzzling\Web\Message\StartStopwatch;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
@@ -5790,6 +5791,37 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringContainsString('2 at the table', $html, "{$who}: she is not on it - no canary.");
                 self::assertStringNotContainsString(self::OWNER_NAME, $html, $who);
                 self::assertStringNotContainsString('#' . strtoupper($code), $html, $who);
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * One clock on several phones (docs/features/stopwatch.md "The same clock"): who joined saves the result for all, and she is not filled in,
+     * not even by her code. The friend has her in it
+     */
+    public function testTheFormOfASharedClockHasHerForTheFriendOnly(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_SAME_CLOCK', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $code = self::getContainer()->get(Connection::class)->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+            self::assertIsString($code);
+
+            foreach ([...self::STRANGERS, 'friend' => self::FRIEND] as $who => $viewer) {
+                $owner = $viewer === PlayerFixture::PLAYER_ADMIN ? PlayerFixture::PLAYER_WITH_STRIPE : PlayerFixture::PLAYER_ADMIN;
+                $id = $this->stopwatchOnPhones($owner, [self::OWNER, $viewer]);
+                $user = self::getContainer()->get(Connection::class)->fetchOne('SELECT user_id FROM player WHERE id = ?', [$owner]);
+                self::assertIsString($user);
+                self::getContainer()->get(MessageBusInterface::class)->dispatch(new StartStopwatch(Uuid::fromString($id), $user, null, 60_000));
+                TestingLogin::asPlayer($browser, $viewer);
+                $html = $this->get($browser, '/en/save-stopwatch/' . $id);
+
+                self::assertSame($who === 'friend', str_contains($html, '#' . strtoupper($code)), (string) $who);
             }
         } finally {
             $this->restoreFeatureFlagEnv();

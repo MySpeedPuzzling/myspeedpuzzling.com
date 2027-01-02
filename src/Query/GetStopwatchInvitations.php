@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\StopwatchInvitation;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\StopwatchJoinRules;
+use SpeedPuzzling\Web\Services\StopwatchSameClock;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\StopwatchKind;
@@ -31,6 +32,7 @@ readonly final class GetStopwatchInvitations
         private Connection $database,
         private PrivateProfileAccess $privateProfileAccess,
         private SecretPuzzleAccess $secretPuzzleAccess,
+        private StopwatchSameClock $stopwatchSameClock,
         private ClockInterface $clock,
     ) {
     }
@@ -71,7 +73,7 @@ readonly final class GetStopwatchInvitations
     private function find(string $from, string $condition, string $playerId, array $parameters = []): array
     {
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('owner');
-        $isThere = StopwatchJoinRules::sqlIsThereFor('person', 'stopwatch', ':startedAfter');
+        $isThere = StopwatchJoinRules::sqlIsThereFor('person', 'stopwatch', ':startedAfter', $this->stopwatchSameClock->sqlIsOnFor('stopwatch'));
         $noBlock = StopwatchJoinRules::sqlNoBlock('stopwatch', ':playerId');
 
         $rows = $this->database->fetchAllAssociative(

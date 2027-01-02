@@ -117,9 +117,10 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
   the time is safe and needs the connection. A row's Continue and the puzzle picker need the server: offline they say so.
 - Reset asks first everywhere: the site's question on the web, the system's box in the apps (`assets/question.js`).
 - Also closed: Stop / Continue / rename of somebody else's stopwatch (only reset checked the owner) answer 404.
-- **Who may**: `Stopwatch::isUsedBy()` (see, name, say which puzzle; the read side asks `GetStopwatch::byId()` with the
-  player's id) and `isOwnedBy()` (start, stop, continue, delete). The same person today. In doubt ask `isOwnedBy()`: a
-  forgotten place is then closed, not open. `StopwatchAccessTest` pins every address for owner, somebody else and nobody.
+- **Who may**: `StopwatchUsers::isUsedBy()` (name it, say which puzzle, save its result; the read side asks `GetStopwatch::usedBy()`) and
+  `Stopwatch::isOwnedBy()` (everything else: back to 0:00, delete, its list). Two people only with one clock on several phones ("The same
+  clock"). In doubt ask `isOwnedBy()`: a forgotten place is then closed, not open. `StopwatchAccessTest` pins every address for owner,
+  somebody else and nobody, `SharedStopwatchControllersTest` those that who joined may use.
 - **One that never ran** (`not_started`, no lap): nothing makes one yet. The queries return it, last in the list; Start
   with its id starts it at the tap's moment (any other repeated Start changes nothing); it has no time to save (404).
 - **A deleted puzzle** leaves the stopwatch and its time (`ON DELETE SET NULL`); a merge moves it to the kept puzzle.
@@ -336,6 +337,47 @@ inside the first, with a save, a reminder and a card of its own.
   yet": the phone goes on asking, more slowly, and after the third time in a row it says so with a way to sign in, until it is answered
   again (`onSignedOut` of `stopwatch_party.js`).
 - **"This stopwatch is no longer there."** is the one sentence for deleted, taken off the list, a block and never there. It must not tell which.
+
+### The same clock
+
+One stopwatch and one result, on several phones: anybody in it starts, stops and continues it (`StopwatchKind::Together`). Behind
+`STOPWATCH_SAME_CLOCK`, for nobody yet. The server's side is here, no page shows it.
+
+- **Nobody chooses it.** "Together" in the window is one thing. The stopwatch of one phone (`own`) becomes one of several (`together`) when
+  the first other person joins, and stays that, so a stopwatch nobody joined changes in nothing. Joining is possible until the result is
+  saved, also while it runs and on another day: there is one time, nobody comes too late for it. Before the start the kind can
+  change and who joined stays. Somebody's own clock out of a common start ("Own pace") is never joined: it is their time beside the others'.
+- **A tap names the tap it was made on** (`on`, the last one its phone knew of) and counts only when that is still the last one
+  (`SharedStopwatchClock`). So it may arrive an hour later and still count at its own moment, and one made on a clock that went
+  another way meanwhile changes nothing. Turned down: "the last one wins", where a Stop that waited in a phone without a signal would stop
+  the others in the middle of their puzzle.
+- **Two at once:** of two Stops (or two first Starts) made on the same tap within 10 seconds the earlier moment counts, whoever is heard first. Both
+  looked at the same finished puzzle. Later than that they meant two different moments, and the first one heard stays.
+- **The time is what the phone showed.** The moment of a Stop comes from two clocks; what stood on the screen is exact and is taken when it is within 1.5
+  seconds of the server's sum. "Keep going" sends the moment of the Stop back as its own (`tappedAtMs`), so no millisecond is lost.
+- **Not counted is no error:** the answer is a 200 with the clock as it is, and the phone goes by it.
+- **`POST /api/stopwatch/{id}/taps`** `{"id", "on", "action": "start|stop|continue", "atMs", "shownTotalMs"}` (`agoMs` in the place of `atMs` from a phone that has
+  never heard the server's clock) and **`GET /api/stopwatch/{id}/clock`** answer the same clock: status, laps, time, the last tap, whose it was
+  and how late it came, the server's time, and a mark that changes with everything on the page. No names: `tappedBy` is the id of a row on the list, or
+  `owner`. `?person=` leads on after "Back to 0:00" as in `/party`. Two statements, pinned.
+- **Who is not in it gets a 404**, whatever the reason: never joined, left, taken out, a block with the owner in either direction also after joining.
+  Who joined can also name it, choose the puzzle and save. "Back to 0:00", deleting it and the list are the owner's alone.
+- **The switch is asked only for joining** (`StopwatchSameClock`), and for the owner: whoever scans an admin's code may join. Switched off,
+  nobody new comes in and who is in it goes on until it is saved.
+- **The owner's page from before somebody joined** sends the Start, Stop and Continue of one phone. They are written as taps (`StopwatchOldPage`); what does not
+  fit is left out and answered as done, or the phone would send it for ever. A Continue after somebody else's tap is left out: the owner has not seen
+  what they would go on from. A Stop of it at the very moment of the first joining may be written beside the lock: the clock then stands with
+  the time it showed, and the next tap of any phone counts on that.
+- **Everybody hears of a tap**, also who made it, with the moment of the tap beside the stopwatch's id.
+- **Nobody is rung for a name on the list.** Mostly one phone lies on the table and whoever is on its list sits there. An invitation goes out only
+  when the owner asks for it (`isInviting`).
+- **Saving:** anybody in it opens the form, with the others filled in. The result is saved as from any form, after that the stopwatch is finished in a
+  step of its own (`FinishSharedStopwatch`), also when the form is sent again: the handlers that save results know only a player's own stopwatch and stay
+  as they are. The first result stays. Who joined has put nobody on the list: whom they blocked and private players are not filled in for them, no page
+  names these to them either.
+- **A deleted account** leaves the clock, without its name.
+- **The phone works with the same rule** before it has an answer: `assets/stopwatch_same_clock.js`. Both are tested with
+  `tests/stopwatch-same-clock.json`, the cases and sixty random games played with the rule as it was written down before the code.
 
 ### The invitation
 

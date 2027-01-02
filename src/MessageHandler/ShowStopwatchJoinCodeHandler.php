@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\ShowStopwatchJoinCode;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\StopwatchJoinCode;
+use SpeedPuzzling\Web\Services\StopwatchSameClock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -19,6 +20,7 @@ readonly final class ShowStopwatchJoinCodeHandler
         private PlayerRepository $playerRepository,
         private StopwatchRepository $stopwatchRepository,
         private StopwatchJoinCode $stopwatchJoinCode,
+        private StopwatchSameClock $stopwatchSameClock,
         private ClockInterface $clock,
     ) {
     }
@@ -32,7 +34,7 @@ readonly final class ShowStopwatchJoinCodeHandler
         // Two pages of the owner at once must end with the same code
         $stopwatch = $this->stopwatchRepository->getForPeople($message->stopwatchId->toString());
 
-        if ($stopwatch->isOwnedBy($player) === false || $stopwatch->canBeJoined($this->clock->now()) === false) {
+        if ($stopwatch->isOwnedBy($player) === false || $this->stopwatchSameClock->mayBeJoined($stopwatch, $this->clock->now()) === false) {
             throw new StopwatchNotFound();
         }
 

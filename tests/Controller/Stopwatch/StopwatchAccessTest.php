@@ -98,6 +98,29 @@ final class StopwatchAccessTest extends WebTestCase
         self::assertSame($before, $this->stored());
     }
 
+    /**
+     * One clock on several phones, and somebody who joined it: they name it, say which puzzle it is and save it. Its list, back to 0:00 and
+     * deleting it stay the owner's, and the buttons of one phone know only their own stopwatch (this one has taps)
+     */
+    public function testWhoJoinedTheSameClock(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE stopwatch SET kind = 'together' WHERE id = ?", [self::RUNNING]);
+        $database->insert('stopwatch_person', ['id' => '018d0000-0000-7000-8000-00000000aaaa', 'stopwatch_id' => self::RUNNING, 'player_id' => PlayerFixture::PLAYER_WITH_STRIPE, 'added_by_id' => PlayerFixture::PLAYER_WITH_STRIPE, 'added_at' => '2026-10-14 10:00:00', 'joined_at' => '2026-10-14 10:00:00', 'position' => 0]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $laps = array_column($this->stored(), 'laps', 'id');
+
+        $answers = $this->answers($browser);
+
+        self::assertSame(['rename' => '200', 'puzzle' => '200', 'save form' => '200'], array_filter($answers, static fn (string $answer, string $asked): bool => $answer === '200' && $asked !== 'page', ARRAY_FILTER_USE_BOTH));
+        self::assertSame(
+            ['start again' => '409', 'pause' => '404', 'resume' => '404', 'people' => '404', 'add people' => '404', 'add people, sent' => '404', 'remove somebody' => '404', 'back to zero' => '404', 'waiting for it' => '404', 'somebody is done' => '404', 'reset' => '404', 'old reset' => '404'],
+            array_intersect_key($answers, array_flip(['start again', 'pause', 'resume', 'people', 'add people', 'add people, sent', 'remove somebody', 'back to zero', 'waiting for it', 'somebody is done', 'reset', 'old reset'])),
+        );
+        self::assertSame($laps, array_column($this->stored(), 'laps', 'id'), 'it runs on');
+    }
+
     public function testNobodySignedIn(): void
     {
         $browser = self::createClient();

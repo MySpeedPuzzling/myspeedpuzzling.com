@@ -61,6 +61,6 @@ readonly final class PrepareStopwatchHandler
         // First the people: with too many of them nothing is prepared
         $new = $this->stopwatchPeople->add($stopwatch, $player, $message->people);
         $this->entityManager->persist($stopwatch);
-        $this->stopwatchInvitations->send($stopwatch, $new);
+        $this->stopwatchInvitations->send($stopwatch, $new, $message->isInviting);
     }
 }

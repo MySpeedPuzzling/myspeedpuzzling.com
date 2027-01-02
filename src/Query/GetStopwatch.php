@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Results\StopwatchDetail;
+use SpeedPuzzling\Web\Services\StopwatchJoinRules;
 use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 
@@ -108,6 +109,36 @@ SQL;
         }
 
         return StopwatchDetail::fromDatabaseRow($row, $this->clock->now());
+    }
+
+    /**
+     * Their own, or one with one clock on several phones that they have joined: for what everybody in it may do (StopwatchUsers). Only for
+     * somebody else's it asks a second time, so an own one costs what it always did
+     *
+     * @throws StopwatchNotFound
+     */
+    public function usedBy(string $stopwatchId, string $playerId): StopwatchDetail
+    {
+        try {
+            return $this->byId($stopwatchId, $playerId);
+        } catch (StopwatchNotFound $notTheirs) {
+            if (Uuid::isValid($stopwatchId) === false || Uuid::isValid($playerId) === false) {
+                throw $notTheirs;
+            }
+
+            $noBlock = StopwatchJoinRules::sqlNoBlock('stopwatch', ':playerId');
+            $isInIt = $this->database->fetchOne(
+                <<<SQL
+SELECT 1
+FROM stopwatch
+INNER JOIN stopwatch_person person ON person.stopwatch_id = stopwatch.id AND person.player_id = :playerId AND person.joined_at IS NOT NULL AND person.gone_at IS NULL
+WHERE stopwatch.id = :stopwatchId AND stopwatch.kind = :together AND {$noBlock}
+SQL,
+                ['stopwatchId' => $stopwatchId, 'playerId' => $playerId, 'together' => StopwatchKind::Together->value],
+            );
+
+            return $isInIt === false ? throw $notTheirs : $this->byId($stopwatchId);
+        }
     }
 
     /**

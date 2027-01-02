@@ -45,7 +45,7 @@ readonly final class AddStopwatchPeopleHandler
             throw new StopwatchNotFound();
         }
 
-        $this->stopwatchInvitations->send($stopwatch, $this->stopwatchPeople->add($stopwatch, $player, $message->people));
+        $this->stopwatchInvitations->send($stopwatch, $this->stopwatchPeople->add($stopwatch, $player, $message->people), $message->isInviting);
 
         if ($stopwatch->isShared()) {
             // Who joined before: the new ones are no more than names yet

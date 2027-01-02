@@ -42,9 +42,10 @@ final class StopwatchQueryBudgetTest extends WebTestCase
     }
 
     #[DataProvider('provideSwitch')]
-    public function testAStopwatchWithoutPeopleCostsWhatItDid(string $switch): void
+    public function testAStopwatchWithoutPeopleCostsWhatItDid(string $switch, string $sameClock): void
     {
         $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', $switch);
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_SAME_CLOCK', $sameClock);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $paused = StopwatchFixture::STOPWATCH_PAUSED;
@@ -75,11 +76,12 @@ final class StopwatchQueryBudgetTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, string}>
      */
     public static function provideSwitch(): iterable
     {
-        yield 'off' => ['nobody'];
-        yield 'on' => ['everybody'];
+        yield 'off' => ['nobody', 'nobody'];
+        yield 'on' => ['everybody', 'nobody'];
+        yield 'on, and one clock on several phones too' => ['everybody', 'everybody'];
     }
 }

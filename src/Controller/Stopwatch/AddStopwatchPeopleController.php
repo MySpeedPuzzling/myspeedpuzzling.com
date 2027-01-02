@@ -59,10 +59,10 @@ final class AddStopwatchPeopleController extends AbstractController
             url: $this->generateUrl('stopwatch_people_add', ['stopwatchId' => $stopwatchId]),
             backUrl: $this->generateUrl('stopwatch', ['stopwatchId' => $stopwatchId]),
             messages: static fn (array $people, StopwatchKind $kind): array => array_values(array_filter([
-                $stopwatch->status === StopwatchStatus::NotStarted && $kind !== $stopwatch->kind ? new ChooseStopwatchKind($id, $userId, $kind) : null,
+                $stopwatch->status === StopwatchStatus::NotStarted && $kind !== $stopwatch->kind->asChosen() ? new ChooseStopwatchKind($id, $userId, $kind) : null,
                 $people !== [] ? new AddStopwatchPeople($id, $userId, $people) : null,
             ])),
-            kind: $stopwatch->status === StopwatchStatus::NotStarted ? $stopwatch->kind : null,
+            kind: $stopwatch->status === StopwatchStatus::NotStarted ? $stopwatch->kind->asChosen() : null,
             isEach: $stopwatch->status !== StopwatchStatus::NotStarted && $stopwatch->kind === StopwatchKind::Each,
         );
     }

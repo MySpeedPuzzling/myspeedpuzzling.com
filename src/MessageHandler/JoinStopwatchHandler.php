@@ -18,6 +18,8 @@ use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use SpeedPuzzling\Web\Services\StopwatchCommonStart;
 use SpeedPuzzling\Web\Services\StopwatchNews;
+use SpeedPuzzling\Web\Services\StopwatchSameClock;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -35,6 +37,7 @@ readonly final class JoinStopwatchHandler
         private StopwatchInvitations $stopwatchInvitations,
         private StopwatchNews $stopwatchNews,
         private StopwatchCommonStart $stopwatchCommonStart,
+        private StopwatchSameClock $stopwatchSameClock,
         private ClockInterface $clock,
     ) {
     }
@@ -51,7 +54,7 @@ readonly final class JoinStopwatchHandler
         $now = $this->clock->now();
 
         if (
-            $stopwatch->canBeJoined($now) === false
+            $this->stopwatchSameClock->mayBeJoined($stopwatch, $now) === false
             || $stopwatch->isOwnedBy($player)
             || $this->getUserBlocks->blockedEitherWay($player->id->toString(), [$stopwatch->player->id->toString()]) !== []
         ) {
@@ -64,7 +67,7 @@ readonly final class JoinStopwatchHandler
         $hasStarted = $stopwatch->startedAt() !== null;
 
         // Tapped twice
-        if ($person?->isJoined() === true && ($hasStarted === false || $person->ownStopwatch !== null)) {
+        if ($person?->isJoined() === true && ($hasStarted === false || $person->ownStopwatch !== null || $stopwatch->kind === StopwatchKind::Together)) {
             return;
         }
 
@@ -96,7 +99,10 @@ readonly final class JoinStopwatchHandler
             $invitation->readBy($now);
         }
 
-        if ($hasStarted) {
+        // One phone's until now
+        $stopwatch->becomesTogether();
+
+        if ($hasStarted && $stopwatch->kind === StopwatchKind::Each) {
             $this->stopwatchCommonStart->forLatecomer($person);
         }
 

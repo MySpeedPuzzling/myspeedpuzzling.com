@@ -44,6 +44,7 @@ use SpeedPuzzling\Web\Message\AddPuzzleToCollection;
 use SpeedPuzzling\Web\Message\AddPuzzleTracking;
 use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\CreateCollection;
+use SpeedPuzzling\Web\Message\FinishSharedStopwatch;
 use SpeedPuzzling\Web\Message\RecordDuplicatePrevention;
 use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
@@ -98,6 +99,7 @@ use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\SolveDate;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use SpeedPuzzling\Web\Value\TeamComposition;
 use SpeedPuzzling\Web\Value\Unlisted\UnlistedSolveOutcome;
@@ -225,8 +227,9 @@ final class PuzzleAddController extends AbstractController
         }
 
         if ($stopwatchId !== null) {
-            // Only the player's own stopwatch fills the form - another player's id answers 404
-            $activeStopwatch = $this->getStopwatch->byId($stopwatchId, $userProfile->playerId);
+            // Only the player's own stopwatch fills the form, or one with one clock on several phones that they have joined - another
+            // player's id answers 404
+            $activeStopwatch = $this->getStopwatch->usedBy($stopwatchId, $userProfile->playerId);
 
             // One that never ran has no time to save
             if ($activeStopwatch->status === StopwatchStatus::NotStarted) {
@@ -422,10 +425,17 @@ final class PuzzleAddController extends AbstractController
             $groupPlayers = $this->coPuzzlerPicker->groupPlayersOfTeam($request->query->getString('team'), $userProfile->playerId);
         }
 
+        // One clock on several phones: anybody in it saves the result, and it is finished after that (finishSharedStopwatch()). The add
+        // messages know only the player's own stopwatch, so they hear nothing of this one
+        $sharedStopwatchId = $activeStopwatch?->kind === StopwatchKind::Together ? $activeStopwatch->stopwatchId : null;
+        $stopwatchToFinish = $sharedStopwatchId === null ? $stopwatchId : null;
+
         // A stopwatch with one result for several people: the form opens with them, and anybody can still be taken out. Where
         // everybody has their own time it is a solo result
         if ($request->isMethod('GET') && $activeStopwatch?->kind->isOneResult() === true) {
-            $groupPlayers = array_map(static fn (StopwatchPersonOnList $person): string => $person->value, $this->getStopwatchPeople->ofStopwatch($activeStopwatch->stopwatchId));
+            $groupPlayers = $sharedStopwatchId !== null
+                ? $this->getStopwatchPeople->groupWithout($sharedStopwatchId, $userProfile->playerId)
+                : array_map(static fn (StopwatchPersonOnList $person): string => $person->value, $this->getStopwatchPeople->ofStopwatch($activeStopwatch->stopwatchId));
         }
 
         // Like the co-puzzlers, a plain field next to the Symfony form - see _copuzzler_picker.html.twig
@@ -846,6 +856,7 @@ final class PuzzleAddController extends AbstractController
                     $userProfile->playerId,
                     $groupPlayers,
                     $stopwatchId,
+                    $stopwatchToFinish,
                     $teamName,
                     $firstTryResolution,
                     $duplicateConfirmed && $check->duplicates?->needsConfirmation() === true,
@@ -862,6 +873,7 @@ final class PuzzleAddController extends AbstractController
                         $userId,
                         $groupPlayers,
                         $stopwatchId,
+                        $stopwatchToFinish,
                         $teamName,
                         $firstTryResolution,
                         // Only an answer to a same-day twin the check found counts as "saved anyway"
@@ -906,6 +918,10 @@ final class PuzzleAddController extends AbstractController
                     $this->resultBoxPhoto->saveSubmitted($request, $bagAnswer?->whole->puzzleId ?? $data->puzzle, $userProfile->playerId, $bagAnswer === null ? $addedPuzzleId : null);
                 }
 
+                if ($sharedStopwatchId !== null && $mode === PuzzleAddMode::SpeedPuzzling) {
+                    $this->finishSharedStopwatch($sharedStopwatchId, $userId, $timeId->toString());
+                }
+
                 // Only a note on the request: written after the response is sent, never in the way of the result
                 if ($mode !== PuzzleAddMode::Collection) {
                     ResultEntrySubscriber::noteSavedResult($request, $timeId->toString(), $userProfile->playerId);
@@ -926,6 +942,10 @@ final class PuzzleAddController extends AbstractController
                 if ($refusal instanceof HiddenResultAlreadySaved) {
                     $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
                     $this->addFormSameBox->saveSubmitted($request, $addedPuzzleId, EanList::fromInputs($data->puzzleEans)->codes());
+
+                    if ($sharedStopwatchId !== null && $mode === PuzzleAddMode::SpeedPuzzling) {
+                        $this->finishSharedStopwatch($sharedStopwatchId, $userId, $refusal->hiddenResultId);
+                    }
 
                     return $this->answerHiddenResend($refusal, $userProfile->playerId, $mode);
                 }
@@ -950,6 +970,11 @@ final class PuzzleAddController extends AbstractController
                     // ...and the photo of the box, unless the first save sent it already
                     if ($mode !== PuzzleAddMode::Collection && $hiddenUntilCheck === null) {
                         $this->resultBoxPhoto->saveSubmitted($request, $bagAnswer?->whole->puzzleId ?? $data->puzzle, $userProfile->playerId, $bagAnswer === null ? $addedPuzzleId : null);
+                    }
+
+                    // ...and the clock the phones share, had the first save not got that far
+                    if ($sharedStopwatchId !== null && $mode === PuzzleAddMode::SpeedPuzzling) {
+                        $this->finishSharedStopwatch($sharedStopwatchId, $userId, $refusal->timeId);
                     }
 
                     return $resendAnswer;
@@ -1157,6 +1182,20 @@ final class PuzzleAddController extends AbstractController
     }
 
     /**
+     * The result is saved, whatever becomes of the clock: deleted or left by now, or not written, it changes nothing about the answer
+     */
+    private function finishSharedStopwatch(string $stopwatchId, string $userId, string $timeId): void
+    {
+        try {
+            $this->messageBus->dispatch(new FinishSharedStopwatch(Uuid::fromString($stopwatchId), $userId, Uuid::fromString($timeId)));
+        } catch (StopwatchNotFound) {
+            // Nothing to finish any more
+        } catch (MessengerException $exception) {
+            $this->logger->warning('A stopwatch on several phones stays open after its result was saved', ['exception' => $exception]);
+        }
+    }
+
+    /**
      * The form was sent again after its result had been saved (the answer got lost, the button was tapped twice):
      * nothing new was created, the player lands where the first save would have taken them.
      */
@@ -1233,7 +1272,10 @@ final class PuzzleAddController extends AbstractController
         UuidInterface $timeId,
         string $playerId,
         array $groupPlayers,
+        // It measured the time
         null|string $stopwatchId,
+        // ... and it is finished with the result, null: not by this message
+        null|string $stopwatchToFinish,
         string $teamName,
         FirstTryResolution $firstTryResolution,
         bool $duplicateConfirmed,
@@ -1292,7 +1334,7 @@ final class PuzzleAddController extends AbstractController
             cover: $data->finishedPuzzlesPhoto,
             coverBrowserMetadata: $data->finishedPuzzlesPhotoBrowserMetadata,
             photoRefs: $photoRefs !== null ? array_map(static fn (ResultPhotoRef $ref): string => $ref->toString(), $photoRefs) : null,
-            stopwatchId: $speed ? $stopwatchId : null,
+            stopwatchId: $speed ? $stopwatchToFinish : null,
             keepsPuzzleSecret: $keepsPuzzleSecret,
         ));
 
@@ -1316,7 +1358,10 @@ final class PuzzleAddController extends AbstractController
         UuidInterface $timeId,
         string $userId,
         array $groupPlayers,
+        // It measured the time
         null|string $stopwatchId,
+        // ... and it is finished with the result, null: not by this message
+        null|string $stopwatchToFinish,
         string $teamName,
         FirstTryResolution $firstTryResolution,
         bool $duplicateConfirmed,
@@ -1355,7 +1400,7 @@ final class PuzzleAddController extends AbstractController
                     teamName: $teamName,
                     firstTryResolution: $firstTryResolution,
                     createdVia: $stopwatchId !== null ? SolvingTimeSource::Stopwatch : SolvingTimeSource::Form,
-                    stopwatchId: $stopwatchId,
+                    stopwatchId: $stopwatchToFinish,
                     seriesId: $competitionPick?->seriesId(),
                     finishedPuzzlesPhotoBrowserMetadata: $data->finishedPuzzlesPhotoBrowserMetadata,
                     roundId: $officialRoundId,
@@ -1389,7 +1434,7 @@ final class PuzzleAddController extends AbstractController
                 firstTryResolution: $firstTryResolution,
                 createdVia: $stopwatchId !== null ? SolvingTimeSource::Stopwatch : SolvingTimeSource::Form,
                 // Finished by the same handler, in the same transaction as the result
-                stopwatchId: $stopwatchId,
+                stopwatchId: $stopwatchToFinish,
                 duplicateConfirmed: $duplicateConfirmed,
                 paceConfirmedExpectedSeconds: $paceConfirmedExpectedSeconds,
                 seriesId: $competitionPick?->seriesId(),

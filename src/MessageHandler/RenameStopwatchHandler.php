@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Message\RenameStopwatch;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
+use SpeedPuzzling\Web\Services\StopwatchUsers;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -16,6 +17,7 @@ readonly final class RenameStopwatchHandler
     public function __construct(
         private StopwatchRepository $stopwatchRepository,
         private PlayerRepository $playerRepository,
+        private StopwatchUsers $stopwatchUsers,
     ) {
     }
 
@@ -26,7 +28,7 @@ readonly final class RenameStopwatchHandler
         $player = $this->playerRepository->findByUserId($message->userId);
 
         // Somebody else's stopwatch is not there for this player
-        if ($player === null || $stopwatch->isUsedBy($player) === false) {
+        if ($player === null || $this->stopwatchUsers->isUsedBy($stopwatch, $player) === false) {
             throw new StopwatchNotFound();
         }
 

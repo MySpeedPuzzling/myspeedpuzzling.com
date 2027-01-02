@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use SpeedPuzzling\Web\Message\PrepareStopwatch;
+use SpeedPuzzling\Web\Message\StartStopwatch;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use DateTimeImmutable;
@@ -4981,6 +4982,30 @@ final class BlocklistCanaryTest extends WebTestCase
 
             TestingLogin::asPlayer($browser, self::BLOCKED);
             self::assertStringNotContainsString('another puzzler', $this->othersOnTheirPace($browser, $id));
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * One clock on several phones (docs "The same clock"): who joined saves the result for all, and somebody they blocked is not filled in
+     */
+    public function testTheFormOfASharedClockHasNobodyBlocked(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_SAME_CLOCK', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $id = $this->stopwatchOnPhones(PlayerFixture::PLAYER_REGULAR, [self::BLOCKED, self::BLOCKER]);
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new StartStopwatch(Uuid::fromString($id), PlayerFixture::PLAYER_REGULAR_USER_ID, null, 60_000));
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $group = static fn (): string => $browser->request('GET', '/en/save-stopwatch/' . $id)->filter('[data-controller~="copuzzler-picker"]')->html();
+            self::assertStringContainsString(self::BLOCKED_NAME, $group(), 'Not named before the block - no canary.');
+
+            $this->block();
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $group());
         } finally {
             $this->restoreFeatureFlagEnv();
         }

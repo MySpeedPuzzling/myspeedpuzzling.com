@@ -11,7 +11,9 @@ use SpeedPuzzling\Web\Message\ChooseStopwatchKind;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
+use SpeedPuzzling\Web\Entity\StopwatchPerson;
 use SpeedPuzzling\Web\Services\StopwatchNews;
+use SpeedPuzzling\Web\Services\StopwatchSameClock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -23,6 +25,7 @@ readonly final class ChooseStopwatchKindHandler
         private StopwatchPersonRepository $stopwatchPersonRepository,
         private StopwatchInvitations $stopwatchInvitations,
         private StopwatchNews $stopwatchNews,
+        private StopwatchSameClock $stopwatchSameClock,
     ) {
     }
 
@@ -40,14 +43,20 @@ readonly final class ChooseStopwatchKindHandler
             throw new StopwatchNotFound();
         }
 
-        // Tapped twice, also after the start
-        if ($stopwatch->kind === $message->kind) {
+        // Tapped twice, also after the start. Who has joined one clock keeps it: "Together" is what was chosen
+        if ($stopwatch->kind->asChosen() === $message->kind->asChosen()) {
             return;
         }
 
         $wasShared = $stopwatch->isShared();
-        $stopwatch->isPlayedAs($message->kind);
+        $stopwatch->isPlayedAs($message->kind->asChosen());
         $everybody = $this->stopwatchPersonRepository->withThoseGone($stopwatch);
+
+        // Who joined stays in it, now with one clock for all
+        if ($this->stopwatchSameClock->isOnFor($stopwatch->player) && array_any($everybody, static fn (StopwatchPerson $person): bool => $person->isJoined())) {
+            $stopwatch->becomesTogether();
+        }
+
         // Who was only a name until now. Changed there and back again it tells nobody twice
         $this->stopwatchInvitations->send($stopwatch, $everybody);
 

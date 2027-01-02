@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Services\StopwatchUsers;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -20,6 +21,7 @@ readonly final class AssignStopwatchPuzzleHandler
     public function __construct(
         private StopwatchRepository $stopwatchRepository,
         private PlayerRepository $playerRepository,
+        private StopwatchUsers $stopwatchUsers,
         private PuzzleRepository $puzzleRepository,
         private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
@@ -36,7 +38,7 @@ readonly final class AssignStopwatchPuzzleHandler
         $stopwatch = $this->stopwatchRepository->get($message->stopwatchId->toString());
 
         // Somebody else's stopwatch is not there for this player
-        if ($stopwatch->isUsedBy($player) === false) {
+        if ($this->stopwatchUsers->isUsedBy($stopwatch, $player) === false) {
             throw new StopwatchNotFound();
         }
 

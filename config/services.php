@@ -303,6 +303,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(STOPWATCH_TOGETHER)', 'everybody');
     $parameters->set('stopwatchTogether', '%env(string:STOPWATCH_TOGETHER)%');
 
+    // One clock on several phones, by who made the stopwatch (docs/features/feature_flags.md "STOPWATCH_SAME_CLOCK"): nobody | admins |
+    // everybody, any other word = nobody
+    $parameters->set('env(STOPWATCH_SAME_CLOCK)', 'nobody');
+    $parameters->set('stopwatchSameClock', '%env(string:STOPWATCH_SAME_CLOCK)%');
+
     // The website's bar with the five places on a phone (docs/features/feature_flags.md "PHONE_BAR_WEB"): nobody | admins |
     // everybody, any other word = nobody
     $parameters->set('env(PHONE_BAR_WEB)', 'admins');
@@ -388,6 +393,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
         ->bind('$phoneBarWeb', '%phoneBarWeb%')
         ->bind('$stopwatchTogetherAudience', '%stopwatchTogether%')
+        ->bind('$stopwatchSameClockAudience', '%stopwatchSameClock%')
         ->bind('$listsToKeyboardAudience', '%listsToKeyboard%')
         ->bind('$puzzleChessAudience', '%puzzleChess%')
         ->bind('$bagQuestionAudience', '%bagQuestion%')

@@ -14,24 +14,37 @@ use SpeedPuzzling\Web\Value\StopwatchStatus;
 final class StopwatchJoinRules
 {
     /**
-     * The same as StopwatchKind::canBeJoined()
+     * The same as StopwatchSameClock::mayBeJoined()
      *
      * @param string $startedAfter SQL of the moment HOURS_TO_JOIN ago
+     * @param null|string $sameClock StopwatchSameClock::sqlIsOnFor() of the same stopwatch
      */
-    public static function sqlCanBeJoined(string $stopwatch, string $startedAfter): string
+    public static function sqlCanBeJoined(string $stopwatch, string $startedAfter, null|string $sameClock): string
     {
         $each = StopwatchKind::Each->value;
         $notStarted = StopwatchStatus::NotStarted->value;
 
-        return "({$stopwatch}.kind = '{$each}' AND ({$stopwatch}.status = '{$notStarted}' OR ({$stopwatch}.laps->0->>'start')::timestamp > {$startedAfter}))";
+        $withItsOwnClock = "({$stopwatch}.kind = '{$each}' AND ({$stopwatch}.status = '{$notStarted}' OR ({$stopwatch}.laps->0->>'start')::timestamp > {$startedAfter}))";
+
+        if ($sameClock === null) {
+            return $withItsOwnClock;
+        }
+
+        $finished = StopwatchStatus::Finished->value;
+
+        return "({$withItsOwnClock} OR ({$stopwatch}.kind <> '{$each}' AND {$stopwatch}.status <> '{$finished}' AND {$stopwatch}.countdown_seconds = 0 AND {$sameClock}))";
     }
 
     /**
-     * Who is on its list and is not gone: as long as it can be joined, or they have their own clock in it
+     * Who is on its list and is not gone: as long as it can be joined, or they are in it. That one asks no switch
+     *
+     * @param null|string $sameClock as in sqlCanBeJoined()
      */
-    public static function sqlIsThereFor(string $person, string $stopwatch, string $startedAfter): string
+    public static function sqlIsThereFor(string $person, string $stopwatch, string $startedAfter, null|string $sameClock): string
     {
-        return "({$person}.gone_at IS NULL AND (" . self::sqlCanBeJoined($stopwatch, $startedAfter) . " OR ({$person}.joined_at IS NOT NULL AND {$person}.own_stopwatch_id IS NOT NULL)))";
+        $together = StopwatchKind::Together->value;
+
+        return "({$person}.gone_at IS NULL AND (" . self::sqlCanBeJoined($stopwatch, $startedAfter, $sameClock) . " OR ({$person}.joined_at IS NOT NULL AND ({$person}.own_stopwatch_id IS NOT NULL OR {$stopwatch}.kind = '{$together}'))))";
     }
 
     /**

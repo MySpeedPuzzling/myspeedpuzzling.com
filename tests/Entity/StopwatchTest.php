@@ -46,9 +46,7 @@ final class StopwatchTest extends TestCase
         $somebodyElse = new Player(Uuid::uuid7(), 'else', 'auth0|else', 'Somebody Else', TestClock::now());
 
         self::assertTrue($stopwatch->isOwnedBy($stopwatch->player));
-        self::assertTrue($stopwatch->isUsedBy($stopwatch->player));
         self::assertFalse($stopwatch->isOwnedBy($somebodyElse));
-        self::assertFalse($stopwatch->isUsedBy($somebodyElse));
     }
 
     public function testNewStopwatchIsNotStarted(): void

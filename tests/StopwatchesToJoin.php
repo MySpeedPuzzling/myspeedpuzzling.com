@@ -22,7 +22,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * A stopwatch with one clock for each
+ * Stopwatches with several people in them: a clock for each, or one clock on several phones
  */
 trait StopwatchesToJoin
 {
@@ -69,6 +69,32 @@ trait StopwatchesToJoin
         $bus->dispatch(new StartStopwatch(Uuid::fromString($id), $owner, null, 60_000));
 
         return $id;
+    }
+
+    /**
+     * One clock on several phones (StopwatchKind::Together). The switch STOPWATCH_SAME_CLOCK has to be on for its owner
+     *
+     * @param list<string> $joining the players who came with the code
+     * @param list<string> $people as in the window: "#CODE" or a name
+     */
+    private function stopwatchOnPhones(string $ownerId, array $joining, array $people = [], null|string $puzzleId = null): string
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $owner = $database->fetchOne('SELECT user_id FROM player WHERE id = ?', [$ownerId]);
+        self::assertIsString($owner);
+        $id = Uuid::uuid7();
+
+        $bus->dispatch(new PrepareStopwatch($id, $owner, $puzzleId, $people));
+        $bus->dispatch(new ShowStopwatchJoinCode($id, $owner));
+
+        foreach ($joining as $playerId) {
+            $user = $database->fetchOne('SELECT user_id FROM player WHERE id = ?', [$playerId]);
+            self::assertIsString($user);
+            $bus->dispatch(new JoinStopwatch($id, $user, StopwatchJoinCode::hashOf($this->joinCodeOf($id->toString()))));
+        }
+
+        return $id->toString();
     }
 
     /**

@@ -134,6 +134,8 @@ export default class extends Controller {
             field.dataset.playerId = playerId;
         }
 
+        this.dispatch('picked');
+
         if (this.hasFinger()) {
             field.blur();
         } else {

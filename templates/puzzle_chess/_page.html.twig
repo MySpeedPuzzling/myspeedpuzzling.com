@@ -53,7 +53,7 @@
         </div>
 
         {% set offers_people = me is not empty %}
-        <form data-action="submit->puzzle-chess#play{{ offers_people ? ' mousedown->puzzle-chess-people#hold' }}" data-turbo="false" autocomplete="off"
+        <form data-action="submit->puzzle-chess#play{{ offers_people ? ' mousedown->puzzle-chess-people#hold puzzle-chess-people:picked->puzzle-chess#whoPlays' }}" data-turbo="false" autocomplete="off"
               {%- if offers_people %} data-controller="puzzle-chess-people" data-puzzle-chess-people-url-value="{{ path('puzzle_chess_people') }}"{% endif %}>
             {% for colour in colours %}
                 <div class="field puzzle-chess-player">
@@ -66,6 +66,11 @@
                     </div>
                 </div>
             {% endfor %}
+
+            {% if offers_people %}
+                {# The frame is always there: a screen reader says what appears in it #}
+                <div role="status"><p class="text-muted mb-0" data-puzzle-chess-target="notPlaying" hidden>{{ 'puzzle_chess.not_playing'|trans }}</p></div>
+            {% endif %}
 
             <div class="puzzle-chess-limit">
                 <span data-puzzle-chess-target="limitSummary">{{ 'puzzle_chess.limit_none'|trans }}</span>

@@ -29504,6 +29504,7 @@ puzzle_chess:
     name_amber: "Amber side"
     blue: "Blue"
     amber: "Amber"
+    not_playing: "You can play, but you can't save this game, because you are not one of the players."
     play: "Play"
     change: "Change"
     change_limit: "Change the time limit"

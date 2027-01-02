@@ -29224,6 +29224,7 @@ puzzle_chess:
     name_amber: "黄の側"
     blue: "青"
     amber: "黄"
+    not_playing: "このまま遊べますが、あなたがプレイヤーに入っていないため、このゲームは保存できません。"
     play: "プレイ"
     change: "変更"
     change_limit: "制限時間を変更"

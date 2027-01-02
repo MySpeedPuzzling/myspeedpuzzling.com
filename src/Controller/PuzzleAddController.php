@@ -719,7 +719,7 @@ final class PuzzleAddController extends AbstractController
                 $data->mode === PuzzleAddMode::SpeedPuzzling && $data->firstAttempt,
                 $data->mode === PuzzleAddMode::SpeedPuzzling ? $typedSeconds : null,
                 $chosenPuzzleId === null ? $data->puzzlePiecesCount : null,
-                1 + count(PuzzlersGrouping::splitInputs($groupPlayers)),
+                PuzzlersGrouping::atMostPeople($groupPlayers),
             );
 
             if ($hiddenUntilCheck->error !== null) {
@@ -727,6 +727,22 @@ final class PuzzleAddController extends AbstractController
             }
         } elseif ($isForThePlayerAlone === false && $addTimeForm->isSubmitted() && $data->mode !== PuzzleAddMode::Collection && $this->addFormHiddenUntil->isRequestedWhileSwitchedOff($request)) {
             $addTimeForm->addError(new FormError($this->translator->trans('hidden_results.form.error.switched_off')));
+        }
+
+        // An impossible time of a new puzzle (or a new bag), asked before the puzzle is made: AddPuzzle shows it to everybody and
+        // commits by itself, the handler of the result refuses only after it (docs/features/duplicate-results.md). A puzzle of the
+        // database is left to the handler, a hidden result was asked just above
+        if (
+            $isForThePlayerAlone === false
+            && $hiddenUntilCheck === null
+            && $addTimeForm->isSubmitted()
+            && $data->mode === PuzzleAddMode::SpeedPuzzling
+            && is_string($data->puzzle)
+            && Uuid::isValid($data->puzzle) === false
+            && $data->puzzlePiecesCount !== null
+            && new SolvingTime($typedSeconds)->isTooFastFor($data->puzzlePiecesCount, PuzzlersGrouping::atMostPeople($groupPlayers))
+        ) {
+            $addTimeForm->addError(new FormError($this->translator->trans('forms.too_high_ppm')));
         }
 
         // "Who can see this puzzle?" - "Only me" (docs/features/data-import/unlisted-puzzles.md "On the add form"): a way of its

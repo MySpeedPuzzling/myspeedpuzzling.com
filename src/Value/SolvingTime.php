@@ -6,6 +6,9 @@ namespace SpeedPuzzling\Web\Value;
 
 readonly final class SolvingTime
 {
+    /** Pieces a minute per person: from here on no save takes the time (SuspiciousPpm) */
+    public const int TOO_FAST_PPM = 100;
+
     public function __construct(
         public null|int $seconds
     ) {
@@ -75,5 +78,13 @@ readonly final class SolvingTime
         }
 
         return round($pieces / ($this->seconds / 60) / $puzzlersCount, 2);
+    }
+
+    /**
+     * The question of the handlers that save a result, for a form that has to know the answer before it writes anything
+     */
+    public function isTooFastFor(int $pieces, int $puzzlersCount = 1): bool
+    {
+        return $this->calculatePpm($pieces, $puzzlersCount) >= self::TOO_FAST_PPM;
     }
 }

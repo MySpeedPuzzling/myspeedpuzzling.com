@@ -291,7 +291,7 @@ SQL, $fields);
         // Every order ends on the result's id: equal values never straddle two pages
         $ownOrder = $ownFields?->orderBy;
         $orderBy = $ownOrder !== null && $ownJoin !== ''
-            ? "{$ownOrder} {$direction} NULLS LAST, COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.id"
+            ? "{$ownOrder} {$direction} NULLS LAST, CAST(COALESCE(pst.finished_at, pst.tracked_at) AS DATE) DESC, pst.tracked_at DESC, pst.id DESC"
             : match ($criteria->sort) {
                 MyDataSort::Time => "pst.seconds_to_solve {$direction} NULLS LAST, pst.id",
                 MyDataSort::Pieces => "p.pieces_count {$direction}, p.name, pst.id",

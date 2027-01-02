@@ -587,6 +587,7 @@
                                         team_name: lead.teamName,
                                         facts: relax_facts,
                                         social: relax_social,
+                                        social_digits: result_social_digits(lb_social, lead.timeId),
                                         value: relax_when,
                                         href: path('puzzle_result_detail', {timeId: lead.timeId}),
                                         label: 'puzzle_times.leaderboard.result_detail'|trans({'%time%': 'puzzle_times.my_attempts.relax_solve'|trans}),

@@ -94,6 +94,30 @@ final class ResultSocialTwigExtension extends AbstractExtension
     }
 
     /**
+     * How many digits the compact control of one result shows this viewer: applause and comments together, a 0 is not written.
+     * A list with large letters gives long numbers more room (_times.scss). Nothing the viewer is not shown is counted
+     *
+     * @param array{rx?: array<string, ReactionCounts>, rc?: array<string, CommentSummary>} $social listSocial()
+     */
+    public function socialDigits(array $social, null|string $timeId): int
+    {
+        $timeId = strtolower($timeId ?? '');
+        $applause = $social['rx'][$timeId] ?? null;
+        $comments = $social['rc'][$timeId] ?? null;
+        $digits = 0;
+
+        if ($applause !== null && $applause->applause > 0 && $this->reactionsVisibility->forViewer()) {
+            $digits += strlen((string) $applause->applause);
+        }
+
+        if ($comments !== null && $comments->threadShown && $comments->count > 0 && $this->commentsVisibility->forViewer()) {
+            $digits += strlen((string) $comments->count);
+        }
+
+        return $digits;
+    }
+
+    /**
      * @return array<TwigFunction>
      */
     public function getFunctions(): array
@@ -103,6 +127,7 @@ final class ResultSocialTwigExtension extends AbstractExtension
             new TwigFunction('result_story_share_url', $this->resultStoryUrls->sharePageUrl(...)),
             new TwigFunction('result_reaction_feed_counts', $this->feedCounts(...)),
             new TwigFunction('result_social_for', $this->listSocial(...)),
+            new TwigFunction('result_social_digits', $this->socialDigits(...)),
             // The story card's rank words, as drawn ("12th of 214")
             new TwigFunction('result_story_rank', fn (int $rank, int $total): string => $this->resultStoryCardRenderer->rankText($rank, $total, $this->requestStack->getCurrentRequest()?->getLocale() ?? 'en')),
         ];

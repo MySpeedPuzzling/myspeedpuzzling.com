@@ -33,6 +33,11 @@ final class ListSocialQueryBudgetTest extends WebTestCase
     {
         $measured = [];
         $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 60, firstSeconds: 100);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at)
+            SELECT gen_uuid_v7(), id, :fan, 'applause', " . TestClock::SQL_NOW . ' FROM puzzle_solving_time WHERE puzzle_id = :puzzle AND seconds_to_solve = 101',
+            ['fan' => PlayerFixture::PLAYER_WITH_STRIPE, 'puzzle' => PuzzleFixture::PUZZLE_500_05],
+        );
 
         foreach ([null, true, false] as $optedOut) {
             $browser = $optedOut === null ? $this->client(null) : $this->client(PlayerFixture::PLAYER_REGULAR, $optedOut);
@@ -58,6 +63,8 @@ final class ListSocialQueryBudgetTest extends WebTestCase
             } elseif ($optedOut === false) {
                 self::assertGreaterThanOrEqual(25, $controls, 'The board\'s rows carry no control');
                 self::assertGreaterThanOrEqual(25, $added, 'The added rows carry no control');
+                // Only the row with a number says how many digits it has (times/_row.html.twig)
+                self::assertSame(['--times-social-digits: 1'], $board->filter('tr.times-row[style]')->extract(['style']));
             }
             self::ensureKernelShutdown();
         }

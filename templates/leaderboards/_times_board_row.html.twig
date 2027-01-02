@@ -44,6 +44,7 @@
     pills: pills,
     facts: facts,
     social: row_social,
+    social_digits: result_social_digits(board_social|default({}), solving_time.timeId),
     when: solving_time,
     behind_fastest: gaps.leader,
     behind_above: gaps.faster ?? gaps.leader,

@@ -440,6 +440,7 @@ export default class extends Controller {
         const width = this.dialog.offsetWidth;
         const height = this.dialog.offsetHeight;
         const fitsRight = (left) => left + width <= viewportWidth - EDGE;
+        const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
         // The line on a profile: beside the tapped part it would lie over the others
         const standsUnder = this.kind === STANDING;
@@ -460,19 +461,12 @@ export default class extends Controller {
             }
         }
 
-        const stands = this.standInside(top, left);
-        this.offset = { top: stands.top - anchor.top, left: stands.left - anchor.left };
-    }
+        left = clamp(left, EDGE, Math.max(EDGE, viewportWidth - width - EDGE));
+        top = clamp(top, EDGE, Math.max(EDGE, viewportHeight - height - EDGE));
 
-    /** Whole in the window, wherever the person is */
-    standInside(top, left) {
-        const { offsetWidth, offsetHeight, style } = this.dialog;
-        const inside = (value, size, room) => Math.max(EDGE, Math.min(value, room - size - EDGE));
-        const stands = { top: inside(top, offsetHeight, window.innerHeight), left: inside(left, offsetWidth, document.documentElement.clientWidth) };
-        style.top = `${stands.top}px`;
-        style.left = `${stands.left}px`;
-
-        return stands;
+        this.offset = { top: top - anchor.top, left: left - anchor.left };
+        style.top = `${top}px`;
+        style.left = `${left}px`;
     }
 
     // A puzzle's card stands beside its name also when the picture was tapped, so it never moves between the two
@@ -482,12 +476,15 @@ export default class extends Controller {
         return (this.kind === PUZZLE ? anchor?.closest(ROW)?.querySelector(ROW_NAME) : null) ?? anchor;
     }
 
-    // The popover is position: fixed - it follows the person while the page scrolls, as far as the window goes. After a turn it is
-    // placed anew: where the person stood at `resize` was only on the way
+    // The popover is position: fixed - it follows the person while the page scrolls, out of the window too. Only what WebKit still
+    // scrolls after a turn places it anew, inside the window: where the person stood at `resize` was only on the way
     onScroll() {
         if (this.offset === null || this.scrollFrame !== null || this.currentAnchor() === null) {
             return;
         }
+
+        // Asked now: a finger may come before the frame, and the card would go by the offset of an earlier place
+        const turns = this.turn.goesOn();
 
         this.scrollFrame = requestAnimationFrame(() => {
             this.scrollFrame = null;
@@ -498,13 +495,14 @@ export default class extends Controller {
                 return;
             }
 
-            if (this.turn.goesOn()) {
+            if (turns) {
                 this.place();
                 return;
             }
 
             const anchor = person.getBoundingClientRect();
-            this.standInside(anchor.top + this.offset.top, anchor.left + this.offset.left);
+            this.dialog.style.top = `${anchor.top + this.offset.top}px`;
+            this.dialog.style.left = `${anchor.left + this.offset.left}px`;
         });
     }
 

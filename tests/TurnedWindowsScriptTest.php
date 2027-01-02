@@ -69,16 +69,26 @@ final class TurnedWindowsScriptTest extends TestCase
                 'turned' => ['592px', '12px'],
                 // The person above the screen, near its lower edge and where the page comes to rest
                 'moved' => [['592px', '12px'], ['592px', '588px'], ['592px', '184px']],
-                // A finger from here on: it goes along, never out of the window, and is beside the person again after that
-                'scrolled' => [['592px', '224px'], ['592px', '12px'], ['592px', '184px']],
+                // The finger came before the frame of the last move: 16 px above the person, as at the next scroll
+                'touched' => ['592px', '274px'],
+                'scrolled' => [['592px', '224px'], ['592px', '-916px'], ['592px', '184px']],
             ],
             'lineUp' => [
                 'turned' => ['812px', '8px', '', '780px'],
                 'moved' => [['812px', '8px', '', '780px'], ['812px', '', '106px', '682px'], ['812px', '226px', '', '562px']],
+                'touched' => ['812px', '316px', '', '472px'],
                 // Nobody scrolls the page under a window: what moves it now is a keyboard
-                'scrolled' => array_fill(0, 3, ['812px', '226px', '', '562px']),
+                'scrolled' => array_fill(0, 3, ['812px', '316px', '', '472px']),
             ],
         ], self::$facts['settles']);
+    }
+
+    public function testWithoutATurnTheCardLeavesTheWindowWithItsPerson(): void
+    {
+        self::assertSame(
+            [['592px', '84px'], ['592px', '44px'], ['592px', '-916px'], ['592px', '1484px'], ['592px', '84px']],
+            self::$facts['scrolls'],
+        );
     }
 
     /**

@@ -163,7 +163,8 @@ for (const [name, it] of Object.entries(windows)) {
     };
 }
 
-// The page moves after the turn: what was tapped stands at each `top` in turn. Then a finger, and a scroll far away
+// The page moves after the turn: what was tapped stands at each `top` in turn. Then a finger, and a scroll far away. The finger of
+// `touched` comes between the page's last move and its frame
 const settles = async (it, from, to, tops) => {
     const where = () => (Array.isArray(it.look()) ? it.look() : it.look().at);
     screen = answer = from;
@@ -182,13 +183,29 @@ const settles = async (it, from, to, tops) => {
     const facts = { turned: where(), moved: [] };
     for (const top of tops) facts.moved.push(await scrolledTo(top));
     innerWidth = null;
+    screen = { ...to, top: tops.at(-1) + 90 };
+    window.dispatchEvent(new window.Event('scroll'));
     document.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+    await clock.advance(20);
+    facts.touched = where();
     facts.scrolled = [await scrolledTo(tops.at(-1) + 40), await scrolledTo(-900), await scrolledTo(tops.at(-1))];
     await it.close();
 
     return facts;
 };
 out.settles = { card: await settles(windows.card, TABLET_UPRIGHT, TABLET_SIDE, [-300, 700, 200]), lineUp: await settles(windows.lineUp, TABLET_UPRIGHT, TABLET_SIDE, [-300, 700, 200]) };
+
+// Nobody turns anything: the card goes with the person, out of the window above and below
+screen = answer = TABLET_SIDE;
+await windows.card.open();
+out.scrolls = [];
+for (const top of [TABLET_SIDE.top, 60, -900, 1500, TABLET_SIDE.top]) {
+    screen = { ...TABLET_SIDE, top };
+    window.dispatchEvent(new window.Event('scroll'));
+    await clock.advance(20);
+    out.scrolls.push(windows.card.look().at);
+}
+await windows.card.close();
 
 // "Estimates for" is a line of the menu of "Display": tapped, the menu closes
 const inTheMenu = async (from, to, gone) => {

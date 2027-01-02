@@ -447,7 +447,7 @@ label.swp-row {
 
     // In it by name, and not with a phone of their own yet: their place is in the result all the same, so it is only quieter
     &--waits {
-        filter: grayscale(1);
+        filter: grayscale(1) opacity(.55);
     }
 }
 

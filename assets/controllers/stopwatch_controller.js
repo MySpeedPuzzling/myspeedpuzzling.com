@@ -680,8 +680,10 @@ export default class extends Controller {
 
     // --- 3, 2, 1: the start everybody has in common ---
 
+    // Only each their own time has a common start to wait for. On a clock several phones share the moment of a start is worked out from two
+    // clocks and may lie a millisecond ahead: Stop would stay away
     _isCountingDown(nowMs = Date.now()) {
-        return this.statusValue === 'running' && this._lastStartTimestamp !== null && nowMs < this._lastStartTimestamp;
+        return this._shared === null && this.statusValue === 'running' && this._lastStartTimestamp !== null && nowMs < this._lastStartTimestamp;
     }
 
     // The clock begins by the moment, not by what was drawn: a phone that slept is right again at once. The card on the lock screen is
@@ -1061,10 +1063,12 @@ export default class extends Controller {
         const texts = this.whenTextsValue;
         const locale = dateLocale(document.documentElement.lang);
         const time = (at) => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
-        let text = (this._shared && this._whoTapped(time, locale)) ?? texts.result;
+        // Whose tap it was says more than the moment alone
+        const who = this._shared ? this._whoTapped(time, locale) : null;
+        let text = who ?? texts.result;
 
-        if (text !== texts.result) {
-            // Whose tap it was says more than the moment alone
+        if (who !== null) {
+            // Nothing to add
         } else if (this.statusValue === 'running') {
             text = (this._lapCount > 1 ? texts.continued : texts.started).replace('%time%', time(this._lastStartTimestamp));
         } else if (this.statusValue === 'paused' && this._stoppedAt) {

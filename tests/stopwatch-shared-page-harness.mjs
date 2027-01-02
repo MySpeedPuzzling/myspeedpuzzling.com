@@ -63,10 +63,11 @@ globalThis.fetch = window.fetch = async (url, { body = null } = {}) => {
 
     const address = String(url);
     requests.push([address, body === null ? null : JSON.parse(body)]);
-    const half = () => new Promise((resolve) => time.setTimeout(resolve, 50));
-    await half();
+    // Back takes a little longer, as on a real line: the offset of the two clocks is no whole millisecond then
+    const way = (ms) => new Promise((resolve) => time.setTimeout(resolve, ms));
+    await way(50);
     const data = address.endsWith('/taps') ? server.hear(me, JSON.parse(body)) : (address.includes('/clock') ? server.answer(me) : { ok: true });
-    await half();
+    await way(51);
     const response = { status: 200, ok: true, type: 'basic', json: async () => structuredClone(data) };
 
     return { ...response, clone: () => response };
@@ -150,6 +151,11 @@ await scenario('a tap of this phone', async () => {
     assert.ok(requests.every(([address]) => /\/(taps|clock)$/.test(address)), 'nothing goes the way of one phone');
     assert.deepEqual(told.filter(([cause]) => cause !== 'opened'), [['started', 'running'], ['stopped', 'paused']]);
     assert.equal(window.localStorage.getItem('stopwatch-anchors'), '{}');
+});
+
+await scenario('a page opened while it runs', async () => {
+    await open('running');
+    assert.match(line(), /^Started by you, \d\d:\d\d$/, 'the words of the server stay');
 });
 
 await scenario('a tap of somebody else', async () => {

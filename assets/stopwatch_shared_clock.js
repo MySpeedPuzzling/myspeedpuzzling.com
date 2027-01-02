@@ -150,7 +150,8 @@ export function createSharedClock({ clock, me, pageOffsetMs, serverClock, outbox
                 status: current.status,
                 laps: current.laps,
                 totalMs: current.totalMs,
-                lastStartAt: current.lastStartAtMs === null ? null : Math.round(current.lastStartAtMs - offsetMs()),
+                // Down, never up: a start of this very moment must not lie ahead of it
+                lastStartAt: current.lastStartAtMs === null ? null : Math.floor(current.lastStartAtMs - offsetMs()),
             };
         },
         tappedAt: () => {

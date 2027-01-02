@@ -29716,6 +29716,8 @@ stopwatch_people:
         too_late: "It is too late for that, everybody is puzzling."
     # One clock on several phones. %time% of "by" is a time of day, or a date when it was another day
     same:
+        # After "With": German says it in another case than the same word on its own (party.somebody)
+        with_somebody: "another puzzler"
         started_by: "Started by %name%, %time%"
         started_by_you: "Started by you, %time%"
         continued_by: "Continued by %name%, %time%"

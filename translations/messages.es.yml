@@ -29447,6 +29447,7 @@ stopwatch_people:
         too_late: "Ya es tarde para eso, todos están armando."
     # One clock on several phones. %time% of "by" is a time of day, or a date when it was another day
     same:
+        with_somebody: "otra persona"
         started_by: "Iniciado por %name%, %time%"
         started_by_you: "Iniciado por ti, %time%"
         continued_by: "Reanudado por %name%, %time%"

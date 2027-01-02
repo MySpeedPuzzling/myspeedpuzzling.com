@@ -29436,6 +29436,7 @@ stopwatch_people:
         too_late: "全員が解き始めているため、もう戻せません。"
     # One clock on several phones. %time% of "by" is a time of day, or a date when it was another day
     same:
+        with_somebody: "ほかの参加者"
         started_by: "%name% さんが開始 %time%"
         started_by_you: "あなたが開始 %time%"
         continued_by: "%name% さんが再開 %time%"

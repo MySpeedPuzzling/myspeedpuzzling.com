@@ -29440,6 +29440,7 @@ stopwatch_people:
         too_late: "C’est trop tard, tout le monde a commencé."
     # One clock on several phones. %time% of "by" is a time of day, or a date when it was another day
     same:
+        with_somebody: "une autre personne"
         started_by: "Démarré par %name%, %time%"
         started_by_you: "Démarré par vous, %time%"
         continued_by: "Repris par %name%, %time%"

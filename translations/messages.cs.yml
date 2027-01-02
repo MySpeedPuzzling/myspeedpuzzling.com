@@ -29444,6 +29444,7 @@ stopwatch_people:
         too_late: "Na to už je pozdě, všichni skládají."
     # One clock on several phones. %time% of "by" is a time of day, or a date when it was another day
     same:
+        with_somebody: "další puzzler"
         started_by: "Spuštěno: %name%, %time%"
         started_by_you: "Spuštěno tebou, %time%"
         continued_by: "Pokračuje: %name%, %time%"

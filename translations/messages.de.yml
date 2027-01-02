@@ -29444,6 +29444,7 @@ stopwatch_people:
         too_late: "Dafür ist es zu spät, alle puzzeln schon."
     # One clock on several phones. %time% of "by" is a time of day, or a date when it was another day
     same:
+        with_somebody: "einer weiteren Person"
         started_by: "Gestartet von %name%, %time%"
         started_by_you: "Gestartet von dir, %time%"
         continued_by: "Fortgesetzt von %name%, %time%"

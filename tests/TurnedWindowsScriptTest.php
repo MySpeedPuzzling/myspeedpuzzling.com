@@ -59,6 +59,46 @@ final class TurnedWindowsScriptTest extends TestCase
     }
 
     /**
+     * WebKit moves the page after `resize` as well, in several steps, and an iPad's innerWidth is still the old one: the card hung
+     * over the lower edge until somebody touched the page. 300 by 200 px on a screen of 1200 by 800
+     */
+    public function testBothStandAnewAtEveryStepThePageStillMovesAfterTheTurn(): void
+    {
+        self::assertSame([
+            'card' => [
+                'turned' => ['592px', '12px'],
+                // The person above the screen, near its lower edge and where the page comes to rest
+                'moved' => [['592px', '12px'], ['592px', '588px'], ['592px', '184px']],
+                // A finger from here on: it goes along, never out of the window, and is beside the person again after that
+                'scrolled' => [['592px', '224px'], ['592px', '12px'], ['592px', '184px']],
+            ],
+            'lineUp' => [
+                'turned' => ['812px', '8px', '', '780px'],
+                'moved' => [['812px', '8px', '', '780px'], ['812px', '', '106px', '682px'], ['812px', '226px', '', '562px']],
+                // Nobody scrolls the page under a window: what moves it now is a keyboard
+                'scrolled' => array_fill(0, 3, ['812px', '226px', '', '562px']),
+            ],
+        ], self::$facts['settles']);
+    }
+
+    /**
+     * "Estimates for" is a line of the menu of "Display", closed by then: the window was left where it stood before the turn,
+     * beside an upright tablet's screen
+     */
+    public function testAWindowOpenedFromAMenuStandsAtTheMenusButton(): void
+    {
+        $upright = ['412px', '326px', '', '862px', false];
+        $onItsSide = ['812px', '126px', '', '662px', false];
+
+        self::assertSame([
+            'display' => [$upright, $onItsSide, $upright],
+            'otherWay' => [$onItsSide, $upright, $onItsSide],
+            // Neither is on the page any more: the middle
+            'nothing' => [['210px', '', '', '1184px', true], ['410px', '', '', '784px', true], ['210px', '', '', '1184px', true]],
+        ], self::$facts['menuLine']);
+    }
+
+    /**
      * Its bar slides away on a phone and a tablet upright. Turned on its side it stayed away until somebody scrolled
      */
     public function testTheBarOfTheEventsPageIsBackOnceTheTabletLiesOnItsSide(): void

@@ -29,6 +29,9 @@ const { window } = new JSDOM(`<!doctype html><html><body data-controller="player
     <div data-controller="event-manage-menu" data-event-manage-menu-loading-value="Loading" data-event-manage-menu-close-value="Close"></div>
     <a id="event" href="/event/menu" data-ev-manage-menu>⋯</a>
     <button id="chip" data-controller="line-up-sheet" data-line-up-sheet-url-value="/line-ups" data-action="line-up-sheet#open"></button>
+    <div><button id="display" data-bs-toggle="dropdown">Display</button><ul class="dropdown-menu"><li>
+        <button id="line" data-controller="line-up-sheet" data-line-up-sheet-url-value="/line-ups" data-action="line-up-sheet#open"></button>
+    </li></ul></div>
     <div id="line-up-sheet"><turbo-frame id="line-up-chooser" data-line-up-sheet-frame></turbo-frame><template data-line-up-sheet-waiting></template></div>
 </body></html>`, { url: 'https://msp.test/en/players', pretendToBeVisual: true });
 const { document } = window;
@@ -62,10 +65,13 @@ window.matchMedia = (query) => {
 
     return queries.get(query);
 };
-Object.defineProperties(window, { innerWidth: { get: () => screen.width }, innerHeight: { get: () => screen.height } });
+// An iPad's innerWidth is still the old one in the `resize` of a turn
+let innerWidth = null;
+Object.defineProperties(window, { innerWidth: { get: () => innerWidth ?? screen.width }, innerHeight: { get: () => screen.height } });
 Object.defineProperty(document.documentElement, 'clientWidth', { get: () => screen.width });
 window.Element.prototype.getBoundingClientRect = () => ({ left: screen.left, right: screen.left + 30, width: 30, top: screen.top, bottom: screen.top + 20, height: 20 });
-window.Element.prototype.getClientRects = () => [{}];
+const hidden = new Set();
+window.Element.prototype.getClientRects = function () { return hidden.has(this.id) ? [] : [{}]; };
 Object.defineProperties(window.HTMLElement.prototype, { offsetWidth: { get: () => 300 }, offsetHeight: { get: () => 200 } });
 
 globalThis.window = window;
@@ -156,6 +162,57 @@ for (const [name, it] of Object.entries(windows)) {
         tablet: [await turn(TABLET_SIDE, TABLET_UPRIGHT, late)],
     };
 }
+
+// The page moves after the turn: what was tapped stands at each `top` in turn. Then a finger, and a scroll far away
+const settles = async (it, from, to, tops) => {
+    const where = () => (Array.isArray(it.look()) ? it.look() : it.look().at);
+    screen = answer = from;
+    await it.open();
+    innerWidth = from.width;
+    const scrolledTo = async (top) => {
+        screen = { ...to, top };
+        window.dispatchEvent(new window.Event('scroll'));
+        await clock.advance(20);
+
+        return where();
+    };
+    screen = answer = { ...to, top: -900 };
+    say.resize();
+    await clock.advance(20);
+    const facts = { turned: where(), moved: [] };
+    for (const top of tops) facts.moved.push(await scrolledTo(top));
+    innerWidth = null;
+    document.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+    facts.scrolled = [await scrolledTo(tops.at(-1) + 40), await scrolledTo(-900), await scrolledTo(tops.at(-1))];
+    await it.close();
+
+    return facts;
+};
+out.settles = { card: await settles(windows.card, TABLET_UPRIGHT, TABLET_SIDE, [-300, 700, 200]), lineUp: await settles(windows.lineUp, TABLET_UPRIGHT, TABLET_SIDE, [-300, 700, 200]) };
+
+// "Estimates for" is a line of the menu of "Display": tapped, the menu closes
+const inTheMenu = async (from, to, gone) => {
+    screen = answer = from;
+    await click(document.querySelector('#line'));
+    gone.forEach((id) => hidden.add(id));
+    const middle = () => document.querySelector('#line-up-sheet').classList.contains('lu-sheet--middle');
+    const at = [];
+    for (const next of [to, from, to]) {
+        screen = answer = next;
+        say.resize();
+        await clock.advance(20);
+        at.push([...windows.lineUp.look(), middle()]);
+    }
+    await windows.lineUp.close();
+    hidden.clear();
+
+    return at;
+};
+out.menuLine = {
+    display: await inTheMenu(TABLET_SIDE, TABLET_UPRIGHT, ['line']),
+    otherWay: await inTheMenu(TABLET_UPRIGHT, TABLET_SIDE, ['line']),
+    nothing: await inTheMenu(TABLET_SIDE, TABLET_UPRIGHT, ['line', 'display']),
+};
 
 // Scrolled down upright, the bar of the events page is away; nobody scrolls after the turn
 const { default: EventsPage } = await import('../assets/controllers/events_page_controller.js');

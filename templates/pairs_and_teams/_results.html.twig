@@ -33,6 +33,7 @@
                     {%- if time.piecesPlaced is not null %}{{ include('_unfinished_result_limit.html.twig', {time_limit: time.timeLimitSeconds}, with_context = false) }}{% endif -%}
                     {%- if time.suspicious %}{{ include('_result_pill.html.twig', {kind: 'verification', testid: 'suspicious-badge'}, with_context = false) }}{% endif -%}
                     {%- if relay_total is not null %}<span class="result-row-phone result-row-relay">{{ relay_total }}</span>{% endif -%}
+                    {%- if time.piecesPlaced is not null and time.finishedLaterSeconds is not null %}<span class="result-row-phone result-row-quiet" data-testid="finished-later">{{ 'unfinished_result.finished_later'|trans({'%time%': time.finishedLaterSeconds|puzzlingTime}) }}</span>{% endif -%}
                 {%- endset -%}
                 <tr class="result-row{{ tags|trim is empty ? ' result-row-no-tags' }}" data-controller="row-link" data-action="click->row-link#open">
                     <td class="result-row-picture">

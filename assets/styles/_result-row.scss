@@ -393,7 +393,7 @@ $you-edge-in-row: $primary !default;
             font-size: 1.0625rem;
         }
 
-        // When it was finished later is in the result itself
+        // When it was finished later stands among the facts, in the place of the estimate (.result-row-quiet)
         .unfinished-result-later {
             display: none;
         }
@@ -1509,7 +1509,7 @@ $you-edge-in-row: $primary !default;
 }
 
 // The rows of phones in the place of a wide table with large letters: an iPad lying down, a computer's browser. No fact of the table is
-// left out: "Personal best", the place beside a prediction and "finished later" stay, which a phone's row does without
+// left out: "Personal best" and the place beside a prediction stay, which a phone's row does without
 @include result-table-too-small {
     // Stronger than every rule of the table
     .result-rows:not(.result-rows-small):not(.result-rows-small) {
@@ -1559,10 +1559,6 @@ $you-edge-in-row: $primary !default;
 
             .result-row-best {
                 font-size: inherit;
-            }
-
-            .unfinished-result-later {
-                display: block;
             }
 
             .lb-event {

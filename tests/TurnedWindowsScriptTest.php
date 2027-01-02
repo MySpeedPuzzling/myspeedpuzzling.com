@@ -138,6 +138,7 @@ final class TurnedWindowsScriptTest extends TestCase
             // To the page's real end in one step, and once: it was asked for more in every frame
             'short' => $turned([700, 1200, 700, 1200], 4),
             'web' => $turned([1900, 1900, 1900, 1900], 0, 0),
+            'phone' => [false, [0, 0]],
         ], self::$facts['puzzlePage']);
     }
 

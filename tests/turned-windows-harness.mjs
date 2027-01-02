@@ -289,7 +289,9 @@ out.eventsBar = {
 const { default: PlaceAtTurn } = await import('../assets/controllers/place_at_turn_controller.js');
 const WITHOUT_THE_LIST = 900;
 const HELD = { oneColumn: '--held-in-one-column', twoColumns: '--held-in-two-columns' };
-const puzzlePage = async (platform, lengths = { oneColumn: 6000, twoColumns: 5000 }) => {
+const puzzlePage = async (platform, lengths = { oneColumn: 6000, twoColumns: 5000 }, device = TABLET_UPRIGHT) => {
+    // An iPad says its upright size also on its side
+    Object.defineProperty(window, 'screen', { configurable: true, value: device });
     screen = answer = TABLET_UPRIGHT;
     window.nativePlatform = platform;
     const layout = document.body.appendChild(document.createElement('div'));
@@ -393,6 +395,11 @@ out.puzzlePage = {
     short: await turnedPuzzle('ios', 'later', { oneColumn: 2400, twoColumns: 1500 }),
     web: await turnedPuzzle('web', null),
 };
+// The largest iPhone: nothing listens, nothing is written on the page
+const phone = await puzzlePage('ios', undefined, { width: 440, height: 956 });
+phone.moves(1000);
+await clock.advance(200);
+out.puzzlePage.phone = [phone.layout.hasAttribute('style'), phone.leave().listening];
 // How tall it is held for the other columns: at rest, in the turn, after it, for a page kept by Turbo, at its top and refreshed in place
 const holds = await puzzlePage('ios');
 out.held = { rest: holds.held() };

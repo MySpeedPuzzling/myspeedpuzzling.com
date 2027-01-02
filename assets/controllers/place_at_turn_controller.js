@@ -27,7 +27,8 @@ const SETTLES_MS = 1000;
  */
 export default class extends Controller {
     connect() {
-        if (window.nativePlatform !== 'ios') {
+        // A phone never has two columns. The screen, not the window: an iPad's may be narrow beside another app
+        if (window.nativePlatform !== 'ios' || Math.max(window.screen.width, window.screen.height) < TWO_COLUMNS) {
             return;
         }
 

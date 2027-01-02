@@ -10,7 +10,7 @@
     <div class="chess-kept" data-testid="puzzle-chess-which-puzzle">
         {{ include('_back_button.html.twig', {url: path('puzzle_chess_kept_game', {gameId: game.gameId}), title: 'puzzle_chess.which.back'|trans, words: '%title%'}, with_context = false) }}
         {{ include('_page_head.html.twig', {title: 'puzzle_chess.which.title'|trans}, with_context = false) }}
-        <form method="post" action="{{ path('puzzle_chess_kept_game_puzzle', {gameId: game.gameId}|merge(app.request.query.has('saved') ? {saved: 1} : {})) }}"
+        <form method="post" action="{{ path('puzzle_chess_kept_game_puzzle', {gameId: game.gameId}|merge(app.request.query.has('saved') ? {saved: 1} : {})) }}" data-turbo-action="replace"
               data-controller="stopwatch-puzzle-search"
               data-stopwatch-puzzle-search-keeps-value="true"
               data-stopwatch-puzzle-search-url-value="{{ path('puzzle_search_autocomplete') }}"

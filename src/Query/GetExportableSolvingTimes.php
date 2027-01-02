@@ -260,7 +260,7 @@ INNER JOIN standing ON standing.id = pst.id
 LEFT JOIN competition ON competition.id = pst.competition_id
 LEFT JOIN competition_series cs ON cs.id = COALESCE(competition.series_id, pst.competition_series_id)
 LEFT JOIN rating_status ON rating_status.id = pst.id
-ORDER BY COALESCE(pst.finished_at, pst.tracked_at) DESC, tracked_at DESC
+ORDER BY COALESCE(pst.finished_at, pst.tracked_at) DESC, tracked_at DESC, pst.id
 SQL;
 
         /**

@@ -59,9 +59,13 @@ abstract class AbstractPuzzleChessGameController extends AbstractController
         return $this->getUser()?->getUserIdentifier() ?? throw $this->createAccessDeniedException();
     }
 
-    protected function backToTheGame(string $gameId): Response
+    /**
+     * To the very address the person came from, with its "saved": the apps go back only to the same address, another query is
+     * another page to them and the game would lie over itself
+     */
+    protected function backToTheGame(Request $request, string $gameId): Response
     {
-        return $this->redirectToRoute('puzzle_chess_kept_game', ['gameId' => $gameId], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('puzzle_chess_kept_game', ['gameId' => $gameId] + ($request->query->has('saved') ? ['saved' => 1] : []), Response::HTTP_SEE_OTHER);
     }
 
     protected static function unlisted(Response $response): Response

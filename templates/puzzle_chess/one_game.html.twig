@@ -1,4 +1,5 @@
-{# A kept game of puzzle chess, for the people who played it. game (KeptPuzzleChessGame), is_just_saved #}
+{# A kept game of puzzle chess, for the people who played it. game (KeptPuzzleChessGame), is_just_saved.
+   Every form here takes this page's place, and the address keeps its `saved`: a game stands once in Back #}
 {% extends 'base.html.twig' %}
 
 {% set hide_comparison_launcher = true %}
@@ -8,14 +9,14 @@
 
 {% block content %}
     {% import 'puzzle_chess/_words.html.twig' as words %}
-    {%- set here = {gameId: game.gameId} -%}
+    {%- set here = {gameId: game.gameId}|merge(is_just_saved ? {saved: 1} : {}) -%}
     {%- set readers = game.readers -%}
     {%- set token = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PuzzleChess\\AbstractPuzzleChessGameController::CSRF_TOKEN_ID')) -%}
 
     <div class="chess-kept" data-testid="puzzle-chess-game">
         {{ include('_back_button.html.twig', {url: path('puzzle_chess_kept_games'), title: 'puzzle_chess.games.title'|trans, words: '%title%'}, with_context = false) }}
 
-        {% if is_just_saved %}
+        {% if is_just_saved and game.puzzle is null %}
             <p class="chess-kept-done" role="status"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ 'puzzle_chess.games.saved'|trans }}</p>
         {% endif %}
 
@@ -53,7 +54,7 @@
         {% if game.solvedTimeId is not null %}
             <p class="chess-kept-done"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ readers.with|default(null) is not null and game.isInSolvedOfAll ? 'puzzle_chess.games.in_solved_two'|trans({'%name%': readers.with}) : 'puzzle_chess.games.in_solved'|trans }}</p>
         {% elseif game.puzzle is not null and game.canBeSolved %}
-            <form method="post" action="{{ path('puzzle_chess_kept_game_solved', here) }}">
+            <form method="post" action="{{ path('puzzle_chess_kept_game_solved', here) }}" data-turbo-action="replace">
                 <input type="hidden" name="_token" value="{{ token }}">
                 <button type="submit" class="btn btn-primary btn-lg w-100">{{ 'puzzle_chess.games.add_to_solved'|trans }}</button>
             </form>
@@ -68,7 +69,7 @@
         {% set question = (game.isKeptByReader
             ? ['puzzle_chess.games.delete_question', readers.isAlone|default(false) ? 'puzzle_chess.games.delete_for_good' : 'puzzle_chess.games.delete_for_all']|merge(game.solvedTimeId is not null ? ['puzzle_chess.games.delete_solved_stays'] : [])
             : ['puzzle_chess.games.leave_question'])|map(key => key|trans)|join(' ') %}
-        <form class="chess-kept-out" method="post" action="{{ path('puzzle_chess_kept_game_' ~ way_out, {gameId: game.gameId}) }}"
+        <form class="chess-kept-out" method="post" action="{{ path('puzzle_chess_kept_game_' ~ way_out, {gameId: game.gameId}) }}" data-turbo-action="replace"
               data-turbo-confirm="{{ question }}" data-native-confirm-button="{{ ('puzzle_chess.games.' ~ way_out ~ '_yes')|trans }}" data-native-confirm-style="destructive">
             <input type="hidden" name="_token" value="{{ token }}">
             <button type="submit" class="link-button link-button--quiet">{{ ('puzzle_chess.games.' ~ way_out)|trans }}</button>

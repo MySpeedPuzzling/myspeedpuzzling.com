@@ -1,0 +1,25 @@
+{#
+    A vote counted where it stands, in the list and on the request's own page (what the page does not have is passed over). The list
+    keeps its order until it is opened again. Drawn from the truth, also when the vote was refused.
+
+    The box is morphed, never replaced: the list is a Live component, which never again touches an element somebody else put in, and a
+    filter would leave the old number standing.
+
+    - request: FeatureRequestDetail, votes_used: as in _vote.html.twig
+    - message, message_type
+#}
+{% set box = 'request-votes-' ~ request.id %}
+<turbo-stream action="holds_place" target="{{ box }}"></turbo-stream>
+<turbo-stream action="replace" method="morph" target="{{ box }}">
+    <template>{{ include('feature_request/_vote.html.twig', {request: request, votes_used: votes_used}, with_context = false) }}</template>
+</turbo-stream>
+<turbo-stream action="update" target="votes-left">
+    <template>{{ include('feature_request/_votes_left.html.twig', {votes_used: votes_used}, with_context = false) }}</template>
+</turbo-stream>
+<turbo-stream action="update" target="no-votes-left">
+    <template>{{ include('feature_request/_no_votes_left.html.twig', {request: request, votes_used: votes_used}, with_context = false) }}</template>
+</turbo-stream>
+{% if votes_used >= 3 %}<turbo-stream action="remove" targets="form.vote-action"></turbo-stream>{% endif %}
+
+<turbo-stream action="answered_here" target="{{ box }}"></turbo-stream>
+{{ include('_toast_stream.html.twig', {message: message, type: message_type}, with_context = false) }}

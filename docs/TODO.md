@@ -30,6 +30,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Before `everybody`, on the sandbox: the page without a signal on a real iPhone and Android phone (open, play, reload, play on)
 - [ ] With the largest letters "Finished, all pieces are in" takes four lines: less room at the button's sides
 - [ ] On an Android phone with gestures the empty strip under "Done" in "Time for each side" looks meant, not like a hole
+- [ ] Saving, in both apps: "Save" on the whole screen leads to the page of the game, the sign-in and back, and no signal at the finish
+- [ ] Signed in, the people one puzzles with are offered on both sides, as in "Who is solving with you?" on the stopwatch. Until then the other
+  side is a typed name, and no score "3 : 2" appears
+- [ ] The page of a saved game: a quiet "Play again" with the same two names, and "In your solved puzzles" as a link to the result
 - [ ] A way to it from the stopwatch, then `PUZZLE_CHESS=everybody`
 
 ## One person registers the whole team, the organiser's side (`docs/features/competitions-management/registration.md`, 2027-01-01)
@@ -82,6 +86,13 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] "Scan barcode" beside the search: who offers a puzzle often holds its box.
 - [ ] A puzzle that is offered already shows only "Remove from Sell/Swap List" there: a link to change the offer.
+
+## A solve on a private puzzle (`docs/features/data-import/unlisted-puzzles.md` "A solve by hand", January 2027)
+
+- [ ] "Only me" in Speed and Relax of the add form: both save the solve on the private puzzle; the fields an unlisted result has no room for go pale.
+- [ ] Tell the player who was promised it by e-mail once it is live.
+- [ ] The stopwatch on a private puzzle: finishing it needs a puzzle of the database today (`Stopwatch::finish()`), so its notice stays.
+- [ ] Moderators' import cards: a solve typed by hand and matched later has the source `spreadsheet_import`, so `results_imported` counts it and the "typed" pace (`GetSuspiciousTimeQueue::importPaces()`) leaves it out.
 
 ## Data export: what is still missing (`docs/features/data-import/unlisted-puzzles.md`, 2026-12-30)
 
@@ -610,6 +621,13 @@ On both phones with an app 1.4.0:
 - [ ] Real iPhone / Android walk of the bar's ▾: the web views' real camera labels and facings (no camera is marked when a phone does not report its `facingMode`), a Bluetooth headset plugged in and out mid-call
 
 ## The Stage (A) (`docs/features/online-competitions/venue-parts.md` §3 "As built: A - Stage", 2026-12-24)
+- [ ] "Video can't be reached. Slides and messages still work." stands on the Stage's card for the 3 to 6 s in which a camera round's
+      phone is still joining (seen 2027-01-01). Nothing is down then: `stageLayout()` gives the line to every device with a part in the
+      video that is not in the hall yet, which `online-stage-harness.mjs` pins on purpose. Wanted: the line only once the server is
+      `unreachable` or a try has failed, the logo until then. Changes published events.
+- [ ] "The stage is empty" for up to about 8 s after a host went live again (seen once, 2027-01-01, not measured). About 5 s are
+      explained by the phones' pacing: a signal is read within 2 s, and never closer than 3 s to the read before (`paced_reader.js`),
+      so an answer from just before the host's first beat stays that long. The rest is unknown - measure before changing anything.
 - [x] Control room: the camera tiles keep their order when somebody finishes (sandbox walk §12.6 - a click landed on the wrong tile) - held while the host is at the grid, a click on a tile that just moved does nothing (2026-12-25, venue-parts.md §3 "As built: the control room's tiles stand still")
 - [ ] Control room's held tiles with phones' cameras going out and an iPad's taps - walked 2026-12-25 in headless Chrome on the dev RealtimeKit app without cameras (finishes put into the page's answers): a mouse resting on a tile held the order through a finish, leaving brought it 3.4 s later, a click on a tile that had just moved did nothing and the same click a second later opened the spotlight
 - [x] The Stage's results: the "Extra time" tag and the four groups' order
@@ -811,10 +829,9 @@ On both phones with an app 1.4.0:
 
 - [ ] After a few quiet weeks with `STOPWATCH_TOGETHER=everybody` (on since 2027-01-01): remove the switch, and with it the audience check of the
       invitation (`StopwatchTogether::isOnFor()` in `InviteToStopwatchHandler` and `PushOnNotificationCreated`). Until then one line goes back to `admins`.
-- [ ] The help text of the phone switch "Puzzling together" names the stopwatch too (six languages).
 - [ ] After 28 February 2027: the pages of online events name the stopwatches' live topic too (`mercure_subscribe_topics()` in `base.html.twig`).
-- [ ] Each at their own pace (docs "Its pages"): the code's page walked inside both apps, and a
-      countdown with the phone locked in its four seconds.
+- [x] Each at their own pace (docs "Its pages"): the code's page walked inside both apps (1.6.0 and 1.5.0, 2027-01-01: join, wait, start, leave).
+- [ ] Each at their own pace: a countdown with the phone locked in its four seconds.
 - [ ] After its first weeks of real use: measure the statements that read `stopwatch_person` once more (`GetStopwatch`,
       `GetStopwatchParty`, `GetStopwatchToJoin`). They were measured while the table was empty, so their joins are proven by shape only.
 - Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
@@ -1294,7 +1311,10 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 
 ## Pair and team estimates - UI (`docs/features/pair-team-predictions/README.md` "As built: steps 4-5", PR #760, 2026-12-11)
 
-- [ ] "Choose people…" in the lists' "Estimates for" as well (a player asked, 2027-01-01) - not now: still one statement for 50 rows, but the setting stores a team, so a group that never solved together needs a field of its own (migration, block and privacy checks on every read), and most rows would only be a rough guess
+- [ ] "Choose people…" in the lists' "Estimates for" as well (a player asked; being built since 2027-01-01): the chosen people's ids on the viewer's own row (a migration), block and privacy checked on every read, still one statement for 50 rows. For a new pair most rows are rough only on a list of rare puzzles; where the puzzles have enough first solo tries they are not
+- [ ] "Estimates for", all pairs and teams (with "Choose people…" there, it has the same Back): while somebody searches, the small
+      line of a team with its own name says who is in it ("Petr, Anna • 3 together"); Back returns to the row that was tapped;
+      on Android the system's Back goes to the short list first, then closes the sheet
 - [ ] Walk the chooser and "Estimates for" in the real apps (iOS medium-detent sheet, Android modal sheet, the
       `replace` visit from a sheet row and the 303 to `/refresh_historical_location`) - only emulated user agents so far
 - [ ] Look at the card and the chooser with real estimates (a v2 fit + its forward state) - walked only with the
@@ -3522,8 +3542,8 @@ The rest:
       although they were told about the mark before. Rare (a marked time that was also an automatically removed copy);
       restore the case and notices from the removal snapshot, or record the restored notices as already told.
 - [ ] After a few weeks of decisions: read Numbers (precision per reason, what players did) and decide the thresholds of
-      `SuspiciousTimeClassifier::VERSION` 2 (`--dry-run` first); also whether pair/team fast times and "Needs
-      verification" from the result detail (origin `moderator`) are worth a version ("Not in v1").
+      `SuspiciousTimeClassifier::VERSION` 2 (`--dry-run` first); also whether pair/team fast times are worth
+      a version ("Not in v1").
 
 ## Round reveal delay (`docs/features/competitions-management/README.md` "Automatic reveal delay")
 

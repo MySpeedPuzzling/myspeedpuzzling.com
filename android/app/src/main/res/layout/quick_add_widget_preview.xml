@@ -22,13 +22,19 @@
             android:src="@drawable/widget_ic_add" />
     </FrameLayout>
 
+    <!-- As small as the name needs: the picker gives it about 62dp, "Add a solve" takes 67 at 13. In dp: a picture, whose room
+         does not grow with the phone's letters -->
     <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="18dp"
         android:layout_marginTop="6dp"
+        android:autoSizeMaxTextSize="13dp"
+        android:autoSizeMinTextSize="8dp"
+        android:autoSizeStepGranularity="0.5dp"
+        android:autoSizeTextType="uniform"
+        android:gravity="center"
         android:maxLines="1"
         android:text="@string/shortcut_add_short"
         android:textColor="@color/widget_quick_ink"
-        android:textSize="13sp"
         android:textStyle="bold" />
 </LinearLayout>

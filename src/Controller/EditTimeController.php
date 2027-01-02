@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosForm;
 use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
 use SpeedPuzzling\Web\Services\EditedResultInList;
 use SpeedPuzzling\Web\Services\FirstTry\FirstTryFormCheck;
+use SpeedPuzzling\Web\Services\MoveResultToPuzzle;
 use SpeedPuzzling\Web\Services\PhotoStash\EmptyPhotoParts;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
@@ -82,6 +83,7 @@ final class EditTimeController extends AbstractController
         readonly private XpFeatureGate $xpFeatureGate,
         readonly private ClockInterface $clock,
         readonly private UnfinishedResultForm $unfinishedResultForm,
+        readonly private MoveResultToPuzzle $moveResultToPuzzle,
     ) {
     }
 
@@ -193,6 +195,14 @@ final class EditTimeController extends AbstractController
         $canChangePuzzle = $solvedPuzzle->playerId === $player->playerId;
         $storedPuzzle = $this->getPuzzleOverview->byId($solvedPuzzle->puzzleId);
 
+        // The other puzzle of the box, added a moment ago for this result: chosen, and saved by the player (MoveResultToPuzzle)
+        $addedPuzzle = $canChangePuzzle && $request->isMethod('GET') ? $this->moveResultToPuzzle->addedFor($request, $solvedPuzzle->timeId, $storedPuzzle->puzzleId) : null;
+
+        if ($addedPuzzle !== null) {
+            $data->puzzle = $addedPuzzle->puzzleId;
+            $data->brand = $addedPuzzle->manufacturerId;
+        }
+
         $editTimeForm = $this->createForm(EditPuzzleSolvingTimeFormType::class, $data, [
             // Server-derived from the access-checked row, never from the request: the picker must
             // keep offering the linked competition, series or edition even when it is not publicly selectable
@@ -211,7 +221,7 @@ final class EditTimeController extends AbstractController
         $data->finishedPuzzlesPhotoBrowserMetadata = $browserPhotoMetadata['finishedPuzzlesPhoto'] ?? null;
 
         // The puzzle the result is saved on: another one picked by the tracker, once it is known to exist
-        $activePuzzle = $storedPuzzle;
+        $activePuzzle = $addedPuzzle ?? $storedPuzzle;
         $pickedPuzzleId = $editTimeForm->get('puzzle')->getData();
 
         if ($editTimeForm->isSubmitted() && is_string($pickedPuzzleId) && Uuid::isValid($pickedPuzzleId) && strtolower($pickedPuzzleId) !== $solvedPuzzle->puzzleId) {
@@ -352,6 +362,7 @@ final class EditTimeController extends AbstractController
                 // (docs/features/photo-uploads/README.md)
 
                 $this->addFlash('success', $this->translator->trans('flashes.time_edited'));
+                $this->moveResultToPuzzle->forget($request, $solvedPuzzle->timeId);
 
                 // The result's other photos - a step of its own after the save, one that never throws
                 $this->resultPhotosForm->saveSubmitted(
@@ -400,11 +411,15 @@ final class EditTimeController extends AbstractController
         $templateParams = [
             'active_puzzle' => $activePuzzle,
             'can_change_puzzle' => $canChangePuzzle,
+            'added_puzzle' => $addedPuzzle,
+            'open_puzzle_picker' => $addedPuzzle === null && $this->moveResultToPuzzle->opensPicker($request),
+            'add_missing_puzzle_url' => $canChangePuzzle ? $this->moveResultToPuzzle->addMissingUrl($request, $solvedPuzzle->timeId, $storedPuzzle->puzzleId) : null,
             // The picker lists no secret puzzle - a result already on one keeps it selectable
             'own_puzzle' => $canChangePuzzle ? [
                 'brand' => $storedPuzzle->manufacturerId,
                 'option' => $this->puzzleChoicesBuilder->build([$storedPuzzle], $request->getLocale())[0],
             ] : null,
+            'chosen_puzzle_option' => $addedPuzzle !== null ? $this->puzzleChoicesBuilder->build([$addedPuzzle], $request->getLocale())[0] : null,
             'solved_puzzle' => $solvedPuzzle,
             'solving_time_form' => $editTimeForm,
             'suggested_seconds' => $solvedPuzzle->time !== null ? $suggestedSeconds : null,
@@ -525,6 +540,7 @@ final class EditTimeController extends AbstractController
             EditTimeReturnContext::TimeRecap => $this->generateUrl('added_time_recap', ['timeId' => $solvedPuzzle->timeId]),
             EditTimeReturnContext::Profile => $this->generateUrl('player_results', ['playerId' => $viewer->playerId]),
             EditTimeReturnContext::ReviewResults => $this->generateUrl('review_results') . '#awaiting-verification',
+            EditTimeReturnContext::FirstTry => $this->generateUrl('review_results') . '#first-try',
         };
     }
 
@@ -534,7 +550,7 @@ final class EditTimeController extends AbstractController
             EditTimeReturnContext::PuzzleDetail => $solvedPuzzle->puzzleName,
             EditTimeReturnContext::TimeRecap => $this->translator->trans('added_time_recap.meta.title'),
             EditTimeReturnContext::Profile => $this->translator->trans('player_header.tabs.results'),
-            EditTimeReturnContext::ReviewResults => $this->translator->trans('review_results.page.title'),
+            EditTimeReturnContext::ReviewResults, EditTimeReturnContext::FirstTry => $this->translator->trans('review_results.page.title'),
         };
     }
 

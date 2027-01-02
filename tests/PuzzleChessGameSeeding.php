@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\SavePuzzleChessGame;
+use SpeedPuzzling\Web\Tests\DataFixtures\UserBlockFixture;
 use SpeedPuzzling\Web\Value\PuzzleChess\FinishedPuzzleChessGame;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -41,6 +43,14 @@ final class PuzzleChessGameSeeding
                 ['step' => 3, 'by' => null, 'atMs' => $start + 110_000, 'type' => 'finish'],
             ],
         ];
+    }
+
+    /**
+     * The fixtures have a block between the regular and the private player, and a block makes a typed name out of an account
+     */
+    public static function withoutTheBlockOfThePrivatePlayer(Connection $database): void
+    {
+        $database->executeStatement('DELETE FROM user_block WHERE id = ?', [UserBlockFixture::BLOCK_REGULAR_BLOCKS_PRIVATE]);
     }
 
     /**

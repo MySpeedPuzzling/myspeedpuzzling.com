@@ -31,7 +31,8 @@
     <string name="widget_loading">Your numbers are on their way…</string>
     <!-- The quick-add widget (widget.md "Quick-add widget"); its buttons use shortcuts.xml -->
     <string name="quick_add_widget_name">Quick add</string>
-    <string name="quick_add_widget_description">Add a time in one tap. Make it wider for the stopwatch and the scanner too.</string>
+    <string name="quick_add_widget_description">Add a solve in one tap. Make it wider for the stopwatch and the scanner too.</string>
+    <string name="quick_add_widget_add_alone">Add</string>
     <!-- "People you follow" in the widget picker -->
     <string name="following_widget_name">People you follow</string>
     <string name="following_widget_description">The newest results of the people you follow.</string>

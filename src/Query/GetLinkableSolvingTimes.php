@@ -183,7 +183,7 @@ LEFT JOIN competition_series cs ON cs.id = COALESCE(c.series_id, pst.competition
 WHERE pst.created_via IS DISTINCT FROM 'event_import'
     AND pst.pieces_placed IS NULL
     AND (pst.puzzle_id IN (:puzzleIds) OR {$near})
-ORDER BY {$onEventDay} DESC, {$distance}, solved_at DESC, pst.id
+ORDER BY {$onEventDay} DESC, {$distance}, {$solvedDay} DESC, pst.tracked_at DESC, pst.id DESC
 LIMIT :limit
 SQL, [
             'playerId' => $playerId,

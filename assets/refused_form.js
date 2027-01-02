@@ -66,6 +66,9 @@ export function installRefusedForms(win = window) {
 
         if (place !== null && win.scrollY !== before) {
             holdInPlace(place);
+        } else if (place !== null && root === page()) {
+            // Turbo is on its way to the top and glides (`scroll-behavior`): in sight now, the mistake would be gone in a moment
+            win.scrollTo({ left: win.scrollX, top: before, behavior: 'instant' });
         }
     };
 

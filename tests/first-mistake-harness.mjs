@@ -24,9 +24,12 @@ window.Element.prototype.getClientRects = function () { return this.closest(HIDD
 window.Element.prototype.getBoundingClientRect = function () { const top = yOf(this) - pageAt; return { top, bottom: top + 60, height: 60 }; };
 window.Element.prototype.scrollIntoView = function () {
     moved.push(this.id);
+    glide = null;
     pageAt = this.closest('.modal') ? pageAt : Math.max(0, yOf(this) - 100);
 };
-window.scrollTo = (to) => { pageAt = to?.top ?? 0; };
+// A scroll without `behavior` glides, as the site has it: any other scroll ends it on its way
+let glide = null;
+window.scrollTo = (to) => { glide = null; pageAt = to?.top ?? 0; };
 Object.defineProperty(window, 'scrollY', { get: () => pageAt });
 window.matchMedia = () => ({ matches: finger });
 window.performance.getEntriesByType = () => [{ type: entry }];
@@ -82,6 +85,15 @@ async function pageBack(html, answer = {}) {
     await settle();
 }
 
+// The same as the site has it, `scroll-behavior: smooth`: the page is still where it was when it is looked at
+async function glidesBack(html) {
+    sent();
+    document.body.innerHTML = html;
+    tell(document, 'turbo:render');
+    glide = window.setTimeout(() => { pageAt = glide === null ? pageAt : 0; }, 80);
+    await settle();
+}
+
 async function frameBack(frame, html, answer = {}) {
     sent({ frame, ...answer });
     const element = byId(frame);
@@ -124,6 +136,15 @@ const scenarios = {
         await open(onPage(fine));
         await pageBack(onPage(`${wrong('low', 1800)}${wrong('high', 900)}${end}`));
         assert.deepEqual([moved, given], [['high-place'], ['high']], 'once moved, one focus');
+    },
+    async 'Turbo glides to the top of a long page: a mistake that is in sight when it sets off stays there'() {
+        await open(onPage(fine));
+        await glidesBack(onPage(wrong('low', 1800)));
+        assert.deepEqual([moved, given, pageAt], [[], ['low'], 1500]);
+
+        await open(onPage(fine));
+        await glidesBack(onPage(fine));
+        assert.deepEqual([moved, given, pageAt], [[], [], 0], 'no mistake to see: it gets there');
     },
     async 'with a finger the focus is around the field: no keyboard over the other mistakes'() {
         finger = true;

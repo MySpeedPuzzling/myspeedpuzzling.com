@@ -407,6 +407,18 @@ player e-mailed by hand is not told twice); `UnmarkSolvingTimeSuspiciousDirectly
 flag without a case gets its `manual` case first) or trusts a pending one. Trusting is one service for both
 (`SuspiciousTimeTrust`), so are the notices (`SuspiciousTimeNotices`, also the notice run's).
 
+### On the result itself
+
+A time the scan did not raise (or has not yet) is marked where a moderator sees it: ⋯ of the result's window, under
+"Moderation", for admins and moderators on somebody else's counted time (`MarkResultTimeController`,
+`/admin/time-verification/result/{timeId}`, the same role as the queue). A small window in English with a note for the
+player; then the result again, now with its label. It says when a moderator already found the time fine, and which reasons of
+the scan the player will read when the time waits in the queue as well.
+
+It is `MarkSolvingTimeSuspiciousDirectly` with `viaInternalApi: false`, so the queue's rules hold, on top of the result window's
+own (no private profile, no relay result; a moderator's own block does not count, as in the whole admin area): a private player's time is for admins only, a case passed to the team too, an entry changed since it was opened is refused
+(`seenFingerprint`), and it earns karma like a card of the queue.
+
 ## Telling the player
 
 ### The notice run (end of every scan)
@@ -546,7 +558,7 @@ explains how a flag got there. The whole schema is one migration.
 04:19 runs after the 01:34 prediction backfill and `detect-duplicate-results` (04:14), and before
 `plan-result-review-emails` (04:29), so the morning run's notices go into that day's e-mail. 16:19 runs after the 13:34
 backfill; its notices reach players by the banner straight away and by e-mail the next morning. The command
-dispatches messages only; one failing case never rolls back the run (the duplicate detection's pattern). Measured on
+dispatches messages only ("within 12 hours" in the moderators' texts is this interval); one failing case never rolls back the run (the duplicate detection's pattern). Measured on
 the production copy: first run 14 s, an immediate second run 2 s (it re-checks only the recent `no_data` times), a
 version bump 19 s; peak memory 76 MB.
 
@@ -554,7 +566,7 @@ version bump 19 s; peak memory 76 MB.
 
 - **Pair/team fast times** - the model is solo-only today. Later: a group time faster than its fastest member's solo
   expectation can justify.
-- **Report from a page** - "Needs verification" for moderators on the result detail (origin `moderator`).
+- **Report from a page** - done, "On the result itself".
 
 ## As built
 

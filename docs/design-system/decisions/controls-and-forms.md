@@ -129,6 +129,20 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Its switch is in Privacy, "Who can contact you"** (ours): what others may do is there, what reaches the phone is in Notifications. It says
   "notification", because the switch above it is about messages. [stopwatch.md](../../features/stopwatch.md#the-invitation)
 
+### Keeping a game of puzzle chess (`swchguest`, `swchsave`, 31 December; for admins until `PUZZLE_CHESS` is on)
+
+- **What:** his picks. Everybody may play, only saving needs an account. What stays is the game itself, seen by its people alone, and one tap puts
+  the puzzle into the solved ones of both, without a time: the edge was built before the clocks ran, and turns take longer.
+- **Turned down:** nothing but the result on the screen ("Who won last time?" had no answer); only signed-in people play (many would leave before
+  the first game).
+- **"Save" stands beside "Play again", the × asks** (ours): a game nobody has decided about is not dropped in silence, and "Keep it" saves it in
+  the same tap. "Play again" does not ask, who taps it has just seen "Save".
+- **"Which puzzle was it?" is asked after the game, with a button** (ours): a game keeps its puzzle for good, so one tap on a wrong line must not
+  be enough.
+- **Three sentences for who sees it** (ours): "Only you", "Only you and Tom", "Only the people who played". The last one stands for everybody
+  without a name there, who may be a private player.
+- **German "gewinnst mit 0:34 Vorsprung"**, as on the halves: "gewinnst mit 0:34" read like the winner's own time.
+
 ### The list behind ⋯ (`dots`, `ddots`, 23 December, live on the web, the phones' own menus from app version 1.5.0)
 
 - **What:** the iPhone's own menu, Android's own sheet, from the bottom on the web, beside its button on a computer. "The
@@ -1069,6 +1083,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** "Only me" chosen at first (safer for a private picture, a tap more for nearly everybody), a line under the open puzzle list (seen only by whoever searches there), the library's ⋯ (nobody looks for it there), a fourth
   choice "Other" in the switch (narrower for everybody, for a few).
 
+## Two results, two puzzles of one box (1 January 2027)
+
+- **What:** under a first-try conflict a quiet, folded line "Were they different puzzles from one box?", with one button per own result.
+- **Why folded, and at every conflict:** nearly everybody has to pick one first try, and that stays the first thing. We mostly do not know
+  that a box holds several puzzles, so the line cannot wait until we do.
+- **The button opens the result's edit** with the list of puzzles open. A result has one place where it changes its puzzle, with every check.
+- **"Add it first" stands under the list, not in it:** the list finds puzzles; whoever does not find theirs reads on below.
+- **Nothing moves before "Save":** after adding, the puzzle is chosen and a notice says what saving does.
+- **Turned down:** moving the result at once after adding (a change nobody confirmed), the new puzzle's fields inside the edit (a second add form).
+
 ## Two photo fields for a result (30 December 2026)
 
 - **What:** "Finished puzzle" and "The box" beside each other, two equal dashed tiles with their name in them; with photos the name
@@ -1083,3 +1107,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **"Drag and drop" only where there is a mouse:** the new puzzle's photo says on a phone's browser what the apps say.
 - **Turned down:** both photos staying on the result (thousands of results would show the same box); one field where every photo gets
   a name afterwards (nobody sees beforehand that a photo of the box is welcome).
+
+## A solve on a puzzle only the player sees (January 2027)
+
+- **What:** "Add a solve" on the private puzzle's own page opens a small form: time, day, who with, first try, comment. ⋯ at each solve
+  typed there has Edit and Delete.
+- **Why:** a puzzle can be private or public, with a time or without one (Jan). Until now a time made it public.
+- **A form of its own, not the add form with parts hidden** (ours): a private solve has room for five things, and the add form must never break.
+- **The sentence about who sees it stands over the fields**, before anything is typed: afterwards it would be too late to matter.
+- **Names are typed, not picked** (ours): a list of players would promise that the other person gets the result too, and nobody is told.
+- **The quiet button:** on this page matching the puzzle stays the main thing to do, so "Add a solve" has an outline.
+- **Turned down:** Edit and Delete at solves from a spreadsheet (the next reading of the file would bring the old ones back).

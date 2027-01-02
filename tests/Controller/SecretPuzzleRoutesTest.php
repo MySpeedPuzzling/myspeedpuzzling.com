@@ -100,6 +100,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         yield 'estimate card frame' => ['/en/puzzle/{id}/estimate-card', true];
         yield 'line-up chooser' => ['/en/puzzle/{id}/line-ups', false];
         yield 'estimates for a puzzle' => ['/en/estimates-for?puzzle={id}', false];
+        yield 'all pairs and teams, from a puzzle' => ['/en/estimates-for?puzzle={id}&all=1', false];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('guardedRoutes')]

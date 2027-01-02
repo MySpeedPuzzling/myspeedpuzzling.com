@@ -2,7 +2,7 @@
 <!-- Home-screen quick actions (long press on the icon): AppShortcuts.kt. Short label up to 10 characters. -->
 <resources>
     <string name="shortcut_add_short">Añadir</string>
-    <string name="shortcut_add_long">Añadir un tiempo</string>
+    <string name="shortcut_add_long">Añadir resolución</string>
     <string name="shortcut_stopwatch_short">Cronómetro</string>
     <string name="shortcut_stopwatch_long">Iniciar cronómetro</string>
     <string name="shortcut_scan_short">Escanear</string>

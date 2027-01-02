@@ -59,6 +59,10 @@ use SpeedPuzzling\Web\Value\SuspicionAssessment;
  *    (ResultDuplicatePrevention `saved_anyway`), "it is right" stored for the scan (SuspiciousTimeConfirmation), the
  *    wish list item the result removed told back.
  *
+ * **A result typed by hand on an unlisted puzzle has no row** (`$row` null, UnlistedPairer only): nothing to ask about
+ * a row (1, the finer row of 2, "no day in the file" of 5), no word that waves anything through, no standing answer, and
+ * the writer links nothing. Every other question is asked the same way.
+ *
  * Questions 4-7 are waved through by the player's word on the row (`answers.addAnyway`, given for the row as it reads
  * and the puzzle it is paired with - DataImportRow::isWavedThrough()).
  *
@@ -88,6 +92,7 @@ readonly final class ImportResultQuestions
     }
 
     /**
+     * @param null|DataImportRow $row null: the result was typed by hand, no file says it
      * @param string $day Y-m-d - the day, or the first day of the month or year the file knows ($precision); an
      *        undated result never gets here
      * @param null|int $seconds null = solved without a time
@@ -106,6 +111,8 @@ readonly final class ImportResultQuestions
      *        first), by id - null: there is none
      * @param bool $standingAnswers an "Add" of the import: the import's standing answers count (never for the
      *        pairing of an unlisted puzzle - a pairing asks again)
+     * @param list<string> $solvesOfTheirOwn results of the profile that other results of the same unlisted puzzle
+     *        became: the player has them beside this one, so none of them "may be this one written differently"
      *
      * @return array{refused: null|string, questions: list<string>, made: null|array{puzzleId: string, seconds: null|int, day: null|string, teamId: null|string}, alreadyHow: null|string, alreadyTimeId: null|string, removedWishListItem: null|array{id: string, puzzleId: string, addedAt: DateTimeImmutable}}
      *         `refused`: why not (ImportRowRefusal / ImportedResultRefusal); `questions`: every question the result
@@ -115,7 +122,7 @@ readonly final class ImportResultQuestions
      *         same file is this result) - and `alreadyTimeId` names it
      */
     public function ask(
-        DataImportRow $row,
+        null|DataImportRow $row,
         Player $player,
         Puzzle $puzzle,
         string $sourceKey,
@@ -133,11 +140,12 @@ readonly final class ImportResultQuestions
         null|Closure $finerRowsResult = null,
         null|Closure $lastCheck = null,
         bool $standingAnswers = false,
+        array $solvesOfTheirOwn = [],
     ): array {
         $playerId = $player->id->toString();
         $puzzleId = $puzzle->id->toString();
 
-        $judged = $this->judge($row, $player, $puzzle, $sourceKey, $day, $seconds, $type, $people, $saidAlreadyOnProfile, $precision, $hintedSolvingTimeId, $finerRowsResult, true);
+        $judged = $this->judge($row, $player, $puzzle, $sourceKey, $day, $seconds, $type, $people, $saidAlreadyOnProfile, $precision, $hintedSolvingTimeId, $finerRowsResult, true, $solvesOfTheirOwn);
 
         if ($judged['already'] !== null) {
             return self::answer(how: $judged['already']['how'], timeId: $judged['already']['id']);
@@ -153,7 +161,7 @@ readonly final class ImportResultQuestions
         foreach ($judged['open'] as $question) {
             // The player's answer for the whole file ("add them"): the row's own word is written now, for the row
             // as it reads now - exactly what a single answer on the row would have stored
-            if ($standingAnswers && $row->import->hasStandingAnswerFor($question)) {
+            if ($standingAnswers && $row !== null && $row->import->hasStandingAnswerFor($question)) {
                 $row->addAnyway([$question], $puzzleId);
 
                 continue;
@@ -175,7 +183,7 @@ readonly final class ImportResultQuestions
         }
 
         $outcome = $this->writer->write(new ImportedResult(
-            importRowId: $row->id->toString(),
+            importRowId: $row?->id->toString(),
             sourceKey: $sourceKey,
             playerId: $playerId,
             puzzleId: $puzzleId,
@@ -277,12 +285,13 @@ readonly final class ImportResultQuestions
      *
      * @param list<string> $people
      * @param null|Closure(): (null|string) $finerRowsResult
+     * @param list<string> $solvesOfTheirOwn
      *
      * @return array{already: null|array{id: string, how: string}, refused: null|string, open: list<string>, unusual: null|SuspicionAssessment}
      *         `open`: of the two questions one answer is right for, those the row has no word for - both looked at
      */
     private function judge(
-        DataImportRow $row,
+        null|DataImportRow $row,
         Player $player,
         Puzzle $puzzle,
         string $sourceKey,
@@ -295,12 +304,13 @@ readonly final class ImportResultQuestions
         null|string $hintedSolvingTimeId,
         null|Closure $finerRowsResult,
         bool $withTimeCheck,
+        array $solvesOfTheirOwn = [],
     ): array {
         $playerId = $player->id->toString();
         $puzzleId = $puzzle->id->toString();
         $none = ['already' => null, 'refused' => null, 'open' => [], 'unusual' => null];
 
-        $known = $this->knownResult($row, $playerId, $sourceKey);
+        $known = $row === null ? null : $this->knownResult($row, $playerId, $sourceKey);
 
         if ($known !== null) {
             return [...$none, 'already' => $known];
@@ -308,7 +318,10 @@ readonly final class ImportResultQuestions
 
         $onProfile = $this->neverTwice->resultsOnProfile($player, $puzzle);
         $free = $this->neverTwice->freeResultsOnProfile($player, $puzzle, $onProfile);
-        $equal = ImportNeverTwice::equal($free, $day, $seconds, $type, $hintedSolvingTimeId, $precision);
+        // "One result for one row" is a rule among rows. Typed by hand there is none: the same day, time and kind is the same
+        // solve, also when a row of a file made that result or was settled with it
+        $candidates = $row === null ? ImportNeverTwice::without($onProfile, $solvesOfTheirOwn) : $free;
+        $equal = ImportNeverTwice::equal($candidates, $day, $seconds, $type, $hintedSolvingTimeId, $precision);
 
         if ($equal !== null) {
             return [...$none, 'already' => ['id' => $equal, 'how' => 'profile']];
@@ -316,7 +329,7 @@ readonly final class ImportResultQuestions
 
         // "Sept 2020" on one sheet and "14 Sep 2020" on another, the same time: the coarser row is the result the
         // finer row of the same file made or was settled with - not a second one (README "Never twice", step 2)
-        if ($precision !== DatePrecision::Day && $seconds !== null) {
+        if ($row !== null && $precision !== DatePrecision::Day && $seconds !== null) {
             // A finer row that still waits in the caller's batch goes first (the batch's own part)
             $finer = $finerRowsResult === null ? null : $finerRowsResult();
             $finer ??= ImportNeverTwice::equal(
@@ -342,19 +355,19 @@ readonly final class ImportResultQuestions
         if (
             $type !== PuzzlingType::Solo
             && $seconds !== null
-            && $row->isWavedThrough(ImportRowRefusal::SomebodyElsesResult->value, $puzzleId) === false
+            && $row?->isWavedThrough(ImportRowRefusal::SomebodyElsesResult->value, $puzzleId) !== true
             && $this->neverTwice->somebodyElseHasIt($player, $puzzle, $day, $seconds, $precision)
         ) {
             return [...$none, 'refused' => ImportRowRefusal::SomebodyElsesResult->value];
         }
 
         if (
-            $row->isWavedThrough(ImportRowRefusal::SimilarResultExists->value, $puzzleId) === false
+            $row?->isWavedThrough(ImportRowRefusal::SimilarResultExists->value, $puzzleId) !== true
             && (
-                ImportNeverTwice::similar($free, $day, $seconds, $precision) !== null
-                || $this->neverTwice->anotherRowHasIt($player, $onProfile, $row, $day, $seconds, $precision)
+                ImportNeverTwice::similar(ImportNeverTwice::without($free, $solvesOfTheirOwn), $day, $seconds, $precision) !== null
+                || $this->neverTwice->anotherRowHasIt($player, $row === null ? ImportNeverTwice::without($onProfile, $solvesOfTheirOwn) : $onProfile, $row, $day, $seconds, $precision)
                 // One year said for every solve without a day is no news about a puzzle that is solved here already
-                || ($onProfile !== [] && ($row->parsed['undated'] ?? null) === true)
+                || ($onProfile !== [] && ($row?->parsed['undated'] ?? null) === true)
             )
         ) {
             return [...$none, 'refused' => ImportRowRefusal::SimilarResultExists->value];
@@ -368,12 +381,12 @@ readonly final class ImportResultQuestions
             ? null
             : $this->timeCheck->unusual($playerId, $puzzleId, $seconds, $type, count($people) + 1, $day);
 
-        if ($unusual !== null && $row->isWavedThrough(ImportRowRefusal::UnusualTime->value, $puzzleId) === false) {
+        if ($unusual !== null && $row?->isWavedThrough(ImportRowRefusal::UnusualTime->value, $puzzleId) !== true) {
             $open[] = ImportRowRefusal::UnusualTime->value;
         }
 
         // A hint, not a rule: the file says the result is on MySpeedPuzzling and none was found - listed, not added
-        if ($saidAlreadyOnProfile && $row->isWavedThrough(ImportRowRefusal::SaidAlreadyOnProfile->value, $puzzleId) === false) {
+        if ($saidAlreadyOnProfile && $row?->isWavedThrough(ImportRowRefusal::SaidAlreadyOnProfile->value, $puzzleId) !== true) {
             $open[] = ImportRowRefusal::SaidAlreadyOnProfile->value;
         }
 

@@ -563,6 +563,34 @@ const scenarios = {
         camera.panel.unmount();
     },
 
+    'a Stage this page may not see (a draft\'s): its voices are offered by the hosts\' row - never for a Stage it sees, nor while the server counts them as solving': async () => {
+        const voices = ['h:anna'];
+
+        for (const [answer, unseen, live] of [
+            [{ stage: null, live: true, voices }, true, true],
+            [{ stage: null, live: false, voices: [] }, false, false],
+            [{ stage: null }, false, false],
+            // A published event just after Done, the tap still on its way to the server
+            [{ stage: null, refused: 'still_solving', live: true, voices }, false, true],
+            [{ stage: null, refused: 'removed' }, false, false],
+            [{ stage: stage(), live: true, voices }, false, true],
+        ]) {
+            const { panel, element, video, log } = await mounted({ answers: [answer] });
+            const why = JSON.stringify(answer);
+            assert.equal(video.last().unseen, unseen, why);
+            assert.equal(video.last().live, live, why);
+            assert.equal(log.reads.length, 1, 'no read more');
+
+            if (answer.stage === null) {
+                assert.equal(element.find(byClass('compete-live-stage')).hidden, true, 'no card, no picture, no name');
+                assert.deepEqual([video.last().cameras, video.last().screen, video.last().puzzles], [[], null, []]);
+            }
+
+            panel.unmount();
+            assert.notEqual(video.last()?.unseen, true, 'gone with the panel');
+        }
+    },
+
     'a guest\'s own place: asked until answered or said "Not now", on the stage by the server\'s list': () => {
         assert.equal(guestPlace(null, 'abc'), null);
         assert.deepEqual(guestPlace({ stage: { guests: [] }, me: { invite: 'inv-1' } }, 'abc'), { kind: 'asked', inviteId: 'inv-1' });

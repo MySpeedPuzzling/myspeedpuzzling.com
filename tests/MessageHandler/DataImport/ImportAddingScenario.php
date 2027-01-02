@@ -324,6 +324,8 @@ trait ImportAddingScenario
      * The player's results as the database has them, oldest solve first.
      *
      * @return list<array<string, mixed>>
+     *
+     * @phpstan-impure
      */
     private function resultsOf(Player|string $player, null|string $puzzleId = null): array
     {

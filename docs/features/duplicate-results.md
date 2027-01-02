@@ -569,6 +569,8 @@ Ships right after the backfill, **before** Layers 2–3 reach players, so the st
   new puzzle, no scanner; the brand's puzzles are fetched only when the picker opens, `optionsOnDemand`). The edit form
   lost its unused new-puzzle fields. Server side: a UUID of an existing puzzle (`edit_time_puzzle.choose_from_list`
   otherwise, 422, the picker comes back open); the card then shows the picked puzzle.
+  Since 2027-01-01 a puzzle that is not in the list is one link away ("Add it first": the add form and back, `MoveResultToPuzzle`,
+  `docs/features/multi-box/README.md`).
 - `EditPuzzleSolvingTime::$puzzleId` (null = stays; the API never sends it). The handler refuses a move by anybody but
   the tracker (`CanNotModifyOtherPlayersTime`), runs the first-try guard and the PPM check against the new puzzle and
   calls `PuzzleSolvingTime::moveToPuzzle()` before `modify()`: it records `PuzzleSolvingTimeMovedToOtherPuzzle` (the

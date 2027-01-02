@@ -16,8 +16,9 @@
 
 /* The quick-add widget (widget.md "Quick-add widget"); the actions' words as the app's quick actions */
 "quickadd.name" = "Quick add";
-"quickadd.description" = "Add a time in one tap – the medium size also starts the stopwatch or scans a puzzle.";
-"quickadd.add" = "Add a time";
+"quickadd.description" = "Add a solve in one tap – the medium size also starts the stopwatch or scans a puzzle.";
+"quickadd.add" = "Add a solve";
+"quickadd.add_card" = "Add a solve";
 "quickadd.stopwatch" = "Stopwatch";
 "quickadd.scan" = "Scan";
 "quickadd.add_short" = "Add";

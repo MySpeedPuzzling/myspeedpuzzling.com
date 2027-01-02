@@ -12,6 +12,7 @@
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { asCopy, phonePhoto } from './phone-photo.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -37,11 +38,7 @@ const fakes = {
             progress(percent) { this.percent = percent; this.options.onChange(this); }
             abort() { this.aborted = true; }
         }`,
-    'image_compression.js': `
-        export function shouldCompress() { return false; }
-        export async function compressedOrOriginal(file) { return file; }`,
     'photo_metadata.js': `export async function readPhotoMetadata() { return null; }`,
-    'photo_readability.js': `export async function probePhoto(file) { return { unreadable: file.name.startsWith('empty') ? 'empty' : null, error: null }; }`,
 };
 
 registerHooks({
@@ -125,9 +122,11 @@ const mount = (rightsConfirmed = false) => {
 
 const pick = (element, names) => {
     const input = element.querySelector('input[type="file"]');
-    const files = names.map((name) => new window.File(['x'.repeat(10)], name, { type: name.endsWith('.txt') ? 'text/plain' : 'image/jpeg' }));
+    const files = names.map((name) => phonePhoto(name, window));
     Object.defineProperty(input, 'files', { configurable: true, value: files });
     input.dispatchEvent(new window.Event('change', { bubbles: true }));
+
+    return files;
 };
 
 const attaches = () => world.calls.filter((call) => call.url === '/en/event-photos/e1/attach');
@@ -385,8 +384,9 @@ const scenarios = {
         reset();
         const element = mount(true);
         await settle();
-        pick(element, ['a.jpg', 'b.jpg', 'empty.jpg']);
+        const [picked] = pick(element, ['a.jpg', 'b.jpg', 'empty.jpg', 'stuck.jpg']);
         await settle();
+        const copy = asCopy(world.uploads[0].file, picked);
 
         world.uploads[0].finish('tok-a');
         world.uploads[1].fail(true);
@@ -406,7 +406,7 @@ const scenarios = {
         answer(attaches()[2], 201, { photoId: 'p2' });
         await settle();
 
-        return { afterFailures, retried, end: { tiles: tiles(element), summary: summary(element), retry: shown(element, 'retry'), show: shown(element, 'show'), visits: world.visits } };
+        return { copy, reasons: world.reports.map((report) => report.reason), afterFailures, retried, end: { tiles: tiles(element), summary: summary(element), retry: shown(element, 'retry'), show: shown(element, 'show'), visits: world.visits } };
     },
 
     // The attach was stored, but its answer never came (the connection dropped): Retry sends the same token with the

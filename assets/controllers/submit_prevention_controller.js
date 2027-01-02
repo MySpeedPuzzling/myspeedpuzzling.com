@@ -7,9 +7,12 @@ import {
     BOX_PHOTO_FIELD,
     describeError,
     isEmptyPhoto,
+    isInMemory,
     isInstantPhotoFailure,
+    photoInMemory,
     photosToSaveWithout,
     probePhoto,
+    rememberInMemory,
     saveFailureKind,
 } from '../photo_readability.js';
 import { announce } from '../live_region.js';
@@ -19,6 +22,8 @@ import { scrollBehavior } from '../reduced_motion.js';
 import { progressLine } from '../progress_line.js';
 import { showDropIcon, showDropWords } from '../photo_drop_area.js';
 import { onlySetAside } from '../form_set_aside.js';
+
+const FINISHED_PHOTO_FIELD = 'finishedPuzzlesPhoto';
 
 /**
  * Locks a form's submit button while it saves, shrinks photos in the browser, and - where the form opts in with an
@@ -34,12 +39,15 @@ import { onlySetAside } from '../form_set_aside.js';
  *   with the upload's start and as `photo_metadata[<field>]` with the form (docs/features/upload-image-metadata.md)
  * - a save that never got an answer (dropped connection, the edge's plain-text 502/504) is tried once more by itself
  *   when it carried no photo bytes (time_id / new_puzzle_id make a resend safe), then said out loud
+ * - a photo sent as picked (small, or not made smaller) is read whole into memory first and the copy takes its place in the
+ *   field (photoInMemory): the phone's file may change or go meanwhile, and every save would then die in the browser
  * - a photo the phone hands over empty, or that the browser cannot read, never blocks a save: it is taken out of the
  *   form with a note next to its field - when it is picked, when the upload's start calls it empty, and once more right
  *   before the request (assets/photo_readability.js, docs/features/photo-uploads/README.md "A photo the phone cannot
  *   read"). Every one of these checks is wrapped: should it fail, the form does what it did before
  * - a save that died at once with a photo in it may be the connection or the photo: both are said, with "Try again" and
- *   "Save without the photo"; the second such failure in a row names the photo. A new puzzle keeps its box photo
+ *   "Save without the photo"; the second such failure in a row names the photo. A new puzzle keeps one photo: where the
+ *   finished one is enough (Speed, Relax) the box photo may go, else the message asks for the photo of the box again
  * - a photo taken out while saving goes with the form as `photo_dropped[<field>]`, so the next page can say so
  *   (EmptyPhotoParts) - the note next to the field is gone with the form
  */
@@ -65,6 +73,12 @@ export default class extends Controller {
         saveFailedPhotoRequiredText: { type: String, default: '' },
         saveFailedEitherRequiredText: { type: String, default: '' },
         saveWithoutPhotoText: { type: String, default: '' },
+        // The same five where it is the photo of the box
+        saveFailedBoxPhotoText: { type: String, default: '' },
+        saveFailedBoxEitherText: { type: String, default: '' },
+        saveFailedBoxPhotoRequiredText: { type: String, default: '' },
+        saveFailedBoxEitherRequiredText: { type: String, default: '' },
+        saveWithoutBoxPhotoText: { type: String, default: '' },
         tryAgainText: { type: String, default: '' },
         // Background uploads (PhotoUploadStartController) - empty = photos go with the form
         uploadUrl: { type: String, default: '' },
@@ -79,6 +93,10 @@ export default class extends Controller {
     static AUTO_RETRY_DELAY_MS = 2500;
     static STILL_SAVING_AFTER_MS = 20000;
     static SLOW_UPLOAD_AFTER_MS = 10000;
+    // Save waits this long for photos still being read, then sends them as picked
+    static READ_AT_SAVE_MS = 10000;
+    // A read shorter than this is not worth a word
+    static READ_SAID_AFTER_MS = 300;
 
     connect() {
         this.isSubmittingValue = false;
@@ -171,9 +189,6 @@ export default class extends Controller {
             return;
         }
 
-        // Can the browser read it at all? Asked for one byte now, answered before the upload starts - never throws
-        const probing = this.probe(file);
-
         let prepared = file;
 
         // Shrunk now rather than on Save - the same 2000 px / JPEG 0.85 as before
@@ -211,18 +226,22 @@ export default class extends Controller {
             }
         }
 
-        // A photo the browser shrank was read; any other one waits for the one-byte read (bounded, PROBE_TIMEOUT_MS)
+        // A photo the browser shrank lies in memory; any other one is read whole first and its copy is sent (bounded)
         if (prepared === file) {
-            const probe = await probing;
+            const saying = window.setTimeout(() => this.renderUploadStatus(input, null, this.uploadTextsValue.preparing || ''), this.constructor.READ_SAID_AFTER_MS);
+            const read = await photoInMemory(file);
+            window.clearTimeout(saying);
 
-            // Another photo was picked meanwhile - that one has its own check
+            // Another photo was picked meanwhile - that one has its own read
             if (!input.files || input.files[0] !== file) {
                 return;
             }
 
-            if (probe.unreadable !== null && this.dropUnreadablePhoto(input, 'pick', probe.unreadable, probe.error, file)) {
+            if (read.unreadable !== null && this.dropUnreadablePhoto(input, 'pick', read.unreadable, read.error, file)) {
                 return;
             }
+
+            prepared = this.putInField(input, read.file);
         }
 
         // Too large for the server either way - Save takes it out with a note (removeOversizedPhotos)
@@ -482,7 +501,45 @@ export default class extends Controller {
     }
 
     /**
-     * A photo picked on a form without background uploads (the kill switch): the same check as photoChosen's, nothing
+     * The copy read into memory in the place of the picked photo (the field says nothing of it: no `change`).
+     *
+     * @returns {File} what the field holds now - the picked photo where the browser does not take the copy
+     */
+    putInField(input, copy) {
+        const picked = input.files[0];
+
+        if (copy === picked) {
+            return picked;
+        }
+
+        try {
+            const transfer = new DataTransfer();
+            transfer.items.add(copy);
+            input.files = transfer.files;
+        } catch (error) {
+            // As before: the photo goes as it was picked
+        }
+
+        const held = input.files[0] ?? picked;
+
+        if (held !== picked) {
+            // The field may give back another object than the copy put into it
+            rememberInMemory(held);
+
+            if (this.processedFiles.has(picked)) {
+                this.processedFiles.add(held);
+            }
+
+            if (photoMetadataOf(picked)) {
+                rememberPhotoMetadata(held, photoMetadataOf(picked));
+            }
+        }
+
+        return held;
+    }
+
+    /**
+     * A photo picked on a form without background uploads (the kill switch): the same read as photoChosen's, nothing
      * else - the photo stays in its input and goes with the form
      */
     async photoChecked(event) {
@@ -499,10 +556,14 @@ export default class extends Controller {
                 return;
             }
 
-            const probe = await this.probe(file);
+            const read = await photoInMemory(file);
 
-            if (probe.unreadable !== null && input.files && input.files[0] === file) {
-                this.dropUnreadablePhoto(input, 'pick', probe.unreadable, probe.error, file);
+            if (!input.files || input.files[0] !== file) {
+                return;
+            }
+
+            if (read.unreadable === null || !this.dropUnreadablePhoto(input, 'pick', read.unreadable, read.error, file)) {
+                this.putInField(input, read.file);
             }
         } catch (error) {
             // As before: the photo goes with the form
@@ -692,22 +753,51 @@ export default class extends Controller {
         }
     }
 
-    /** The same for a photo the browser can no longer read - one byte asked of each, all at once, bounded */
+    /**
+     * The same for a photo the browser can no longer read - and a photo still being read (picked just before Save) is
+     * waited for and sent as its copy. Bounded: after READ_AT_SAVE_MS a photo goes as picked, asked for one byte
+     */
     async dropUnreadablePhotos(detectedOn) {
+        const saying = window.setTimeout(() => this.showProgress(this.uploadTextsValue.preparing || this.savingTextValue), this.constructor.READ_SAID_AFTER_MS);
+
         try {
-            const photos = this.photosGoingWithForm();
-            const probes = await Promise.all(photos.map(photo => this.probe(photo.file)));
+            const until = Date.now() + this.constructor.READ_AT_SAVE_MS;
 
-            photos.forEach(({ input, file }, index) => {
-                const probe = probes[index];
-
-                if (probe && probe.unreadable !== null && input.files && input.files[0] === file) {
-                    this.dropUnreadablePhoto(input, detectedOn, probe.unreadable, probe.error, file);
+            for (const { input, file } of this.photosGoingWithForm()) {
+                if (isInMemory(file)) {
+                    continue;
                 }
-            });
+
+                let read = await this.readBefore(until, file);
+
+                if (read === null || (read.unreadable === null && read.file === file)) {
+                    read = { file, ...await this.probe(file) };
+                }
+
+                if (!input.files || input.files[0] !== file) {
+                    continue;
+                }
+
+                if (read.unreadable === null || !this.dropUnreadablePhoto(input, detectedOn, read.unreadable, read.error, file)) {
+                    this.putInField(input, read.file);
+                }
+            }
         } catch (error) {
             // As before: the photo goes with the form
+        } finally {
+            window.clearTimeout(saying);
+            this.photosAreThere();
         }
+    }
+
+    /** The photo read into memory, null when it is not there by `until` */
+    readBefore(until, file) {
+        let timer = null;
+        const late = new Promise((resolve) => {
+            timer = window.setTimeout(() => resolve(null), Math.max(0, until - Date.now()));
+        });
+
+        return Promise.race([photoInMemory(file), late]).finally(() => window.clearTimeout(timer));
     }
 
     /**
@@ -718,7 +808,8 @@ export default class extends Controller {
         try {
             const box = [...this.element.querySelectorAll('.file-drop-input')].find(input => this.fieldOf(input) === BOX_PHOTO_FIELD);
 
-            return Boolean(box) && box.closest('.d-none, [hidden]') === null;
+            // "Only me" needs no photo (who_sees_puzzle_controller.js)
+            return Boolean(box) && box.closest('.d-none, [hidden]') === null && this.element.dataset.puzzleFor !== 'me';
         } catch (error) {
             return false;
         }
@@ -732,20 +823,30 @@ export default class extends Controller {
             return false;
         }
 
-        if (box.files && box.files[0]) {
-            return true;
-        }
+        return Boolean(box.files && box.files[0]) || this.tokenGoes(BOX_PHOTO_FIELD);
+    }
 
-        const name = 'photo_stash[' + BOX_PHOTO_FIELD + ']';
+    /** Is the field's photo on the server already (uploaded in the background, or kept), so only its token goes? */
+    tokenGoes(field) {
+        const name = 'photo_stash[' + field + ']';
 
         return [...this.element.querySelectorAll('input[type="hidden"]')].some(hidden => hidden.name === name && hidden.value !== '');
+    }
+
+    /** Speed and Relax take the finished photo of a new puzzle in the place of its box photo, a collection does not */
+    finishedPhotoEnough() {
+        // A select out of sight (PuzzleAddFormType) - not the "Don't show this result yet" question's own `mode`
+        const mode = this.element.querySelector('select[name$="_form[mode]"]');
+
+        return mode !== null && ['speed_puzzling', 'relax'].includes(mode.value);
     }
 
     /**
      * What "Save without the photo" may take out (photosToSaveWithout): every photo travelling as a file - but never
      * the photo a new puzzle needs. `required` = nothing can go, the button is not offered
      *
-     * @returns {{photos: Array<{input: HTMLInputElement, file: File}>, required: boolean}}
+     * @returns {{photos: Array<{input: HTMLInputElement, file: File}>, required: boolean, box: boolean}} `box`: it is
+     *          the photo of the box that could not be sent
      */
     saveWithoutOffer() {
         const photos = this.photosGoingWithForm();
@@ -753,9 +854,12 @@ export default class extends Controller {
             inForm: photos.map(photo => this.fieldOf(photo.input)),
             newPuzzle: this.newPuzzleActive(),
             boxPhotoAvailable: this.boxPhotoAvailable(),
+            finishedPhotoUploaded: this.tokenGoes(FINISHED_PHOTO_FIELD),
+            finishedPhotoEnough: this.finishedPhotoEnough(),
+            suspects: photos.filter(photo => !isInMemory(photo.file)).map(photo => this.fieldOf(photo.input)),
         });
 
-        return { photos: photos.filter(photo => offer.drop.includes(this.fieldOf(photo.input))), required: offer.required };
+        return { photos: photos.filter(photo => offer.drop.includes(this.fieldOf(photo.input))), required: offer.required, box: offer.box };
     }
 
     /** "Save without the photo": the photos that may go are taken out, then the form is sent */
@@ -911,7 +1015,7 @@ export default class extends Controller {
     /**
      * @param {null|string} failure `either` = it may be the connection or a photo in the request: said so, with "Try
      *        again" and "Save without the photo"; `photo` = the second such failure in a row: the photo is named, "Save
-     *        without the photo". A new puzzle's photo cannot be left out - its own texts, no such button.
+     *        without the photo". A new puzzle's only photo cannot be left out - its own texts, no such button.
      *        Anything else, or a text missing: the message as it always was
      */
     showSaveFailed(failure = null) {
@@ -924,7 +1028,12 @@ export default class extends Controller {
                 const texts = failure === 'photo'
                     ? [this.saveFailedPhotoTextValue, this.saveFailedPhotoRequiredTextValue]
                     : [this.saveFailedEitherTextValue, this.saveFailedEitherRequiredTextValue];
-                const other = offer.required ? texts[1] : texts[0];
+                const boxTexts = failure === 'photo'
+                    ? [this.saveFailedBoxPhotoTextValue, this.saveFailedBoxPhotoRequiredTextValue]
+                    : [this.saveFailedBoxEitherTextValue, this.saveFailedBoxEitherRequiredTextValue];
+                const which = offer.required ? 1 : 0;
+                const other = (offer.box && boxTexts[which]) || texts[which];
+                const without = (offer.box && this.saveWithoutBoxPhotoTextValue) || this.saveWithoutPhotoTextValue;
 
                 if (other !== '') {
                     text = other;
@@ -933,8 +1042,8 @@ export default class extends Controller {
                         actions.push({ text: this.tryAgainTextValue, marker: 'data-save-try-again', run: (event) => this.tryAgain(event) });
                     }
 
-                    if (!offer.required && offer.photos.length > 0 && this.saveWithoutPhotoTextValue !== '') {
-                        actions.push({ text: this.saveWithoutPhotoTextValue, marker: 'data-save-without-photo', run: (event) => this.saveWithoutPhotos(event) });
+                    if (!offer.required && offer.photos.length > 0 && without !== '') {
+                        actions.push({ text: without, marker: 'data-save-without-photo', run: (event) => this.saveWithoutPhotos(event) });
                     }
                 }
             }
@@ -1018,8 +1127,8 @@ export default class extends Controller {
             const fileInputs = this.element.querySelectorAll('.file-drop-input');
             const filesToCompress = this.compressImagesValue ? this.findFilesToCompress(fileInputs) : [];
             const uploads = [...this.pendingUploads(), ...this.resultPhotoUploads().pending];
-            // Photos that travel inside the request are asked for one byte first (prepare) - none when every photo was
-            // uploaded in the background, the usual case
+            // Photos that travel inside the request are read first, when they are not in memory yet (prepare) - none when
+            // every photo was uploaded in the background, the usual case
             const photosToCheck = this.countPhotosGoingWithForm();
 
             if (filesToCompress.length > 0 || uploads.length > 0 || photosToCheck > 0) {
@@ -1098,9 +1207,13 @@ export default class extends Controller {
         }
 
         // What still goes with the form as a file (an upload that gave up included): can the browser read it? A photo
-        // it cannot read is taken out with a note and the save goes on - never rejects, bounded by the probe's timeout
+        // it cannot read is taken out with a note and the save goes on - never rejects, bounded (READ_AT_SAVE_MS)
         this.photosAreThere();
         await this.dropUnreadablePhotos('save');
+
+        // Photos in memory are not waited for, so this could all be over before the tap's own `submit` is - and a form still
+        // being submitted is not sent again (requestSubmit() does nothing, Save would turn for ever)
+        await new Promise(resolve => window.setTimeout(resolve, 0));
     }
 
     showUploadingState() {

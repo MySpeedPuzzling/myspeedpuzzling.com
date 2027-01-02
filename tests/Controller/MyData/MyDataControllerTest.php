@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\MyData;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\AllowPrivateProfileViewer;
 use SpeedPuzzling\Web\Message\ArchiveCustomField;
 use SpeedPuzzling\Web\Tests\ClonesSolvingTimes;
@@ -13,6 +14,7 @@ use SpeedPuzzling\Web\Tests\CustomFieldsScenario;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\Services\DataImport\ImportPairingScenario;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\CustomFieldType;
@@ -29,6 +31,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class MyDataControllerTest extends WebTestCase
 {
     use ClonesSolvingTimes;
+    use ImportPairingScenario;
     use QueryCountAssertions;
 
     private const string ME = PlayerFixture::PLAYER_REGULAR;
@@ -157,6 +160,10 @@ final class MyDataControllerTest extends WebTestCase
         $imported = $scenario->result(self::ME_USER, time: '04:00:00');
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement("UPDATE puzzle_solving_time SET created_via = 'spreadsheet_import', comment = 'from my sheet', first_attempt = true, finished_puzzle_photo = 'photo.jpg' WHERE id = :id", ['id' => $imported]);
+        // ... by a row of their file
+        $me = $this->pairingEntityManager()->find(Player::class, self::ME);
+        self::assertNotNull($me);
+        $database->update('data_import_row', ['solving_time_id' => $imported], ['id' => $this->seedRow(...[...$this->seedImport($me), 'Zq My Data Row'])]);
         TestingLogin::asPlayer($browser, self::ME);
 
         $pairYear = TestClock::now()->modify('-400 days')->format('Y');

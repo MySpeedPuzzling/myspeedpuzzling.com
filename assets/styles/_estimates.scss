@@ -640,6 +640,9 @@ $est-question-ground: $stays-dark !default; // under the white "?" at a guessed 
 }
 
 .lu-people {
+    // Scrolled to, the name of the window above it stays in sight
+    scroll-margin-top: 5rem;
+
     // What stays behind the button at the bottom: the sheet's white on the web, the page's own in the apps
     --lu-surface: #{$raised};
 

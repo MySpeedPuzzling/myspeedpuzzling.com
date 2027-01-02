@@ -282,7 +282,7 @@ SQL, ['ownerPlayerId' => $ownerPlayerId, 'matchedSince' => $matchedSince?->forma
      *     id: string, name: string, brandText: null|string, piecesCount: null|int, eans: list<string>, brandCodes: list<string>,
      *     pictureUrl: null|string, picturePath: null|string, pictureThumbnailPath: null|string, addedByHand: bool, hasImports: bool, createdAt: DateTimeImmutable, fileName: null|string, importId: null|string,
      *     pairedPuzzleId: null|string, pairedAt: null|DateTimeImmutable, suggestedPuzzleId: null|string, unlistedLeft: int,
-     *     results: list<array{id: string, seconds: null|int, solvedOn: null|string, datePrecision: null|string, type: string, people: list<string>, firstAttempt: null|bool, comment: null|string, unlisted: bool, solvingTimeId: null|string, keptReason: null|string}>,
+     *     results: list<array{id: string, seconds: null|int, solvedOn: null|string, datePrecision: null|string, type: string, people: list<string>, firstAttempt: null|bool, comment: null|string, unlisted: bool, solvingTimeId: null|string, keptReason: null|string, byHand: bool}>,
      *     marks: list<array{id: string, kind: string, comment: null|string, collectionLabel: null|string, unlisted: bool, keptReason: null|string}>,
      *     pairings: list<array{id: string, puzzleId: string, state: string, startedAt: DateTimeImmutable, finishedAt: null|DateTimeImmutable, undoneAt: null|DateTimeImmutable, resultsAdded: int, resultsAlreadyYours: int, resultsKept: int, itemsAdded: int, itemsAlreadyYours: int, resultsTakenBack: int, resultsKeptByUndo: int, waitsForTomorrow: bool}>
      * }
@@ -330,7 +330,7 @@ SQL, $parameters)->fetchAssociative();
             throw new UnlistedPuzzleNotFound();
         }
 
-        /** @var list<array{id: string, seconds_to_solve: null|int, solved_on: null|string, date_precision: null|string, puzzling_type: string, people: string, first_attempt: null|bool, comment: null|string, converted_at: null|string, converted_solving_time_id: null|string, kept_reason: null|string}> $results */
+        /** @var list<array{id: string, seconds_to_solve: null|int, solved_on: null|string, date_precision: null|string, puzzling_type: string, people: string, first_attempt: null|bool, comment: null|string, converted_at: null|string, converted_solving_time_id: null|string, kept_reason: null|string, by_hand: bool}> $results */
         $results = $this->database->executeQuery(<<<SQL
 SELECT
     result.id,
@@ -343,7 +343,8 @@ SELECT
     result.comment,
     result.converted_at,
     result.converted_solving_time_id,
-    result.kept_reason
+    result.kept_reason,
+    result.import_row_id IS NULL AS by_hand
 FROM unlisted_result result
 WHERE result.unlisted_puzzle_id = :unlistedPuzzleId
     AND result.player_id = :ownerPlayerId
@@ -412,6 +413,8 @@ SQL, $parameters)->fetchAllAssociative();
                 'unlisted' => $result['converted_at'] === null,
                 'solvingTimeId' => $result['converted_at'] === null ? null : $result['converted_solving_time_id'],
                 'keptReason' => $result['kept_reason'],
+                // Typed by the player: it can be changed and deleted (docs/features/data-import/unlisted-puzzles.md "A solve by hand")
+                'byHand' => $result['by_hand'],
             ], $results),
             'marks' => array_map(static fn (array $mark): array => [
                 'id' => $mark['id'],

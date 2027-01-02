@@ -88,6 +88,24 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     private const string IMG_WITH_ONERROR = '~<img\b(?:(?!\bonerror\b)(?>=\s*+(?:"[^"]*+"|\'[^\']*+\'|[^\s>"\'][^\s>]*+)|[^>]))*+\bonerror\b~i';
 
     /**
+     * A name typed before a game of puzzle chess: in its title, its rows, and the list
+     */
+    public function testKeptGamesOfPuzzleChess(): void
+    {
+        $this->overrideFeatureFlagEnvValue('PUZZLE_CHESS', 'everybody');
+        $browser = self::createClient();
+        // A name has 40 characters there
+        $game = PuzzleChessGameSeeding::kept(self::getContainer()->get(MessageBusInterface::class), PlayerFixture::PLAYER_REGULAR_USER_ID, [PlayerFixture::PLAYER_REGULAR], [['name' => self::PAYLOAD]]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['', '/' . $game] as $page) {
+            $browser->request('GET', '/en/puzzle-chess/games' . $page);
+            self::assertResponseIsSuccessful();
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'puzzle chess' . $page);
+        }
+    }
+
+    /**
      * The bell row of a conversation request: the initiator's name, and the puzzle of a marketplace request
      */
     public function testBellRowOfAConversationRequest(): void

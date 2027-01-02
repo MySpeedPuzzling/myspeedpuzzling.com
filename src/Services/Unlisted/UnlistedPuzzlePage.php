@@ -19,6 +19,8 @@ use SpeedPuzzling\Web\Repository\UnlistedPuzzleRepository;
 use SpeedPuzzling\Web\Results\ImportCataloguePuzzle;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DataImportLimits;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedSolve;
+use SpeedPuzzling\Web\Value\Unlisted\UnlistedSolveOutcome;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
@@ -131,6 +133,8 @@ readonly final class UnlistedPuzzlePage
             'candidates' => $candidates,
             'can_pair' => $canPair,
             'can_choose' => $canPair && $puzzle['pairedPuzzleId'] === null,
+            // A matched one has a page of its own in the database: a new solve belongs there
+            'can_add_solve' => $working === null && $puzzle['pairedPuzzleId'] === null,
             'typed' => $typed ?? $puzzle['name'],
             'searched' => $typed !== null,
             'search_too_short' => $typed !== null && $searchable === false,
@@ -221,6 +225,42 @@ readonly final class UnlistedPuzzlePage
             'limit' => self::MAX_CATALOGUE_ADDITIONS_PER_DAY,
             'limit_reached' => $addedToday >= self::MAX_CATALOGUE_ADDITIONS_PER_DAY,
         ];
+    }
+
+    /**
+     * The form of a solve typed by hand ("A solve by hand"): what it is about, and whether it can be saved now -
+     * AddUnlistedSolveHandler and EditUnlistedSolveHandler decide again, under the player's lock.
+     *
+     * @param null|string $resultId null: a new one
+     *
+     * @return array{puzzle: array<string, mixed>, solve: null|UnlistedSolve, refused: null|UnlistedSolveOutcome}
+     *
+     * @throws NotFoundHttpException also for a result that a file said, or that is a real result by now
+     */
+    public function solveForm(string $unlistedPuzzleId, null|string $resultId): array
+    {
+        $puzzle = $this->getUnlistedPuzzles->one($this->ownerPlayerId(), $unlistedPuzzleId);
+        $solve = null;
+
+        foreach ($puzzle['results'] as $result) {
+            if ($resultId !== null && $result['id'] === strtolower($resultId) && $result['byHand'] && $result['unlisted']) {
+                $solve = new UnlistedSolve($result['seconds'], $result['solvedOn'], $result['people'], $result['firstAttempt'] === true, $result['comment']);
+            }
+        }
+
+        if ($resultId !== null && $solve === null) {
+            throw new UnlistedPuzzleNotFound();
+        }
+
+        $refused = $resultId === null && $puzzle['pairedPuzzleId'] !== null ? UnlistedSolveOutcome::Matched : null;
+
+        foreach ($puzzle['pairings'] as $pairing) {
+            if ($pairing['state'] === 'running' || $pairing['state'] === 'undoing') {
+                $refused = UnlistedSolveOutcome::AtWork;
+            }
+        }
+
+        return ['puzzle' => $puzzle, 'solve' => $solve, 'refused' => $refused];
     }
 
     /**

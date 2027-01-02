@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { showDropIcon, showDropWords } from '../photo_drop_area.js';
+import { readPickedPhoto, showDropIcon, showDropWords } from '../photo_drop_area.js';
 
 /**
  * The photo drop areas (.file-drop-area): "Choose file" opens the picker, a chosen image shows as the preview.
@@ -37,6 +37,8 @@ export default class extends Controller {
             input.addEventListener('change', function() {
                 // A large photo read slower than the one chosen after it must not show in its place
                 const choice = ++choices;
+
+                readPickedPhoto(fileArea[i], input);
 
                 if (!input.files || !input.files[0]) {
                     showDropIcon(icon);

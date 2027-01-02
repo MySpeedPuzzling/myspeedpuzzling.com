@@ -760,6 +760,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 screen: filmingOnly() ? null : layout.videos.screen,
                 // A draft's stage is seen by its team only, its hosts are heard by every link (`stage: null` with `live`)
                 live: stage?.live === true || (stage === null && lastRead?.live === true),
+                // ...so nothing of this panel offers it: the hosts' row does (hosts_voice.js). Not while the server still
+                // counts them as solving (`refused`), which a published event says for a moment after Done too
+                unseen: stage === null && lastRead?.live === true && (lastRead.refused ?? null) === null,
                 container: parts.videoBox,
                 puzzles,
                 puzzleContainer: puzzles.length > 0 ? parts.puzzleBox : null,

@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Needs verification{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="mx-auto" style="max-width: 36rem;">
+        <h1 class="page-title mb-3">Needs verification</h1>
+        {{ include('admin/suspicious_times/_mark_result_form.html.twig', {in_modal: false}) }}
+    </div>
+{% endblock %}

@@ -448,9 +448,15 @@ default - most people never heard them and nobody knew why.
   there (6 s, `HOST_LOST_MS`; kept 2 minutes at most); "No connection. Keep puzzling. Finished works too." instead of the page's
   banner while solving.
 - **The countdown** plays the lobby's voices on until the first answer (`voicesJustNow()`): a host counting down is not cut off.
+  A phone that is in the video by a tap only stays there too: the page plans the video before its panels change, and left it
+  for that one frame until 2027-01 (a new key, "Video: connecting" and seconds without the host).
   The page's own read comes within 2 s, not at once from every page (`lounge_talk_panel.js`, `spread`).
 - **A draft event**: its Stage's picture stays its team's, the voices are for every personal link - an organiser who tests
-  with a friend is heard by them.
+  with a friend is heard by them. Where a page is in the video by a tap only (the simple timer, a round whose camera is for
+  the photos, a pair's phone that only follows) that tap is "Watch the stage here" on the Stage's card - which a draft never
+  shows to them. So there the row offers **"Hear the hosts"** in the lobby too, and after Done where the card would have
+  asked (2027-01; `unseen` from `stage_panel.js`, `hearOffered()`: the same pages, never by itself, no connection before it).
+  Not while the answer says `still_solving`: that one comes from a published event as well, for a moment after Done.
 - **Finished is whole on the first screen and never moves** - at 320x460, 360x560 and 667x331 too, in every state of the row, with
   every puzzle, after a reload, before and after the first hour. The camera's picture gives way, never the button; on a phone
   held sideways the time left stands beside the clock, the extra time's longer line in two short ones. From the countdown on the

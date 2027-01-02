@@ -29,6 +29,7 @@
      {% if holds_back %}data-native-leave-guard-held-value="false" data-action="native-leave-guard:back->puzzle-chess#back"{% endif %}
      data-puzzle-chess-player-value="{{ me|json_encode(constant('JSON_FORCE_OBJECT')) }}"
      {% if is_web() and not is_copy %}data-puzzle-chess-copy-value="{{ app.request.locale }}"{% endif %}
+     {% if not is_copy %}data-puzzle-chess-save-value="{{ path('api_puzzle_chess_save') }}" data-puzzle-chess-saved-value="{{ path('puzzle_chess_kept_game', {gameId: '00000000-0000-0000-0000-000000000000', saved: 1})|replace({'00000000-0000-0000-0000-000000000000': '__GAME__'}) }}"{% endif %}
      data-puzzle-chess-texts-value="{{ texts|json_encode }}">
     {{ not is_copy ? include('result_picture/_room_for_the_bar.html.twig', with_context = false) }}
     {# A game kept on this phone: not a moment of the page under it #}
@@ -43,7 +44,7 @@
     </script>
 
     <section class="container px-3 pt-2 pt-md-3 pt-lg-4 mb-4 puzzle-chess-setup" data-puzzle-chess-target="setup">
-        {{ include('_page_head.html.twig', {title: 'puzzle_chess.title'|trans}, with_context = false) }}
+        {{ include('_page_head.html.twig', {title: 'puzzle_chess.title'|trans, buttons: me is not empty ? [{label: 'puzzle_chess.games.title'|trans, url: path('puzzle_chess_kept_games')}] : []}, with_context = false) }}
         <p class="puzzle-chess-lead"><span class="d-md-none">{{ 'puzzle_chess.lead'|trans }}</span><span class="d-none d-md-inline">{{ 'puzzle_chess.lead_screen'|trans }}</span></p>
 
         <div class="puzzle-chess-broken" data-puzzle-chess-target="broken" hidden>
@@ -69,7 +70,9 @@
                 <button type="button" class="link-button link-button--quiet" data-bs-toggle="modal" data-bs-target="#puzzle-chess-limit" aria-label="{{ 'puzzle_chess.change_limit'|trans }}">{{ 'puzzle_chess.change'|trans }}</button>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-lg w-100">{{ 'puzzle_chess.play'|trans }}</button>
+            <button type="submit" class="btn btn-primary btn-lg w-100" data-puzzle-chess-target="play">{{ 'puzzle_chess.play'|trans }}</button>
+            {# In its place while a game waits here that another account has not saved yet: the copy shows every game, so it has none #}
+            {% if not is_copy %}<button type="button" class="btn btn-primary btn-lg w-100" data-puzzle-chess-target="playOver" data-action="puzzle-chess#begin" data-turbo-confirm="{{ 'puzzle_chess.other_waits'|trans }}" data-native-confirm-button="{{ 'puzzle_chess.throw_away'|trans }}" data-native-confirm-style="destructive" onclick="window.askFirstOnClick ? askFirstOnClick(event) : confirm(this.dataset.turboConfirm) || event.stopImmediatePropagation()" hidden>{{ 'puzzle_chess.play'|trans }}</button>{% endif %}
         </form>
     </section>
 

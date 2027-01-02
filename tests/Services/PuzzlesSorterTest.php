@@ -209,6 +209,68 @@ final class PuzzlesSorterTest extends TestCase
     }
 
     /**
+     * A finish date is a day: three puzzles logged one after another that evening stand in the order they were logged
+     */
+    public function testNewestAndOldestPutTheResultsOfOneDayInTheOrderTheyWereLogged(): void
+    {
+        $sorter = new PuzzlesSorter();
+        $times = [
+            'first' => self::createSolvedPuzzle('first', time: 300, puzzleId: 'a', finishedAt: '2026-05-04', trackedAt: '2026-05-04 21:36:00'),
+            'second' => self::createSolvedPuzzle('second', time: 500, puzzleId: 'b', finishedAt: '2026-05-04', trackedAt: '2026-05-04 21:40:00'),
+            // Without a date it belongs to the day it was logged, in its turn
+            'third' => self::createSolvedPuzzle('third', time: 400, puzzleId: 'c', finishedAt: null, trackedAt: '2026-05-04 21:42:00'),
+            'fourth' => self::createSolvedPuzzle('fourth', time: 600, puzzleId: 'd', finishedAt: '2026-05-04', trackedAt: '2026-05-04 21:45:00'),
+            // The day comes before the logging: an older solve added later, a newer one added before
+            'day-before' => self::createSolvedPuzzle('day-before', time: 200, puzzleId: 'e', finishedAt: '2026-05-03', trackedAt: '2026-05-06 08:00:00'),
+            'day-after' => self::createSolvedPuzzle('day-after', time: 900, puzzleId: 'f', finishedAt: '2026-05-05', trackedAt: '2026-05-05 07:00:00'),
+        ];
+        $newest = ['day-after', 'fourth', 'third', 'second', 'first', 'day-before'];
+
+        foreach ([$times, array_reverse($times)] as $given) {
+            self::assertSame($newest, self::timeIds($sorter->sortByNewest($given)));
+            self::assertSame(array_reverse($newest), self::timeIds($sorter->sortByOldest($given)));
+
+            $groups = array_map(static fn (SolvedPuzzle $time): array => [$time], $given);
+            self::assertSame($newest, self::groupHeads($sorter->sortGroupedByNewest($groups, onlyFirstTries: false)));
+            self::assertSame(array_reverse($newest), self::groupHeads($sorter->sortGroupedByOldest($groups, onlyFirstTries: false)));
+        }
+    }
+
+    public function testResultsLoggedAtOneMomentGoByTheirIdHoweverTheyCameIn(): void
+    {
+        $sorter = new PuzzlesSorter();
+        $times = [
+            self::createSolvedPuzzle('time-2', time: 300, puzzleId: 'b'),
+            self::createSolvedPuzzle('time-3', time: 200, puzzleId: 'c'),
+            self::createSolvedPuzzle('time-1', time: 100, puzzleId: 'a'),
+        ];
+
+        foreach ([$times, array_reverse($times)] as $given) {
+            self::assertSame(['time-3', 'time-2', 'time-1'], self::timeIds($sorter->sortByNewest($given)));
+            self::assertSame(['time-1', 'time-2', 'time-3'], self::timeIds($sorter->sortByOldest($given)));
+        }
+    }
+
+    public function testPuzzlesOfOneDayGoByTheirLatestResultOrByTheirFirstTryUnderThatFilter(): void
+    {
+        $sorter = new PuzzlesSorter();
+        // One day: the first tries of both puzzles, "a" before "b", then "a" once more
+        $firstOfA = self::createSolvedPuzzle('a-first', time: 900, puzzleId: 'a', firstAttempt: true, finishedAt: '2026-05-04', trackedAt: '2026-05-04 10:00:00');
+        $firstOfB = self::createSolvedPuzzle('b-first', time: 800, puzzleId: 'b', firstAttempt: true, finishedAt: '2026-05-04', trackedAt: '2026-05-04 11:00:00');
+        $againA = self::createSolvedPuzzle('a-again', time: 700, puzzleId: 'a', finishedAt: '2026-05-04', trackedAt: '2026-05-04 12:00:00');
+
+        foreach ([['a' => [$firstOfA, $againA], 'b' => [$firstOfB]], ['b' => [$firstOfB], 'a' => [$againA, $firstOfA]]] as $groups) {
+            $newest = $sorter->sortGroupedByNewest($groups, onlyFirstTries: false);
+            self::assertSame(['a-again', 'b-first'], self::groupHeads($newest));
+            self::assertSame(['a-again', 'a-first'], self::timeIds($newest[0]), 'Within a puzzle too');
+            self::assertSame(['b-first', 'a-again'], self::groupHeads($sorter->sortGroupedByOldest($groups, onlyFirstTries: false)));
+
+            self::assertSame(['b-first', 'a-first'], self::groupHeads($sorter->sortGroupedByNewest($groups, onlyFirstTries: true)));
+            self::assertSame(['a-first', 'b-first'], self::groupHeads($sorter->sortGroupedByOldest($groups, onlyFirstTries: true)));
+        }
+    }
+
+    /**
      * @param array<SolvedPuzzle> $solvedPuzzles
      * @return list<string>
      */
@@ -238,6 +300,8 @@ final class PuzzlesSorterTest extends TestCase
         string $puzzleId = 'puzzle-1',
         bool $firstAttempt = false,
         null|string $teamId = null,
+        null|string $finishedAt = '2026-01-01 12:00:00',
+        string $trackedAt = '2026-01-01 12:00:00',
     ): SolvedPuzzle {
         return new SolvedPuzzle(
             timeId: $timeId,
@@ -254,13 +318,13 @@ final class PuzzlesSorterTest extends TestCase
             puzzleImage: null,
             puzzleImageRatio: null,
             comment: null,
-            trackedAt: new DateTimeImmutable('2026-01-01 12:00:00'),
+            trackedAt: new DateTimeImmutable($trackedAt),
             finishedPuzzlePhoto: null,
             teamId: $teamId,
             players: null,
             solvedTimes: 1,
             puzzleIdentificationNumber: null,
-            finishedAt: new DateTimeImmutable('2026-01-01 12:00:00'),
+            finishedAt: $finishedAt !== null ? new DateTimeImmutable($finishedAt) : null,
             firstAttempt: $firstAttempt,
             unboxed: $unboxed,
             isPrivate: false,

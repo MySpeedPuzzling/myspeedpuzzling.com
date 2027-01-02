@@ -2,11 +2,67 @@
 // in a form that offers images to choose from as well: whether it holds a photo - a chosen file or one kept from a
 // refused submit (FormPhotoStash) - and emptying it again when another image is picked instead.
 
+import { createNotice } from './notice.js';
+import { photoInMemory } from './photo_readability.js';
+
 export function hasPhoto(area) {
     const input = area.querySelector('.file-drop-input');
     const token = area.querySelector('[data-kept-photo-target="token"]');
 
     return Boolean(input && input.files && input.files.length > 0) || Boolean(token && token.value);
+}
+
+/**
+ * A photo just picked in an area that asks for it (`data-photo-read`, _photo_drop_area.html.twig): read whole into memory,
+ * and the copy takes its place in the field - the form is sent minutes later, when the phone's file may be gone or changed
+ * (photoInMemory). A photo that cannot be read leaves the field with a note above the area (`data-photo-unreadable-text`;
+ * without the text it stays, as before). The add form reads its photos itself (submit_prevention_controller.js).
+ */
+export async function readPickedPhoto(area, input) {
+    area.parentElement.querySelectorAll(':scope > [data-photo-unreadable]').forEach((note) => note.remove());
+
+    const file = input.files && input.files[0];
+
+    if (!file || area.dataset.photoRead === undefined) {
+        return;
+    }
+
+    const read = await photoInMemory(file);
+
+    // Another photo chosen, or this one taken out meanwhile
+    if (!input.files || input.files[0] !== file) {
+        return;
+    }
+
+    if (read.unreadable !== null) {
+        const text = area.dataset.photoUnreadableText;
+
+        if (!text) {
+            return;
+        }
+
+        input.value = '';
+        // The area and whoever else follows the field see it empty
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+
+        const note = createNotice('waiting', text);
+        note.classList.add('mb-2');
+        note.setAttribute('data-photo-unreadable', '');
+        note.setAttribute('role', 'alert');
+        area.before(note);
+
+        return;
+    }
+
+    if (read.file !== file) {
+        try {
+            const transfer = new DataTransfer();
+            transfer.items.add(read.file);
+            input.files = transfer.files;
+        } catch (error) {
+            // As before: the photo goes as it was picked
+        }
+    }
 }
 
 // What stands above the words of a drop area: the cloud while it is empty, or a sign for a file that has no picture

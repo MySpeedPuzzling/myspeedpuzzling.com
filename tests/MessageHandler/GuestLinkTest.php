@@ -186,6 +186,18 @@ final class GuestLinkTest extends KernelTestCase
         );
     }
 
+    public function testEstimatesForFollowsTheGuestPairIntoTheRealOne(): void
+    {
+        $guestPair = $this->teamIdOf($this->addTime(['Michael']));
+        $realPair = $this->teamIdOf($this->addTime(['#player3']));
+        $this->database->executeStatement('UPDATE player SET estimates_line_up_team_id = :team WHERE id = :id', ['team' => $guestPair, 'id' => self::ASKER]);
+
+        $requestId = $this->ask('g:michael', '#player3');
+        $this->messageBus->dispatch(new AnswerGuestLink($requestId, self::ASKED, true));
+
+        self::assertSame($realPair, $this->database->fetchOne('SELECT estimates_line_up_team_id FROM player WHERE id = :id', ['id' => self::ASKER]));
+    }
+
     private function ask(string $guestKey, string $code): string
     {
         $requestId = Uuid::uuid7();

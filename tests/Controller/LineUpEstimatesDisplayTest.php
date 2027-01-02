@@ -938,6 +938,86 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertNull($this->connection()->fetchOne('SELECT estimates_line_up_team_id FROM player WHERE id = :id', ['id' => self::MEMBER]));
     }
 
+    /**
+     * More line-ups than the 8 rows: the last row opens all of them in the same place, each found by the people in it, without
+     * times - also when a puzzle's row opened it. On the web a frame, in the apps the native sheet's own page.
+     */
+    public function testEveryPairAndTeamCanBeReachedFromEstimatesFor(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        $this->seedLineUps(withSecondPair: true); // 3
+        $frame = ['HTTP_TURBO_FRAME' => 'estimates-for'];
+        $url = '/en/estimates-for?puzzle=' . self::PUZZLE . '&return=' . rawurlencode('/en/wish-list/' . self::MEMBER);
+
+        foreach (range(1, 5) as $i) {
+            $this->seedTeam([self::MEMBER], ["Guest {$i}"], "Crew {$i}");
+        }
+
+        // 8: all in sight, no row for more
+        $page = $browser->request('GET', $url, server: $frame);
+        self::assertCount(8, $page->filter('[data-testid="estimates-for-row"]'));
+        self::assertCount(0, $page->filter('[data-testid="estimates-for-show-all"]'));
+
+        // 9: the ninth, not a row that only leads to it
+        $last = $this->seedTeam([self::MEMBER], ['Zoë'], 'Zebra crew');
+        $page = $browser->request('GET', $url, server: $frame);
+        self::assertCount(9, $page->filter('[data-testid="estimates-for-row"]'));
+        self::assertCount(0, $page->filter('[data-testid="estimates-for-show-all"]'));
+
+        $this->seedTeam([self::MEMBER], ['Guest 6'], 'Crew 6');
+        $page = $browser->request('GET', $url, server: $frame);
+        self::assertCount(8, $page->filter('[data-testid="estimates-for-row"]'));
+        $more = $page->filter('[data-testid="estimates-for-show-all"]');
+        self::assertSame("Show all your pairs and teams\u{a0}(10)", trim($more->text()));
+
+        $this->fake($browser)->calls = [];
+        $all = $browser->request('GET', (string) $more->attr('href'), server: $frame);
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $this->fake($browser)->calls, 'no times for all of them');
+        self::assertCount(0, $all->filter('.lu-row__time'));
+        self::assertCount(10, $all->filter('[data-testid="estimates-for-row"]'));
+        self::assertCount(1, $all->filter('[data-testid="estimates-for-solo"]'));
+        self::assertCount(0, $all->filter('[data-testid="estimates-for-show-all"]'));
+        self::assertCount(1, $all->filter('[data-testid="estimates-for-all"][data-line-up-people-to-top-value="true"]'), 'from the last row to the top of the new list');
+        self::assertCount(1, $all->filter('[data-testid="estimates-for-filter"]'));
+
+        $names = $all->filter('li[data-line-up-people-target="row"]')->each(static fn (Crawler $row): string => trim((string) $row->attr('data-name')));
+        self::assertCount(11, $names);
+        self::assertSame('', $names[0], '"Just me" is nobody to look for');
+        self::assertContains('Zebra crew Zoë', $names, 'a team with a name is found by its people too');
+        self::assertContains('Anna Lineup Tom Lineup Grandma', $names);
+
+        $back = $all->filter('[data-testid="estimates-for-back"]');
+        self::assertStringNotContainsString('web-back', (string) $back->attr('class'));
+        self::assertCount(8, $browser->request('GET', (string) $back->attr('href'), server: $frame)->filter('[data-testid="estimates-for-row"] .lu-row__time'), 'back with the times');
+
+        // The section of the estimate sheet under a tapped line: the same, in its own frame
+        $section = $browser->request('GET', (string) $more->attr('href'), server: ['HTTP_TURBO_FRAME' => 'estimate-sheet-choices']);
+        self::assertCount(10, $section->filter('turbo-frame#estimate-sheet-choices [data-testid="estimates-for-row"]'));
+
+        // In the apps the swap stays in the sheet's own page; choosing leaves the frame and closes the sheet
+        foreach ([self::IOS_UA, self::ANDROID_UA] as $app) {
+            $sheet = $browser->request('GET', (string) $more->attr('href'), server: [...$frame, 'HTTP_USER_AGENT' => $app]);
+            self::assertCount(1, $sheet->filter('.lu-chooser--page turbo-frame#estimates-for'));
+            self::assertCount(11, $sheet->filter('turbo-frame#estimates-for form[data-turbo-frame="_top"] input[name="in_sheet"]'));
+            // Opened on its own the app has its own way back
+            $opened = $browser->request('GET', (string) $more->attr('href'), server: ['HTTP_USER_AGENT' => $app]);
+            self::assertStringContainsString('web-back', (string) $opened->filter('[data-testid="estimates-for-back"]')->attr('class'));
+            self::assertCount(0, $opened->filter('[data-line-up-people-to-top-value]'));
+        }
+
+        // One from further down is chosen: it joins the 8 right under "Just me", and the row still says how many there are
+        $form = $all->filter('form.lu-row-form')->reduce(static fn (Crawler $form): bool => $form->filter('input[name="team"]')->attr('value') === $last);
+        $browser->request('POST', (string) $form->attr('action'), ['_token' => $form->filter('input[name="_token"]')->attr('value'), 'team' => $last]);
+        self::assertSame($last, $this->connection()->fetchOne('SELECT estimates_line_up_team_id FROM player WHERE id = :id', ['id' => self::MEMBER]));
+        $page = $browser->request('GET', $url, server: $frame);
+        self::assertSame(['', $last], array_slice($page->filter('form.lu-row-form input[name="team"]')->each(static fn (Crawler $team): string => (string) $team->attr('value')), 0, 2));
+        self::assertSame('true', $page->filter('input[name="team"][value="' . $last . '"] ~ button')->attr('aria-current'));
+        self::assertCount(1, $page->filter('[aria-current="true"]'));
+        self::assertCount(9, $page->filter('[data-testid="estimates-for-row"]'));
+        self::assertSame("Show all your pairs and teams\u{a0}(10)", trim($page->filter('[data-testid="estimates-for-show-all"]')->text()));
+    }
+
     public function testTheCollectionsDisplayMenuAndTheOtherListsCarryTheControl(): void
     {
         $browser = $this->browser(self::MEMBER);

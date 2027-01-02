@@ -397,6 +397,22 @@
     }
 }
 
+// "Play again" and "Save": beside the ×, one under the other where they do not fit
+[data-halves="rows"]:is([data-stage="finished"], [data-stage="out"]) > .puzzle-chess-middle {
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding-inline: 3.25rem .75rem;
+
+    > .btn {
+        padding-inline: .875rem; // German on the narrowest phone
+    }
+
+    // In the middle of what is left, "Save" at the end
+    > .btn-outline-secondary {
+        margin-inline: auto;
+    }
+}
+
 .puzzle-chess-close {
     position: absolute;
     left: .375rem;
@@ -538,6 +554,8 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
 
             > .puzzle-chess-window-title,
+            > .puzzle-chess-window-text,
+            > .puzzle-chess-window-wide,
             > [hidden] + .link-button {
                 grid-column: 1 / -1;
             }
@@ -568,4 +586,142 @@
     margin-bottom: .25rem;
     font-size: 1.0625rem;
     text-align: center;
+}
+
+.puzzle-chess-window-text {
+    text-align: center;
+    text-wrap: balance;
+}
+
+.puzzle-chess-who {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    overflow-wrap: anywhere;
+    text-align: start;
+
+    > span:last-child {
+        min-width: 0;
+    }
+}
+
+// Kept games: the list, one of them, "Which puzzle was it?"
+
+.chess-kept {
+    max-width: 34rem;
+    margin: 0 auto 2rem;
+}
+
+.chess-kept-done {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+    margin-block: .5rem .75rem;
+    color: $success-ink;
+    font-weight: $font-weight-medium;
+}
+
+.chess-kept-day,
+.chess-kept-note {
+    margin-bottom: 0;
+    font-size: .875rem;
+}
+
+.chess-kept-note {
+    margin-top: .5rem;
+}
+
+.chess-kept-title {
+    margin-block: .125rem .75rem;
+    font-size: 1.375rem;
+    overflow-wrap: anywhere;
+}
+
+.chess-kept-sides {
+    margin: 0;
+
+    > div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        padding-block: .5rem;
+        border-top: 1px solid $border-color;
+
+        &:last-child {
+            padding-bottom: 0;
+        }
+    }
+
+    dt {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        min-width: 0;
+        color: $ink;
+        font-weight: $font-weight-normal;
+        overflow-wrap: anywhere;
+    }
+
+    dd {
+        margin: 0;
+        color: $ink;
+        font-size: 1.25rem;
+        font-weight: $font-weight-bold;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .puzzle-chess-sign {
+        width: 1.75rem;
+        height: 1.75rem;
+        font-size: .875rem;
+    }
+}
+
+.chess-kept-puzzle {
+    margin: 1.25rem -.375rem .75rem; // the picture at the card's edge, past the row's own air
+}
+
+.chess-kept-out {
+    margin-top: 2rem;
+    text-align: center;
+}
+
+.chess-kept-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li + li {
+        border-top: 1px solid $border-color;
+    }
+}
+
+.chess-kept-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    min-height: 3rem;
+    padding-block: .5rem;
+    color: $ink;
+    text-decoration: none;
+
+    > span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    small {
+        display: block;
+        color: $text;
+    }
+}
+
+.chess-kept-list .show-more {
+    padding-block: .75rem .25rem;
+}
+
+.chess-kept-name {
+    font-weight: $font-weight-medium;
 }

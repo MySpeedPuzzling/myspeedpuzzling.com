@@ -70,6 +70,27 @@
 
             {{ include('form/_end.html.twig', {main: 'first_try.page.save'|trans}, with_context = false) }}
         </form>
+
+        {# Two puzzles of one box saved on the same one: both may be first tries, one only has to move. Only whoever saved a
+           result moves it (docs/features/duplicate-results.md, Layer 4) #}
+        {% set movable = conflict.times|filter(time => time.isTrackedBy(player_id)) %}
+        {% if movable is not empty %}
+            {% embed '_fold.html.twig' with {
+                fold: {title: 'first_try.page.other_puzzle.title'|trans, more: true, class: 'mt-2', test_id: 'first-try-other-puzzle'},
+                movable: movable,
+            } only %}
+                {% block body %}
+                    <p class="fs-sm text-muted mb-2">{{ 'first_try.page.other_puzzle.text'|trans }}</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for time in movable %}
+                            <a href="{{ path('edit_time', {timeId: time.timeId, context: 'first-try', move: 1}) }}" class="btn btn-sm btn-outline-secondary btn-hit">
+                                {{- 'first_try.page.other_puzzle.move'|trans({'%result%': time.secondsToSolve is not null ? time.secondsToSolve|puzzlingTime : result_date(time.solvedAt, time.datePrecision, 'compact')}) -}}
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% endblock %}
+            {% endembed %}
+        {% endif %}
     </div>
 {% endfor %}
 

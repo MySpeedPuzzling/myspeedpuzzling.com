@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -46,8 +47,9 @@ final class PuzzleChessTest extends WebTestCase
         self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
         self::assertCount(1, $page->filter('meta[name="robots"][content^="noindex"]'));
         self::assertSame('', $page->filter('#puzzle-chess-name-0')->attr('value'));
-        // Nothing is kept on the server yet, so nothing says it is
-        self::assertStringNotContainsString('Save', $page->filter('.puzzle-chess')->text());
+        // Theirs is the way to an account, back to this page. "Our games" would be a sign-in
+        self::assertSame(['/register?return=/en/puzzle-chess', '/login?return=/en/puzzle-chess'], $page->filter('[data-face="guest"] a')->each(static fn (Crawler $way): string => urldecode((string) $way->attr('href'))));
+        self::assertCount(0, $page->filter('.puzzle-chess-setup a[href$="/games"]'));
         self::assertCount(0, $page->filter('.puzzle-chess[data-controller~="native-leave-guard"]'));
 
         $node = new ExecutableFinder()->find('node');
@@ -57,7 +59,7 @@ final class PuzzleChessTest extends WebTestCase
 
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
-        self::assertGreaterThanOrEqual(22, count($results));
+        self::assertGreaterThanOrEqual(32, count($results));
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

@@ -1,8 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
-import { compressImage, shouldCompress, smallerOrOriginal } from '../image_compression.js';
+import { photoToSend, shouldCompress } from '../image_compression.js';
 import { PhotoUpload, photoType, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata, rememberPhotoMetadata, photoMetadataOf } from '../photo_metadata.js';
-import { isEmptyPhoto } from '../photo_readability.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { progressLine } from '../progress_line.js';
 import { onlySetAside } from '../form_set_aside.js';
@@ -273,6 +272,7 @@ export default class extends Controller {
 
         const tile = { element, kind: 'new', path: null, token: null, file: null, source: file, upload: null, url: '', ready: null, pending: null };
         this.tiles.push(tile);
+        this.lostWhileSaving = 0;
 
         this.enqueue(tile, file);
     }
@@ -320,31 +320,30 @@ export default class extends Controller {
             return;
         }
 
-        if (isEmptyPhoto(file)) {
-            this.drop(tile, this.textsValue.left_out ? this.translate('left_out', 1) : '');
-            return;
-        }
+        // A cropped photo carries what its original said (image_editor_controller.js) - read only for a fresh one
+        const reading = photoMetadataOf(file) ?? (shouldCompress(file) ? readPhotoMetadata(file) : null);
+        const sending = await photoToSend(file);
+        const prepared = sending.file;
 
-        let prepared = file;
-
-        if (shouldCompress(file)) {
-            // A cropped photo carries what its original said (image_editor_controller.js) - read only for a fresh one
-            const reading = photoMetadataOf(file) ? Promise.resolve(photoMetadataOf(file)) : readPhotoMetadata(file);
-
-            try {
-                const compressed = await compressImage(file);
-
-                if (smallerOrOriginal(compressed, file) === compressed) {
-                    prepared = compressed;
-                    rememberPhotoMetadata(prepared, await reading);
-                }
-            } catch (error) {
-                // A browser that cannot decode it (some HEIC) uploads the original - the server shrinks it
-            }
+        if (sending.shrunk) {
+            rememberPhotoMetadata(prepared, await reading);
         }
 
         if (!this.tiles.includes(tile)) {
             return;
+        }
+
+        // Empty, or the phone cannot read it: said now, not at Save
+        if (sending.unreadable !== null) {
+            // Save waits for it: the note here goes with the form, the next page says it (commit)
+            this.lostWhileSaving = (this.lostWhileSaving ?? 0) + (this.saving() ? 1 : 0);
+            this.drop(tile, this.textsValue.left_out ? this.translate('left_out', 1) : '', { reason: sending.unreadable, bytes: file.size, error: sending.error });
+            return;
+        }
+
+        if (!sending.shrunk) {
+            // The editor too takes the copy, not the phone's file
+            tile.source = prepared;
         }
 
         tile.file = prepared;
@@ -352,7 +351,7 @@ export default class extends Controller {
         this.previewOf(tile).src = tile.url;
 
         if (this.maxFileBytesValue > 0 && prepared.size > this.maxFileBytesValue) {
-            this.drop(tile, this.textsValue.too_large || '');
+            this.drop(tile, this.textsValue.too_large || '', { reason: 'too_large', bytes: prepared.size });
             return;
         }
 
@@ -376,7 +375,7 @@ export default class extends Controller {
 
         // The server called it empty: a phone that cannot read the photo - it goes, said like everywhere else
         if (tile.upload.state === 'failed' && tile.upload.refusal === 'empty') {
-            this.drop(tile, this.translate('left_out', 1));
+            this.drop(tile, this.translate('left_out', 1), { reason: 'empty', detectedOn: 'start' });
             return;
         }
 
@@ -474,7 +473,7 @@ export default class extends Controller {
     }
 
     /** Takes a photo off the row - with a reason shown when it is not the player's own × */
-    drop(tile, reason = '') {
+    drop(tile, reason = '', report = { reason: 'empty' }) {
         const index = this.tiles.indexOf(tile);
 
         if (index === -1) {
@@ -496,7 +495,7 @@ export default class extends Controller {
 
         if (reason !== '') {
             this.showError(reason);
-            reportPhotoUpload(this.reportUrlValue, { event: 'photo_dropped', reason: 'empty', detectedOn: 'pick', field: this.uploadField });
+            reportPhotoUpload(this.reportUrlValue, { event: 'photo_dropped', detectedOn: 'pick', field: this.uploadField, ...report, error: report.error || undefined });
         }
 
         this.render();
@@ -651,7 +650,7 @@ export default class extends Controller {
             }
 
             const refs = [];
-            let leftOut = 0;
+            let leftOut = this.lostWhileSaving ?? 0;
             let coverToken = '';
             let coverFile = null;
 

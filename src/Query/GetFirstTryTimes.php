@@ -250,7 +250,7 @@ INNER JOIN puzzle ON puzzle.id = pst.puzzle_id
 INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
 {$this->participantsJoin()}
 WHERE late.earlier_id IS NOT NULL
-ORDER BY COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.id, participant.position
+ORDER BY CAST(COALESCE(pst.finished_at, pst.tracked_at) AS DATE) DESC, pst.tracked_at DESC, pst.id DESC, participant.position
 SQL;
 
         /** @var list<array<string, mixed>> $rows */

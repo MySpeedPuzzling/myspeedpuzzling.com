@@ -1,6 +1,6 @@
 # Unlisted puzzles (stage 7, the first slice)
 
-> Since 2026-12-30 a player also adds one by hand, without a spreadsheet: "Added by hand" below. On the pages the place is
+> Since 2026-12-30 a player also adds one by hand, without a spreadsheet: "Added by hand" below - and types solves on it: "A solve by hand". On the pages the place is
 > called **the puzzle database** in every language (never "catalogue"); this document keeps "catalogue" for the `puzzle` table.
 
 A puzzle of a player's spreadsheet that is not in the catalogue is kept as the player's own **unlisted puzzle**, with
@@ -24,6 +24,7 @@ The add-result form is not touched: nothing here calls its messages or handlers,
 | `RemoveUnlistedPuzzle`, `AnswerUnlistedSuggestion` | "Remove", "Not this one" |
 | `AddUnlistedPuzzleToCatalogueController` (+ `UnlistedCatalogueProposalFormType`) | "Add to the catalogue": dispatches the add form's `AddPuzzle` and then `PairUnlistedPuzzle`, both unchanged |
 | `OnlyAPuzzleController`, `NewOnlyAPuzzleController`, `OnlyAPuzzlePage`, `AddUnlistedPuzzle` | "Only a puzzle": one added by hand (below) |
+| `UnlistedSolveController`, `DeleteUnlistedSolveController`, `AddUnlistedSolve`, `EditUnlistedSolve`, `DeleteUnlistedSolve` | A solve typed by hand on one ("A solve by hand") |
 | `UnlistedPuzzlePictures` | THE way the private picture of one reaches its player |
 | `ViewerUnlistedPuzzles` (Twig global `viewer_unlisted`) | Whether the menu shows "Unlisted puzzles" - remembered in the session |
 | `SuggestUnlistedPuzzlePairings`, `myspeedpuzzling:pair-unlisted-puzzles` | The daily look at the grown catalogue |
@@ -70,7 +71,7 @@ unlisted_puzzle     id, player_id, puzzle_key, name, brand_text, pieces_count, e
 unlisted_result     id, unlisted_puzzle_id, player_id, seconds_to_solve (null = solved, no time),
                     solved_on (`2024-03-09` / `2024-03` / `2024` - as the row has it), date_precision,
                     puzzling_type, people jsonb (names, without the player themself - people.md), first_attempt (as the file said), comment,
-                    import_row_id (unique), source_key, row_number, created_at,
+                    import_row_id (unique; null = typed by hand), source_key, row_number, created_at,
                     said_already_on_profile, counted_on_its_own ("these are two"),
                     pairing_id, converted_solving_time_id, converted_at, converted_created, made jsonb, kept_reason
 unlisted_ownership  id, unlisted_puzzle_id, player_id, kind (owned | wish_list), comment, collection_label,
@@ -215,6 +216,31 @@ beside it (`puzzle_add/_who_sees.html.twig`, `Services\AddFormWhoSees`, `who_see
   a second puzzle, nothing is overwritten; the box then says once that the first one is still there, with a link: mostly it is the
   one with the typing mistake. One they matched before is put nowhere: its own page opens.
 - Switch `ONLY_ME_IN_ADD_FORM` (`docs/features/feature_flags.md`). `AddFormWhoSeesTest`, `AddFormWhoSeesScriptTest`.
+
+## A solve by hand
+
+The player types a solve on a puzzle only they see: "Add a solve" on its page (`unlisted_puzzle_add_solve`), **with a time or
+relaxed without one**. So a puzzle and its solve can be private or public, each with or without a time.
+
+- **A small form of its own** (`UnlistedSolveFormType`, `unlisted_puzzles/solve.html.twig`), never the add-result form: time, day,
+  who with, first try, comment - what an unlisted result holds. Event, unboxed, team name, photos, own fields, "didn't finish" and
+  "don't show this result yet" have no room in it and do not stand there. Everything may stay empty; a new one starts with today.
+- **The form says at once** that only they see the solve and that it counts nowhere until the puzzle is matched.
+- **"Who with?" takes names, separated by commas.** They are guests: nobody is told, and a code typed there is only a name
+  (`ImportRowAdder::people()` takes the `#` away), also after the match. Pair or team comes from how many they are.
+- **What is written**: one `unlisted_result` without `import_row_id`, `source_key` `hand:<id>`, `date_precision` `day` or null.
+  Under the player's import lock, never while a match or its Undo is at work, no new one on a matched puzzle. No event, no notification.
+- **Twice is once**: the id travels in the form. The same day, time and number of people from another form is refused with words, since
+  matching could make only one result of the two. Back and another solve in the same form is a new one, nothing is overwritten.
+- **Edit and Delete stand at solves typed by hand only** (⋯). What a file said stays as the file said it, and a real result is
+  changed on its own page. Anything else is a 404, like somebody else's.
+- **Matched**, it goes the way of every unlisted result (`UnlistedPairer`, below) without a row: the same questions through the same
+  code. Two solves of this puzzle on one day with different times are not asked about each other - the player typed both; a similar
+  result that is on the profile is still asked about. **The same solve on the profile is that result**, whoever made it, a file's row
+  too: it is joined, and an Undo only lets go of it. The result's `created_via` is `spreadsheet_import`, as for the others: its hour is
+  not known, and it is no news for the feed. "My data" says "Typed in": no row of a file made it (`GetMyDataResults::SOURCE`).
+- **Without a date it stays unlisted**, says so, and can get its date there; "Try to add the rest again" takes it then.
+- An import's Undo leaves the puzzle when a typed solve is on it; "Remove" takes all of it. A file that says the same solve later is "already yours".
 
 ## The pages
 
@@ -490,11 +516,12 @@ Cron (lily): `17 5 * * * … php bin/console myspeedpuzzling:pair-unlisted-puzzl
 
 ## Left for later
 
-- Pictures fetched from the file's links; editing an unlisted result by hand; a time by hand on an unlisted puzzle;
+- Pictures fetched from the file's links; changing a result that a file said; "Only me" in Speed and Relax of the add form and
+  the stopwatch on a private puzzle (`docs/TODO.md`);
   changing the picture or the name of one added by hand; joining two spellings ("These are the same"); "Fine as it is"; the
   owner-only blocks on the profile and the collection pages, the banner line and the totals line.
-- An undated unlisted result can not be given a date on the unlisted page (editing is left for later): it stays
-  unlisted when its puzzle is paired.
+- An undated result **of a file** can not be given a date on the unlisted page: it stays unlisted when its puzzle is paired
+  (one typed by hand can).
 - **Answers to the pairing's questions**: a result kept for `similar_result_exists`, `somebody_elses_result`,
   `unusual_time`, `first_try_taken` has no "add it anyway" on the unlisted page yet.
 - **The player's own fields and notes** of an unlisted row are not stored with the unlisted result and are not
@@ -516,6 +543,9 @@ Cron (lily): `17 5 * * * … php bin/console myspeedpuzzling:pair-unlisted-puzzl
 ## The tests
 
 Added by hand: `tests/MessageHandler/DataImport/AddUnlistedPuzzleHandlerTest`, `tests/Controller/OnlyAPuzzle/OnlyAPuzzlePagesTest`.
+
+A solve by hand: `tests/MessageHandler/DataImport/UnlistedSolveByHandTest`, `tests/Controller/Unlisted/UnlistedSolvePagesTest`, the third way in
+`ImportResultQuestionsParityTest`, `tests/Services/Sentry/UnlistedSolveSentryTest`.
 
 `tests/MessageHandler/DataImport/UnlistedPuzzlesTest` (adding: results with and without a time, a pair, a month-only
 day, owned, wish, both - the unlisted tables only; the same data again and equal rows; Undo; pairing: new results

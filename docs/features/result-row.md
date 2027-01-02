@@ -125,6 +125,7 @@ What keeps it short:
   for both names whole, at every width under 992 px.
 - Larger letters (`native-chrome.md`): two storeys as in the lists of puzzles. On top the picture and the time with PPM - in a feed under
   who it was -, then the name, the facts, the day, people and pills over the full width, whole.
+  The pieces of an unfinished result ("1000 / 2000 Teile") never run under the picture: where the line is too short, the unit goes under the number.
 
 ⋯ is there for whoever may change the result, in a 44 px target (48 in the Android app) at the end of the row.
 

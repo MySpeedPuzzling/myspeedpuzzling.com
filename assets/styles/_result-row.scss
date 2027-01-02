@@ -1332,6 +1332,13 @@ $you-edge-in-row: $primary !default;
     }
 }
 
+// "1000 / 2000 Teile": where the line is too short the unit goes under the number, which ran under the picture before
+@mixin result-count-whole {
+    .unfinished-result-badge {
+        white-space: normal;
+    }
+}
+
 @mixin result-time-under-the-name {
     --row-time: 2;
     --row-details: 3;
@@ -1356,6 +1363,8 @@ $you-edge-in-row: $primary !default;
         margin-top: .25rem;
         text-align: left;
     }
+
+    @include result-count-whole;
 
     &.result-row-paced .result-row-pace {
         grid-row: 2;
@@ -1420,6 +1429,8 @@ $you-edge-in-row: $primary !default;
                 margin-top: 0;
                 text-align: right;
             }
+
+            @include result-count-whole;
 
             &.result-row-people {
                 .result-row-who .ps-members {

@@ -451,7 +451,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the share and PPM on phones only while the list is sorted by them (hidden by device). PPM on the line with the brand in every
   row: at 360 px most brands were cut.
 
-### "Finished in 2:15:00" on phones too (2 January, decided by the coordinator)
+### "Finished in 2:15:00" on phones too (2 January)
 - **Problem:** an unfinished result that was finished later said so in the table of a computer only, and in the result's window.
 - **Now:** on phones it stands where the estimated finish time stands, quiet words among the facts. In large letters the rows that replace
   the table have it there too, no longer under the number of pieces.

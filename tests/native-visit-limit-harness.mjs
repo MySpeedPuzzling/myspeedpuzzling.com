@@ -3,7 +3,9 @@
 // happened as JSON. tests/Controller/Native/NativeVisitLimitScriptTest.php runs it with `--serve`; the fresh window, fresh
 // Turbo and virtual clock per scenario are explained in tests/native-page-cache-harness.mjs.
 //
-// Input: {answerAfter: ms|null (never), bodyAfter: ms|null after the answer, kind: 'visit'|'refresh'|'filter'|'filter-twice'|'filter-and-back'|'refresh-of-filtered'|'refresh-address-put-back'|'with-response'|'form'|'superseded'|'at-once',
+// Input: {answerAfter: ms|null (never), bodyAfter: ms|null after the answer, health: ms|null (never, the default), healthAnswer: what
+//         the health address says, healthStatus, random: 0..1 (the spread of the question), textLost: the app gives a form's answer
+//         back without its text, later: a page opened this long after the form, kind: 'visit'|'form-redirected'|'preview'|'back-to-a-copy'|'back-without-a-copy'|'refresh'|'filter'|'filter-twice'|'filter-and-back'|'refresh-of-filtered'|'refresh-address-put-back'|'with-response'|'form'|'superseded'|'at-once',
 //         hidden: [from, to] ms, wait: ms}
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
@@ -77,10 +79,32 @@ async function run(input) {
     const at = () => Date.now() - started;
     const log = [];
     const requests = [];
+    const questions = [];
     const beacons = [];
+    let answerAfter = input.answerAfter;
     Object.defineProperty(w.navigator, 'sendBeacon', { configurable: true, value: (url, body) => url === '/native/visit-error' && beacons.push({ path: JSON.parse(body).url, kind: JSON.parse(body).kind }) });
 
+    // The server's smallest address: counted apart from the pages
+    const askServer = (options) => new Promise((resolve, reject) => {
+        const question = { at: at(), cache: options.cache, credentials: options.credentials, abortedAt: null };
+        questions.push(question);
+        let answered = false;
+        options.signal.addEventListener('abort', () => {
+            question.abortedAt = answered ? null : at();
+            reject(new w.DOMException('aborted', 'AbortError'));
+        });
+        if (input.health != null) {
+            setTimeout(() => {
+                answered = true;
+                resolve(new Response(input.healthAnswer ?? '{"status":"ok","time":1}', { status: input.healthStatus ?? 200 }));
+            }, input.health);
+        }
+    });
     const fetchStub = (url, options = {}) => new Promise((resolve, reject) => {
+        if (String(url.url ?? url) === '/-/health-check/liveness') {
+            resolve(askServer(options));
+            return;
+        }
         const request = { method: options.method ?? 'GET', path: new URL(String(url.url ?? url)).pathname, aborted: false };
         requests.push(request);
         let stream = null;
@@ -90,7 +114,7 @@ async function run(input) {
             stream?.error(error);
             reject(error);
         });
-        if (input.answerAfter === null) {
+        if (answerAfter === null && !(request.method === 'POST' && input.saveAfter !== undefined)) {
             return;
         }
         setTimeout(() => {
@@ -109,15 +133,25 @@ async function run(input) {
                     }
                 },
             });
-            resolve(new Response(body, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
-        }, input.answerAfter ?? 0);
+            const response = new Response(body, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+            if (request.method === 'POST' && input.saveAfter !== undefined) {
+                // The browser followed the form's redirect by itself
+                Object.defineProperty(response, 'redirected', { value: true });
+                Object.defineProperty(response, 'url', { value: 'https://msp.test/en/saved' });
+            }
+            resolve(response);
+        }, (request.method === 'POST' ? input.saveAfter : undefined) ?? answerAfter ?? 0);
     });
     globalThis.fetch = fetchStub;
     w.fetch = fetchStub;
 
     const Turbo = await import('../node_modules/@hotwired/turbo/dist/turbo.es2017-esm.js');
     Turbo.registerAdapter({
-        visitProposedToLocation() {},
+        // The shells hand the options back as they came, a form's answer among them
+        visitProposedToLocation(location, options) {
+            const { response, ...others } = JSON.parse(JSON.stringify(options));
+            setTimeout(() => visit(location, input.textLost ? others : { ...others, response }), input.later ?? 0);
+        },
         // At once, as both shells' turbo.js: the address changes before Turbo says `turbo:visit`
         visitStarted(visit) {
             visit.issueRequest();
@@ -149,7 +183,7 @@ async function run(input) {
         },
     });
     const { installNativeVisitLimit } = await import('../assets/native_visit_limit.js');
-    installNativeVisitLimit(Turbo, w);
+    installNativeVisitLimit(Turbo, w, () => input.random ?? 0);
 
     const visit = (path, options = {}) => Turbo.navigator.startVisit(new URL(path, 'https://msp.test'), path, { action: 'advance', ...options });
     if (input.hidden) {
@@ -196,6 +230,33 @@ async function run(input) {
         case 'form':
             Turbo.navigator.submitForm(w.document.getElementById('form'));
             break;
+        case 'form-redirected':
+            Turbo.navigator.submitForm(w.document.getElementById('form'));
+            break;
+        // Turbo shows the copy it has while it asks for the page (no page of the apps allows it: turbo-cache-control)
+        case 'preview':
+        // Back to a page kept whole
+        case 'back-to-a-copy':
+        case 'back-without-a-copy':
+            answerAfter = 0;
+            visit('/en/puzzle');
+            await clock.advance(1000);
+            log.length = requests.length = 0;
+            answerAfter = input.answerAfter;
+            if (input.kind === 'preview') {
+                answerAfter = 0;
+                visit('/en/hub');
+                await clock.advance(1000);
+                log.length = requests.length = 0;
+                answerAfter = input.answerAfter;
+                visit('/en/puzzle');
+            } else {
+                if (input.kind === 'back-without-a-copy') {
+                    Turbo.cache.clear();
+                }
+                visit('/en/faq', { action: 'restore' });
+            }
+            break;
         case 'superseded':
             visit('/en/puzzle');
             setTimeout(() => visit('/en/hub'), 8000);
@@ -214,7 +275,7 @@ async function run(input) {
         throw clock.errors[0];
     }
 
-    return { log, requests, beacons, text: w.document.getElementById('text')?.textContent ?? null };
+    return { log, requests, questions, beacons, text: w.document.getElementById('text')?.textContent ?? null };
 }
 
 if (process.argv.includes('--serve')) {

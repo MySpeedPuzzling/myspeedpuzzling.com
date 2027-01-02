@@ -26,9 +26,10 @@ final class NativeVisitErrorController extends AbstractController
 {
     private const int MAX_PAYLOAD_BYTES = 2048;
 
-    // no_answer: the page itself gave up on a visit (assets/native_visit_limit.js), the rest = the shells' error screens
+    // no_answer, slow_server: the page itself gave up on a visit (assets/native_visit_limit.js) - nothing answered, or the
+    // server answered a tiny question and not the page; the rest = the shells' error screens
     // ended: iOS ended the page's process twice in a row (iOS 1.2.0, EndedPageLoop)
-    private const array KINDS = ['offline', 'timeout', 'not_found', 'forbidden', 'server', 'generic', 'ended', 'no_answer'];
+    private const array KINDS = ['offline', 'timeout', 'not_found', 'forbidden', 'server', 'generic', 'ended', 'no_answer', 'slow_server'];
 
     public function __construct(
         #[Autowire(service: 'monolog.logger.native_app')]

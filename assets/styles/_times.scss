@@ -994,18 +994,6 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
     }
 }
 
-// A tablet: applause and comments stand in the gaps' line. A row whose numbers need more room than every row has gives it to them, so they
-// are not cut at the edge; its gaps move on. Both signs, the space between them and every digit grow with the letters
-@container times-large (min-width: #{$times-wide}) {
-    .times-row:not(.times-row-event, .board-row) {
-        --times-social: calc(var(--times-signs-on) * max(5.375rem, (2.2rem + var(--times-social-digits, 0) * .475rem) * var(--letters, 1) + .5rem));
-
-        .times-social {
-            width: calc(var(--times-social) - .5rem);
-        }
-    }
-}
-
 // A small phone, a zoomed one
 @container times (max-width: 345px) {
     .times-row {
@@ -1015,6 +1003,8 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
 
     .times-row:not(.times-row-event) {
         --times-social: calc(var(--times-signs-on) * 4.5rem);
+        --times-signs-usual: 4.5rem;
+        --times-signs-gap: 0rem;
         --signs-hands: 2.625rem;
         --signs-glyph: 1rem;
 
@@ -1052,6 +1042,30 @@ $times-two-storeys-round: 19.9rem; // a round's rows have the gaps beside the na
             letter-spacing: -.02em;
         }
     }
+}
+
+// The apps' large letters, where applause and comments stand in the gaps' line: a row whose numbers need more room than every row has gives
+// it to them, so they are not cut at the edge; its gaps move on. The hands keep the room of three usual digits also beside one (`.social-fixed`),
+// so the two numbers are counted apart. Both signs and every digit grow with the letters
+@mixin times-signs-whole {
+    :where([data-letters]) .times-row:not(.times-row-event, .board-row) {
+        --times-signs-hands: calc((1rem + var(--times-applause-digits, 0) * .485rem) * var(--letters, 1) + .2rem);
+        --times-signs-bubble: calc((1rem + var(--times-comments-digits, 0) * .485rem) * var(--letters, 1) + .15rem);
+        --times-signs-need: calc(max(var(--signs-hands, 2.75rem), var(--times-signs-hands)) + var(--times-signs-bubble));
+        --times-social: calc(var(--times-signs-on) * max(var(--times-signs-usual, 4.875rem) + var(--times-signs-gap, .5rem), var(--times-signs-need) + .5rem));
+
+        .times-social {
+            width: max(var(--times-signs-usual, 4.875rem), var(--times-signs-need));
+        }
+    }
+}
+
+@container times-free (max-width: #{$times-wide - .02px}) or (max-width: 31.09rem) {
+    @include times-signs-whole;
+}
+
+@container times-large (min-width: 0) {
+    @include times-signs-whole;
 }
 
 // --- With room the gaps and the time stand in columns, the facts under the name and the date under the time

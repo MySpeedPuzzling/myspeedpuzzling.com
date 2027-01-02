@@ -68,8 +68,16 @@ final class PuzzleTimesSocialTest extends WebTestCase
         self::assertCount(1, $signIn);
         self::assertStringContainsString('return=/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, (string) $signIn->attr('href'));
         // The row with a number, and no other, says how many digits need room with large letters (_times.scss)
-        self::assertSame(['--times-social-digits: 1'], $crawler->filter('tr.lb-row[style]')->extract(['style']));
+        self::assertSame(['--times-applause-digits: 1'], $crawler->filter('tr.lb-row[style]')->extract(['style']));
         self::assertSame($timeId, self::linkedTimeOf($crawler->filter('tr.lb-row[style]')));
+
+        // The comments are counted apart: the hands keep room for three digits, the bubble does not
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) SELECT gen_uuid_v7(), :time, :player, 'Well done', " . TestClock::SQL_NOW . ' FROM generate_series(1, 12)',
+            ['time' => $timeId, 'player' => PlayerFixture::PLAYER_WITH_FAVORITES],
+        );
+        $crawler = $component->refresh()->render()->crawler();
+        self::assertSame(['--times-applause-digits: 1; --times-comments-digits: 2'], $crawler->filter('tr.lb-row[style]')->extract(['style']));
 
         // Somebody who hid applause sees the comments only - and nothing tells how long the other number is
         self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET reactions_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
@@ -79,7 +87,7 @@ final class PuzzleTimesSocialTest extends WebTestCase
         $crawler = $component->render()->crawler();
         self::assertGreaterThan(0, $crawler->filter('tr.lb-row .social-compact')->count());
         self::assertCount(0, $crawler->filter('tr.lb-row .rx-clap'));
-        self::assertCount(0, $crawler->filter('tr.lb-row[style]'));
+        self::assertSame(['--times-comments-digits: 2'], $crawler->filter('tr.lb-row[style]')->extract(['style']));
     }
 
     private function assertEveryRowCarriesItsOwnControl(Crawler $crawler, string $viewerId): void

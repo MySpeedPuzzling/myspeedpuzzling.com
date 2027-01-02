@@ -323,7 +323,6 @@ that would otherwise be forgotten. Newest section on top.
       alone without the pale button gives more room, but nothing may jump under the finger at the first tick
 - [ ] An iPad standing up at 200 %: in a player's results PPM touches the day by 5 px
 - [ ] A puzzle's times on a small iPad at 200 %: with two gaps of ten hours or more a pill touches the crown, the room kept for the two signs (`.times-under::before`) does not grow
-- [ ] The same lists at 130 % on 1024 px: with hardly any applause and three digits of comments ("5", "120") the last digit reaches 2 px over the card's edge
 - [ ] Records in French on an iPad standing up (1024 px) at 130 %: the date and the gap before it overlap by 4 px
 - [ ] The rows of results with large letters, on an iPad standing up and lying down alike (`result-phone-rows`): PPM belongs right under the time, today an
       empty line is between them; and the dot before the day has no space at 200 % in the apps ("Ravensburger•16. Sept.")

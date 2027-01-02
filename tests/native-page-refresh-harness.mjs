@@ -1017,14 +1017,22 @@ async function run(input) {
         case 'grown-list': {
             const said = [];
             const quiet = [];
+            // What another tab did to the list meanwhile
+            let elsewhere = false;
             componentAnswer = (sent) => {
                 const { props, updated } = JSON.parse(sent);
                 const { category, limit } = { ...props, ...updated };
                 const shown = category === props.category ? limit : 2;
                 said.push(updated);
                 quiet.push($('#live-1').hasAttribute('data-msp-quiet-render'));
+                let list = growingList('v3', shown, category);
+                if (elsewhere) {
+                    // The same number of rows: a new one on top, the last but one gone
+                    const now = growingRows('v3', 0, shown).replace(growingRows('v3', shown - 1, shown - 1), '');
+                    list = list.replace(growingRows('v3', 1, shown), now);
+                }
 
-                return { status: 200, body: liveRoot('v3', { props: growingProps(shown, category), list: growingList('v3', shown, category) }) };
+                return { status: 200, body: liveRoot('v3', { props: growingProps(shown, category), list }) };
             };
             answer = (path, query) => {
                 if (path !== '/en/rows') {
@@ -1079,12 +1087,26 @@ async function run(input) {
             await back();
             await settle(300);
             const cameBack = { ...look(), quiet: [...quiet], open: $('#det').hasAttribute('open'), text: text() };
+            // Once more, changed meanwhile: which rows are still the elements the copy came with
+            $('#grow').click();
+            await settle(100);
+            said.splice(0);
+            await leave();
+            elsewhere = true;
+            let ofTheCopy = [];
+            w.document.addEventListener('turbo:render', () => {
+                ofTheCopy = rows();
+            }, { once: true });
+            await back();
+            await settle(300);
+            const changed = { rows: rows().map((row) => row.textContent), sent: said.splice(0), copy: ofTheCopy.length, same: rows().filter((row) => ofTheCopy.includes(row)).map((row) => row.id) };
+            elsewhere = false;
             const again = await clock.runUntil(live.getComponent($('#live-1')));
             again.set('category', 'pair');
             await clock.runUntil(again.render());
             await settle(100);
             const filtered = look();
-            out.growing = { grown, drawnAgain, cameBack, filtered };
+            out.growing = { grown, drawnAgain, cameBack, changed, filtered };
             break;
         }
         // The puzzle list's mark of appended pages is a child of the grid: any re-render of the component by the library (a

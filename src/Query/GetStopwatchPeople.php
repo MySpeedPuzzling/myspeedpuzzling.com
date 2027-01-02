@@ -34,36 +34,41 @@ readonly final class GetStopwatchPeople
 
     /**
      * Everybody of it but one, who saves its result: with one clock on several phones that may be somebody else than the owner. Who joined
-     * has put nobody on the list, so whom they blocked and a private player are left out for them: their own page does not name these
-     * either
+     * has put nobody on the list, and no page names to them whom they blocked or a private player. A result without these would be wrong,
+     * three people as a pair, so then it is the owner's to save: the one place that knows it, for the stopwatch's page and the add form
      *
-     * @return list<string> "#CODE" or the name of a guest, as the add form reads them. The owner first
+     * @return null|list<string> "#CODE" or the name of a guest, as the add form reads them. The owner first. Null: somebody would be
+     *                           missing, and it is not said who or why
      */
-    public function groupWithout(string $stopwatchId, string $playerId): array
+    public function groupWithout(string $stopwatchId, string $playerId): null|array
     {
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('player');
         $notHidden = $this->hiddenPlayers->sqlExclude('person.player_id');
 
-        /** @var list<string> */
-        return $this->database->fetchFirstColumn(
+        /** @var list<array{value: string, is_named: bool}> $rows */
+        $rows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT '#' || upper(owner.code) AS value, -1 AS position
+SELECT '#' || upper(owner.code) AS value, true AS is_named, -1 AS position
 FROM stopwatch
 INNER JOIN player owner ON owner.id = stopwatch.player_id
 WHERE stopwatch.id = :stopwatchId AND owner.id <> :playerId
 UNION ALL
-SELECT COALESCE('#' || upper(player.code), person.guest_name), person.position
+SELECT
+    COALESCE('#' || upper(player.code), person.guest_name),
+    stopwatch.player_id = :playerId OR (COALESCE({$isPrivate}, false) = false{$notHidden}),
+    person.position
 FROM stopwatch_person person
 INNER JOIN stopwatch ON stopwatch.id = person.stopwatch_id
 LEFT JOIN player ON player.id = person.player_id
 WHERE person.stopwatch_id = :stopwatchId
     AND person.gone_at IS NULL
     AND person.player_id IS DISTINCT FROM :playerId
-    AND (stopwatch.player_id = :playerId OR (COALESCE({$isPrivate}, false) = false{$notHidden}))
 ORDER BY position
 SQL,
             ['stopwatchId' => $stopwatchId, 'playerId' => $playerId],
         );
+
+        return array_all($rows, static fn (array $row): bool => $row['is_named']) ? array_column($rows, 'value') : null;
     }
 
     /**

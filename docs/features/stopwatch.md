@@ -372,9 +372,14 @@ One stopwatch and one result, on several phones: anybody in it starts, stops and
 - **Nobody is rung for a name on the list.** Mostly one phone lies on the table and whoever is on its list sits there. An invitation goes out only
   when the owner asks for it (`isInviting`).
 - **Saving:** anybody in it opens the form, with the others filled in. The result is saved as from any form, after that the stopwatch is finished in a
-  step of its own (`FinishSharedStopwatch`), also when the form is sent again: the handlers that save results know only a player's own stopwatch and stay
-  as they are. The first result stays. Who joined has put nobody on the list: whom they blocked and private players are not filled in for them, no page
-  names these to them either.
+  step of its own (`SharedStopwatchResult`, `FinishSharedStopwatch`), also when the form is sent again: the handlers that save results know only a
+  player's own stopwatch and stay as they are. Whatever goes wrong in that step, the answer is the usual one, or people would save again. The first result
+  stays, and whoever comes later is led to the stopwatch's page, which says whose it is. Two people who send in the same second make two results, the
+  check for duplicates finds them.
+- **The owner saves when somebody would be missing.** Who joined has put nobody on the list, and no page names to them whom they blocked or a private
+  player. A form without these would save a wrong result, three people as a pair, and they could not add who is missing. So they get no form, also when somebody is
+  added while it stands open: their page says "Anna saves the result of this stopwatch" and not why, because the reason would tell about a block or a
+  private profile. One place knows it, `GetStopwatchPeople::groupWithout()` is null.
 - **A deleted account** leaves the clock, without its name.
 - **The phone works with the same rule** before it has an answer: `assets/stopwatch_same_clock.js`. Both are tested with
   `tests/stopwatch-same-clock.json`, the cases and sixty random games played with the rule as it was written down before the code.

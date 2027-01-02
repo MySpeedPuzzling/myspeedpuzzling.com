@@ -4988,7 +4988,8 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
-     * One clock on several phones (docs "The same clock"): who joined saves the result for all, and somebody they blocked is not filled in
+     * One clock on several phones (docs "The same clock"): who joined saves the result for all. Once it would name somebody they
+     * blocked they get no form, and the page they are led to names nobody
      */
     public function testTheFormOfASharedClockHasNobodyBlocked(): void
     {
@@ -5001,11 +5002,16 @@ final class BlocklistCanaryTest extends WebTestCase
             $id = $this->stopwatchOnPhones(PlayerFixture::PLAYER_REGULAR, [self::BLOCKED, self::BLOCKER]);
             self::getContainer()->get(MessageBusInterface::class)->dispatch(new StartStopwatch(Uuid::fromString($id), PlayerFixture::PLAYER_REGULAR_USER_ID, null, 60_000));
             TestingLogin::asPlayer($browser, self::BLOCKER);
-            $group = static fn (): string => $browser->request('GET', '/en/save-stopwatch/' . $id)->filter('[data-controller~="copuzzler-picker"]')->html();
-            self::assertStringContainsString(self::BLOCKED_NAME, $group(), 'Not named before the block - no canary.');
+            $form = $browser->request('GET', '/en/save-stopwatch/' . $id);
+            self::assertStringContainsString(self::BLOCKED_NAME, $form->filter('[data-controller~="copuzzler-picker"]')->html(), 'Not named before the block - no canary.');
 
+            // No form without them either, that would be a wrong result: the owner saves, and nothing says why
             $this->block();
-            self::assertStringNotContainsString(self::BLOCKED_NAME, $group());
+            $browser->request('GET', '/en/save-stopwatch/' . $id);
+            self::assertResponseRedirects('/en/stopwatch/' . $id);
+            $browser->followRedirect();
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
         } finally {
             $this->restoreFeatureFlagEnv();
         }

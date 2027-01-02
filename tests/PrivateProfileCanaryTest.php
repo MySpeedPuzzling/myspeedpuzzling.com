@@ -5798,8 +5798,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
-     * One clock on several phones (docs/features/stopwatch.md "The same clock"): who joined saves the result for all, and she is not filled in,
-     * not even by her code. The friend has her in it
+     * One clock on several phones (docs/features/stopwatch.md "The same clock"): who joined saves the result for all, the friend with her
+     * in it. A stranger gets no form, and the page they are led to has not even her code
      */
     public function testTheFormOfASharedClockHasHerForTheFriendOnly(): void
     {
@@ -5819,9 +5819,16 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertIsString($user);
                 self::getContainer()->get(MessageBusInterface::class)->dispatch(new StartStopwatch(Uuid::fromString($id), $user, null, 60_000));
                 TestingLogin::asPlayer($browser, $viewer);
-                $html = $this->get($browser, '/en/save-stopwatch/' . $id);
+                $browser->request('GET', '/en/save-stopwatch/' . $id);
 
-                self::assertSame($who === 'friend', str_contains($html, '#' . strtoupper($code)), (string) $who);
+                // A stranger gets no form at all: without her it would be a wrong result, so the owner saves
+                if ($who !== 'friend') {
+                    self::assertResponseRedirects('/en/stopwatch/' . $id, message: (string) $who);
+                    $browser->followRedirect();
+                }
+
+                self::assertResponseIsSuccessful();
+                self::assertSame($who === 'friend', str_contains((string) $browser->getResponse()->getContent(), '#' . strtoupper($code)), (string) $who);
             }
         } finally {
             $this->restoreFeatureFlagEnv();

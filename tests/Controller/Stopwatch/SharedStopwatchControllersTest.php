@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Stopwatch;
 
 use Doctrine\DBAL\Connection;
+use Monolog\Handler\TestHandler;
+use Monolog\Level;
+use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\AddStopwatchPeople;
 use SpeedPuzzling\Web\Message\LeaveStopwatch;
 use SpeedPuzzling\Web\Message\SetStopwatchBackToZero;
 use SpeedPuzzling\Web\Message\TapSharedStopwatch;
@@ -212,24 +216,10 @@ final class SharedStopwatchControllersTest extends WebTestCase
 
         $form = $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
-        $group = $form->filter('input[name="group_players[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value'));
-        self::assertEqualsCanonicalizing([$this->code($other), 'Aunt Zoe'], array_values(array_filter($group)));
+        self::assertEqualsCanonicalizing([$this->code($other), 'Aunt Zoe'], $this->group($form));
 
-        $timeId = (string) $form->filter('input[name="time_id"]')->attr('value');
-        $submission = [
-            'puzzle_add_form' => [
-                '_token' => (string) $form->filter('input[name="puzzle_add_form[_token]"]')->attr('value'),
-                'mode' => 'speed_puzzling',
-                'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER,
-                'puzzle' => PuzzleFixture::PUZZLE_500_01,
-                'timeHours' => '1',
-                'timeMinutes' => '0',
-                'timeSeconds' => '13',
-                'finishedAt' => TestClock::now()->format('d.m.Y'),
-            ],
-            'time_id' => $timeId,
-            'group_players' => [$this->code($other), 'Aunt Zoe'],
-        ];
+        $submission = $this->submission($form, [$this->code($other), 'Aunt Zoe']);
+        $timeId = $submission['time_id'];
         $submission = [...$submission, ...$beside, 'puzzle_add_form' => [...$submission['puzzle_add_form'], ...$beside['puzzle_add_form'] ?? []]];
         $browser->request('POST', $url, $submission);
         self::assertResponseRedirects();
@@ -251,28 +241,125 @@ final class SharedStopwatchControllersTest extends WebTestCase
         // The other one's form is late: one stopwatch, one result
         TestingLogin::asPlayer($browser, $other);
         $browser->request('GET', $url);
-        self::assertResponseRedirects('/en/my-profile');
+        self::assertResponseRedirects('/en/stopwatch/' . $id);
     }
 
     /**
-     * The owner has put everybody on the list and saves with all of them. Who joined sees nobody in the form whom no page would name
+     * The result is there before the clock is finished, so whatever goes wrong with the clock must not look as if it was not: people would
+     * save it again. Here the database refuses what the handler wrote
      */
-    public function testAPrivateAndABlockedPlayerAreNotInTheFormOfWhoJoined(): void
+    public function testAResultIsSavedWhateverBecomesOfTheClock(): void
     {
         $browser = self::createClient();
-        [$private, $blocked] = [$this->code(PlayerFixture::PLAYER_PRIVATE), $this->code(self::BEN)];
-        $id = $this->stopwatchOnPhones(self::OWNER, [self::EVA], [$private, $blocked, 'Aunt Zoe']);
+        $browser->disableReboot();
+        $id = $this->stopwatchOnPhones(self::OWNER, [self::EVA], puzzleId: PuzzleFixture::PUZZLE_500_01);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new TapSharedStopwatch(Uuid::fromString($id), self::OWNER_USER, Uuid::uuid7(), null, StopwatchTapAction::Start, null, 3_600_000));
+        TestingLogin::asPlayer($browser, self::EVA);
+        $url = '/en/save-stopwatch/' . $id;
+        $submission = $this->submission($browser->request('GET', $url), [$this->code(self::OWNER)]);
+        $timeId = $submission['time_id'];
+        // Rolled back with the test's transaction
+        $this->database()->executeStatement('ALTER TABLE stopwatch ADD CONSTRAINT test_refuses_the_result CHECK (saved_time_id IS NULL) NOT VALID');
+        $logs = new TestHandler();
+        self::getContainer()->get('logger')->pushHandler($logs);
+
+        $browser->request('POST', $url, $submission);
+
+        self::assertResponseRedirects('/en/time-added/' . $timeId);
+        self::assertSame(1, $this->database()->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time WHERE id = ?', [$timeId]));
+        self::assertSame('running', $this->database()->fetchOne('SELECT status FROM stopwatch WHERE id = ?', [$id]));
+        // What the same request still writes after its answer
+        self::assertSame(1, $this->database()->fetchOne('SELECT COUNT(*) FROM result_entry WHERE result_id = ?', [$timeId]));
+        $told = array_values(array_filter($logs->getRecords(), static fn (LogRecord $record): bool => $record->level->value >= Level::Warning->value));
+        self::assertSame(['A stopwatch on several phones stays open after its result was saved'], array_column($told, 'message'));
+        self::assertInstanceOf(\Throwable::class, $told[0]->context['exception'] ?? null);
+
+        // Sent again once the database takes it: still one result, and the clock is finished
+        $this->database()->executeStatement('ALTER TABLE stopwatch DROP CONSTRAINT test_refuses_the_result');
+        $browser->request('POST', $url, $submission);
+        self::assertResponseRedirects('/en/time-added/' . $timeId);
+        self::assertSame(1, $this->database()->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time WHERE id = ?', [$timeId]));
+        self::assertSame(['status' => 'finished', 'saved_time_id' => $timeId], $this->database()->fetchAssociative('SELECT status, saved_time_id FROM stopwatch WHERE id = ?', [$id]));
+    }
+
+    /**
+     * The form as it is opened, sent with a puzzle and these people
+     *
+     * @param list<string> $people
+     *
+     * @return array{puzzle_add_form: array<string, string>, time_id: string, group_players: list<string>}
+     */
+    private function submission(Crawler $form, array $people): array
+    {
+        return [
+            'puzzle_add_form' => [
+                '_token' => (string) $form->filter('input[name="puzzle_add_form[_token]"]')->attr('value'),
+                'mode' => 'speed_puzzling',
+                'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER,
+                'puzzle' => PuzzleFixture::PUZZLE_500_01,
+                'timeHours' => '1',
+                'timeMinutes' => '0',
+                'timeSeconds' => '13',
+                'finishedAt' => TestClock::now()->format('d.m.Y'),
+            ],
+            'time_id' => (string) $form->filter('input[name="time_id"]')->attr('value'),
+            'group_players' => $people,
+        ];
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideWhoIsNotNamed(): iterable
+    {
+        yield 'private' => [PlayerFixture::PLAYER_PRIVATE];
+        yield 'blocked' => [self::BEN];
+    }
+
+    /**
+     * Three people saved as a pair would be a wrong result. So as soon as somebody would be missing in the form of who joined, the owner
+     * saves, and a form that stood open meanwhile is refused before anything of it is written
+     */
+    #[DataProvider('provideWhoIsNotNamed')]
+    public function testTheOwnerSavesWhenSomebodyWouldBeMissing(string $notNamed): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $id = $this->stopwatchOnPhones(self::OWNER, [self::EVA], ['Aunt Zoe']);
+        $bus->dispatch(new TapSharedStopwatch(Uuid::fromString($id), self::OWNER_USER, Uuid::uuid7(), null, StopwatchTapAction::Start, null, 60_000));
         $this->database()->executeStatement('INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at) VALUES (gen_uuid_v7(), ?, ?, ?)', [self::EVA, self::BEN, '2026-01-01']);
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new TapSharedStopwatch(Uuid::fromString($id), self::OWNER_USER, Uuid::uuid7(), null, StopwatchTapAction::Start, null, 60_000));
+        $url = '/en/save-stopwatch/' . $id;
+        TestingLogin::asPlayer($browser, self::EVA);
+        $form = $browser->request('GET', $url);
+        self::assertSame([$this->code(self::OWNER), 'Aunt Zoe'], $this->group($form));
 
-        foreach ([self::OWNER => [$private, $blocked, 'Aunt Zoe', $this->code(self::EVA)], self::EVA => [$this->code(self::OWNER), 'Aunt Zoe']] as $player => $expected) {
-            TestingLogin::asPlayer($browser, $player);
-            $form = $browser->request('GET', '/en/save-stopwatch/' . $id);
-            self::assertSame($expected, array_values(array_filter($form->filter('input[name="group_players[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')))));
-        }
+        $code = $this->code($notNamed);
+        $bus->dispatch(new AddStopwatchPeople(Uuid::fromString($id), self::OWNER_USER, [$code]));
 
-        self::assertStringNotContainsString(substr($private, 1), (string) $browser->getResponse()->getContent());
-        self::assertStringNotContainsString(substr($blocked, 1), (string) $browser->getResponse()->getContent());
+        // Opened by its address, and sent from before they were added: with the puzzle written as a new one, which would be saved first
+        $browser->request('GET', $url);
+        self::assertResponseRedirects('/en/stopwatch/' . $id);
+        $submission = $this->submission($form, [$this->code(self::OWNER), 'Aunt Zoe']);
+        $submission['puzzle_add_form'] = [...$submission['puzzle_add_form'], 'puzzle' => 'Axolotlburg', 'puzzlePiecesCount' => '500'];
+        $browser->request('POST', $url, $submission);
+        self::assertResponseRedirects('/en/stopwatch/' . $id);
+        self::assertSame(0, $this->database()->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time WHERE id = ?', [$submission['time_id']]));
+        self::assertSame(0, $this->database()->fetchOne("SELECT COUNT(*) FROM puzzle WHERE name = 'Axolotlburg'"));
+        self::assertSame('running', $this->database()->fetchOne('SELECT status FROM stopwatch WHERE id = ?', [$id]));
+
+        TestingLogin::asPlayer($browser, self::OWNER);
+        self::assertEqualsCanonicalizing([$this->code(self::EVA), 'Aunt Zoe', $code], $this->group($browser->request('GET', $url)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function group(Crawler $form): array
+    {
+        self::assertResponseIsSuccessful();
+
+        return array_values(array_filter($form->filter('input[name="group_players[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value'))));
     }
 
     /**

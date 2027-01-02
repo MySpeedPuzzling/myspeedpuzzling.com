@@ -2,9 +2,11 @@
     Who's solving? (docs/features/pair-team-predictions/README.md D4): Solo or one of the viewer's line-ups - the cards'
     predictions are that line-up's, the draw stays the same (same seed). Kept in the URL (`solving`), starting from the
     viewer's "Estimates for". Members with predictions and line-ups only.
-    Expects: criteria, seed, solving (null|LineUp), line_up_choices (null|ViewerLineUpChoices), budget_ignores_line_up
+    Expects: criteria, seed, solving (null|LineUp), line_up_choices (null|ViewerLineUpChoices), budget_ignores_line_up,
+    chosen_people (null|LineUp: "Estimates for" people who have no team yet - their row is the address without `solving`)
 #}
-{%- if line_up_choices|default(null) is not null and not line_up_choices.isEmpty -%}
+{%- set chosen_people = chosen_people|default(null) -%}
+{%- if line_up_choices|default(null) is not null and (chosen_people is not null or not line_up_choices.isEmpty) -%}
     {#- A string, not a captured one: |trans would escape a captured name twice ("Night &amp; Co") -#}
     {%- set current_label = solving is null
         ? 'insights.line_up.estimates_for.solo_short'|trans
@@ -12,7 +14,7 @@
     <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mb-3" data-testid="picker-solving">
         {% set menu %}
             <ul class="dropdown-menu action-list lu-list" data-native-list="page" {{ include('action_list/_attributes.html.twig', {title: 'puzzle_picker.solving.label'|trans({'%who%': ''})|trim}, with_context = false) }}>
-                {%- for line_up in [null]|merge(line_up_choices.lineUps) -%}
+                {%- for line_up in [null]|merge(chosen_people is not null ? [chosen_people] : [])|merge(line_up_choices.lineUps) -%}
                     {%- set chosen = line_up is null ? solving is null : (solving is not null and solving.teamId == line_up.teamId) -%}
                     <li>
                         <a class="dropdown-item lu-row{{ chosen ? ' is-current' }}" href="{{ path('puzzle_picker', criteria.withSolving(line_up is null ? 'solo' : line_up.teamId).toQueryParams(seed)) }}" rel="nofollow"{% if chosen %} aria-current="page"{% endif %}>

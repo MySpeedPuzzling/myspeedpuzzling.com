@@ -346,7 +346,8 @@ SELECT
     -- The owner's own row only: "Estimates for" (docs/features/pair-team-predictions/README.md D4) - the lists then
     -- read the line-up's estimates instead of the solo ones without a statement more
     {$estimatesLineUp} AS estimates_line_up,
-    EXISTS (SELECT 1 FROM puzzling_team_member own_line_up WHERE own_line_up.player_id = player.id) AS has_line_ups
+    -- Chosen people count as one: whoever has them stored always has the way back to "Just me"
+    (player.estimates_line_up_people IS NOT NULL OR EXISTS (SELECT 1 FROM puzzling_team_member own_line_up WHERE own_line_up.player_id = player.id)) AS has_line_ups
 FROM player
 LEFT JOIN user_account ON user_account.user_id = player.user_id
 LEFT JOIN membership ON membership.player_id = player.id
@@ -388,6 +389,10 @@ SQL;
      * the team, its results together and its other members with what the lists' control shows. Masking happens in
      * PlayerProfile against the revealed ids of this same row; `blocked` (a member blocked either way), `is_member` and
      * no result yet (`last_together_at`) with a masked member make the reader fall back to Solo - whatever was stored.
+     *
+     * People chosen who had never solved together (EstimatesLineUpPeople): the team they became once they did, found by its
+     * key; until then the same JSON without a team. Somebody of them gone (`people_count`), blocked or private to the viewer
+     * = Solo, by the same rules.
      */
     private static function sqlEstimatesLineUpOf(string $viewerAlias): string
     {
@@ -395,7 +400,7 @@ SQL;
         $resultsTogether = ResultsTogether::condition('together');
 
         return <<<SQL
-CASE WHEN {$viewerAlias}.estimates_line_up_team_id IS NULL THEN NULL ELSE (
+CASE WHEN {$viewerAlias}.estimates_line_up_team_id IS NULL AND {$viewerAlias}.estimates_line_up_people IS NULL THEN NULL ELSE COALESCE((
         SELECT json_build_object(
             'team_id', line_up_team.id,
             'name', line_up_team.name,
@@ -425,8 +430,34 @@ CASE WHEN {$viewerAlias}.estimates_line_up_team_id IS NULL THEN NULL ELSE (
             )
         )
         FROM puzzling_team line_up_team
-        WHERE line_up_team.id = {$viewerAlias}.estimates_line_up_team_id
-    ) END
+        WHERE line_up_team.id = COALESCE({$viewerAlias}.estimates_line_up_team_id, (
+            SELECT solved.id
+            FROM puzzling_team solved
+            WHERE solved.composition_key = CAST({$viewerAlias}.estimates_line_up_people ->> 'team_key' AS char(40))
+                AND EXISTS (SELECT 1 FROM puzzle_solving_time together WHERE together.puzzling_team_id = solved.id)
+        ))
+    ), CASE WHEN {$viewerAlias}.estimates_line_up_people IS NULL THEN NULL ELSE (
+        SELECT json_build_object(
+            'people_count', jsonb_array_length({$viewerAlias}.estimates_line_up_people -> 'player_ids'),
+            'is_member', true,
+            'blocked', COALESCE(BOOL_OR(EXISTS (
+                SELECT 1
+                FROM user_block block
+                WHERE (block.blocker_id = {$viewerAlias}.id AND block.blocked_id = chosen.id)
+                    OR (block.blocked_id = {$viewerAlias}.id AND block.blocker_id = chosen.id)
+            )), false),
+            'members', json_agg(json_build_object(
+                'player_id', chosen.id,
+                'code', chosen.code,
+                'name', chosen.name,
+                'avatar', chosen.avatar,
+                'country', chosen.country,
+                'is_private', chosen.is_private
+            ) ORDER BY LOWER(COALESCE(chosen.name, chosen.code)), chosen.id)
+        )
+        FROM player chosen
+        WHERE chosen.id IN (SELECT CAST(jsonb_array_elements_text({$viewerAlias}.estimates_line_up_people -> 'player_ids') AS uuid))
+    ) END) END
 SQL;
     }
 

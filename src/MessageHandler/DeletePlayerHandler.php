@@ -214,6 +214,7 @@ final class DeletePlayerHandler
         // Same anonymisation for the pairs/teams the times belong to - the member row would block the delete otherwise
         $this->puzzlingTeamMemberConversion->playerToGuest($playerId, $playerName);
         $this->scrubFavoritePlayers($playerId);
+        $this->clearEstimatesForPeopleWith($playerId);
         // An organization's collection they hold stays the club's: another team member holds it from now on
         // (docs/features/collections/organization-collections.md O15) - before their collections go below
         $this->organizationCollectionHolders->beforeAccountDeleted($player);
@@ -569,6 +570,18 @@ final class DeletePlayerHandler
                 'playerId' => $playerId,
                 'needle' => json_encode([$playerId]),
             ],
+        );
+    }
+
+    /**
+     * "Estimates for" people who have not solved together (EstimatesLineUpPeople): without one of them the whole choice goes -
+     * a team of three never becomes a pair nobody chose. One bulk statement: nobody's row is loaded for it.
+     */
+    private function clearEstimatesForPeopleWith(string $playerId): void
+    {
+        $this->entityManager->getConnection()->executeStatement(
+            "UPDATE player SET estimates_line_up_people = NULL WHERE estimates_line_up_people -> 'player_ids' @> CAST(:needle AS jsonb)",
+            ['needle' => json_encode([strtolower($playerId)])],
         );
     }
 

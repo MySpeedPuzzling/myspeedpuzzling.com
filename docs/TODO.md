@@ -1310,10 +1310,14 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 
 ## Pair and team estimates - UI (`docs/features/pair-team-predictions/README.md` "As built: steps 4-5", PR #760, 2026-12-11)
 
-- [ ] "Choose people…" in the lists' "Estimates for" as well (a player asked; being built since 2027-01-01): the chosen people's ids on the viewer's own row (a migration), block and privacy checked on every read, still one statement for 50 rows. For a new pair most rows are rough only on a list of rare puzzles; where the puzzles have enough first solo tries they are not
-- [ ] "Estimates for", all pairs and teams (with "Choose people…" there, it has the same Back): while somebody searches, the small
-      line of a team with its own name says who is in it ("Petr, Anna • 3 together"); Back returns to the row that was tapped;
-      on Android the system's Back goes to the short list first, then closes the sheet
+- [ ] Somebody in no pair or team yet sees no "Estimates for" on the lists: after "Choose people…" on a puzzle's page, offer to
+      use the same people for the lists
+- [ ] Puzzle page, a team of three or more: the card's head cuts the names ("with Alexandra Wintersberger-La…"), the last ones are
+      not named at all; let it take two lines, as "Estimates for" on the lists does
+- [ ] "Choose people…", several people ticked: the sheet is scrolled by the lines their chips took; back to its top when somebody
+      starts to type in the search field
+- [ ] On a real Android phone: the system's Back from "Choose people…" and from "Show all your pairs and teams" leads to the list
+      first, a second Back closes the sheet; the same in the puzzle page's sheet
 - [ ] Walk the chooser and "Estimates for" in the real apps (iOS medium-detent sheet, Android modal sheet, the
       `replace` visit from a sheet row and the 303 to `/refresh_historical_location`) - only emulated user agents so far
 - [ ] Look at the card and the chooser with real estimates (a v2 fit + its forward state) - walked only with the

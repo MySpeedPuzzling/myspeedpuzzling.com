@@ -21,9 +21,7 @@
      data-line-up-people-pick-more-label-value="{{ 'insights.line_up.people.pick_more'|trans }}"
      data-testid="line-up-people">
     {%- if has_line_ups -%}
-        <a class="lu-people__back{{ is_step ? '' : ' web-back' }}" href="{{ path('puzzle_line_up_chooser', {puzzleId: puzzle.puzzleId, kind: kind.value, with: shown_codes, team: shown_team}) }}" data-testid="line-up-people-back">
-            <i class="bi bi-chevron-left" aria-hidden="true"></i> {{ 'insights.line_up.people.back'|trans }}
-        </a>
+        {{ include('insights/line_up/_step_back.html.twig', {is_step: is_step, href: path('puzzle_line_up_chooser', {puzzleId: puzzle.puzzleId, kind: kind.value, with: shown_codes, team: shown_team}), testid: 'line-up-people-back'}, with_context = false) }}
     {%- endif -%}
 
     {%- if people is empty -%}
@@ -60,34 +58,15 @@
             <form method="get"
                   action="{{ in_frame ? path('puzzle_estimate_card', {puzzleId: puzzle.puzzleId}) : path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"
                   {%- if in_frame %} data-turbo-frame="estimate-card" data-action="line-up-sheet#chosen"{% else %} data-turbo-frame="_top" data-turbo-action="replace"{% endif %}
-                  data-testid="line-up-people-team">
+                  class="lu-people__form" data-testid="line-up-people-team">
                 <input type="hidden" name="{{ in_frame ? 'tab' : 'estimates' }}" value="{{ kind.value }}">
                 {%- if not in_frame %}<input type="hidden" name="estimates_at" value="{{ estimates_at() }}">{% endif %}
                 {#- One comma-separated value (EstimateCardRequest::fromQuery() reads both) - filled from the ticked boxes -#}
-                <input type="hidden" name="{{ in_frame ? 'with' : 'estimates_with' }}" value="" data-line-up-people-target="codes">
-                <div class="lu-people__chips" aria-live="polite" data-line-up-people-target="chips">
-                    <span class="lu-people__chip lu-people__chip--self">{{ 'insights.line_up.people.you'|trans }}</span>
-                </div>
-                <ul class="lu-list">
-                    {%- for person in people -%}
-                        <li{% if filterable %} data-line-up-people-target="row" data-name="{{ person.label }}"{% endif %}>
-                            <label class="lu-row lu-row--check">
-                                <input class="form-check-input lu-people__check" type="checkbox" value="{{ person.code|trim('#', 'left') }}" data-label="{{ person.label }}" data-action="line-up-people#changed" data-line-up-people-target="check">
-                                <span class="lu-avatars" aria-hidden="true">
-                                    {{- include('insights/line_up/_face.html.twig', {member: person}, with_context = false) -}}
-                                </span>
-                                <span class="lu-row__body"><span class="lu-row__name">{{ person.label }}</span></span>
-                            </label>
-                        </li>
-                    {%- endfor -%}
-                </ul>
-                <div class="lu-people__footer">
-                    <button type="submit" class="btn btn-primary w-100" disabled data-line-up-people-target="submit" data-testid="line-up-people-submit">{{ 'insights.line_up.people.pick_more'|trans }}</button>
-                </div>
+                {{ include('insights/line_up/_people_ticks.html.twig', {people: people, filterable: filterable, name: in_frame ? 'with' : 'estimates_with', submit: 'insights.line_up.people.pick_more'|trans}, with_context = false) }}
             </form>
         {%- endif -%}
 
-        {%- if filterable -%}
+        {%- if filterable and kind.value == 'pair' -%}
             <p class="lu-people__none" hidden data-line-up-people-target="noMatch">{{ 'insights.line_up.people.no_match'|trans }}</p>
         {%- endif -%}
     {%- endif -%}

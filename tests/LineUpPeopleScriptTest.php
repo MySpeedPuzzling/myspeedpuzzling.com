@@ -36,7 +36,18 @@ final class LineUpPeopleScriptTest extends TestCase
         self::assertSame(['shown' => ['Anna', 'Tomáš', 'Eva', 'Jan', 'Ola', 'Pia', 'Zoë', 'Kim'], 'noMatch' => false], $facts['filterCleared']);
 
         // "Show all your pairs and teams" of "Estimates for": the ones with that person, without "Just me"
-        self::assertSame(['scrolled' => [['step', 'start']], 'shown' => ['Anna Tom Grandma'], 'height' => ['', '768px', 768]], $facts['all']);
+        self::assertSame(['scrolled' => [['step', 'start']], 'shown' => ['Anna Tom Grandma'], 'height' => ['', '768px', 768], 'finding' => [true, false]], $facts['all']);
+
+        // "Choose people…" of "Estimates for": one person is a pair, more are a team
+        self::assertSame([
+            'steps' => [
+                ['codes' => 'TOM', 'chips' => ['Tomáš'], 'label' => 'Show for you two', 'disabled' => false],
+                ['codes' => 'ANNA,TOM', 'chips' => ['Anna', 'Tomáš'], 'label' => 'Show for your team (3)', 'disabled' => false],
+                ['codes' => '', 'chips' => [], 'label' => 'Tick at least one person', 'disabled' => true],
+            ],
+            'scrolled' => [['tapped', 'nearest']],
+        ], $facts['pairOrTeam']);
+        self::assertSame([100, 140, 100], $facts['stays'], 'the chips grow by a line: the row stays under the finger');
     }
 
     /**

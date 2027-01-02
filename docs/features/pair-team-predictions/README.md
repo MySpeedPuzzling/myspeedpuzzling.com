@@ -15,7 +15,7 @@ everywhere a solo prediction shows today, built in public: no feature flag, smal
 | D1 | Model quality | **Model v2 before anything is shown**: "full featured and measured improvements first, the best quality since day 0, learn from lessons learned in the solo predictions". A shown prediction is frozen forever (decision 2026-12-09), so the first one must be the best we can prove. |
 | D2 | Default line-up | **The co-puzzler picker's order** (`GetCoPuzzlers`: last 30 days latest first, then how often). The rules tie on accuracy (pairs: picker 76.4 %, last 76.0 %, most frequent 75.3 %; teams ~31 %), so consistency with the add form decides. "Fastest" is a label in the chooser, never the default. |
 | D3 | Tab the puzzle-page card opens on | **Recent habit**: Solo, unless most of the viewer's last 30 days were pairs/teams - then that tab with the default line-up. |
-| D4 | Lists (collections, wishlist, unsolved, marketplace, Picker) | **One "Estimates for" setting** (the Display menu, stored on the player) **and** a tap on a list line opens the sheet listing Solo and each line-up with its own ≈ time to choose from (choosing switches "Estimates for"). The line stays one line at 320 px, +1 statement per page. The Picker gets "Who's solving?". |
+| D4 | Lists (collections, wishlist, unsolved, marketplace, Picker) | **One "Estimates for" setting** (the Display menu, stored on the player) **and** a tap on a list line opens the sheet listing Solo and each line-up with its own ≈ time to choose from (choosing switches "Estimates for"). Since 2027-01-01 also people who have never solved together ("Choose people…"). The line stays one line at 320 px, +1 statement per page. The Picker gets "Who's solving?". |
 | D5 | Teams and new line-ups | **Always shown**, clearly labelled a rough, low-confidence estimate ("not enough data together yet"), with windows widened until they really hold 50 / 80 %; improve the formula as far as the data allows. |
 | D6 | Result page (recap after adding a pair/team result) | **The frozen prediction + "Your next try together"** for the same line-up, no chooser. Every member of the line-up sees the full card; anyone else the window + neutral headline; private / ranking-opted-out: nothing. "Why?" facts only from what the line-up shares. |
 | D7 | A private partner | Existing line-ups always (their results are already shared - so one put together ahead, without a result, is not one of them: it follows the rule of "Choose people…"); in "Choose people…" only where `PrivateProfileAccess` lets the viewer see them; blocked either way: never. |
@@ -228,8 +228,8 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   confidence: new line-up, guests, teams until their slice proves itself), `basis` (`LineUpEstimateBasis`:
   `together` = from N results together, `members` = a new line-up from the members' own speeds, `own_time` = your
   earlier time together on this puzzle), `resultsTogether` (= the line-up's own, see "One 'together' count").
-- Player setting **"Estimates for"**: `player.estimates_line_up_team_id` (null = Solo), changed by message
-  `ChangeEstimatesLineUp` (null or a team the viewer is in); read with the page's existing player row where possible.
+- Player setting **"Estimates for"**: `player.estimates_line_up_team_id` or `player.estimates_line_up_people` (neither = Solo),
+  changed by message `ChangeEstimatesLineUp`; read with the page's existing player row.
 - `LineUpEstimateSource` (step 2, `GroupLineUpEstimateSource`): `estimatesFor(viewer, lineUp, puzzleIds)` → by puzzle
   id, and `estimatesForLineUps(viewer, list<LineUp>, puzzleId)` → by the line-up's index (the chooser's rows) - each
   **one statement** however many line-ups or puzzles; a line-up × puzzle without an estimate is missing. It answers
@@ -271,7 +271,24 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   "Find a person or team", which leaves the ones with that person or name. Exactly 9: the ninth instead of that row. The chosen
   one from further down stands right under "Just me". No times there, also when it was opened from a puzzle's row: a range
   for hundreds of them was never measured. The stored line-up **follows a merge** of two teams
-  (`PuzzlingTeamMemberConversion::mergeInto()`) as the comparison does.
+  (`PuzzlingTeamMemberConversion::mergeInto()`) as the comparison does. While somebody is looked for, a team with its own name
+  says who is in it ("Petr, Anna · 3 together").
+- **"Choose people…" in "Estimates for"** (2027-01-01; until then a built line-up was shown on a puzzle, never stored): second,
+  after "Just me". `?people=1` swaps **one tick list** into the same frame - one person makes a pair, more make a team, so nobody
+  has to say first which of the two it will be. The people are those of the puzzle page (`ViewerLineUps::peopleToChoose()`).
+  - **Stored** in `player.estimates_line_up_people` = `{player_ids, team_key}` (`Value\EstimatesLineUpPeople`), never together
+    with a team: people who are already a pair or team of the viewer's are stored as that team. `team_key` is the key such a team
+    would get (`TeamComposition`), so once they have a result together the choice **is** that team, with its history.
+  - **Read with the profile's row**, +0 statements, and checked on every read: somebody blocked (either way), turned private to
+    the viewer or gone = "Just me", without a reason. A deleted account is taken out of the column (`DeletePlayerHandler`).
+    Only the viewer's own pages change; nobody is told that they were chosen.
+  - In the sheet the group is one more row right under "Just me" with its tick, not counted in "(N)"; the puzzle's card, its
+    chooser and the Picker's "Who's solving?" know it too.
+  - **Back** brings the row that was tapped into sight again (`?from=`). On Android the system's Back presses the sheet's "Back"
+    first and closes the sheet next (`assets/open_overlays.js` `SHEET_STEP`) - both choosers, no new app needed.
+  - On a collection the control stands beside "Display" while it is not "You"; otherwise it stays inside "Display".
+  - Somebody in no pair or team at all (`PlayerProfile::$hasLineUps`) does not see "Estimates for", so they cannot choose people for
+    their lists either; the puzzle page's "Choose people…" is there for every member, for that puzzle.
 - **Puzzle page card** (`EstimateCardBuilder`, `templates/insights/estimate/_card.html.twig` in
   `<turbo-frame id="estimate-card">`): Solo · Pair · Team (the page's one switch above the card, a form into the frame,
   `puzzle_estimate_card`, `no-store` - `../insights/estimates.md` "One switch"), the line-up chip opens the chooser, "N together · measured" (N = the line-up's own count, as in the
@@ -305,8 +322,8 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   `#line-up-sheet` (`line_up_sheet_controller.js`) as a popover anchored to the chip from 576 px and a bottom sheet
   below (the sheet is in the layout for a member with line-ups, and on the puzzle page for every member - its empty
   Pair / Team tab offers "Choose people…"; everybody else's pages stay byte-identical). Rows: avatars, names, "N together · when", its range, "fastest" (only when 2+ rows have a time), a tick on the
-  current one; up to 8 rows, all in one estimate statement. A built line-up is shown, never stored (the setting holds
-  a team id - accepted by Jan 2026-12-11).
+  current one; up to 8 rows, all in one estimate statement. A line-up built here is shown for
+  this puzzle, not stored; "Estimates for" is where people are chosen for every list.
 - **"Choose people…" (reworked after Jan's iOS walk, 2026-12-12)**: people you puzzled with or follow who have a pace
   (`ViewerLineUps::peopleToChoose()`).
   - **First row of the chooser**, so it is in sight at the apps' medium detent (it was last, under 8 pairs).

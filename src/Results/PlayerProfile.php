@@ -756,7 +756,8 @@ readonly final class PlayerProfile
 
     /**
      * The stored "Estimates for" line-up as the lists show it: a private member the viewer may not see is masked (code
-     * only, no id); a member blocked either way or a team the player left = Solo (null).
+     * only, no id); a member blocked either way or a team the player left = Solo (null). Chosen people who have not solved
+     * together yet (no `team_id`): every one of them still there and visible to the viewer, else Solo.
      *
      * @param list<string> $revealedPrivatePlayerIds
      */
@@ -772,9 +773,11 @@ readonly final class PlayerProfile
             return null;
         }
 
-        if (!is_array($decoded) || !is_string($decoded['team_id'] ?? null) || ($decoded['is_member'] ?? false) !== true || ($decoded['blocked'] ?? true) !== false) {
+        if (!is_array($decoded) || ($decoded['is_member'] ?? false) !== true || ($decoded['blocked'] ?? true) !== false) {
             return null;
         }
+
+        $teamId = is_string($decoded['team_id'] ?? null) ? $decoded['team_id'] : null;
 
         $playerIds = [$playerId];
         $guests = 0;
@@ -798,7 +801,7 @@ readonly final class PlayerProfile
             $code = is_string($member['code'] ?? null) ? $member['code'] : '';
             $masked = ($member['is_private'] ?? true) !== false && in_array($memberId, $revealedPrivatePlayerIds, true) === false;
 
-            // Put together ahead with somebody private to the viewer, nothing solved yet: no line-up, as in GetViewerLineUps (D7)
+            // Somebody private to the viewer and nothing solved together yet: no line-up, as in GetViewerLineUps (D7)
             if ($masked && is_string($decoded['last_together_at'] ?? null) === false) {
                 return null;
             }
@@ -808,12 +811,12 @@ readonly final class PlayerProfile
                 : LineUpMember::player($memberId, $code, is_string($member['name'] ?? null) ? $member['name'] : null, is_string($member['avatar'] ?? null) ? $member['avatar'] : null, CountryCode::fromCode(is_string($member['country'] ?? null) ? $member['country'] : null));
         }
 
-        if ($members === []) {
+        if ($members === [] || ($teamId === null && count($members) !== ($decoded['people_count'] ?? null))) {
             return null;
         }
 
         return LineUp::create(
-            teamId: $decoded['team_id'],
+            teamId: $teamId,
             playerIds: $playerIds,
             guestCount: $guests,
             name: is_string($decoded['name'] ?? null) ? $decoded['name'] : null,

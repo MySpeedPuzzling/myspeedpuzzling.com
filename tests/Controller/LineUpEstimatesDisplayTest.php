@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\FitsThePredictionModel;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\FakeLineUpEstimateSource;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\EstimatesLineUpPeople;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\ClockInterface;
@@ -229,12 +230,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
     {
         $browser = $this->browser(self::MEMBER);
         $this->seedLineUps(withSecondPair: true);
-        $this->fitPredictionModel();
-        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new FitGroupPredictionModel());
-        $this->connection()->executeStatement(
-            "UPDATE group_prediction_fit SET parameters = jsonb_set(jsonb_set(jsonb_set(parameters, '{quantiles}', '{\"all\": [-0.4, -0.15, 0.15, 0.4]}'), '{mean_absolute_z}', '{\"all\": 0.1}'), '{scale_bands}', '[]') WHERE model_version = :v",
-            ['v' => GroupPredictionModel::MODEL_VERSION],
-        );
+        $this->fitGroupModelWithWindows($browser);
         $browser->disableReboot();
         $this->fake($browser)->real = true;
 
@@ -268,12 +264,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
     {
         $browser = $this->browser(self::MEMBER);
         [$pair, $team] = $this->seedLineUps();
-        $this->fitPredictionModel();
-        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new FitGroupPredictionModel());
-        $this->connection()->executeStatement(
-            "UPDATE group_prediction_fit SET parameters = jsonb_set(jsonb_set(jsonb_set(parameters, '{quantiles}', '{\"all\": [-0.4, -0.15, 0.15, 0.4]}'), '{mean_absolute_z}', '{\"all\": 0.1}'), '{scale_bands}', '[]') WHERE model_version = :v",
-            ['v' => GroupPredictionModel::MODEL_VERSION],
-        );
+        $this->fitGroupModelWithWindows($browser);
         $experience = $this->connection()->fetchOne(
             'SELECT results FROM group_prediction_team_state WHERE model_version = :v AND team_id = :team',
             ['v' => GroupPredictionModel::MODEL_VERSION, 'team' => $pair],
@@ -985,6 +976,8 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertCount(11, $names);
         self::assertSame('', $names[0], '"Just me" is nobody to look for');
         self::assertContains('Zebra crew Zoë', $names, 'a team with a name is found by its people too');
+        self::assertSame('Zoë ·', trim($all->filter('li[data-name="Zebra crew Zoë"] .lu-row__members')->text()), 'and says so while somebody is looked for');
+        self::assertCount(0, $all->filter('li[data-name="Anna Lineup Tom Lineup Grandma"] .lu-row__members'), 'its name is its people');
         self::assertContains('Anna Lineup Tom Lineup Grandma', $names);
 
         $back = $all->filter('[data-testid="estimates-for-back"]');
@@ -1016,6 +1009,173 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertCount(1, $page->filter('[aria-current="true"]'));
         self::assertCount(9, $page->filter('[data-testid="estimates-for-row"]'));
         self::assertSame("Show all your pairs and teams\u{a0}(10)", trim($page->filter('[data-testid="estimates-for-show-all"]')->text()));
+    }
+
+    /**
+     * "Choose people…" of "Estimates for": people ticked there who have never solved together are whose times every list,
+     * the puzzle's card and the Picker show - for the statements Solo costs - and nobody's page but the viewer's changes
+     */
+    public function testPeopleChosenInEstimatesForDriveEveryListTheCardAndThePicker(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        [$annaPair] = $this->seedLineUps();
+        $tom = $this->playerNamed('Tom Lineup');
+        $tomCode = strtoupper($this->codeOf($tom));
+        $annaCode = strtoupper($this->codeOf($this->playerNamed('Anna Lineup')));
+        $list = '/en/wish-list/' . self::MEMBER;
+        $frame = ['HTTP_TURBO_FRAME' => 'estimates-for'];
+        $url = '/en/estimates-for?return=' . rawurlencode($list);
+        $browser->request('GET', $list);
+        $this->startCountingQueries($browser);
+        $browser->request('GET', $list);
+        $soloCount = $this->queryCount($browser);
+
+        // Second, after "Just me"
+        $sheet = $browser->request('GET', $url, server: $frame);
+        self::assertSame(['estimates-for-solo', 'estimates-for-choose-people', 'estimates-for-row'], array_slice($sheet->filter('[data-testid="estimates-for-rows"] .lu-row')->each(static fn (Crawler $row): string => (string) $row->attr('data-testid')), 0, 3));
+        $people = $browser->request('GET', (string) $sheet->filter('[data-testid="estimates-for-choose-people"]')->attr('href'), server: $frame);
+        self::assertResponseIsSuccessful();
+        self::assertSame('Choose people', $people->filter('[data-line-up-sheet-title]')->text());
+        self::assertSame('1', $people->filter('[data-testid="estimates-for-people"]')->attr('data-line-up-people-min-value'));
+        self::assertContains($tomCode, $people->filter('input[type="checkbox"]')->each(static fn (Crawler $box): string => (string) $box->attr('value')));
+        self::assertCount(0, $people->filter('input[checked]'));
+        self::assertStringNotContainsString($tom, $people->html(), 'codes, never ids');
+        self::assertStringNotContainsString('Grandma', $people->text(), 'guests are never offered');
+        self::assertCount(0, $people->filter('[data-sheet-step-back]'), 'Android\'s alone');
+
+        // Back names the row that was tapped, it comes into sight again
+        $back = $browser->request('GET', (string) $people->filter('[data-testid="estimates-for-back"]')->attr('href'), server: $frame);
+        self::assertCount(1, $back->filter('.lu-step[data-line-up-people-into-sight-value="true"] [data-testid="estimates-for-choose-people"]'));
+        self::assertCount(1, $back->filter('[data-line-up-people-into-sight-value]'));
+
+        $form = $people->filter('[data-testid="estimates-for-people-form"]');
+        $post = function (string $codes, array $more = [], array $server = []) use ($browser, $form): void {
+            $browser->request('POST', (string) $form->attr('action'), ['_token' => $form->filter('input[name="_token"]')->attr('value'), 'with' => $codes, ...$more], server: $server);
+        };
+        $stored = fn (): mixed => $this->connection()->fetchOne("SELECT estimates_line_up_people -> 'player_ids' ->> 0 FROM player WHERE id = :id", ['id' => self::MEMBER]);
+
+        $post($tomCode);
+        self::assertResponseRedirects($list, 303);
+        self::assertSame($tom, $stored());
+
+        $this->startCountingQueries($browser);
+        $page = $browser->request('GET', $list);
+        $lines = $page->filter('[data-testid="estimate-line"]');
+        self::assertGreaterThan(0, $lines->count());
+        $lines->each(static function (Crawler $line): void {
+            self::assertSame('line-up', $line->attr('data-basis'));
+            self::assertStringContainsString('Tom Lineup', (string) $line->attr('data-estimate-sheet-name-value'));
+        });
+        self::assertSame($soloCount, $this->queryCount($browser), 'the list costs the same statements as with Solo');
+        self::assertStringContainsString('Estimates for: You + Tom Lineup', $page->filter('[data-testid="estimates-for-control"]')->text());
+
+        // The sheet: the one row ticked, no pair of theirs, posts the codes again; the tick list opens with it
+        $sheet = $browser->request('GET', $url, server: $frame);
+        $current = $sheet->filter('[aria-current="true"]');
+        self::assertCount(1, $current);
+        self::assertStringContainsString('with Tom Lineup', $current->text());
+        self::assertStringContainsString('Not puzzled together yet', $current->text());
+        self::assertSame($tomCode, $current->ancestors()->filter('form')->first()->filter('input[name="with"]')->attr('value'));
+        $people = $browser->request('GET', '/en/estimates-for?people=1', server: $frame);
+        self::assertSame([$tomCode], $people->filter('input[checked]')->each(static fn (Crawler $box): string => (string) $box->attr('value')));
+
+        // The puzzle's card opens on them, the Picker counts with them and has them in its menu
+        $card = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertSame('pair', $card->filter('[data-testid="estimate-card"]')->attr('data-tab'));
+        self::assertStringContainsString('with Tom Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
+        $picker = '/en/what-to-solve-next?seed=6c6c6c6c&pieces=500';
+        $solving = $browser->request('GET', $picker)->filter('[data-testid="picker-solving"]');
+        self::assertStringContainsString("Who's solving? You + Tom Lineup", $solving->text());
+        self::assertCount(1, $solving->filter('[aria-current="page"]'));
+        $menu = $browser->request('GET', $picker . '&solving=solo')->filter('[data-testid="picker-solving"] a.lu-row')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Tom Lineup'));
+        self::assertStringContainsString("Who's solving? You + Tom Lineup", $browser->request('GET', (string) $menu->first()->attr('href'))->filter('[data-testid="picker-solving"]')->text(), 'from Solo back to them');
+
+        // On a collection whose times these are is said next to "Display"
+        $page = $browser->request('GET', '/en/puzzle-collection/' . self::MEMBER);
+        self::assertStringContainsString('Estimates for: You + Tom Lineup', $page->filter('.collection-links-row .filter-pill[data-testid="estimates-for-control"]')->text());
+
+        // Tom's own pages know nothing of it
+        self::assertSame(0, $this->connection()->fetchOne('SELECT COUNT(*) FROM puzzling_team team INNER JOIN puzzling_team_member member ON member.team_id = team.id WHERE member.player_id = :id AND team.size = 2', ['id' => $tom]));
+
+        // Somebody who is not on offer changes nothing; the same people as a pair of theirs are that pair
+        $post('NOBODY99');
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame($tom, $stored());
+        $post($annaCode, ['in_sheet' => '1'], ['HTTP_USER_AGENT' => self::ANDROID_UA]);
+        self::assertResponseRedirects('/refresh_historical_location', 303);
+        self::assertNull($stored());
+        self::assertSame($annaPair, $this->connection()->fetchOne('SELECT estimates_line_up_team_id FROM player WHERE id = :id', ['id' => self::MEMBER]));
+    }
+
+    /**
+     * People who have never solved together, with the real forward path: the list says the same range for a puzzle as the
+     * puzzle's own page, for a pair and for a team of three
+     */
+    public function testPeopleWhoNeverSolvedTogetherGetTheSameTimeOnAListAsOnThePuzzlesPage(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        $this->seedLineUps();
+        $this->fitGroupModelWithWindows($browser);
+        $browser->disableReboot();
+        $this->fake($browser)->real = true;
+        $tom = $this->playerNamed('Tom Lineup');
+        $eva = $this->seedPlayer('Eva Lineup');
+        $this->seedBaseline($eva, 500, 3000);
+
+        foreach ([[$tom], [$tom, $eva]] as $players) {
+            $people = EstimatesLineUpPeople::of(self::MEMBER, $players);
+            self::assertNotNull($people);
+            $this->connection()->executeStatement('UPDATE player SET estimates_line_up_people = :people WHERE id = :id', ['people' => json_encode($people->toStored()), 'id' => self::MEMBER]);
+
+            $onList = $browser->request('GET', '/en/wish-list/' . self::MEMBER)->filter('[data-testid="estimate-line"][data-basis="line-up"]')->each(static fn (Crawler $line): array => [
+                (string) $line->closest('.puzzle-row')?->filter('a.puzzle-row-name')->attr('href'),
+                // A rough one ends with "?" here, the page says it in words
+                rtrim($line->filter('.est-line__time')->text(), '?'),
+            ]);
+            self::assertNotSame([], $onList, 'an estimate although they have no result together');
+
+            foreach ($onList as [$puzzle, $range]) {
+                $card = $browser->request('GET', $puzzle)->filter('[data-testid="estimate-card"]');
+                self::assertSame(count($players) === 1 ? 'pair' : 'team', $card->attr('data-tab'));
+                self::assertMatchesRegularExpression(self::RANGE, $range);
+                self::assertSame($range, $card->filter('.range-bar__range')->text(), $puzzle);
+            }
+        }
+    }
+
+    public function testSomebodyWithNobodyToChooseIsToldSo(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        $connection = $this->connection();
+        $connection->executeStatement('DELETE FROM player_baseline WHERE player_id <> :id', ['id' => self::MEMBER]);
+
+        $people = $browser->request('GET', '/en/estimates-for?people=1', server: ['HTTP_TURBO_FRAME' => 'estimates-for'])->filter('[data-testid="estimates-for-people"]');
+        self::assertSame('Nobody to choose yet. People show up here once they have times of their own.', $people->filter('.lu-people__none')->text());
+        self::assertCount(0, $people->filter('form, input'));
+    }
+
+    public function testChoosePeopleSwapsInsideTheAppsSheetAndAndroidsBackLeadsToTheListFirst(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        $this->seedLineUps();
+
+        foreach ([self::IOS_UA => 0, self::ANDROID_UA => 1] as $app => $steps) {
+            foreach (['/en/estimates-for?people=1', '/en/estimates-for?all=1', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=team&people=1'] as $url) {
+                $id = str_contains($url, 'line-ups') ? 'line-up-chooser' : 'estimates-for';
+                $step = $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => $app, 'HTTP_TURBO_FRAME' => $id]);
+                self::assertResponseIsSuccessful();
+                self::assertCount(1, $step->filter(".lu-chooser--page turbo-frame#{$id} .lu-people__back:not(.web-back)"), $url);
+                self::assertCount($steps, $step->filter('a[data-sheet-step-back]'), $url);
+
+                // Opened on its own there is no list to go back to
+                $opened = $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => $app]);
+                self::assertCount(0, $opened->filter('[data-sheet-step-back]'), $url);
+            }
+
+            $form = $browser->request('GET', '/en/estimates-for?people=1', server: ['HTTP_USER_AGENT' => $app, 'HTTP_TURBO_FRAME' => 'estimates-for'])->filter('[data-testid="estimates-for-people-form"]');
+            self::assertSame('_top', $form->attr('data-turbo-frame'));
+            self::assertCount(1, $form->filter('input[name="in_sheet"]'));
+        }
     }
 
     public function testTheCollectionsDisplayMenuAndTheOtherListsCarryTheControl(): void
@@ -1227,6 +1387,19 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         }
 
         return [$pair, $team, $tomPair];
+    }
+
+    /**
+     * A real fit; the fixtures are too few for its windows, so those are given
+     */
+    private function fitGroupModelWithWindows(KernelBrowser $browser): void
+    {
+        $this->fitPredictionModel();
+        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new FitGroupPredictionModel());
+        $this->connection()->executeStatement(
+            "UPDATE group_prediction_fit SET parameters = jsonb_set(jsonb_set(jsonb_set(parameters, '{quantiles}', '{\"all\": [-0.4, -0.15, 0.15, 0.4]}'), '{mean_absolute_z}', '{\"all\": 0.1}'), '{scale_bands}', '[]') WHERE model_version = :v",
+            ['v' => GroupPredictionModel::MODEL_VERSION],
+        );
     }
 
     private function archive(string $teamId, string $playerId): void

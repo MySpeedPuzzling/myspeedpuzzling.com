@@ -160,6 +160,8 @@ final class PuzzlePickerController extends AbstractController
             'estimates' => $estimates,
             'solving' => $solving,
             'line_up_choices' => $lineUpChoices,
+            // "Estimates for" people who have not solved together yet: no team, so not among the choices
+            'chosen_people' => $profile?->estimatesLineUp?->isNew() === true ? $profile->estimatesLineUp : null,
             'budget_ignores_line_up' => $criteria->predictedMaxMinutes !== null && GetPuzzlePickerSuggestions::budgetIgnoresLineUp($solving),
             'brand_names' => $brandNames,
             'brand_logos' => array_filter(array_map(static fn (array $brand): null|string => $brand['logo'], $brands)),

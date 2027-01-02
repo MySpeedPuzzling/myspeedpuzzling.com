@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Estimates;
 
 use SpeedPuzzling\Web\Controller\Native\NativeHistoricalLocationController;
+use SpeedPuzzling\Web\Exceptions\CanNotChooseEstimatesPeople;
 use SpeedPuzzling\Web\Exceptions\NotAMemberOfPuzzlingTeam;
 use SpeedPuzzling\Web\Exceptions\PuzzlingTeamNotFound;
 use SpeedPuzzling\Web\Message\ChangeEstimatesLineUp;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\EstimateCardRequest;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,7 +27,8 @@ use Symfony\UX\Turbo\TurboBundle;
  * - from the apps' native sheet (`in_sheet`): /refresh_historical_location - the sheet closes, the list below reloads;
  * - from a page (Turbo): a `refresh` stream with morph and the scroll kept - the list re-renders in place;
  * - else a redirect to `return` (ReturnUrl) or the viewer's collection.
- * A team the viewer is not in (or none at all) changes nothing.
+ * `team` = one of the viewer's teams, `with` = the codes ticked in "Choose people…", neither = Solo. A team the viewer is not
+ * in, or somebody they may not choose, changes nothing.
  */
 final class ChangeEstimatesLineUpController extends AbstractController
 {
@@ -56,14 +59,18 @@ final class ChangeEstimatesLineUpController extends AbstractController
         $teamId = $request->request->getString('team');
 
         try {
-            $this->messageBus->dispatch(new ChangeEstimatesLineUp($profile->playerId, $teamId !== '' ? $teamId : null));
+            $this->messageBus->dispatch(new ChangeEstimatesLineUp(
+                $profile->playerId,
+                $teamId !== '' ? $teamId : null,
+                $teamId === '' ? EstimateCardRequest::fromQuery($request->request->all()['with'] ?? null) : [],
+            ));
         } catch (NotAMemberOfPuzzlingTeam | PuzzlingTeamNotFound) {
             // Unwrapped by UnwrapHttpExceptionMiddleware (they carry an HTTP status): a team that is not the viewer's
             return $redirect;
         } catch (HandlerFailedException $exception) {
             $previous = $exception->getPrevious();
 
-            if (!$previous instanceof NotAMemberOfPuzzlingTeam && !$previous instanceof PuzzlingTeamNotFound) {
+            if (!$previous instanceof NotAMemberOfPuzzlingTeam && !$previous instanceof PuzzlingTeamNotFound && !$previous instanceof CanNotChooseEstimatesPeople) {
                 throw $exception;
             }
 

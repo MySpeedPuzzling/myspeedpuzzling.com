@@ -9,6 +9,7 @@ use Doctrine\DBAL\Types\Types;
 use Ramsey\Uuid\Doctrine\UuidType;
 use SpeedPuzzling\Web\Services\Doctrine\CustomIndexFilteringSchemaManagerFactory;
 use SpeedPuzzling\Web\Doctrine\AmongUuidsFunction;
+use SpeedPuzzling\Web\Doctrine\EstimatesLineUpPeopleDoctrineType;
 use SpeedPuzzling\Web\Doctrine\GeneratedRoundNameDoctrineType;
 use SpeedPuzzling\Web\Doctrine\HalfvecDoctrineType;
 use SpeedPuzzling\Web\Doctrine\JsonbObjectArrayDoctrineType;
@@ -25,6 +26,7 @@ return App::config([
             'types' => [
                 'uuid' => UuidType::class,
                 JsonbObjectArrayDoctrineType::NAME => JsonbObjectArrayDoctrineType::class,
+                EstimatesLineUpPeopleDoctrineType::NAME => EstimatesLineUpPeopleDoctrineType::class,
                 GeneratedRoundNameDoctrineType::NAME => GeneratedRoundNameDoctrineType::class,
                 LapsArrayDoctrineType::NAME => LapsArrayDoctrineType::class,
                 PuzzlersGroupDoctrineType::NAME => PuzzlersGroupDoctrineType::class,

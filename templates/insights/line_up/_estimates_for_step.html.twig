@@ -1,0 +1,12 @@
+{#
+    A row of "Estimates for" that leads to another view in the same place: "Choose people…", "Show all your pairs and teams".
+    Inputs: href, words, came_back (bool: Back from there - this row comes into sight again), testid
+#}
+<li class="lu-step"{% if came_back %} data-controller="line-up-people" data-line-up-people-into-sight-value="true"{% endif %}>
+    <a class="lu-row lu-row--action" href="{{ href }}" data-testid="{{ testid }}">
+        {%- if is_android() -%}<span class="lu-radio lu-radio--blank" aria-hidden="true"></span>{%- endif -%}
+        <span class="lu-avatars" aria-hidden="true"><span class="lu-avatar lu-avatar--add">{{ own_icon('team', 'line', 'bi') }}</span></span>
+        <span class="lu-row__body"><span class="lu-row__name">{{ words }}</span></span>
+        <i class="bi bi-chevron-right lu-row__chevron" aria-hidden="true"></i>
+    </a>
+</li>

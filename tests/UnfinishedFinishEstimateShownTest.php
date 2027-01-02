@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
@@ -57,7 +58,9 @@ final class UnfinishedFinishEstimateShownTest extends WebTestCase
         $html = $this->render('PlayerSolvedPuzzles', ['playerId' => self::PLAYER]);
 
         self::assertStringNotContainsString(self::ESTIMATE, $html);
-        self::assertStringContainsString('finished in 02:03:08', $html);
+        // Under the pieces in the table, on phones in the place of the estimate
+        self::assertSame(2, substr_count($html, 'finished in 02:03:08'));
+        self::assertSame('finished in 02:03:08', new Crawler($html)->filter('.ps-tags > .result-row-phone[data-testid="finished-later"]')->text());
         // The PPM stays - it is measured within the limit either way
         self::assertStringContainsString('3.94', $html);
     }

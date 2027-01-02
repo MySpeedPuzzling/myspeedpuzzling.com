@@ -53,7 +53,7 @@ January 2027, windows of 1024 to 1366 px). So the table gives way to the rows th
   A new place with a narrower table says its own size there, or it gets the rows at usual letters (`ResultTableWidthTest`).
 - **The phone's rules stand once**, in the mixin `result-phone-rows`, and are printed twice. So no rule in it may look for "anything" inside `:has()`:
   a row without a pill and a fact has the class `result-row-no-tags` from its template (`HasRulesGuardTest`).
-- **No fact of the table is left out**: "Personal best", "finished later in …", the place beside a prediction and everybody of a team stay in these rows. A phone's row does without them.
+- **No fact of the table is left out**: "Personal best", the place beside a prediction and everybody of a team stay in these rows. A phone's row does without them.
 - **A browser at 125 %** (Chrome's "Large") keeps the table, and the day's column grows with the letters (`result-day()` in `_result-row.scss`): in px alone
   the day lay on the time in another player's list, in German by 16 px, in Japanese by 38. At usual letters it is as wide as before. Beside a side column the day takes two lines and
   needs no more.
@@ -109,7 +109,7 @@ Tests: `ResultRowNumbersTest`.
    year shows that (`data-import/date-precision.md`).
 3. The people of a pair or team: two, then "+2".
 4. Pills and facts: first the pills (needs verification, 1st try, Unboxed, Solved N×, the team, the camera) with PPM at the end of
-   the line, on the next line the place, the best time or the estimated finish time. **Applause and comments stand at the bottom right in every
+   the line, on the next line the place, the best time, the estimated finish time or, in its place, "finished in 2:15:00". **Applause and comments stand at the bottom right in every
    row**, beside the last line. PPM takes its room from the pills alone, applause and ⋯ theirs from the last words
    alone; every line between them is as wide as the row, so "best 00:30:00 · #32 of 34 · top 94.2%" needs two lines at 360 px, not three. In a row without pills
    (Recent activity) only the day leaves them the room.
@@ -118,7 +118,6 @@ What keeps it short:
 
 - A long name takes two lines, then "…"; the whole one is in `title` and in the result's window.
 - "Needs verification" stands first, before the other pills, so it is seen at once (`result-badges.md`). The row is not yellow.
-- "Finished later in …" is in the result's window.
 - A row gets more lines with a two-line name, many pills or a narrow phone. No fact is left out for want of room.
 - Under a prediction sort "4 % faster" takes the place of the rank.
 - Large letters, first step (the limit is Home's, 21.25rem): no word of a puzzle's name breaks for the time beside it and no name is
@@ -126,6 +125,7 @@ What keeps it short:
   for both names whole, at every width under 992 px.
 - Larger letters (`native-chrome.md`): two storeys as in the lists of puzzles. On top the picture and the time with PPM - in a feed under
   who it was -, then the name, the facts, the day, people and pills over the full width, whole.
+  The pieces of an unfinished result ("1000 / 2000 Teile") never run under the picture: where the line is too short, the unit goes under the number.
 
 ⋯ is there for whoever may change the result, in a 44 px target (48 in the Android app) at the end of the row.
 

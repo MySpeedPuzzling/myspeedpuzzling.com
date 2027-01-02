@@ -1,5 +1,6 @@
 package com.myspeedpuzzling.app
 
+import dev.hotwire.core.turbo.errors.HttpError
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,6 +37,8 @@ class ConnectionReturnTest {
     fun aSlowServerIsAKindOfItsOwn() {
         fun kind(statusCode: Int) = ErrorKind.of(statusCode, isTimeout = false, isNetwork = false)
         assertTrue(kind(599) == ErrorKind.SLOW)
+        // As Hotwire hands it on
+        assertTrue(ErrorKind.of(HttpError.from(599)) == ErrorKind.SLOW)
         assertTrue(kind(504) == ErrorKind.SERVER)
         assertTrue(kind(598) == ErrorKind.SERVER)
     }

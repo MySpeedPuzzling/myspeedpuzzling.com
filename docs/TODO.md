@@ -249,6 +249,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: the standings of an online event name the rounds not published yet on a phone too - `names_waiting`
   goes from `standing/_public_table.html.twig` with `isOnline` of `PublicStandingHead` and `PublicStandingTableView`
 
+## A slow server in the apps (`docs/features/mobile-apps/native-chrome.md` "The reason on the error screen", 2027-01-02)
+
+- [ ] Walk `NoEndlessLoadingTests.testAPageFromALinkOurServerIsSlowWith` on the simulator, and the same once by hand on Android
+
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
 - [ ] The stopwatch (`assets/stopwatch_text_zoom.js`) and the app menu (`native_menu_controller.js`) still measure the

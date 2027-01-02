@@ -29228,6 +29228,7 @@ puzzle_chess:
     name_amber: "Côté jaune"
     blue: "Bleu"
     amber: "Jaune"
+    not_playing: "Vous pouvez jouer, mais pas enregistrer cette partie, car vous n'y participez pas."
     play: "Jouer"
     change: "Modifier"
     change_limit: "Modifier la limite de temps"

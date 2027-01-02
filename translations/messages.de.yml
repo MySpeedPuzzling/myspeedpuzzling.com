@@ -29232,6 +29232,7 @@ puzzle_chess:
     name_amber: "Gelbe Seite"
     blue: "Blau"
     amber: "Gelb"
+    not_playing: "Ihr könnt spielen, aber das Spiel nicht speichern, weil du nicht mitspielst."
     play: "Spielen"
     change: "Ändern"
     change_limit: "Zeitlimit ändern"

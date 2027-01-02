@@ -29232,6 +29232,7 @@ puzzle_chess:
     name_amber: "Žlutá strana"
     blue: "Modrá"
     amber: "Žlutá"
+    not_playing: "Hrát můžete, ale hru neuložíš, protože v ní nehraješ."
     play: "Hrát"
     change: "Změnit"
     change_limit: "Změnit časový limit"

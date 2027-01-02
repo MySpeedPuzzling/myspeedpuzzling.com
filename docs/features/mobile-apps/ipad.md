@@ -105,8 +105,15 @@ Share, Search, a half-filled form turned, the strips under the dim, opened by a 
   colour (solid, `rgb(…)`), the app closes the strip. The website has to say it (#2626); the app needs no change.
 - **The simulator can stay light** although `simctl ui … appearance` says dark: look at Apple's Settings on it first, a restart of the simulator helps.
 
-Still open: everything marked **by hand** below, the 13" with the firm edge and Apple's menu, the other pages in German, the strip of #2626 in the app, iPadOS 26
-and 17, VoiceOver.
+A third walk in the night to 2027-01-02, with the website's half (#2619): the mini in German (light; a shorter round dark) with sign-in and Search in
+English too, and the 13" in English and German, light and dark, both ways up, with the stopwatch at 165 and 200 %. Nothing to repair in the app.
+
+- **A fresh start of the app hides the fault of the strip**: WebKit looks at the page's upper edge until a finger has touched *any* page, so the first
+  page after a start is right where people see rows above a header that stays. Look at the second page. `IPadWalkTests` goes from page to page in one
+  start for this reason (and because every start is heavy for the Mac). Found this way: the player's header, which the page did not report (#2626).
+- With the tabs at the top the firm edge leaves only a faint trace there; it is strong where the tabs are at the bottom (an upright mini).
+
+Still open: everything marked **by hand** below, the strip of #2626 in the app, iPadOS 26 and 17, VoiceOver.
 
 ## To walk
 

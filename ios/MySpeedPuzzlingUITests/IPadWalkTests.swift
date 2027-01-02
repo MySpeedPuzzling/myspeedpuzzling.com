@@ -64,10 +64,8 @@ final class IPadWalkTests: XCTestCase {
     }
 
     @MainActor func test02Pages() {
-        for (index, page) in Self.pages.enumerated() where wanted(page.name) {
-            open(page.path)
+        oneAfterAnother(Self.pages.enumerated().filter { wanted($0.element.name) }.map { ($0.offset, $0.element) }) { index, page in
             bothWays("02-page-\(String(format: "%02d", index))-\(page.name)")
-            app.terminate()
         }
     }
 
@@ -129,7 +127,7 @@ final class IPadWalkTests: XCTestCase {
 
         open(Self.puzzle)
         // The ⋯ is the page's button, the list Apple's menu, in a wide window by the word `action-list-wide` (the website's half)
-        let more = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More' OR label BEGINSWITH 'Mehr'")).firstMatch
+        let more = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More' OR label BEGINSWITH 'Mehr' OR label BEGINSWITH 'Weitere Aktionen'")).firstMatch
         let lines = app.collectionViews.buttons
         guard more.waitForExistence(timeout: 10) else { return XCTFail("no ⋯ on the page") }
         more.tap()
@@ -150,7 +148,7 @@ final class IPadWalkTests: XCTestCase {
         app.webViews.firstMatch.swipeUp(velocity: .slow)
         sleep(2)
         shot("06-moved")
-        let all = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More' OR label BEGINSWITH 'Mehr'")).allElementsBoundByIndex
+        let all = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More' OR label BEGINSWITH 'Mehr' OR label BEGINSWITH 'Weitere Aktionen'")).allElementsBoundByIndex
         guard let docked = all.first(where: { $0.isHittable }) else { return XCTFail("no ⋯ in sight on the moved page") }
         docked.tap()
         sleep(2)
@@ -182,12 +180,11 @@ final class IPadWalkTests: XCTestCase {
 
     /// Scrolled by a finger: what stands at the upper edge, and what passes under the bar above it
     @MainActor func test10Scrolled() {
-        for page in Self.pages where ["puzzle", "profile", "library", "events", "ladder", "marketplace", "players", "faq"].contains(page.name) && wanted(page.name) {
-            open(page.path)
+        let scrolled = ["puzzle", "profile", "library", "events", "ladder", "marketplace", "players", "faq"]
+        oneAfterAnother(Self.pages.enumerated().filter { scrolled.contains($0.element.name) && wanted($0.element.name) }.map { ($0.offset, $0.element) }) { _, page in
             app.webViews.firstMatch.swipeUp(velocity: .slow)
             sleep(2)
             bothWays("10-scrolled-\(page.name)")
-            app.terminate()
         }
     }
 
@@ -348,7 +345,7 @@ final class IPadWalkTests: XCTestCase {
     /// The phone's letters are set from outside (`xcrun simctl ui <udid> content_size …`)
     @MainActor func test14LargeLetters() {
         open(Self.puzzle)
-        let more = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More' OR label BEGINSWITH 'Mehr'")).firstMatch
+        let more = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More' OR label BEGINSWITH 'Mehr' OR label BEGINSWITH 'Weitere Aktionen'")).firstMatch
         if more.waitForExistence(timeout: 10) {
             more.tap()
             sleep(2)
@@ -392,17 +389,157 @@ final class IPadWalkTests: XCTestCase {
         }
     }
 
+    /// The strip above the puzzle page's own bar has the bar's colour (native-chrome.md "The strips and the dim"), whatever comes over
+    /// it. With larger letters (from outside): at the usual ones the test data's page is too short for the bar
+    @MainActor func test19TheStripAboveThePagesBar() {
+        // The box's picture is scrolled away while the bar stands there: a button of the walk opens it
+        open(Self.puzzle, also: """
+            var b=document.createElement('button');b.textContent='walk-photo';b.style.cssText='position:fixed;left:8px;bottom:140px;z-index:900';\
+            b.onclick=function(){document.querySelector('.puzzle-head-image .gallery a').click()};document.body.append(b)
+            """)
+        let page = app.webViews.firstMatch
+        let close = NSPredicate(format: "label CONTAINS[c] 'close' OR label CONTAINS[c] 'schließen'")
+        for _ in 1...2 { page.swipeUp(velocity: .slow) }
+        sleep(2)
+        shot("19-strip-1-bar-there")
+        for _ in 1...3 { page.swipeDown(velocity: .slow) }
+        sleep(2)
+        shot("19-strip-2-bar-gone")
+        for _ in 1...2 { page.swipeUp(velocity: .slow) }
+        sleep(2)
+        shot("19-strip-3-bar-again")
+
+        guard openFromTheBar("Add to Collection") else { return XCTFail("no window from the bar's list") }
+        shot("19-strip-4-window")
+        app.webViews.buttons.matching(close).allElementsBoundByIndex.first { $0.isHittable }?.tap()
+        sleep(3)
+        shot("19-strip-5-window-closed")
+
+        if openFromTheBar("Remove from Sell") {
+            shot("19-strip-6-question")
+            app.alerts.buttons["Cancel"].firstMatch.tap()
+            sleep(2)
+        } else {
+            XCTFail("no question")
+        }
+
+        app.webViews.buttons["walk-photo"].firstMatch.tap()
+        sleep(4)
+        shot("19-strip-7-photo")
+        app.webViews.buttons.matching(close).allElementsBoundByIndex.first { $0.isHittable }?.tap()
+        sleep(3)
+        shot("19-strip-8-photo-closed")
+
+        let dark = environment["MSP_WALK_LOOK"] == "dark"
+        XCUIDevice.shared.appearance = dark ? .light : .dark
+        sleep(4)
+        shot("19-strip-9-other-look")
+        if openFromTheBar("Add to Collection") {
+            XCUIDevice.shared.appearance = dark ? .dark : .light
+            sleep(4)
+            shot("19-strip-10-look-turned-under-a-window")
+            app.webViews.buttons.matching(close).allElementsBoundByIndex.first { $0.isHittable }?.tap()
+            sleep(3)
+        }
+        shot("19-strip-11-first-look-again")
+    }
+
+    /// The strip above what stays at the top of a page, in one start of the app: WebKit looks at the page's upper edge only until a finger
+    /// has touched any page, so a fresh start shows it solid where people see rows in it. MSP_WALK_PATHS="name=/path,…" walks these
+    /// pages; what makes a page long enough, and a button "walk-away" that leads to another page, comes by MSP_WALK_JS. English only
+    @MainActor func test20TheStripAfterATouch() {
+        let named = (environment["MSP_WALK_PATHS"] ?? "settings=/en/settings,puzzle=\(Self.puzzle),profile=/en/player-profile/\(Self.player)")
+            .split(separator: ",").map { $0.split(separator: "=", maxSplits: 1).map(String.init) }.filter { $0.count == 2 }
+        let close = NSPredicate(format: "label CONTAINS[c] 'close'")
+        oneAfterAnother(named.enumerated().map { ($0.offset, (name: $0.element[0], path: $0.element[1])) }) { _, page in
+            let web = app.webViews.firstMatch
+            for _ in 1...2 { web.swipeUp(velocity: .slow) }
+            sleep(2)
+            bothWays("20-\(page.name)-1-scrolled")
+
+            let away = app.webViews.buttons["walk-away"].firstMatch
+            if away.exists {
+                away.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                sleep(7)
+                app.navigationBars.buttons.firstMatch.tap()
+                sleep(4)
+                shot("20-\(page.name)-2-back")
+            }
+
+            if page.name == "profile" {
+                if openFromTheBar("QR") {
+                    shot("20-profile-3-window")
+                    app.webViews.buttons.matching(close).allElementsBoundByIndex.first { $0.isHittable }?.tap()
+                    sleep(3)
+                    shot("20-profile-4-window-closed")
+                } else {
+                    XCTFail("no window from the player's list")
+                }
+                let dark = environment["MSP_WALK_LOOK"] == "dark"
+                XCUIDevice.shared.appearance = dark ? .light : .dark
+                sleep(4)
+                shot("20-profile-5-other-look")
+                XCUIDevice.shared.appearance = dark ? .dark : .light
+                sleep(4)
+            }
+
+            for _ in 1...4 { web.swipeDown(velocity: .slow) }
+            sleep(2)
+            shot("20-\(page.name)-6-top-again")
+        }
+    }
+
+    /// A line of ⋯ in the page's own bar; the menu scrolls to its last ones
+    @MainActor private func openFromTheBar(_ line: String) -> Bool {
+        let all = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'More'")).allElementsBoundByIndex
+        guard let more = all.first(where: { $0.isHittable }) else { return false }
+        more.tap()
+        let button = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", line)).firstMatch
+        for _ in 1...4 where !(button.waitForExistence(timeout: 2) && button.isHittable) { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
+        guard button.exists else { return false }
+        button.tap()
+        sleep(4)
+        return true
+    }
+
     /// MSP_WALK_PAGES="statistics,settings" walks only these; all without it
     private func wanted(_ page: String) -> Bool {
         let only = (environment["MSP_WALK_PAGES"] ?? "").split(separator: ",")
         return only.isEmpty || only.contains(Substring(page))
     }
 
+    /// The first page by a fresh start, the others inside the running app: every start of the app is heavy for the Mac. The page carries
+    /// an invisible button that leads to the next one; where it is gone (a page loaded anew), a fresh start does it
+    @MainActor private func oneAfterAnother(_ pages: [(Int, (name: String, path: String))], _ look: (Int, (name: String, path: String)) -> Void) {
+        let addresses = pages.map { "'\($0.1.path)'" }.joined(separator: ",")
+        let next = { (from: Int) in """
+            (function(){var all=[\(addresses)],at=\(from);function put(){var b=document.getElementById('walk-next');if(b)b.remove();if(at+1>=all.length)return;\
+            b=document.createElement('button');b.id='walk-next';b.setAttribute('aria-label','walk-next-'+(at+1));\
+            b.style.cssText='position:fixed;left:0;top:45%;width:24px;height:44px;z-index:1000;border:0;background:transparent';\
+            b.onclick=function(){at++;b.remove();window.Turbo.visit(all[at],{action:'replace'})};document.body.append(b)}\
+            document.addEventListener('turbo:load',function(){document.querySelectorAll('.sf-toolbar').forEach(function(e){e.remove()});\
+            if(window.walkGerman&&window.walkGerman())return;put()});put()})()
+            """ }
+        for (position, page) in pages.enumerated() {
+            let button = app.webViews.buttons["walk-next-\(position)"].firstMatch
+            if position > 0, app.state == .runningForeground, button.waitForExistence(timeout: 5) {
+                button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                sleep(10)
+            } else {
+                if position > 0 { print("walk: a fresh start for \(page.1.name)") }
+                app.terminate()
+                open(page.1.path, also: next(position))
+            }
+            look(page.0, page.1)
+        }
+        app.terminate()
+    }
+
     /// StoreShots: a tab after 5 s, the page once that one fetches nothing more
-    @MainActor private func open(_ path: String) {
+    @MainActor private func open(_ path: String, also script: String = "") {
         // Symfony's black bar covers the foot of the page: folded for this page and, remembered, for the later ones
         let noToolbar = "localStorage.setItem('symfony/profiler/toolbar/displayState','none');document.querySelectorAll('.sf-toolbar').forEach(function(e){e.remove()})"
-        app.launchEnvironment = ["MSP_SHOT_TAB": "1", "MSP_SHOT_URL": (environment["MSP_WALK_SITE"] ?? "") + path, "MSP_SHOT_JS": noToolbar + ";" + (environment["MSP_WALK_JS"] ?? "")]
+        app.launchEnvironment = ["MSP_SHOT_TAB": "1", "MSP_SHOT_URL": (environment["MSP_WALK_SITE"] ?? "") + path, "MSP_SHOT_JS": noToolbar + ";" + (environment["MSP_WALK_JS"] ?? "") + ";" + script]
         app.launch()
         sleep(26)
         app.launchEnvironment = [:]

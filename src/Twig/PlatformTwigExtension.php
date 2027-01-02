@@ -41,6 +41,7 @@ final class PlatformTwigExtension extends AbstractExtension
             new TwigFunction('is_android', $this->platformDetector->isAndroid(...)),
             new TwigFunction('is_android_browser', $this->platformDetector->isAndroidBrowser(...)),
             new TwigFunction('native_bridge_component', $this->platformDetector->hasBridgeComponent(...)),
+            new TwigFunction('photo_field_attributes', $this->photoFieldAttributes(...)),
             // Does the app that asks show this route as a sheet or over the whole screen?
             new TwigFunction('native_modal_route', fn (string $route): bool => NativePathConfiguration::isModal($route, $this->platformDetector->detect())),
             // A Cancel that only leads away: the apps' pages have Back instead (form/_end.html.twig asks, no page does)
@@ -57,5 +58,18 @@ final class PlatformTwigExtension extends AbstractExtension
             // May the members' list name the home-screen widget with the streak?
             new TwigFunction('streak_widget_is_out', $this->streakWidget->isOut(...)),
         ];
+    }
+
+    /**
+     * For a file field that takes one photo and has no "Take photo" of its own. The Android app offers its camera only for a field
+     * that accepts pictures, and only with photo-camera does it ask for the permission first: an older app's camera fails
+     * without a word, so there the field stays as it is, and so does everywhere else (docs/features/result-photos.md
+     * "Camera on Android")
+     *
+     * @return array{accept?: string}
+     */
+    private function photoFieldAttributes(): array
+    {
+        return $this->platformDetector->isAndroid() && $this->platformDetector->hasBridgeComponent('photo-camera') ? ['accept' => 'image/*'] : [];
     }
 }

@@ -3,6 +3,9 @@ import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { giveFocus } from '../give_focus.js';
 
+// _estimates.scss: from here on it is a popover
+const POPOVER_MEDIA = '(min-width: 576px)';
+
 /**
  * The web's line-up sheet (templates/insights/line_up/_sheet.html.twig, docs/features/pair-team-predictions/README.md):
  * a trigger (the card's "with Anna ▾" chip, "Choose people…", a list's "Estimates for" control) loads its url into the
@@ -33,6 +36,10 @@ export default class extends Controller {
         }
     }
 
+    disconnect() {
+        this.stopFollowing?.();
+    }
+
     open(event) {
         event.preventDefault();
 
@@ -60,7 +67,10 @@ export default class extends Controller {
 
         this.name(sheet, this.titleValue);
         this.anchor(sheet);
+        this.follow(sheet);
         sheet.addEventListener('hidden.bs.modal', () => {
+            this.stopFollowing?.();
+
             if (this.element.isConnected) {
                 giveFocus(this.element);
             }
@@ -85,11 +95,36 @@ export default class extends Controller {
         }
     }
 
+    /** Turned while it is open: what opened it stands elsewhere now. A keyboard that comes up changes only the height */
+    follow(sheet) {
+        this.stopFollowing?.();
+
+        const media = window.matchMedia(POPOVER_MEDIA);
+        let width = window.innerWidth;
+        // Not on the page any more: the window stays where it is
+        const again = () => this.element.getClientRects().length > 0 && this.anchor(sheet);
+        const resized = () => {
+            if (window.innerWidth !== width) {
+                width = window.innerWidth;
+                again();
+            }
+        };
+
+        window.addEventListener('resize', resized);
+        // WebKit often sends `resize` before a media query has its new answer, and no other one after it
+        media.addEventListener?.('change', again);
+        this.stopFollowing = () => {
+            window.removeEventListener('resize', resized);
+            media.removeEventListener?.('change', again);
+            this.stopFollowing = null;
+        };
+    }
+
     /**
      * From 576 px the sheet is a popover under (or above, when there is no room) what opened it
      */
     anchor(sheet) {
-        const wide = window.matchMedia('(min-width: 576px)').matches;
+        const wide = window.matchMedia(POPOVER_MEDIA).matches;
         sheet.classList.toggle('lu-sheet--popover', wide);
 
         if (!wide) {

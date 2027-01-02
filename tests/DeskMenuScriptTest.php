@@ -105,6 +105,24 @@ final class DeskMenuScriptTest extends TestCase
         self::assertSame(['observer' => false, 'word' => false, 'fits' => 1], self::$facts['anOnlineEventsPage'], 'Those pages stay as they are until 28 February 2027');
     }
 
+    /**
+     * WebKit often sends `resize` before the media queries have their new answer, and nothing after it: the bar kept the steps of the
+     * form before. `fitted`: the widest query that was true each time; the last one counts
+     */
+    public function testATurnedTabletHasTheBarOfItsNewWidthWhicheverComesFirst(): void
+    {
+        $facts = static fn (array $fitted, string $menu = 'more', int $closed = 0): array => ['fitted' => $fitted, 'menu' => $menu, 'closed' => $closed, 'afterwards' => 0];
+
+        self::assertSame([
+            'onItsSide' => [$facts([576, 992]), $facts([992, 992])],
+            'upright' => [$facts([992, 576]), $facts([576, 576])],
+            // Upright a phone has no such bar, and its menu goes with it
+            'phoneOnItsSide' => [$facts([0, 576], 'none'), $facts([576, 576], 'none')],
+            'phoneUpright' => [$facts([576, 0], 'none', 1), $facts([0, 0], 'none', 1)],
+            'online' => [$facts([576, 992]), $facts([992, 992])],
+        ], self::$facts['aTurnedTablet']);
+    }
+
     public function testNothingStaysOpenBehind(): void
     {
         self::assertSame(['newTab' => 'more', 'after' => 'none'], self::$facts['aLine']);

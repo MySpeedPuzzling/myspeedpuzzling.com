@@ -52,7 +52,8 @@ globalThis.ResizeObserver = window.ResizeObserver = globalThis.IntersectionObser
 // ---- The layout ----
 // Every row is `height(number)` px high, an empty place what its style says; `screen` px of it can be seen. By default the screen is so
 // high that a whole page of rows is on it
-const LAYOUT = { height: () => 100, screen: 20000, columns: 1, y: 0, scripted: 0, hand: 0 };
+// `answer`: what the media query says while it is not yet what the styles do
+const LAYOUT = { height: () => 100, screen: 20000, columns: 1, answer: null, y: 0, scripted: 0, hand: 0 };
 const isLaid = (element) => element.parentElement?.getAttribute('data-collection-filter-target') === 'rows';
 // jsdom's dataset is slow, and every row is asked many times
 const known = new WeakMap();
@@ -90,7 +91,14 @@ window.Element.prototype.getBoundingClientRect = function () {
 };
 Object.defineProperty(window, 'scrollY', { get: () => LAYOUT.y });
 Object.defineProperty(window, 'innerHeight', { get: () => LAYOUT.screen });
-window.matchMedia = () => ({ matches: LAYOUT.columns === 2 });
+const twoInALine = Object.defineProperty(new window.EventTarget(), 'matches', { get: () => (LAYOUT.answer ?? LAYOUT.columns) === 2 });
+// How many listen to it now
+const hearing = new Set();
+for (const [name, change] of [['addEventListener', 'add'], ['removeEventListener', 'delete']]) {
+    const own = twoInALine[name];
+    twoInALine[name] = (type, listener) => { hearing[change](listener); own.call(twoInALine, type, listener); };
+}
+window.matchMedia = () => twoInALine;
 const scrollToPixel = (y) => { LAYOUT.y = Math.max(0, y); window.dispatchEvent(new window.Event('scroll')); };
 // Counted: a page that is moved by a script while a finger's fling runs stops on an iPhone
 window.scrollBy = ({ top }) => { if (Date.now() - LAYOUT.hand < 155) LAYOUT.scripted++; scrollToPixel(LAYOUT.y + top); };
@@ -199,7 +207,7 @@ async function page({ search = '', storage = {}, visit = {}, isHiddenByThePage =
     await pause(1);
     sessionStorage.clear();
     localStorage.clear();
-    Object.assign(LAYOUT, { height: () => 100, screen: 20000, columns: 1, y: 0, scripted: 0, hand: 0 }, layout);
+    Object.assign(LAYOUT, { height: () => 100, screen: 20000, columns: 1, answer: null, y: 0, scripted: 0, hand: 0 }, layout);
     Object.entries(visit).forEach(([key, value]) => sessionStorage.setItem(key, value));
     window.history.replaceState(null, '', `/en/collection/1${search}`);
     Object.entries(storage).forEach(([key, value]) => localStorage.setItem(key, value));
@@ -933,6 +941,67 @@ const scenarios = {
         const after = [...part('rows').children].find(({ dataset }) => dataset.puzzleId === before[0]);
 
         return { whole, between, turned: Math.round(after.getBoundingClientRect().top - before[1]), rows: here().length };
+    },
+
+    /** A tablet is turned: `resize` and the media query's `change` in either order; `stylesToo`: also the styles wait for the query */
+    async turnedTablet() {
+        const turn = async (from, to, order, { stylesToo = false } = {}) => {
+            makeList(1000);
+            // Narrow rows are higher
+            await page({ layout: { screen: 800, columns: from, height: () => (LAYOUT.columns === 2 ? 130 : 100) } });
+            await settle();
+            click('#all');
+            await settle();
+            window.innerWidth = from === 2 ? 1000 : 700;
+            window.dispatchEvent(new window.Event('resize'));
+            await scrollTo(500 + 60 * 100 + 30);
+            const far = farRows();
+            const rowAtTheEdge = () => [...part('rows').children].find((child) => child.dataset.emptyPlace === undefined && child.getBoundingClientRect().bottom > 0);
+            const { puzzleId } = rowAtTheEdge().dataset;
+            const before = rowAtTheEdge().getBoundingClientRect().top;
+            let laid = 0;
+            const { turned } = far;
+            far.turned = (...at) => { laid++; turned.apply(far, at); };
+            LAYOUT.answer = from;
+            const say = {
+                resize: () => {
+                    window.innerWidth = to === 2 ? 1000 : 700;
+                    if (!stylesToo) LAYOUT.columns = to;
+                    window.dispatchEvent(new window.Event('resize'));
+                },
+                query: () => {
+                    LAYOUT.columns = to;
+                    LAYOUT.answer = null;
+                    window.innerWidth = to === 2 ? 1000 : 700;
+                    twoInALine.dispatchEvent(new window.Event('change'));
+                },
+            };
+            order.forEach((event) => say[event]());
+            const row = () => [...part('rows').children].find(({ dataset }) => dataset.puzzleId === puzzleId);
+            const atOnce = Math.round(row().getBoundingClientRect().top - before);
+            await standStill();
+            const rows = here();
+            const facts = {
+                atOnce,
+                moved: Math.round(row().getBoundingClientRect().top - before),
+                laid,
+                // Whole lines only, and the scroll bar tells the truth
+                whole: to === 1 || (rows[0] % 2 === 1 && rows.length % 2 === 0),
+                high: part('rows').getBoundingClientRect().height,
+            };
+            const open = hearing.size;
+            document.body.replaceChildren();
+            await pause(1);
+
+            return { ...facts, listening: [open, hearing.size] };
+        };
+        const late = ['resize', 'query'];
+        const early = ['query', 'resize'];
+
+        return {
+            upright: [await turn(2, 1, late), await turn(2, 1, late, { stylesToo: true }), await turn(2, 1, early)],
+            onItsSide: [await turn(1, 2, late), await turn(1, 2, late, { stylesToo: true }), await turn(1, 2, early)],
+        };
     },
 
     // One of the two rows of a line is known already: it waits for the other one

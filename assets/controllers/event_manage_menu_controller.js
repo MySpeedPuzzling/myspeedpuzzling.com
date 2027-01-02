@@ -119,6 +119,8 @@ export default class extends Controller {
         document.addEventListener('click', this.onDocumentClick);
         document.addEventListener('keydown', this.onKeydown);
         window.addEventListener('resize', this.onViewportChange);
+        // Turned: WebKit often sends `resize` before a media query has its new answer, and no other one after it
+        this.media.addEventListener?.('change', this.onViewportChange);
         window.addEventListener('scroll', this.onScroll, { passive: true, capture: true });
         document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
     }
@@ -135,6 +137,7 @@ export default class extends Controller {
         document.removeEventListener('click', this.onDocumentClick);
         document.removeEventListener('keydown', this.onKeydown);
         window.removeEventListener('resize', this.onViewportChange);
+        this.media.removeEventListener?.('change', this.onViewportChange);
         window.removeEventListener('scroll', this.onScroll, { capture: true });
 
         if (this.scrollFrame !== null) {

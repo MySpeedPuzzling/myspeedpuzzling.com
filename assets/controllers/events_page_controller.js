@@ -1055,11 +1055,15 @@ export default class extends Controller {
 
         window.addEventListener('scroll', this.onScroll, { passive: true });
         this.toolbarTarget.addEventListener('focusin', this.onToolbarFocus);
+        // A tablet turned on its side: the bar never slides away there, so it is back at once, not with the next scroll
+        this.onTurned = () => this.phone.matches || this.toolbarAway(false);
+        this.phone.addEventListener?.('change', this.onTurned);
     }
 
     stopToolbar() {
         window.removeEventListener('scroll', this.onScroll);
         this.toolbarTarget?.removeEventListener('focusin', this.onToolbarFocus);
+        this.phone?.removeEventListener?.('change', this.onTurned);
         this.toolbarObserver?.disconnect();
         cancelAnimationFrame(this.scrollFrame);
         this.scrollFrame = null;

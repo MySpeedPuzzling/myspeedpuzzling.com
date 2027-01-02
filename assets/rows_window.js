@@ -43,7 +43,9 @@ export class RowsWindow {
         this.heights = new Map();
         this.from = 0;
         this.to = 0;
+        this.twoInALine = window.matchMedia?.(TWO_IN_A_LINE);
         this.width = window.innerWidth;
+        this.inALine = this.columns;
         // No row either while it begins on the screen: with another order it is elsewhere
         this.rows.style.overflowAnchor = 'none';
         // Whoever puts a row in need not make up for it (taken_off.js)
@@ -56,6 +58,8 @@ export class RowsWindow {
         this.onRelease = ({ touches }) => (touches?.length > 0 || this.released());
         window.addEventListener('scroll', this.onScroll, { passive: true });
         window.addEventListener('resize', this.onResize);
+        // Turned: WebKit often sends `resize` before a media query has its new answer, and no other one after it
+        this.twoInALine?.addEventListener?.('change', this.onResize);
         window.addEventListener('touchstart', this.onTouch, { passive: true });
         // A row that grows above the screen (the "More" of a long note) moves nothing; heard before anything is painted
         this.onChange = new MutationObserver(() => this.keepEdge());
@@ -93,6 +97,7 @@ export class RowsWindow {
     leave() {
         window.removeEventListener('scroll', this.onScroll);
         window.removeEventListener('resize', this.onResize);
+        this.twoInALine?.removeEventListener?.('change', this.onResize);
         window.removeEventListener('touchstart', this.onTouch);
         this.released();
         window.clearTimeout(this.still);
@@ -111,7 +116,7 @@ export class RowsWindow {
     }
 
     get columns() {
-        return window.matchMedia?.(TWO_IN_A_LINE).matches ? 2 : 1;
+        return this.twoInALine?.matches ? 2 : 1;
     }
 
     // ---- Heights ----
@@ -215,6 +220,7 @@ export class RowsWindow {
 
     /** Another list, or the same one that changed: the rows in their order. `isNew`: nobody's place in it is kept */
     show(records, { around = null, isNew = false } = {}) {
+        this.before = null;
         this.measure();
         this.records = records;
         const still = new Set(records);
@@ -463,6 +469,7 @@ export class RowsWindow {
 
         this.held.add(target);
         this.moves = true;
+        this.before = null;
         RELEASES.forEach((name) => target.addEventListener(name, this.onRelease, { passive: true }));
         this.waitUntilItStands();
     }
@@ -509,6 +516,7 @@ export class RowsWindow {
     // The empty places get their own height again, now that a script may move the page
     stands() {
         this.moves = false;
+        this.before = null;
 
         if (this.isAtRest) return;
 
@@ -520,22 +528,28 @@ export class RowsWindow {
         this.of.moved();
     }
 
-    // Other widths, other heights
+    // Other widths, other heights. One turn may come here twice, first with as many rows in a line as before: then the row that was at
+    // the edge before the turn is still the one to keep, not where the first answer has put the page
     resized() {
-        if (window.innerWidth === this.width) return;
+        const { columns, edge } = this;
+        const isSameWidth = window.innerWidth === this.width;
+
+        if (isSameWidth && columns === this.inALine) return;
 
         this.width = window.innerWidth;
+        this.inALine = columns;
         this.heights.clear();
 
         if (this.isAtRest) return;
 
-        const { edge } = this;
-        const around = edge?.record ?? null;
+        if (!isSameWidth || !this.before) this.before = { record: edge?.record ?? null, top: edge?.top };
+
+        const { record: around, top } = this.before;
 
         this.measure();
         this.lay();
         this.wanted(around);
         this.paint();
-        this.of.turned(around, edge?.top);
+        this.of.turned(around, top);
     }
 }

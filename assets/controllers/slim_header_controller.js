@@ -95,7 +95,6 @@ export default class extends Controller {
         // Turned from one form into the other (a tablet on its side): the next look decides anew
         if (this.asComputer !== undefined && this.asComputer !== this.computer.matches) {
             this.element.classList.remove('is-arriving');
-            this.beThin(false);
             this.letScroll();
         }
 
@@ -146,9 +145,13 @@ export default class extends Controller {
         return this.element.classList.contains('is-stuck');
     }
 
+    /** Both forms: a page kept for Back may come from a wide window into a low one, where nobody watches the row */
     letScroll() {
-        if (this.isStuck()) {
-            this.element.classList.remove('is-stuck');
+        const { classList } = this.element;
+
+        if (classList.contains('is-stuck') || classList.contains('is-thin')) {
+            this.beThin(false);
+            classList.remove('is-stuck');
             this.tell();
         }
     }

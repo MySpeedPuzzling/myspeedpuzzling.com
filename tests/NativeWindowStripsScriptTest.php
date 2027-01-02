@@ -226,7 +226,7 @@ final class NativeWindowStripsScriptTest extends TestCase
             'upright' => [$upright, array_replace($upright, ['thin' => [true, false, false, false, false]])],
             'atTheTop' => [array_replace($wide, ['stuck' => false, 'thin' => $never, 'height' => '', 'told' => null]), array_replace($upright, ['stuck' => false, 'thin' => $never, 'told' => null])],
             'withAWindow' => [array_replace($wide, ['menusClosed' => 1, 'kept' => true]), array_replace($upright, ['kept' => true])],
-            'copy' => [$upright, array_replace($wide, ['menusClosed' => 1])],
+            'copy' => [$upright, array_replace($wide, ['menusClosed' => 1]), array_replace($wide, ['menusClosed' => 1])],
         ], $turned);
 
         // The wide styles are there before the script hears of the turn: stuck upright, the row left the page without its height

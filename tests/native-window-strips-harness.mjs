@@ -221,7 +221,7 @@ const scenarios = {
     /** A tablet is turned: `resize` and the media query's `change` come in either order, and the looks of the observers in between */
     async turnedRow() {
         const { default: SlimHeader } = await import('../assets/controllers/slim_header_controller.js');
-        const turn = async ({ from, order, scrolled = 1040, copy = null, before = () => {} }) => {
+        const turn = async ({ from, order, scrolled = 1040, copy = null, low = false, before = () => {} }) => {
             const told = [];
             const it = page({ told, body: `<div class="player-header--slim"><i></i><div class="player-slim" style="background-color: rgb(200, 210, 220)"><button data-bs-toggle="dropdown"></button></div></div>${EDGE}` });
             const { document, window } = it;
@@ -234,7 +234,7 @@ const scenarios = {
             }
             let wide = from === 'wide';
             const computer = Object.defineProperty(new window.EventTarget(), 'matches', { get: () => wide });
-            const high = Object.assign(new window.EventTarget(), { matches: true });
+            const high = Object.assign(new window.EventTarget(), { matches: !low });
             window.matchMedia = (query) => (query.includes('min-width') ? computer : high);
             let hidden = 0;
             window.bootstrap = { Dropdown: { getInstance: () => ({ hide: () => { hidden++; } }) } };
@@ -317,6 +317,8 @@ const scenarios = {
             copy: [
                 await turn({ from: 'wide', order: late, copy: { classes: ['is-stuck'], height: '' } }),
                 await turn({ from: 'narrow', order: late, copy: { classes: ['is-stuck', 'is-thin'], height: '110px' } }),
+                // Opened again in a window so low that the row scrolls away: nobody watches it there
+                await turn({ from: 'narrow', order: late, low: true, copy: { classes: ['is-stuck', 'is-thin'], height: '110px' } }),
             ],
         };
     },

@@ -484,13 +484,23 @@
 }
 
 // One link stays beside the name, however many lines the name takes, as long as its longest word has room there. With very
-// large letters it has none: the link goes under the name and no word breaks in two. The buttons of the collections do the same
-.part-head:has(> .show-all-link, > .part-head-link),
-.library-collections-header {
+// large letters it has none: the link goes under the name and no word breaks in two
+.part-head:has(> .show-all-link, > .part-head-link) {
     flex-wrap: wrap;
 
     > .part-head-text {
         flex-basis: min-content;
+    }
+}
+
+// The buttons of the collections do the same, at large letters only: at the usual ones they stand where they stood
+.library-collections-header {
+    @include any-large-letters {
+        flex-wrap: wrap;
+
+        > .part-head-text {
+            flex-basis: min-content;
+        }
     }
 }
 

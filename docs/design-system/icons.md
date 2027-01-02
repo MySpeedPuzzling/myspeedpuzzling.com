@@ -30,7 +30,9 @@ share, delete, settings, report, warning, the plain tick and arrows).
 - Large letters: the drawing grows with the words, also in the Android app (`ex`, not `em`); in a round button it takes at most 60 % of
   the circle (`_own-icons.scss`). The `<i>` itself is never
   narrower than its drawing or glyph then (one rule for `.bi` and `.own-icon`): a page may go on giving it a place of `1em`, which
-  does not grow in the Android app. A box of fixed width **around** it says `min-width: max-content` for large letters itself.
+  does not grow in the Android app. A box of fixed width **around** it says `min-width: max-content` for large letters itself. So does a
+  grid column (`max-content` in place of `18px`), or the drawing stands on the words (the lock on the members' glass). A coloured square that
+  stays as it is keeps its drawing at 60 % as well (`.library-mark`).
   One exception on purpose: the Bootstrap glyphs in the apps' menu under the page keep their size, the room there belongs to the
   words (`_side-menu.scss`).
 - What stays in px with large letters on purpose: counts on the messages and the bell, "+3" on photos, initials in a small face, the

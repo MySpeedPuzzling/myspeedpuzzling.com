@@ -281,6 +281,10 @@
             width: 30px;
             height: 30px;
             font-size: .95rem;
+
+            @include any-large-letters {
+                font-size: min(.95rem, 1.125rem / var(--letters, 1));
+            }
         }
 
         .library-name {
@@ -298,6 +302,11 @@
     border-radius: 10px;
     color: $white;
     font-size: 1.05rem;
+
+    // The square stays as it is while the letters grow: the drawing takes at most 60 % of it. At 200 % the square cut it off
+    @include any-large-letters {
+        font-size: min(1.05rem, 1.275rem / var(--letters, 1));
+    }
 
     &:not([class*="bg-"]) {
         background: var(--collection-color, #d23a3e);

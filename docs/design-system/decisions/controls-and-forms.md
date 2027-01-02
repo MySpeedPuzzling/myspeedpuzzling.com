@@ -904,6 +904,23 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** "Message" under the name on a computer too. Every card would be higher for a few very long names, and the whole name is one
   tap away on the seller's page.
 
+### An offer's name and its price with large letters in the apps (2 January 2027, decided by the designer)
+
+- **What:** from 165 % on a phone the name has the whole line, and "Reserved", "Swap" or the price stands under it, on the right. Below that
+  they stay side by side, and the name may take a fourth line before it ends in "…".
+- **The problem:** a long name broke inside its words and was cut ("Somm-erland-scha…"), and "Reserved" lay on it. A browser already put the
+  price under the name; in the apps only the words grow, so the same rule never began there.
+- **Why every card, also one with a short name:** all cards look the same then. It costs one or two lines.
+- **Turned down:** the same from 130 % on: every card would be higher for a few very long words.
+
+### A sign beside its words with large letters (2 January 2027)
+
+- **What:** the place of a sign is as wide as the sign: beside the words of a button, a label, a card or a row. In a shape that stays as it is
+  (a collection's coloured square, like the round buttons) the drawing takes at most 60 %. A lock alone in its column stops at its size of 165 %.
+- **The problem:** in the apps the sign grew and its place did not: it lay on the words, or was squeezed to a dot before them.
+- **The lists in Collections stand one under another** where two in a row would cut their names into pieces ("Wuns-chlist-e").
+- **A hyphen in a button** only where its one word is wider than the screen ("Benachrichtigungseinstellungen"). Everywhere else the words stay whole.
+
 ### Folds (`fold`, `dfold`, 23 December, live)
 
 - **What:** one list of lines, an arrow that turns; one column in the middle on a computer. "The Fold Rule".

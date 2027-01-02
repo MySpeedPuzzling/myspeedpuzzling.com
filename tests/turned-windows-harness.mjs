@@ -1,5 +1,6 @@
-// A tablet or a phone is turned while a small window is open: the player's card and an event's ⋯ menu
-// (players_card_controller.js, event_manage_menu_controller.js, the real Stimulus in jsdom) for tests/TurnedWindowsScriptTest.php. WebKit often sends `resize` before a media query has its new answer, and nothing after it:
+// A tablet or a phone is turned while a small window is open: the player's card, an event's ⋯ menu and the line-up window
+// (players_card_controller.js, event_manage_menu_controller.js, line_up_sheet_controller.js, the real Stimulus in jsdom) for
+// tests/TurnedWindowsScriptTest.php. WebKit often sends `resize` before a media query has its new answer, and nothing after it:
 // both orders are played. jsdom has no layout: what was tapped stands where PLACES says. Prints the observed facts as JSON.
 
 import { createRequire, registerHooks } from 'node:module';
@@ -10,10 +11,12 @@ import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+const bootstrap = 'data:text/javascript,export const Modal = { getOrCreateInstance: () => ({ show() {} }), getInstance: () => null };';
 
 registerHooks({
     resolve(specifier, context, next) {
         if (specifier === '@hotwired/stimulus') return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        if (specifier === 'bootstrap') return { url: bootstrap, format: 'module', shortCircuit: true };
 
         return next(specifier, context);
     },
@@ -24,6 +27,8 @@ const { window } = new JSDOM(`<!doctype html><html><body data-controller="player
     <template id="player-card-waiting"><div>shapes</div></template>
     <div data-controller="event-manage-menu" data-event-manage-menu-loading-value="Loading" data-event-manage-menu-close-value="Close"></div>
     <a id="event" href="/event/menu" data-ev-manage-menu>⋯</a>
+    <button id="chip" data-controller="line-up-sheet" data-line-up-sheet-url-value="/line-ups" data-action="line-up-sheet#open"></button>
+    <div id="line-up-sheet"><turbo-frame id="line-up-chooser" data-line-up-sheet-frame></turbo-frame><template data-line-up-sheet-waiting></template></div>
 </body></html>`, { url: 'https://msp.test/en/players', pretendToBeVisual: true });
 const { document } = window;
 
@@ -37,12 +42,13 @@ let screen = SIDE;
 // What the queries say, which may still be of the screen before
 let answer = SIDE;
 const queries = new Map();
-// Who listens to a turn now
-const listening = new Set();
+// How many listen to a turn now: of the window and of each query, one function may listen to both
+let listening = 0;
 const counted = (target, name) => {
+    const heard = new Set();
     const { addEventListener, removeEventListener } = target;
-    target.addEventListener = function (type, listener, options) { if (type === name) listening.add(listener); addEventListener.call(target, type, listener, options); };
-    target.removeEventListener = function (type, listener, options) { if (type === name) listening.delete(listener); removeEventListener.call(target, type, listener, options); };
+    target.addEventListener = function (type, listener, options) { if (type === name && !heard.has(listener)) { heard.add(listener); listening++; } addEventListener.call(target, type, listener, options); };
+    target.removeEventListener = function (type, listener, options) { if (type === name && heard.delete(listener)) listening--; removeEventListener.call(target, type, listener, options); };
 
     return target;
 };
@@ -73,7 +79,7 @@ const { Application } = await import('@hotwired/stimulus');
 const application = new Application(document.documentElement);
 application.handleError = (error) => { throw error; };
 await application.start();
-for (const [name, file] of [['players-card', 'players_card'], ['event-manage-menu', 'event_manage_menu']]) {
+for (const [name, file] of [['players-card', 'players_card'], ['event-manage-menu', 'event_manage_menu'], ['line-up-sheet', 'line_up_sheet']]) {
     application.register(name, (await import(`../assets/controllers/${file}_controller.js`)).default);
 }
 await clock.advance(20);
@@ -100,6 +106,16 @@ const layered = (opener, layer) => ({
 const windows = {
     card: layered('#person', '.players-card-layer'),
     menu: layered('#event', '.ev-menu-layer'),
+    lineUp: {
+        open: () => click(document.querySelector('#chip')),
+        close: async () => { document.querySelector('#line-up-sheet').dispatchEvent(new window.Event('hidden.bs.modal')); },
+        look: () => {
+            const { classList, style } = document.querySelector('#line-up-sheet');
+
+            // Below 576 px it is Bootstrap's sheet, and nobody reads where the popover was
+            return classList.contains('lu-sheet--popover') ? ['left', 'top', 'bottom', 'max-height'].map((name) => style.getPropertyValue(`--lu-${name}`)) : 'sheet';
+        },
+    },
 };
 // A window that opened or closed (Android's Back): a turn is neither
 let told = 0;
@@ -120,6 +136,7 @@ for (const [name, it] of Object.entries(windows)) {
         screen = answer = from;
         await it.open();
         const before = it.look();
+        const open = listening;
         told = 0;
         screen = to;
         order.forEach((event) => say[event](to));
@@ -127,7 +144,7 @@ for (const [name, it] of Object.entries(windows)) {
         const facts = { before, after: it.look(), told };
         await it.close();
 
-        return { ...facts, listening: listening.size };
+        return { ...facts, listening: [open, listening] };
     };
     const late = ['resize', 'query'];
     const early = ['query', 'resize'];

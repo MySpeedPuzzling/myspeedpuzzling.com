@@ -43,6 +43,22 @@ final class TurnedWindowsScriptTest extends TestCase
     }
 
     /**
+     * It was placed once, when it opened: a tablet turned upright had it beside its screen
+     */
+    public function testTheLineUpWindowStaysUnderWhatOpenedIt(): void
+    {
+        $turn = static fn (string|array $before, string|array $after): array => ['before' => $before, 'after' => $after, 'told' => 0, 'listening' => [2, 0]];
+        $popover = ['300px', '126px', '', '262px'];
+
+        self::assertSame([
+            'upright' => array_fill(0, 2, $turn($popover, 'sheet')),
+            'onItsSide' => array_fill(0, 2, $turn('sheet', $popover)),
+            // 380 px wide, on a screen of 1200 and then of 800 px
+            'tablet' => [$turn(['812px', '126px', '', '662px'], ['412px', '326px', '', '862px'])],
+        ], self::$facts['lineUp']);
+    }
+
+    /**
      * @param array{string, string} $beside
      * @param array{array{string, string}, array{string, string}} $onATablet
      *
@@ -52,8 +68,8 @@ final class TurnedWindowsScriptTest extends TestCase
     {
         $popover = static fn (array $at): array => ['open' => true, 'sheet' => false, 'modal' => 'false', 'at' => $at];
         $sheet = ['open' => true, 'sheet' => true, 'modal' => 'true', 'at' => ['', '']];
-        // Nobody is told that a window opened or closed, and a closed one listens to nothing
-        $turn = static fn (array $before, array $after): array => ['before' => $before, 'after' => $after, 'told' => 0, 'listening' => 0];
+        // Nobody is told that a window opened or closed. An open one listens to the window and to the query, a closed one to nothing
+        $turn = static fn (array $before, array $after): array => ['before' => $before, 'after' => $after, 'told' => 0, 'listening' => [2, 0]];
 
         return [
             'upright' => array_fill(0, 2, $turn($popover($beside), $sheet)),

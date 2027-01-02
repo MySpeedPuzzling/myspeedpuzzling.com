@@ -1555,8 +1555,9 @@ least 90 % as wide as the page, 4 px inside it), and it looks **only when a fixe
 - **The puzzle page's own small bar on an iPad** (2027-01-01): docked under the app's bar it had the scrolled page in the strip above it,
   for the same reason. `compact_bar_controller.js` says `msp:page-bar-changed`, and the same script tells the app the bar's colour
   while it stands there: also after a window closes and when the look turns, an empty word under a question. Only what
-  `DOCKED_BAR` names and only an opaque one; the events page's toolbar and Home stay as they are.
-  A player's header does the same in both its forms (`slim_header_controller.js`, 2027-01-02).
+  `DOCKED_BAR` names and only an opaque one; the events page's toolbar stays as it is.
+  A player's header does the same in both its forms (`slim_header_controller.js`, 2027-01-02), and so does Home's row of chips
+  (`watchDockedRow`): narrower than the page, it counts only because its ground is the page's own.
 - **A photo at full size on an iPad** (2027-01-02): the app hears its colour over the page's in every frame while the viewer fades or a
   finger pulls it away (`COVER`, `fade`): black at once stood above a page still light, and white above a viewer still black. The
   copy's photo (a `<dialog>`) has no fade. What does not reach the upper edge (a question) has an empty word as before.

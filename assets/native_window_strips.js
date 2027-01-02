@@ -15,7 +15,7 @@
  * the iPhone looks always), so the app paints that strip itself: every colour of the box at the top also goes to its message
  * handler `mspTopStrip` (apps 1.6.0, only on an iPad), and an empty word when the box is gone. For the same reason the page was
  * seen above its own small bar once that docks under the app's (compact_bar_controller.js), and above a player's header
- * (slim_header_controller.js): as long as one stands there and nothing dims, the app hears its colour (`rest`). And above a photo at
+ * (slim_header_controller.js) and Home's chips (`watchDockedRow`): as long as one stands there and nothing dims, the app hears its colour (`rest`). And above a photo at
  * full size: it hears that one's colour as it is seen, in every frame of its fade (`fade`).
  *
  * This only reads what is on the screen and never opens, closes or dims anything. Without it - an older iOS, an error -
@@ -56,7 +56,9 @@ const WINDOW = '.modal';
 const NOT_FROM_THE_BOTTOM = '.modal-question';
 const PHONE = '(max-width: 575.98px)';
 // The page's own bar right under the app's, the element with its ground, and what says that it came or went. A page has one kind
-const DOCKED_BAR = '.compact-bar.is-visible, .player-header--slim.is-stuck .player-slim';
+const DOCKED_BAR = '.compact-bar.is-visible, .player-header--slim.is-stuck .player-slim, .hf-chips-bar.is-docked';
+// Of a row that CSS alone keeps there (watchDockedRow). For this script only: no style knows it
+const DOCKED = 'is-docked';
 const BAR_CHANGED = 'msp:page-bar-changed';
 
 // Only on a page under the bars (base.html.twig): one the app shows as its own sheet has none
@@ -120,6 +122,46 @@ export function installNativeWindowStrips(win = window) {
     }
 
     return strips;
+}
+
+// Only an iPad's app has it
+const appListens = (win) => win.webkit?.messageHandlers?.mspTopStrip !== undefined;
+
+/**
+ * A `position: sticky` row whose script does not know when it stands at the page's upper edge. Silent everywhere but in an iPad's
+ * app. The line it has to touch is a thousandth of the window, so a turned iPad needs no new one. Returns what ends it.
+ */
+export function watchDockedRow(row, win = window) {
+    if (row === null || !appListens(win)) {
+        return () => {};
+    }
+
+    const isDocked = () => row.classList.contains(DOCKED);
+    const say = () => win.document.dispatchEvent(new win.CustomEvent(BAR_CHANGED));
+    const observer = new win.IntersectionObserver((entries) => {
+        const { isIntersecting } = entries[entries.length - 1];
+
+        if (isIntersecting !== isDocked()) {
+            row.classList.toggle(DOCKED, isIntersecting);
+            say();
+        }
+    }, { rootMargin: '0px 0px -99.9% 0px' });
+
+    observer.observe(row);
+
+    // A page kept for Back brings the class along
+    if (isDocked()) {
+        say();
+    }
+
+    return () => {
+        observer.disconnect();
+
+        // The row has left the page already
+        if (isDocked()) {
+            say();
+        }
+    };
 }
 
 export class WindowStrips {
@@ -313,9 +355,8 @@ export class WindowStrips {
         }
     }
 
-    /** Only an iPad's app has it */
     appListens() {
-        return this.win.webkit?.messageHandlers?.mspTopStrip !== undefined;
+        return appListens(this.win);
     }
 
     /** `colour`: `rgb(…)`, or an empty word for "as WebKit has it" */
@@ -339,7 +380,24 @@ export class WindowStrips {
             return null;
         }
 
-        return this.opaque(this.all(DOCKED_BAR)[0] ?? null);
+        const bar = this.all(DOCKED_BAR)[0] ?? null;
+        const colour = this.opaque(bar);
+
+        // The strip has one colour from edge to edge: a row in a column counts only where the page beside it has the same
+        return colour === null || !this.isNarrow(bar) || inWords(colour) === this.groundAround(bar) ? colour : null;
+    }
+
+    /** What paints the page behind `element` and at both its sides, as it is now: the nearest box with a ground, if it is that wide */
+    groundAround(element) {
+        for (let box = element.parentElement; box !== null; box = box.parentElement) {
+            const colour = this.opaque(box);
+
+            if (colour !== null) {
+                return this.isNarrow(box) ? null : inWords(colour);
+            }
+        }
+
+        return null;
     }
 
     /** Only what is drawn: a list in a bar that hides is still in the page, and so is its shade */

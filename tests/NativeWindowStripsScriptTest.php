@@ -169,6 +169,44 @@ final class NativeWindowStripsScriptTest extends TestCase
     }
 
     /**
+     * The feed stood sharp above the chips, up into the status bar
+     */
+    public function testAnIPadsAppGoesOnInTheColourOfHomesChips(): void
+    {
+        [$chips] = $this->scenarios(['chipsRow']);
+        $dark = 'rgb(15, 21, 38)';
+
+        self::assertSame([
+            'atRest' => [[], 'hf-chips-bar'],
+            // In per cent: the window's height may still be the old one when a turn is told
+            'line' => '0px 0px -99.9% 0px',
+            'docked' => [self::WHITE],
+            'turned' => [],
+            'dark' => [$dark],
+            'window' => ['rgb(8, 11, 19)', $dark, $dark],
+            'away' => [[''], 'hf-chips-bar'],
+            'left' => [[''], 0],
+            'back' => [$dark],
+            'backAtTheTop' => [''],
+            'leftAtTheTop' => [],
+            'otherGround' => [],
+            'groundOfTheColumn' => [],
+            'seeThrough' => [],
+            'fullWidth' => [self::WHITE],
+            'iPhone' => [0, 'hf-chips-bar'],
+        ], $chips);
+
+        $home = (string) file_get_contents(__DIR__ . '/../assets/controllers/home_feed_controller.js');
+        self::assertStringContainsString("this.leaveDockedRow = watchDockedRow(this.element.querySelector('.hf-chips-bar'));", $home);
+        self::assertStringContainsString("disconnect() {\n        this.leaveDockedRow?.();", $home);
+
+        // The class is for the script alone: the row looks the same with it
+        foreach (glob(__DIR__ . '/../assets/styles/{,*/}*.scss', GLOB_BRACE) ?: [] as $file) {
+            self::assertDoesNotMatchRegularExpression('/hf-chips-bar[^{};,]*is-docked|(?<!\.ev-month-header)\.is-docked/', (string) file_get_contents($file), $file);
+        }
+    }
+
+    /**
      * WebKit often sends `resize` before the media query has its new answer, and nothing after it: the thin bar was missing
      */
     public function testATurnedTabletHasItsBarWhicheverComesFirst(): void

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { DIM_AS_BEFORE, installNativeWindowDim } from '../assets/native_window_dim.js';
-import { installNativeWindowStrips } from '../assets/native_window_strips.js';
+import { installNativeWindowStrips, watchDockedRow } from '../assets/native_window_strips.js';
 import { prepareSnapshot } from '../assets/native_page_cache.js';
 
 const require = createRequire(import.meta.url);
@@ -301,6 +301,89 @@ const scenarios = {
             atTheTop: [await turn({ from: 'narrow', order: late, scrolled: -2 }), await turn({ from: 'wide', order: late, scrolled: -2 })],
             withAWindow: [await turn({ from: 'narrow', order: late, before: openWindow }), await turn({ from: 'wide', order: late, before: openWindow })],
         };
+    },
+
+    /** Home's chips: a sticky row in the feed's column, narrower than the page (home_feed_controller.js) */
+    async chipsRow() {
+        const home = ({ told = null, row = 'rgb(255, 255, 255)', ground = 'rgb(255, 255, 255)', width = 672, column = '' } = {}) => {
+            const it = page({ told, ground, body: `<main><div class="hf-main" style="${column}"><div class="hf-chips-bar" style="background-color: ${row}"></div></div></main>${EDGE}` });
+            const { document, window } = it;
+            const bar = document.querySelector('.hf-chips-bar');
+            const sizes = { '.hf-chips-bar': width, '.hf-main': width };
+            Object.defineProperty(window, 'innerWidth', { value: 756 });
+            Object.defineProperty(window.HTMLElement.prototype, 'offsetWidth', { get() { return sizes[Object.keys(sizes).find((name) => this.matches(name))] ?? 756; } });
+            it.observers = [];
+            window.IntersectionObserver = class {
+                constructor(tell, { rootMargin }) { Object.assign(this, { tell, rootMargin }); }
+                observe() { it.observers.push(this); }
+                disconnect() { it.observers.splice(it.observers.indexOf(this), 1); }
+            };
+            it.at = (isIntersecting) => it.observers.at(-1).tell([{ isIntersecting }]);
+
+            return { it, bar, window, document };
+        };
+        const told = [];
+        const heard = () => told.splice(0);
+        const facts = {};
+        const { it, bar, window, document } = home({ told });
+        let leave = watchDockedRow(bar, window);
+        it.at(false);
+        facts.atRest = [heard(), bar.className];
+        facts.line = it.observers[0].rootMargin;
+        it.at(true);
+        facts.docked = heard();
+        window.dispatchEvent(new window.Event('resize'));
+        it.at(true);
+        facts.turned = heard();
+        bar.style.backgroundColor = 'rgb(15, 21, 38)';
+        it.turn('rgb(15, 21, 38)');
+        facts.dark = heard();
+        it.dim(1);
+        it.say('show.bs.modal');
+        it.run();
+        document.querySelector('.modal-backdrop').remove();
+        it.say('hidden.bs.modal');
+        it.run();
+        wait();
+        facts.window = heard();
+        it.at(false);
+        facts.away = [heard(), bar.className];
+
+        // Another page comes, and Back puts the copy in
+        it.at(true);
+        heard();
+        const copy = bar.cloneNode(true);
+        const column = bar.parentElement;
+        bar.remove();
+        leave();
+        facts.left = [heard(), it.observers.length];
+        column.append(copy);
+        leave = watchDockedRow(copy, window);
+        facts.back = heard();
+        it.at(false);
+        facts.backAtTheTop = heard();
+        leave();
+        facts.leftAtTheTop = heard();
+
+        // Another colour beside it, or a ground of the column alone; a row from edge to edge needs neither
+        const docks = (options) => {
+            const other = home({ told, ...options });
+            watchDockedRow(other.bar, other.window);
+            other.it.at(true);
+
+            return heard();
+        };
+        facts.otherGround = docks({ ground: 'rgb(240, 240, 240)' });
+        facts.groundOfTheColumn = docks({ ground: 'rgb(240, 240, 240)', column: 'background-color: rgb(255, 255, 255)' });
+        facts.seeThrough = docks({ row: 'rgba(255, 255, 255, .9)' });
+        facts.fullWidth = docks({ ground: 'rgb(240, 240, 240)', width: 756 });
+
+        const iPhone = home();
+        watchDockedRow(iPhone.bar, iPhone.window)();
+        facts.iPhone = [iPhone.it.observers.length, iPhone.bar.className];
+        watchDockedRow(null, window)();
+
+        return facts;
     },
 
     /** A photo at full size: lightGallery's black comes and goes in a fade, and a finger pulls it away (photo_viewer_controller.js) */

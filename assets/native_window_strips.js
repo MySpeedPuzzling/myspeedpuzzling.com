@@ -13,7 +13,9 @@
  *
  * On an iPad WebKit looks at the upper edge no more once a finger has touched the page (WebKit's `canSampleTopFixedContainerEdge()`;
  * the iPhone looks always), so the app paints that strip itself: every colour of the box at the top also goes to its message
- * handler `mspTopStrip` (apps 1.6.0, only on an iPad), and an empty word when the box is gone.
+ * handler `mspTopStrip` (apps 1.6.0, only on an iPad), and an empty word when the box is gone. For the same reason the page was
+ * seen above its own small bar once that docks under the app's (compact_bar_controller.js), and above a player's header
+ * (slim_header_controller.js): as long as one stands there and nothing dims, the app hears its colour (`rest`).
  *
  * This only reads what is on the screen and never opens, closes or dims anything. Without it - an older iOS, an error -
  * the strips are as before: `.bottom-edge` (_window.scss) and WebKit's own choice at the top.
@@ -49,6 +51,9 @@ const QUESTION_INSIDE = '.modal .modal.show';
 const WINDOW = '.modal';
 const NOT_FROM_THE_BOTTOM = '.modal-question';
 const PHONE = '(max-width: 575.98px)';
+// The page's own bar right under the app's, the element with its ground, and what says that it came or went. A page has one kind
+const DOCKED_BAR = '.compact-bar.is-visible, .player-header--slim.is-stuck .player-slim';
+const BAR_CHANGED = 'msp:page-bar-changed';
 
 // Only on a page under the bars (base.html.twig): one the app shows as its own sheet has none
 const UNDER_THE_BARS = 'body > .bottom-edge';
@@ -72,6 +77,8 @@ export function colourOf(value) {
 
     return parts === undefined || parts.length < 3 || parts.some(Number.isNaN) ? null : [...parts.slice(0, 3), parts[3] ?? 1];
 }
+
+const inWords = (colour) => `rgb(${colour.map(Math.round).join(', ')})`;
 
 /** `colour` laid over `under`, as opaque as its alpha times `opacity` */
 export function over(under, [red, green, blue, alpha], opacity = 1) {
@@ -101,6 +108,10 @@ export function installNativeWindowStrips(win = window) {
     // The phone turns dark in the evening, with a window open
     win.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', strips.turned);
 
+    if (strips.appListens()) {
+        doc.addEventListener(BAR_CHANGED, strips.turned);
+    }
+
     return strips;
 }
 
@@ -118,6 +129,10 @@ export class WindowStrips {
         // What goes another way than its own close - taken out by a stream or a re-render. Watches only while something dims
         this.watcher = new win.MutationObserver(() => this.wake());
         this.watching = false;
+        // The last word the app heard
+        this.told = '';
+        // What covers a docked bar with a colour of its own says so on <html> or by its `open`. Watches only while a bar is docked
+        this.covers = new win.MutationObserver(() => this.rest());
     }
 
     wake = () => {
@@ -134,9 +149,35 @@ export class WindowStrips {
         }
     };
 
+    /** The page has another colour at its upper edge: another look, or its bar came or went */
     turned = () => {
         this.page = null;
         this.wake();
+        this.rest();
+    };
+
+    /** What an iPad's app hears while nothing dims; a dim's own colours are told as they are painted (put) */
+    rest = () => {
+        if (!this.appListens()) {
+            return;
+        }
+
+        this.covers.disconnect();
+
+        if (this.dockedColour() !== null) {
+            this.covers.observe(this.doc, { subtree: true, attributes: true, attributeFilter: ['open'] });
+            this.covers.observe(this.doc.documentElement, { attributes: true, attributeFilter: ['class'] });
+        }
+
+        if (this.host !== null || this.isDimmed()) {
+            return;
+        }
+
+        const colour = this.atRest();
+
+        if (colour !== '' || this.told !== '') {
+            this.tellTheApp(colour);
+        }
     };
 
     step = () => {
@@ -168,19 +209,45 @@ export class WindowStrips {
     };
 
     takeAway() {
-        if (this.host !== null) {
-            this.tellTheApp('');
-        }
+        const stood = this.host !== null;
 
         this.host?.remove();
         this.host = null;
         this.under = null;
         this.shown = '';
+
+        if (stood) {
+            this.tellTheApp(this.atRest());
+        }
+    }
+
+    /** Only an iPad's app has it */
+    appListens() {
+        return this.win.webkit?.messageHandlers?.mspTopStrip !== undefined;
     }
 
     /** `colour`: `rgb(…)`, or an empty word for "as WebKit has it" */
     tellTheApp(colour) {
-        this.win.webkit?.messageHandlers?.mspTopStrip?.postMessage(colour);
+        if (this.appListens()) {
+            this.told = colour;
+            this.win.webkit.messageHandlers.mspTopStrip.postMessage(colour);
+        }
+    }
+
+    /** Without a dim: the docked bar's colour, unless a photo or a question lies over it */
+    atRest() {
+        const colour = this.dockedColour();
+
+        return colour === null || this.doc.querySelector(OWN_COLOUR) !== null ? '' : inWords(colour);
+    }
+
+    /** Of the bar docked under an iPad's top bar; null without one and everywhere else, where WebKit looks for itself */
+    dockedColour() {
+        if (!this.appListens() || this.doc.querySelector(UNDER_THE_BARS) === null) {
+            return null;
+        }
+
+        return this.opaque(this.all(DOCKED_BAR)[0] ?? null);
     }
 
     /** Only what is drawn: a list in a bar that hides is still in the page, and so is its shade */
@@ -322,6 +389,13 @@ export class WindowStrips {
 
     /** The page's own colour at its upper edge: of a bar that stands there (WebKit goes on in it), else the page's ground */
     colourAtTheTop() {
+        // Asked first: while it slides in it does not stand there yet
+        const docked = this.dockedColour();
+
+        if (docked !== null) {
+            return docked;
+        }
+
         const width = this.win.innerWidth;
 
         for (const element of this.doc.elementsFromPoint(width / 2, 4)) {
@@ -343,7 +417,7 @@ export class WindowStrips {
 
     /** New boxes where the colour is another one: WebKit looks when a box comes. True when it did */
     put(above, strips) {
-        const colours = strips.map((colour) => `rgb(${colour.map(Math.round).join(', ')})`);
+        const colours = strips.map(inWords);
         const shown = colours.join();
 
         if (above !== this.under) {

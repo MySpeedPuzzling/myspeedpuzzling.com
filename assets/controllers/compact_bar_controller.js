@@ -1,5 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
+// An iPad's app goes on in the bar's colour above it (native_window_strips.js)
+const CHANGED_EVENT = 'msp:page-bar-changed';
+
 /**
  * A page header's compact bar - the puzzle page (thumbnail, name, pieces · brand, ⋯) and the player pages (avatar,
  * name, page tabs, ⋯): it slides in under the site header once the header's `head` target has scrolled away above
@@ -36,6 +39,8 @@ export default class extends Controller {
 
         // Turbo keeps <html> between pages - the next one may have no bar
         document.documentElement.style.removeProperty('--compact-bar-height');
+        // On the document: the bar itself has left the page already
+        document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
     }
 
     /**
@@ -74,6 +79,7 @@ export default class extends Controller {
     toggle(visible) {
         this.barTarget.classList.toggle('is-visible', visible);
         this.barTarget.inert = !visible;
+        document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
 
         // A menu left open in the bar closes with it
         if (!visible) {

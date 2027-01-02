@@ -1552,6 +1552,11 @@ least 90 % as wide as the page, 4 px inside it), and it looks **only when a fixe
   window opened by a tap the strip stayed white over the dimmed page. A script's click does not show it: look at it with a finger. The
   script gives every colour of its upper box to the message handler `mspTopStrip` too, and an empty word when the box goes; only an
   iPad's app has the handler. The lower edge is looked at always.
+- **The puzzle page's own small bar on an iPad** (2027-01-01): docked under the app's bar it had the scrolled page in the strip above it,
+  for the same reason. `compact_bar_controller.js` says `msp:page-bar-changed`, and the same script tells the app the bar's colour
+  while it stands there: also after a window closes and when the look turns, an empty word under a photo or a question. Only what
+  `DOCKED_BAR` names and only an opaque one; the events page's toolbar and Home stay as they are.
+  A player's header does the same in both its forms (`slim_header_controller.js`, 2027-01-02).
 - **After closing** on iOS 26 the one at the top stays half a second in the page's own colour: iOS follows a strip's colour with
   the tint of its bar, and without the box the strip went grey once more. On iOS 27 both go at once: it has no such tint, and the
   page's content under the bars would come back late (told apart by `overflow-anchor`; between 26.1 and 27.2 nothing was seen).

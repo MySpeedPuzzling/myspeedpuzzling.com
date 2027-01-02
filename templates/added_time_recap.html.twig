@@ -21,6 +21,7 @@
     {% endif %}
 
     {{ include('result_page/_hero.html.twig') }}
+    {% if bags is not null %}{{ include('bag_question/_after_bag.html.twig', {question: bags}, with_context = false) }}{% endif %}
 
     <div class="rp-columns">
         <div class="rp-column">
@@ -63,7 +64,7 @@
 
         {# On a wide screen one row above both columns #}
         {# The board has its own "All 381 results" #}
-        {{ include('result_page/_next.html.twig', {result: solved_puzzle, shows_all: not shows_board, can_edit: can_edit and not solved_puzzle.importedFromEvent}, with_context = false) }}
+        {{ include('result_page/_next.html.twig', {result: solved_puzzle, shows_all: not shows_board, can_edit: can_edit and not solved_puzzle.importedFromEvent, adds_another: bags is null}, with_context = false) }}
         {# While the box is at hand (RecapBarcodeHint) #}
         {% if barcode_hint is not null %}<div class="rp-misses">{{ include('puzzle/_improvement_hint.html.twig', {hint: barcode_hint, puzzle_id: solved_puzzle.puzzleId, puzzle_name: solved_puzzle.puzzleName, page: app.request.pathInfo}, with_context = false) }}</div>{% endif %}
 

@@ -146,7 +146,9 @@
         {% endif %}
 
         {# "Only me" with the time of a stopwatch is refused in the notice where the question stands, with its two ways out - said once (puzzle_add/_who_sees.html.twig) #}
-        {{ form_errors(solving_time_form, who_sees|default(null) is not null and who_sees.refused ? {errors: solving_time_form.vars.errors|filter(error => error.message != 'add_form_who.no_result'|trans)} : {}) }}
+        {# So is a bag that is not picked or not described enough (bag_question/_question.html.twig) #}
+        {% set said_in_place = (who_sees|default(null) is not null and who_sees.refused ? ['add_form_who.no_result'|trans] : [])|merge((bag_question.problems ?? []) is not empty ? ['puzzle_box.bags.tap'|trans] : []) %}
+        {{ form_errors(solving_time_form, said_in_place is not empty ? {errors: solving_time_form.vars.errors|filter(error => error.message not in said_in_place)} : {}) }}
 
         {# Hidden mode field - controlled by Stimulus (only for add form) #}
         {% if solving_time_form.mode is defined %}
@@ -249,6 +251,8 @@
                                         title="{{ 'edit_time_puzzle.change'|trans }}"></button>
                             {% endif %}
                         </div>
+                        {# "What did you solve?" on a puzzle that comes in bags (docs/features/bag-question.md) #}
+                        {% if bag_question|default(null) is not null %}<div data-controller="bag-question">{{ include('bag_question/_question.html.twig', {question: bag_question, new_bag_id: new_bag_id|default(null)}, with_context = false) }}</div>{% endif %}
 
                         {% if puzzle_change %}
                             <button type="button" class="btn btn-outline-primary btn-sm w-100 mt-3"
@@ -383,6 +387,8 @@
                                 <p class="form-text mb-0" data-testid="add-missing-puzzle">{{ 'edit_time_puzzle.missing'|trans }} <a href="{{ add_missing_puzzle_url }}" class="link-button" data-turbo-frame="_top" rel="nofollow">{{ 'edit_time_puzzle.add_missing'|trans }}</a></p>
                             {% endif %}
                         {% endif %}
+
+                        {% if asks_for_bags|default(false) and (any_puzzle or puzzle_change) %}<div data-controller="bag-question" data-bag-question-min-pieces-value="{{ constant('SpeedPuzzling\\Web\\Services\\PuzzleBoxes\\BagQuestions::MIN_PIECES_OF_WHOLE') }}" data-bag-question-url-value="{{ path('bag_question', puzzle_change ? {puzzleId: '__PUZZLE__', editing: 1} : {puzzleId: '__PUZZLE__'}) }}"></div>{% endif %}
 
                         {# Add form only - the edit form moves a result to an existing puzzle, never to a new one #}
                         {% if solving_time_form.puzzlePiecesCount is defined %}
@@ -751,6 +757,15 @@
                 count: (wrong_fields.count ?? 0) + 1,
                 first: wrong_fields.first ?? ('hidden-until-' ~ (hidden_until.mode == 'round' ? 'round' : 'at')),
                 all_empty: false,
+            } %}
+        {% endif %}
+        {# ...and neither are those of "What did you solve?", which stands above every other field #}
+        {% set bag_problems = bag_question.problems ?? [] %}
+        {% if bag_problems is not empty %}
+            {% set wrong_fields = {
+                count: (wrong_fields.count ?? 0) + bag_problems|length,
+                first: {bag: 'bag_1', bag_label: 'bag_label', bag_pieces: 'bag_pieces'}[bag_problems|keys|first],
+                all_empty: (wrong_fields.all_empty ?? true) and 'puzzle_box.bags.pieces_wrong' not in bag_problems,
             } %}
         {% endif %}
         <template data-submit-prevention-target="waitIcon">{{ own_icon('wait', 'line', 'bi') }}</template>

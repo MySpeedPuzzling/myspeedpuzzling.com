@@ -1,0 +1,30 @@
+{#
+    After a saved bag: how far the player is with this puzzle, and the next bag (docs/features/bag-question.md). The page says
+    itself which bag was solved, so it is not said again here. How many bags there are is said only when it is known.
+
+    Expects: question (BagQuestion)
+#}
+<section class="bags-after" data-testid="bags-after">
+    {% if question.allSolved %}
+        <h2 class="part-title mb-2">{{ 'puzzle_box.bags.all_done'|trans({'%count%': question.inside}) }}</h2>
+    {% endif %}
+    {% if question.inside is null %}
+        <div class="bags-after__name">{{ question.wholeName }}</div>
+        <p class="form-text mb-0">{{ 'puzzle_box.bags.solved_count'|trans({'%count%': question.solved}) }}</p>
+    {% else %}
+        {{ include('_progress.html.twig', {
+            name: question.wholeName,
+            number: question.allSolved
+                ? 'puzzle_box.bags.pieces_count'|trans({'%count%': question.wholePieces})
+                : 'puzzle_box.bags.progress'|trans({'%solved%': question.solved, '%count%': question.inside}),
+            percent: 100 * question.solved / question.inside,
+            you: true,
+        }, with_context = false) }}
+    {% endif %}
+    {% if question.allSolved %}
+        {% if question.secondsTogether is not null %}<p class="bags-after__time">{{ 'puzzle_box.bags.together'|trans({'%time%': question.secondsTogether|puzzlingTime}) }}</p>{% endif %}
+        <p class="form-text mb-0 mt-2">{{ 'puzzle_box.bags.all_counted'|trans({'%count%': question.inside}) }}</p>
+    {% else %}
+        <a class="btn btn-outline-secondary bags-after__next" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: question.wholeId, bag: 'next'}) }}">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'puzzle_box.bags.next'|trans }}</a>
+    {% endif %}
+</section>

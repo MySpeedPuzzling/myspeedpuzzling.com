@@ -61,9 +61,12 @@ use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
 use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
 use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultForm;
 use SpeedPuzzling\Web\Services\AddFormArtists;
+use SpeedPuzzling\Web\Services\AddFormBags;
 use SpeedPuzzling\Web\Services\AddFormSameBox;
 use SpeedPuzzling\Web\Services\AddFormSetAside;
 use SpeedPuzzling\Web\Services\AddFormWhoSees;
+use SpeedPuzzling\Web\Services\BagQuestionFeature;
+use SpeedPuzzling\Web\Services\PuzzleBoxes\BagQuestions;
 use SpeedPuzzling\Web\Services\CustomFields\AddFormCustomFields;
 use SpeedPuzzling\Web\Services\HiddenResults\AddFormHiddenUntil;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
@@ -152,6 +155,9 @@ final class PuzzleAddController extends AbstractController
         readonly private PlatformDetector $platformDetector,
         readonly private AddFormWhoSees $addFormWhoSees,
         readonly private MoveResultToPuzzle $moveResultToPuzzle,
+        readonly private AddFormBags $addFormBags,
+        readonly private BagQuestions $bagQuestions,
+        readonly private BagQuestionFeature $bagQuestionFeature,
     ) {
     }
 
@@ -439,6 +445,10 @@ final class PuzzleAddController extends AbstractController
             }
         }
 
+        // "What did you solve?" answered with one bag: from here on the form holds that bag, a puzzle of its own
+        // (docs/features/bag-question.md). An official result is that puzzle's entry, nothing is asked there
+        $bagAnswer = $officialEntryRef === null ? $this->addFormBags->applyToAddForm($request, 'puzzle_add_form', $userProfile->playerId) : null;
+
         $addTimeForm = $this->createForm(PuzzleAddFormType::class, $data, [
             'collections' => $collections,
             'collection_looks' => CollectionLook::pickerLooks($playerCollections, $userProfile),
@@ -447,6 +457,7 @@ final class PuzzleAddController extends AbstractController
             'submitted_competition_pick' => $this->submittedCompetitionPick($request),
             'unfinished_enabled' => $this->unfinishedResultForm->isEnabled(),
             'only_for_me' => $this->addFormWhoSees->isOnlyMe($request),
+            'bag_answer' => $bagAnswer,
         ]);
         // A photo part without a single byte counts as no photo at all - never throws (EmptyPhotoParts)
         $this->emptyPhotoParts->leaveOut($request, $addTimeForm);
@@ -472,6 +483,10 @@ final class PuzzleAddController extends AbstractController
 
         if ($isForThePlayerAlone) {
             $this->addFormWhoSees->leaveOutWhatHasNoRoom($addTimeForm, $data);
+        }
+
+        if ($bagAnswer?->isRefused() === true && $addTimeForm->isSubmitted()) {
+            $addTimeForm->addError(new FormError($this->translator->trans('puzzle_box.bags.tap')));
         }
 
         // A refused submit opens in the mode it was sent in - else the switch showed Speed puzzling over a form sent as
@@ -619,6 +634,7 @@ final class PuzzleAddController extends AbstractController
 
         if (
             $addTimeForm->isSubmitted()
+            && $bagAnswer?->isRefused() !== true
             && $data->mode === PuzzleAddMode::SpeedPuzzling
             && is_string($data->puzzle)
             && Uuid::isValid($data->puzzle)
@@ -660,6 +676,7 @@ final class PuzzleAddController extends AbstractController
 
         if (
             $addTimeForm->isSubmitted()
+            && $bagAnswer?->isRefused() !== true
             && $stopwatchId === null
             && $data->mode === PuzzleAddMode::SpeedPuzzling
             // An unfinished result's total is no solving time - nothing to judge
@@ -870,7 +887,7 @@ final class PuzzleAddController extends AbstractController
                 // The photo of the box, for the moderators - the last step, one that never throws. Not of a hidden result: the
                 // suggestion would tell them about it
                 if ($mode !== PuzzleAddMode::Collection && $hiddenUntilCheck === null) {
-                    $this->resultBoxPhoto->saveSubmitted($request, $data->puzzle, $userProfile->playerId, $addedPuzzleId);
+                    $this->resultBoxPhoto->saveSubmitted($request, $bagAnswer?->whole->puzzleId ?? $data->puzzle, $userProfile->playerId, $bagAnswer === null ? $addedPuzzleId : null);
                 }
 
                 // Only a note on the request: written after the response is sent, never in the way of the result
@@ -916,7 +933,7 @@ final class PuzzleAddController extends AbstractController
 
                     // ...and the photo of the box, unless the first save sent it already
                     if ($mode !== PuzzleAddMode::Collection && $hiddenUntilCheck === null) {
-                        $this->resultBoxPhoto->saveSubmitted($request, $data->puzzle, $userProfile->playerId, $addedPuzzleId);
+                        $this->resultBoxPhoto->saveSubmitted($request, $bagAnswer?->whole->puzzleId ?? $data->puzzle, $userProfile->playerId, $bagAnswer === null ? $addedPuzzleId : null);
                     }
 
                     return $resendAnswer;
@@ -944,9 +961,18 @@ final class PuzzleAddController extends AbstractController
 
         $keptPhotos = $this->formPhotoStash->keep($addTimeForm, $restoredPhotos, $userProfile->playerId, $browserPhotoMetadata);
 
+        $bagQuestion = $bagAnswer?->question;
+
+        if ($bagQuestion === null && $activePuzzle !== null && $officialEntryRef === null) {
+            $bagQuestion = $this->bagQuestions->forForm($activePuzzle, $userProfile->playerId, nextBag: $request->query->getString('bag') === 'next');
+        }
+
         return $this->render('puzzle_add.html.twig', [
             'active_stopwatch' => $activeStopwatch,
-            'active_puzzle' => $activePuzzle,
+            'active_puzzle' => $bagAnswer->whole ?? $activePuzzle,
+            // "What did you solve?" of a puzzle that comes in bags - null for every other one
+            'bag_question' => $bagQuestion,
+            'asks_for_bags' => $officialEntryRef === null && $this->bagQuestionFeature->isOn(),
             // "Add to my profile" of an official result is that puzzle's entry - nothing to change there
             'can_replace_puzzle' => $officialEntryRef === null,
             'for_another_result' => $wayBackToResult !== null,
@@ -958,7 +984,7 @@ final class PuzzleAddController extends AbstractController
             'starts_today' => $request->isMethod('GET') && $officialEntry === null,
             'copuzzler_picker' => $this->coPuzzlerPicker->formState($groupPlayers),
             'filled_team_name' => $teamName,
-            'hide_new_puzzle' => $data->puzzle === null || trim($data->puzzle) === '' || Uuid::isValid($data->puzzle) || $data->brand === null,
+            'hide_new_puzzle' => $bagAnswer !== null || $data->puzzle === null || trim($data->puzzle) === '' || Uuid::isValid($data->puzzle) || $data->brand === null,
             'collections' => $collections,
             'initial_mode' => $initialMode,
             'has_active_membership' => $hasActiveMembership,
@@ -973,7 +999,7 @@ final class PuzzleAddController extends AbstractController
             // The photo row (up to 5 photos) - null while switched off: the single photo field, byte for byte as before
             'result_photos' => $this->resultPhotosForm->forForm($request, $userProfile->playerId, $keptPhotos, editing: false, public: $userProfile->showNewResultPhotos),
             // "The box" beside it - null while switched off: the photo row as it is without
-            'box_photo' => $this->resultBoxPhoto->forForm($request, $userProfile->playerId, $data->puzzle),
+            'box_photo' => $this->resultBoxPhoto->forForm($request, $userProfile->playerId, $bagAnswer?->whole->puzzleId ?? $data->puzzle),
             'secret_puzzle_notice' => $secretPuzzleNotice,
             'official_entry' => $officialEntry,
             'official_entry_ref' => $officialEntryRef,
@@ -996,7 +1022,7 @@ final class PuzzleAddController extends AbstractController
             // "I didn't finish within the time limit" - null when the form never asks it (unfinished-results-plan.md)
             'unfinished' => $unfinishedState,
             // The picked puzzle's option, so a refused save shows it by name until its brand's list has come
-            'chosen_puzzle_option' => $activePuzzle === null ? $this->chosenPuzzleOption($data, $request->getLocale()) : null,
+            'chosen_puzzle_option' => $activePuzzle === null && $bagAnswer === null ? $this->chosenPuzzleOption($data, $request->getLocale()) : null,
             // "Don't show this result yet" - null while switched off: the form as it always was, byte for byte
             'hidden_until' => $this->addFormHiddenUntil->forForm($request, $userProfile->timezone, $hiddenUntilCheck->error ?? $hiddenError),
         ]);

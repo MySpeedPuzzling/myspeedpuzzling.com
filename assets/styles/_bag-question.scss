@@ -1,0 +1,156 @@
+// "What did you solve?" under a puzzle that comes in bags, and the card after a saved bag (docs/features/bag-question.md)
+.bag-question {
+  margin: 1.25rem 0 0;
+
+  .notice {
+    margin: .25rem 0 .75rem;
+  }
+}
+
+.bag-question__hint {
+  margin: -.25rem 0 .25rem;
+}
+
+// The printed letters as big keys: five in a row on a phone, ten on a computer, fewer with large letters
+.bag-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(2.75rem, calc((100% - 2rem) / 5)), 1fr));
+  gap: .5rem;
+  margin: .25rem 0 .75rem;
+
+  @include media-breakpoint-up(sm) {
+    grid-template-columns: repeat(auto-fill, minmax(max(2.75rem, calc((100% - 4.5rem) / 10)), 1fr));
+  }
+
+  .puzzle-box-tile {
+    margin: 0;
+    cursor: pointer;
+  }
+
+  input:checked + .puzzle-box-tile {
+    box-shadow: $ring-chosen;
+  }
+
+  input:focus-visible + .puzzle-box-tile {
+    outline: 2px solid $field-ink;
+    outline-offset: 5px;
+  }
+}
+
+.platform-android .bag-tiles .puzzle-box-tile {
+  height: 3rem;
+}
+
+// Nothing printed on the bag: one word for its picture is wider than a letter
+.bag-tiles .is-word {
+  grid-column: span 2;
+
+  .puzzle-box-tile {
+    padding-inline: .375rem;
+  }
+
+  .puzzle-box-tile > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.bag-question__bag > .field {
+  margin-top: .5rem;
+}
+
+.bag-tiles + .invalid-feedback {
+  margin: -.25rem 0 .75rem;
+}
+
+.bag-chosen {
+  margin-bottom: .5rem;
+}
+
+.bag-here {
+  margin: 0 0 .5rem;
+}
+
+// A quiet way out of the tiles, one line also on the smallest phone
+.bag-not-here {
+  label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: .25rem;
+    min-height: 2.75rem;
+    color: $text-soft;
+    font-size: $font-size-sm;
+    cursor: pointer;
+  }
+
+  b {
+    color: $primary-ink;
+    font-weight: 500;
+  }
+
+  input:checked + label b {
+    color: $field-ink;
+  }
+
+  input:focus-visible + label {
+    outline: 2px solid $field-ink;
+    outline-offset: 2px;
+  }
+}
+
+.platform-android .bag-not-here label {
+  min-height: 3rem;
+}
+
+.bag-new-fields__words {
+  margin: 0 0 .75rem;
+  color: $field-ink;
+}
+
+.bag-new-fields__short {
+  max-width: 10rem;
+}
+
+.bag-new-fields__pair {
+  @include media-breakpoint-up(md) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+}
+
+// A puzzle in a collection was not solved yet
+.result-form:has([data-puzzle-add-form-target='collectionSection']:not(.d-none)) .bag-question {
+  display: none;
+}
+
+.bags-after {
+  @include white-card;
+  margin: 1rem 0;
+  padding: 1rem;
+}
+
+.bags-after__name {
+  color: $ink;
+  font-weight: 500;
+}
+
+.bags-after__time {
+  margin: .625rem 0 0;
+  color: $ink;
+  font-weight: 500;
+}
+
+.bags-after__next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+
+  @include media-breakpoint-down(sm) {
+    width: 100%;
+  }
+}

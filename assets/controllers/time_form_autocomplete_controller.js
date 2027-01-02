@@ -133,6 +133,8 @@ export default class extends Controller {
     _brandChanging = false;
     // The brand's list joins the puzzle that is chosen already (_keepPuzzleInList()): nobody chose anything just now
     _listJoinsPuzzle = false;
+    // The same where the list had to empty the field first and puts the puzzle back
+    _listPutsPuzzleBack = false;
     // The last scan whose code the catalogue knows - {ean, puzzles, rejected}: the player can say the box is another one
     _sharedCode = null;
     // What the last lookup found - {ean, puzzles, boxes, separate}: the boxes its question is drawn with, and whether a new
@@ -1232,7 +1234,8 @@ export default class extends Controller {
         const form = this.element.closest('form');
         if (form) {
             form.dispatchEvent(new CustomEvent('ppm:piecesCountUpdated', {
-                detail: { piecesCount: piecesCount },
+                // `chosen`: by somebody just now, not by the page's start or a list that came
+                detail: { piecesCount: piecesCount, chosen: !this._listJoinsPuzzle && !this._listPutsPuzzleBack },
                 bubbles: true
             }));
         }
@@ -1299,7 +1302,9 @@ export default class extends Controller {
 
                             if (existingValue && this.puzzleTarget.tomselect.options[existingValue]) {
                                 // Not in the brand's list, but among the puzzles of a scanned code
+                                this._listPutsPuzzleBack = true;
                                 this.puzzleTarget.tomselect.setValue(existingValue);
+                                this._listPutsPuzzleBack = false;
                             } else if (existingValue && !this.uuidRegex.test(existingValue)) {
                                 // User typed a new puzzle name while the options were being
                                 // fetched - recreate it instead of silently dropping the value

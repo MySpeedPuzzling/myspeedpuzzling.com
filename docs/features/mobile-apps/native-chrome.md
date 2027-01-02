@@ -2908,6 +2908,11 @@ live page), `ShownAgainTest`, `NativeAccountNoticesTest`, `NativeSnapshotPolicyT
   `msp:screen-reader` on `document`. Missing = not known: a browser, iOS, older versions, an old Android System WebView.
 - **Not an attribute in the HTML**: the server would have to be told, and it says something about a person's health. So it never goes
   into a request, the user agent, a log, a breadcrumb or a beacon, by the app or by our scripts. The HTML would also be wrong after a change.
+- **Only living web views are told** (`ToldPages`): Hotwire destroys a tab's web view with its activity and when the page's process died,
+  and one webkit call more on a destroyed one closes the app (found on the emulator before the merge: "Don't keep activities", TalkBack
+  switched while the app was away). `MspWebView.destroy` and the end of the activity let it go.
+- A switch adds a script and removes none: start scripts run in the order they were added, so the newest wins. Should webkit refuse,
+  the older ones are taken back, because 'not known' is better than an old `'off'`, and a breadcrumb says only that a page could not be told.
 
 ## Open RC issues #8, #9, #11 (2026-12-07, branch `apps-open-issues`)
 

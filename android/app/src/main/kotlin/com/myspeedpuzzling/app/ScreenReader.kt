@@ -2,13 +2,11 @@ package com.myspeedpuzzling.app
 
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
+import androidx.activity.ComponentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import java.util.Collections
-import java.util.WeakHashMap
 
 /**
  * Tells our pages whether a screen reader is on (docs/features/mobile-apps/native-chrome.md "A screen reader is on"):
@@ -17,8 +15,14 @@ import java.util.WeakHashMap
  * agent, a log, a breadcrumb or a beacon.
  */
 object ScreenReader {
-    /** On the main thread only, like the web views themselves. Hotwire never says that it let one go: held weakly */
-    private val pages: MutableSet<MspWebView> = Collections.newSetFromMap(WeakHashMap())
+    private val pages = ToldPages<MspWebView>(
+        addScript = { page, on ->
+            val script = startScript(on, BuildConfig.BASE_URL)
+            WebViewCompat.addDocumentStartJavaScript(page, script, setOf(BuildConfig.BASE_URL))::remove
+        },
+        sayNow = { page, on -> page.evaluateJavascript(changeScript(on, BuildConfig.BASE_URL), null) },
+        failed = ShellTrail::pageNotTold,
+    )
 
     /** TalkBack and its like explore by touch; the flag alone may outlive the service that set it */
     fun isOn(enabled: Boolean, touchExploration: Boolean): Boolean = enabled && touchExploration
@@ -34,41 +38,79 @@ object ScreenReader {
     private fun inOurPage(origin: String, lines: String) =
         "if (window === window.top && location.origin === '$origin') { $lines }"
 
-    /** A new web view, before its first page */
+    /** A new web view, before its first page. Where the phone's WebView cannot do it: nothing, also later */
     fun tell(page: MspWebView) {
-        pages += page
-        register(page, isOn(manager(page.context)))
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
+        pages.made(page, isOn(manager(page.context)))
     }
 
-    /** Every web view hears of a change, on screen or not, as long as [owner] lives */
-    fun follow(context: Context, owner: LifecycleOwner) {
-        val manager = manager(context)
-        val listener = AccessibilityManager.TouchExplorationStateChangeListener { tellAll(isOn(manager)) }
+    /** From [MspWebView.destroy]: one call more on a destroyed web view takes the app down (WebView 133) */
+    fun letGo(page: MspWebView) = pages.gone { it === page }
+
+    /** Every web view hears of a change, on screen or not, as long as [activity] lives */
+    fun follow(activity: ComponentActivity) {
+        val manager = manager(activity)
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { pages.changed(isOn(manager)) }
         manager.addTouchExplorationStateChangeListener(listener)
         // A restored activity made its web views before this: a change since then
-        tellAll(isOn(manager))
-        owner.lifecycle.addObserver(object : DefaultLifecycleObserver {
+        pages.changed(isOn(manager))
+        activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
                 manager.removeTouchExplorationStateChangeListener(listener)
+                // Hotwire destroys each of them (NavigatorHost.onDestroy). Only this activity's: the next one may be there
+                pages.gone { it.context === activity }
             }
         })
-    }
-
-    private fun tellAll(on: Boolean) = pages.toList().forEach { page ->
-        if (register(page, on)) page.evaluateJavascript(changeScript(on, BuildConfig.BASE_URL), null)
-    }
-
-    /** False when nothing is new, or the phone's WebView cannot do it */
-    private fun register(page: MspWebView, on: Boolean): Boolean {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return false
-        if (page.toldScreenReader?.first == on) return false
-        page.toldScreenReader?.second?.remove()
-        val script = startScript(on, BuildConfig.BASE_URL)
-        page.toldScreenReader = on to WebViewCompat.addDocumentStartJavaScript(page, script, setOf(BuildConfig.BASE_URL))
-        return true
     }
 
     private fun manager(context: Context) = context.getSystemService(AccessibilityManager::class.java)
 
     private fun isOn(manager: AccessibilityManager) = isOn(manager.isEnabled, manager.isTouchExplorationEnabled)
+}
+
+/**
+ * The web views alive, and what the next page of each is told. WebViewCompat promises that start scripts run in the order they
+ * were added, so the newest one wins and nothing has to be removed: a switch costs one short line more at each page's start,
+ * as long as the web view lives. On the main thread only, like the web views.
+ */
+class ToldPages<P : Any>(
+    /** Gives back how to remove the script again */
+    private val addScript: (P, Boolean) -> () -> Unit,
+    private val sayNow: (P, Boolean) -> Unit,
+    private val failed: () -> Unit,
+) {
+    private class Told(var on: Boolean? = null, val scripts: MutableList<() -> Unit> = mutableListOf())
+
+    private val pages = mutableMapOf<P, Told>()
+
+    fun made(page: P, on: Boolean) = add(page, pages.getOrPut(page) { Told() }, on)
+
+    fun changed(on: Boolean) = pages.filterValues { it.on != on }.forEach { (page, told) ->
+        add(page, told, on)
+        sayNow(page, on)
+    }
+
+    fun gone(which: (P) -> Boolean) {
+        pages.keys.removeAll(which)
+    }
+
+    private fun add(page: P, told: Told, on: Boolean) {
+        val script = attempt { addScript(page, on) }
+        told.on = if (script == null) null else on
+        if (script != null) {
+            told.scripts += script
+        } else {
+            // The older ones would go on saying 'off' to somebody who has it on: better nothing
+            told.scripts.forEach { attempt(it) }
+            told.scripts.clear()
+        }
+    }
+
+    /** Telling a page never takes the app down */
+    private fun <T> attempt(webkit: () -> T): T? = try {
+        webkit()
+    } catch (e: RuntimeException) {
+        failed()
+        null
+    }
 }

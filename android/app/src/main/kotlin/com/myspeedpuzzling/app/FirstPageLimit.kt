@@ -5,7 +5,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.webkit.ValueCallback
-import androidx.webkit.ScriptHandler
 import dev.hotwire.core.turbo.errors.WebError
 import dev.hotwire.core.turbo.session.Session
 import dev.hotwire.core.turbo.webview.HotwireWebView
@@ -103,11 +102,14 @@ object FirstPageLimit {
 
 /** The web view of every tab and of the menu */
 class MspWebView(context: Context) : HotwireWebView(context, null) {
-    /** What its next page is told, and the handle to take that back (ScreenReader.kt) */
-    var toldScreenReader: Pair<Boolean, ScriptHandler>? = null
-
     init {
         ScreenReader.tell(this)
+    }
+
+    /** By Hotwire: its navigator goes (with the activity), or the page's process died and the tab gets a new web view */
+    override fun destroy() {
+        ScreenReader.letGo(this)
+        super.destroy()
     }
 
     /**

@@ -188,7 +188,7 @@ sandbox), app version, created / last registered (`last_seen_at` moves only on a
 - **New password** (change or reset): every phone of the player is removed (`PushDeviceRevocation`) - a lost or sold
   phone, or one of somebody who knew the old password, ends its session without a LogoutEvent. The player's own app
   registers again on its next page. (There is no "sign out everywhere" on the site yet; it would call the same.)
-- **Phones receiving notifications**: Notification settings lists the player's phones (platform, app version,
+- **Devices receiving notifications**: Notification settings lists the player's phones (platform, app version,
   last registered, "This phone") with **Remove** (`RemoveOwnPushDevice`, own phones only).
 - **Account deletion**: the foreign key.
 - **Dead tokens**: see above - the provider's answer is the only clean-up; FCM expires tokens inactive for 270 days and
@@ -277,7 +277,7 @@ Shells that can push advertise `push` in the user agent (old builds don't - no c
 it only when the build has a Firebase config). V1-PLAN.md WP20 called it `notification-token`; it is `push`. Web side:
 Stimulus `native-push` (`assets/controllers/native_push_controller.js`, lazy), in three places only:
 
-- the **"Get notified on this phone" offer** (`push/_card.html.twig`, mode `card`) on the notifications page only, and
+- the **"Get notified on this device" offer** (`push/_card.html.twig`, mode `card`) on the notifications page only, and
   only while the phone is not registered (`push_device_registered()` - a registered phone gets no element at all). It
   stays `hidden` until the shell answers `status` (no flash) and shows **only while the permission is `undetermined`
   and "Not now" was never tapped on this installation** (localStorage `msp-push-offer-dismissed`, `offerAllowed()` in

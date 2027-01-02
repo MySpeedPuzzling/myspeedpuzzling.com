@@ -588,16 +588,14 @@ sending:
     "stop_label": "„%title%“ stoppen"
     "delete_label": "„%title%“ löschen"
   "sync":
-    "offline": "Du bist offline. Deine Tipps werden auf diesem Handy gespeichert und gesendet, sobald du wieder online bist."
-    "offline_device": "Du bist offline. Deine Tipps werden auf diesem Gerät gespeichert und gesendet, sobald du wieder online bist."
+    "offline": "Du bist offline. Deine Tipps werden auf diesem Gerät gespeichert und gesendet, sobald du wieder online bist."
     "offline_idle": "Du bist offline. Die Stoppuhr läuft weiter – deine Tipps werden gesendet, wenn du wieder online bist."
     "waiting": "Noch nicht gesendet – nächster Versuch in %seconds% s."
     "sending": "Wird an den Server gesendet…"
     "saved": "Gespeichert"
     "try_now": "Jetzt versuchen"
     "dropped": "Der Server hat eine Änderung nicht angenommen. Lade die Seite neu, um zu sehen, was er hat."
-    "finish_waits": "Deine Zeit ist auf diesem Handy sicher. Zum Eintragen braucht es eine Verbindung – versuche es gleich noch einmal."
-    "finish_waits_device": "Deine Zeit ist auf diesem Gerät sicher. Zum Eintragen braucht es eine Verbindung – versuche es gleich noch einmal."
+    "finish_waits": "Deine Zeit ist auf diesem Gerät sicher. Zum Eintragen braucht es eine Verbindung – versuche es gleich noch einmal."
     "not_sent": "Noch nicht gesendet."
     "needs_connection": "Dafür braucht es eine Verbindung – versuche es, wenn du wieder online bist."
   "switch":
@@ -1442,7 +1440,7 @@ competition_referees:
     "default_label": "Neue Fotos anderen zeigen"
     "older_confirm": "1 älteres Foto anderen zeigen? Du kannst es bei seinem Ergebnis wieder ausschalten.|Alle %count% älteren Fotos anderen zeigen? Du kannst sie bei jedem Ergebnis wieder ausschalten."
     "older_shown": "Die Fotos von 1 Ergebnis sehen jetzt auch andere.|Die Fotos von %count% Ergebnissen sehen jetzt auch andere."
-  notify_followed_times_help: "Aus = auch nicht auf dem Handy. Du findest sie immer auf Start unter „Folge ich“."
+  notify_followed_times_help: "Aus = auch nicht auf deinem Gerät. Du findest sie immer auf Start unter „Folge ich“."
   notify_faster_feed_help: "Aus = auch keine Karte auf Start."
   ask_me_questions: "Frag mich zu Puzzles, die ich gelöst habe"
   ask_me_questions_help: "Eine Frage zu einem Puzzle, das du gelöst hast, schicken wir an einige Spieler, die es gelöst haben - höchstens zwei pro Woche."
@@ -2775,7 +2773,7 @@ badges:
   "camera_why": "Die Kamera liest nur den Strichcode auf der Schachtel - es wird kein Bild gespeichert oder gesendet."
   "camera_problem":
     "denied_title": "Kamera nicht erlaubt"
-    "denied_app": "Um Barcodes zu scannen, erlaube MySpeedPuzzling in den Einstellungen deines Telefons den Zugriff auf die Kamera."
+    "denied_app": "Um Barcodes zu scannen, erlaube MySpeedPuzzling in den Einstellungen deines Geräts den Zugriff auf die Kamera."
     "denied_web": "Um Barcodes zu scannen, erlaube dieser Website in den Einstellungen deines Browsers den Zugriff auf die Kamera und versuche es erneut."
     "failed_title": "Die Kamera ist nicht gestartet"
     "failed_text": "Vielleicht nutzt eine andere App sie gerade. Schließe sie und versuche es erneut."
@@ -9103,7 +9101,7 @@ auth:
     in_app:
         title: "Du bist im Browser von %app%"
         google: "Die Anmeldung mit Google funktioniert hier nicht."
-        open_elsewhere: "Am besten klappt die Anmeldung im Browser deines Handys."
+        open_elsewhere: "Am besten klappt die Anmeldung im Browser deines Geräts."
         ios_hint: "Tippe auf ••• (oben rechts) und dann auf „In externem Browser öffnen“."
         open_android: "In Chrome öffnen"
         copy: "Link kopieren"
@@ -9196,7 +9194,7 @@ email_preferences:
     feature_request_emails_description: "Eine E-Mail, wenn ein Funktionsvorschlag umgesetzt oder abgelehnt wird."
     frequency_label: "Wie oft höchstens?"
     save_button: "Einstellungen speichern"
-    more_hint: "Du suchst mehr? Alle Benachrichtigungseinstellungen - in der App, auf dem Handy und per E-Mail - findest du auf einer Seite."
+    more_hint: "Du suchst mehr? Alle Benachrichtigungseinstellungen - in der App, auf deinem Gerät und per E-Mail - findest du auf einer Seite."
     more_link: "Benachrichtigungseinstellungen öffnen"
 
 account_activity:
@@ -11966,7 +11964,7 @@ participants_sheet_people:
     "all_countries": "Alle Länder"
     "more_countries": "Weitere Länder…"
     "guessed": "Anhand deines Browsers geschätzt"
-    "guessed_app": "Anhand deines Handys geschätzt"
+    "guessed_app": "Anhand deines Geräts geschätzt"
   "sheet":
     "title": "Länder"
     "search_placeholder": "Länder suchen"
@@ -14862,7 +14860,7 @@ player_timezone:
     help: "Damit MySpeedPuzzling deine Zeiten in deiner Ortszeit anzeigen kann. Nur du siehst sie."
     placeholder: "Wähle deine Zeitzone"
     detected: "Von deinem Browser erkannt - sie wird gespeichert, sobald du dein Profil speicherst."
-    detected_app: "Von deinem Handy erkannt - sie wird gespeichert, sobald du dein Profil speicherst."
+    detected_app: "Von deinem Gerät erkannt - sie wird gespeichert, sobald du dein Profil speicherst."
     region:
         europe: "Europa"
         america: "Amerika"
@@ -16255,7 +16253,7 @@ quiet_notice:
     yes: "Sag mir Bescheid"
     no: "Nein, danke"
     done: "Fertig, du hörst von uns."
-    done_phone_off: "Fertig. Auf diesem Handy sind Benachrichtigungen noch aus."
+    done_phone_off: "Fertig. Auf diesem Gerät sind Benachrichtigungen noch aus."
     settings: "Einstellungen"
     turn_on: "Einschalten"
     failed: "Das hat nicht geklappt. Bitte lade die Seite neu."
@@ -18022,7 +18020,7 @@ import_guide:
     first:
         file:
             title: "Eine Datei"
-            text: "Eine Excel-Datei (.xlsx) oder eine CSV-Datei von deinem Handy oder Computer."
+            text: "Eine Excel-Datei (.xlsx) oder eine CSV-Datei von deinem Gerät."
         google:
             title: "Ein Google-Sheets-Link"
             text: "Gib die Tabelle für alle mit dem Link frei und füge den Link ein - praktisch am Handy."
@@ -21417,7 +21415,7 @@ native_app:
             import: "Importieren"
     # The apps' photo fields: no "drag and drop" on a phone
     forms:
-        drop_photo: "Mach ein Foto oder wähl eins aus deinem Handy"
+        drop_photo: "Mach ein Foto oder wähl eins von deinem Gerät"
         choose_photo: "Foto auswählen"
     # The apps' notifications page with nothing in it
     # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
@@ -21487,7 +21485,7 @@ native_app:
                 help: "Deine Änderungsvorschläge, Duplikatmeldungen und Neuigkeiten für Moderatoren"
             followed:
                 label: "Neue Zeiten von Leuten, denen du folgst"
-                help: "Eine Handy-Benachrichtigung für jede Zeit, die sie eintragen - das können viele sein"
+                help: "Eine Benachrichtigung auf deinem Gerät für jede Zeit, die sie eintragen - das können viele sein"
             reactions:
                 label: "Reaktionen"
                 help: "Applaus für deine Ergebnisse"
@@ -21524,31 +21522,31 @@ native_app:
         settings:
             expired: "Das Formular ist abgelaufen. Bitte versuche es noch einmal."
         card:
-            title: "Benachrichtigungen auf diesem Handy"
-            text: "Neue Nachrichten, Antworten auf deine Anfragen und deine Ergebnisse - direkt aufs Handy. Du wählst, was."
+            title: "Benachrichtigungen auf diesem Gerät"
+            text: "Neue Nachrichten, Antworten auf deine Anfragen und deine Ergebnisse - direkt auf dein Gerät. Du wählst, was."
             enable: "Benachrichtigungen einschalten"
             failed: "Benachrichtigungen konnten nicht eingeschaltet werden. Bitte versuche es noch einmal."
-            update_app: "Aktualisiere die MySpeedPuzzling-App, um Benachrichtigungen auf diesem Handy zu bekommen."
+            update_app: "Aktualisiere die MySpeedPuzzling-App, um Benachrichtigungen auf diesem Gerät zu bekommen."
         phones:
-            title: "Handys, die Benachrichtigungen bekommen"
-            empty: "Noch bekommt kein Handy deine Benachrichtigungen."
-            ios: "iPhone"
+            title: "Geräte, die Benachrichtigungen bekommen"
+            empty: "Noch bekommt kein Gerät deine Benachrichtigungen."
+            ios: "iPhone / iPad"
             android: "Android"
             app_version: "App %version%"
-            this_phone: "Dieses Handy"
+            this_phone: "Dieses Gerät"
             last_registered: "Zuletzt registriert am %date%"
             remove: "Entfernen"
-            remove_question: "Dieses Handy entfernen? Es bekommt keine Benachrichtigungen, bis du die App darauf wieder öffnest."
-            removed: "Das Handy wurde entfernt und bekommt keine Benachrichtigungen mehr."
+            remove_question: "Dieses Gerät entfernen? Es bekommt keine Benachrichtigungen, bis du die App darauf wieder öffnest."
+            removed: "Das Gerät wurde entfernt und bekommt keine Benachrichtigungen mehr."
         ask:
             allow: "Benachrichtigungen erlauben"
             not_now: "Jetzt nicht"
             chat_sent:
                 title: "Möchtest du wissen, wann geantwortet wird?"
-                text: "Erlaube Benachrichtigungen und dein Handy sagt dir Bescheid, sobald eine neue Nachricht da ist."
+                text: "Erlaube Benachrichtigungen und dein Gerät sagt dir Bescheid, sobald eine neue Nachricht da ist."
             conversation_opened:
                 title: "Verpasse keine Nachricht"
-                text: "Erlaube Benachrichtigungen und neue Nachrichten erscheinen direkt auf deinem Handy."
+                text: "Erlaube Benachrichtigungen und neue Nachrichten erscheinen direkt auf deinem Gerät."
             result_saved:
                 title: "Wir sagen dir Bescheid, wenn Freunde ein Ergebnis eintragen"
                 text: "Erlaube Benachrichtigungen, um zu erfahren, wenn ein Puzzler, dem du folgst, ein Ergebnis einträgt. Du kannst das jederzeit in den Benachrichtigungseinstellungen ändern."
@@ -25520,15 +25518,15 @@ notification_settings:
     topics: "Themen"
     switched_off: "Aus"
     always_on: "Immer an"
-    off_in_bell: "Oben für die Glocke ausgeschaltet, deshalb kommt auch auf dem Handy nichts an."
+    off_in_bell: "Oben für die Glocke ausgeschaltet, deshalb kommt auch auf deinem Gerät nichts an."
     footer: "Nachrichten, Anfragen und Veranstaltungen erscheinen immer bei der Glocke."
     way:
         bell: "Glocke"
-        phone: "Handy"
+        phone: "Gerät"
         email: "E-Mail"
     way_on:
         bell: "Bei der Glocke"
-        phone: "Auf deinem Handy"
+        phone: "Auf deinem Gerät"
         email: "Per E-Mail"
     phone_help:
         reactions: "Höchstens einmal alle 3 Stunden."
@@ -25569,15 +25567,15 @@ notification_settings:
             help: "Laufende Stoppuhr, deine Bestzeit"
             help_with_competitions: "Laufende Stoppuhr, deine Wettbewerbe, deine Bestzeit"
     lock_screen:
-        forbidden: "Dein Handy erlaubt der App das nicht. Du kannst es in den Handy-Einstellungen erlauben."
+        forbidden: "Dein Gerät erlaubt der App das nicht. Du kannst es in den Geräteeinstellungen erlauben."
     phone:
-        state_label: "Handy-Benachrichtigungen"
+        state_label: "Benachrichtigungen auf diesem Gerät"
         allowed: "Erlaubt"
         turn_on: "Einschalten"
-        open_settings: "Handy-Einstellungen öffnen"
-        granted_note: "Wähle bei jedem Thema, worüber dich dieses Handy informiert."
+        open_settings: "Geräteeinstellungen öffnen"
+        granted_note: "Wähle bei jedem Thema, worüber dich dieses Gerät informiert."
         undetermined_note: "Nicht eingeschaltet. Du siehst trotzdem alles bei der Glocke, mit der Zahl daran."
-        denied_note: "Handy-Benachrichtigungen sind aus. Du siehst trotzdem alles bei der Glocke, mit der Zahl daran."
+        denied_note: "Benachrichtigungen auf diesem Gerät sind aus. Du siehst trotzdem alles bei der Glocke, mit der Zahl daran."
         web_text: "Handy-Benachrichtigungen kommen von der MySpeedPuzzling-App für iPhone und Android - schalte sie in der App ein."
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
@@ -26386,7 +26384,7 @@ settings:
         private_messages_off: "Privates Profil, Nachrichten aus"
         features_on: "Serie, Rating, XP, Kommentare"
         features_off: "1 ausgeschaltet|%count% ausgeschaltet"
-        notifications: "In der App, auf dem Handy, per E-Mail"
+        notifications: "In der App, auf deinem Gerät, per E-Mail"
         fields: "Eigene Notizen zu Ergebnissen und Puzzles"
         developers: "Tokens und Anwendungen"
         help: "Hilfe und Rechtliches"
@@ -28736,7 +28734,7 @@ two_factor:
         lead: "Nach der Anmeldung auf einem neuen Gerät gibst du noch einen Code aus einer App auf deinem Handy ein. Mit dem Passwort allein kommt niemand hinein."
         lead_admin: "Dein Konto kann die Admin-Seiten öffnen und braucht deshalb einen zweiten Faktor: einen Code aus einer App auf deinem Handy."
         scan: "Scanne das mit einer Authentifizierungs-App (Google Authenticator, 1Password, Apple Passwörter…):"
-        key: "Bist du gerade an diesem Handy? Kopiere den Schlüssel in die App:"
+        key: "Ist die App auf diesem Gerät? Kopiere den Schlüssel hinein:"
         copy: "Schlüssel kopieren"
         copied: "Kopiert"
         password: "Dein aktuelles Passwort"

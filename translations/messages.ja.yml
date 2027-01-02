@@ -591,7 +591,6 @@ sending:
     "delete_label": "「%title%」を削除"
   "sync":
     "offline": "オフラインです。タップはこの端末に保存され、オンラインに戻るとすぐに送信されます。"
-    "offline_device": "オフラインです。タップはこのデバイスに保存され、オンラインに戻るとすぐに送信されます。"
     "offline_idle": "オフラインです。ストップウォッチは動き続けます。タップはオンラインに戻ったときに送信されます。"
     "waiting": "まだ送信されていません。%seconds%秒後に再試行します。"
     "sending": "サーバーに送信中…"
@@ -599,7 +598,6 @@ sending:
     "try_now": "今すぐ再試行"
     "dropped": "サーバーが変更を1件受け付けませんでした。ページを再読み込みしてサーバーの内容を確認してください。"
     "finish_waits": "タイムはこの端末に安全に保存されています。追加するには接続が必要です。少ししてからもう一度お試しください。"
-    "finish_waits_device": "タイムはこのデバイスに安全に保存されています。追加するには接続が必要です。少ししてからもう一度お試しください。"
     "not_sent": "まだ送信されていません。"
     "needs_connection": "この操作には接続が必要です。オンラインに戻ってからお試しください。"
   "switch":
@@ -1874,7 +1872,7 @@ competition_referees:
     "default_label": "新しい写真を他の人に表示"
     "older_confirm": "以前の写真%count%枚を他の人に表示しますか？各結果でいつでもオフに戻せます。"
     "older_shown": "%count%件の結果の写真が他の人にも表示されるようになりました。"
-  notify_followed_times_help: "オフにすると、スマートフォンにも届きません。ホームの「フォロー中」ではいつでも見られます。"
+  notify_followed_times_help: "オフにすると、端末にも届きません。ホームの「フォロー中」ではいつでも見られます。"
   notify_faster_feed_help: "オフにすると、ホームのカードも表示されません。"
   ask_me_questions: "完成させたパズルについて質問を受け取る"
   ask_me_questions_help: "完成させたパズルについての質問を、それを完成させた数人のプレイヤーに送ります（週に2件まで）。"
@@ -9093,7 +9091,7 @@ guides:
   "in_app":
     "title": "%app%のアプリ内ブラウザで開いています"
     "google": "ここではGoogleでサインインできません。"
-    "open_elsewhere": "サインインはスマートフォンのブラウザで行うのがおすすめです。"
+    "open_elsewhere": "サインインはお使いの端末のブラウザで行うのがおすすめです。"
     "ios_hint": "右上の「•••」をタップし、「外部ブラウザで開く」を選んでください。"
     "open_android": "Chromeで開く"
     "copy": "リンクをコピー"
@@ -9186,7 +9184,7 @@ email_preferences:
     feature_request_emails_description: "機能リクエストが完了または却下されたときのメールです。"
     frequency_label: "通知の頻度(最大)"
     save_button: "設定を保存"
-    more_hint: "その他の通知設定(アプリ内・スマホ・メール)は、1つのページでまとめて確認できます。"
+    more_hint: "その他の通知設定(アプリ内・端末・メール)は、1つのページでまとめて確認できます。"
     more_link: "通知設定を開く"
 
 account_activity:
@@ -11957,7 +11955,7 @@ participants_sheet_people:
     "all_countries": "すべての国"
     "more_countries": "ほかの国…"
     "guessed": "お使いのブラウザーから推測しました"
-    "guessed_app": "お使いのスマートフォンから推測しました"
+    "guessed_app": "お使いの端末から推測しました"
   "sheet":
     "title": "国"
     "search_placeholder": "国を検索"
@@ -14853,7 +14851,7 @@ player_timezone:
     help: "MySpeedPuzzlingであなたのタイムを現地時刻で表示するために使います。あなただけに表示されます。"
     placeholder: "タイムゾーンを選択"
     detected: "ブラウザから検出しました。プロフィールを保存すると保存されます。"
-    detected_app: "スマートフォンから検出しました。プロフィールを保存すると保存されます。"
+    detected_app: "端末から検出しました。プロフィールを保存すると保存されます。"
     region:
         europe: "ヨーロッパ"
         america: "アメリカ"
@@ -16246,7 +16244,7 @@ quiet_notice:
     yes: "次から知らせる"
     no: "今はいいです"
     done: "設定しました。次からお知らせします。"
-    done_phone_off: "設定しました。このスマートフォンの通知はまだオフです。"
+    done_phone_off: "設定しました。この端末の通知はまだオフです。"
     settings: "設定"
     turn_on: "オンにする"
     failed: "うまくいきませんでした。ページを読み込み直してください。"
@@ -18013,7 +18011,7 @@ import_guide:
     first:
         file:
             title: "ファイル"
-            text: "スマートフォンやパソコンにある Excel ファイル（.xlsx）または CSV ファイル。"
+            text: "お使いの端末にある Excel ファイル（.xlsx）または CSV ファイル。"
         google:
             title: "Google スプレッドシートのリンク"
             text: "シートを「リンクを知っている全員」に共有して、リンクを貼り付けます。スマートフォンで便利です。"
@@ -21409,7 +21407,7 @@ native_app:
             import: "インポート"
     # The apps' photo fields: no "drag and drop" on a phone
     forms:
-        drop_photo: "写真を撮るか、スマホから選んでください"
+        drop_photo: "写真を撮るか、端末から選んでください"
         choose_photo: "写真を選ぶ"
     # The apps' notifications page with nothing in it
     # The apps' conversation list: an unread dot instead of a message count (the top bar counts conversations)
@@ -21479,7 +21477,7 @@ native_app:
                 help: "あなたの変更提案、重複報告、モデレーター向けのお知らせ"
             followed:
                 label: "フォロー中の人の新しいタイム"
-                help: "タイムが追加されるたびにスマートフォンに通知します - 多くなることがあります"
+                help: "タイムが追加されるたびに端末に通知します - 多くなることがあります"
             reactions:
                 label: "リアクション"
                 help: "あなたの結果への拍手"
@@ -21516,22 +21514,22 @@ native_app:
         settings:
             expired: "フォームの有効期限が切れました。もう一度お試しください。"
         card:
-            title: "このスマートフォンで通知を受け取る"
-            text: "新しいメッセージ、リクエストへの返答、あなたの結果をスマートフォンに直接お知らせします。内容は選べます。"
+            title: "この端末で通知を受け取る"
+            text: "新しいメッセージ、リクエストへの返答、あなたの結果を端末に直接お知らせします。内容は選べます。"
             enable: "通知をオンにする"
             failed: "通知をオンにできませんでした。もう一度お試しください。"
-            update_app: "このスマートフォンで通知を受け取るには、MySpeedPuzzlingアプリを更新してください。"
+            update_app: "この端末で通知を受け取るには、MySpeedPuzzlingアプリを更新してください。"
         phones:
-            title: "通知を受け取るスマートフォン"
-            empty: "まだ通知を受け取っているスマートフォンはありません。"
-            ios: "iPhone"
+            title: "通知を受け取る端末"
+            empty: "まだ通知を受け取っている端末はありません。"
+            ios: "iPhone / iPad"
             android: "Android"
             app_version: "アプリ %version%"
-            this_phone: "このスマートフォン"
+            this_phone: "この端末"
             last_registered: "最終登録: %date%"
             remove: "削除"
-            remove_question: "このスマートフォンを削除しますか？もう一度アプリを開くまで、通知は届きません。"
-            removed: "スマートフォンを削除しました。今後は通知が届きません。"
+            remove_question: "この端末を削除しますか？もう一度アプリを開くまで、通知は届きません。"
+            removed: "端末を削除しました。今後は通知が届きません。"
         ask:
             allow: "通知を許可"
             not_now: "今はしない"
@@ -21540,7 +21538,7 @@ native_app:
                 text: "通知を許可すると、新しいメッセージが届いたときにすぐお知らせします。"
             conversation_opened:
                 title: "メッセージを見逃さないように"
-                text: "通知を許可すると、新しいメッセージがスマートフォンに直接届きます。"
+                text: "通知を許可すると、新しいメッセージが端末に直接届きます。"
             result_saved:
                 title: "フレンドが記録を追加したらお知らせします"
                 text: "通知を許可すると、フォロー中のパズラーが記録を追加したときにお知らせします。通知設定からいつでも変更できます。"
@@ -25512,15 +25510,15 @@ notification_settings:
     topics: "テーマ"
     switched_off: "オフ"
     always_on: "常にオン"
-    off_in_bell: "上のベルの設定がオフのため、スマートフォンにも届きません。"
+    off_in_bell: "上のベルの設定がオフのため、端末にも届きません。"
     footer: "メッセージ、リクエスト、イベントの通知は必ずベルに届きます。"
     way:
         bell: "ベル"
-        phone: "スマートフォン"
+        phone: "端末"
         email: "メール"
     way_on:
         bell: "ベルに表示"
-        phone: "スマートフォンに通知"
+        phone: "端末に通知"
         email: "メールで通知"
     phone_help:
         reactions: "3時間に1回までです。"
@@ -25561,15 +25559,15 @@ notification_settings:
             help: "計測中のストップウォッチ、自己ベスト"
             help_with_competitions: "計測中のストップウォッチ、大会、自己ベスト"
     lock_screen:
-        forbidden: "スマートフォンの設定で、アプリの表示が許可されていません。スマートフォンの設定で許可できます。"
+        forbidden: "端末の設定で、アプリの表示が許可されていません。端末の設定で許可できます。"
     phone:
-        state_label: "スマートフォンの通知"
+        state_label: "この端末の通知"
         allowed: "許可済み"
         turn_on: "オンにする"
-        open_settings: "スマートフォンの設定を開く"
-        granted_note: "このスマートフォンに知らせる内容をテーマごとに選んでください。"
+        open_settings: "端末の設定を開く"
+        granted_note: "この端末に知らせる内容をテーマごとに選んでください。"
         undetermined_note: "オンになっていません。すべての通知はベルで件数とともに確認できます。"
-        denied_note: "スマートフォンの通知はオフです。すべての通知はベルで件数とともに確認できます。"
+        denied_note: "この端末の通知はオフです。すべての通知はベルで件数とともに確認できます。"
         web_text: "スマートフォンの通知は、iPhone・Android用のMySpeedPuzzlingアプリから届きます。アプリでオンにしてください。"
 
 # The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
@@ -26378,7 +26376,7 @@ settings:
         private_messages_off: "非公開プロフィール、メッセージはオフ"
         features_on: "連続記録、レーティング、XP、コメント"
         features_off: "%count%件がオフ"
-        notifications: "アプリ内、スマートフォン、メール"
+        notifications: "アプリ内、端末、メール"
         fields: "記録やパズルに付ける自分用のメモ"
         developers: "トークンとアプリケーション"
         help: "ヘルプと規約"
@@ -28728,7 +28726,7 @@ two_factor:
         lead: "新しい端末でサインインしたあと、スマートフォンのアプリに表示されるコードも入力します。パスワードだけでは誰もサインインできません。"
         lead_admin: "このアカウントは管理ページを開けるため、スマートフォンのアプリのコードによる2段階認証が必要です。"
         scan: "認証アプリ（Google Authenticator、1Password、Appleの「パスワード」など）で読み取ってください："
-        key: "このスマートフォンで設定する場合は、キーをアプリにコピーしてください："
+        key: "この端末で設定する場合は、キーをアプリにコピーしてください："
         copy: "キーをコピー"
         copied: "コピーしました"
         password: "現在のパスワード"

@@ -138,7 +138,7 @@ final class StopwatchControllerTest extends WebTestCase
         // The dialog's words are set when it asks (they name the stopwatch that goes on)
         self::assertCount(1, $crawler->filter('[data-stopwatch-target="switchText"]'));
         self::assertCount(1, $crawler->filter('[data-stopwatch-target="switchPauseBtn"]'));
-        // The status line: the countdown is not live, a separate region announces each change once; the web says "device"
+        // The status line: the countdown is not live, a separate region announces each change once
         self::assertNull($crawler->filter('[data-stopwatch-target="syncStatus"]')->attr('aria-live'));
         self::assertSame('polite', $crawler->filter('[data-stopwatch-target="syncAnnounce"]')->attr('aria-live'));
         self::assertStringContainsString('this device', (string) $crawler->filter('[data-controller="stopwatch"]')->attr('data-stopwatch-label-sync-offline-value'));
@@ -173,6 +173,8 @@ final class StopwatchControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-stopwatch-target="startBtn"]')->attr('class'));
         self::assertCount(2, $crawler->filter('[data-stopwatch-shelf-id]'));
+        // What the apps' large clock hangs on (_stopwatch.scss); the lower one is for "Each their own time"
+        self::assertCount(1, $crawler->filter('.stopwatch-page--clock:not(.stopwatch-page--party)'));
         // The block above the clock is there before Start too (Start must not push the clock down), without the pencil
         $header = $crawler->filter('[data-stopwatch-target="header"]');
         self::assertStringNotContainsString('d-none', (string) $header->attr('class'));
@@ -187,14 +189,14 @@ final class StopwatchControllerTest extends WebTestCase
         self::assertCount(1, $header->filter('img.stopwatch-puzzle-thumb'));
         self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-stopwatch-target="puzzleChange"]')->attr('class'));
 
-        // The Android app: the picker is Material's full-screen dialog (× first in its bar), and the words say "phone"
+        // The Android app: the picker is Material's full-screen dialog (× first in its bar)
         $crawler = $browser->request('GET', '/en/stopwatch?new=1', server: [
             'HTTP_USER_AGENT' => 'MySpeedPuzzling Android; Hotwire Native Android; Turbo Native Android; bridge-components: []; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36',
         ]);
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('#stopwatch-puzzle-picker .modal-dialog.modal-fullscreen .modal-header > .btn-close:first-child'));
         self::assertCount(0, $crawler->filter('#stopwatch-puzzle-picker .modal-sheet-sm-down'));
-        self::assertStringContainsString('this phone', (string) $crawler->filter('[data-controller="stopwatch"]')->attr('data-stopwatch-label-sync-offline-value'));
+        self::assertStringContainsString('this device', (string) $crawler->filter('[data-controller="stopwatch"]')->attr('data-stopwatch-label-sync-offline-value'));
 
         // The iOS app: its own bottom sheet (_native-app.scss sizes it above the keyboard) - no class of ours over it
         $crawler = $browser->request('GET', '/en/stopwatch?new=1', server: [

@@ -64,7 +64,7 @@ final class ListSocialQueryBudgetTest extends WebTestCase
                 self::assertGreaterThanOrEqual(25, $controls, 'The board\'s rows carry no control');
                 self::assertGreaterThanOrEqual(25, $added, 'The added rows carry no control');
                 // Only the row with a number says how many digits it has (times/_row.html.twig)
-                self::assertSame(['--times-social-digits: 1'], $board->filter('tr.times-row[style]')->extract(['style']));
+                self::assertSame(['--times-applause-digits: 1'], $board->filter('tr.times-row[style]')->extract(['style']));
             }
             self::ensureKernelShutdown();
         }

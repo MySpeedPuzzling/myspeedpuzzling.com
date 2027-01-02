@@ -81,7 +81,7 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertMatchesGoldenFile(
             __DIR__ . '/golden/round-results-' . $round . '-' . ($viewer === null ? 'guest' : 'entrant') . '.html',
-            self::withTheSitesPartsAsTheyWere(self::withTheEmptyPlaceAsItWas(self::withoutTheAnalyticsStudioLink(self::withoutThePuzzlesCard((string) $browser->getResponse()->getContent()), $round), $round), $viewer !== null),
+            self::withTheSitesPartsAsTheyWere(self::withTheEmptyPlaceAsItWas(self::withoutTheAnalyticsStudioLink(self::withoutThePuzzlesCard(self::withoutTheViewersWords((string) $browser->getResponse()->getContent())), $round), $round), $viewer !== null),
             'The round page (' . $round . ')',
         );
     }
@@ -99,6 +99,21 @@ final class OfficialRoundResultsGoldenTest extends WebTestCase
         self::assertSame(1, $waiting);
 
         return $html;
+    }
+
+    /**
+     * Every page's <body> says since 2 January 2027 what the buttons of the picture viewer are called, in the page's language: a
+     * screen reader heard them in English (assets/viewer_words.js). That one attribute is checked and cut out - the rest must
+     * still be its golden file byte for byte.
+     */
+    private static function withoutTheViewersWords(string $html): string
+    {
+        $words = ' data-gallery-texts-value="{&quot;close&quot;:&quot;Close&quot;,&quot;previous&quot;:&quot;Previous photo&quot;,&quot;next&quot;:&quot;Next photo&quot;}"';
+        self::assertSame(1, substr_count($html, 'data-gallery-texts-value'), 'The words of the viewer stand on the page once');
+        self::assertSame(1, preg_match('~<body [^>]*>~', $html, $body));
+        self::assertStringContainsString($words, $body[0], 'Its three words, on <body>');
+
+        return str_replace($words, '', $html);
     }
 
     /**

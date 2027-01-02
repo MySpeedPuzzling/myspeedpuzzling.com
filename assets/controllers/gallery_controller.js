@@ -1,5 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
-import { wordsAsTyped } from '../viewer_words.js';
+import { focusComesBack } from '../viewer_focus.js';
+import { ON_A_PHONE } from '../viewer_settings.js';
+import { wordsAsTyped, wordsOfButtons } from '../viewer_words.js';
 import { swipesAnew } from '../viewer_swipe.js';
 import { readyToZoom } from '../viewer_zoom.js';
 
@@ -52,6 +54,9 @@ export function lightGalleryLeftovers($LG, lgId, doc = document) {
 }
 
 export default class extends Controller {
+    // The buttons' words, in the page's language (base.html.twig)
+    static values = { texts: { type: Object, default: {} } };
+
     connect() {
         this.galleries = [];
         this.containers = [];
@@ -102,10 +107,14 @@ export default class extends Controller {
                 download: false,
                 autoplayVideoOnSlide: true,
                 zoomFromOrigin: false,
+                mobileSettings: ON_A_PHONE,
+                // A picture that does not come says what it always did here
+                strings: wordsOfButtons({ failed: 'Oops... Failed to load content...', ...this.textsValue }),
             });
             wordsAsTyped(gallery);
             readyToZoom(gallery);
             swipesAnew(gallery);
+            focusComesBack(gallery, element, () => gallery.items);
             this.galleries.push(gallery);
 
             const container = document.getElementById('lg-container-' + gallery.lgId);

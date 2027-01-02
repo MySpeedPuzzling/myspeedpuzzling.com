@@ -323,7 +323,6 @@ that would otherwise be forgotten. Newest section on top.
       alone without the pale button gives more room, but nothing may jump under the finger at the first tick
 - [ ] An iPad standing up at 200 %: in a player's results PPM touches the day by 5 px
 - [ ] A puzzle's times on a small iPad at 200 %: with two gaps of ten hours or more a pill touches the crown, the room kept for the two signs (`.times-under::before`) does not grow
-- [ ] The same lists at 130 % on 1024 px: with hardly any applause and three digits of comments ("5", "120") the last digit reaches 2 px over the card's edge
 - [ ] Records in French on an iPad standing up (1024 px) at 130 %: the date and the gap before it overlap by 4 px
 - [ ] The rows of results with large letters, on an iPad standing up and lying down alike (`result-phone-rows`): PPM belongs right under the time, today an
       empty line is between them; and the dot before the day has no space at 200 % in the apps ("Ravensburger•16. Sept.")
@@ -463,6 +462,18 @@ On both phones with an app 1.4.0:
       person of the participants sheet, editing a result
 - [ ] `popular_strip_controller.js` `scrollByView()`: `scrollBy()` without animation (reduced motion) may move the strip twice in WebKit, as
       `keyboard.md` "Fields above the keyboard" says; its buttons are for a mouse only, so measure it in Safari on a Mac first, then `scrollTo()`
+
+## A very long list on Back in the apps (`docs/design-system/long-lists.md` "The place in a list", 2027-01-01)
+
+Measured in Chrome slowed six times, an invented list of 700 rows: the list comes back after about 8 s, in the Android app, where the rows out of
+sight are not drawn, after about 2.5 s. What is left to win:
+
+- [ ] Three scripts write a measure on `<html>` while they connect (`header_height_controller.js`, `slim_header_controller.js`,
+      `native_keyboard_fields_controller.js`), and the next one reads a size: each time the styles of the whole page are worked out. Written
+      once, and only when the value is another one: about 3 s less. Not a few lines: the last two take their measures away in `disconnect()`
+- [ ] One listener for a list instead of a `row-link` and a photo viewer in every row: with the rows out of sight not drawn, connecting the
+      rows' scripts is most of the 3 s that stay
+- Measured and left: without any `:has()` rule in the sheet the list comes back only about half a second sooner
 
 ## A player's Results page (`docs/features/player-results-page.md`, 2026-12-26)
 

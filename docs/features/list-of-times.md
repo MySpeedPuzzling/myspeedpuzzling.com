@@ -38,9 +38,10 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   wider as the words (`--times-letters`): "12:34:56", a gap of eleven hours, the head's two lines with their sign and "120" beside the bubble fit. Only the widest look
   (from 835 px) is not used for a puzzle's times there, the date goes under the time: with eight columns "Wolfensberger" broke before its last letter and the date ran under the pill. In Records applause and comments go under the
   gaps at 130 % below 992 px.
-- **Long numbers of applause and comments with large letters** (the apps on a tablet, `times-large` from 560 px): the row says how many digits it has (`--times-social-digits`) and only a
-  row that needs more than the usual room gets it; its gaps move to the left, the numbers end inside the card. At 165 % "12" with "3" was already cut. A row without room for everything
-  puts its facts on the next line. An applause given while the page is open does not change the room before the next load.
+- **Long numbers of applause and comments with large letters** (the apps, wherever the two signs stand in the gaps' line: a phone, a split window, `times-large`): the row says how many
+  digits each of the two has (`--times-applause-digits`, `--times-comments-digits`) and only a row that needs more than the usual room gets it; its gaps move to the left, the numbers end
+  inside the card. They are counted apart, because the hands keep the room of three usual digits also beside one: at 132 % "5" with "12" needs 90 px, "12" with "5" 78. A row without
+  room for everything puts its facts on the next line. An applause given while the page is open does not change the room before the next load.
 - **With large letters a long name takes a second line** instead of "…", on the leaderboards too. The pairs and teams of Records
   (`times-list-together`) stand on two storeys in the apps from 115 % on a phone of 390 px: beside a picture and a time each of their
   names would take two lines. One person's rows keep the picture beside the name, that is shorter. In a browser the lines grow with the

@@ -95,6 +95,14 @@ html.lg-on body > .bottom-edge { z-index: $zindex-lightbox-content + 5; display:
 @media (any-pointer: coarse) {
   .lg-container.lg-show:not(.lg-show-in) .lg-inner { pointer-events: none; }
 }
+// Below the phone's status bar, in every viewer
+.lg-toolbar { padding-top: env(safe-area-inset-top); }
+// To be tapped its ✕ is at least 44 px, 48 on Android (drawn 50 by 47; round in the iPhone app's viewer of results, 36)
+.lg-toolbar .lg-close {
+  @include button-hit-area;
+
+  :where(html.platform-android) & { --btn-circle: 48px; }
+}
 .lg-item:focus, .lg:focus, .lg-outer:focus,
 .lg-inner:focus { outline: none; }
 
@@ -108,7 +116,6 @@ html.lg-on body > .bottom-edge { z-index: $zindex-lightbox-content + 5; display:
     display: flex;
     justify-content: flex-end;
     align-items: center;
-    padding-top: env(safe-area-inset-top);
   }
 
   // `.lg-toolbar` in every selector: lightGallery's own `.lg-toolbar .lg-icon` loads later (with the viewer)

@@ -383,7 +383,8 @@ shell), the Android workflow (build, `FileChooserCameraTest`, lint). Not walked 
   `native_page_cache.js` keeps no page copy while it is open. A `lg-on` no shown viewer owns (its page went while it
   was open) is taken off on every render (`assets/viewer_lock.js`) and never counts as open (crash-reporting.md
   "Page does not scroll"). While it closes (0.4 s) it takes no new pull and never turns dark again, and a second tap still
-  presses nothing under it (`_gallery.scss`, `ViewerClosingScriptTest`). Over the result detail's Bootstrap modal it stands above
+  presses nothing under it (`_gallery.scss`, `ViewerClosingScriptTest`). On touch this viewer and a page's pictures (`gallery_controller.js`)
+  draw the same buttons, the ✕ among them (`viewer_settings.js`), and the focus goes back to the picture (`viewer_focus.js`, `ViewerWordsScriptTest`). Over the result detail's Bootstrap modal it stands above
   it (z-index 1070/1075) and pauses the modal's focus trap; Esc closes the viewer only (`dynamic_modal_controller.js`
   leaves Esc alone while `html.lg-on`, the viewer's capturing `escape()` takes it wherever the focus is) and the focus
   goes back to the modal.

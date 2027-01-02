@@ -169,6 +169,25 @@ final class NativeWindowStripsScriptTest extends TestCase
     }
 
     /**
+     * WebKit often sends `resize` before the media query has its new answer, and nothing after it: the thin bar was missing
+     */
+    public function testATurnedTabletHasItsBarWhicheverComesFirst(): void
+    {
+        [$turned] = $this->scenarios(['turnedRow']);
+        $colour = 'rgb(200, 210, 220)';
+        $wide = ['stuck' => true, 'height' => '110px', 'bar' => '59px', 'watched' => ['header 0', 'header 59'], 'told' => $colour, 'kept' => false, 'menusClosed' => 0, 'arriving' => false, 'afterwards' => 0];
+        $upright = ['stuck' => true, 'height' => '', 'bar' => '110px', 'watched' => ['start 0'], 'told' => $colour, 'kept' => false, 'menusClosed' => 0, 'arriving' => false, 'afterwards' => 0];
+
+        self::assertSame([
+            // The form changes with the query: a menu that stands open closes then, and only then
+            'onItsSide' => [array_replace($wide, ['menusClosed' => 1]), $wide],
+            'upright' => [$upright, $upright],
+            'atTheTop' => [array_replace($wide, ['stuck' => false, 'height' => '', 'told' => null]), array_replace($upright, ['stuck' => false, 'told' => null])],
+            'withAWindow' => [array_replace($wide, ['menusClosed' => 1, 'kept' => true]), array_replace($upright, ['kept' => true])],
+        ], $turned);
+    }
+
+    /**
      * Above a photo at full size the strip stayed white: it goes dark and light with the viewer, never before or after it
      */
     public function testAnIPadsStripFadesWithAPhotoAtFullSize(): void

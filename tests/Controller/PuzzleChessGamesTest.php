@@ -18,6 +18,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Kept games of puzzle chess (docs/features/puzzle-chess.md "Our games"): the list, one game, and what its people do with it
@@ -173,8 +174,30 @@ final class PuzzleChessGamesTest extends WebTestCase
         yield 'an account' => [[self::TOM], 'Only you and ' . PlayerFixture::PLAYER_WITH_FAVORITES_NAME . ' see it.', PlayerFixture::PLAYER_WITH_FAVORITES_NAME];
         yield 'a typed name' => [[['name' => 'Tom']], 'Only you see it.', 'Tom'];
         // Nothing says whether it is somebody with an account
-        yield 'a private player' => [[PlayerFixture::PLAYER_PRIVATE], 'Only the people who played see it.', 'another puzzler'];
-        yield 'nobody written down' => [[], 'Only the people who played see it.', 'another puzzler'];
+        yield 'a private player' => [[PlayerFixture::PLAYER_PRIVATE], 'Only the people who played see it.', 'Another puzzler'];
+        yield 'nobody written down' => [[], 'Only the people who played see it.', 'Another puzzler'];
+        // A name stays as it was written, and in the middle of a line there is no capital
+        yield 'a small name first' => [[['name' => 'tom'], PlayerFixture::PLAYER_PRIVATE], 'Only the people who played see it.', 'tom + another puzzler'];
+    }
+
+    #[DataProvider('provideWhoWinsWithoutAName')]
+    public function testAResultBeginsWithACapital(string $language, string $heading): void
+    {
+        $browser = $this->browser(player: self::ME);
+        $this->database()->executeStatement('UPDATE player SET locale = ? WHERE id = ?', [$language, self::ME]);
+        $browser->request('GET', self::getContainer()->get(UrlGeneratorInterface::class)->generate('puzzle_chess_kept_game', ['_locale' => $language, 'gameId' => $this->game([self::ME], [])]));
+
+        self::assertSame($heading, $browser->getCrawler()->filter('h1')->text());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideWhoWinsWithoutAName(): iterable
+    {
+        yield 'en' => ['en', 'Another puzzler wins by 0:25'];
+        yield 'cs' => ['cs', 'Další puzzlař vyhrává o 0:25'];
+        yield 'ja' => ['ja', 'ほかのパズラーが0:25差で勝ち'];
     }
 
     public function testFromTheSavedGameToTheSolvedPuzzle(): void
@@ -185,13 +208,14 @@ final class PuzzleChessGamesTest extends WebTestCase
         self::assertStringContainsString('The game is saved', $page->filter('.chess-kept-done')->text());
 
         $which = $browser->click($page->selectLink('Which puzzle was it?')->link());
-        $form = $which->filter('[data-testid="puzzle-chess-which-puzzle"] form')->form();
+        $form = $which->filter('[data-testid="puzzle-chess-which-puzzle"] form[data-turbo-action="replace"]')->form();
         $browser->submit($form, ['puzzle' => '']);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('Choose the puzzle first.', $browser->getCrawler()->filter('[role="alert"]')->text());
 
         $browser->submit($form, ['puzzle' => PuzzleFixture::PUZZLE_500_01]);
-        self::assertResponseRedirects('/en/puzzle-chess/games' . $url, 303);
+        // The very address below it: the apps go back to that one only, any other lies over it and Back shows the game again
+        self::assertResponseRedirects('/en/puzzle-chess/games' . $url . '?saved=1', 303);
         $page = $browser->followRedirect();
         self::assertCount(0, $page->filter('.chess-kept-done'), 'The game is saved: said once');
         self::assertSame("500\u{a0}pieces", $page->filter('.chess-kept-puzzle .puzzle-row-meta span')->last()->text(normalizeWhitespace: false));
@@ -202,8 +226,10 @@ final class PuzzleChessGamesTest extends WebTestCase
         $browser->request('POST', '/en/puzzle-chess/games' . $url . '/puzzle', [...$form->getPhpValues(), 'puzzle' => PuzzleFixture::PUZZLE_500_02]);
         self::assertSame(PuzzleFixture::PUZZLE_500_01, $this->database()->fetchOne('SELECT puzzle_id FROM puzzle_chess_game WHERE id = ?', [trim($url, '/')]));
 
+        self::assertCount(2, $page->filter('.chess-kept form[data-turbo-action="replace"]'));
+        self::assertCount(2, $page->filter('.chess-kept form'));
         $browser->submit($page->selectButton('Add the puzzle to our solved ones')->form());
-        self::assertResponseRedirects(null, 303);
+        self::assertResponseRedirects('/en/puzzle-chess/games' . $url . '?saved=1', 303);
         $page = $browser->followRedirect();
         self::assertSame('In your solved puzzles, and in ' . PlayerFixture::PLAYER_WITH_FAVORITES_NAME . "'s", $page->filter('.chess-kept-done')->last()->text());
         self::assertCount(0, $page->selectButton('Add the puzzle to our solved ones'));

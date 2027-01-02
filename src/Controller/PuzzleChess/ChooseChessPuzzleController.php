@@ -46,10 +46,10 @@ final class ChooseChessPuzzleController extends AbstractPuzzleChessGameControlle
             if (Uuid::isValid($puzzleId)) {
                 $this->messageBus->dispatch(new ChooseChessPuzzle(Uuid::fromString($gameId), $userId, $puzzleId));
 
-                return $this->backToTheGame($gameId);
+                return $this->backToTheGame($request, $gameId);
             }
         } elseif ($game->puzzle !== null || $game->isPuzzleSecret) {
-            return $this->backToTheGame($gameId);
+            return $this->backToTheGame($request, $gameId);
         }
 
         // Sent without a puzzle: Turbo shows the answer to a form only when it is no 200

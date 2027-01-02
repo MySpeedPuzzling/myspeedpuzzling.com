@@ -226,7 +226,13 @@ Ordinary pages in both apps, only the game itself lies over the whole screen on 
   them (`scores()`), five people at once and at most 50. Only the download reads every game (`ofPlayer()`).
 - **The question before deleting** says what is true for this game: gone for everybody who played, or "It cannot be brought back" when nobody else
   has it. The solved puzzle is named only when there is one.
-- **"The game is saved"** is said once, right after saving.
+- **"The game is saved"** is said once, right after saving: the line goes with the puzzle.
+- **A game stands once in Back.** Saving opens it with `?saved=1`, and "Which puzzle was it?" and "Add the puzzle to our solved ones" keep that in
+  their address. Both apps go back by themselves when a form leads to the page under it, but another query is another page to them: the game lay
+  over itself, three times after both forms. The forms have `data-turbo-action="replace"`, also the two that delete or leave, so Back never
+  opens a game that is gone. The link to "Which puzzle was it?" replaces nothing: Back from it has to lead to the game, and in the apps there is no
+  other way back. In a browser one Back after choosing the puzzle therefore still shows the same game.
+- **"Another puzzler"** has a capital where it begins a heading or a line (`_words.html.twig`), never in the middle. A name is not touched.
 - **Who sees it** has three sentences: "Only you" (everybody else is a typed name), "Only you and Tom" (one account with a name), else "Only the
   people who played" - a person without a name may be a private one, and the page does not tell.
 - "By 0:34" is the difference of the seconds people read, as on the halves. Not said when the time was up: less time left decided then.

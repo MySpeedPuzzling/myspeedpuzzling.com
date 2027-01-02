@@ -1,5 +1,12 @@
 {# The words of a kept game (KeptPuzzleChessGame). Less time wins, nobody loses #}
-{% macro side(people) %}{% for person in people %}{{ not loop.first ? ' + ' }}{{ person.isReader ? 'puzzle_chess.games.you'|trans : person.name ?? 'puzzle_chess.games.somebody'|trans }}{% endfor %}{% endmacro %}
+
+{# It begins a heading or a line, so "another puzzler" has a capital at its start. A name stays as its owner writes it #}
+{% macro side(people) %}
+    {%- set somebody = 'puzzle_chess.games.somebody'|trans -%}
+    {%- for person in people -%}
+        {{ not loop.first ? ' + ' }}{{ person.isReader ? 'puzzle_chess.games.you'|trans : person.name ?? (loop.first ? somebody|first|upper ~ somebody|slice(1) : somebody) }}
+    {%- endfor -%}
+{% endmacro %}
 
 {% macro result(game) %}
     {%- set lead = game.leadSeconds -%}

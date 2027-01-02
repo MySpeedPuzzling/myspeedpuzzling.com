@@ -9,9 +9,9 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * The marks of a mistake in the windows of lending, borrowing and passing on go together, and only when that field is changed
- * (assets/controllers/refused_field_controller.js) - real Stimulus in jsdom, tests/refused-field-harness.mjs. Every scenario
- * must report "ok".
+ * The marks of a mistake in the windows of lending, borrowing and passing on, and in the form of a result, go together, and only when
+ * that field is changed (assets/controllers/refused_field_controller.js) - real Stimulus in jsdom,
+ * tests/refused-field-harness.mjs. Every scenario must report "ok".
  */
 final class RefusedFieldScriptTest extends TestCase
 {

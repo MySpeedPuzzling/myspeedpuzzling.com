@@ -254,7 +254,9 @@ once in `app.js`; what is shown and how: `assets/first_wrong_field.js`). After e
 
 The windows of lending, borrowing, passing on and asking for a teammate take the marks off while somebody corrects them
 (`refused_field_controller.js`): frame, sentence and the line at the end go together with the first letter in that field, never when
-another one is changed. The first three are Live
+another one is changed. The add and edit form of a result do the same, once the field holds something else than what was sent (`compares`):
+scripts fill fields there too. The line counts along ("3 fields" -> "2 fields"): it brings its sentences for fewer fields with it (`data-fewer`), the
+plural forms stay with the translations. What was refused as a whole (too fast, a duplicate) belongs to no field and stays. The windows of lending are Live
 Components that draw nothing anew on a change (`norender|*`): what a controller refused ("Player not found") is unknown to the component.
 
 Its buttons are the family's (44px, 48 on Android, round ends).

@@ -33,8 +33,11 @@
 {% if end_main is not null or end_second is not null or end_cancel is not null or end_delete is not null -%}
 <div {{ html_attr({class: ['form-end', class ?? '']|filter(name => name)}, attributes ?? {}) }}>
     {% if end_wrong %}
-        <p class="form-end-wrong invalid-feedback d-block">
-            {{- (end_wrong.all_empty ? 'forms.end.missing' : 'forms.end.check')|trans({'%count%': end_wrong.count}) }} <a href="#{{ end_wrong.first }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#field">{{ 'forms.end.go_to_first'|trans({'%count%': end_wrong.count}) }}</a>
+        {%- set end_wrong_words = end_wrong.all_empty ? 'forms.end.missing' : 'forms.end.check' -%}
+        {# What the line says with one, two, … fields left, for the script that takes the marks off (assets/first_wrong_field.js) #}
+        {%- set end_fewer = end_wrong.count > 1 ? range(1, end_wrong.count - 1)|map(left => [end_wrong_words|trans({'%count%': left}), 'forms.end.go_to_first'|trans({'%count%': left})]) : [] -%}
+        <p class="form-end-wrong invalid-feedback d-block"{% if end_fewer %} data-fewer="{{ end_fewer|json_encode }}"{% endif %}>
+            {{- end_wrong_words|trans({'%count%': end_wrong.count}) }} <a href="#{{ end_wrong.first }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#field">{{ 'forms.end.go_to_first'|trans({'%count%': end_wrong.count}) }}</a>
         </p>
     {% endif %}
     {% if main_href is defined %}

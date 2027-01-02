@@ -551,6 +551,7 @@ final class PuzzleAddControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/puzzle-add');
         $newPuzzleId = $crawler->filter('input[name="new_puzzle_id"]')->attr('value');
+        self::assertCount(0, $crawler->filter('form[data-controller~="refused-field"]'), 'only an answer with a mistake needs the script');
         $submission = ['mode' => $mode, 'puzzle' => 'Lighthouse at Dusk', 'puzzlePiecesCount' => '500'] + $this->submissionOf($crawler);
         unset($submission['brand']);
 
@@ -568,6 +569,8 @@ final class PuzzleAddControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         self::assertSame('This field is required!', $crawler->filter('#puzzle_add_form_brand_error1')->text());
         self::assertCount(1, $crawler->filter('[id^="puzzle_add_form_"].invalid-feedback'));
+        // The mark goes once its field holds something else (refused_field_controller.js), so it stands in a field
+        self::assertCount(1, $crawler->filter('form[data-controller~="refused-field"][data-refused-field-compares-value="true"] .field #puzzle_add_form_brand_error1'));
         self::assertSame(0, $database->fetchOne('SELECT COUNT(*) FROM puzzle WHERE id = :id', ['id' => $newPuzzleId]));
         self::assertSame($brands, $database->fetchOne('SELECT COUNT(*) FROM manufacturer'));
     }

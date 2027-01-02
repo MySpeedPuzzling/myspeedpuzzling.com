@@ -51,16 +51,12 @@
         <div class="d-flex flex-column gap-3">
             {% for fr in items %}
                 {% set is_mine = logged_user.profile is not null and logged_user.profile.playerId == fr.authorId %}
-                {% set is_open = fr.status.value == 'open' %}
                 <div class="card">
                     <div class="card-body">
                         <div class="vote-beside d-flex align-items-start gap-3">
-                            {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
                             {{ include('feature_request/_vote.html.twig', {
-                                request_id: fr.id,
-                                count: fr.voteCount,
-                                may: not is_open or is_mine or (is_member and this.votesUsedThisMonth >= 3) ? null : (is_member ? 'vote' : 'members'),
-                                in_list: true,
+                                request: fr,
+                                votes_used: this.votesUsedThisMonth,
                             }, with_context = false) }}
 
                             <div class="flex-grow-1 min-width-0">

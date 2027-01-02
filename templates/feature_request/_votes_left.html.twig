@@ -1,0 +1,12 @@
+{#
+    The votes a member has left this month, above the list. Also the answer to a vote (_vote.stream.html.twig).
+
+    - votes_used
+#}
+{% if votes_used < 3 %}
+    <i class="bi bi-check-circle text-success me-1"></i>
+    {{ 'feature_requests.votes_remaining'|trans({'%count%': 3 - votes_used}) }}
+{% else %}
+    {{ own_icon('wait', 'line', 'bi me-1') -}}
+    {{ 'feature_requests.no_votes_remaining'|trans }}
+{% endif %}

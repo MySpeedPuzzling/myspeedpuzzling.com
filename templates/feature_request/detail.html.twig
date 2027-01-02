@@ -7,16 +7,12 @@
     {{ include('_return_back_button.html.twig', {fallbackUrl: path('feature_requests'), fallbackTitle: 'feature_requests.title'|trans}) }}
 
     {% set is_mine = logged_user.profile is not null and logged_user.profile.playerId == feature_request.authorId %}
-    {% set is_open = feature_request.status.value == 'open' %}
     <div class="card mb-4">
         <div class="card-body">
             <div class="vote-beside d-flex align-items-start gap-3">
-                {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
-                {% set no_votes_left = is_open and is_member and not is_mine and votes_used_this_month >= 3 %}
                 {{ include('feature_request/_vote.html.twig', {
-                    request_id: feature_request.id,
-                    count: feature_request.voteCount,
-                    may: not is_open or is_mine or no_votes_left ? null : (is_member ? 'vote' : 'members'),
+                    request: feature_request,
+                    votes_used: votes_used_this_month,
                 }, with_context = false) }}
 
                 <div class="flex-grow-1">
@@ -45,9 +41,7 @@
                 </div>
             </div>
 
-            {% if no_votes_left %}
-                <p class="small text-muted mt-3 mb-0" data-testid="no-votes-left">{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'feature_requests.no_votes_remaining'|trans }}</p>
-            {% endif %}
+            <div id="no-votes-left">{{ include('feature_request/_no_votes_left.html.twig', {request: feature_request, votes_used: votes_used_this_month}, with_context = false) }}</div>
 
             {# Under the votes and the words, not beside them: on a narrow phone a word or two would fit on a line #}
             {% if feature_request.adminComment %}

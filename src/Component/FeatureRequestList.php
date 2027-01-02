@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Component;
 
 use SpeedPuzzling\Web\Query\GetFeatureRequests;
+use SpeedPuzzling\Web\Query\GetPlayerVoteCountThisMonth;
 use SpeedPuzzling\Web\Results\FeatureRequestOverview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FeatureRequestStatus;
@@ -34,8 +35,11 @@ final class FeatureRequestList
     #[LiveProp(writable: true, url: true)]
     public bool $my = false;
 
-    #[LiveProp]
-    public int $votesUsedThisMonth = 0;
+    /**
+     * What the page has counted already, for the first drawing only: no LiveProp, so after a vote given in place the next filter or
+     * sort counts anew
+     */
+    public null|int $votesUsed = null;
 
     /** @var null|array<FeatureRequestOverview> */
     private null|array $cachedItems = null;
@@ -43,7 +47,16 @@ final class FeatureRequestList
     public function __construct(
         readonly private GetFeatureRequests $getFeatureRequests,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private GetPlayerVoteCountThisMonth $getPlayerVoteCountThisMonth,
     ) {
+    }
+
+    /** Only a member has votes to use */
+    public function getVotesUsedThisMonth(): int
+    {
+        $player = $this->retrieveLoggedUserProfile->getProfile();
+
+        return $this->votesUsed ??= $player?->activeMembership === true ? ($this->getPlayerVoteCountThisMonth)($player->playerId) : 0;
     }
 
     /**

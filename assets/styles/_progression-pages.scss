@@ -129,6 +129,11 @@ $progression-muted: $text-soft;
         column-gap: .75rem;
         padding: .875rem 1rem;
 
+        // In the apps the drawing grows, the rem do not
+        @include any-large-letters {
+            grid-template-columns: max-content minmax(0, 1fr);
+        }
+
         & + & {
             border-top: 1px solid $line;
         }

@@ -415,6 +415,11 @@
     padding: 0;
     color: var(--#{$prefix}secondary-color, #{$quiet});
     font-size: 1.125rem;
+
+    // Large dots are wider than the button and would begin at its left edge
+    @include any-large-letters {
+        place-content: center;
+    }
 }
 
 .library-menu-toggle {

@@ -406,6 +406,12 @@ a.wz-step-line {
     width: 1.5rem;
     height: 1.4875rem;
     font-size: 1.5rem;
+
+    // In the apps the drawing grows, the rem around it do not
+    @include any-large-letters {
+        min-width: max-content;
+        height: auto;
+    }
 }
 
 .wz-way-card-title {

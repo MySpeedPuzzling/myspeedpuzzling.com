@@ -292,8 +292,10 @@ Tests: `VisitorsWishlistTest`, `VisitorListsWindowTest`, the canaries of secret 
   search field or the marked filter at its top says at once why rows are missing - a list must always show that there.
   - In the apps a player's results come back from a copy with every row that was opened, and are then brought up to date. Each row is
     compared with the server's: what changed changes, a row that is gone goes, the others stay the same elements. The component asks for
-    as many rows as were shown, so a new one on top pushes the last one out. **Why:** the rows that "Show more" had put in were taken
-    out and built again - several seconds on a slow phone with hundreds of rows, for a list that was there already
+    as many rows as were shown, so a new one on top pushes the last one out. The same when the list is drawn again in its place: the
+    app is shown again after another tab, or the order changes (also the marketplace's offers, also on the web). **Why:** the rows that
+    "Show more" had put in were taken out and built again - several seconds on a slow phone with hundreds of rows, for a list that was
+    there already. With the rows gone for a moment the page was short, and the reader's place was lost
 - **After a save or a delete in a window over the list** the answer is `_refresh_in_place_stream.html.twig`: it closes the window and
   loads the page again in its place, with the opened rows, on the web and in the apps (`stay_in_place.js`; the rows are asked for with
   the header Back uses). The visit keeps its history entry, so a list opened in steps finds "Show all" and the reader's row again

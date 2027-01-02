@@ -1074,9 +1074,22 @@ async function run(input) {
             await settle(100);
             const grown = look();
             const component = await clock.runUntil(live.getComponent($('#live-1')));
-            await clock.runUntil(component.render());
+            // Which rows a render leaves in the page as they are
+            const render = async () => {
+                const before = rows();
+                await clock.runUntil(component.render());
+                await settle(100);
+
+                return { ...look(), same: rows().filter((row) => before.includes(row)).map((row) => row.id) };
+            };
+            const drawnAgain = await render();
+            // Changed in another tab, this one is shown again
+            $('#grow').click();
             await settle(100);
-            const drawnAgain = look();
+            elsewhere = true;
+            const shownAgain = await render();
+            elsewhere = false;
+            await render();
             $('#det').setAttribute('open', '');
             $('#grow').click();
             await settle(100);
@@ -1102,11 +1115,16 @@ async function run(input) {
             const changed = { rows: rows().map((row) => row.textContent), sent: said.splice(0), copy: ofTheCopy.length, same: rows().filter((row) => ofTheCopy.includes(row)).map((row) => row.id) };
             elsewhere = false;
             const again = await clock.runUntil(live.getComponent($('#live-1')));
+            $('#grow').click();
+            await settle(100);
+            said.splice(0);
+            // A stream put another element in the place of an opened row: it is not in the other list either
+            rows().at(-1).outerHTML = growingRows('stream', 12, 12);
             again.set('category', 'pair');
             await clock.runUntil(again.render());
             await settle(100);
             const filtered = look();
-            out.growing = { grown, drawnAgain, cameBack, changed, filtered };
+            out.growing = { grown, drawnAgain, shownAgain, cameBack, changed, filtered };
             break;
         }
         // The puzzle list's mark of appended pages is a child of the grid: any re-render of the component by the library (a

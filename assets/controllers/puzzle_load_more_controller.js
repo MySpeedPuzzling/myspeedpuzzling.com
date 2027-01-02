@@ -46,8 +46,9 @@ const APPENDED = 'data-msp-appended';
  * The appended rows carry `data-msp-appended` and leave the grid right before any re-render of the component (its
  * `render:started`): the library keeps an element a script added when the new HTML has one with the same id, unmorphed -
  * a puzzle appended by "Show more" that is also on the new page one (the popular window switched to All time, a brand
- * filter) stayed with its old row ("N puzzlers" under All time). A fetched row whose id the grid holds already is
- * skipped: the read-time guard leaving a puzzle out shifts the pages after it, so one row can come twice.
+ * filter) stayed with its old row ("N puzzlers" under All time). Lists with a `kept` target need not do that (below).
+ * A fetched row whose id the grid holds already is skipped: the read-time guard leaving a puzzle out shifts the pages after it, so
+ * one row can come twice.
  *
  * The marketplace's offers and a player's results grow the same way (marketplace_offers, player_results_rows). There Back asks the
  * server for as many rows as were shown (kept_rows.js), so with a `kept` target nothing is remembered or loaded again here: after
@@ -57,8 +58,11 @@ const APPENDED = 'data-msp-appended';
  * page of nothing else goes straight on.
  * The address names its list. Is it another one for the server (signed out in another tab, a new release), it answers 409 and
  * the component draws its list itself. A copy the apps kept for Back has its rows, but its component starts anew: it is told the
- * size again, so the refresh in the background (native_page_refresh.js) brings all of them. Its rows have no `data-msp-appended` any
- * more (native_page_cache.js): each is compared with the server's and stays the same element, none is taken out and built again.
+ * size again, so the refresh in the background (native_page_refresh.js) brings all of them.
+ * Their appended rows are the list's own: the library is not told that a script put them in, so at a render each is compared with the
+ * server's like the first ones and stays the same element; one that is gone goes, a new one comes in at its place. Taken out and built
+ * again, hundreds of rows cost seconds and the page lost its place. Only what somebody else put in since (the stream of a reserved
+ * offer) still leaves before a render.
  */
 export default class extends Controller {
     static targets = ['grid', 'footer', 'button', 'all', 'kept'];
@@ -133,8 +137,12 @@ export default class extends Controller {
 
         this.dropAppended = () => {
             if (this.hasGridTarget) {
+                const watcher = this.watcher();
+                watcher?.handlePendingChanges();
                 // By id too: a stream puts another element in the place of an offer that was reserved
-                [...this.gridTarget.children].filter((row) => row.hasAttribute(APPENDED) || this.appended.has(row.id)).forEach((row) => row.remove());
+                [...this.gridTarget.children]
+                    .filter((row) => row.hasAttribute(APPENDED) || (this.appended.has(row.id) && (watcher === null || watcher.wasElementAdded(row))))
+                    .forEach((row) => row.remove());
             }
 
             this.appended.clear();
@@ -158,6 +166,29 @@ export default class extends Controller {
                 }
             })
             .catch(() => {});
+    }
+
+    // What tells the library which elements a script put into the component. Its own (no public way in): without it the rows are marked
+    // and leave before a render, as in the puzzle list (NativePageRefreshScriptTest runs the real library)
+    watcher() {
+        const watcher = this.hasKeptTarget ? this.component?.externalMutationTracker : null;
+
+        return ['handlePendingChanges', 'stop', 'start', 'wasElementAdded'].every((name) => typeof watcher?.[name] === 'function') ? watcher : null;
+    }
+
+    putIn(rows) {
+        const watcher = this.watcher();
+
+        if (watcher === null) {
+            [...rows.children].forEach((row) => row.setAttribute(APPENDED, ''));
+            this.gridTarget.append(rows);
+            return;
+        }
+
+        watcher.handlePendingChanges();
+        watcher.stop();
+        this.gridTarget.append(rows);
+        watcher.start();
     }
 
     // A live re-render (filter, sort, search) replaced the footer with page one's button: the appended pages are gone
@@ -399,9 +430,8 @@ export default class extends Controller {
                 }
                 shown.add(row.id);
                 this.appended.add(row.id);
-                row.setAttribute(APPENDED, '');
             });
-            this.gridTarget.append(page.content);
+            this.putIn(page.content);
             this.pages = (this.pages ?? 0) + 1;
             if (this.hasKeptTarget) {
                 this.shifted += again;

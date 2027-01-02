@@ -65,7 +65,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $page->filter('[data-testid="estimate-card-frame"], [data-testid="line-up-sheet"]'));
         self::assertSame(0, $this->statementsWith($browser, self::FAKE));
-        self::assertSame(0, $this->statementsWith($browser, 'habit AS ('), 'no line-ups read for a guest');
+        self::assertSame(0, $this->statementsWith($browser, 'habit AS MATERIALIZED ('), 'no line-ups read for a guest');
 
         $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair');
         self::assertResponseStatusCodeSame(404);
@@ -129,7 +129,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertCount(0, $card->filter('.est-card__info'), 'no sign of a window where no tap opens one');
         self::assertCount(1, $page->filter('[data-testid="line-up-sheet"]'), 'the web sheet, once per page');
         self::assertSame(1, $this->statementsWith($browser, self::FAKE), 'one estimate statement for the shown line-up');
-        self::assertSame(1, $this->statementsWith($browser, 'habit AS ('), 'one statement for the line-ups');
+        self::assertSame(1, $this->statementsWith($browser, 'habit AS MATERIALIZED ('), 'one statement for the line-ups');
     }
 
     /** One switch for the prediction and everybody's times (docs/features/insights/estimates.md "One switch") */
@@ -155,7 +155,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertCount(3, $times->filter('form [name="tab"]'), 'still the switch of the card as well');
         self::assertCount(0, $times->filter('.puzzle-category-types .disabled'));
         self::assertSame(0, $this->statementsWith($browser, self::FAKE));
-        self::assertSame(0, $this->statementsWith($browser, 'habit AS ('));
+        self::assertSame(0, $this->statementsWith($browser, 'habit AS MATERIALIZED ('));
     }
 
     /**
@@ -576,7 +576,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
 
         $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
         self::assertSame('solo', $page->filter('[data-testid="estimate-card"]')->attr('data-tab'));
-        self::assertSame(0, $this->statementsWith($browser, 'habit AS ('), 'no line-ups to read - not one statement more');
+        self::assertSame(0, $this->statementsWith($browser, 'habit AS MATERIALIZED ('), 'no line-ups to read - not one statement more');
         self::assertCount(1, $page->filter('#line-up-sheet'), 'the empty tab\'s "Choose people…" opens the sheet - it must be on the puzzle page');
 
         $frame = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=pair', server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
@@ -799,7 +799,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $anna = $people->filter('[data-testid="line-up-row"]')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Anna Lineup'));
         self::assertStringContainsString('12 together', $anna->text());
         self::assertNull($anna->attr('aria-current'));
-        self::assertSame(1, $this->statementsWith($browser, 'habit AS ('), 'the archived ones come in the same statement');
+        self::assertSame(1, $this->statementsWith($browser, 'habit AS MATERIALIZED ('), 'the archived ones come in the same statement');
 
         $card = $browser->request('GET', (string) $anna->attr('href'), server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
         self::assertStringContainsString('with Anna Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());

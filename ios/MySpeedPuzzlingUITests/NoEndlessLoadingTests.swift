@@ -216,6 +216,25 @@ final class NoEndlessLoadingTests: XCTestCase {
         assertAPage()
     }
 
+    /// The same for a page opened from a link: the website gives it up after 12 s (native_visit_limit.js). Said at once,
+    /// nothing asks for the page again, and it stays the player's decision when the server is quick again
+    func testAPageFromALinkOurServerIsSlowWith() {
+        openTheEvents(while: "stuck")
+        assertTheReason("page", within: 20)
+        XCTAssertTrue(app.buttons["Contact support"].firstMatch.exists)
+        // Still slow: one load of 16 s, not repeated by itself
+        retry.tap()
+        XCTAssertTrue(reason("page").waitForNonExistence(timeout: 5), "the loading logo")
+        assertTheReason("page", within: 24)
+        tell("up")
+        sleep(20)
+        XCTAssertTrue(reason("page").exists, "not loaded by itself")
+        retry.tap()
+        assertAPage()
+        back()
+        XCTAssertTrue(events.waitForExistence(timeout: 20), "Back shows Community")
+    }
+
     func testTheReasonIsTroubleOnOurServer() {
         tell("trouble")
         app.launch()

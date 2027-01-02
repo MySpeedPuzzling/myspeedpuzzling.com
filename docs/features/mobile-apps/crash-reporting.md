@@ -73,6 +73,14 @@ reload; since 2026-12-13). iOS also sends `Screen lost its page` (fingerprint `[
 when a screen in front had no web view and was loaded again - native-chrome.md "Back after a deploy". This catches the blank tab that caused the
 2026-12-09 reports (a screen that never got a visit at all) and any future visit that hangs.
 
+**Reading "how far the visit got" on Android.** `request ended, not rendered` (called "request finished" until 1.5.0) does not
+mean that the page arrived. Hotwire passes on Turbo's `visitRequestFinished`, which Turbo says as soon as the answer's headers
+are in, and also when the request failed or was given up (`finally` in `FetchRequest.perform`). The usual story: nothing
+answered for 12 s, `native_visit_limit.js` gave the visit up with -1, and Hotwire was asking for the page once more (up to
+30 s, native-chrome.md "No endless loading") when the watchdog fired. The breadcrumbs say which: a page that was put in place
+sends its bridge lines (`push: status`, `button: connect`) at once, a missing page sends none. The server's access log settles
+it. The new name starts an issue of its own in Sentry. iOS knows only proposed and started.
+
 ### Page stays empty (our own, 2026-12-16)
 
 A player saw a blank page on Android after using other apps; it did not come back by itself and nothing told us why (the

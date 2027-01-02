@@ -1,3 +1,4 @@
+import HotwireNative
 import UIKit
 import XCTest
 @testable import MySpeedPuzzling
@@ -9,10 +10,21 @@ final class ConnectionReturnTests: XCTestCase {
         XCTAssertTrue(ConnectionReturn.retries(.offline))
         XCTAssertTrue(ConnectionReturn.retries(.timeout))
         // A missing or refused page, a server error, anything else: the player decides
-        for kind: ErrorKind in [.notFound, .forbidden, .server, .generic] {
+        for kind: ErrorKind in [.notFound, .forbidden, .server, .generic, .slow] {
             XCTAssertFalse(ConnectionReturn.retries(kind), kind.rawValue)
         }
         XCTAssertFalse(ConnectionReturn.retries(nil))
+    }
+
+    /// The website gives a visit up with this status (assets/native_visit_limit.js)
+    func testASlowServerIsAKindOfItsOwn() throws {
+        func kind(_ statusCode: Int) throws -> ErrorKind { ErrorKind(.http(try XCTUnwrap(HTTPError(statusCode: statusCode)))) }
+        XCTAssertEqual(try kind(599), .slow)
+        XCTAssertEqual(try kind(504), .server)
+        XCTAssertEqual(try kind(598), .server)
+        XCTAssertTrue(ErrorKind.slow.canRetry)
+        XCTAssertEqual(ErrorKind.slow.title, AppLanguage.text("error.reason.page.title"))
+        XCTAssertEqual(ErrorKind.slow.message, AppLanguage.text("error.reason.page.message"))
     }
 
     func testAPageTriesAgainOnlyOnItsErrorScreenOnlineAndOnceAtATime() {

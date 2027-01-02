@@ -106,6 +106,14 @@ object LoadAutoRetry {
         tries[location] = tries[location].orEmpty() + now
     }
 
+    /**
+     * "Try again" on an error screen. A slow server has just answered the page itself, so there is no dead connection to
+     * rescue: this try counts as the automatic one, and the person hears after one request. Every other kind keeps its rescue
+     */
+    fun triedByHand(location: String, kind: ErrorKind, now: Long = SystemClock.elapsedRealtime()) {
+        if (kind == ErrorKind.SLOW) tried(location, now)
+    }
+
     fun forget() = tries.clear()
 }
 

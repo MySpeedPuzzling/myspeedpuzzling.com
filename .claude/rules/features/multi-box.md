@@ -22,6 +22,8 @@ paths:
   - "src/**/*ScannedBox*"
   - "src/**/*ScannedBarcodeMeaning*"
   - "src/**/*SameBox*"
+  - "src/Services/MoveResultToPuzzle.php"
+  - "tests/Controller/MoveResultToPuzzleTest.php"
   - "src/Results/MultiscanEntry.php"
   - "tests/**/MultiscanBoxTest.php"
   - "src/**/*WholeBox*"
@@ -43,6 +45,8 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 - **Anything that shows a box shows only puzzles that are not secret and are approved, and counts only those** - a total that
   includes a hidden one tells that it exists. A puzzle with a hidden picture shows no box and is in no box shown. `GetPuzzleBoxes` is the pattern.
   One exception: an unapproved puzzle is not shown, but counts as known in "We know 3 of the 4" (else people add it again).
+- **A result on the wrong puzzle of a box** is moved by its edit, and every way there goes through `Services\MoveResultToPuzzle`
+  (`?move=1` opens the list of puzzles; `addMissingUrl()` = the add form and back with the new puzzle chosen). Never a second way.
 - `whole_as_one` ("all of them as one picture") is never counted among the puzzles inside.
 - Two labels in one box = two puzzles, never a duplicate. A merge of two puzzles of one box keeps the given-up place in the
   audit for the revert.

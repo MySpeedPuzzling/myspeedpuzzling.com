@@ -167,6 +167,19 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - **Add form**: one line, "It comes in the box ...", only for a new puzzle whose barcode is on another one or whose name says "4 x
   500" (`AddFormSameBox`, `ScannedBoxesForForm`). It is saved after the result and never blocks it. After saving, "More from this
   box?" opens the form with brand, pieces and barcode filled in (`?box_with=`). Switch: `BOXES_IN_ADD_FORM`.
+- **A result on the wrong puzzle of the box** (2027-01-01, `Services\MoveResultToPuzzle`): a box stored as one puzzle collects the
+  results of all its puzzles, and two first tries of one puzzle look like a mistake. The way out, for whoever saved the result:
+  1. "First-try conflicts" on "Review your results" asks, folded, "Were they different puzzles from one box?", one button per own
+     result. It opens the edit with the list of puzzles open (`/edit-time/{id}?context=first-try&move=1`). It is asked at every
+     conflict: most such boxes are not known as boxes, and it serves a puzzle with two sides as well.
+  2. "Add it first" under that list, for a puzzle we do not have: the add form for a collection (no time is asked for, the result has
+     one, so the switch of the form is hidden), filled in from the other puzzle (`box_with`), with `move_result` and `return`.
+  3. Back on the edit the new puzzle is chosen, and **nothing has moved until the player saves**. What was added waits an hour in the
+     session, not in the address: the page is the very one the apps have below the form, so they go back to it. The edit opened from
+     anywhere else starts with the result's own puzzle.
+  The first-try question of a new result says the same in one sentence, and "Same box" of "Suggest changes" has "Add a missing
+  puzzle". Not offered while the puzzle is secret for the player or `BOXES_IN_ADD_FORM` is off. "Only me" is not asked there: a
+  result moves only to a puzzle of the database. Test: `MoveResultToPuzzleTest`.
 - A new puzzle joins its box with the approval (`NewPuzzleJoinsItsBox`, a ticked box on the review).
 - **The box page** `/en/box/{id}` (every puzzle, the player's times and progress; "Edit box" for moderators), linked from the strip; the puzzle search
   finds a box by its name - only what the box page shows: two or more approved puzzles without a secret.

@@ -638,6 +638,7 @@ sending:
     event_note: "Ankündigen oder organisieren"
   "meta":
     "title": "Puzzle hinzufügen"
+  "for_result": "Füge hier das andere Puzzle aus der Schachtel hinzu. Danach kommst du zu deinem Ergebnis zurück und speicherst es."
   "title": "Hinzufügen..."
   "part":
     "result": "Ergebnis"
@@ -1537,6 +1538,7 @@ competition_referees:
     "known_box": "Diese Puzzles sind bereits als Schachtel %name% verknüpft."
     "known_separate": "Ein Moderator hat diese Puzzles schon geprüft."
     "nothing_found": "Kein Puzzle gefunden"
+    "not_here": "Noch nicht in unserer Datenbank?"
     "comes_with_others": "Es ist mit anderen Puzzles in einer Schachtel"
   "same_picture":
     "question": "Ist es dasselbe Bild?"
@@ -10287,6 +10289,9 @@ edit_time_puzzle:
     picker_help: "Versehentlich das falsche Puzzle gewählt? Wähle das richtige – Zeit, Datum, Foto und alles andere wandern mit dem Ergebnis mit. Hier können nur Puzzles gewählt werden, die bereits in unserer Datenbank sind."
     only_tracker: "Nur wer dieses Ergebnis gespeichert hat, kann sein Puzzle ändern."
     choose_from_list: "Wähle ein Puzzle aus der Liste."
+    missing: "Ist es ein anderes Puzzle aus derselben Schachtel und nicht in der Liste?"
+    add_missing: "Füge es zuerst hinzu"
+    added: "%puzzle% ist ausgewählt. Speichere, dann wandert dieses Ergebnis dorthin."
 first_try:
     a_puzzler: "ein Puzzler"
     form_error: "Noch nicht gespeichert: Für dieses Puzzle gibt es bereits einen ersten Versuch. Alle deine Angaben und Fotos sind noch da – siehe Hinweis unten."
@@ -10299,6 +10304,7 @@ first_try:
         title: "Du hast für dieses Puzzle bereits einen ersten Versuch"
         body: "Ein Puzzle kann nur einmal dein erster Versuch sein. Bereits als dein erster Versuch markiert:"
         older: "Dieses neue Ergebnis ist älter (%date%) – wahrscheinlich ist es dein echter erster Versuch."
+        other_puzzle: "Ein anderes Puzzle aus derselben Schachtel? Wähle oben dieses, oder füge es als neues Puzzle hinzu."
     group:
         title: "Jemand aus deiner Gruppe hat für dieses Puzzle bereits einen ersten Versuch"
         body: "Ein Ergebnis ist nur dann ein erster Versuch, wenn alle Beteiligten das Puzzle zum ersten Mal lösen. Deren Ergebnis können nur sie selbst ändern."
@@ -10329,6 +10335,10 @@ first_try:
         question: "%count% deiner Ergebnisse sind als dein erster Versuch markiert. Welches war es wirklich?"
         oldest_hint: "Das älteste – höchstwahrscheinlich der echte erste Versuch."
         none: "Keines davon war mein erster Versuch"
+        other_puzzle:
+            title: "Waren es verschiedene Puzzles aus einer Schachtel?"
+            text: "In einer Schachtel können mehrere Puzzles sein, und jedes hat hier seine eigene Seite. Verschiebe das Ergebnis, das zum anderen gehört."
+            move: "%result% verschieben"
         earlier_unmarked: "Du hast dieses Puzzle auch am %date% gelöst, und dieses Ergebnis ist nicht als erster Versuch markiert. Wenn das dein erstes Mal war, wähle „Keines davon“."
         group_note: "Wenn du den ersten Versuch von einem Paar- oder Team-Ergebnis entfernst, ändert sich das für alle Beteiligten, und sie erhalten eine Benachrichtigung."
         save: "Auswahl speichern"

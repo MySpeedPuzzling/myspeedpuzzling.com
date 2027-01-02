@@ -690,6 +690,7 @@ stopwatch:
 puzzle_add:
     meta:
         title: "Add Puzzle"
+    for_result: "Add the other puzzle from the box here. Then you come back to your result and save it."
     official_entry:
         notice: "Filled in from the official results of %round% at %event%. Check it and save it to your profile."
         which_one: "The official results list the pair/team by name - which one of them are you?"
@@ -2040,6 +2041,7 @@ puzzle_box:
         known_box: "These puzzles are already linked as the box %name%."
         known_separate: "A moderator has already checked these puzzles."
         nothing_found: "No puzzle found"
+        not_here: "Not in our database yet?"
         comes_with_others: "It comes in one box with other puzzles"
     same_picture:
         question: "Is it the same picture?"
@@ -10806,6 +10808,9 @@ edit_time_puzzle:
     picker_help: "Picked the wrong puzzle? Choose the right one - the time, date, photo and everything else move with the result. Only puzzles already in our database can be chosen here."
     only_tracker: "Only the puzzler who saved this result can change its puzzle."
     choose_from_list: "Choose a puzzle from the list."
+    missing: "Is it another puzzle from the same box, and not in the list?"
+    add_missing: "Add it first"
+    added: "%puzzle% is chosen. Save, and this result moves to it."
 first_try:
     a_puzzler: "a puzzler"
     form_error: "Not saved yet: this puzzle already has a first try. All your fields and photos are still here – see the note below."
@@ -10818,6 +10823,7 @@ first_try:
         title: "You already have a first try for this puzzle"
         body: "A puzzle can be your first try only once. Already marked as your first try:"
         older: "This new result is older (%date%), so it is probably your real first try."
+        other_puzzle: "Another puzzle from the same box? Choose that one above, or add it as a new puzzle."
     group:
         title: "Somebody in your group already has a first try for this puzzle"
         body: "A result is a first try only if everyone in it solves the puzzle for the first time. Their result can only be changed by them."
@@ -10848,6 +10854,10 @@ first_try:
         question: "%count% of your results are marked as your first try. Which one really was?"
         oldest_hint: "The oldest one – most likely the real first try."
         none: "None of these was my first try"
+        other_puzzle:
+            title: "Were they different puzzles from one box?"
+            text: "A box can hold several puzzles, and each has its own page here. Move the result that belongs to the other one."
+            move: "Move %result%"
         earlier_unmarked: "You also solved this puzzle on %date%, and that result is not marked as a first try. If that was your first time, choose “None of these”."
         group_note: "Taking the first try off a pair or team result changes it for everybody in it, and they get a notification."
         save: "Save choice"

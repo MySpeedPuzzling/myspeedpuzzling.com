@@ -18,6 +18,11 @@
             <div class="mt-3">{{ include('_notice.html.twig', {kind: 'tip', text: 'suspicious_time.review.suggested_time'|trans({'%time%': suggested_seconds|puzzlingTime}), testid: 'suggested-time-hint'}, with_context = false) }}</div>
         {% endif %}
 
+        {# Back from the add form with the other puzzle of the box (MoveResultToPuzzle): nothing has moved yet #}
+        {% if added_puzzle|default(null) is not null %}
+            <div class="mb-3" role="status">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'several', text: 'edit_time_puzzle.added'|trans({'%puzzle%': added_puzzle.puzzleName}), testid: 'added-puzzle-chosen'}, with_context = false) }}</div>
+        {% endif %}
+
         {% set delete_form = solved_puzzle.playerId is same as logged_user.profile.playerId ? 'delete-time' : null %}
         {% import '_leave_question.html.twig' as leave_question %}
         <div {{ leave_question.guard(true) }}>

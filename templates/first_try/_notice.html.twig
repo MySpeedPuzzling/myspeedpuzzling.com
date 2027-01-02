@@ -5,6 +5,7 @@
     duplicates: null|DuplicateAssessment, duplicate_confirmed: bool (docs/features/duplicate-results.md, Layer 2)
     pace_check: null|PaceFormCheck, pace_confirmed: bool (docs/features/suspicious-time-review.md, "Catch it while
     typing")
+    new_result: bool - the add form: the puzzle can still be another one, also a new one
 #}
 {%- macro own_result(line) -%}
     {%- set date = line.date|format_date('medium') -%}
@@ -78,6 +79,7 @@
                 {% if assessment.isOlderThanHolds %}
                     <p>{{ 'first_try.own.older'|trans({'%date%': assessment.solvedAt|format_date('medium')}) }}</p>
                 {% endif %}
+                {% if new_result|default(false) %}<p data-testid="first-try-other-puzzle">{{ 'first_try.own.other_puzzle'|trans }}</p>{% endif %}
             {% endset %}
             {% set buttons %}
                 <button type="button" class="btn btn-outline-secondary" data-action="first-try-check#move">{{ 'first_try.action.move'|trans }}</button>

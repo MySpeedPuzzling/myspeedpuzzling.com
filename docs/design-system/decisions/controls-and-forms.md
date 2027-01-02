@@ -1083,6 +1083,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** "Only me" chosen at first (safer for a private picture, a tap more for nearly everybody), a line under the open puzzle list (seen only by whoever searches there), the library's ⋯ (nobody looks for it there), a fourth
   choice "Other" in the switch (narrower for everybody, for a few).
 
+## Two results, two puzzles of one box (1 January 2027)
+
+- **What:** under a first-try conflict a quiet, folded line "Were they different puzzles from one box?", with one button per own result.
+- **Why folded, and at every conflict:** nearly everybody has to pick one first try, and that stays the first thing. We mostly do not know
+  that a box holds several puzzles, so the line cannot wait until we do.
+- **The button opens the result's edit** with the list of puzzles open. A result has one place where it changes its puzzle, with every check.
+- **"Add it first" stands under the list, not in it:** the list finds puzzles; whoever does not find theirs reads on below.
+- **Nothing moves before "Save":** after adding, the puzzle is chosen and a notice says what saving does.
+- **Turned down:** moving the result at once after adding (a change nobody confirmed), the new puzzle's fields inside the edit (a second add form).
+
 ## Two photo fields for a result (30 December 2026)
 
 - **What:** "Finished puzzle" and "The box" beside each other, two equal dashed tiles with their name in them; with photos the name

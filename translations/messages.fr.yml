@@ -685,6 +685,7 @@ sending:
     event_note: "Annoncez-le ou organisez-le"
   "meta":
     "title": "Ajouter puzzle"
+  "for_result": "Ajoutez ici l’autre puzzle de la boîte. Ensuite, vous revenez à votre résultat et vous l’enregistrez."
   "title": "Ajouter..."
   "part":
     "result": "Résultat"
@@ -1584,6 +1585,7 @@ competition_referees:
     "known_box": "Ces puzzles sont déjà reliés dans la boîte %name%."
     "known_separate": "Un modérateur a déjà vérifié ces puzzles."
     "nothing_found": "Aucun puzzle trouvé"
+    "not_here": "Pas encore dans notre base de données ?"
     "comes_with_others": "Il est dans une boîte avec d'autres puzzles"
   "same_picture":
     "question": "Est-ce la même image ?"
@@ -10359,6 +10361,9 @@ edit_time_puzzle:
     picker_help: "Vous avez choisi le mauvais puzzle ? Choisissez le bon – le temps, la date, la photo et tout le reste suivent le résultat. Seuls les puzzles déjà présents dans notre base de données peuvent être choisis ici."
     only_tracker: "Seule la personne qui a enregistré ce résultat peut changer son puzzle."
     choose_from_list: "Choisissez un puzzle dans la liste."
+    missing: "C’est un autre puzzle de la même boîte, et il n’est pas dans la liste ?"
+    add_missing: "Ajoutez-le d’abord"
+    added: "%puzzle% est choisi. Enregistrez, et ce résultat y sera déplacé."
 first_try:
     a_puzzler: "un puzzleur"
     form_error: "Pas encore enregistré : ce puzzle a déjà un premier essai. Tous vos champs et vos photos sont toujours là – voir la remarque ci-dessous."
@@ -10371,6 +10376,7 @@ first_try:
         title: "Vous avez déjà un premier essai pour ce puzzle"
         body: "Un puzzle ne peut être votre premier essai qu’une seule fois. Déjà marqué comme votre premier essai :"
         older: "Ce nouveau résultat est plus ancien (%date%), c’est donc probablement votre vrai premier essai."
+        other_puzzle: "Un autre puzzle de la même boîte ? Choisissez celui-là plus haut, ou ajoutez-le comme nouveau puzzle."
     group:
         title: "Quelqu’un de votre groupe a déjà un premier essai pour ce puzzle"
         body: "Un résultat n’est un premier essai que si tous ses participants assemblent le puzzle pour la première fois. Seule cette personne peut modifier son résultat."
@@ -10401,6 +10407,10 @@ first_try:
         question: "%count% de vos résultats sont marqués comme votre premier essai. Lequel l’était vraiment ?"
         oldest_hint: "Le plus ancien – très probablement le vrai premier essai."
         none: "Aucun de ces résultats n’était mon premier essai"
+        other_puzzle:
+            title: "Étaient-ce des puzzles différents d’une même boîte ?"
+            text: "Une boîte peut contenir plusieurs puzzles, et chacun a sa propre page ici. Déplacez le résultat qui correspond à l’autre."
+            move: "Déplacer %result%"
         earlier_unmarked: "Vous avez aussi assemblé ce puzzle le %date%, et ce résultat n’est pas marqué comme premier essai. Si c’était votre première fois, choisissez « Aucun de ces résultats »."
         group_note: "Retirer le premier essai d’un résultat en duo ou en équipe le retire pour tous ses participants, et ils reçoivent une notification."
         save: "Enregistrer le choix"

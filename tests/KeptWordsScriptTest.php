@@ -39,6 +39,22 @@ final class KeptWordsScriptTest extends TestCase
         self::assertSame('What the server sent back', self::$facts['serverWins']);
     }
 
+    /**
+     * A time starts at 0 and a day at today: that is nothing typed, and what was typed comes back over it
+     */
+    public function testAFieldThatNeverStartsEmptyAndATickBox(): void
+    {
+        self::assertSame(['1', '0', '31.12.2026', true], self::$facts['solve']);
+        self::assertSame(0, self::$facts['solveAsFresh'], 'Set back by hand is nothing to keep');
+        self::assertSame(['0', '0', '02.01.2027', false], self::$facts['solveUntouched']);
+        self::assertSame(['3', '0', '02.01.2027', false], self::$facts['solveServerWins']);
+        self::assertSame(['4', '0', '30.12.2026', false], self::$facts['solveRefusedAndLeft']);
+        self::assertSame(['fields' => ['0', '0', '02.01.2027', false], 'left' => 0], self::$facts['solveSaved']);
+        self::assertSame(['1', '0', '02.01.2027', false], self::$facts['solveAfterMidnight'], 'The day the time was typed on');
+        self::assertSame(['0', '0', '03.01.2027', false], self::$facts['solveNothingTypedAfterMidnight'], 'Nothing typed: the new today');
+        self::assertSame(['31.12.2026', '31.12.2026'], self::$facts['solveCalendarFirst'], 'The field people see has the day too');
+    }
+
     public function testEachFieldOfAFormKeepsItsOwnAndOnlyTheSentFormForgets(): void
     {
         self::assertSame(['Dark puzzles', '', ''], self::$facts['onlyTheTitle']);

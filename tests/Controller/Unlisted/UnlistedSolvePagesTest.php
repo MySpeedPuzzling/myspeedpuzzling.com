@@ -39,12 +39,25 @@ final class UnlistedSolvePagesTest extends WebTestCase
         // Today is filled in, and nothing has to be
         self::assertNotSame('', (string) $crawler->filter('input[name="unlisted_solve[finishedAt]"]')->attr('value'));
         self::assertCount(0, $crawler->filter('[data-testid="unlisted-solve-form"] [required]'));
-        self::assertCount(2, $crawler->filter('[data-controller~="kept-words"]'));
+        // Back loses nothing: every field is kept, and says what it holds when nobody touched it
+        $today = $crawler->filter('input[name="unlisted_solve[finishedAt]"]')->attr('value');
+        self::assertSame([
+            ['unlisted_solve[timeHours]', 'unlisted-solve-' . $kept . '-hours', '0', '0'],
+            ['unlisted_solve[timeMinutes]', 'unlisted-solve-' . $kept . '-minutes', '0', '0'],
+            ['unlisted_solve[timeSeconds]', 'unlisted-solve-' . $kept . '-seconds', '0', '0'],
+            ['unlisted_solve[finishedAt]', 'unlisted-solve-' . $kept . '-day', $today, $today],
+            ['unlisted_solve[people]', 'unlisted-solve-' . $kept . '-people', '', ''],
+            ['unlisted_solve[firstAttempt]', 'unlisted-solve-' . $kept . '-first_try', '', '1'],
+            ['unlisted_solve[comment]', 'unlisted-solve-' . $kept . '-comment', '', ''],
+        ], $crawler->filter('[data-controller="kept-words"]')->extract(['name', 'data-kept-words-place-value', 'data-kept-words-fresh-value', 'value']));
 
         // --- Refused, with what was typed still there ---
         $crawler = $browser->submit($this->form($crawler, ['timeMinutes' => '75', 'finishedAt' => '01.01.2090', 'people' => 'Zq Anna']));
         self::assertResponseStatusCodeSame(422);
         self::assertSame('Zq Anna', $crawler->filter('input[name="unlisted_solve[people]"]')->attr('value'));
+        self::assertCount(1, $crawler->filter('input[name="unlisted_solve[finishedAt]"][data-kept-words-with-the-rest-value="true"]'));
+        self::assertCount(7, $crawler->filter('[data-kept-words-refused-at-value]'), 'The words are kept again');
+        self::assertNull($crawler->filter('input[name="unlisted_solve[finishedAt]"]')->attr('data-kept-words-fresh-value'), 'The day is the one typed');
         self::assertStringContainsString('This date is in the future.', $crawler->filter('[data-testid="unlisted-solve-form"]')->text());
         self::assertSame([], $this->unlistedResults($kept));
 

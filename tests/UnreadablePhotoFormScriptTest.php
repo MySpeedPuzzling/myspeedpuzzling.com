@@ -489,6 +489,57 @@ final class UnreadablePhotoFormScriptTest extends TestCase
     }
 
     /**
+     * A photo is never lost by looking (assets/chosen_photo_kept.js): the WebView of the Android app empties a field whose window
+     * of files is opened again and left
+     */
+    public function testAPhotoStaysWhenTheWindowOfFilesIsOpenedAgainAndLeft(): void
+    {
+        ['looked-and-left' => $left, 'looked-while-the-photo-is-read' => $early] = $this->scenarios(['looked-and-left', 'looked-while-the-photo-is-read']);
+
+        self::assertTrue(self::at($left, 'theSame'));
+        self::assertSame(['first.jpg'], self::at($left, 'before', 'pictures'));
+        self::assertSame(self::at($left, 'before'), self::at($left, 'after'));
+        self::assertSame([], self::at($left, 'heard'), 'Nobody hears of it');
+
+        // The copy that took the place of the picked photo behind the open window
+        self::assertTrue(self::at($early, 'held', 'another'));
+
+        foreach ([$left, $early] as $facts) {
+            self::assertSame(1, self::at($facts, 'puts'), 'Its one upload goes on');
+            self::assertSame(['photo_stash[finishedPuzzlesPhoto]' => str_repeat('a', 32)], self::at($facts, 'sent', 0, 'tokens'));
+        }
+    }
+
+    public function testEveryOtherWordWinsOverThePhotoOfBefore(): void
+    {
+        ['looked-and-decided' => $facts] = $this->scenarios(['looked-and-decided']);
+
+        // The photo in the field, and whether the form still follows one
+        self::assertSame([
+            'another' => ['second.jpg', 1],
+            'taken-out' => [null, 0],
+            'unreadable' => [null, 0],
+            'not-opened' => [null, 0],
+            'other-field' => [null, 0],
+            'sent' => [null, 0],
+            'refuses-files' => [null, 0],
+        ], self::at($facts, 'seen'));
+    }
+
+    public function testAPhotoPutBackThatCannotBeReadAnyMoreIsSaidAtSave(): void
+    {
+        ['looked-and-the-file-is-gone' => $gone, 'looked-and-got-another-object' => $other] = $this->scenarios(['looked-and-the-file-is-gone', 'looked-and-got-another-object']);
+
+        self::assertTrue(self::at($gone, 'stays'));
+        self::assertSame(['UNREADABLE'], self::at($gone, 'notes', 'finishedPuzzlesPhoto'));
+        self::assertSame(['photo_dropped[finishedPuzzlesPhoto]' => 'unreadable'], self::at($gone, 'sent', 0, 'dropped'));
+
+        // Another object for the same photo: uploaded anew, never sent without the form knowing it
+        self::assertSame(2, self::at($other, 'puts'));
+        self::assertSame(['photo_stash[finishedPuzzlesPhoto]' => str_repeat('a', 32)], self::at($other, 'sent', 0, 'tokens'));
+    }
+
+    /**
      * What a scenario observed at the end of a path of keys
      */
     private static function at(mixed $facts, int|string ...$path): mixed

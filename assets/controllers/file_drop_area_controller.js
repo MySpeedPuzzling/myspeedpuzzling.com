@@ -6,8 +6,8 @@ import { readPickedPhoto, showDropIcon, showDropWords } from '../photo_drop_area
  * On <body> it wires every area of the page at load; content loaded later (a form in the modal) puts the controller
  * on a wrapper of its own areas. Each area is wired once.
  *
- * What the area shows is what the form sends: some browsers empty the field when its window is opened again and cancelled,
- * then the area is empty again too.
+ * What the area shows is what the form sends: a field that was emptied has an empty area too. Its window opened again and left
+ * without a choice empties none (assets/chosen_photo_kept.js).
  */
 export default class extends Controller {
     connect() {

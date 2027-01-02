@@ -2,6 +2,7 @@
 // in a form that offers images to choose from as well: whether it holds a photo - a chosen file or one kept from a
 // refused submit (FormPhotoStash) - and emptying it again when another image is picked instead.
 
+import { photoReplaced } from './chosen_photo_kept.js';
 import { createNotice } from './notice.js';
 import { photoInMemory } from './photo_readability.js';
 
@@ -59,6 +60,7 @@ export async function readPickedPhoto(area, input) {
             const transfer = new DataTransfer();
             transfer.items.add(read.file);
             input.files = transfer.files;
+            photoReplaced(input);
         } catch (error) {
             // As before: the photo goes as it was picked
         }

@@ -34,6 +34,10 @@ On for everybody; the switch `BAG_QUESTION` (`feature_flags.md`) is the way back
   belongs to another puzzle is not used, the bag gets a fresh one (`IsIdFreeForNewBag`).
 - The form has two places for the question: under the card of the chosen puzzle, and under the list. "Change" puts the list in the
   card's place, and the question moves there with its answers, so only one is ever sent.
+- **The question is seen once** (`assets/bring_into_sight.js`): flicking through the list moves the page too, and the question came
+  300 px above what was visible. After a choice, once the page stands still, the puzzle and its question go under the header - only
+  when the question or one of its two answers is out of sight, never while somebody types or has touched the page since, and not
+  when the list merely arrives (`chosen` in `ppm:piecesCountUpdated`). An open answer still saves the whole.
 - A refused form shows the whole again with the answer under it (`PuzzleAddFormType::showWholeOfBag()`).
 - `assets/picked_bag.js` tells the other scripts of the form which puzzle and how many pieces they judge (pace, first try).
 - The name of a bag in the catalogue is "Whole, Bag C" (`PuzzleBagName`).

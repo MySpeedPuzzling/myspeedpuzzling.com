@@ -50,8 +50,9 @@ const question = (whole) => `
 document.body.innerHTML = `
     <form>
         <div id="chosen"><div id="card" data-controller="bag-question">${question(WHOLE)}</div></div>
-        <input data-time-form-autocomplete-target="puzzle" value="${WHOLE}">
+        <div class="field"><input type="hidden" data-time-form-autocomplete-target="puzzle" value="${WHOLE}"></div>
         <div id="picker" data-controller="bag-question" data-bag-question-url-value="/en/bag-question/__PUZZLE__" data-bag-question-min-pieces-value="6000"></div>
+        <input id="hours">
         <label for="form_finishedPuzzlesPhoto"><span class="field-label-text">Photo</span> <span class="field-optional">optional</span></label>
         <p data-bag-photo hidden>The finished puzzle becomes the bag's picture for all.</p>
     </form>`;
@@ -84,9 +85,9 @@ const state = () => ({
     mistake: find('.invalid-feedback') !== null,
 });
 const pick = (name, value) => { find(`[name="${name}"][value="${value}"]`).click(); return state(); };
-const puzzle = async (id, piecesCount) => {
+const puzzle = async (id, piecesCount, chosen = true) => {
     find('[data-time-form-autocomplete-target="puzzle"]').value = id;
-    form.dispatchEvent(new CustomEvent('ppm:piecesCountUpdated', { detail: { piecesCount } }));
+    form.dispatchEvent(new CustomEvent('ppm:piecesCountUpdated', { detail: { piecesCount, chosen } }));
     await soon();
 
     return [...form.querySelectorAll('[name="bag_of"]')].map((input) => [input.parentElement.id, input.value === id]);
@@ -121,7 +122,67 @@ facts.smallPuzzle = await puzzle(OTHER, 1000);
 facts.bigPuzzle = await puzzle(OTHER, 9000);
 facts.firstPuzzleAgain = await puzzle(WHOLE, 9000);
 facts.noPuzzle = await puzzle('', null);
-facts.asked = asked;
+facts.asked = [...asked];
+
+// --- The question is brought into sight once after a choice, when it is not there. Frames are drawn by hand, the page is 800 px
+// high under a header of 100: the puzzle's field begins at `page.field`, the question 120 px below it, its answers 90 px more.
+const page = { field: 0, moves: [] };
+const frames = new Map();
+let drawn = 0;
+let clock = 0;
+window.requestAnimationFrame = (look) => { frames.set(++drawn, look); return drawn; };
+window.cancelAnimationFrame = (frame) => frames.delete(frame);
+const draw = (ms, each = () => {}) => {
+    for (const until = clock + ms; clock < until;) {
+        clock += 50;
+        each();
+        const looks = [...frames.values()];
+        frames.clear();
+        looks.forEach((look) => look(clock));
+    }
+};
+Object.defineProperty(document, 'scrollingElement', { value: document.documentElement });
+document.documentElement.style.setProperty('--header-height', '100px');
+window.innerHeight = 800;
+const box = (top, height) => ({ top, bottom: top + height, height });
+Element.prototype.getBoundingClientRect = function () {
+    return this.matches('.field') ? box(page.field, 100) : (this.matches('#picker') ? box(page.field + 120, 300) : box(page.field + 180, 30));
+};
+Element.prototype.scrollIntoView = function () { page.moves.push(this.id || this.className); page.field = 116; };
+const big = (id, chosen = true) => puzzle(id, 9000, chosen);
+/** Another puzzle is chosen with its field at this height: what was brought up, and when */
+const choose = async (field, { chosen = true, before = () => {}, each = () => {} } = {}) => {
+    await puzzle('', null);
+    Object.assign(page, { field, moves: [] });
+    await big(OTHER, chosen);
+    before();
+    draw(1000, each);
+
+    return page.moves;
+};
+
+facts.sight = {
+    above: await choose(-400),
+    below: await choose(700),
+    inSight: await choose(300),
+    answersUnderTheEnd: await choose(600),
+    byTheList: await choose(-400, { chosen: false }),
+};
+await choose(-400);
+page.field = -400;
+await big(OTHER);
+draw(1000);
+facts.sight.saidAgain = page.moves;
+find('#hours').focus();
+facts.sight.whileTyping = await choose(-400);
+find('#hours').blur();
+facts.sight.takenByHand = await choose(-400, { before: () => window.dispatchEvent(new Event('touchstart')) });
+// The keyboard leaves and the page goes back: seen for a moment, and then not
+let goesBack = 0;
+facts.sight.pageStillMoves = await choose(300, { each: () => { goesBack += 1; page.field = goesBack <= 4 ? 300 - goesBack * 150 : page.field; } });
+// The puzzle and its question do not fit together (large letters): the question goes first
+window.innerHeight = 320;
+facts.sight.littleRoom = await choose(-400);
 
 console.log(JSON.stringify(facts));
 window.close();

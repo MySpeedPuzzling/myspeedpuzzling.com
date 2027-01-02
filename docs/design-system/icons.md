@@ -32,7 +32,8 @@ share, delete, settings, report, warning, the plain tick and arrows).
   One exception on purpose: the Bootstrap glyphs in the apps' menu under the page keep their size, the room there belongs to the
   words (`_side-menu.scss`).
 - What stays in px with large letters on purpose: counts on the messages and the bell, "+3" on photos, initials in a small face, the
-  signs in a picture's corner, the star of a required field. They stand in small round shapes that do not grow, and would run out of them.
+  signs in a picture's corner, the tick of a solved puzzle in its box's tile, the star of a required field. They stand in small
+  shapes that do not grow, and would run out of them.
 - Beside a word in a text or a button it has `me-1` and no blank behind it: `{{ own_icon('edit', 'line', 'bi me-1') }}{{ … }}`, or
   `-}}` at the end of a line. The gap is the same everywhere (`_own-icons.scss`); a flex part with its own `gap` needs no `me-1`.
 - It is decoration (`aria-hidden`). An icon without a word needs its name on the button around it (`aria-label`) or as

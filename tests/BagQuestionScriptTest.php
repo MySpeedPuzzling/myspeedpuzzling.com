@@ -47,5 +47,18 @@ final class BagQuestionScriptTest extends TestCase
         self::assertSame([['picker', true]], $facts['firstPuzzleAgain'], 'the card is gone, the list asks');
         self::assertSame([], $facts['noPuzzle']);
         self::assertCount(2, (array) $facts['asked']);
+
+        self::assertSame([
+            'above' => ['field'],
+            'below' => ['field'],
+            'inSight' => [],
+            'answersUnderTheEnd' => ['field'],
+            'byTheList' => [],
+            'saidAgain' => ['field'],
+            'whileTyping' => [],
+            'takenByHand' => [],
+            'pageStillMoves' => ['field'],
+            'littleRoom' => ['picker'],
+        ], $facts['sight'], 'brought into sight once after a choice, never by itself');
     }
 }

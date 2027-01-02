@@ -1143,5 +1143,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   will see it, because "Show to others" beside it is about the result's photos only. It names the finished
   puzzle, not "your photo": the photo of the box beside it goes to the moderators. The same words on the add form and in Edit time.
 - **After saving, the next bag is the one button:** it takes the place of "Add another solve", which would mean the same.
+- **The page moves to the question only when it is out of sight after a choice,** once. Somebody who never solved a bag would save the
+  whole without having been asked. An answer stays voluntary.
 - **Turned down:** two buttons under a solved bag ("Again" / "Another one"), since the tiles above do it already; a grey box for the missing
   photo, where every other field has a red line.

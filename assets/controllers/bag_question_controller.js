@@ -1,9 +1,11 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { bringIntoSight } from '../bring_into_sight.js';
 import { takeMistakeOff } from '../first_wrong_field.js';
 import { NEW_BAG, pickedBag } from '../picked_bag.js';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const PUZZLE = '[data-time-form-autocomplete-target="puzzle"]';
 
 /**
  * "What did you solve?" on a puzzle that comes in bags (docs/features/bag-question.md): a place in the result form that holds
@@ -16,7 +18,7 @@ export default class extends Controller {
 
     connect() {
         this.form = this.element.closest('form');
-        this.onPuzzle = (event) => this.puzzleChanged(event.detail.piecesCount);
+        this.onPuzzle = (event) => this.puzzleChanged(event.detail);
         this.form?.addEventListener('ppm:piecesCountUpdated', this.onPuzzle);
         this.show();
     }
@@ -24,10 +26,11 @@ export default class extends Controller {
     disconnect() {
         this.form?.removeEventListener('ppm:piecesCountUpdated', this.onPuzzle);
         this.request?.abort();
+        this.leaveInPlace?.();
         this.markPhoto(false);
     }
 
-    async puzzleChanged(piecesCount) {
+    async puzzleChanged({ piecesCount, chosen }) {
         const puzzleId = this.puzzleId();
 
         if (puzzleId === this.askedFor()) {
@@ -35,6 +38,7 @@ export default class extends Controller {
         }
 
         this.request?.abort();
+        this.leaveInPlace?.();
         this.markPhoto(false);
         this.element.replaceChildren();
         const other = this.otherPlaceAsking(puzzleId);
@@ -68,6 +72,19 @@ export default class extends Controller {
         } catch {
             // No connection, or another puzzle by now: the form works without the question
         }
+
+        if (chosen && this.askedFor() === puzzleId) {
+            this.bringIntoSight();
+        }
+    }
+
+    /** The page may have moved on with the list: without an answer the whole puzzle is saved, by somebody who was never asked */
+    bringIntoSight() {
+        const puzzle = this.form.querySelector(PUZZLE);
+        const answers = this.element.querySelectorAll('[name="bag_answer"]');
+        const last = answers[answers.length - 1];
+
+        this.leaveInPlace = bringIntoSight(puzzle.closest('.field, .mb-3') ?? this.element, this.element, last.closest('.field-choice') ?? last);
     }
 
     show(event) {
@@ -147,6 +164,6 @@ export default class extends Controller {
     }
 
     puzzleId() {
-        return (this.form.querySelector('[data-time-form-autocomplete-target="puzzle"]')?.value ?? '').trim().toLowerCase();
+        return (this.form.querySelector(PUZZLE)?.value ?? '').trim().toLowerCase();
     }
 }

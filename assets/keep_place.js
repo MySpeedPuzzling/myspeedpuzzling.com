@@ -67,7 +67,8 @@ const LATE_PICTURE_MS = 3000;
 let held = null;
 let stopWatching = () => {};
 
-const scrollerOf = (element) => {
+/** What moves when the element is scrolled to: a box around it, else the page */
+export const scrollerOf = (element) => {
     const { ownerDocument: page } = element;
 
     for (let box = element.parentElement; box && box !== page.body; box = box.parentElement) {
@@ -158,7 +159,7 @@ export function holdStill(place, change) {
     }));
 }
 
-const BY_A_PERSON = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
+export const BY_A_PERSON = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
 const PICKER = '[data-controller~="symfony--ux-autocomplete--autocomplete"]';
 
 /** The limit. Most pages are finished long before */

@@ -41,6 +41,7 @@ paths:
   - "templates/bag_question/**"
   - "assets/controllers/bag_question_controller.js"
   - "assets/picked_bag.js"
+  - "assets/bring_into_sight.js"
   - "assets/styles/_bag-question.scss"
   - "tests/**/*BagQuestion*"
   - "tests/**/PuzzleBagNameTest.php"
@@ -134,6 +135,8 @@ The result form (add and edit) asks it from 6,000 pieces; design of record `docs
 - Edit time sends the id of the new bag (`bag_puzzle_id`): sent twice, it is added once. It is user input: under the id of any other
   puzzle the bag gets a fresh one (`IsIdFreeForNewBag`).
 - **One question in the form, never two**: the card's moves into the list when "Change" opens it (`otherPlaceAsking()`).
+- After a choice the question is brought into sight once, if it is not (`assets/bring_into_sight.js`); a list that merely arrives says
+  `chosen: false` in `ppm:piecesCountUpdated` and moves nothing.
 - A new bag needs a photo. The star on the photo's label and the line that everybody sees it (`data-bag-photo`) come and go together in
   `markPhoto()`. The form has two places for the question, and the empty one must not touch them.
 - A script of the form that judges pieces or the puzzle asks `picked_bag.js`, not the form's puzzle field.

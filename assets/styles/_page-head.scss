@@ -185,6 +185,13 @@
 
     .btn-icon {
         padding: 0;
+
+        // In the apps the dots are larger than the 1em kept for them above, and ran out of it to the right
+        @include any-large-letters {
+            > i {
+                width: auto;
+            }
+        }
     }
 
     // Large letters: where the first button has no room for its words beside the others as round ones, they go under it

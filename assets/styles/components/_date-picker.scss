@@ -131,6 +131,11 @@ $picker-ground: darken($gray-100, 1%) !default;
     text-align: start;
   }
 
+  // Bootstrap holds the value at 1.5em. In the Android app large letters grow and `em` does not: the day was cut in half
+  :where(html.platform-android) &::-webkit-date-and-time-value {
+    height: calc(1.5em * var(--letters, 1));
+  }
+
   &::-webkit-calendar-picker-indicator {
     opacity: .6;
   }

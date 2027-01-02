@@ -29,6 +29,8 @@ share, delete, settings, report, warning, the plain tick and arrows).
   that sets its own size leaves `bi` out.
 - Large letters: the drawing grows with the words, also in the Android app (`ex`, not `em`); in a round button it takes at most 60 % of
   the circle (`_own-icons.scss`). A box of fixed width around it needs `min-width: max-content` then, or the drawing shrinks in it.
+  The dots ⋯ are a glyph of the font and grow too: a place of `1em` around them lets them run out to the right in the Android app
+  (`_page-head.scss`, `width: auto` while letters are large).
   One exception on purpose: the Bootstrap glyphs in the apps' menu under the page keep their size, the room there belongs to the
   words (`_side-menu.scss`).
 - What stays in px with large letters on purpose: counts on the messages and the bell, "+3" on photos, initials in a small face, the

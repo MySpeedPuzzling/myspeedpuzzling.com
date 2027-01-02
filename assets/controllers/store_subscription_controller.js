@@ -2,6 +2,7 @@
 // Lazy: the bridge library loads only on an app's paywall / status page, never for web visitors (as the social sign-in
 // controller)
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
+import { rememberSave } from '../native_visit_limit.js';
 import { createOwnedAttachLedger, ownedToAttach } from '../store_owned_purchases.js';
 
 /*
@@ -663,6 +664,7 @@ export default class extends BridgeComponent {
         const url = this.returnUrlValue || window.location.pathname;
 
         if (window.Turbo) {
+            rememberSave();
             window.Turbo.visit(url, { action: 'replace' });
         } else {
             window.location.assign(url);

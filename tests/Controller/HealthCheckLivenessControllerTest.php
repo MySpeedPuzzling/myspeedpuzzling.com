@@ -19,6 +19,8 @@ final class HealthCheckLivenessControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        // The apps' pages read it: our server is there (assets/native_visit_limit.js)
+        self::assertStringContainsString('"status":"ok"', (string) $browser->getResponse()->getContent());
     }
 
     public function testLoggedInUserCanAccessPage(): void

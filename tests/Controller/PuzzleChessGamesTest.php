@@ -190,6 +190,15 @@ final class PuzzleChessGamesTest extends WebTestCase
         self::assertSame($heading, $browser->getCrawler()->filter('h1')->text());
     }
 
+    public function testANameInTheResultReadsAsItWasTyped(): void
+    {
+        $browser = $this->browser(player: self::ME);
+        $page = $this->page($browser, '/' . $this->game([self::ME], [['name' => "O'Brien & Co"]]));
+
+        self::assertSame("O'Brien & Co wins by 0:25", $page->filter('h1')->text());
+        self::assertSame("O'Brien & Co wins by 0:25", $this->page($browser)->filter('.chess-kept-name')->first()->text());
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */
@@ -197,6 +206,9 @@ final class PuzzleChessGamesTest extends WebTestCase
     {
         yield 'en' => ['en', 'Another puzzler wins by 0:25'];
         yield 'cs' => ['cs', 'Další puzzlař vyhrává o 0:25'];
+        yield 'de' => ['de', "Jemand anderes gewinnt mit\u{a0}0:25\u{a0}Vorsprung"];
+        yield 'es' => ['es', 'Otra persona gana por 0:25'];
+        yield 'fr' => ['fr', "Quelqu'un d'autre gagne avec 0:25 d'avance"];
         yield 'ja' => ['ja', 'ほかのパズラーが0:25差で勝ち'];
     }
 

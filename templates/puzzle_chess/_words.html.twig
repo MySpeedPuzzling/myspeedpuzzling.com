@@ -8,11 +8,12 @@
     {%- endfor -%}
 {% endmacro %}
 
+{# The name comes out of `side` escaped, so the sentence is printed raw: escaped again, "O'Brien" showed its apostrophe as code #}
 {% macro result(game) %}
     {%- set lead = game.leadSeconds -%}
-    {%- set words = {'%name%': game.winner is not null ? _self.side(game.sides[game.winner])|striptags|trim : '', '%time%': lead is not null ? game.clock(lead) : ''} -%}
+    {%- set words = {'%name%': game.winner is not null ? _self.side(game.sides[game.winner])|trim : '', '%time%': lead is not null ? game.clock(lead)|e : ''} -%}
     {%- if game.winner is null -%}{{ 'puzzle_chess.games.tie'|trans }}
-    {%- elseif game.winner == game.readersSide -%}{{ (lead is not null ? 'puzzle_chess.games.you_win_by' : 'puzzle_chess.games.you_win')|trans(words) }}
-    {%- else -%}{{ (lead is not null ? 'puzzle_chess.games.wins_by' : 'puzzle_chess.games.wins')|trans(words) }}
+    {%- elseif game.winner == game.readersSide -%}{{ (lead is not null ? 'puzzle_chess.games.you_win_by' : 'puzzle_chess.games.you_win')|trans(words)|raw }}
+    {%- else -%}{{ (lead is not null ? 'puzzle_chess.games.wins_by' : 'puzzle_chess.games.wins')|trans(words)|raw }}
     {%- endif -%}
 {% endmacro %}

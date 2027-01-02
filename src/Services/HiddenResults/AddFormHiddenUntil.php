@@ -137,12 +137,8 @@ readonly final class AddFormHiddenUntil
                 }
             }
 
-            if ($seconds !== null && $seconds > 0 && $piecesCount !== null) {
-                $ppm = SolvingTime::fromHoursMinutesSeconds(0, 0, $seconds)->calculatePpm($piecesCount, $puzzlersCount);
-
-                if ($ppm >= 100) {
-                    return HiddenUntilCheck::refused('too_fast');
-                }
+            if ($piecesCount !== null && new SolvingTime($seconds)->isTooFastFor($piecesCount, $puzzlersCount)) {
+                return HiddenUntilCheck::refused('too_fast');
             }
 
             return $moment;

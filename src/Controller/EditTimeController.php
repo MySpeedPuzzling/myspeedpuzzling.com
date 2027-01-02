@@ -349,6 +349,16 @@ final class EditTimeController extends AbstractController
             }
         }
 
+        // An impossible time of a new bag, asked before the bag is made - like the add form for a new puzzle
+        if (
+            $editTimeForm->isSubmitted()
+            && $bagAnswer?->newBag !== null
+            && $data->mode === PuzzleAddMode::SpeedPuzzling
+            && new SolvingTime($typedSeconds)->isTooFastFor($bagAnswer->newBag->piecesCount, PuzzlersGrouping::atMostPeople($groupPlayers))
+        ) {
+            $editTimeForm->addError(new FormError($this->translator->trans('forms.too_high_ppm')));
+        }
+
         $firstTry = $check->firstTry;
         $newBagPhoto = null;
 

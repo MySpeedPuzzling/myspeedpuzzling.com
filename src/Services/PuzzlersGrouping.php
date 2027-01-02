@@ -109,6 +109,17 @@ readonly final class PuzzlersGrouping
     }
 
     /**
+     * Everybody of a result with these co-puzzler inputs, before the group is assembled. Never fewer than assembleGroup() finds
+     * (it leaves out doubles and the player themself), so a pace judged with it refuses nothing the save would take
+     *
+     * @param array<mixed> $teamPlayers
+     */
+    public static function atMostPeople(array $teamPlayers): int
+    {
+        return 1 + count(self::splitInputs($teamPlayers));
+    }
+
+    /**
      * One co-puzzler input holds one person - "Anna, Ben, Clara" typed into the guest box are three guests,
      * never one guest of that name (a pair saved instead of a team of four). Every reader of the inputs splits
      * the same way: the group, the first-try rules and the pace check's head count.

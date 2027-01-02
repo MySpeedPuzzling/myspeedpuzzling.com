@@ -259,6 +259,8 @@ that would otherwise be forgotten. Newest section on top.
   photo need nothing. Left after 28 February 2027:
   the lists of events (`times-list-event`) and the medal of a public standing (`_event-rounds.scss`, `--medal`)
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
+- [ ] After 28 February 2027: `:where(body:not(.desk-as-before) *)` in `_own-icons.scss` goes: on the Results desk and the participants sheet an
+  icon's place is never narrower than its drawing either. The pages of online events get it with the line above
 - [ ] After 28 February 2027: the same in the header's own two rules in `assets/styles/app.scss` (the mixin `narrow-phone-header` and
   `@media (max-width: 18.75rem)`), in the number of messages and the bell and in `.navbar-tool-icon-box` below them: until then the header
   of an online event's page is wider than a phone with large letters (an organiser at 320 px from 165 %, up to 390 px at 200 %)

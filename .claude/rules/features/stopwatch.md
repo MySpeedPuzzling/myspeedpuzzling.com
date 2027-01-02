@@ -76,7 +76,7 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   `/api/stopwatch/{id}/party` is asked every few seconds by every phone that waits: no name in it, no statement more. The list shows clocks,
   never that somebody saved, and no time to who still puzzles. Another phone's news never moves this clock or calls `_tell`, except "everybody is back at
   0:00" (`StopwatchPartyScriptTest`). "Ida is done" has its own outbox. The code is only a picture: no link, no address in words.
-- **The same clock** (`StopwatchKind::Together`, `STOPWATCH_SAME_CLOCK` = nobody, docs "The same clock" and "Its page"): `own` becomes it
+- **The same clock** (`StopwatchKind::Together`, `STOPWATCH_SAME_CLOCK` = admins, by who made it, docs "The same clock" and "Its page"): `own` becomes it
   when the first person joins, nobody chooses it. Which tap counts: `SharedStopwatchClock` and `assets/stopwatch_same_clock.js`, one rule, both
   by `tests/stopwatch-same-clock.json`. Only joining asks the switch. Start, Stop and Continue of one phone stay untouched, on a shared clock they are
   written as taps (`StopwatchOldPage`). `tests/stopwatch-one-phone.json` is never recorded again.

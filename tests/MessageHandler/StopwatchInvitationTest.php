@@ -61,6 +61,8 @@ final class StopwatchInvitationTest extends KernelTestCase
     protected function setUp(): void
     {
         $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+        // Invitations of "Each their own time". Those of one clock: SharedStopwatchTest
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_SAME_CLOCK', 'nobody');
         self::bootKernel();
 
         foreach ([self::EVA, self::BEN] as $playerId) {

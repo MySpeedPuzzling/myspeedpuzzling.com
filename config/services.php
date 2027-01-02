@@ -305,7 +305,7 @@ return static function (ContainerConfigurator $configurator): void {
 
     // One clock on several phones, by who made the stopwatch (docs/features/feature_flags.md "STOPWATCH_SAME_CLOCK"): nobody | admins |
     // everybody, any other word = nobody
-    $parameters->set('env(STOPWATCH_SAME_CLOCK)', 'nobody');
+    $parameters->set('env(STOPWATCH_SAME_CLOCK)', 'admins');
     $parameters->set('stopwatchSameClock', '%env(string:STOPWATCH_SAME_CLOCK)%');
 
     // The website's bar with the five places on a phone (docs/features/feature_flags.md "PHONE_BAR_WEB"): nobody | admins |

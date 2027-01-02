@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Stopwatch;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\TestWith;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\TapSharedStopwatch;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -37,16 +38,16 @@ final class SharedStopwatchScriptTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testWhatThePhoneShows(): void
+    /**
+     * Also as it is while only admins have it: theirs, and somebody who is none on the other phone
+     */
+    #[TestWith(['everybody', self::OWNER])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_ADMIN])]
+    public function testWhatThePhoneShows(string $audience, string $owner): void
     {
         $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
         $this->overrideFeatureFlagEnvValue('STOPWATCH_SAME_CLOCK', 'everybody');
         $browser = self::createClient();
-        $id = $this->stopwatchOnPhones(self::OWNER, [self::EVA], ['Aunt Zoe'], PuzzleFixture::PUZZLE_500_02);
-        // Nothing of their own runs, that would be asked about
-        $database = self::getContainer()->get(Connection::class);
-        $database->executeStatement('DELETE FROM stopwatch WHERE player_id IN (?, ?) AND id <> ?', [self::OWNER, self::EVA, $id]);
-        $pages = [];
 
         $draw = static function (string $player, string $address) use ($browser): array {
             TestingLogin::asPlayer($browser, $player);
@@ -55,15 +56,23 @@ final class SharedStopwatchScriptTest extends WebTestCase
 
             return ['html' => $page->filter('.stopwatch-page')->outerHtml(), 'address' => $address];
         };
-        $pages['owner'] = $draw(self::OWNER, '/en/stopwatch/' . $id);
-        $pages['joined'] = $draw(self::EVA, '/en/stopwatch/' . $id);
-        $pages['admin'] = $draw(PlayerFixture::PLAYER_ADMIN, '/en/stopwatch/' . $this->stopwatchOnPhones(self::OWNER, [PlayerFixture::PLAYER_ADMIN]));
+        $pages = ['admin' => $draw(PlayerFixture::PLAYER_ADMIN, '/en/stopwatch/' . $this->stopwatchOnPhones(self::OWNER, [PlayerFixture::PLAYER_ADMIN]))];
 
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new TapSharedStopwatch(Uuid::fromString($id), PlayerFixture::PLAYER_REGULAR_USER_ID, Uuid::uuid7(), null, StopwatchTapAction::Start, null, 60_000));
-        $pages['running'] = $draw(self::OWNER, '/en/stopwatch/' . $id);
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_SAME_CLOCK', $audience);
+        $id = $this->stopwatchOnPhones($owner, [self::EVA], ['Aunt Zoe'], PuzzleFixture::PUZZLE_500_02);
+        // Nothing of their own runs, that would be asked about
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('DELETE FROM stopwatch WHERE player_id IN (?, ?) AND id <> ?', [$owner, self::EVA, $id]);
+        $pages['owner'] = $draw($owner, '/en/stopwatch/' . $id);
+        $pages['joined'] = $draw(self::EVA, '/en/stopwatch/' . $id);
+
+        $ownersUser = $database->fetchOne('SELECT user_id FROM player WHERE id = ?', [$owner]);
+        self::assertIsString($ownersUser);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new TapSharedStopwatch(Uuid::fromString($id), $ownersUser, Uuid::uuid7(), null, StopwatchTapAction::Start, null, 60_000));
+        $pages['running'] = $draw($owner, '/en/stopwatch/' . $id);
         $pages['list'] = $draw(self::EVA, '/en/stopwatch?new=1');
         $pages['names'] = [
-            'owner' => $database->fetchOne('SELECT name FROM player WHERE id = ?', [self::OWNER]),
+            'owner' => $database->fetchOne('SELECT name FROM player WHERE id = ?', [$owner]),
             'eva' => $database->fetchOne('SELECT name FROM player WHERE id = ?', [self::EVA]),
         ];
 

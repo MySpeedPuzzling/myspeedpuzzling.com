@@ -131,7 +131,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Its switch is in Privacy, "Who can contact you"** (ours): what others may do is there, what reaches the phone is in Notifications. It says
   "notification", because the switch above it is about messages. [stopwatch.md](../../features/stopwatch.md#the-invitation)
 
-### One clock on several phones (`swwith`, `swpeople`, `swjoin`, 31 December, built 2 January 2027; for nobody until `STOPWATCH_SAME_CLOCK` is on)
+### One clock on several phones (`swwith`, `swpeople`, `swjoin`, 31 December, built 2 January 2027; `STOPWATCH_SAME_CLOCK`, for admins first)
 
 - **What:** his three picks of 31 December. The people stand in one row, which says who tapped last, a code is shown in the window, and a late Stop goes
   back and asks once.

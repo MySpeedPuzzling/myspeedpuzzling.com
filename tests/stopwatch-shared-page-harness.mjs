@@ -258,6 +258,20 @@ await scenario('a Stop that came late', async () => {
     assert.deepEqual(shown(), ['resumeBtn', 'finishLink']);
 });
 
+await scenario('a Stop of the owner that came late, on the phone of who joined', async () => {
+    await open('joined');
+    tap('startBtn');
+    await time.advance(5 * MINUTE);
+    other('owner', 'stop', { agoMs: 2 * MINUTE });
+    await time.advance(4500);
+    assert.deepEqual([shown(), digits()], [['late', 'leave'], '00:03:00']);
+    assert.equal(target('lateIsRight').textContent, `${pages.names.owner}’s stop is right`);
+    target('late').querySelector('.btn-success').click();
+    await time.advance(3000);
+    assert.deepEqual(shown(), ['pauseBtn']);
+    assert.match(digits(), /^00:05:0\d$/);
+});
+
 await scenario('without a signal', async () => {
     const shared = await open('owner');
     tap('startBtn');

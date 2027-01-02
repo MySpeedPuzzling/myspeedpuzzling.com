@@ -1300,7 +1300,10 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 
 ## Pair and team estimates - UI (`docs/features/pair-team-predictions/README.md` "As built: steps 4-5", PR #760, 2026-12-11)
 
-- [ ] "Choose people…" in the lists' "Estimates for" as well (a player asked, 2027-01-01) - not now: still one statement for 50 rows, but the setting stores a team, so a group that never solved together needs a field of its own (migration, block and privacy checks on every read), and most rows would only be a rough guess
+- [ ] "Choose people…" in the lists' "Estimates for" as well (a player asked; being built since 2027-01-01): the chosen people's ids on the viewer's own row (a migration), block and privacy checked on every read, still one statement for 50 rows. For a new pair most rows are rough only on a list of rare puzzles; where the puzzles have enough first solo tries they are not
+- [ ] "Estimates for", all pairs and teams (with "Choose people…" there, it has the same Back): while somebody searches, the small
+      line of a team with its own name says who is in it ("Petr, Anna • 3 together"); Back returns to the row that was tapped;
+      on Android the system's Back goes to the short list first, then closes the sheet
 - [ ] Walk the chooser and "Estimates for" in the real apps (iOS medium-detent sheet, Android modal sheet, the
       `replace` visit from a sheet row and the 303 to `/refresh_historical_location`) - only emulated user agents so far
 - [ ] Look at the card and the chooser with real estimates (a v2 fit + its forward state) - walked only with the

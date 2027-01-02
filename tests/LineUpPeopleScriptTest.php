@@ -34,6 +34,9 @@ final class LineUpPeopleScriptTest extends TestCase
         self::assertSame(['shown' => ['Zoë'], 'noMatch' => false], $facts['filterUmlaut']);
         self::assertSame(['shown' => [], 'noMatch' => true], $facts['filterNone']);
         self::assertSame(['shown' => ['Anna', 'Tomáš', 'Eva', 'Jan', 'Ola', 'Pia', 'Zoë', 'Kim'], 'noMatch' => false], $facts['filterCleared']);
+
+        // "Show all your pairs and teams" of "Estimates for": the ones with that person, without "Just me"
+        self::assertSame(['scrolled' => [['step', 'start']], 'shown' => ['Anna Tom Grandma'], 'height' => ['', '768px', 768]], $facts['all']);
     }
 
     /**

@@ -6,7 +6,7 @@
         {%- else -%}
             {#- The title of the window it opens in -#}
             <span hidden data-line-up-sheet-title>{{ 'insights.line_up.estimates_for.title'|trans }}</span>
-            <p class="lu-chooser__hint">{{ 'insights.line_up.estimates_for.hint'|trans }}</p>
+            {%- if not all -%}<p class="lu-chooser__hint">{{ 'insights.line_up.estimates_for.hint'|trans }}</p>{%- endif -%}
         {%- endif -%}
         {{ include('insights/line_up/_estimates_for_rows.html.twig') }}
     </div>

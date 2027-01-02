@@ -15049,6 +15049,8 @@ insights:
             you_and: "Ty + %names%"
             control: "Odhady pro: %who%"
             none: "Zatím žádné páry ani týmy."
+            show_all: "Ukázat všechny tvé páry a týmy (%count%)"
+            find: "Najít člověka nebo tým"
         a11y:
             line: "odhad pro tebe s %names%"
     meta_title: "Tvoje postřehy"

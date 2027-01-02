@@ -105,6 +105,27 @@ try {
     facts.filterUmlaut = filter('ZOE');
     facts.filterNone = filter('nobody');
     facts.filterCleared = filter('');
+
+    // "Show all your pairs and teams": in the place of the list whose last row was tapped it starts at its top, opened on its
+    // own it stays where it is; the first letter keeps its height (at most what is in sight)
+    const scrolled = [];
+    window.Element.prototype.scrollIntoView = function (options) { scrolled.push([this.id, options.block]); };
+    Object.defineProperty(window.HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 2000 });
+    document.body.innerHTML = ['step', 'page'].map((id) => `
+        <div id="${id}" data-controller="line-up-people"${id === 'step' ? ' data-line-up-people-to-top-value="true"' : ''}>
+            <input type="search" data-action="input->line-up-people#filter">
+            <ul>${['', 'Zebra crew Zoë', 'Anna Tom Grandma'].map((name) => `<li data-line-up-people-target="row" data-name="${name}"></li>`).join('')}</ul>
+        </div>`).join('');
+    await settle();
+    const before = document.getElementById('step').style.minHeight;
+    const field = document.querySelector('#step input');
+    field.value = 'tom';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    facts.all = {
+        scrolled,
+        shown: [...document.querySelectorAll('#step li')].filter((row) => !row.hidden).map((row) => row.dataset.name),
+        height: [before, document.getElementById('step').style.minHeight, window.innerHeight],
+    };
 } catch (error) {
     facts.crashed = String(error?.stack ?? error);
 }

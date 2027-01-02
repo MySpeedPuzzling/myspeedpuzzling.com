@@ -76,6 +76,52 @@ class Stopwatch implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     public null|DateTimeImmutable $joinTokenExpiresAt = null;
 
+    /**
+     * One clock on several phones (StopwatchKind::Together): the last tap that counted. The next one has to name it. All of it is
+     * empty on a stopwatch nobody joined
+     */
+    #[Column(type: UuidType::NAME, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|UuidInterface $tapId = null;
+
+    /**
+     * The tap before the last one: two people who stop, or start, at the same moment both tapped on this one
+     */
+    #[Column(type: UuidType::NAME, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|UuidInterface $tapBefore = null;
+
+    #[ManyToOne]
+    #[JoinColumn(onDelete: 'SET NULL')]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|Player $tappedBy = null;
+
+    /**
+     * The moment of the last tap. In milliseconds, because our dates keep whole seconds
+     */
+    #[Column(type: Types::BIGINT, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|int $tappedAtMs = null;
+
+    /**
+     * How long after it the server heard of the last tap: a Stop from a phone without a signal comes late, and the others are asked
+     */
+    #[Column(nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|int $tapLateMs = null;
+
+    /**
+     * The result somebody saved from it. No relation: it may be a hidden one first (`hidden_result`), and it may be deleted later
+     */
+    #[Column(type: UuidType::NAME, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|UuidInterface $savedTimeId = null;
+
+    #[ManyToOne]
+    #[JoinColumn(onDelete: 'SET NULL')]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|Player $savedBy = null;
+
     public function __construct(
         #[Id]
         #[Immutable]

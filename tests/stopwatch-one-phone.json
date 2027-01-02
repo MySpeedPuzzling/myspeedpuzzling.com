@@ -1,0 +1,1128 @@
+{
+  "alone": [
+    {
+      "phoneMs": 1791982943335,
+      "requests": [
+        {
+          "at": 1791979202320,
+          "method": "POST",
+          "url": "/api/stopwatch/start",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"stopwatchId\":\"01a13a48-a710-7328-8d72-97bce1062b50\",\"puzzleId\":\"018d0003-0000-0000-0000-000000000001\",\"tappedMsAgo\":0}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791979267752,
+          "method": "POST",
+          "url": "/api/stopwatch/01a13a48-a710-7328-8d72-97bce1062b50/pause",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"shownTotalMs\":65432,\"lap\":1}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791979318080,
+          "method": "POST",
+          "url": "/api/stopwatch/01a13a48-a710-7328-8d72-97bce1062b50/resume",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"tappedMsAgo\":44328,\"lap\":1}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791979318080,
+          "method": "POST",
+          "url": "/api/stopwatch/01a13a48-a710-7328-8d72-97bce1062b50/pause",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"shownTotalMs\":95439,\"lap\":2}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791979318080,
+          "method": "POST",
+          "url": "/api/stopwatch/01a13a48-a710-7328-8d72-97bce1062b50/resume",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"tappedMsAgo\":4321,\"lap\":2}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791979339585,
+          "method": "POST",
+          "url": "/api/stopwatch/01a13a48-a710-7328-8d72-97bce1062b50/rename",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"name\":\"Saturday\"}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791982941335,
+          "method": "POST",
+          "url": "/api/stopwatch/01a13a48-a710-7328-8d72-97bce1062b50/pause",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"shownTotalMs\":3723015,\"lap\":3}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        }
+      ],
+      "told": [
+        {
+          "cause": "opened",
+          "stopwatchId": "",
+          "state": {
+            "status": "",
+            "laps": 0,
+            "totalMs": 0,
+            "lastStartAt": null
+          },
+          "name": null,
+          "others": [],
+          "pending": [],
+          "ms": 1791979200300
+        },
+        {
+          "cause": "started",
+          "stopwatchId": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "state": {
+            "status": "running",
+            "laps": 1,
+            "totalMs": 0,
+            "lastStartAt": 1791979202320
+          },
+          "name": null,
+          "others": [],
+          "pending": [
+            "01a13a48-a710-7328-8d72-97bce1062b50"
+          ],
+          "ms": 1791979202320
+        },
+        {
+          "cause": "stopped",
+          "stopwatchId": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "state": {
+            "status": "paused",
+            "laps": 1,
+            "totalMs": 65432,
+            "lastStartAt": null
+          },
+          "name": null,
+          "others": [],
+          "pending": [
+            "01a13a48-a710-7328-8d72-97bce1062b50"
+          ],
+          "ms": 1791979267752
+        },
+        {
+          "cause": "started",
+          "stopwatchId": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "state": {
+            "status": "running",
+            "laps": 2,
+            "totalMs": 65432,
+            "lastStartAt": 1791979273752
+          },
+          "name": null,
+          "others": [],
+          "pending": [
+            "01a13a48-a710-7328-8d72-97bce1062b50"
+          ],
+          "ms": 1791979273752
+        },
+        {
+          "cause": "stopped",
+          "stopwatchId": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "state": {
+            "status": "paused",
+            "laps": 2,
+            "totalMs": 95439,
+            "lastStartAt": null
+          },
+          "name": null,
+          "others": [],
+          "pending": [
+            "01a13a48-a710-7328-8d72-97bce1062b50",
+            "01a13a48-a710-7328-8d72-97bce1062b50"
+          ],
+          "ms": 1791979303759
+        },
+        {
+          "cause": "started",
+          "stopwatchId": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "state": {
+            "status": "running",
+            "laps": 3,
+            "totalMs": 95439,
+            "lastStartAt": 1791979313759
+          },
+          "name": null,
+          "others": [],
+          "pending": [
+            "01a13a48-a710-7328-8d72-97bce1062b50",
+            "01a13a48-a710-7328-8d72-97bce1062b50",
+            "01a13a48-a710-7328-8d72-97bce1062b50"
+          ],
+          "ms": 1791979313759
+        },
+        {
+          "cause": "renamed",
+          "stopwatchId": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "state": {
+            "status": "running",
+            "laps": 3,
+            "totalMs": 95439,
+            "lastStartAt": 1791979313759
+          },
+          "name": "Saturday",
+          "others": [],
+          "pending": [
+            "01a13a48-a710-7328-8d72-97bce1062b50"
+          ],
+          "ms": 1791979339585
+        },
+        {
+          "cause": "stopped",
+          "stopwatchId": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "state": {
+            "status": "paused",
+            "laps": 3,
+            "totalMs": 3723015,
+            "lastStartAt": null
+          },
+          "name": "Saturday",
+          "others": [],
+          "pending": [
+            "01a13a48-a710-7328-8d72-97bce1062b50"
+          ],
+          "ms": 1791982941335
+        }
+      ],
+      "shown": [
+        "00:00:00",
+        "00:01:05",
+        "00:01:05",
+        "00:01:05",
+        "00:01:35",
+        "00:01:35",
+        "00:01:39",
+        "00:01:59",
+        "00:02:01",
+        "00:02:02",
+        "00:02:02",
+        "01:02:02",
+        "01:02:03"
+      ],
+      "visits": [],
+      "address": "/en/stopwatch/01a13a48-a710-7328-8d72-97bce1062b50",
+      "storage": {
+        "stopwatch-anchors": "{\"01a13a48-a710-7328-8d72-97bce1062b50\":{\"status\":\"paused\",\"laps\":3,\"totalMs\":3723015,\"lastStartAt\":null,\"savedAt\":1791982941335}}"
+      },
+      "answers": [
+        [
+          200,
+          "{\"stopwatchId\":\"01a13a48-a710-7328-8d72-97bce1062b50\",\"status\":\"running\",\"serverTime\":\"2026-10-14T12:00:02+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"totalSeconds\":65,\"serverTime\":\"2026-10-14T12:01:07+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"serverTime\":\"2026-10-14T12:01:58+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"totalSeconds\":95,\"serverTime\":\"2026-10-14T12:01:58+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"serverTime\":\"2026-10-14T12:01:58+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"totalSeconds\":3723,\"serverTime\":\"2026-10-14T13:02:21+00:00\"}"
+        ]
+      ],
+      "stored": [
+        {
+          "laps": "[{\"start\":\"2026-10-14 12:00:02.360\",\"end\":\"2026-10-14 12:01:07.792\"},{\"start\":\"2026-10-14 12:01:13.792\",\"end\":\"2026-10-14 12:01:43.799\"},{\"start\":\"2026-10-14 12:01:53.799\",\"end\":\"2026-10-14 13:02:21.375\"}]",
+          "status": "paused",
+          "name": "Saturday",
+          "kind": "own",
+          "countdown_seconds": 0,
+          "id": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "player_id": "018d0000-0000-0000-0000-000000000004",
+          "puzzle_id": "018d0003-0000-0000-0000-000000000001"
+        }
+      ]
+    },
+    {
+      "phoneMs": 1791982960000,
+      "requests": [
+        {
+          "at": 1791982946655,
+          "method": "POST",
+          "url": "/api/stopwatch/01a13a48-a710-7328-8d72-97bce1062b50/resume",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"tappedMsAgo\":0,\"lap\":3}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791982959000,
+          "method": "POST",
+          "url": "/api/stopwatch/01a13a48-a710-7328-8d72-97bce1062b50/pause",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"shownTotalMs\":3735360,\"lap\":4}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        }
+      ],
+      "told": [
+        {
+          "cause": "opened",
+          "stopwatchId": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "state": {
+            "status": "paused",
+            "laps": 3,
+            "totalMs": 3723015,
+            "lastStartAt": null
+          },
+          "name": "Saturday",
+          "others": [],
+          "pending": [],
+          "ms": 1791982943635
+        },
+        {
+          "cause": "started",
+          "stopwatchId": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "state": {
+            "status": "running",
+            "laps": 4,
+            "totalMs": 3723015,
+            "lastStartAt": 1791982946655
+          },
+          "name": "Saturday",
+          "others": [],
+          "pending": [
+            "01a13a48-a710-7328-8d72-97bce1062b50"
+          ],
+          "ms": 1791982946655
+        },
+        {
+          "cause": "stopped",
+          "stopwatchId": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "state": {
+            "status": "paused",
+            "laps": 4,
+            "totalMs": 3735360,
+            "lastStartAt": null
+          },
+          "name": "Saturday",
+          "others": [],
+          "pending": [
+            "01a13a48-a710-7328-8d72-97bce1062b50"
+          ],
+          "ms": 1791982959000
+        }
+      ],
+      "shown": [
+        "01:02:03",
+        "01:02:15",
+        "01:02:15"
+      ],
+      "visits": [],
+      "address": "/en/stopwatch/01a13a48-a710-7328-8d72-97bce1062b50",
+      "storage": {
+        "stopwatch-anchors": "{\"01a13a48-a710-7328-8d72-97bce1062b50\":{\"status\":\"paused\",\"laps\":4,\"totalMs\":3735360,\"lastStartAt\":null,\"savedAt\":1791982959000}}"
+      },
+      "answers": [
+        [
+          200,
+          "{\"ok\":true,\"serverTime\":\"2026-10-14T13:02:26+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"totalSeconds\":3735,\"serverTime\":\"2026-10-14T13:02:39+00:00\"}"
+        ]
+      ],
+      "stored": [
+        {
+          "laps": "[{\"start\":\"2026-10-14 12:00:02.360\",\"end\":\"2026-10-14 12:01:07.792\"},{\"start\":\"2026-10-14 12:01:13.792\",\"end\":\"2026-10-14 12:01:43.799\"},{\"start\":\"2026-10-14 12:01:53.799\",\"end\":\"2026-10-14 13:02:21.375\"},{\"start\":\"2026-10-14 13:02:26.695\",\"end\":\"2026-10-14 13:02:39.040\"}]",
+          "status": "paused",
+          "name": "Saturday",
+          "kind": "own",
+          "countdown_seconds": 0,
+          "id": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "player_id": "018d0000-0000-0000-0000-000000000004",
+          "puzzle_id": "018d0003-0000-0000-0000-000000000001"
+        }
+      ]
+    },
+    {
+      "address": "/en/save-stopwatch/01a13a48-a710-7328-8d72-97bce1062b50",
+      "people": [],
+      "result": {
+        "seconds_to_solve": 3735,
+        "player_id": "018d0000-0000-0000-0000-000000000004",
+        "puzzle_id": "018d0003-0000-0000-0000-000000000001",
+        "created_via": "stopwatch",
+        "team": null
+      },
+      "stored": [
+        {
+          "laps": "[{\"start\":\"2026-10-14 12:00:02.360\",\"end\":\"2026-10-14 12:01:07.792\"},{\"start\":\"2026-10-14 12:01:13.792\",\"end\":\"2026-10-14 12:01:43.799\"},{\"start\":\"2026-10-14 12:01:53.799\",\"end\":\"2026-10-14 13:02:21.375\"},{\"start\":\"2026-10-14 13:02:26.695\",\"end\":\"2026-10-14 13:02:39.040\"}]",
+          "status": "finished",
+          "name": "Saturday",
+          "kind": "own",
+          "countdown_seconds": 0,
+          "id": "01a13a48-a710-7328-8d72-97bce1062b50",
+          "player_id": "018d0000-0000-0000-0000-000000000004",
+          "puzzle_id": "018d0003-0000-0000-0000-000000000001"
+        }
+      ]
+    }
+  ],
+  "with people": [
+    {
+      "phoneMs": 1791982943335,
+      "requests": [
+        {
+          "at": 1791979202320,
+          "method": "POST",
+          "url": "/api/stopwatch/start",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"stopwatchId\":\"018d00f0-0000-7000-8000-000000000001\",\"puzzleId\":\"018d0003-0000-0000-0000-000000000001\",\"tappedMsAgo\":0}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791979267752,
+          "method": "POST",
+          "url": "/api/stopwatch/018d00f0-0000-7000-8000-000000000001/pause",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"shownTotalMs\":65432,\"lap\":1}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791979318080,
+          "method": "POST",
+          "url": "/api/stopwatch/018d00f0-0000-7000-8000-000000000001/resume",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"tappedMsAgo\":44328,\"lap\":1}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791979318080,
+          "method": "POST",
+          "url": "/api/stopwatch/018d00f0-0000-7000-8000-000000000001/pause",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"shownTotalMs\":95439,\"lap\":2}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791979318080,
+          "method": "POST",
+          "url": "/api/stopwatch/018d00f0-0000-7000-8000-000000000001/resume",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"tappedMsAgo\":4321,\"lap\":2}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791979339585,
+          "method": "POST",
+          "url": "/api/stopwatch/018d00f0-0000-7000-8000-000000000001/rename",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"name\":\"Saturday\"}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791982941335,
+          "method": "POST",
+          "url": "/api/stopwatch/018d00f0-0000-7000-8000-000000000001/pause",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"shownTotalMs\":3723015,\"lap\":3}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        }
+      ],
+      "told": [
+        {
+          "cause": "opened",
+          "stopwatchId": "018d00f0-0000-7000-8000-000000000001",
+          "state": {
+            "status": "not_started",
+            "laps": 0,
+            "totalMs": 0,
+            "lastStartAt": null
+          },
+          "name": null,
+          "others": [],
+          "pending": [],
+          "ms": 1791979200300
+        },
+        {
+          "cause": "started",
+          "stopwatchId": "018d00f0-0000-7000-8000-000000000001",
+          "state": {
+            "status": "running",
+            "laps": 1,
+            "totalMs": 0,
+            "lastStartAt": 1791979202320
+          },
+          "name": null,
+          "others": [],
+          "pending": [
+            "018d00f0-0000-7000-8000-000000000001"
+          ],
+          "ms": 1791979202320
+        },
+        {
+          "cause": "stopped",
+          "stopwatchId": "018d00f0-0000-7000-8000-000000000001",
+          "state": {
+            "status": "paused",
+            "laps": 1,
+            "totalMs": 65432,
+            "lastStartAt": null
+          },
+          "name": null,
+          "others": [],
+          "pending": [
+            "018d00f0-0000-7000-8000-000000000001"
+          ],
+          "ms": 1791979267752
+        },
+        {
+          "cause": "started",
+          "stopwatchId": "018d00f0-0000-7000-8000-000000000001",
+          "state": {
+            "status": "running",
+            "laps": 2,
+            "totalMs": 65432,
+            "lastStartAt": 1791979273752
+          },
+          "name": null,
+          "others": [],
+          "pending": [
+            "018d00f0-0000-7000-8000-000000000001"
+          ],
+          "ms": 1791979273752
+        },
+        {
+          "cause": "stopped",
+          "stopwatchId": "018d00f0-0000-7000-8000-000000000001",
+          "state": {
+            "status": "paused",
+            "laps": 2,
+            "totalMs": 95439,
+            "lastStartAt": null
+          },
+          "name": null,
+          "others": [],
+          "pending": [
+            "018d00f0-0000-7000-8000-000000000001",
+            "018d00f0-0000-7000-8000-000000000001"
+          ],
+          "ms": 1791979303759
+        },
+        {
+          "cause": "started",
+          "stopwatchId": "018d00f0-0000-7000-8000-000000000001",
+          "state": {
+            "status": "running",
+            "laps": 3,
+            "totalMs": 95439,
+            "lastStartAt": 1791979313759
+          },
+          "name": null,
+          "others": [],
+          "pending": [
+            "018d00f0-0000-7000-8000-000000000001",
+            "018d00f0-0000-7000-8000-000000000001",
+            "018d00f0-0000-7000-8000-000000000001"
+          ],
+          "ms": 1791979313759
+        },
+        {
+          "cause": "renamed",
+          "stopwatchId": "018d00f0-0000-7000-8000-000000000001",
+          "state": {
+            "status": "running",
+            "laps": 3,
+            "totalMs": 95439,
+            "lastStartAt": 1791979313759
+          },
+          "name": "Saturday",
+          "others": [],
+          "pending": [
+            "018d00f0-0000-7000-8000-000000000001"
+          ],
+          "ms": 1791979339585
+        },
+        {
+          "cause": "stopped",
+          "stopwatchId": "018d00f0-0000-7000-8000-000000000001",
+          "state": {
+            "status": "paused",
+            "laps": 3,
+            "totalMs": 3723015,
+            "lastStartAt": null
+          },
+          "name": "Saturday",
+          "others": [],
+          "pending": [
+            "018d00f0-0000-7000-8000-000000000001"
+          ],
+          "ms": 1791982941335
+        }
+      ],
+      "shown": [
+        "00:00:00",
+        "00:01:05",
+        "00:01:05",
+        "00:01:05",
+        "00:01:35",
+        "00:01:35",
+        "00:01:39",
+        "00:01:59",
+        "00:02:01",
+        "00:02:02",
+        "00:02:02",
+        "01:02:02",
+        "01:02:03"
+      ],
+      "visits": [],
+      "address": "/en/stopwatch/018d00f0-0000-7000-8000-000000000001",
+      "storage": {
+        "stopwatch-anchors": "{\"018d00f0-0000-7000-8000-000000000001\":{\"status\":\"paused\",\"laps\":3,\"totalMs\":3723015,\"lastStartAt\":null,\"savedAt\":1791982941335}}"
+      },
+      "answers": [
+        [
+          200,
+          "{\"stopwatchId\":\"018d00f0-0000-7000-8000-000000000001\",\"status\":\"running\",\"serverTime\":\"2026-10-14T12:00:02+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"totalSeconds\":65,\"serverTime\":\"2026-10-14T12:01:07+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"serverTime\":\"2026-10-14T12:01:58+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"totalSeconds\":95,\"serverTime\":\"2026-10-14T12:01:58+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"serverTime\":\"2026-10-14T12:01:58+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"totalSeconds\":3723,\"serverTime\":\"2026-10-14T13:02:21+00:00\"}"
+        ]
+      ],
+      "stored": [
+        {
+          "laps": "[{\"start\":\"2026-10-14 12:00:02.360\",\"end\":\"2026-10-14 12:01:07.792\"},{\"start\":\"2026-10-14 12:01:13.792\",\"end\":\"2026-10-14 12:01:43.799\"},{\"start\":\"2026-10-14 12:01:53.799\",\"end\":\"2026-10-14 13:02:21.375\"}]",
+          "status": "paused",
+          "name": "Saturday",
+          "kind": "own",
+          "countdown_seconds": 0,
+          "id": "018d00f0-0000-7000-8000-000000000001",
+          "player_id": "018d0000-0000-0000-0000-000000000004",
+          "puzzle_id": "018d0003-0000-0000-0000-000000000001"
+        }
+      ]
+    },
+    {
+      "phoneMs": 1791985422750,
+      "requests": [
+        {
+          "at": 1791982946655,
+          "method": "POST",
+          "url": "/api/stopwatch/018d00f0-0000-7000-8000-000000000001/resume",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"tappedMsAgo\":0,\"lap\":3}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791982959000,
+          "method": "POST",
+          "url": "/api/stopwatch/018d00f0-0000-7000-8000-000000000001/pause",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"shownTotalMs\":3735360,\"lap\":4}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791982960000,
+          "method": "POST",
+          "url": "/api/stopwatch/018d00f0-0000-7000-8000-000000000001/back-to-zero",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"newStopwatchId\":\"01a13a81-fd80-73c8-ad12-375c81a6cbf0\"}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791982960500,
+          "method": "POST",
+          "url": "/api/stopwatch/start",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"stopwatchId\":\"01a13a81-fd80-73c8-ad12-375c81a6cbf0\",\"puzzleId\":\"018d0003-0000-0000-0000-000000000001\",\"tappedMsAgo\":0}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        },
+        {
+          "at": 1791985421750,
+          "method": "POST",
+          "url": "/api/stopwatch/01a13a81-fd80-73c8-ad12-375c81a6cbf0/pause",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"shownTotalMs\":2461250,\"lap\":1}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        }
+      ],
+      "told": [
+        {
+          "cause": "opened",
+          "stopwatchId": "018d00f0-0000-7000-8000-000000000001",
+          "state": {
+            "status": "paused",
+            "laps": 3,
+            "totalMs": 3723015,
+            "lastStartAt": null
+          },
+          "name": "Saturday",
+          "others": [],
+          "pending": [],
+          "ms": 1791982943635
+        },
+        {
+          "cause": "started",
+          "stopwatchId": "018d00f0-0000-7000-8000-000000000001",
+          "state": {
+            "status": "running",
+            "laps": 4,
+            "totalMs": 3723015,
+            "lastStartAt": 1791982946655
+          },
+          "name": "Saturday",
+          "others": [],
+          "pending": [
+            "018d00f0-0000-7000-8000-000000000001"
+          ],
+          "ms": 1791982946655
+        },
+        {
+          "cause": "stopped",
+          "stopwatchId": "018d00f0-0000-7000-8000-000000000001",
+          "state": {
+            "status": "paused",
+            "laps": 4,
+            "totalMs": 3735360,
+            "lastStartAt": null
+          },
+          "name": "Saturday",
+          "others": [],
+          "pending": [
+            "018d00f0-0000-7000-8000-000000000001"
+          ],
+          "ms": 1791982959000
+        },
+        {
+          "cause": "over",
+          "stopwatchId": "018d00f0-0000-7000-8000-000000000001",
+          "state": null,
+          "name": "Saturday",
+          "others": [],
+          "pending": [
+            "018d00f0-0000-7000-8000-000000000001"
+          ],
+          "ms": 1791982960000
+        },
+        {
+          "cause": "started",
+          "stopwatchId": "01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+          "state": {
+            "status": "running",
+            "laps": 1,
+            "totalMs": 0,
+            "lastStartAt": 1791982960500
+          },
+          "name": "Saturday",
+          "others": [],
+          "pending": [
+            "01a13a81-fd80-73c8-ad12-375c81a6cbf0"
+          ],
+          "ms": 1791982960500
+        },
+        {
+          "cause": "stopped",
+          "stopwatchId": "01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+          "state": {
+            "status": "paused",
+            "laps": 1,
+            "totalMs": 2461250,
+            "lastStartAt": null
+          },
+          "name": "Saturday",
+          "others": [],
+          "pending": [
+            "01a13a81-fd80-73c8-ad12-375c81a6cbf0"
+          ],
+          "ms": 1791985421750
+        }
+      ],
+      "shown": [
+        "01:02:03",
+        "01:02:15",
+        "01:02:15",
+        "00:00:00",
+        "00:00:01",
+        "00:00:01",
+        "00:41:01",
+        "00:41:01"
+      ],
+      "visits": [],
+      "address": "/en/stopwatch/01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+      "storage": {
+        "stopwatch-anchors": "{\"01a13a81-fd80-73c8-ad12-375c81a6cbf0\":{\"status\":\"paused\",\"laps\":1,\"totalMs\":2461250,\"lastStartAt\":null,\"savedAt\":1791985421750}}"
+      },
+      "answers": [
+        [
+          200,
+          "{\"ok\":true,\"serverTime\":\"2026-10-14T13:02:26+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"totalSeconds\":3735,\"serverTime\":\"2026-10-14T13:02:39+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true}"
+        ],
+        [
+          200,
+          "{\"stopwatchId\":\"01a13a81-fd80-73c8-ad12-375c81a6cbf0\",\"status\":\"running\",\"serverTime\":\"2026-10-14T13:02:40+00:00\"}"
+        ],
+        [
+          200,
+          "{\"ok\":true,\"totalSeconds\":2461,\"serverTime\":\"2026-10-14T13:43:41+00:00\"}"
+        ]
+      ],
+      "stored": [
+        {
+          "laps": "[{\"start\":\"2026-10-14 13:02:40.540\",\"end\":\"2026-10-14 13:43:41.790\"}]",
+          "status": "paused",
+          "name": "Saturday",
+          "kind": "own",
+          "countdown_seconds": 0,
+          "id": "01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+          "player_id": "018d0000-0000-0000-0000-000000000004",
+          "puzzle_id": "018d0003-0000-0000-0000-000000000001"
+        }
+      ]
+    },
+    {
+      "phoneMs": 1791985431070,
+      "requests": [
+        {
+          "at": 1791985424070,
+          "method": "POST",
+          "url": "/api/stopwatch/01a13a81-fd80-73c8-ad12-375c81a6cbf0/resume",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"tappedMsAgo\":0,\"lap\":1}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        }
+      ],
+      "told": [
+        {
+          "cause": "opened",
+          "stopwatchId": "",
+          "state": {
+            "status": "",
+            "laps": 0,
+            "totalMs": 0,
+            "lastStartAt": null
+          },
+          "name": null,
+          "others": [
+            {
+              "stopwatchId": "01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+              "state": {
+                "status": "paused",
+                "laps": 1,
+                "totalMs": 2461250,
+                "lastStartAt": null
+              }
+            }
+          ],
+          "pending": [],
+          "ms": 1791985423050
+        },
+        {
+          "cause": "started",
+          "stopwatchId": "01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+          "state": {
+            "status": "running",
+            "laps": 2,
+            "totalMs": 2461250,
+            "lastStartAt": 1791985424070
+          },
+          "others": [
+            {
+              "stopwatchId": "01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+              "state": {
+                "status": "running",
+                "laps": 2,
+                "totalMs": 2461250,
+                "lastStartAt": 1791985424070
+              }
+            }
+          ],
+          "pending": [
+            "01a13a81-fd80-73c8-ad12-375c81a6cbf0"
+          ],
+          "ms": 1791985424070
+        }
+      ],
+      "shown": [
+        "00:00:00",
+        "00:00:00"
+      ],
+      "visits": [
+        [
+          "/en/stopwatch/01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+          []
+        ]
+      ],
+      "address": "/en/stopwatch?new=1",
+      "storage": {
+        "stopwatch-anchors": "{\"01a13a81-fd80-73c8-ad12-375c81a6cbf0\":{\"status\":\"running\",\"laps\":2,\"totalMs\":2461250,\"lastStartAt\":1791985424070,\"savedAt\":1791985424070}}"
+      },
+      "answers": [
+        [
+          200,
+          "{\"ok\":true,\"serverTime\":\"2026-10-14T13:43:44+00:00\"}"
+        ]
+      ],
+      "stored": [
+        {
+          "laps": "[{\"start\":\"2026-10-14 13:02:40.540\",\"end\":\"2026-10-14 13:43:41.790\"},{\"start\":\"2026-10-14 13:43:44.110\",\"end\":null}]",
+          "status": "running",
+          "name": "Saturday",
+          "kind": "own",
+          "countdown_seconds": 0,
+          "id": "01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+          "player_id": "018d0000-0000-0000-0000-000000000004",
+          "puzzle_id": "018d0003-0000-0000-0000-000000000001"
+        }
+      ]
+    },
+    {
+      "phoneMs": 1791985433390,
+      "requests": [
+        {
+          "at": 1791985432390,
+          "method": "POST",
+          "url": "/api/stopwatch/01a13a81-fd80-73c8-ad12-375c81a6cbf0/pause",
+          "headers": {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": "{\"shownTotalMs\":2469570,\"lap\":2}",
+          "credentials": "same-origin",
+          "redirect": "manual"
+        }
+      ],
+      "told": [
+        {
+          "cause": "opened",
+          "stopwatchId": "",
+          "state": {
+            "status": "",
+            "laps": 0,
+            "totalMs": 0,
+            "lastStartAt": null
+          },
+          "name": null,
+          "others": [
+            {
+              "stopwatchId": "01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+              "state": {
+                "status": "running",
+                "laps": 2,
+                "totalMs": 2461250,
+                "lastStartAt": 1791985424070
+              }
+            }
+          ],
+          "pending": [],
+          "ms": 1791985431370
+        },
+        {
+          "cause": "stopped",
+          "stopwatchId": "01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+          "state": {
+            "status": "paused",
+            "laps": 2,
+            "totalMs": 2469570,
+            "lastStartAt": null
+          },
+          "others": [
+            {
+              "stopwatchId": "01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+              "state": {
+                "status": "paused",
+                "laps": 2,
+                "totalMs": 2469570,
+                "lastStartAt": null
+              }
+            }
+          ],
+          "pending": [
+            "01a13a81-fd80-73c8-ad12-375c81a6cbf0"
+          ],
+          "ms": 1791985432390
+        }
+      ],
+      "shown": [
+        "00:00:00",
+        "00:00:00"
+      ],
+      "visits": [],
+      "address": "/en/stopwatch?new=1",
+      "storage": {
+        "stopwatch-anchors": "{\"01a13a81-fd80-73c8-ad12-375c81a6cbf0\":{\"status\":\"paused\",\"laps\":2,\"totalMs\":2469570,\"lastStartAt\":null,\"savedAt\":1791985432390}}"
+      },
+      "answers": [
+        [
+          200,
+          "{\"ok\":true,\"totalSeconds\":2469,\"serverTime\":\"2026-10-14T13:43:52+00:00\"}"
+        ]
+      ],
+      "stored": [
+        {
+          "laps": "[{\"start\":\"2026-10-14 13:02:40.540\",\"end\":\"2026-10-14 13:43:41.790\"},{\"start\":\"2026-10-14 13:43:44.110\",\"end\":\"2026-10-14 13:43:52.430\"}]",
+          "status": "paused",
+          "name": "Saturday",
+          "kind": "own",
+          "countdown_seconds": 0,
+          "id": "01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+          "player_id": "018d0000-0000-0000-0000-000000000004",
+          "puzzle_id": "018d0003-0000-0000-0000-000000000001"
+        }
+      ]
+    },
+    {
+      "address": "/en/save-stopwatch/01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+      "people": [
+        "#PLAYER4",
+        "Anna"
+      ],
+      "result": {
+        "seconds_to_solve": 2469,
+        "player_id": "018d0000-0000-0000-0000-000000000004",
+        "puzzle_id": "018d0003-0000-0000-0000-000000000001",
+        "created_via": "stopwatch",
+        "team": "{\"team_id\":null,\"puzzlers\":[{\"player_id\":\"018d0000-0000-0000-0000-000000000004\",\"player_name\":null},{\"player_id\":\"018d0000-0000-0000-0000-000000000005\",\"player_name\":null},{\"player_id\":null,\"player_name\":\"Anna\"}]}"
+      },
+      "stored": [
+        {
+          "laps": "[{\"start\":\"2026-10-14 13:02:40.540\",\"end\":\"2026-10-14 13:43:41.790\"},{\"start\":\"2026-10-14 13:43:44.110\",\"end\":\"2026-10-14 13:43:52.430\"}]",
+          "status": "finished",
+          "name": "Saturday",
+          "kind": "own",
+          "countdown_seconds": 0,
+          "id": "01a13a81-fd80-73c8-ad12-375c81a6cbf0",
+          "player_id": "018d0000-0000-0000-0000-000000000004",
+          "puzzle_id": "018d0003-0000-0000-0000-000000000001"
+        }
+      ]
+    }
+  ]
+}

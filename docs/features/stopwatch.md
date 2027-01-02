@@ -368,3 +368,12 @@ push and on the shelf of their own stopwatch page. All three lead to the page wi
   never be started, and somebody else's forgotten plan does not stand on a person's page for ever. Its page and the line in the bell stay.
 - **A private player** who invites is named, with hat and glasses and without a link: they ask themselves. **A secret puzzle** looks like no puzzle
   chosen.
+
+### One phone stays as it is
+
+One phone on the table is how most people use it. Until a second person joins, a stopwatch sends the same requests and saves the same result as
+before several phones could share one clock, to the byte. `StopwatchOnePhoneTest` plays a whole afternoon on the real page with the real scripts
+(`tests/stopwatch-one-phone-harness.mjs`), alone and with people: without a signal, with the phone in the pocket, renamed, back to 0:00, from the
+list, saved. What the phone sends goes to the real server at its moment. Everything sent, kept, shown, told the lock screen, answered and stored is
+compared with `tests/stopwatch-one-phone.json`, recorded before the first line of the same clock. **That file is never recorded again to make the
+test pass.**

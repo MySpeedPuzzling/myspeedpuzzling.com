@@ -5829,6 +5829,18 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
                 self::assertResponseIsSuccessful();
                 self::assertSame($who === 'friend', str_contains((string) $browser->getResponse()->getContent(), '#' . strtoupper($code)), (string) $who);
+
+                // Stopped by her: in the row, in what the script is given, in the window and in the list of stopwatches
+                $pages = $this->pagesAfterStopOf($browser, self::OWNER, $id);
+
+                foreach ($who === 'friend' ? [] : $pages as $address => $content) {
+                    self::assertDoesNotMatchRegularExpression('/#' . $code . '\b|\/@?' . $code . '\b/i', $content, "{$who}: {$address}");
+                    self::assertStringNotContainsString(self::OWNER, $content, "{$who}: {$address}");
+                }
+
+                self::assertSame($who === 'friend', str_contains($pages['/en/stopwatch/' . $id], self::OWNER_NAME), (string) $who);
+                // The next viewer owns it: on the list of whoever put her there stands what they typed
+                self::getContainer()->get(Connection::class)->executeStatement("UPDATE stopwatch SET status = 'finished' WHERE id = ?", [$id]);
             }
         } finally {
             $this->restoreFeatureFlagEnv();

@@ -865,6 +865,8 @@ sight are not drawn, after about 2.5 s. What is left to win:
 - [ ] Each at their own pace: a countdown with the phone locked in its four seconds.
 - [ ] After its first weeks of real use: measure the statements that read `stopwatch_person` once more (`GetStopwatch`,
       `GetStopwatchParty`, `GetStopwatchToJoin`). They were measured while the table was empty, so their joins are proven by shape only.
+- [ ] One clock on several phones, before `STOPWATCH_SAME_CLOCK` is on for everybody: the joining page walked inside both apps, about 20 taps on two real
+      phones (the line for admins under the names), and the statements that read its people measured again. Then the line goes (`assets/stopwatch_tap_lag.js`).
 - Decided 2026-12-31: a prepared stopwatch that is never started is not cleared away. It is the owner's, there are few, and the
   list of the other stopwatches shows it.
 

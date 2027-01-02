@@ -341,7 +341,7 @@ inside the first, with a save, a reminder and a card of its own.
 ### The same clock
 
 One stopwatch and one result, on several phones: anybody in it starts, stops and continues it (`StopwatchKind::Together`). Behind
-`STOPWATCH_SAME_CLOCK`, for nobody yet. The server's side is here, no page shows it.
+`STOPWATCH_SAME_CLOCK`, for nobody yet.
 
 - **Nobody chooses it.** "Together" in the window is one thing. The stopwatch of one phone (`own`) becomes one of several (`together`) when
   the first other person joins, and stays that, so a stopwatch nobody joined changes in nothing. Joining is possible until the result is
@@ -358,7 +358,7 @@ One stopwatch and one result, on several phones: anybody in it starts, stops and
 - **Not counted is no error:** the answer is a 200 with the clock as it is, and the phone goes by it.
 - **`POST /api/stopwatch/{id}/taps`** `{"id", "on", "action": "start|stop|continue", "atMs", "shownTotalMs"}` (`agoMs` in the place of `atMs` from a phone that has
   never heard the server's clock) and **`GET /api/stopwatch/{id}/clock`** answer the same clock: status, laps, time, the last tap, whose it was
-  and how late it came, the server's time, and a mark that changes with everything on the page. No names: `tappedBy` is the id of a row on the list, or
+  and how late it came, the server's time, and a mark that changes with its name, its puzzle and its people. No names: `tappedBy` is the id of a row on the list, or
   `owner`. `?person=` leads on after "Back to 0:00" as in `/party`. Two statements, pinned.
 - **Who is not in it gets a 404**, whatever the reason: never joined, left, taken out, a block with the owner in either direction also after joining.
   Who joined can also name it, choose the puzzle and save. "Back to 0:00", deleting it and the list are the owner's alone.
@@ -383,6 +383,39 @@ One stopwatch and one result, on several phones: anybody in it starts, stops and
 - **A deleted account** leaves the clock, without its name.
 - **The phone works with the same rule** before it has an answer: `assets/stopwatch_same_clock.js`. Both are tested with
   `tests/stopwatch-same-clock.json`, the cases and sixty random games played with the rule as it was written down before the code.
+
+#### Its page
+
+The page of one phone with one row more to say and one question. `SharedStopwatchViews` reads what it shows, the script goes by what the server
+says (`assets/stopwatch_shared_clock.js`) and keeps no anchor of its own.
+
+- **A tap waits for nothing.** It is kept in an outbox of its own (`sharedOutbox()`, after the taps of one phone), shown, then sent. The clock on the
+  screen is the newest answer with the waiting taps of this phone on top.
+- **How the others' taps arrive:** the live news says "ask now", and without it every phone asks every few seconds (`createPartyAsker()`, as in "Own
+  pace"). The moments are turned into the phone's own clock with the best of the last answers (`createServerClock()`), so phones with a wrong clock show the same time.
+- **"Stopped by Eva, 15:31"** under the names, written by the server and then by the script. Somebody this player may not read stays out of it:
+  the moment alone is said.
+- **For one second after somebody else's tap** the buttons do nothing: another one has come under a finger that was on its way.
+- **A Stop that came late** (10 s and more after it was made, from a phone without a signal) has taken minutes off a clock that went on. The time
+  follows it at once and the page asks, in the place of the buttons, for ten minutes: "Still puzzling, keep going" or "Eva's stop is right".
+  Turned down: to ask before the time changes, because then two phones at one table show two times. Asked once per Stop, also after a reload.
+- **A Stop of this phone that did not count** is said for some seconds: "Eva stopped at 1:00:00. This phone showed 1:05:00."
+- **Another name, puzzle or list of people** draws the page again, not while somebody types, has a window open or reads the question.
+- **On the shelf it only opens.** A wrong tap in a list would start or stop it for everybody, so no row starts, stops or deletes it, and a start of
+  one's own never asks about it. "With Anna and 2 more" on the row of somebody else's.
+- **Saved,** its page shows the time, who saved it and the way to the result. A hidden one is said to be there and not shown yet: everybody in it puzzled along.
+- **Who has it on no phone is told quietly:** the face stays grey and the window says so. Only before the start, and only once somebody has
+  joined, the row says it too ("Eva is in, Tom not yet"): then they may still be waited for. While it runs nobody is missing, mostly one
+  phone lies on the table. That somebody was invited stands nowhere (see "The invitation").
+- **The first who joins** turns the owner's page into this one: `stopwatch_first_join_controller.js` asks `/clock`, which answers 200 only then.
+  It is there only with the switch on.
+- **The card on the lock screen** hears only the taps of its own phone as such. What others did is told as `opened`, and where the clock went back,
+  `over` comes first (to the card an older state is no news). A locked phone counts on after somebody else's Stop until it is opened, and the window says so in the apps.
+- **For admins** one line under the names says how long the last 20 taps of others needed (`assets/stopwatch_tap_lag.js`): until the live news
+  was here and until the screen changed. It is for the try with two real phones and goes when that is done.
+
+Tests: `SharedStopwatchScriptTest` (the real pages and the real script), `SharedStopwatchClockTest` (two phones and a server without pages),
+`SharedStopwatchPagesTest`, `SharedStopwatchControllersTest`.
 
 ### The invitation
 

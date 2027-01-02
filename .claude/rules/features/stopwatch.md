@@ -76,10 +76,12 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   `/api/stopwatch/{id}/party` is asked every few seconds by every phone that waits: no name in it, no statement more. The list shows clocks,
   never that somebody saved, and no time to who still puzzles. Another phone's news never moves this clock or calls `_tell`, except "everybody is back at
   0:00" (`StopwatchPartyScriptTest`). "Ida is done" has its own outbox. The code is only a picture: no link, no address in words.
-- **The same clock** (`StopwatchKind::Together`, `STOPWATCH_SAME_CLOCK` = nobody, docs "The same clock"; server only, no page yet): `own` becomes it
+- **The same clock** (`StopwatchKind::Together`, `STOPWATCH_SAME_CLOCK` = nobody, docs "The same clock" and "Its page"): `own` becomes it
   when the first person joins, nobody chooses it. Which tap counts: `SharedStopwatchClock` and `assets/stopwatch_same_clock.js`, one rule, both
   by `tests/stopwatch-same-clock.json`. Only joining asks the switch. Start, Stop and Continue of one phone stay untouched, on a shared clock they are
   written as taps (`StopwatchOldPage`). `tests/stopwatch-one-phone.json` is never recorded again.
+  The page goes by the server (`_shared` in the controller, `stopwatch_shared_clock.js`): no anchor, an outbox of its own, others' taps reach the card
+  as `opened` only. It never counts down. No name for somebody the player may not read, and never that somebody was invited.
 - **The names window on a phone**: while somebody types the button steps aside and the field stands at the top, nothing moves with the number of
   found people (`liftField()`, windows.md "A list over the keyboard"). "… is not added yet" only for a press of the button (`StopwatchPeopleScriptTest`).
 - **The card on the apps' lock screen** (1.6.0, docs/features/mobile-apps/lock-screen.md): after every change `_tell(cause, …)` once the tap is in the

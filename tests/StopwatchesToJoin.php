@@ -16,8 +16,10 @@ use SpeedPuzzling\Web\Message\JoinStopwatch;
 use SpeedPuzzling\Web\Message\PrepareStopwatch;
 use SpeedPuzzling\Web\Message\ShowStopwatchJoinCode;
 use SpeedPuzzling\Web\Message\StartStopwatch;
+use SpeedPuzzling\Web\Message\TapSharedStopwatch;
 use SpeedPuzzling\Web\Services\StopwatchJoinCode;
 use SpeedPuzzling\Web\Value\StopwatchKind;
+use SpeedPuzzling\Web\Value\StopwatchTapAction;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -131,6 +133,31 @@ trait StopwatchesToJoin
         }
 
         return count($asked);
+    }
+
+    /**
+     * Somebody taps on a clock several phones share, and every page that then shows who has been there
+     *
+     * @return array<string, string> the address and what stands there
+     */
+    private function pagesAfterStopOf(KernelBrowser $browser, string $playerId, string $stopwatchId): array
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $user = $database->fetchOne('SELECT user_id FROM player WHERE id = ?', [$playerId]);
+        $last = $database->fetchOne('SELECT tap_id FROM stopwatch WHERE id = ?', [$stopwatchId]);
+        self::assertIsString($user);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new TapSharedStopwatch(Uuid::fromString($stopwatchId), $user, Uuid::uuid7(), is_string($last) ? Uuid::fromString($last) : null, StopwatchTapAction::Stop, null, 0));
+        self::assertSame([$playerId, 'paused'], $database->fetchNumeric('SELECT tapped_by_id, status FROM stopwatch WHERE id = ?', [$stopwatchId]));
+        $pages = [];
+
+        foreach (['/en/stopwatch/' . $stopwatchId, '/en/stopwatch-people/' . $stopwatchId, '/en/stopwatch?new=1'] as $address) {
+            $browser->request('GET', $address);
+            self::assertSame(200, $browser->getResponse()->getStatusCode(), $address);
+            $pages[$address] = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString($stopwatchId, $pages[$address], $address);
+        }
+
+        return $pages;
     }
 
     private function joinCodeOf(string $stopwatchId): string

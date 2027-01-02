@@ -548,8 +548,8 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   (`docs/features/stopwatch.md` "The same clock")
 - **Flag:** env var → parameter `stopwatchSameClock` (`config/services.php`, **no `.env` line**) → `StopwatchSameClock::isOnFor()`. Values
   `nobody` | `admins` | `everybody`; any other word = `nobody`. **The owner of the stopwatch is asked, not who joins**
-- **Default: `nobody`.** The server's side is there, no page shows it
-- **Only joining asks it** (the code, the list, an invitation). Back to `nobody`: nobody new comes in, a clock several people are in goes on until its result is
+- **Default: `nobody`**
+- **Only joining asks it** (the code, the list, an invitation), and what leads to it on the owner's page: "Show a code" in "Who is solving", "Add and invite". Back to `nobody`: nobody new comes in, a clock several people are in goes on until its result is
   saved
 - **Needs `STOPWATCH_TOGETHER`** as well: without it no code opens anything
 - **Before `everybody`:** the joining page walked inside both apps, and the measurement with two phones

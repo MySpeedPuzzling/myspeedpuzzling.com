@@ -268,6 +268,13 @@
         white-space: normal;
     }
 
+    // Alone in its column, without a word to be as large as: from 165 % on it stays, or it stood at the card's edge
+    .library-lock {
+        @include any-large-letters {
+            font-size: min(1.125rem, 1.856rem / var(--letters, 1));
+        }
+    }
+
     @include media-breakpoint-down(lg) {
         --library-gap: .375rem;
 

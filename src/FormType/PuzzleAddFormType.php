@@ -464,8 +464,7 @@ final class PuzzleAddFormType extends AbstractType
                 $form->get('brand')->addError(new FormError($this->translator->trans('forms.required_field')));
             }
 
-            // Nobody has to count the pieces of a puzzle only the player sees, nor show a picture of it. With a time such a
-            // save is refused for that alone (AddFormWhoSees)
+            // Nobody has to count the pieces of a puzzle only the player sees, nor show a picture of it (AddFormWhoSees)
             if ($onlyForMe === false && $data->puzzlePiecesCount === null) {
                 $form->get('puzzlePiecesCount')->addError(new FormError($this->translator->trans('forms.pieces_required')));
             }

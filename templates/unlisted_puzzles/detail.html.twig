@@ -135,7 +135,7 @@
                         {% if can_change %}<div style="flex: 1 1 10rem; min-width: min-content;">{% endif %}
                         <span class="d-flex flex-wrap justify-content-between align-items-baseline column-gap-2">
                             <strong>{% if result.seconds is not null %}{{ result.seconds|puzzlingTime }}{% else %}{{ 'unlisted_puzzles.detail.no_time'|trans }}{% endif %}</strong>
-                            <span class="fs-sm text-muted text-end">{{ result.solvedOn ?? 'unlisted_puzzles.detail.no_date'|trans }}</span>
+                            <span class="fs-sm text-muted text-end">{{ result.solvedAt is null ? 'unlisted_puzzles.detail.no_date'|trans : result_date(result.solvedAt, result.datePrecision, 'medium') }}</span>
                         </span>
                         <span class="d-block fs-sm text-muted text-break">
                             {%- set facts = [('data_import.add.type.' ~ result.type)|trans] -%}

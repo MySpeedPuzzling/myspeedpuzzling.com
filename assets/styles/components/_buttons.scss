@@ -60,6 +60,7 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 .btn:not(:where(#{$btn-kept}, #{$btn-one-line})) {
   max-width: calc(100% + 1px); // a third of a pixel too long still fits
   white-space: normal;
+  overflow-wrap: break-word; // one word wider than the button, with large letters
   text-wrap: balance;
 
   &:not(:where(.w-100, .text-wrap)) {

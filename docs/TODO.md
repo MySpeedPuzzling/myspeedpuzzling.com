@@ -93,9 +93,8 @@ that would otherwise be forgotten. Newest section on top.
 
 ## A solve on a private puzzle (`docs/features/data-import/unlisted-puzzles.md` "A solve by hand", January 2027)
 
-- [ ] "Only me" in Speed and Relax of the add form: both save the solve on the private puzzle; the fields an unlisted result has no room for go pale.
 - [ ] Tell the player who was promised it by e-mail once it is live.
-- [ ] The stopwatch on a private puzzle: finishing it needs a puzzle of the database today (`Stopwatch::finish()`), so its notice stays.
+- [ ] The time of a stopwatch on a private puzzle: today its save form refuses "Only me" in Speed and Relax. Solution: a stopwatch can also be finished with an unlisted puzzle (`Stopwatch::finish()` takes only a puzzle of the database), its time goes through `AddUnlistedSolve`, its pages show that puzzle to its owner only, and a match or the puzzle's removal keeps the stopwatch right. Then the notice and `AddFormWhoSeesState::$forCollectionOnly` go.
 - [ ] Moderators' import cards: a solve typed by hand and matched later has the source `spreadsheet_import`, so `results_imported` counts it and the "typed" pace (`GetSuspiciousTimeQueue::importPaces()`) leaves it out.
 
 ## Data export: what is still missing (`docs/features/data-import/unlisted-puzzles.md`, 2026-12-30)

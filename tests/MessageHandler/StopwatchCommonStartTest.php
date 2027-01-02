@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Services\StopwatchJoinCode;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\StopwatchesToJoin;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Value\StopwatchKind;
@@ -45,6 +46,7 @@ use Throwable;
  */
 final class StopwatchCommonStartTest extends KernelTestCase
 {
+    use OverridesFeatureFlagEnv;
     use StopwatchesToJoin;
 
     private const string OWNER = PlayerFixture::PLAYER_REGULAR;
@@ -59,11 +61,19 @@ final class StopwatchCommonStartTest extends KernelTestCase
 
     protected function setUp(): void
     {
+        // Where one clock on several phones is on, who joined stays in when the kind changes: SharedStopwatchTest
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_SAME_CLOCK', 'nobody');
         self::bootKernel();
         $this->database = self::getContainer()->get(Connection::class);
         /** @var MockClock $clock the test environment's clock (config/services_test.php) */
         $clock = self::getContainer()->get(ClockInterface::class);
         $this->clock = $clock;
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+        parent::tearDown();
     }
 
     public function testEverybodyWhoJoinedGetsAClockThatBeginsAtTheSameMoment(): void

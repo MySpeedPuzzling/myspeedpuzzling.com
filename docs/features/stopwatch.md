@@ -341,7 +341,7 @@ inside the first, with a save, a reminder and a card of its own.
 ### The same clock
 
 One stopwatch and one result, on several phones: anybody in it starts, stops and continues it (`StopwatchKind::Together`). Behind
-`STOPWATCH_SAME_CLOCK`, for nobody yet.
+`STOPWATCH_SAME_CLOCK`, for the stopwatches of admins: whoever joins one need not be an admin.
 
 - **Nobody chooses it.** "Together" in the window is one thing. The stopwatch of one phone (`own`) becomes one of several (`together`) when
   the first other person joins, and stays that, so a stopwatch nobody joined changes in nothing. Joining is possible until the result is
@@ -420,7 +420,7 @@ says (`assets/stopwatch_shared_clock.js`) and keeps no anchor of its own.
   was here and until the screen changed. One of more than 10 s (a phone without a signal) is only counted. It is for the try with two real
   phones and goes when that is done.
 
-Tests: `SharedStopwatchScriptTest` (the real pages and the real script), `SharedStopwatchClockTest` (two phones and a server without pages),
+Tests: `SameClockForAdminsTest` (the whole way, from the list to the saved result), `SharedStopwatchScriptTest` (the real pages and the real script), `SharedStopwatchClockTest` (two phones and a server without pages),
 `SharedStopwatchPagesTest`, `SharedStopwatchControllersTest`.
 
 ### The invitation

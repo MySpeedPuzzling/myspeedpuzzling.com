@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use SpeedPuzzling\Web\Message\PrepareStopwatch;
+use SpeedPuzzling\Web\Message\StartStopwatch;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use DateTimeImmutable;
@@ -4981,6 +4982,41 @@ final class BlocklistCanaryTest extends WebTestCase
 
             TestingLogin::asPlayer($browser, self::BLOCKED);
             self::assertStringNotContainsString('another puzzler', $this->othersOnTheirPace($browser, $id));
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * One clock on several phones (docs "The same clock"): who joined saves the result for all. Once it would name somebody they
+     * blocked they get no form, and the page they are led to names nobody
+     */
+    public function testTheFormOfASharedClockHasNobodyBlocked(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_SAME_CLOCK', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $id = $this->stopwatchOnPhones(PlayerFixture::PLAYER_REGULAR, [self::BLOCKED, self::BLOCKER]);
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new StartStopwatch(Uuid::fromString($id), PlayerFixture::PLAYER_REGULAR_USER_ID, null, 60_000));
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $form = $browser->request('GET', '/en/save-stopwatch/' . $id);
+            self::assertStringContainsString(self::BLOCKED_NAME, $form->filter('[data-controller~="copuzzler-picker"]')->html(), 'Not named before the block - no canary.');
+
+            // No form without them either, that would be a wrong result: the owner saves, and nothing says why
+            $this->block();
+            $browser->request('GET', '/en/save-stopwatch/' . $id);
+            self::assertResponseRedirects('/en/stopwatch/' . $id);
+            $browser->followRedirect();
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+
+            // Stopped and saved by whom they blocked: in the row, in what the script is given, in the window, in the list of stopwatches and in the message
+            foreach ($this->pagesAfterStopAndSavingBy($browser, self::BLOCKED, $id) as $address => $content) {
+                self::assertStringNotContainsString(self::BLOCKED_NAME, $content, $address);
+            }
         } finally {
             $this->restoreFeatureFlagEnv();
         }

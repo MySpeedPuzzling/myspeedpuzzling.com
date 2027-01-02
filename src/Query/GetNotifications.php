@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Services\StopwatchJoinRules;
+use SpeedPuzzling\Web\Services\StopwatchSameClock;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -44,6 +45,7 @@ readonly final class GetNotifications
         private GetStopwatchInvitations $getStopwatchInvitations,
         private GetToldWishlistOffers $getToldWishlistOffers,
         private GetYearAgoResults $getYearAgoResults,
+        private StopwatchSameClock $stopwatchSameClock,
     ) {
     }
 
@@ -4065,7 +4067,7 @@ SQL;
         $applauderNotBlocked = HiddenPlayers::sqlExcludeBlockedBy('rr.player_id', ':playerId');
         $eventIsPublic = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $commentsForReader = self::commentsForReader('sc', 'spst');
-        $invitationIsThere = StopwatchJoinRules::sqlIsThereFor('invited', 'invited_to', ":now::timestamp - INTERVAL '" . StopwatchKind::HOURS_TO_JOIN . " hours'");
+        $invitationIsThere = StopwatchJoinRules::sqlIsThereFor('invited', 'invited_to', ":now::timestamp - INTERVAL '" . StopwatchKind::HOURS_TO_JOIN . " hours'", $this->stopwatchSameClock->sqlIsOnFor('invited_to'));
         $invitationNoBlock = StopwatchJoinRules::sqlNoBlock('invited_to', ':playerId');
         // A reply row stays only while its reader may still open the result (a tracker gone private, an allow list
         // changed, a block since) - the row quotes the reply and names the puzzle

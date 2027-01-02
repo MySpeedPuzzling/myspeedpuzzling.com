@@ -6,7 +6,7 @@
         </div>
         <div class="modal-body">{{ include('stopwatch_people/_choose.html.twig', {in_window: true}) }}</div>
         <div class="modal-footer">
-            {{ include('form/_end.html.twig', {main: 'stopwatch_people.add'|trans, main_attributes: {form: 'stopwatch-people'}, class: 'form-end-column'}, with_context: false) }}
+            {{ include('form/_end.html.twig', {main: 'stopwatch_people.add'|trans, main_attributes: {form: 'stopwatch-people'}, second: can_invite ? {words: 'stopwatch_people.same.add_silently'|trans, attributes: {form: 'stopwatch-people', hidden: true, 'data-swp-silent': ''}} : null, class: 'form-end-column'}, with_context: false) }}
         </div>
     </div>
 </turbo-frame>

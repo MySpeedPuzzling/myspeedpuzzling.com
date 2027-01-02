@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Entity\Stopwatch;
 use SpeedPuzzling\Web\Entity\StopwatchPerson;
 use SpeedPuzzling\Web\Message\InviteToStopwatch;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
@@ -19,17 +20,20 @@ readonly final class StopwatchInvitations
     public function __construct(
         private NotificationRepository $notificationRepository,
         private MessageBusInterface $messageBus,
+        private StopwatchSameClock $stopwatchSameClock,
     ) {
     }
 
     /**
      * Only asks for it: whoever tapped never waits for a message, and nothing here knows whether one goes out (InviteToStopwatchHandler)
      *
+     * With one clock only when the owner asked for it: mostly one phone lies on the table, and whoever is written on its list sits there
+     *
      * @param list<StopwatchPerson> $people
      */
-    public function send(Stopwatch $stopwatch, array $people): void
+    public function send(Stopwatch $stopwatch, array $people, bool $isAskedFor = false): void
     {
-        if ($stopwatch->isShared() === false) {
+        if ($stopwatch->kind !== StopwatchKind::Each && ($isAskedFor === false || $this->stopwatchSameClock->isOnFor($stopwatch->player) === false)) {
             return;
         }
 

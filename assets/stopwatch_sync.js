@@ -27,6 +27,8 @@ export const LEGACY_QUEUE_KEY = 'stopwatch-queue';
 export const ANCHORS_KEY = 'stopwatch-anchors';
 // "Ida is done", tapped by the owner for somebody without a clock of their own (docs/features/stopwatch.md "Own pace")
 export const DONE_OUTBOX_KEY = 'stopwatch-done-outbox';
+// Taps on one clock that is on several phones (docs/features/stopwatch.md "The same clock")
+export const SHARED_OUTBOX_KEY = 'stopwatch-shared-outbox';
 const CARRIED_START_KEY = 'stopwatch-carried-start';
 
 export const RETRY_DELAYS_MS = [1000, 2000, 5000, 10000, 30000, 60000];
@@ -97,6 +99,12 @@ export function requestFor(item, nowMs) {
             return { url: `/api/stopwatch/${id}/reset`, body: {} };
         case 'back-to-zero':
             return { url: `/api/stopwatch/${id}/back-to-zero`, body: { newStopwatchId: body.newStopwatchId } };
+        case 'tap':
+            // By the server's clock where this phone knows it: then it may wait or be sent again without getting any other moment
+            return {
+                url: `/api/stopwatch/${id}/taps`,
+                body: { id: body.id, on: body.on, action: body.action, shownTotalMs: body.shownTotalMs, ...(typeof body.atMs === 'number' ? { atMs: body.atMs } : { agoMs: tappedMsAgo(item, nowMs) }) },
+            };
         case 'person-done':
             return { url: body.url, body: { doneAfterMs: body.doneAfterMs } };
         default:
@@ -413,8 +421,8 @@ export function createOutbox({ storage, fetchFn, now, setTimer, clearTimer, isOn
             if (outcome === 'drop') {
                 dropped++;
                 // The server refused it: what this phone showed is no longer to be trusted - the next page goes by the server.
-                // What was said about somebody else is nothing about the clock
-                if (item.action !== 'person-done') {
+                // What was said about somebody else is nothing about the clock, and one on several phones has no anchor
+                if (item.action !== 'person-done' && item.action !== 'tap') {
                     saveAnchor(storage, item.stopwatchId, null, now());
                 }
             }
@@ -474,6 +482,8 @@ export function createOutbox({ storage, fetchFn, now, setTimer, clearTimer, isOn
 
 let browserOutbox = null;
 let browserDoneOutbox = null;
+let browserSharedOutbox = null;
+const sharedAnswers = new Set();
 
 function inBrowser(options = {}) {
     const outbox = createOutbox({
@@ -517,18 +527,68 @@ export function stopwatchOutbox() {
  */
 export function doneOutbox() {
     if (browserDoneOutbox === null) {
-        const own = stopwatchOutbox();
-        browserDoneOutbox = inBrowser({
-            key: DONE_OUTBOX_KEY,
-            mayGo: async () => {
-                if (own.state().pending > 0) {
-                    await own.drain();
-                }
-
-                return own.state().pending === 0;
-            },
-        });
+        browserDoneOutbox = inBrowser({ key: DONE_OUTBOX_KEY, mayGo: afterOwnTaps });
     }
 
     return browserDoneOutbox;
+}
+
+async function afterOwnTaps() {
+    const own = stopwatchOutbox();
+
+    if (own.state().pending > 0) {
+        await own.drain();
+    }
+
+    return own.state().pending === 0;
+}
+
+/**
+ * Taps on one clock that is on several phones: what the server makes of one depends on the others, so the page hears each answer
+ * (onSharedAnswer()). One made before somebody joined is still in the own outbox and goes first
+ */
+export function sharedOutbox() {
+    if (browserSharedOutbox === null) {
+        browserSharedOutbox = inBrowser({
+            key: SHARED_OUTBOX_KEY,
+            mayGo: afterOwnTaps,
+            fetchFn: (url, request) => fetchAndTell(url, request, (answer) => sharedAnswers.forEach((listener) => listener(answer))),
+        });
+    }
+
+    return browserSharedOutbox;
+}
+
+/** Taps of a page that was closed without a signal go with the next page of any stopwatch */
+export function sendWaitingSharedTaps() {
+    if (readJson(window.localStorage, SHARED_OUTBOX_KEY, null) !== null) {
+        sharedOutbox().drain();
+    }
+}
+
+/**
+ * @param {function({data: object, sentAt: number, heardAt: number}): void} listener
+ * @returns {function(): void} ends it
+ */
+export function onSharedAnswer(listener) {
+    sharedAnswers.add(listener);
+
+    return () => sharedAnswers.delete(listener);
+}
+
+/** The outbox reads the answer too, so a copy of it is told, before the tap leaves the outbox */
+export async function fetchAndTell(url, request, tell, fetchFn = (...args) => window.fetch(...args), now = () => Date.now()) {
+    const sentAt = now();
+    const response = await fetchFn(url, request);
+    const heardAt = now();
+
+    if (response.ok) {
+        const data = await response.clone().json().catch(() => null);
+
+        if (data !== null && typeof data === 'object') {
+            tell({ data, sentAt, heardAt });
+        }
+    }
+
+    return response;
 }

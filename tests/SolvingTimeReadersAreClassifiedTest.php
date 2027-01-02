@@ -87,6 +87,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetLineUpEstimateInputs.php' => 'predictions: the pair/team forward path - the line-up\'s own earlier time reads timed rows only (`seconds_to_solve > 0`), like the replay; "has a member seen the puzzle" counts any result of it, an unfinished one too, as GetGroupPredictionResults\' member_first does (a member who stopped part-way has seen it).',
         'Query/GetLinkableSolvingTimes.php' => 'neutral: the player\'s own results to link to an event ("Link my results") - an unfinished result is left out (`pieces_placed IS NULL`): its event goes with its own edit.',
         'Query/GetResultSavedFromStopwatch.php' => self::HISTORY . ' The link from a saved stopwatch to the player\'s own result.',
+        'Query/GetSharedStopwatch.php' => self::NEUTRAL . ' Only whether the result saved from the clock is still there.',
         'Query/GetWaitingEventLinks.php' => self::NEUTRAL,
         'Query/GetAdminSeries.php' => self::ADMIN,
         'Query/GetAllPlayerIdsWithSolveTimes.php' => 'neutral: candidate players for the XP / badge recalculations - an extra one costs nothing, the recalculation itself leaves unfinished results out.',

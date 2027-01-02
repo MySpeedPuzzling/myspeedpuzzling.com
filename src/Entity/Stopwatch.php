@@ -24,8 +24,11 @@ use SpeedPuzzling\Web\Exceptions\StopwatchCouldNotBeFinished;
 use SpeedPuzzling\Web\Exceptions\StopwatchCouldNotBePaused;
 use SpeedPuzzling\Web\Exceptions\StopwatchCouldNotBeResumed;
 use SpeedPuzzling\Web\Value\Lap;
+use SpeedPuzzling\Web\Value\SharedStopwatchClock;
 use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
+use SpeedPuzzling\Web\Value\StopwatchTap;
+use SpeedPuzzling\Web\Value\StopwatchTapOutcome;
 
 #[Entity]
 #[HasDeleteDomainEvent(StopwatchDeleted::class)]
@@ -76,6 +79,52 @@ class Stopwatch implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     public null|DateTimeImmutable $joinTokenExpiresAt = null;
 
+    /**
+     * One clock on several phones (StopwatchKind::Together): the last tap that counted. The next one has to name it. All of it is
+     * empty on a stopwatch nobody joined
+     */
+    #[Column(type: UuidType::NAME, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|UuidInterface $tapId = null;
+
+    /**
+     * The tap before the last one: two people who stop, or start, at the same moment both tapped on this one
+     */
+    #[Column(type: UuidType::NAME, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|UuidInterface $tapBefore = null;
+
+    #[ManyToOne]
+    #[JoinColumn(onDelete: 'SET NULL')]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|Player $tappedBy = null;
+
+    /**
+     * The moment of the last tap. In milliseconds, because our dates keep whole seconds
+     */
+    #[Column(type: Types::BIGINT, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|int $tappedAtMs = null;
+
+    /**
+     * How long after it the server heard of the last tap: a Stop from a phone without a signal comes late, and the others are asked
+     */
+    #[Column(nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|int $tapLateMs = null;
+
+    /**
+     * The result somebody saved from it. No relation: it may be a hidden one first, and it may be deleted later
+     */
+    #[Column(type: UuidType::NAME, nullable: true)]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|UuidInterface $savedTimeId = null;
+
+    #[ManyToOne]
+    #[JoinColumn(onDelete: 'SET NULL')]
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    public null|Player $savedBy = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -94,16 +143,8 @@ class Stopwatch implements EntityWithEvents
     }
 
     /**
-     * May this player use it: see it, name it, say which puzzle it is. The read side's same question: GetStopwatch::byId()
-     * with a player's id
-     */
-    public function isUsedBy(Player $player): bool
-    {
-        return $this->isOwnedBy($player);
-    }
-
-    /**
-     * Is it this player's own: only the owner starts, stops, continues and deletes it. Ask this one when in doubt
+     * Is it this player's own: ask this one when in doubt. With one clock on several phones who joined may do nearly everything too
+     * (StopwatchUsers)
      */
     public function isOwnedBy(Player $player): bool
     {
@@ -288,10 +329,102 @@ class Stopwatch implements EntityWithEvents
     }
 
     /**
-     * May somebody else join it now
+     * Somebody joined: from here on it is one clock on several phones, and stays that. Of one that has started the owner made the last
+     * tap. No StopwatchChanged: the time is the same, and who joined tells the others
+     */
+    public function becomesTogether(): void
+    {
+        if ($this->kind !== StopwatchKind::Own) {
+            return;
+        }
+
+        $this->kind = StopwatchKind::Together;
+
+        if ($this->laps !== []) {
+            $this->tappedBy = $this->player;
+            $this->tappedAtMs = $this->sharedClock()->lastMomentMs();
+        }
+    }
+
+    public function sharedClock(): SharedStopwatchClock
+    {
+        return new SharedStopwatchClock(
+            $this->status,
+            array_values(array_map(static fn (Lap $lap): array => [(int) $lap->start->format('Uv'), $lap->end === null ? null : (int) $lap->end->format('Uv')], $this->laps)),
+            $this->tapId,
+            $this->tapBefore,
+        );
+    }
+
+    /**
+     * Start, Stop or Continue on a clock several phones share. One that does not count changes nothing
+     */
+    public function tap(StopwatchTap $tap, Player $by, DateTimeImmutable $now): StopwatchTapOutcome
+    {
+        if ($this->kind !== StopwatchKind::Together) {
+            throw new \LogicException('Only a clock several phones share is tapped on like this');
+        }
+
+        $clock = $this->sharedClock();
+        $outcome = $clock->hear($tap, (int) $now->format('Uv'));
+
+        if ($outcome->hasChangedTheClock() === false) {
+            return $outcome;
+        }
+
+        $this->laps = array_map(static fn (array $lap): Lap => new Lap(self::moment($lap[0]), $lap[1] === null ? null : self::moment($lap[1])), $clock->laps);
+        $this->status = $clock->status;
+        $this->tappedAtMs = $clock->lastMomentMs();
+
+        if ($outcome === StopwatchTapOutcome::Counted) {
+            $this->tapBefore = $clock->tapBefore;
+            $this->tapId = $clock->tapId;
+            $this->tappedBy = $by;
+            $this->tapLateMs = max(0, (int) $now->format('Uv') - $tap->atMs);
+        }
+
+        $this->recordThat(new StopwatchChanged($this->id));
+
+        return $outcome;
+    }
+
+    /**
+     * Somebody saved the result of a clock several phones share. Somebody else may have gone on while the form was open: the time in the
+     * form is the one that counts, so it stops here. The puzzle stays as it was, the result may be hidden and its puzzle a secret
+     *
+     * @throws StopwatchCouldNotBeFinished
+     */
+    public function finishTogether(Player $by, UuidInterface $timeId, DateTimeImmutable $now): void
+    {
+        if ($this->status === StopwatchStatus::Finished) {
+            return;
+        }
+
+        if ($this->status === StopwatchStatus::NotStarted) {
+            throw new StopwatchCouldNotBeFinished();
+        }
+
+        if ($this->status === StopwatchStatus::Running) {
+            $this->pause($now);
+        }
+
+        $this->status = StopwatchStatus::Finished;
+        $this->savedTimeId = $timeId;
+        $this->savedBy = $by;
+        $this->closeJoining();
+        $this->recordThat(new StopwatchChanged($this->id));
+    }
+
+    /**
+     * May somebody else join it now. Whether its owner has that at all: StopwatchSameClock::mayBeJoined()
      */
     public function canBeJoined(DateTimeImmutable $now): bool
     {
+        // One's own clock out of a common start is one person's time, beside the others'
+        if ($this->kind === StopwatchKind::Own && $this->hasCommonStart()) {
+            return false;
+        }
+
         return $this->kind->canBeJoined($this->status, $this->startedAt(), $now);
     }
 
@@ -359,6 +492,14 @@ class Stopwatch implements EntityWithEvents
     public function lapCount(): int
     {
         return count($this->laps);
+    }
+
+    private static function moment(int $milliseconds): DateTimeImmutable
+    {
+        $moment = DateTimeImmutable::createFromFormat('U.v', sprintf('%d.%03d', intdiv($milliseconds, 1000), $milliseconds % 1000));
+        assert($moment !== false);
+
+        return $moment;
     }
 
     /**

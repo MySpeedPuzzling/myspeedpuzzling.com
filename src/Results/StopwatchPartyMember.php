@@ -7,11 +7,13 @@ namespace SpeedPuzzling\Web\Results;
 use SpeedPuzzling\Web\Value\StopwatchPartyPace;
 
 /**
- * Somebody in a stopwatch where everybody has their own time, as one of the others sees them
+ * Somebody in a stopwatch that several phones follow, as one of the others sees them
  */
 readonly final class StopwatchPartyMember
 {
     public function __construct(
+        // Their row on the list, or SharedStopwatchState::OWNER: "who tapped" comes with it. It says nothing about who somebody nameless is
+        public string $key,
         // null = "another puzzler": private or blocked for the viewer. Nothing else of this row says who it is
         public null|string $name,
         public null|string $playerId,

@@ -11,8 +11,8 @@ use SpeedPuzzling\Web\Value\StopwatchStatus;
 
 /**
  * "May this player open this stopwatch?" - the only place that is asked for the lock screen: when a phone registers a card's
- * token (from the page and from the app itself) and again when a push goes out. The rule is not ours: GetStopwatch::byId() with a
- * player's id, the read side of Stopwatch::isUsedBy().
+ * token (from the page and from the app itself) and again when a push goes out. The rule is not ours: GetStopwatch::usedBy(),
+ * the read side of StopwatchUsers.
  */
 final readonly class StopwatchCardAccess
 {
@@ -27,7 +27,7 @@ final readonly class StopwatchCardAccess
     public function openStopwatch(string $stopwatchId, string $playerId): null|StopwatchDetail
     {
         try {
-            $stopwatch = $this->getStopwatch->byId($stopwatchId, $playerId);
+            $stopwatch = $this->getStopwatch->usedBy($stopwatchId, $playerId);
         } catch (StopwatchNotFound) {
             return null;
         }

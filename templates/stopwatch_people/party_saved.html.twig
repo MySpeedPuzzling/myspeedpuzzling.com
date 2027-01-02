@@ -12,19 +12,7 @@
 {% block content %}
     {{ include('_page_head.html.twig', {title: 'menu.stopwatch'|trans, title_hidden: not native_bridge_component('top-bar')}, with_context = false) }}
     <div class="stopwatch-page" data-testid="stopwatch-saved">
-        <div class="stopwatch-header d-flex align-items-center gap-3 py-2">
-            {% if puzzle is not null %}<a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="flex-shrink-0">
-                <img class="rounded-2 stopwatch-puzzle-thumb"
-                     alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}) }}"
-                     src="{{ puzzle.puzzleImage is not null ? puzzle.puzzleImage|thumbnail('puzzle_small') : asset('img/placeholder-puzzle.jpg') }}"
-                >
-            </a>{% endif %}
-
-            <div class="flex-grow-1 min-width-0">
-                <h2 class="stopwatch-title-heading"><span class="stopwatch-title"><span class="stopwatch-title-text">{{ stopwatch.name ?? (puzzle is not null ? puzzle.puzzleName : 'stopwatch.untitled'|trans({'%date%': stopwatch.day()|format_date('medium')})) }}</span></span></h2>
-                <div class="stopwatch-subline">{% if puzzle is not null %}<span class="text-truncate stopwatch-puzzle-facts">{% if stopwatch.name is not null %}{{ puzzle.puzzleName }} &middot; {% endif %}{{ puzzle.manufacturerName }} &middot; {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>{% endif %}</div>
-            </div>
-        </div>
+        {{ include('stopwatch_people/_saved_header.html.twig', {stopwatch: stopwatch, puzzle: puzzle}, with_context = false) }}
 
         {{ include('stopwatch_people/_party_place.html.twig', {stopwatch: stopwatch, party: party, timezone: logged_user.profile.timezone, saved: true}, with_context = false) }}
 

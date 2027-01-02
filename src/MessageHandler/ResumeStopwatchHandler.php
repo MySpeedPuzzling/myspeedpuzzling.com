@@ -10,6 +10,8 @@ use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Message\ResumeStopwatch;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
+use SpeedPuzzling\Web\Services\StopwatchOldPage;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -18,6 +20,7 @@ readonly final class ResumeStopwatchHandler
     public function __construct(
         private StopwatchRepository $stopwatchRepository,
         private PlayerRepository $playerRepository,
+        private StopwatchOldPage $stopwatchOldPage,
         private ClockInterface $clock,
     ) {
     }
@@ -37,12 +40,18 @@ readonly final class ResumeStopwatchHandler
             throw new StopwatchNotFound();
         }
 
+        $tappedAt = $this->clock->now()->modify(sprintf('-%d milliseconds', $message->tappedMillisecondsAgo));
+
+        if ($stopwatch->kind === StopwatchKind::Together) {
+            $this->stopwatchOldPage->resume($stopwatch, $tappedAt, $message->lap);
+
+            return;
+        }
+
         // Sent again (its answer was lost, another tab) after its lap began: already done
         if ($message->lap !== null && $stopwatch->lapCount() !== $message->lap) {
             return;
         }
-
-        $tappedAt = $this->clock->now()->modify(sprintf('-%d milliseconds', $message->tappedMillisecondsAgo));
 
         $stopwatch->resume($tappedAt);
     }

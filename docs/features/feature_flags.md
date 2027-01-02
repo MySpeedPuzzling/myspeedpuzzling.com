@@ -542,6 +542,19 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   keeps it. No join code opens anything (`isOnForSomebody()`), who has joined stays in
 - **Remove when:** a few quiet weeks after on for everybody, with the audience check of the invitation (`docs/TODO.md`)
 
+## One clock on several phones (`STOPWATCH_SAME_CLOCK`)
+
+- **Feature:** who solves one puzzle together has the same stopwatch on every phone, and anybody starts, stops and continues it
+  (`docs/features/stopwatch.md` "The same clock")
+- **Flag:** env var → parameter `stopwatchSameClock` (`config/services.php`, **no `.env` line**) → `StopwatchSameClock::isOnFor()`. Values
+  `nobody` | `admins` | `everybody`; any other word = `nobody`. **The owner of the stopwatch is asked, not who joins**
+- **Default: `nobody`**
+- **Only joining asks it** (the code, the list, an invitation), and what leads to it on the owner's page: "Show a code" in "Who is solving", "Add and invite". Back to `nobody`: nobody new comes in, a clock several people are in goes on until its result is
+  saved
+- **Needs `STOPWATCH_TOGETHER`** as well: without it no code opens anything
+- **Before `everybody`:** the joining page walked inside both apps, and the measurement with two phones
+- **Remove when:** a few quiet weeks after on for everybody
+
 ## The website's bar on a phone (`PHONE_BAR_WEB`)
 
 - **Feature:** the five places at the bottom of the website up to 575.98 px, the header that goes with them, the menu behind its ☰ and the page Me

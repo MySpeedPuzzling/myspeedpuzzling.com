@@ -19,6 +19,8 @@ readonly final class PrepareStopwatch
         /** @var list<string> "#CODE" or the name of a guest, as in the add form */
         public array $people,
         public StopwatchKind $kind = StopwatchKind::Own,
+        // As in AddStopwatchPeople
+        public bool $isInviting = false,
     ) {
     }
 }

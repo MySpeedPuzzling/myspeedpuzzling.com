@@ -6,11 +6,18 @@ import { disposeBootstrapInstance } from '../left_page_release.js';
 import { ask } from '../question.js';
 import { dateLocale } from '../date_locale.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
+import { isLive } from '../live_stream.js';
+import { beganAt, createPartyAsker, createServerClock } from '../stopwatch_party.js';
+import { createSharedClock, keptServerClock } from '../stopwatch_shared_clock.js';
+import { createTapLag } from '../stopwatch_tap_lag.js';
 import {
     browserRandomBytes,
     elapsedAt,
+    onSharedAnswer,
     readAnchor,
     saveAnchor,
+    sendWaitingSharedTaps,
+    sharedOutbox,
     startingState,
     stopwatchOutbox,
     takeCarriedStart,
@@ -30,12 +37,17 @@ const SYNC_SAVED_SHOWN_MS = 2500;
 const MISTAKE_SHOWN_MS = 60_000;
 // Reset waits this long for the server before it opens a fresh stopwatch (the outbox keeps the reset anyway)
 const RESET_WAIT_MS = 4000;
+// One clock on several phones: somebody is in the middle of something when the page should be drawn again, so a moment later
+const BUSY_WAIT_MS = 1000;
 
 /**
  * The player's stopwatch (docs/features/stopwatch.md). Precision first: every tap reads the clock as its first statement,
  * the screen changes at once and nothing waits for the network - the tap goes into the outbox (stopwatch_sync.js), which
  * keeps it on the phone and sends it, in order, whenever it can. Asked "X is still running" (another stopwatch runs),
  * the answer's tap is the moment for both: the other one stops and this one starts at the same instant.
+ *
+ * One clock on several phones (`shared`) keeps nothing of its own: it goes by the server's answers and by the taps still on their way
+ * (stopwatch_shared_clock.js). A tap is the same as ever, the clock first and no waiting; only what comes after it goes to `_shared`.
  *
  * The apps' lock screen card (native_live_card_controller.js) only hears what was done, after the outbox has it: `_tell()`. A tap
  * the app noted (voice, a tile, the card's Continue) comes back as `live-card:tap` with its moment and goes the way of a finger.
@@ -52,8 +64,9 @@ export default class extends Controller {
         'wakeLockToggle', 'wakeLockCheckbox',
         'otherStopwatches',
         'rankDisplay',
-        'nameInstead', 'people', 'peopleLink', 'peopleWhen', 'prepared',
+        'nameInstead', 'people', 'peopleLink', 'peopleWhen', 'prepared', 'tapLag',
         'timer', 'countdown', 'getReady', 'code', 'mistake',
+        'keyboardHint', 'late', 'lateAnnounce', 'lateGoesTo', 'lateIsRight', 'lateStoppedAt', 'leave',
     ];
 
     static values = {
@@ -106,6 +119,8 @@ export default class extends Controller {
         countdown: Number,
         // The player switched "Display always on" off here: Start and Continue leave it off (kept by Turbo's Back)
         screenMaySleep: Boolean,
+        // One clock on several phones: what the server said when it drew the page
+        shared: Object,
     };
 
     connect() {
@@ -139,6 +154,9 @@ export default class extends Controller {
         this._countdownShown = null;
         this._isLeaving = false;
         this._backToZeroId = null;
+        this._shared = null;
+
+        if (this.hasSharedValue) this._openShared();
 
         this._restoreState();
         this._rows = this._readShelf();
@@ -169,12 +187,14 @@ export default class extends Controller {
             this.switchDialogTarget.addEventListener('hidden.bs.modal', this._onSwitchHidden);
         }
 
-        this._unsubscribeSync = this._outbox.subscribe((state) => this._renderSync(state));
-        this._onOnlineChange = () => this._renderSync(this._outbox.state());
+        this._unsubscribeSync = this._outbox.subscribe(() => this._renderSync(this._syncState()));
+        this._onOnlineChange = () => this._renderSync(this._syncState());
         window.addEventListener('online', this._onOnlineChange);
         window.addEventListener('offline', this._onOnlineChange);
-        this._renderSync(this._outbox.state());
+        this._renderSync(this._syncState());
         this._outbox.drain();
+        sendWaitingSharedTaps();
+        this._followShared();
 
         // A tap from before the card's script was there is told as one, once. So is a start this phone slept through on the page that
         // waits for it (stopwatch_waiting_controller.js)
@@ -201,6 +221,7 @@ export default class extends Controller {
         document.removeEventListener('visibilitychange', this._onAwayOrBack);
         document.removeEventListener('pointerup', this._onTap);
         this._unsubscribeSync?.();
+        this._leaveShared();
         this._clearSyncTimers();
         window.clearTimeout(this._noteTimer);
         window.clearTimeout(this._beginTimer);
@@ -226,6 +247,15 @@ export default class extends Controller {
     // --- State: the server's, what this phone showed, the taps not sent yet ---
 
     _restoreState() {
+        if (this._shared) {
+            // What this phone kept of it while it was its own says nothing any more
+            saveAnchor(localStorage, this.stopwatchIdValue, null, Date.now());
+            this._applyState(this._shared.state());
+            this._stoppedAt = this.statusValue === 'paused' ? this._shared.tappedAt() : null;
+
+            return;
+        }
+
         let id = this.stopwatchIdValue;
         const server = {
             status: this.statusValue || '',
@@ -291,7 +321,7 @@ export default class extends Controller {
     }
 
     _saveAnchor(nowMs) {
-        if (!this.stopwatchIdValue) return;
+        if (!this.stopwatchIdValue || this._shared) return;
         saveAnchor(localStorage, this.stopwatchIdValue, this._currentState(), nowMs);
     }
 
@@ -302,7 +332,7 @@ export default class extends Controller {
         // The apps' haptic tap (native-chrome.md WP17) - nothing on the web
         haptic('light');
 
-        if ((this.statusValue && this.statusValue !== 'not_started') || this._asking) return;
+        if ((this.statusValue && this.statusValue !== 'not_started') || this._asking || this._shared?.isResting(tappedAt)) return;
 
         this._decide(null, tappedAt, { title: null }, (at) => this._startAt(at));
     }
@@ -312,7 +342,7 @@ export default class extends Controller {
         haptic('light');
 
         // While it counts down there is nothing to stop: a double tap on Start does not end it at 0:00
-        if (!this.stopwatchIdValue || this.statusValue !== 'running' || this._isCountingDown(tappedAt)) return;
+        if (!this.stopwatchIdValue || this.statusValue !== 'running' || this._isCountingDown(tappedAt) || this._shared?.isResting(tappedAt)) return;
 
         this._pauseAt(tappedAt);
     }
@@ -321,12 +351,18 @@ export default class extends Controller {
         const tappedAt = Date.now();
         haptic('light');
 
-        if (!this.stopwatchIdValue || this.statusValue !== 'paused' || this._asking) return;
+        if (!this.stopwatchIdValue || this.statusValue !== 'paused' || this._asking || this._shared?.isResting(tappedAt)) return;
 
         this._decide(this.stopwatchIdValue, tappedAt, { title: this._currentTitle() }, (at) => this._resumeAt(at));
     }
 
     _startAt(at) {
+        if (this._shared) {
+            this._tapShared('start', at);
+
+            return;
+        }
+
         // A prepared one is there already: started by its own id it stays one stopwatch, with its people
         const isPrepared = this.statusValue === 'not_started' && this.stopwatchIdValue !== '';
         const stopwatchId = isPrepared ? this.stopwatchIdValue : uuidv7(at, browserRandomBytes);
@@ -355,10 +391,310 @@ export default class extends Controller {
         this._tell('started', stopwatchId, this._currentState(), at);
     }
 
+    // --- One clock on several phones (docs/features/stopwatch.md "The same clock") ---
+
+    _openShared() {
+        const { clock, me } = this.sharedValue;
+        // Turbo's Back shows the same element much later: how far apart the clocks are stays what it was when it was drawn
+        const drawnAt = beganAt(this.element, clock.serverNowMs, Date.now() + clock.serverNowMs);
+        this._serverClock = createServerClock(keptServerClock(sessionStorage));
+        this._shared = createSharedClock({
+            clock,
+            me,
+            pageOffsetMs: clock.serverNowMs - drawnAt,
+            serverClock: this._serverClock,
+            outbox: sharedOutbox(),
+            storage: localStorage,
+            now: () => Date.now(),
+            newId: (at) => uuidv7(at, browserRandomBytes),
+            onChange: () => this._showShared(),
+            onNotCounted: (stop) => this._sayNotCounted(stop),
+            onSaved: () => this._goOnFrom(this.stopwatchIdValue, this.stopwatchIdValue),
+            onLedOn: (nextId) => this._goOnFrom(this.stopwatchIdValue, nextId),
+            onOtherPage: () => this._drawAgainSoon(),
+        });
+    }
+
+    // Hears the others, once the page shows its own clock
+    _followShared() {
+        if (!this._shared || this._isLeaving) return;
+
+        this._asker = createPartyAsker({
+            url: () => this.sharedValue.askUrl,
+            fetchFn: (url, options) => window.fetch(url, options),
+            now: () => Date.now(),
+            setTimer: (callback, ms) => window.setTimeout(callback, ms),
+            clearTimer: (timer) => window.clearTimeout(timer),
+            isLive,
+            isHidden: () => document.visibilityState === 'hidden',
+            random: Math.random,
+            serverClock: this._serverClock,
+            onState: (answer) => {
+                if (!this._shared.hearAnswer(answer)) this._asker?.askNow();
+                this._followServerClock();
+            },
+            // Deleted, left on another phone, taken out: the server says it in one sentence
+            onGone: () => this._goOnFrom(this.stopwatchIdValue, this.stopwatchIdValue),
+        });
+        this._onSharedMessage = (event) => {
+            if (event.detail?.type !== 'stopwatch' || event.detail.stopwatchId !== this.stopwatchIdValue) return;
+
+            this._noteTapLag('news', event.detail.tappedAtMs);
+            this._asker.askNow();
+        };
+        this._onSharedAsk = () => this._asker.askNow();
+        this._onSharedRhythm = () => this._asker.rhythmChanged();
+        this._onSharedVisibility = () => {
+            this._watchingSince = Date.now();
+            document.visibilityState === 'hidden' ? this._asker.rhythmChanged() : this._asker.askNow();
+        };
+        // Somebody added or taken out in the window over this page
+        this._onSharedSent = (event) => event.detail?.success && this._asker.askNow();
+        this._watchingSince = Date.now();
+        this._tapLag = this.hasTapLagTarget ? createTapLag(sessionStorage) : null;
+        this._listenToOthers('addEventListener');
+        this._unfollow = [
+            onSharedAnswer((answer) => {
+                this._serverClock.heard(answer.data.clock?.serverNowMs ?? Date.now(), answer.sentAt, answer.heardAt);
+                this._shared?.hearTap(answer);
+                this._followServerClock();
+            }),
+            sharedOutbox().subscribe((state) => {
+                // Refused: they are not in it any more, and the answer to this question says so
+                if (state.dropped > this._sharedDropped) {
+                    this._sharedDropped = state.dropped;
+                    this._asker?.askNow();
+                }
+
+                this._renderSync(this._syncState());
+            }),
+        ];
+        this._sharedDropped = sharedOutbox().state().dropped;
+        this._asker.start();
+    }
+
+    _listenToOthers(how) {
+        document[how]('mercure:message', this._onSharedMessage);
+        document[how]('mercure:open', this._onSharedAsk);
+        document[how]('mercure:lost', this._onSharedRhythm);
+        document[how]('visibilitychange', this._onSharedVisibility);
+        document[how]('msp:shown-again', this._onSharedAsk);
+        document[how]('turbo:submit-end', this._onSharedSent);
+        window[how]('online', this._onSharedAsk);
+    }
+
+    // Nothing is heard any more. What the clock shows stays, for a page that is on its way out
+    _leaveShared() {
+        if (!this._asker) return;
+
+        this._asker.stop();
+        this._asker = null;
+        this._shared?.close();
+        this._listenToOthers('removeEventListener');
+        this._unfollow.forEach((unfollow) => unfollow());
+        window.clearTimeout(this._drawAgainTimer);
+        window.clearInterval(this._lateTick);
+        this._lateTick = null;
+    }
+
+    // "Leave this stopwatch" is on its way: once it is through the server says 404, and that would open the address they are leaving
+    leaves() {
+        this._asker?.stop();
+    }
+
+    stays(event) {
+        if (event.detail.success === false) this._asker?.start();
+    }
+
+    _tapShared(action, at) {
+        if (!this._shared.tap(action, at, action === 'stop' ? elapsedAt(this._currentState(), at) : null)) {
+            return;
+        }
+
+        this._drawShared();
+        this._tell(action === 'stop' ? 'stopped' : 'started', this.stopwatchIdValue, this._currentState(), at);
+    }
+
+    keepGoing() {
+        haptic('light');
+
+        if (this._shared?.isAsking() && !this._shared.isResting(Date.now()) && this._shared.keepGoing()) {
+            this._drawShared();
+            this._tell('started', this.stopwatchIdValue, this._currentState(), this._lastStartTimestamp);
+        }
+    }
+
+    stopWasRight() {
+        if (!this._shared || this._shared.isResting(Date.now())) return;
+
+        this._shared.stopWasRight();
+        this._updateButtons();
+        this.resumeBtnTarget.focus({ preventScroll: true });
+    }
+
+    // Somebody else's tap, or what the server made of one of this phone: shown, and only then told to the card
+    _showShared() {
+        const before = this._currentState();
+        this._drawShared();
+        const after = this._currentState();
+
+        // To the card an older state is no news. Here it is: a tap of this phone did not count
+        if (after.laps < before.laps || (after.laps === before.laps && before.status === 'paused' && after.status === 'running')) {
+            this._tell('over', this.stopwatchIdValue);
+        }
+
+        // A start of this phone that the card has not heard of yet is told as one. What others did is only what the page shows now
+        if (this._shared.shown().tappedBy !== this.sharedValue.me) {
+            this._noteTapLag('screen', this._shared.shown().tappedAtMs);
+            this._heldStart = false;
+            this._untoldTap = false;
+        }
+
+        this._tellWhatIsShown();
+    }
+
+    _drawShared() {
+        this._applyState(this._shared.state());
+        this._stoppedAt = this.statusValue === 'paused' ? this._shared.tappedAt() : null;
+
+        this._renderTime(this._getElapsedMs());
+
+        if (this.statusValue === 'running') {
+            this._startRaf();
+            this._keepScreenOn();
+        } else {
+            this._stopRaf();
+            this._wakeLock.release();
+        }
+
+        this._updateButtons();
+    }
+
+    // Each answer says a little better how far apart the two clocks are
+    _followServerClock() {
+        if (this._shared && this._asker && this.statusValue === 'running') this._applyState(this._shared.state());
+    }
+
+    // For admins: how long a tap of somebody else needed to this phone (stopwatch_tap_lag.js)
+    _noteTapLag(until, tappedAtMs) {
+        const { tappedBy, tappedAtMs: shownAtMs } = this._shared.shown();
+
+        // The news of a tap comes to who tapped too
+        if (!this._tapLag || !tappedAtMs || (tappedBy === this.sharedValue.me && Math.abs(shownAtMs - tappedAtMs) < 50)) return;
+
+        const offset = this._shared.offsetMs();
+        this._tapLag.note(until, tappedAtMs, Date.now() + offset, this._watchingSince + offset);
+        this.tapLagTarget.textContent = this._tapLag.words();
+    }
+
+    _nameOf(key) {
+        return this.sharedValue.names[key] ?? null;
+    }
+
+    /** @returns {?string} "Started by Eva, 14:05". Null: nobody is known, the moment alone is said */
+    _whoTapped(time, locale) {
+        const { texts, me } = this.sharedValue;
+        const { tappedBy, keepsGoing } = this._shared.shown();
+        const at = this._shared.tappedAt();
+        const name = this._nameOf(tappedBy);
+
+        // What the clock showed: the question above goes by it, and by no time of day
+        if (this._shared.isAsking()) {
+            return (name === null ? texts.stoppedClockNobody : texts.stoppedClock).replace('%time%', () => this._clockInWords(this._totalPreviousMs)).replace('%name%', () => name);
+        }
+
+        // Its moment is that of the Stop, maybe twenty minutes ago: beside "continued" it would read like a mistake
+        if (this.statusValue === 'running' && keepsGoing) {
+            return tappedBy === me ? texts.keptGoingByYou : (name === null ? texts.keptGoing : texts.keptGoingBy.replace('%name%', () => name));
+        }
+
+        if (at === null || (tappedBy !== me && name === null)) return null;
+
+        const action = this.statusValue === 'running' ? (this._lapCount > 1 ? 'continuedBy' : 'startedBy') : 'stoppedBy';
+        const isToday = this.statusValue === 'running' || new Date(at).toDateString() === new Date(Date.now()).toDateString();
+
+        return texts[tappedBy === me ? `${action}You` : action]
+            .replace('%time%', () => (isToday ? time(at) : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(at)))
+            .replace('%name%', () => name);
+    }
+
+    // A Stop that came late has taken minutes off this clock: the question, in the place of the buttons
+    _renderLate() {
+        if (!this.hasLateTarget) return;
+
+        const isAsking = this._shared.isAsking();
+        this._toggleTarget('late', isAsking);
+        // The keys do nothing while it is asked
+        this._toggleTarget('keyboardHint', !isAsking);
+
+        if (!isAsking) {
+            this.lateAnnounceTarget.textContent = '';
+            window.clearInterval(this._lateTick);
+            this._lateTick = null;
+
+            return;
+        }
+
+        const { texts } = this.sharedValue;
+        const name = this._nameOf(this._shared.shown().tappedBy);
+        const stoppedAt = this._clockInWords(this._totalPreviousMs);
+        const minutes = Math.round((Date.now() - this._shared.tappedAt()) / 60_000);
+        const ago = new Intl.RelativeTimeFormat(document.documentElement.lang || 'en');
+        this.lateIsRightTarget.textContent = name === null ? texts.stopIsRightNobody : texts.stopIsRight.replace('%name%', () => name);
+        this.lateStoppedAtTarget.textContent = `${stoppedAt}, ${minutes < 60 ? ago.format(-minutes, 'minute') : ago.format(-Math.round(minutes / 60), 'hour')}`;
+        this.lateGoesToTarget.textContent = texts.goesTo.replace('%time%', () => this._clockInWords(this._shared.totalIfKeptGoing(Date.now())));
+        // For a screen reader, once: the same words every second are no change
+        const said = `${this._whoTapped(null, null)}. ${texts.wentBack}`;
+        if (this.lateAnnounceTarget.textContent !== said) this.lateAnnounceTarget.textContent = said;
+        // The clock it would go to counts on, and after ten minutes nobody is asked any more
+        this._lateTick ??= window.setInterval(() => (this._shared.isAsking() ? this._renderLate() : this._updateButtons()), 1000);
+    }
+
+    _sayNotCounted({ tappedBy, totalMs, shownMs }) {
+        const [time, shown] = [totalMs, shownMs].map((ms) => this._clockInWords(ms));
+
+        // Both stopped it in the same second
+        if (time === shown) return;
+
+        const { texts } = this.sharedValue;
+        const name = this._nameOf(tappedBy);
+        this._showNote((name === null ? texts.notCountedNobody : texts.notCounted).replace('%time%', () => time).replace('%shown%', () => shown).replace('%name%', () => name));
+    }
+
+    // Another name, another puzzle, somebody new: the server draws the page again, it knows what this player may see. Not under somebody's
+    // hands, and a name written here is on the page already
+    _drawAgainSoon() {
+        if (this._isRenamedHere) {
+            this._isRenamedHere = false;
+            this._shared.isDrawn();
+
+            return;
+        }
+
+        window.clearTimeout(this._drawAgainTimer);
+
+        if (this._isBusy()) {
+            this._drawAgainTimer = window.setTimeout(() => this._drawAgainSoon(), BUSY_WAIT_MS);
+
+            return;
+        }
+
+        this._leaveShared();
+        visit(this._pageUrl(this.stopwatchIdValue), { action: 'replace' });
+    }
+
+    _isBusy() {
+        return this._asking || navigator.onLine === false || this._syncState().pending > 0 || document.visibilityState === 'hidden'
+            || (this.hasNameInputTarget && !this.nameInputTarget.classList.contains('d-none'))
+            || document.querySelector('.modal.show, dialog[open], .dropdown-menu.show, .desk-panel.is-open, .offcanvas.show') !== null;
+    }
+
     // --- 3, 2, 1: the start everybody has in common ---
 
+    // Only each their own time has a common start to wait for. On a clock several phones share the moment of a start is worked out from two
+    // clocks and may lie a millisecond ahead: Stop would stay away
     _isCountingDown(nowMs = Date.now()) {
-        return this.statusValue === 'running' && this._lastStartTimestamp !== null && nowMs < this._lastStartTimestamp;
+        return this._shared === null && this.statusValue === 'running' && this._lastStartTimestamp !== null && nowMs < this._lastStartTimestamp;
     }
 
     // The clock begins by the moment, not by what was drawn: a phone that slept is right again at once. The card on the lock screen is
@@ -418,6 +754,12 @@ export default class extends Controller {
     }
 
     _pauseAt(at) {
+        if (this._shared) {
+            this._tapShared('stop', at);
+
+            return;
+        }
+
         const elapsedMs = elapsedAt(this._currentState(), at);
         // The time saved is what the stopwatch shows - whenever the server hears of it
         const shownTotalMs = Math.floor(elapsedMs);
@@ -436,6 +778,12 @@ export default class extends Controller {
     }
 
     _resumeAt(at) {
+        if (this._shared) {
+            this._tapShared('continue', at);
+
+            return;
+        }
+
         const lap = this._lapCount;
 
         this._applyState({ status: 'running', laps: lap + 1, totalMs: this._totalPreviousMs, lastStartAt: at });
@@ -450,14 +798,21 @@ export default class extends Controller {
 
     // Completed! Add time: the add form reads the time from the server, so the taps go first
     finish(event) {
-        if (!this.stopwatchIdValue || this._outbox.pendingFor(this.stopwatchIdValue).length === 0) return;
+        // Somebody else's Stop put it under a finger on its way to Stop
+        if (this._shared?.isResting(Date.now())) {
+            event.preventDefault();
+
+            return;
+        }
+
+        if (!this.stopwatchIdValue || this._pendingHere(this.stopwatchIdValue) === 0) return;
 
         event.preventDefault();
         const href = this.finishLinkTarget.getAttribute('href');
         const stopwatchId = this.stopwatchIdValue;
 
-        this._outbox.tryNow().then(() => {
-            if (this._outbox.pendingFor(stopwatchId).length === 0) {
+        this._sendNow().then(() => {
+            if (this._pendingHere(stopwatchId) === 0) {
                 visit(href);
             } else {
                 this._showNote(this.labelSyncFinishWaitsValue);
@@ -480,6 +835,7 @@ export default class extends Controller {
 
         this._stopRaf();
         this._wakeLock.release();
+        this._leaveShared();
 
         saveAnchor(localStorage, stopwatchId, null, Date.now());
         this._outbox.add({ action: 'reset', stopwatchId, at: Date.now(), body: {} });
@@ -510,6 +866,12 @@ export default class extends Controller {
         const yes = button.getAttribute('data-native-confirm-button');
         if (!await ask(event.params.confirm, { yes, danger: true, opener: button })) return;
         if (this.stopwatchIdValue !== oldId || this.statusValue !== 'paused') return;
+
+        if (this._shared) {
+            await this._sharedBackToZero(button);
+
+            return;
+        }
 
         const at = Date.now();
         const newStopwatchId = uuidv7(at, browserRandomBytes);
@@ -546,6 +908,33 @@ export default class extends Controller {
             return;
         }
 
+        if (await this._askForZero(oldId, button, tooLate)) {
+            this._goOnFrom(oldId, this._backToZeroId);
+        }
+    }
+
+    // For one clock on several phones: it stands, and the others' phones go on with the new one as soon as they hear of it. So it is asked
+    // of the server first, and nothing of the page changes before the answer
+    async _sharedBackToZero(button) {
+        const oldId = this.stopwatchIdValue;
+
+        if (navigator.onLine === false || this._syncState().pending > 0) {
+            this._showNote(this.labelNeedsConnectionValue);
+
+            return;
+        }
+
+        // Its own news would come first and lead on by itself
+        this._asker.stop();
+
+        if (await this._askForZero(oldId, button, this.labelNeedsConnectionValue)) {
+            this._goOnFrom(oldId, this._backToZeroId);
+        } else if (!this._isLeaving) {
+            this._asker?.start();
+        }
+    }
+
+    async _askForZero(oldId, button, tooLate) {
         this._backToZeroId ??= uuidv7(Date.now(), browserRandomBytes);
         const newStopwatchId = this._backToZeroId;
         button.disabled = true;
@@ -566,17 +955,17 @@ export default class extends Controller {
 
                 this._showNote(response.status === 409 ? tooLate : this.labelNeedsConnectionValue);
 
-                return;
+                return false;
             }
         } catch {
             this._showNote(this.labelNeedsConnectionValue);
 
-            return;
+            return false;
         } finally {
             button.disabled = false;
         }
 
-        this._goOnFrom(oldId, newStopwatchId);
+        return true;
     }
 
     // The player's own part is over on another phone's word: everybody is back at 0:00 (stopwatch_party_controller.js)
@@ -603,6 +992,7 @@ export default class extends Controller {
         this._stopRaf();
         this._wakeLock.release();
         window.clearTimeout(this._beginTimer);
+        this._leaveShared();
         saveAnchor(localStorage, stopwatchId, null, Date.now());
         this._tell('over', stopwatchId);
     }
@@ -628,6 +1018,7 @@ export default class extends Controller {
     // The fresh one is the player's own: it starts at the tap, and nothing says "everybody"
     _partWithTheOthers() {
         this.countdownValue = 0;
+        this._shared = null;
         this.element.querySelector('[data-controller~="stopwatch-party"]')?.remove();
         this.codeTargets.concat(this.mistakeTargets).forEach((target) => target.remove());
         this.element.querySelectorAll('[data-alone-words]').forEach((words) => { words.textContent = words.dataset.aloneWords; });
@@ -648,13 +1039,13 @@ export default class extends Controller {
             return;
         }
 
-        if (this._outbox.state().pending === 0) return;
+        if (this._syncState().pending === 0) return;
 
         event.preventDefault();
         const link = event.currentTarget;
 
-        this._outbox.tryNow().then(() => {
-            if (this._outbox.state().pending === 0) {
+        this._sendNow().then(() => {
+            if (this._syncState().pending === 0) {
                 link.click();
             } else {
                 this._showNote(this.labelSyncNotSentValue);
@@ -683,9 +1074,13 @@ export default class extends Controller {
         const texts = this.whenTextsValue;
         const locale = dateLocale(document.documentElement.lang);
         const time = (at) => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
-        let text = texts.result;
+        // Whose tap it was says more than the moment alone
+        const who = this._shared ? this._whoTapped(time, locale) : null;
+        let text = who ?? texts.result;
 
-        if (this.statusValue === 'running') {
+        if (who !== null) {
+            // Nothing to add
+        } else if (this.statusValue === 'running') {
             text = (this._lapCount > 1 ? texts.continued : texts.started).replace('%time%', time(this._lastStartTimestamp));
         } else if (this.statusValue === 'paused' && this._stoppedAt) {
             text = new Date(this._stoppedAt).toDateString() === new Date(Date.now()).toDateString()
@@ -705,6 +1100,7 @@ export default class extends Controller {
             const id = row.dataset.stopwatchShelfId;
             const running = row.dataset.stopwatchShelfRunning === '1';
             const prepared = 'stopwatchShelfPrepared' in row.dataset;
+            const isShared = 'stopwatchShelfShared' in row.dataset;
             const server = {
                 status: running ? 'running' : (prepared ? 'not_started' : 'paused'),
                 laps: Number(row.dataset.stopwatchShelfLapCount) || 0,
@@ -713,9 +1109,10 @@ export default class extends Controller {
                     ? new Date(row.dataset.stopwatchShelfLastStart).getTime() + this._serverOffset
                     : null,
             };
-            const state = startingState(server, readAnchor(localStorage, id), this._outbox.pendingFor(id));
+            // One clock on several phones goes by the server alone
+            const state = isShared ? server : startingState(server, readAnchor(localStorage, id), this._outbox.pendingFor(id));
 
-            rows.set(id, { id, row, title: row.dataset.stopwatchShelfTitle || '', state, serverRunning: running });
+            rows.set(id, { id, row, title: row.dataset.stopwatchShelfTitle || '', state, serverRunning: running, isShared });
         });
 
         return rows;
@@ -867,7 +1264,7 @@ export default class extends Controller {
                 // A row's own name (undefined here) is in what the server gave the card
                 name: isThisOne && this.hasNameInputTarget ? this.nameInputTarget.defaultValue.trim() || null : undefined,
                 others: [...this._rows.values()].map((entry) => ({ stopwatchId: entry.id, state: { ...entry.state } })),
-                pending: this._outbox.items().map((item) => item.stopwatchId),
+                pending: (this._shared ? [...this._outbox.items(), ...sharedOutbox().items()] : this._outbox.items()).map((item) => item.stopwatchId),
             },
         }));
 
@@ -928,7 +1325,7 @@ export default class extends Controller {
             if (this.statusValue === 'paused') {
                 this._decide(stopwatchId, at, { title: this._currentTitle() }, (decidedAt) => this._resumeAt(decidedAt));
             }
-        } else if (action === 'continue' && this._rows.has(stopwatchId)) {
+        } else if (action === 'continue' && this._rows.has(stopwatchId) && !this._rows.get(stopwatchId).isShared) {
             event.preventDefault();
             this._continueRowAt(this._rows.get(stopwatchId), this._pageUrl(stopwatchId), at);
         } else if (navigator.onLine === false) {
@@ -1003,12 +1400,13 @@ export default class extends Controller {
     _othersRunning(exceptId) {
         const running = [];
 
-        if (this.statusValue === 'running' && this.stopwatchIdValue && this.stopwatchIdValue !== exceptId) {
+        // Stopping one clock on several phones would stop it for everybody: nobody is asked about it, it goes on
+        if (this.statusValue === 'running' && this.stopwatchIdValue && this.stopwatchIdValue !== exceptId && !this._shared) {
             running.push({ id: this.stopwatchIdValue, title: this._currentTitle(), entry: null });
         }
 
         this._rows.forEach((entry) => {
-            if (entry.state.status === 'running' && entry.id !== exceptId && entry.id !== this.stopwatchIdValue) {
+            if (entry.state.status === 'running' && entry.id !== exceptId && entry.id !== this.stopwatchIdValue && !entry.isShared) {
                 running.push({ id: entry.id, title: entry.title, entry });
             }
         });
@@ -1078,7 +1476,7 @@ export default class extends Controller {
 
         try {
             // A Start still on its way goes first - the server must know the stopwatch
-            await this._outbox.tryNow();
+            await this._sendNow();
 
             const response = await fetch(`/api/stopwatch/${encodeURIComponent(stopwatchId)}/puzzle`, {
                 method: 'POST',
@@ -1134,6 +1532,7 @@ export default class extends Controller {
 
         if (changed && this.stopwatchIdValue) {
             this._outbox.add({ action: 'rename', stopwatchId: this.stopwatchIdValue, at: Date.now(), body: { name } });
+            this._isRenamedHere = true;
             this._tell('renamed', this.stopwatchIdValue, this._currentState());
         }
     }
@@ -1163,7 +1562,33 @@ export default class extends Controller {
     // --- Whether the taps reached the server ---
 
     syncNow() {
-        this._outbox.tryNow();
+        this._sendNow();
+    }
+
+    // With one clock on several phones there is a second outbox for its taps, and the page speaks of both as one
+    _syncState() {
+        const own = this._outbox.state();
+
+        if (!this._shared) return own;
+
+        const shared = sharedOutbox().state();
+        const tries = [own.nextTryAt, shared.nextTryAt].filter((at) => at !== null);
+
+        return {
+            pending: own.pending + shared.pending,
+            sending: own.sending || shared.sending,
+            nextTryAt: tries.length === 0 ? null : Math.min(...tries),
+            offline: own.offline,
+            dropped: own.dropped,
+        };
+    }
+
+    _sendNow() {
+        return this._shared ? this._outbox.tryNow().then(() => sharedOutbox().tryNow()) : this._outbox.tryNow();
+    }
+
+    _pendingHere(stopwatchId) {
+        return this._outbox.pendingFor(stopwatchId).length + (this._shared?.pending() ?? 0);
     }
 
     _renderSync(state) {
@@ -1189,7 +1614,7 @@ export default class extends Controller {
 
             if (this._savedUntil > Date.now()) {
                 this._setSync(this.labelSyncSavedValue, 'saved', false);
-                this._syncTimers.push(window.setTimeout(() => this._renderSync(this._outbox.state()), this._savedUntil - Date.now()));
+                this._syncTimers.push(window.setTimeout(() => this._renderSync(this._syncState()), this._savedUntil - Date.now()));
 
                 return;
             }
@@ -1207,7 +1632,7 @@ export default class extends Controller {
 
         if (state.offline) {
             this._syncProblemShown = true;
-            this._setSync(this.labelSyncOfflineValue, 'offline', false);
+            this._setSync(this._shared ? this.sharedValue.texts.offline : this.labelSyncOfflineValue, 'offline', false);
 
             return;
         }
@@ -1230,7 +1655,7 @@ export default class extends Controller {
             this._setSync(this.labelSyncSendingValue, 'sending', false, this._announced || this.labelSyncSendingValue);
         } else {
             this._syncTimers.push(window.setTimeout(() => {
-                if (this._outbox.state().pending > 0) {
+                if (this._syncState().pending > 0) {
                     this._syncProblemShown = true;
                     this._setSync(this.labelSyncSendingValue, 'sending', false);
                 }
@@ -1271,7 +1696,7 @@ export default class extends Controller {
         this._noteTimer = window.setTimeout(() => {
             this._note = null;
             this._noteTimer = null;
-            this._renderSync(this._outbox.state());
+            this._renderSync(this._syncState());
         }, 6000);
     }
 
@@ -1334,7 +1759,7 @@ export default class extends Controller {
 
         if (status === 'running') {
             this.pause();
-        } else if (status === 'paused') {
+        } else if (status === 'paused' && !this._shared?.isAsking()) {
             this.resume();
         } else if (!status || status === 'not_started') {
             this.start();
@@ -1389,6 +1814,11 @@ export default class extends Controller {
         return n < 10 ? '0' + n : String(n);
     }
 
+    // In a sentence, without the first zero of the big digits: "1:20:14"
+    _clockInWords(ms) {
+        return this._formatClock(Math.floor(ms / 1000)).replace(/^0/, '');
+    }
+
     _formatClock(totalSeconds) {
         const h = Math.floor(totalSeconds / 3600);
         const m = Math.floor((totalSeconds % 3600) / 60);
@@ -1417,7 +1847,7 @@ export default class extends Controller {
         this._toggleTarget('pauseBtn', status === 'running' && !isCountingDown);
         this._toggleTarget('getReady', isCountingDown);
         this._toggleTarget('resumeBtn', status === 'paused');
-        this._toggleTarget('finishBtn', status === 'paused');
+        this._toggleTarget('finishBtn', status === 'paused' && !this._shared?.isAsking());
 
         // The block above the clock keeps its height in every state (nothing under the thumb moves): only what is in it
         // changes - the pencil once the stopwatch exists; which puzzle: a small link while it runs, an accent line after
@@ -1438,6 +1868,10 @@ export default class extends Controller {
         // A name is written once it runs
         this._toggleTarget('nameInstead', started || !this.puzzleBeforeStartValue);
         this._toggleTarget('prepared', status === 'not_started');
+        if (this._shared) {
+            this._toggleTarget('leave', status !== 'running');
+            this._renderLate();
+        }
         // Away, not hidden: the window for who comes late has the same frame
         if (started && this.hasCodeTarget) this.codeTarget.remove();
         this._renderCountdown();

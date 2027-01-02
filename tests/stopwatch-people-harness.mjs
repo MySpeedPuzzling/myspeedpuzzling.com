@@ -49,11 +49,11 @@ const line = (target, value, label, hidden = false) => `<li data-stopwatch-peopl
     <span class="swp-row__words"><span data-swp="name">${label}</span><span data-swp="meta" hidden></span></span>
     <input type="checkbox" name="people[]" value="${value}" data-action="stopwatch-people#ticked"></label></li>`;
 
-async function open({ teams = [], people = [], room = 15, kinds = false, each = false } = {}) {
+async function open({ teams = [], people = [], room = 15, kinds = false, each = false, invites = false } = {}) {
     found = [];
     answers = true;
     document.body.innerHTML = `<form id="stopwatch-people" action="/en/stopwatch-people/new" data-controller="stopwatch-people" data-action="submit->stopwatch-people#sending mousedown->stopwatch-people#holdField"
-        data-stopwatch-people-search-url-value="/search" data-stopwatch-people-room-value="${room}" data-stopwatch-people-me-value="#ME"${each ? ' data-stopwatch-people-each-value="true"' : ''}
+        data-stopwatch-people-search-url-value="/search" data-stopwatch-people-room-value="${room}" data-stopwatch-people-me-value="#ME"${each ? ' data-stopwatch-people-each-value="true"' : ''}${invites ? ' data-stopwatch-people-invites-value="true"' : ''}
         data-stopwatch-people-texts-value="${attribute({ addGuest: 'as a guest', guestNote: 'in the result', guestNoteEach: 'you stop', notAdded: '%text% is not added', add: 'Add', showCode: 'Show the code', invite: 'Add and invite' })}">
         ${kinds ? ['own', 'each'].map((kind) => `<input type="radio" name="kind" value="${kind}"${kind === 'own' ? ' checked' : ''} data-stopwatch-people-target="kind" data-action="stopwatch-people#count">`).join('') : ''}
         <div data-stopwatch-people-target="search"><input data-stopwatch-people-target="query" data-action="input->stopwatch-people#typed keydown.enter->stopwatch-people#enter focus->stopwatch-people#entered blur->stopwatch-people#left"></div>
@@ -64,7 +64,7 @@ async function open({ teams = [], people = [], room = 15, kinds = false, each = 
         <section data-stopwatch-people-target="section"><ul data-stopwatch-people-target="people">${people.map((one) => line('person', one, one)).join('')}</ul></section>
         <p data-stopwatch-people-target="full" hidden></p>
         <template data-stopwatch-people-target="line">${line('person', '', '')}</template>
-    </form><button id="send" type="submit" form="stopwatch-people"></button>`;
+    </form><button id="send" type="submit" form="stopwatch-people"></button>${invites ? '<button id="silent" type="submit" form="stopwatch-people" data-swp-silent hidden></button>' : ''}`;
     await wait(20);
 }
 
@@ -131,6 +131,17 @@ tap('Tom');
 facts.invite.late.push(button());
 tap('#EVA');
 facts.invite.late.push(button());
+
+// One clock on several phones: who has an account may be told, or added without a word. [main button, its name, is the silent one hidden]
+await open({ people: ['#EVA', 'Tom'], invites: true });
+const both = () => [$('#send').disabled, $('#send').textContent, $('#send').name, $('#silent').hidden];
+facts.sameClock = { nobody: both() };
+tap('Tom');
+facts.sameClock.guest = both();
+tap('#EVA');
+facts.sameClock.account = both();
+tap('#EVA');
+facts.sameClock.guestAgain = both();
 
 // Room for two: a team of three is not to be had, and with two nobody else
 await open({ teams: ['A,B,C', 'A,B'], people: ['A', 'B', 'C'], room: 2 });

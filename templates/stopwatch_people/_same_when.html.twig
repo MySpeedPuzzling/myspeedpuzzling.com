@@ -1,0 +1,42 @@
+{#
+    The small line under the names of one clock on several phones: who did what, and when. The script writes the same again at a tap of any
+    phone, in the device's own time (stopwatch_controller.js #_renderWhen). shared (SharedStopwatchView), stopwatch (StopwatchDetail), timezone
+#}
+{%- set state = shared.state -%}
+{%- set tapper = state.status.value == 'finished' ? state.savedBy : state.tappedBy -%}
+{%- set name = shared.nameOf(tapper) -%}
+{%- set is_me = tapper is not null and tapper == shared.me.key -%}
+{%- if state.status.value == 'not_started' -%}
+    {%- if not shared.isMine -%}
+        {{ 'stopwatch_people.same.prepared_by'|trans({'%name%': shared.owner.name}) }}
+    {%- else -%}
+        {%- set by_phone = shared.othersByPhone -%}
+        {%- set names_in = by_phone[0]|map(member => member.name ?? 'stopwatch_people.party.somebody'|trans)|names_in_words -%}
+        {%- set names_out = by_phone[1]|map(member => member.name ?? 'stopwatch_people.party.somebody'|trans)|names_in_words -%}
+        {%- if by_phone[0] is empty -%}
+            {{ 'stopwatch.people.in_result'|trans }}
+        {%- elseif by_phone[1] is empty -%}
+            {{ 'stopwatch_people.same.is_in'|trans({'%names%': names_in, '%count%': by_phone[0]|length}) }}
+        {%- else -%}
+            {{ 'stopwatch_people.same.is_in_not_yet'|trans({'%names%': names_in, '%others%': names_out, '%count%': by_phone[0]|length}) }}
+        {%- endif -%}
+    {%- endif -%}
+{%- elseif state.status.value == 'finished' -%}
+    {{ is_me ? 'stopwatch_people.same.saved_by_you'|trans : (name is null ? 'stopwatch_people.same.saved'|trans : 'stopwatch_people.same.saved_by'|trans({'%name%': name})) }}
+{%- else -%}
+    {%- set is_running = state.status.value == 'running' -%}
+    {%- set at = state.tappedAtMs is not null ? state.tappedAtMs // 1000 : (is_running ? stopwatch.lastStart : stopwatch.lastEnd) -%}
+    {%- set is_today = is_running or now()|format_date('short', timezone: timezone) == at|format_date('short', timezone: timezone) -%}
+    {%- set when = is_today ? at|format_time('short', timezone: timezone) : at|format_date('medium', timezone: timezone) -%}
+    {%- set what = is_running ? (state.laps > 1 ? 'continued' : 'started') : 'stopped' -%}
+    {%- if state.keepsGoing -%}
+        {# Its moment is that of the Stop, not of the tap #}
+        {{ is_me ? 'stopwatch_people.same.kept_going_by_you'|trans : (name is null ? 'stopwatch_people.same.kept_going'|trans : 'stopwatch_people.same.kept_going_by'|trans({'%name%': name})) }}
+    {%- elseif is_me -%}
+        {{ ('stopwatch_people.same.' ~ what ~ '_by_you')|trans({'%time%': when}) }}
+    {%- elseif name is not null -%}
+        {{ ('stopwatch_people.same.' ~ what ~ '_by')|trans({'%name%': name, '%time%': when}) }}
+    {%- else -%}
+        {{ is_today ? ('stopwatch.people.' ~ what ~ '_at')|trans({'%time%': when}) : 'stopwatch.people.stopped_on'|trans({'%date%': when}) }}
+    {%- endif -%}
+{%- endif -%}

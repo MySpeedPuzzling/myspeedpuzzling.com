@@ -54,14 +54,44 @@
 
         data-stopwatch-countdown-value="{{ active_stopwatch.kind.countdownSeconds }}"
         {%- endif %}
-        {%- if together or not is_alone %}
+        {%- if shared is not null %}
 
-        data-stopwatch-puzzle-before-start-value="{{ together ? 'true' : 'false' }}"
+        {# One clock on several phones: the script goes by what the server says and keeps nothing of its own (stopwatch_shared_clock.js) #}
+        data-stopwatch-shared-value="{{ {
+            clock: shared.clock,
+            me: shared.me.key,
+            names: shared.names,
+            askUrl: path('api_stopwatch_clock', {stopwatchId: active_stopwatch.stopwatchId}|merge(shared.isMine ? {} : {person: shared.me.key})),
+            texts: {
+                startedByYou: 'stopwatch_people.same.started_by_you'|trans({'%time%': '%time%'}),
+                startedBy: 'stopwatch_people.same.started_by'|trans({'%name%': '%name%', '%time%': '%time%'}),
+                continuedByYou: 'stopwatch_people.same.continued_by_you'|trans({'%time%': '%time%'}),
+                continuedBy: 'stopwatch_people.same.continued_by'|trans({'%name%': '%name%', '%time%': '%time%'}),
+                keptGoingByYou: 'stopwatch_people.same.kept_going_by_you'|trans,
+                keptGoingBy: 'stopwatch_people.same.kept_going_by'|trans({'%name%': '%name%'}),
+                keptGoing: 'stopwatch_people.same.kept_going'|trans,
+                wentBack: 'stopwatch_people.same.went_back'|trans,
+                stoppedByYou: 'stopwatch_people.same.stopped_by_you'|trans({'%time%': '%time%'}),
+                stoppedBy: 'stopwatch_people.same.stopped_by'|trans({'%name%': '%name%', '%time%': '%time%'}),
+                stoppedClock: 'stopwatch_people.same.stopped_clock'|trans({'%name%': '%name%', '%time%': '%time%'}),
+                stoppedClockNobody: 'stopwatch_people.same.stopped_clock_nobody'|trans({'%time%': '%time%'}),
+                notCounted: 'stopwatch_people.same.not_counted'|trans({'%name%': '%name%', '%time%': '%time%', '%shown%': '%shown%'}),
+                notCountedNobody: 'stopwatch_people.same.not_counted_nobody'|trans({'%time%': '%time%', '%shown%': '%shown%'}),
+                goesTo: 'stopwatch_people.same.goes_to'|trans({'%time%': '%time%'}),
+                stopIsRight: 'stopwatch_people.same.stop_is_right'|trans({'%name%': '%name%'}),
+                stopIsRightNobody: 'stopwatch_people.same.stop_is_right_nobody'|trans,
+                offline: 'stopwatch_people.same.offline'|trans,
+            },
+        }|json_encode }}"
+        {%- endif %}
+        {%- if together or not is_alone or shared is not null %}
+
+        data-stopwatch-puzzle-before-start-value="{{ together or shared is not null ? 'true' : 'false' }}"
         data-stopwatch-puzzle-url-template-value="{{ path('stopwatch_puzzle', {puzzleId: '__PUZZLE_ID__', new: 1}) }}"
         data-stopwatch-new-url-value="{{ path('stopwatch', {new: 1}) }}"
         data-stopwatch-last-end-value="{{ active_stopwatch is not null and active_stopwatch.lastEnd is not null ? active_stopwatch.lastEnd|date('Y-m-d\\TH:i:s.vP') : '' }}"
         data-stopwatch-when-texts-value="{{ {
-            result: 'stopwatch.people.in_result'|trans,
+            result: shared is null ? 'stopwatch.people.in_result'|trans : include('stopwatch_people/_same_when.html.twig', {shared: shared, stopwatch: active_stopwatch, timezone: logged_user.profile.timezone}, with_context = false),
             started: 'stopwatch.people.started_at'|trans({'%time%': '%time%'}),
             continued: 'stopwatch.people.continued_at'|trans({'%time%': '%time%'}),
             stopped: 'stopwatch.people.stopped_at'|trans({'%time%': '%time%'}),
@@ -184,11 +214,35 @@
 
                     {# After Stop (R4-7, polish.md "Night 2026-12-04" - the apps first, the web since 2026-12-06): saving the time
                        is the big first action, Continue the second, Reset a quiet text button that asks first #}
+                    {%- if shared is not null %}
+
+                    {# Somebody else's Stop came late, from a phone without a signal, and the clock here had gone on: the script writes the words.
+                       The time itself follows the Stop at once; only going on is a tap #}
+                    <div class="stopwatch-paused-actions d-none" data-stopwatch-target="late" data-testid="stopwatch-late">
+                        <button type="button" class="btn btn-success btn-lg stopwatch-two-lines" data-action="stopwatch#keepGoing">
+                            <span>{{ 'stopwatch_people.same.keep_going'|trans }}</span>
+                            <span class="stopwatch-two-lines__more" data-stopwatch-target="lateGoesTo"></span>
+                        </button>
+                        <button type="button" class="btn btn-outline-primary btn-lg stopwatch-two-lines" data-action="stopwatch#stopWasRight">
+                            <span data-stopwatch-target="lateIsRight"></span>
+                            <span class="stopwatch-two-lines__more" data-stopwatch-target="lateStoppedAt"></span>
+                        </button>
+                    </div>
+                    {%- endif %}
+
                     <div class="stopwatch-paused-actions {{ active_stopwatch is null or active_stopwatch.status.value != 'paused' ? 'd-none' : '' }}" data-stopwatch-target="finishBtn">
+                        {%- if shared is not null and shared.savedOnlyBy is not null %}
+
+                        {# Not why: the reason would tell about a block or a private player (GetStopwatchPeople::groupWithout()) #}
+                        <p class="swj-says" data-testid="stopwatch-saved-only-by">{{ 'stopwatch_people.same.saved_only_by'|trans({'%name%': shared.savedOnlyBy}) }}</p>
+                        {%- else %}
+
                         <a href="{{ active_stopwatch is not null ? path('finish_stopwatch', {stopwatchId: active_stopwatch.stopwatchId}) : '#' }}" class="btn btn-primary btn-lg" data-stopwatch-target="finishLink" data-action="stopwatch#finish" data-turbo-prefetch="false">
                             <i class="bi bi-check-lg me-1" aria-hidden="true"></i> {% if party is not null %}<span data-alone-words="{{ 'stopwatch.finish'|trans }}">{{ 'stopwatch_people.party.add_my_time'|trans }}</span>{% else %}{{ 'stopwatch.finish'|trans }}{% endif %}
 
                         </a>
+                        {%- endif %}
+
                         <button type="button"
                             class="btn btn-outline-primary btn-lg {{ active_stopwatch is null or active_stopwatch.status.value != 'paused' ? 'd-none' : '' }}"
                             data-stopwatch-target="resumeBtn"
@@ -212,7 +266,10 @@
                         >
                             <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> {{ 'stopwatch.reset'|trans }}
                         </button>
-                        {%- elseif not is_alone %}
+                        {%- elseif shared is not null and not shared.isMine %}
+
+                        {# Back to 0:00 and deleting it are its owner's #}
+                        {%- elseif not is_alone or shared is not null %}
 
                         {# For several people everything but the time stays: the puzzle, the name and who is in it #}
                         <button type="button"
@@ -256,9 +313,14 @@
                 </div>
                 {# Screen readers hear each change once - never the countdown ticking every second #}
                 <div class="visually-hidden" role="status" aria-live="polite" data-stopwatch-target="syncAnnounce"></div>
+                {%- if shared is not null %}
+
+                <div class="visually-hidden" role="status" data-stopwatch-target="lateAnnounce"></div>
+                {%- endif %}
+
 
                 {# Only where a keyboard is likely (mouse/trackpad), see _stopwatch.scss #}
-                <p class="stopwatch-keyboard-hint small text-muted mb-0 mt-2">
+                <p class="stopwatch-keyboard-hint small text-muted mb-0 mt-2"{{ shared is not null ? ' data-stopwatch-target="keyboardHint"' }}>
                     {{ ux_icon('bi:keyboard', {'aria-hidden': 'true', class: 'stopwatch-keyboard-hint-icon me-1'}) }}
                     {{ 'stopwatch.keyboard_hint'|trans({
                         '%space%': '<kbd>' ~ ('stopwatch.key_space'|trans|e) ~ '</kbd>',
@@ -273,9 +335,25 @@
             {% if party.isMine and together and not party.hasStarted %}
                 <div data-stopwatch-target="code">{{ include('stopwatch_people/_code.html.twig', {stopwatch_id: active_stopwatch.stopwatchId}, with_context = false) }}</div>
             {% endif %}
+        {% elseif shared is not null and not is_alone %}
+            <div class="swp-under-clock" id="stopwatch-people-row" data-stopwatch-target="people">
+                {{- include('stopwatch_people/_same_row.html.twig', {shared: shared, stopwatch: active_stopwatch, timezone: logged_user.profile.timezone}, with_context = false) -}}
+            </div>
+            {% if logged_user.profile.isAdmin %}
+                {# For the try with two real phones, English like the admin pages (stopwatch_tap_lag.js) #}
+                <p class="swp-tap-lag" data-stopwatch-target="tapLag"></p>
+            {% endif %}
+            {% if not shared.isMine %}
+                {# Not while it runs: it is in the way of nobody then, and a tap beside Stop would be a mistake #}
+                <form method="post" action="{{ path('stopwatch_leave', {stopwatchId: active_stopwatch.stopwatchId}) }}" data-turbo-action="replace" data-stopwatch-target="leave"{% if stopwatch_status == 'running' %} class="d-none"{% endif %} data-action="turbo:submit-start->stopwatch#leaves turbo:submit-end->stopwatch#stays">
+                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\StopwatchPeopleWindow::CSRF_TOKEN_ID')) }}">
+                    <button type="submit" class="link-button link-button--quiet swj-leave">{{ 'stopwatch_people.join.leave'|trans }}</button>
+                </form>
+            {% endif %}
         {% elseif together or not is_alone %}
             {# Who solves with the player: the window behind it changes the row while it is open (stopwatch_people/people_window) #}
-            <div class="swp-under-clock" id="stopwatch-people-row" data-stopwatch-target="people">
+            <div class="swp-under-clock" id="stopwatch-people-row" data-stopwatch-target="people"
+                {%- if may_be_joined %} data-controller="stopwatch-first-join" data-stopwatch-first-join-ask-url-template-value="{{ path('api_stopwatch_clock', {stopwatchId: '__STOPWATCH_ID__'}) }}" data-stopwatch-first-join-expected-value="{{ people[active_stopwatch.stopwatchId]|default([])|filter(person => not person.isGuest) is empty ? 'false' : 'true' }}"{% endif %}>
                 {{- include('stopwatch_people/_row.html.twig', {
                     stopwatch: active_stopwatch,
                     people: active_stopwatch is not null ? people[active_stopwatch.stopwatchId]|default([]) : [],
@@ -285,7 +363,7 @@
             </div>
         {% endif %}
 
-        {% if together or not is_alone or stopwatch_status == 'not_started' %}
+        {% if (together or not is_alone or stopwatch_status == 'not_started') and (shared is null or shared.isMine) %}
             <div class="swp-prepared{{ stopwatch_status == 'not_started' ? '' : ' d-none' }}" data-stopwatch-target="prepared">
                 <span>{{ 'stopwatch.people.start_any_day'|trans }}</span>
                 <button type="button" class="link-button link-button--quiet"
@@ -363,7 +441,7 @@
                                 {{ _self.going_on_row(stopwatch, hidden_puzzle_ids) }}
                             {% endfor %}
                             {% for stopwatch in recent_stopwatches %}
-                                {{ _self.shelf_row(stopwatch, hidden_puzzle_ids, people[stopwatch.stopwatchId]|default([])) }}
+                                {{ _self.shelf_row(stopwatch, hidden_puzzle_ids, people[stopwatch.stopwatchId]|default([]), joined[stopwatch.stopwatchId]|default(null)) }}
                             {% endfor %}
                             {% if active_stopwatch is not null %}
                                 {# One more puzzle side by side: the list's last row #}
@@ -385,7 +463,7 @@
                         <div class="card">
                             <ul class="list-group list-group-flush">
                                 {% for stopwatch in older_stopwatches %}
-                                    {{ shelf_row(stopwatch, hidden_puzzle_ids, people[stopwatch.stopwatchId]|default([])) }}
+                                    {{ shelf_row(stopwatch, hidden_puzzle_ids, people[stopwatch.stopwatchId]|default([]), joined[stopwatch.stopwatchId]|default(null)) }}
                                 {% endfor %}
                             </ul>
                         </div>
@@ -504,22 +582,27 @@
     </li>
 {% endmacro %}
 
-{% macro shelf_row(stopwatch, hidden_puzzle_ids, people) %}
+{# joined: somebody else's that the player follows on their phone (JoinedStopwatch). One clock on several phones only opens from here: a wrong
+   tap would start or stop it for everybody #}
+{% macro shelf_row(stopwatch, hidden_puzzle_ids, people, joined) %}
+    {% set is_shared = stopwatch.kind.value == 'together' %}
+    {% set has_with = people is not empty or joined is not null %}
     {% set shows_puzzle = stopwatch.puzzleId is not null and hidden_puzzle_ids[stopwatch.puzzleId] is not defined %}
     {% set row_title = stopwatch.name ?? (shows_puzzle ? stopwatch.puzzleName : 'stopwatch.untitled'|trans({'%date%': stopwatch.day()|format_date('medium')})) %}
     {% set running = stopwatch.status.value == 'running' %}
     {% set prepared = stopwatch.status.value == 'not_started' %}
-    <li class="list-group-item stopwatch-shelf-row{{ people is not empty ? ' stopwatch-shelf-row--with' }} d-flex align-items-center gap-3 py-3 pe-2"
+    <li class="list-group-item stopwatch-shelf-row{{ has_with ? ' stopwatch-shelf-row--with' }} d-flex align-items-center gap-3 py-3 pe-2"
         data-stopwatch-shelf-id="{{ stopwatch.stopwatchId }}"
         data-stopwatch-shelf-title="{{ row_title }}"
         data-stopwatch-shelf-running="{{ running ? '1' : '0' }}"
         {%- if prepared %} data-stopwatch-shelf-prepared{% endif %}
+        {%- if is_shared %} data-stopwatch-shelf-shared{% endif %}
 
         data-stopwatch-shelf-lap-count="{{ stopwatch.lapCount }}"
         data-stopwatch-shelf-total-ms="{{ stopwatch.totalMilliseconds }}"
         data-stopwatch-shelf-last-start="{{ stopwatch.lastStart|date('Y-m-d\\TH:i:s.vP') }}"
     >
-        <a href="{{ path('stopwatch', {stopwatchId: stopwatch.stopwatchId}) }}" class="d-flex align-items-center gap-3 flex-grow-1 text-decoration-none text-body min-width-0{{ people is not empty ? ' stretched-link' }}">
+        <a href="{{ path('stopwatch', {stopwatchId: stopwatch.stopwatchId}) }}" class="d-flex align-items-center gap-3 flex-grow-1 text-decoration-none text-body min-width-0{{ has_with or is_shared ? ' stretched-link' }}">
             {% if shows_puzzle %}
                 {# A puzzle without a picture: the placeholder, as in the header #}
                 <img class="rounded-2 stopwatch-puzzle-thumb" src="{{ stopwatch.puzzleImage is not null ? stopwatch.puzzleImage|thumbnail('puzzle_small') : asset('img/placeholder-puzzle.jpg') }}" alt="" loading="lazy" decoding="async">
@@ -533,6 +616,10 @@
             </span>
         </a>
         <span class="d-flex align-items-center flex-shrink-0">
+            {%- if is_shared %}
+
+            <span class="stopwatch-shelf-open" aria-hidden="true">{{ 'stopwatch.people.open'|trans }}<i class="bi bi-chevron-right"></i></span>
+            {%- else %}
             {%- if prepared %}
 
             {# Never started from here: it opens with its people, and Start is there #}
@@ -570,8 +657,15 @@
             >
                 <i class="bi bi-trash" aria-hidden="true"></i>
             </button>
+            {%- endif %}
+
         </span>
-        {%- if people is not empty %}
+        {%- if joined is not null %}
+
+        <span class="swp-names stopwatch-shelf-with">{{ joined.othersCount > 0
+            ? 'stopwatch.people.with_more'|trans({'%names%': joined.ownerName, '%count%': joined.othersCount})
+            : 'stopwatch.people.with'|trans({'%names%': joined.ownerName}) }}</span>
+        {%- elseif people is not empty %}
 
         {# Under the title and the buttons, so the names have the row's whole width #}
         {{ include('stopwatch_people/_with.html.twig', {people: people, class: 'stopwatch-shelf-with'}, with_context = false) }}

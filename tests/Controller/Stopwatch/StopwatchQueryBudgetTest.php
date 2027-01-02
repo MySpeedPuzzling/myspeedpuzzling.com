@@ -42,9 +42,10 @@ final class StopwatchQueryBudgetTest extends WebTestCase
     }
 
     #[DataProvider('provideSwitch')]
-    public function testAStopwatchWithoutPeopleCostsWhatItDid(string $switch): void
+    public function testAStopwatchWithoutPeopleCostsWhatItDid(string $switch, string $sameClock): void
     {
         $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', $switch);
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_SAME_CLOCK', $sameClock);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $paused = StopwatchFixture::STOPWATCH_PAUSED;
@@ -70,16 +71,30 @@ final class StopwatchQueryBudgetTest extends WebTestCase
             $statements[$name] = $this->queryCount($browser);
         }
 
+        $expected = self::STATEMENTS;
+
         // Together is there: one statement for the row that leads back to the others who still puzzle, one for who invited the player
-        self::assertSame(['empty page' => self::STATEMENTS['empty page'] + ($switch === 'everybody' ? 2 : 0)] + self::STATEMENTS, $statements);
+        if ($switch === 'everybody') {
+            $expected['empty page'] += 2;
+        }
+
+        // Somebody else's clock on this phone stands in the list too
+        if ($sameClock === 'everybody') {
+            foreach (['empty page', 'page of a stopped one', 'page of a running one'] as $page) {
+                $expected[$page]++;
+            }
+        }
+
+        self::assertSame($expected, $statements);
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, string}>
      */
     public static function provideSwitch(): iterable
     {
-        yield 'off' => ['nobody'];
-        yield 'on' => ['everybody'];
+        yield 'off' => ['nobody', 'nobody'];
+        yield 'on' => ['everybody', 'nobody'];
+        yield 'on, and one clock on several phones too' => ['everybody', 'everybody'];
     }
 }

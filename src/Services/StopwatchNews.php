@@ -40,8 +40,9 @@ readonly final class StopwatchNews
      * @param list<StopwatchPerson> $everybody of the stopwatch, before or after the change. Only who joined is told
      * @param null|UuidInterface $goesOnAs "Back to 0:00" goes on with a new stopwatch
      * @param null|Player $also somebody who was in it until now
+     * @param null|int $tappedAtMs of one clock on several phones: when the last tap was, so that a phone can tell how long the news took
      */
-    public function tell(Stopwatch $stopwatch, array $everybody, null|Player $except = null, null|UuidInterface $goesOnAs = null, null|Player $also = null): void
+    public function tell(Stopwatch $stopwatch, array $everybody, null|Player $except = null, null|UuidInterface $goesOnAs = null, null|Player $also = null, null|int $tappedAtMs = null): void
     {
         $playerIds = [$stopwatch->player->id->toString()];
 
@@ -65,6 +66,7 @@ readonly final class StopwatchNews
             'type' => 'stopwatch',
             'stopwatchId' => $stopwatch->id->toString(),
             'goesOnAs' => $goesOnAs?->toString(),
+            ...($tappedAtMs !== null ? ['tappedAtMs' => $tappedAtMs] : []),
         ], JSON_THROW_ON_ERROR);
 
         $this->afterResponse->defer(function () use ($playerIds, $message): void {

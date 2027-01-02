@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Events\StopwatchChanged;
 use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\StopwatchNews;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -31,6 +32,13 @@ readonly final class TellOthersOfStopwatchChange
         $stopwatch = $this->stopwatchRepository->find($event->stopwatchId->toString());
 
         if ($stopwatch === null) {
+            return;
+        }
+
+        // Anybody in it may have been the one who tapped: who did knows it already, and the page sees that it does
+        if ($stopwatch->kind === StopwatchKind::Together) {
+            $this->stopwatchNews->tell($stopwatch, $this->stopwatchPersonRepository->withThoseGone($stopwatch), tappedAtMs: $stopwatch->tappedAtMs);
+
             return;
         }
 

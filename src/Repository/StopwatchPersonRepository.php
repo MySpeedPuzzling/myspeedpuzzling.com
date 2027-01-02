@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Stopwatch;
 use SpeedPuzzling\Web\Entity\StopwatchPerson;
 
@@ -39,6 +40,14 @@ readonly final class StopwatchPersonRepository
     public function withThoseGone(Stopwatch $stopwatch): array
     {
         return $this->entityManager->getRepository(StopwatchPerson::class)->findBy(['stopwatch' => $stopwatch], ['position' => 'ASC']);
+    }
+
+    /**
+     * This player's row, also when they are gone (StopwatchPerson::isGone())
+     */
+    public function ofPlayerAlsoGone(Stopwatch $stopwatch, Player $player): null|StopwatchPerson
+    {
+        return $this->entityManager->getRepository(StopwatchPerson::class)->findOneBy(['stopwatch' => $stopwatch, 'player' => $player]);
     }
 
     /**

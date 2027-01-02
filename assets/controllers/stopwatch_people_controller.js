@@ -10,7 +10,7 @@ import { playerFace } from '../player_face.js';
  */
 export default class extends Controller {
     static targets = ['search', 'kind', 'query', 'team', 'person', 'section', 'people', 'found', 'more', 'full', 'problem', 'line'];
-    static values = { searchUrl: String, room: Number, me: String, each: Boolean, texts: Object };
+    static values = { searchUrl: String, room: Number, me: String, each: Boolean, invites: Boolean, texts: Object };
 
     static WAIT = 250;
     static FOUND_AT_ONCE = 8;
@@ -88,11 +88,24 @@ export default class extends Controller {
         this.fullTarget.hidden = !isFull;
         // Each their own time: they come by themselves, with the code
         const isEach = this.kindTargets.some(kind => kind.checked && kind.value === 'each');
+        const invites = this.invitesValue && !isEach && !this.eachValue && this.hasAccount(chosen);
         this.sendButtons().forEach(button => {
             button.disabled = chosen.size === 0 && !isEach;
 
-            if (this.hasKindTarget || this.eachValue) {
-                button.textContent = this.sendWords(isEach || this.eachValue, chosen);
+            if ('swpSilent' in button.dataset) {
+                button.hidden = !invites;
+
+                return;
+            }
+
+            if (this.hasKindTarget || this.eachValue || this.invitesValue) {
+                button.textContent = invites ? this.textsValue.invite : this.sendWords(isEach || this.eachValue, chosen);
+            }
+
+            // One clock for all: a message goes out only when this button says so, never by a form that was sent in another way
+            if (this.invitesValue) {
+                button.name = invites ? 'invite' : '';
+                button.value = invites ? '1' : '';
             }
         });
         // What it means to have no account: a name in the common result, or a clock somebody else stops
@@ -103,11 +116,15 @@ export default class extends Controller {
 
     // Only who has an account gets a message. Whether one really goes out is told to nobody
     sendWords(isEach, chosen) {
-        if (isEach && [...chosen].some(value => value.startsWith('#'))) {
+        if (isEach && this.hasAccount(chosen)) {
             return this.textsValue.invite;
         }
 
         return isEach && this.hasKindTarget ? this.textsValue.showCode : this.textsValue.add;
+    }
+
+    hasAccount(chosen) {
+        return [...chosen].some(value => value.startsWith('#'));
     }
 
     chosen() {

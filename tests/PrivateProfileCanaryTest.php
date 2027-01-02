@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests;
 
 use SpeedPuzzling\Web\Tests\LiveCard\SaysRoundCards;
 use SpeedPuzzling\Web\Message\PrepareStopwatch;
+use SpeedPuzzling\Web\Message\StartStopwatch;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderPartsTest;
 use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
@@ -5790,6 +5791,63 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringContainsString('2 at the table', $html, "{$who}: she is not on it - no canary.");
                 self::assertStringNotContainsString(self::OWNER_NAME, $html, $who);
                 self::assertStringNotContainsString('#' . strtoupper($code), $html, $who);
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * One clock on several phones (docs/features/stopwatch.md "The same clock"): who joined saves the result for all, the friend with her
+     * in it. A stranger gets no form, and the page they are led to has not even her code
+     */
+    public function testTheFormOfASharedClockHasHerForTheFriendOnly(): void
+    {
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_TOGETHER', 'everybody');
+        $this->overrideFeatureFlagEnvValue('STOPWATCH_SAME_CLOCK', 'everybody');
+
+        try {
+            $browser = self::createClient();
+            $browser->disableReboot();
+            $code = self::getContainer()->get(Connection::class)->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+            self::assertIsString($code);
+
+            foreach ([...self::STRANGERS, 'friend' => self::FRIEND] as $who => $viewer) {
+                $owner = $viewer === PlayerFixture::PLAYER_ADMIN ? PlayerFixture::PLAYER_WITH_STRIPE : PlayerFixture::PLAYER_ADMIN;
+                $id = $this->stopwatchOnPhones($owner, [self::OWNER, $viewer]);
+                $user = self::getContainer()->get(Connection::class)->fetchOne('SELECT user_id FROM player WHERE id = ?', [$owner]);
+                self::assertIsString($user);
+                self::getContainer()->get(MessageBusInterface::class)->dispatch(new StartStopwatch(Uuid::fromString($id), $user, null, 60_000));
+                TestingLogin::asPlayer($browser, $viewer);
+                $browser->request('GET', '/en/save-stopwatch/' . $id);
+
+                // A stranger gets no form at all: without her it would be a wrong result, so the owner saves
+                if ($who !== 'friend') {
+                    self::assertResponseRedirects('/en/stopwatch/' . $id, message: (string) $who);
+                    $browser->followRedirect();
+                }
+
+                self::assertResponseIsSuccessful();
+                self::assertSame($who === 'friend', str_contains((string) $browser->getResponse()->getContent(), '#' . strtoupper($code)), (string) $who);
+
+                // Stopped and saved by her: in the row, in what the script is given, in the window, in the list of stopwatches and in the message
+                $pages = $this->pagesAfterStopAndSavingBy($browser, self::OWNER, $id);
+
+                foreach ($who === 'friend' ? [] : $pages as $address => $content) {
+                    self::assertDoesNotMatchRegularExpression('/#' . $code . '\b|\/@?' . $code . '\b/i', $content, "{$who}: {$address}");
+                    self::assertStringNotContainsString(self::OWNER, $content, "{$who}: {$address}");
+                }
+
+                self::assertSame($who === 'friend', str_contains($pages['/en/stopwatch/' . $id], self::OWNER_NAME), (string) $who);
+                self::assertSame($who === 'friend', str_contains($pages['saved: /en/save-stopwatch/' . $id], self::OWNER_NAME . ' saved it already.'), (string) $who);
+
+                // Who owns the stopwatch reads her code on their own list, also when she came by the code: never her name or the way to her
+                TestingLogin::asPlayer($browser, $owner);
+                $browser->request('GET', '/en/stopwatch/' . $id);
+                $content = (string) $browser->getResponse()->getContent();
+                self::assertStringContainsString('#' . strtoupper($code), $content, "{$who}: its owner");
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$who}: its owner");
+                self::assertStringNotContainsString(self::OWNER, $content, "{$who}: its owner");
             }
         } finally {
             $this->restoreFeatureFlagEnv();

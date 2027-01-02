@@ -372,6 +372,13 @@ label.swp-row {
     }
 }
 
+.swp-tap-lag {
+    margin: 0;
+    padding-inline: .25rem;
+    color: $text-soft;
+    font-size: $font-size-sm;
+}
+
 // Each their own time: the others under one's own clock
 .swp-party-card {
     > .card-body {
@@ -437,6 +444,11 @@ label.swp-row {
 .swp-party-face {
     position: relative;
     display: inline-flex;
+
+    // In it by name, and not with a phone of their own yet: their place is in the result all the same, so it is only quieter
+    &--waits {
+        filter: grayscale(1) opacity(.55);
+    }
 }
 
 .swp-party-tick {

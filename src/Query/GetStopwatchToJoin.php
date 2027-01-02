@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use SpeedPuzzling\Web\Services\StopwatchJoinRules;
+use SpeedPuzzling\Web\Services\StopwatchSameClock;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -28,6 +29,7 @@ readonly final class GetStopwatchToJoin
     public function __construct(
         private Connection $database,
         private PrivateProfileAccess $privateProfileAccess,
+        private StopwatchSameClock $stopwatchSameClock,
         private ClockInterface $clock,
     ) {
     }
@@ -35,14 +37,14 @@ readonly final class GetStopwatchToJoin
     public function byCode(string $codeHash, string $viewerId): null|StopwatchToJoin
     {
         return $this->find(
-            'stopwatch.join_token_hash = :codeHash AND stopwatch.join_token_expires_at > :now AND viewer.removed_by_owner IS NOT TRUE AND ' . StopwatchJoinRules::sqlCanBeJoined('stopwatch', ':startedAfter'),
+            'stopwatch.join_token_hash = :codeHash AND stopwatch.join_token_expires_at > :now AND viewer.removed_by_owner IS NOT TRUE AND ' . StopwatchJoinRules::sqlCanBeJoined('stopwatch', ':startedAfter', $this->stopwatchSameClock->sqlIsOnFor('stopwatch')),
             ['codeHash' => $codeHash, 'now' => $this->now()],
             $viewerId,
         );
     }
 
     /**
-     * Only for who is on its list. Who has their own clock in it finds that one for as long as the stopwatch is there
+     * Only for who is on its list. Who is in it finds it, or their own clock in it, for as long as the stopwatch is there
      */
     public function byId(string $stopwatchId, string $viewerId): null|StopwatchToJoin
     {
@@ -51,7 +53,7 @@ readonly final class GetStopwatchToJoin
         }
 
         return $this->find(
-            'stopwatch.id = :stopwatchId AND viewer.id IS NOT NULL AND ' . StopwatchJoinRules::sqlIsThereFor('viewer', 'stopwatch', ':startedAfter'),
+            'stopwatch.id = :stopwatchId AND viewer.id IS NOT NULL AND ' . StopwatchJoinRules::sqlIsThereFor('viewer', 'stopwatch', ':startedAfter', $this->stopwatchSameClock->sqlIsOnFor('stopwatch')),
             ['stopwatchId' => $stopwatchId],
             $viewerId,
         );
@@ -63,7 +65,7 @@ readonly final class GetStopwatchToJoin
     public function isCodeValid(string $codeHash): bool
     {
         return $this->database->fetchOne(
-            'SELECT 1 FROM stopwatch WHERE join_token_hash = :codeHash AND join_token_expires_at > :now AND ' . StopwatchJoinRules::sqlCanBeJoined('stopwatch', ':startedAfter'),
+            'SELECT 1 FROM stopwatch WHERE join_token_hash = :codeHash AND join_token_expires_at > :now AND ' . StopwatchJoinRules::sqlCanBeJoined('stopwatch', ':startedAfter', $this->stopwatchSameClock->sqlIsOnFor('stopwatch')),
             ['codeHash' => $codeHash, 'now' => $this->now(), 'startedAfter' => $this->startedAfter()],
         ) !== false;
     }
@@ -82,6 +84,7 @@ readonly final class GetStopwatchToJoin
 SELECT
     stopwatch.id AS stopwatch_id,
     stopwatch.puzzle_id,
+    stopwatch.kind,
     stopwatch.laps->0->>'start' AS started_at,
     owner.id AS owner_id,
     owner.name AS owner_name,
@@ -113,7 +116,7 @@ SQL,
             return null;
         }
 
-        /** @var array{stopwatch_id: string, puzzle_id: null|string, owner_id: string, owner_name: null|string, owner_code: string, owner_country: null|string, owner_avatar: null|string, owner_private: bool, is_on_list: bool, is_joined: bool, on_list: int, has_blocked: bool, person_id: null|string, own_stopwatch_id: null|string, started_at: null|string} $row */
+        /** @var array{stopwatch_id: string, puzzle_id: null|string, kind: string, owner_id: string, owner_name: null|string, owner_code: string, owner_country: null|string, owner_avatar: null|string, owner_private: bool, is_on_list: bool, is_joined: bool, on_list: int, has_blocked: bool, person_id: null|string, own_stopwatch_id: null|string, started_at: null|string} $row */
         return new StopwatchToJoin(
             stopwatchId: $row['stopwatch_id'],
             isOwner: $row['owner_id'] === strtolower($viewerId),
@@ -131,6 +134,7 @@ SQL,
             personId: $row['person_id'],
             ownStopwatchId: $row['own_stopwatch_id'],
             startsAt: $row['started_at'] === null ? null : new DateTimeImmutable($row['started_at'], new DateTimeZone('UTC')),
+            kind: StopwatchKind::from($row['kind']),
         );
     }
 

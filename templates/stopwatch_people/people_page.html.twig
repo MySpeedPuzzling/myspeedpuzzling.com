@@ -6,7 +6,8 @@
 {% block content %}
     {{ include('_page_head.html.twig', {title: 'stopwatch_people.who'|trans}, with_context: false) }}
     <div class="swp-page pb-4">
-        {{ include('stopwatch_people/_people.html.twig', {in_window: false}) }}
+        {{ include(shared is null ? 'stopwatch_people/_people.html.twig' : 'stopwatch_people/_same_people.html.twig', {in_window: false}) }}
+        {% if can_show_code %}{{ include('stopwatch_people/_show_code.html.twig', {stopwatch_id: stopwatch_id, in_window: false}, with_context = false) }}{% endif %}
         {{ include('form/_end.html.twig', {cancel: {href: path('stopwatch', {stopwatchId: stopwatch_id}), words: 'forms.back'|trans}}, with_context: false) }}
     </div>
 {% endblock %}

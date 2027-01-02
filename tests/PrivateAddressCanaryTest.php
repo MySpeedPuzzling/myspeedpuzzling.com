@@ -101,7 +101,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         'e' => ['ResultImageController' => 'opens one picture - no page'],
         'url' => ['FeedbackController' => 'the page a message is about - never a private one (below)'],
         'email' => ['TestLoginController' => 'the test environment only'],
-        'person' => ['GuestClaimsController' => 'a player\'s public code to look in their pairs/teams for the signed-in player - a private or blocked one shows nothing (docs/features/pairs-and-teams/guest-claims.md)', 'ApiPartyController' => 'the id of a place on a stopwatch\'s list - answered with JSON, a 404 for everybody but the player whose place it is'],
+        'person' => ['GuestClaimsController' => 'a player\'s public code to look in their pairs/teams for the signed-in player - a private or blocked one shows nothing (docs/features/pairs-and-teams/guest-claims.md)', 'ApiPartyController' => 'the id of a place on a stopwatch\'s list - answered with JSON, a 404 for everybody but the player whose place it is', 'ApiStopwatchClockController' => 'the same place, for the clock several phones share'],
         'guest' => ['GuestClaimPreviewController' => 'a guest\'s key (a folded name) in a pair/team - the page is the signed-in player\'s own, a private or blocked partner is a 404'],
         'userId' => ['TestLoginController' => 'the test environment only'],
         'appTransactionId' => ['AppleIntroOfferEligibilityController' => 'the app asks, answered with JSON'],

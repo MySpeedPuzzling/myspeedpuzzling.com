@@ -131,6 +131,24 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Its switch is in Privacy, "Who can contact you"** (ours): what others may do is there, what reaches the phone is in Notifications. It says
   "notification", because the switch above it is about messages. [stopwatch.md](../../features/stopwatch.md#the-invitation)
 
+### One clock on several phones (`swwith`, `swpeople`, `swjoin`, 31 December, built 2 January 2027; for nobody until `STOPWATCH_SAME_CLOCK` is on)
+
+- **What:** his three picks of 31 December. The people stand in one row, which says who tapped last, a code is shown in the window, and a late Stop goes
+  back and asks once.
+- **No third kind to choose** (ours): "Together" is one thing. Whether one phone lies on the table or three is not decided before the
+  start, and nobody would know why to choose it.
+- **The late Stop is asked about after the time has changed**, in the place of the buttons: as he picked it. Asked first, two phones at one
+  table would show two times.
+- **The buttons rest for a second after somebody else's tap** (ours): Continue comes up where Stop was, and a thumb is on its way.
+- **While it runs nobody is missing** (ours): "1 of 3 has opened it" would read as if something was wrong at a table with one phone. A grey face and a line
+  in the window are enough. Before the start the row says who is in and who not yet, but only once somebody has joined.
+- **On the shelf it only opens** (ours): a wrong tap in a list would stop the clock for everybody at the table.
+- **"Anna saves the result of this stopwatch", without the reason** (coordinator, 2 January): the reason would tell about a block or a private profile.
+  A form sent all the same is answered with "Nothing was saved. Your time is still here." (designer): who saves it stands right under that.
+- **"Continued by you" without a time after "keep going"** (designer): the clock goes on from the moment of the Stop, twenty minutes ago maybe.
+- **"has not joined yet", not "not opened yet"** (designer): somebody may have looked and not joined, and it sounded as if a message had gone out.
+  [stopwatch.md](../../features/stopwatch.md#its-page)
+
 ### Keeping a game of puzzle chess (`swchguest`, `swchsave`, 31 December; for admins until `PUZZLE_CHESS` is on)
 
 - **What:** his picks. Everybody may play, only saving needs an account. What stays is the game itself, seen by its people alone, and one tap puts

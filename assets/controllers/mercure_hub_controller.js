@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { connectStreamSource, disconnectStreamSource } from '@hotwired/turbo';
+import { answeredBy, isLive } from '../live_stream.js';
 
 /*
  * The signed-in player's live stream (bell, chat, unread badges, import progress): one EventSource to the Mercure hub,
@@ -180,9 +181,8 @@ function installReopenTriggers() {
  * server more often until it is (`mercure:open` and `mercure:lost` on the document say when it changes). An open one is no promise
  * that every message comes
  */
-export function isLive() {
-    return hub.eventSource !== null && hub.eventSource.readyState === EventSource.OPEN;
-}
+answeredBy(() => hub.eventSource !== null && hub.eventSource.readyState === EventSource.OPEN);
+export { isLive };
 
 /** The live stream for `url`: the one already open when it is the same URL, else a new one */
 export function acquire(url, owner) {

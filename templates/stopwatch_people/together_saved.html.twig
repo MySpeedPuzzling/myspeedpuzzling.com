@@ -1,0 +1,43 @@
+{#
+    Somebody saved the result of one clock on several phones: what it stood at, whose tap it was and the way to the result.
+    stopwatch (StopwatchDetail), puzzle (null|PuzzleOverview: none, or secret for them), shared (SharedStopwatchView),
+    result (null|SharedStopwatchSavedResult: deleted since)
+#}
+{% extends 'base.html.twig' %}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'stopwatch.meta.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_page_head.html.twig', {title: 'menu.stopwatch'|trans, title_hidden: not native_bridge_component('top-bar')}, with_context = false) }}
+    <div class="stopwatch-page" data-testid="stopwatch-together-saved">
+        {{ include('stopwatch_people/_saved_header.html.twig', {stopwatch: stopwatch, puzzle: puzzle}, with_context = false) }}
+
+        <div class="card mt-2 stopwatch-timer-card">
+            <div class="card-body text-center">
+                <div class="stopwatch-timer-wrap py-3">
+                    {%- set hours = stopwatch.interval|hoursElapsed -%}
+                    <div class="stopwatch-digits"{% if hours|length > 2 %} style="--stopwatch-columns: {{ hours|length + 4 }}"{% endif %}>{% for part in [hours, stopwatch.interval|minutesElapsed, stopwatch.interval|secondsElapsed] %}{% if not loop.first %}<span class="stopwatch-separator">:</span>{% endif %}<span class="stopwatch-digit">{{ part }}</span>{% endfor %}</div>
+                </div>
+                <div class="stopwatch-actions pb-2">
+                    {%- if result is not null and result.timeId is not null -%}
+                        <div class="stopwatch-paused-actions"><a class="btn btn-primary btn-lg" href="{{ path('puzzle_result_detail', {timeId: result.timeId}) }}" rel="nofollow" data-turbo-frame="modal-frame">{{ 'stopwatch_people.same.open_result'|trans }}</a></div>
+                    {%- elseif result is not null -%}
+                        <p class="swj-says">{{ 'stopwatch_people.same.not_shown_yet'|trans }}</p>
+                    {%- endif -%}
+                </div>
+            </div>
+        </div>
+
+        <div class="swp-under-clock">{{ include('stopwatch_people/_same_row.html.twig', {shared: shared, stopwatch: stopwatch, timezone: logged_user.profile.timezone}, with_context = false) }}</div>
+
+        <section class="stopwatch-shelf mt-5" aria-labelledby="stopwatch-shelf-title">
+            <h2 class="part-title mb-3" id="stopwatch-shelf-title">{{ 'stopwatch.shelf.title_empty'|trans }}</h2>
+            <div class="card"><ul class="list-group list-group-flush"><li class="list-group-item p-0">
+                <a href="{{ path('stopwatch', {new: 1}) }}" class="stopwatch-shelf-new"><span class="stopwatch-shelf-new-icon" aria-hidden="true">{{ own_icon('plus', 'line', 'bi') }}</span>{{ 'stopwatch.shelf.new'|trans }}</a>
+            </li></ul></div>
+        </section>
+    </div>
+{% endblock %}

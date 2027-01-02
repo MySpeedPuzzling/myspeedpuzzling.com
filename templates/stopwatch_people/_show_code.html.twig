@@ -1,0 +1,5 @@
+{#
+    The last line of "Who is solving": the others scan it and have the clock on their own phone. Only where that is switched on
+    (StopwatchSameClock). stopwatch_id, in_window
+#}
+<p class="swp-note">{{ 'stopwatch_people.same.at_table'|trans }} <a class="link-button link-button--quiet" href="{{ path('stopwatch_code', {stopwatchId: stopwatch_id}) }}" rel="nofollow"{% if in_window %} data-turbo-frame="modal-frame"{% endif %} data-turbo-prefetch="false" data-testid="stopwatch-show-code">{{ 'stopwatch_people.same.show_code'|trans }}</a></p>

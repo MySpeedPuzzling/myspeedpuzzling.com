@@ -11,18 +11,23 @@ use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetResultSavedFromStopwatch;
+use SpeedPuzzling\Web\Query\GetSharedStopwatch;
 use SpeedPuzzling\Web\Query\GetStopwatch;
 use SpeedPuzzling\Web\Query\GetStopwatchMilestones;
 use SpeedPuzzling\Web\Query\GetStopwatchParty;
 use SpeedPuzzling\Web\Query\GetStopwatchPeople;
 use SpeedPuzzling\Web\Query\GetStopwatchToJoin;
+use SpeedPuzzling\Web\Results\JoinedStopwatch;
 use SpeedPuzzling\Web\Results\StopwatchDetail;
 use SpeedPuzzling\Web\Results\StopwatchPartyGoingOn;
 use SpeedPuzzling\Web\Services\LiveCard\StopwatchCards;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\SharedStopwatchViews;
 use SpeedPuzzling\Web\Services\StopwatchJoinPage;
+use SpeedPuzzling\Web\Services\StopwatchSameClock;
 use SpeedPuzzling\Web\Services\StopwatchTogether;
+use SpeedPuzzling\Web\Value\StopwatchKind;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -52,6 +57,9 @@ final class StopwatchController extends AbstractController
         readonly private GetStopwatchParty $getStopwatchParty,
         readonly private GetStopwatchInvitations $getStopwatchInvitations,
         readonly private GetResultSavedFromStopwatch $getResultSavedFromStopwatch,
+        readonly private GetSharedStopwatch $getSharedStopwatch,
+        readonly private SharedStopwatchViews $sharedStopwatchViews,
+        readonly private StopwatchSameClock $stopwatchSameClock,
         readonly private TranslatorInterface $translator,
     ) {
     }
@@ -98,7 +106,7 @@ final class StopwatchController extends AbstractController
 
         if ($stopwatchId !== null) {
             try {
-                $activeStopwatch = $this->getStopwatch->byId($stopwatchId, $player->playerId);
+                $activeStopwatch = $this->getStopwatch->usedBy($stopwatchId, $player->playerId);
                 $puzzleId = $activeStopwatch->puzzleId;
 
                 // A stopwatch on a puzzle a competition keeps secret from this player shows no puzzle
@@ -132,14 +140,28 @@ final class StopwatchController extends AbstractController
             ? $this->getStopwatchParty->ofPlayer($activeStopwatch->partyId, $player->playerId, $user->getUserIdentifier())
             : null;
 
-        $stopwatches = $this->getStopwatch->allForPlayer($player->playerId);
+        // One clock on several phones: what it says now, and the others under it as this player may see them
+        $shared = $activeStopwatch?->kind === StopwatchKind::Together
+            ? $this->sharedStopwatchViews->ofPlayer($activeStopwatch->stopwatchId, $player->playerId, $user->getUserIdentifier())
+            : null;
 
-        // Who solves with the player, of this stopwatch and of every other one on the page (one query)
+        // They left it, or were taken out, in this very moment
+        if ($activeStopwatch?->kind === StopwatchKind::Together && $shared === null) {
+            return $this->redirectToRoute('stopwatch');
+        }
+
+        $stopwatches = $this->getStopwatch->allForPlayer($player->playerId);
+        $joined = $this->stopwatchSameClock->isOnForSomebody() ? $this->getStopwatch->joinedBy($player->playerId) : [];
+
+        // Who solves with the player, of this stopwatch and of every other one of theirs on the page (one query). Not of one they joined:
+        // these are the names its owner sees
         $people = $this->getStopwatchPeople->ofStopwatches(array_values(array_unique(array_filter([
-            $activeStopwatch?->stopwatchId,
+            $shared === null ? $activeStopwatch?->stopwatchId : null,
             ...array_map(static fn (StopwatchDetail $stopwatch): string => $stopwatch->stopwatchId, $stopwatches),
         ]))));
-        $isAlone = $activeStopwatch === null || isset($people[$activeStopwatch->stopwatchId]) === false;
+        $isAlone = $shared !== null
+            ? $shared->others() === []
+            : $activeStopwatch === null || isset($people[$activeStopwatch->stopwatchId]) === false;
         $isSoloTime = $activeStopwatch === null || $activeStopwatch->isSoloTime(hasPeople: $isAlone === false);
 
         $secretPuzzleNotice = null;
@@ -172,18 +194,31 @@ final class StopwatchController extends AbstractController
             ]);
         }
 
+        // Somebody saved the result of the one clock: for everybody in it there is only the way to that result
+        if ($shared !== null && $activeStopwatch->status === StopwatchStatus::Finished) {
+            return $this->render('stopwatch_people/together_saved.html.twig', [
+                'stopwatch' => $activeStopwatch,
+                'puzzle' => $activePuzzle,
+                'shared' => $shared,
+                'result' => $this->getSharedStopwatch->savedResult($activeStopwatch->stopwatchId),
+            ]);
+        }
+
         // Only beside a fresh one: there nothing else says that the others still puzzle, and nobody's clock waits for it
         $goingOn = $stopwatchId === null && $this->stopwatchTogether->isOn() ? $this->getStopwatchParty->goingOnWithout($player->playerId) : [];
 
+        $joinedStopwatches = array_map(static fn (JoinedStopwatch $one): StopwatchDetail => $one->stopwatch, $joined);
+
         // The list names each stopwatch's puzzle - never one a competition keeps secret from this player (one query)
         $hiddenPuzzleIds = $this->secretPuzzleAccess->hiddenFromViewerAmong(array_values(array_filter(
-            array_map(static fn (StopwatchDetail|StopwatchPartyGoingOn $stopwatch): null|string => $stopwatch->puzzleId, [...$stopwatches, ...$goingOn]),
+            array_map(static fn (StopwatchDetail|StopwatchPartyGoingOn $stopwatch): null|string => $stopwatch->puzzleId, [...$stopwatches, ...$joinedStopwatches, ...$goingOn]),
         )));
 
         // The Stopwatch tab opens the running stopwatch, a puzzle's stopwatch the one running for that puzzle. "New
-        // stopwatch" (?new=1) and another puzzle's Start show a fresh one: puzzlers time several puzzles side by side
+        // stopwatch" (?new=1) and another puzzle's Start show a fresh one: puzzlers time several puzzles side by side. One they only
+        // joined comes after their own
         if ($stopwatchId === null && $request->query->has('new') === false) {
-            foreach ($stopwatches as $stopwatch) {
+            foreach ([...$stopwatches, ...$joinedStopwatches] as $stopwatch) {
                 if ($stopwatch->status === StopwatchStatus::Running && ($puzzleId === null || $stopwatch->puzzleId === $puzzleId)) {
                     return $this->redirectToRoute('stopwatch', [
                         'stopwatchId' => $stopwatch->stopwatchId,
@@ -195,7 +230,8 @@ final class StopwatchController extends AbstractController
         return $this->render('stopwatch.html.twig', [
             'invitations' => $stopwatchId === null && $this->stopwatchTogether->isOn() ? $this->getStopwatchInvitations->ofPlayer($player->playerId) : [],
             'active_stopwatch' => $activeStopwatch,
-            'stopwatches' => $stopwatches,
+            'stopwatches' => $joined === [] ? $stopwatches : self::runningFirst(array_values([...$stopwatches, ...$joinedStopwatches])),
+            'joined' => array_combine(array_map(static fn (JoinedStopwatch $one): string => $one->stopwatch->stopwatchId, $joined), $joined),
             'active_puzzle' => $activePuzzle,
             'milestones' => $milestones,
             'solo_times' => $soloTimes,
@@ -206,10 +242,27 @@ final class StopwatchController extends AbstractController
             'is_solo_time' => $isSoloTime,
             'together' => $this->stopwatchTogether->isOn(),
             'party' => $party,
+            'shared' => $shared,
+            // Somebody may join the player's own one at any moment: its page then goes on as that of a shared clock
+            'may_be_joined' => $activeStopwatch?->kind === StopwatchKind::Own && $this->stopwatchSameClock->isOnForPlayer($player),
             'going_on' => $goingOn,
             'live_card' => $this->platformDetector->hasBridgeComponent(PlatformDetector::LIVE_CARD_COMPONENT)
-                ? $this->stopwatchCards->forPage($player->playerId, $activeStopwatch !== null ? [...$stopwatches, $activeStopwatch] : $stopwatches, $activePuzzle, $isSoloTime)
+                ? $this->stopwatchCards->forPage($player->playerId, $activeStopwatch !== null ? [...$stopwatches, ...$joinedStopwatches, $activeStopwatch] : [...$stopwatches, ...$joinedStopwatches], $activePuzzle, $isSoloTime)
                 : null,
         ]);
+    }
+
+    /**
+     * The order of the shelf (GetStopwatch), for two lists in one
+     *
+     * @param list<StopwatchDetail> $stopwatches
+     * @return list<StopwatchDetail>
+     */
+    private static function runningFirst(array $stopwatches): array
+    {
+        usort($stopwatches, static fn (StopwatchDetail $one, StopwatchDetail $other): int => [$other->status === StopwatchStatus::Running, $other->lastActivity()]
+            <=> [$one->status === StopwatchStatus::Running, $one->lastActivity()]);
+
+        return $stopwatches;
     }
 }

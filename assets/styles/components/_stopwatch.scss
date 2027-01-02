@@ -398,6 +398,25 @@
     }
 }
 
+// A button with a second, smaller line that says what it does to the clock
+.stopwatch-two-lines {
+    --#{$prefix}btn-padding-x: .75rem;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    &__more {
+        font-size: $font-size-sm;
+        font-weight: $font-weight-normal;
+        font-variant-numeric: tabular-nums; // it counts on
+    }
+}
+
 // Large letters: the words of the big buttons stay whole, with their sign beside them
 .stopwatch-actions .btn {
     @include any-large-letters {

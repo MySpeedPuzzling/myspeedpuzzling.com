@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
 use SpeedPuzzling\Web\Services\StopwatchNews;
+use SpeedPuzzling\Web\Services\StopwatchSameClock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -24,6 +25,7 @@ readonly final class LeaveStopwatchHandler
         private StopwatchPersonRepository $stopwatchPersonRepository,
         private StopwatchInvitations $stopwatchInvitations,
         private StopwatchNews $stopwatchNews,
+        private StopwatchSameClock $stopwatchSameClock,
         private ClockInterface $clock,
     ) {
     }
@@ -38,8 +40,8 @@ readonly final class LeaveStopwatchHandler
         $everybody = $this->stopwatchPersonRepository->withThoseGone($stopwatch);
         $person = array_find($everybody, static fn (StopwatchPerson $person): bool => $person->player?->id->equals($player->id) === true);
 
-        // On a stopwatch of one phone they are a name on somebody's list, and nobody told them
-        if ($person === null || $stopwatch->isShared() === false) {
+        // On a stopwatch of one phone that nobody else can have on theirs they are a name on somebody's list, and nobody told them
+        if ($person === null || ($stopwatch->isShared() === false && $this->stopwatchSameClock->mayBeJoined($stopwatch, $this->clock->now()) === false)) {
             throw new StopwatchNotFound();
         }
 

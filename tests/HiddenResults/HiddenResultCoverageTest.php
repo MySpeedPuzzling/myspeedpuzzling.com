@@ -28,6 +28,7 @@ final class HiddenResultCoverageTest extends TestCase
         'src/Query/GetAccountDeletionSummary.php' => 'the owner\'s own count on the last-chance page',
         'src/Query/GetJoinedPuzzleOwnThings.php' => 'how many results of the player\'s own moved to the older puzzle, for "with your result" / "with your results" - the tracker alone, told to them alone, no name and no time',
         'src/Query/JustAddedPuzzle.php' => 'whether somebody else is part of a waiting result on a puzzle just added - a yes/no for the player\'s own puzzle; the reason is never shown, the moderator\'s window says nothing of it',
+        'src/Query/GetSharedStopwatch.php' => 'a yes/no for the people who had the same stopwatch on their phones and its time with it: "saved, not shown yet", so that nobody saves it again; nothing of the row and no address',
         'src/Query/IsPuzzleInUse.php' => 'a puzzle with a waiting result is in use - a yes/no, nothing of the row',
         'src/Services/DeletedNames/NamesInKeptCopies.php' => 'a partner\'s name deleted for good on their request is overwritten in the kept row too - it reads and shows nothing',
     ];

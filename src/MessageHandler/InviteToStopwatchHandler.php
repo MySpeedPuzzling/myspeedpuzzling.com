@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\StopwatchPersonRepository;
 use SpeedPuzzling\Web\Repository\StopwatchRepository;
+use SpeedPuzzling\Web\Services\StopwatchSameClock;
 use SpeedPuzzling\Web\Services\StopwatchTogether;
 use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -32,6 +33,7 @@ readonly final class InviteToStopwatchHandler
         private NotificationRepository $notificationRepository,
         private GetUserBlocks $getUserBlocks,
         private StopwatchTogether $stopwatchTogether,
+        private StopwatchSameClock $stopwatchSameClock,
         private RateLimiterFactoryInterface $stopwatchInvitationsSenderLimiter,
         private RateLimiterFactoryInterface $stopwatchInvitationsPairLimiter,
         private MessageBusInterface $messageBus,
@@ -61,7 +63,7 @@ readonly final class InviteToStopwatchHandler
         $now = $this->clock->now();
         $person = $this->stopwatchPersonRepository->findAsItIsNow($person);
 
-        if ($person?->player === null || $person->canBeInvited() === false || $person->stopwatch->id->equals($stopwatch->id) === false || $stopwatch->canBeJoined($now) === false) {
+        if ($person?->player === null || $person->canBeInvited() === false || $person->stopwatch->id->equals($stopwatch->id) === false || $this->stopwatchSameClock->mayBeJoined($stopwatch, $now) === false) {
             return;
         }
 

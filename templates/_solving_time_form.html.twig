@@ -87,6 +87,15 @@
             })}) %}
         {% endif %}
     {% endif %}
+    {# A refused form: the mark of a mistake goes once its field holds something else. Any other form does without the script.
+       The form's only data-action so far: a second one is added to this, not put in its place #}
+    {% if solving_time_form.vars.wrong_fields ?? null %}
+        {% set form_start_options = form_start_options|merge({attr: form_start_options.attr|merge({
+            'data-controller': form_start_options.attr['data-controller'] ~ ' refused-field',
+            'data-action': 'input->refused-field#changed change->refused-field#changed',
+            'data-refused-field-compares-value': 'true',
+        })}) %}
+    {% endif %}
     {# "Who can see this puzzle?" of a new puzzle (puzzle_add/_who_sees.html.twig): the answer stands on the form, the styles follow it #}
     {% set who_off = '' %}
     {% if who_sees|default(null) is not null %}

@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { hideRing, showRing } from '../button_ring.js';
 import { giveFocus } from '../give_focus.js';
 import { haptic } from '../haptics.js';
+import { rememberSave } from '../native_visit_limit.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { isShownTo, leftOf, limitsOf, newGame, standingOf, withEntry } from '../puzzle_chess/game.js';
 import { forgetGame, keepGame, KEY, readGame } from '../puzzle_chess/kept_game.js';
@@ -524,6 +525,7 @@ export default class extends Controller {
         }
 
         if (state === 'kept') {
+            rememberSave();
             window.Turbo.visit(this.savedValue.replace('__GAME__', id));
         } else if (state === 'refused') {
             this.wait(false);

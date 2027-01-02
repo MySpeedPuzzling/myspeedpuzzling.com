@@ -213,16 +213,27 @@ final class NativeWindowStripsScriptTest extends TestCase
     {
         [$turned] = $this->scenarios(['turnedRow']);
         $colour = 'rgb(200, 210, 220)';
-        $wide = ['stuck' => true, 'height' => '110px', 'bar' => '59px', 'watched' => ['header 0', 'header 59'], 'told' => $colour, 'kept' => false, 'menusClosed' => 0, 'arriving' => false, 'afterwards' => 0];
-        $upright = ['stuck' => true, 'height' => '', 'bar' => '110px', 'watched' => ['start 0'], 'told' => $colour, 'kept' => false, 'menusClosed' => 0, 'arriving' => false, 'afterwards' => 0];
+        // Before the turn, after the first of the two and the observers' look, after the second and their look
+        $turnsThin = [false, false, false, false, true];
+        $turnsBack = [true, true, true, false, false];
+        $never = array_fill(0, 5, false);
+        $wide = ['stuck' => true, 'thin' => $turnsThin, 'height' => '110px', 'bar' => '59px', 'watched' => ['header 0', 'header 59'], 'told' => $colour, 'kept' => false, 'menusClosed' => 0, 'arriving' => false, 'afterwards' => 0];
+        $upright = ['stuck' => true, 'thin' => $turnsBack, 'height' => '', 'bar' => '110px', 'watched' => ['start 0'], 'told' => $colour, 'kept' => false, 'menusClosed' => 0, 'arriving' => false, 'afterwards' => 0];
 
         self::assertSame([
             // The form changes with the query: a menu that stands open closes then, and only then
-            'onItsSide' => [array_replace($wide, ['menusClosed' => 1]), $wide],
-            'upright' => [$upright, $upright],
-            'atTheTop' => [array_replace($wide, ['stuck' => false, 'height' => '', 'told' => null]), array_replace($upright, ['stuck' => false, 'told' => null])],
+            'onItsSide' => [array_replace($wide, ['menusClosed' => 1]), array_replace($wide, ['thin' => [false, false, true, true, true]])],
+            'upright' => [$upright, array_replace($upright, ['thin' => [true, false, false, false, false]])],
+            'atTheTop' => [array_replace($wide, ['stuck' => false, 'thin' => $never, 'height' => '', 'told' => null]), array_replace($upright, ['stuck' => false, 'thin' => $never, 'told' => null])],
             'withAWindow' => [array_replace($wide, ['menusClosed' => 1, 'kept' => true]), array_replace($upright, ['kept' => true])],
+            'copy' => [$upright, array_replace($wide, ['menusClosed' => 1]), array_replace($wide, ['menusClosed' => 1])],
         ], $turned);
+
+        // The wide styles are there before the script hears of the turn: stuck upright, the row left the page without its height
+        $styles = (string) file_get_contents(__DIR__ . '/../assets/styles/_player-header-slim.scss');
+        self::assertSame(1, preg_match('/^@media \(min-width: 992px\) \{\n    \.player-slim-start(.*?)^\}/ms', $styles, $wideStyles));
+        self::assertStringContainsString('.player-header--slim.is-thin {', $wideStyles[1]);
+        self::assertSame(1, substr_count($styles, '.is-stuck'), 'Only the line under a row without tabs, below 992 px');
     }
 
     /**

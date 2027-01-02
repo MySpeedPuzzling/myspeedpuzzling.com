@@ -14,8 +14,10 @@ const CHANGED_EVENT = 'msp:page-bar-changed';
  *
  * - Below 992 px CSS alone keeps it under the site's header. `is-stuck` only says that it stands there: the Android app's bar
  *   and what is docked under it turn grey together (_native-app.scss). In a low window nothing stays and the height is 0.
- * - From 992 px `is-stuck` makes it the thin bar once it has scrolled away. It keeps its height in the page, so nothing under
- *   it moves; going back it takes its own place when that place is as low as the bar, so there is no moment without either.
+ * - From 992 px it becomes the thin bar once it has scrolled away: `is-thin` beside `is-stuck`. It keeps its height in the page,
+ *   so nothing under it moves; going back it takes its own place when that place is as low as the bar, so there is no moment
+ *   without either. `is-thin` comes and goes only with that height: a tablet turned on its side has the wide styles before the
+ *   script hears of it, and the row, stuck upright, left the page 110 px shorter.
  * - While a window is open it stays or scrolls away as it did before (`is-kept`): in the Android app the keyboard makes the
  *   page lower than 26em, and the header behind the window went and came back with every tap into a field.
  *
@@ -93,7 +95,6 @@ export default class extends Controller {
         // Turned from one form into the other (a tablet on its side): the next look decides anew
         if (this.asComputer !== undefined && this.asComputer !== this.computer.matches) {
             this.element.classList.remove('is-arriving');
-            this.element.style.height = '';
             this.letScroll();
         }
 
@@ -144,11 +145,21 @@ export default class extends Controller {
         return this.element.classList.contains('is-stuck');
     }
 
+    /** Both forms: a page kept for Back may come from a wide window into a low one, where nobody watches the row */
     letScroll() {
-        if (this.isStuck()) {
-            this.element.classList.remove('is-stuck');
+        const { classList } = this.element;
+
+        if (classList.contains('is-stuck') || classList.contains('is-thin')) {
+            this.beThin(false);
+            classList.remove('is-stuck');
             this.tell();
         }
+    }
+
+    /** The thin bar, and its place in the page as high as the row was */
+    beThin(thin) {
+        this.element.style.height = thin ? `${this.element.getBoundingClientRect().height}px` : '';
+        this.element.classList.toggle('is-thin', thin);
     }
 
     /** Never from heightOfTheBar(), where the class comes and goes unseen */
@@ -157,7 +168,10 @@ export default class extends Controller {
     }
 
     stick(stuck) {
-        if (this.isStuck() === stuck) {
+        const thin = stuck && this.computer.matches;
+
+        // A copy for Back may have been taken in the other form
+        if (this.isStuck() === stuck && this.element.classList.contains('is-thin') === thin) {
             return;
         }
 
@@ -166,10 +180,10 @@ export default class extends Controller {
             this.element.querySelectorAll('[data-bs-toggle="dropdown"]').forEach((toggle) => {
                 window.bootstrap?.Dropdown.getInstance(toggle)?.hide();
             });
-            this.element.style.height = stuck ? `${this.element.getBoundingClientRect().height}px` : '';
             this.element.classList.toggle('is-arriving', stuck);
         }
 
+        this.beThin(thin);
         this.element.classList.toggle('is-stuck', stuck);
         this.tell();
     }
@@ -192,19 +206,16 @@ export default class extends Controller {
 
     // Read in one go, so nobody sees it
     heightOfTheBar() {
-        const { classList, style } = this.element;
-        const stuck = classList.contains('is-stuck');
+        const isThin = this.element.classList.contains('is-thin');
 
-        if (!stuck) {
-            style.height = `${this.element.getBoundingClientRect().height}px`;
-            classList.add('is-stuck');
+        if (!isThin) {
+            this.beThin(true);
         }
 
         const height = this.rowTarget.offsetHeight;
 
-        if (!stuck) {
-            classList.remove('is-stuck');
-            style.height = '';
+        if (!isThin) {
+            this.beThin(false);
         }
 
         return height;

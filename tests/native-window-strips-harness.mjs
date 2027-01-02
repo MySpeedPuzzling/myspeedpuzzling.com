@@ -221,20 +221,24 @@ const scenarios = {
     /** A tablet is turned: `resize` and the media query's `change` come in either order, and the looks of the observers in between */
     async turnedRow() {
         const { default: SlimHeader } = await import('../assets/controllers/slim_header_controller.js');
-        const turn = async ({ from, order, scrolled = 1040, before = () => {} }) => {
+        const turn = async ({ from, order, scrolled = 1040, copy = null, low = false, before = () => {} }) => {
             const told = [];
             const it = page({ told, body: `<div class="player-header--slim"><i></i><div class="player-slim" style="background-color: rgb(200, 210, 220)"><button data-bs-toggle="dropdown"></button></div></div>${EDGE}` });
             const { document, window } = it;
             const element = document.querySelector('.player-header--slim');
             const start = element.querySelector('i');
             const row = element.querySelector('.player-slim');
+            if (copy !== null) {
+                element.classList.add(...copy.classes);
+                element.style.height = copy.height;
+            }
             let wide = from === 'wide';
             const computer = Object.defineProperty(new window.EventTarget(), 'matches', { get: () => wide });
-            const high = Object.assign(new window.EventTarget(), { matches: true });
+            const high = Object.assign(new window.EventTarget(), { matches: !low });
             window.matchMedia = (query) => (query.includes('min-width') ? computer : high);
             let hidden = 0;
             window.bootstrap = { Dropdown: { getInstance: () => ({ hide: () => { hidden++; } }) } };
-            Object.defineProperty(row, 'offsetHeight', { get: () => (wide && element.classList.contains('is-stuck') ? 59 : 110) });
+            Object.defineProperty(row, 'offsetHeight', { get: () => (wide && element.classList.contains('is-thin') ? 59 : 110) });
             element.getBoundingClientRect = () => ({ top: -scrolled, height: 110 });
             let observers = [];
             Object.assign(globalThis, {
@@ -257,6 +261,10 @@ const scenarios = {
             header.connect();
             look();
             before(it);
+            // The thin bar keeps the height of its place from the first moment to the last, or the page gets shorter
+            const thin = [];
+            const noted = () => { const { classList, style } = element; thin.push(classList.contains('is-thin') === (style.height !== '') ? classList.contains('is-thin') : 'without its place'); };
+            noted();
             told.splice(0);
             hidden = 0;
             const events = {
@@ -264,13 +272,18 @@ const scenarios = {
                 query: () => { wide = !wide; computer.dispatchEvent(new window.Event('change')); },
             };
             events[order[0]]();
+            noted();
             look();
+            noted();
             const closed = hidden;
             events[order[1]]();
+            noted();
             look();
             look();
+            noted();
             const facts = {
                 stuck: element.classList.contains('is-stuck'),
+                thin,
                 height: element.style.height,
                 bar: document.documentElement.style.getPropertyValue('--compact-bar-height'),
                 watched: observers.map(({ target, line }) => `${target === start ? 'start' : 'header'} ${Math.abs(line)}`),
@@ -300,6 +313,13 @@ const scenarios = {
             // Nothing is docked at the top of the page
             atTheTop: [await turn({ from: 'narrow', order: late, scrolled: -2 }), await turn({ from: 'wide', order: late, scrolled: -2 })],
             withAWindow: [await turn({ from: 'narrow', order: late, before: openWindow }), await turn({ from: 'wide', order: late, before: openWindow })],
+            // Turbo's copy of the page is from before a turn
+            copy: [
+                await turn({ from: 'wide', order: late, copy: { classes: ['is-stuck'], height: '' } }),
+                await turn({ from: 'narrow', order: late, copy: { classes: ['is-stuck', 'is-thin'], height: '110px' } }),
+                // Opened again in a window so low that the row scrolls away: nobody watches it there
+                await turn({ from: 'narrow', order: late, low: true, copy: { classes: ['is-stuck', 'is-thin'], height: '110px' } }),
+            ],
         };
     },
 
